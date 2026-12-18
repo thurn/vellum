@@ -1113,5 +1113,802 @@
     "valid_target": null
    }
   ]
+ },
+ "Aatchik, Emerald Radian": {
+  "name": "Aatchik, Emerald Radian",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black",
+    "Green"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Insect",
+    "Druid"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When Aatchik enters, create a 1/1 green Insect creature token for each artifact and/or creature card in your graveyard.\nWhenever another Insect you control dies, put a +1/+1 counter on Aatchik. Each opponent loses 1 life.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Insect",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Creature",
+       "Insect"
+      ],
+      "colors": [
+       "Green"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Or",
+         "filters": [
+          {
+           "type": "Typed",
+           "type_filters": [
+            "Artifact"
+           ],
+           "controller": "You",
+           "properties": [
+            {
+             "type": "InZone",
+             "zone": "Graveyard"
+            }
+           ]
+          },
+          {
+           "type": "Typed",
+           "type_filters": [
+            "Creature"
+           ],
+           "controller": "You",
+           "properties": [
+            {
+             "type": "InZone",
+             "zone": "Graveyard"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When Aatchik enters, create a 1/1 green Insect creature token for each artifact and/or creature card in your graveyard.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "LoseLife",
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "player_scope": {
+       "type": "Opponent"
+      }
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Insect"
+      }
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ]
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever another Insect you control dies, put a +1/+1 counter on Aatchik. Each opponent loses 1 life.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "405c4a7b-dbb3-48a1-9205-7dbe6e2ad363",
+  "brawl_commander": true,
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DFT",
+   "PDFT"
+  ],
+  "rulings": [
+   {
+    "date": "2025-02-07",
+    "text": "If Aatchik is dealt lethal damage at the same time as another Insect you control, Aatchik\u2019s last ability will still trigger, causing each opponent to lose 1 life, but Aatchik won\u2019t get a +1/+1 counter in time to save it."
+   },
+   {
+    "date": "2025-02-07",
+    "text": "If a card in your graveyard is an artifact creature card, count it only once when determining how many Insect tokens to create for Aatchik\u2019s first ability."
+   }
+  ]
+ },
+ "Abhorrent Overlord": {
+  "name": "Abhorrent Overlord",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Demon"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nWhen this creature enters, create a number of 1/1 black Harpy creature tokens with flying equal to your devotion to black. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)\nAt the beginning of your upkeep, sacrifice a creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Harpy",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Creature",
+       "Harpy"
+      ],
+      "colors": [
+       "Black"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "Devotion",
+        "colors": [
+         "Black"
+        ]
+       }
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When this creature enters, create a number of 1/1 black Harpy creature tokens with flying equal to your devotion to black.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, sacrifice a creature.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "13f63240-a6bb-4333-a3dd-818725c6fb73",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PIO",
+   "PRM",
+   "PTHS",
+   "THS"
+  ],
+  "rulings": [
+   {
+    "date": "2013-09-15",
+    "text": "Hybrid mana symbols, monocolored hybrid mana symbols, and Phyrexian mana symbols do count toward your devotion to their color(s)."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "If an activated ability or triggered ability has an effect that depends on your devotion to a color, you count the number of mana symbols of that color among the mana costs of permanents you control as the ability resolves. The permanent with that ability will be counted if it's still on the battlefield at that time."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "Mana symbols in the text boxes of permanents you control don't count toward your devotion to any color."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "Numeric mana symbols ({0}, {1}, and so on) in mana costs of permanents you control don't count toward your devotion to any color."
+   }
+  ]
+ },
+ "Alquist Proft, Master Sleuth": {
+  "name": "Alquist Proft, Master Sleuth",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Detective"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Vigilance\nWhen Alquist Proft enters, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\n{X}{W}{U}{U}, {T}, Sacrifice a Clue: You draw X cards and gain X life.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Vigilance"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "Variable",
+       "name": "X"
+      }
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "X",
+         "White",
+         "Blue",
+         "Blue"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Clue"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Activated",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "Variable",
+        "name": "X"
+       }
+      },
+      "player": "controller"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "{X}{W}{U}{U}, {T}, Sacrifice a Clue: You draw X cards and gain X life.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Investigate"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When Alquist Proft enters, investigate.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Blue",
+   "White"
+  ],
+  "scryfall_oracle_id": "dd79a994-7dad-49d4-8d8f-62dbedde4a38",
+  "brawl_commander": true,
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MKM",
+   "PMKM"
+  ],
+  "rulings": [
+   {
+    "date": "2024-02-02",
+    "text": "Clue is an artifact type. Even though it appears on some cards with other permanent types, it's never a creature type, a land type, or anything but an artifact type."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "If an effect refers to a Clue, it means any Clue artifact, not just a Clue artifact token. For example, you can sacrifice Wrench to pay for Alquist Proft, Master Sleuth's activated ability."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "Some abilities trigger \"whenever you sacrifice a Clue\". Those abilities trigger whenever you sacrifice a Clue for any reason, not just to activate a Clue's activated ability."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "Some spells and abilities that investigate may require targets. If each target chosen is an illegal target as that spell or ability tries to resolve, it won't resolve. You won't create any Clue tokens."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "You can't sacrifice a Clue to pay multiple costs. For example, you can't sacrifice a Clue token to activate its own ability and also to activate Alquist Proft, Master Sleuth's ability."
+   }
+  ]
+ },
+ "Voldaren Epicure": {
+  "name": "Voldaren Epicure",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Vampire"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, it deals 1 damage to each opponent. Create a Blood token. (It's an artifact with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DamageEachPlayer",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "player_filter": {
+       "type": "Opponent"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Token",
+       "name": "Blood",
+       "power": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "types": [
+        "Artifact",
+        "Blood"
+       ],
+       "colors": [],
+       "keywords": [],
+       "tapped": false,
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When this creature enters, it deals 1 damage to each opponent. Create a Blood token.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "cef82674-1f61-407b-801b-a76a3803e598",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pauper": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DBL",
+   "INR",
+   "J25",
+   "PLST",
+   "VOW"
+  ],
+  "rulings": [
+   {
+    "date": "2025-01-24",
+    "text": "If an effect refers to a Blood token, it means any artifact token with the subtype Blood, even if it has gained other subtypes."
+   },
+   {
+    "date": "2025-01-24",
+    "text": "Some triggered abilities trigger \"whenever you sacrifice a Blood token.\" These abilities trigger regardless of why you sacrificed that Blood token."
+   },
+   {
+    "date": "2025-01-24",
+    "text": "You can't sacrifice a Blood token to pay multiple costs."
+   }
+  ]
  }
 }

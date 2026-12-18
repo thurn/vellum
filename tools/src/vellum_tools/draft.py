@@ -94,6 +94,7 @@ def phase_candidates(
     oracle: render_diff.Face,
     context: render_diff.Context,
     land_types: set[str],
+    made_tokens: Callable[[], list[Json]] | None = None,
 ) -> PhaseCandidates:
     if entry is None:
         return PhaseCandidates(note="Phase has no parse for this card.")
@@ -110,6 +111,8 @@ def phase_candidates(
         is_spell=context.spell,
         additional_cost=entry.get("additional_cost"),
     )
+    if made_tokens is not None:
+        build.made_tokens = made_tokens
     reading = Reading(build)
     known = store_cards.keywords()
     keywords: set[str] = set()
@@ -337,6 +340,12 @@ def without_ability_word(sentence: str) -> str:
     return body if dash and all(word.isalpha() for word in prefix.split()) else sentence
 
 
+def made_tokens(record: Json) -> list[Json]:
+    """The store's records of the tokens that the card `record` makes."""
+    with card_store.Store() as store:
+        return store.made_by(record)
+
+
 def compose(
     record: Json,
     entry: Json | None,
@@ -356,7 +365,9 @@ def compose(
     types, _, subtypes = str(face.get("type_line", "")).partition(" — ")
     land_types = set(subtypes.split()) if "Land" in types.split() else set()
     try:
-        phase = phase_candidates(entry, oracle, context, land_types)
+        phase = phase_candidates(
+            entry, oracle, context, land_types, lambda: made_tokens(record)
+        )
     except Unsupported as error:
         phase = PhaseCandidates(note=str(error))
     text = clauses(oracle.text, context)

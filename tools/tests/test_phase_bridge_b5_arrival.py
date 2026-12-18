@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from vellum_tools import card_store
 from vellum_tools.phase_draft import effects
 from vellum_tools.phase_draft.bridge import b5_arrival
 from vellum_tools.phase_draft.build import Build
@@ -147,3 +148,56 @@ def test_a_named_player_and_their_planeswalkers_are_supported() -> None:
     assert (
         b5_arrival.copy_arrival(True, True, text) == "Arrival::attacking(that_player())"
     )
+
+
+def made(name: str) -> list[Json]:
+    with card_store.Store() as store:
+        record = store.card(name)
+        assert record is not None
+        return store.made_by(record)
+
+
+def read_made(name: str, effect: object, description: str) -> tuple[str, Build]:
+    build = Build(made_tokens=lambda: made(name))
+    return read(effect, description, build)
+
+
+def test_an_insect_for_each_card_is_create_tokens_arriving() -> None:
+    name = "Aatchik, Emerald Radian"
+    description = trigger(name)["description"]
+    assert isinstance(description, str)
+    result, build = read_made(name, execute(name)["effect"], description)
+    assert result.startswith("create_tokens_arriving(you(), &INSECT, Amount::")
+    assert result.endswith(", Arrival::NONE)")
+    assert build.statics == ["static INSECT: CardDef = Token::InsectToken.card();"]
+    assert build.creating == ["&INSECT"]
+
+
+def test_harpies_with_flying_read_the_keyword_from_the_description() -> None:
+    name = "Abhorrent Overlord"
+    description = trigger(name)["description"]
+    assert isinstance(description, str)
+    result, build = read_made(name, execute(name)["effect"], description)
+    assert result.startswith("create_tokens_arriving(you(), &HARPY, Amount::")
+    assert build.statics == [
+        "static HARPY: CardDef = Token::HarpyToken.keywords(Keywords::FLYING).card();"
+    ]
+
+
+def test_investigate_is_investigate() -> None:
+    name = "Alquist Proft, Master Sleuth"
+    description = trigger(name)["description"]
+    assert isinstance(description, str)
+    result, build = read(execute(name)["effect"], description)
+    assert result == "investigate()"
+    assert build.creating == ["&crate::tokens::CLUE"]
+    assert "use crate::tokens::investigate;" in build.uses
+
+
+def test_a_blood_token_is_rejected() -> None:
+    name = "Voldaren Epicure"
+    sub = execute(name)["sub_ability"]
+    assert isinstance(sub, dict)
+    with pytest.raises(Unsupported) as error:
+        read_made(name, sub["effect"], "Create a Blood token.")
+    assert error.value.node_kind == "effect:Token.name"

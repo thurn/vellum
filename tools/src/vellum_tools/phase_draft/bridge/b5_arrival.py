@@ -1,9 +1,12 @@
 """How a created token arrives: Phase's `Token` and `CopyTokenOf` effects, with their
 `tapped` and `enters_attacking` flags and the player a `Token` names as its `owner`.
 
-A `Token` is read only when it is one of the predefined tokens Vellum's shared token
-module defines (Treasure, Food, Clue, Map), whose characteristics Phase spells out in full; any
-other token raises `effect:Token.name`. Its `owner` is the player who creates it (CR 111.2):
+A `Token` is read when it is one of the predefined tokens Vellum's shared token
+module defines (Treasure, Food, Clue, Map), whose characteristics Phase spells out in full,
+or a creature token whose record is the only one among the tokens the card makes (in the card
+store) with its name, types, colors, power, toughness and keywords. Any other token raises
+`effect:Token.name` or `effect:Token.record`. `Investigate` is `investigate()`. Its `owner` is
+the player who creates it (CR 111.2):
 `Controller` is `you()`; an opponent is read only from the exact wording the description
 gives ("target opponent creates", "each opponent creates"); "its controller creates" is the
 controller of the ability's last target (Phase's `ParentTargetController`).
@@ -21,8 +24,10 @@ from __future__ import annotations
 
 import re
 
+from ... import set_groups
+from ..amounts import amount
 from ..build import Build
-from ..node import Node, Unsupported, fixed
+from ..node import COLORS, Json, Node, Unsupported, fixed, number, tag
 from ..registry import EFFECTS
 from ..targets import objects_of
 
@@ -35,6 +40,38 @@ PREDEFINED: dict[str, tuple[str, list[str]]] = {
     "Map": ("MAP", ["Artifact", "Map"]),
 }
 ZERO = {"type": "Fixed", "value": 0}
+
+# Tokens that a shared static in `crate::tokens` defines, with the quoted ability Phase drops.
+SHARED = {
+    "Eldrazi Spawn": "ELDRAZI_SPAWN",
+    "Eldrazi Scion": "ELDRAZI_SCION",
+}
+# Keywords a token's "with <keywords>" clause names, as `Keywords::` constants.
+SIMPLE_KEYWORDS: dict[str, str] = {
+    word: word.upper().replace(" ", "_")
+    for word in (
+        "flying",
+        "first strike",
+        "double strike",
+        "deathtouch",
+        "defender",
+        "haste",
+        "hexproof",
+        "indestructible",
+        "lifelink",
+        "menace",
+        "reach",
+        "trample",
+        "vigilance",
+        "flash",
+    )
+}
+# The clause of the description that creates tokens: from "create" to the end of its sentence.
+CREATE_CLAUSE: re.Pattern[str] = re.compile(r"\bcreates?\b[^.]*", re.I)
+TOKEN_WITH: re.Pattern[str] = re.compile(
+    r"\btokens?\s+with\s+(?P<list>[a-z]+(?: strike)?(?:(?:, | and |, and )[a-z]+(?: strike)?)*)",
+    re.I,
+)
 
 # The wording of a copy that arrives tapped and attacking, which Phase may drop.
 ATTACKING_PHRASES = ("and that's tapped and attacking", "that's tapped and attacking")
@@ -98,37 +135,219 @@ def owner(value: object, build: Build) -> str:
     raise Unsupported(f"Token.owner: unsupported {kind!r}", f"Token.owner:{kind}")
 
 
-def token(code: Node, build: Build) -> str:
-    """`create_tokens`, `create_tapped_tokens` or `create_attacking_tokens` of a predefined
-    token."""
-    name = code.take("name")
-    if not isinstance(name, str) or name not in PREDEFINED:
+def reject_record(reason: str) -> Unsupported:
+    return Unsupported(f"Token: {reason}", "effect:Token.record")
+
+
+def described_keywords(description: str) -> list[str]:
+    """The keywords of the token's "with <keywords>" clause, as `Keywords::` constants.
+    Phase leaves the keywords of some tokens out ("create a number of 1/1 black Harpy
+    creature tokens with flying" has none), so the clause is read here, and each name
+    must be a keyword with a constant of its own."""
+    clause = CREATE_CLAUSE.search(description)
+    found = TOKEN_WITH.search(clause.group(0)) if clause else None
+    if found is None:
+        return []
+    words = re.split(r", and |, | and ", found["list"].lower())
+    if any(word not in SIMPLE_KEYWORDS for word in words):
+        raise reject_record("the description names a clause that is not a keyword")
+    return [SIMPLE_KEYWORDS[word] for word in words]
+
+
+def token_keywords(code: Node, build: Build) -> list[str]:
+    """The `Keywords::` constants of a token: Phase's own and the description's agree."""
+    listed = code.take("keywords")
+    if not isinstance(listed, list) or any(
+        not isinstance(word, str) for word in listed
+    ):
+        raise Unsupported(
+            "Token.keywords: a keyword with a parameter", "effect:Token.keywords"
+        )
+    named: list[str] = []
+    for word in listed:
+        spelled = re.sub(r"(?<!^)(?=[A-Z])", " ", str(word)).lower()
+        if spelled not in SIMPLE_KEYWORDS:
+            raise Unsupported(
+                f"Token.keywords: unsupported {word!r}", "effect:Token.keywords"
+            )
+        named.append(SIMPLE_KEYWORDS[spelled])
+    said = described_keywords(build.description)
+    if named and sorted(named) != sorted(said):
+        raise reject_record("Phase's keywords differ from the description's")
+    return said
+
+
+def unaccounted_clause(build: Build) -> bool:
+    """Whether the sentence that creates the token says something about it that Phase's
+    fields do not: a quoted ability, or a "with", "has" or "gains" clause, once the
+    keywords have been read."""
+    clause = CREATE_CLAUSE.search(build.description)
+    text = clause.group(0) if clause else build.description
+    text = TOKEN_WITH.sub("tokens", text)
+    return bool(re.search(r"[\"“”]|\b(?:with|has|have|gains?|gets?)\b", text, re.I))
+
+
+def token_record(
+    code: Node, name: str, keywords: list[str], build: Build
+) -> str:
+    """The name of the store's record of a creature token, which must be the only record
+    among the tokens the card makes with this name, types, colors, power, toughness and
+    keywords."""
+    types = code.take("types")
+    colors = code.take("colors")
+    if not isinstance(types, list):
+        raise reject_record("no types")
+    if not isinstance(colors, list) or any(c not in COLORS for c in colors):
+        raise reject_record("colors")
+    power = fixed_stat(code.take("power"))
+    toughness = fixed_stat(code.take("toughness"))
+    want_types = sorted(str(t) for t in types)
+    want_colors = sorted(COLORS[str(c)] for c in colors)
+    want_keywords = sorted(k.replace("_", " ").lower() for k in keywords)
+    matches: list[str] = []
+    for record in build.made_tokens():
+        face = cast_face(record)
+        line = str(face.get("type_line", ""))
+        kinds, _, subtypes = line.partition(" — ")
+        have_types = sorted(
+            [k for k in kinds.split() if k != "Token"] + subtypes.split()
+        )
+        listed = record.get("keywords")
+        have_keywords = sorted(
+            str(k).lower() for k in (listed if isinstance(listed, list) else [])
+        )
+        listed_colors = face.get("colors")
+        have_colors = listed_colors if isinstance(listed_colors, list) else []
+        stats = (face.get("power"), face.get("toughness"))
+        if (
+            record.get("name") in (name, f"{name} Token")
+            and have_types == want_types
+            and sorted(str(c) for c in have_colors) == want_colors
+            and stats == (power, toughness)
+            and have_keywords == want_keywords
+        ):
+            matches.append(str(record["name"]))
+    if len(matches) != 1:
+        raise reject_record(f"{len(matches)} store records match {name!r}")
+    return matches[0]
+
+
+def cast_face(record: Json) -> Json:
+    faces = record.get("faces")
+    if not isinstance(faces, list) or len(faces) != 1 or not isinstance(faces[0], dict):
+        raise reject_record("a token of more than one face")
+    return faces[0]
+
+
+def fixed_stat(value: object) -> str | None:
+    """A token's power or toughness as the store spells it, or None for no value."""
+    if value is None:
+        return None
+    if tag(value) != "Fixed":
+        raise Unsupported(
+            "Token: power or toughness is not fixed", "effect:Token.power"
+        )
+    return str(number(Node(value, "stat").take("value"), 0, 255))
+
+
+def named_static(code: Node, name: str, build: Build) -> str:
+    """The card-local static of a creature token that has a record in the card store."""
+    shared = SHARED.get(name)
+    if shared is not None:
+        for key in ("power", "toughness", "types", "colors", "keywords"):
+            code.take(key)
+        build.uses.add(f"use crate::tokens::{shared};")
+        if f"&{shared}" not in build.creating:
+            build.creating.append(f"&{shared}")
+        return shared
+    # Phase gives a noncreature token no abilities (Blood, Lander), so only a creature token,
+    # whose abilities are its keywords, is read.
+    kinds = code.fields.get("types")
+    if not isinstance(kinds, list) or "Creature" not in kinds:
         raise Unsupported(
             f"Token.name: no predefined token {name!r}", "effect:Token.name"
         )
-    static, types = PREDEFINED[name]
-    for key, expected in (
-        ("power", ZERO),
-        ("toughness", ZERO),
-        ("types", types),
-        ("colors", []),
-        ("keywords", []),
-    ):
-        code.expect(key, expected, required=True)
-    count = fixed(code.take("count"))
+    keywords = token_keywords(code, build)
+    if unaccounted_clause(build):
+        raise reject_record("the description has a clause Phase's fields do not")
+    record = token_record(code, name, keywords, build)
+    static = re.sub(r"\W+", "_", name).strip("_").upper()
+    declaration = f"static {static}: CardDef = Token::{set_groups.camel(record)}"
+    if keywords:
+        declaration += ".keywords(" + ".union(".join(
+            f"Keywords::{k}" for k in keywords
+        ) + ")" * (len(keywords) - 1) + ")"
+    declaration += ".card();"
+    other = [d for d in build.statics if d.startswith(f"static {static}:")]
+    if other and other != [declaration]:
+        raise reject_record("two different tokens with one name")
+    if not other:
+        build.statics.append(declaration)
+    if f"&{static}" not in build.creating:
+        build.creating.append(f"&{static}")
+    return static
+
+
+def token(code: Node, build: Build) -> str:
+    """`create_tokens`, `create_tapped_tokens`, `create_attacking_tokens` or
+    `create_tokens_arriving` of a predefined token or of a creature token with a record in
+    the card store."""
+    name = code.take("name")
+    if not isinstance(name, str):
+        raise Unsupported(f"Token.name: {name!r}", "effect:Token.name")
+    if name in PREDEFINED:
+        static, types = PREDEFINED[name]
+        for key, expected in (
+            ("power", ZERO),
+            ("toughness", ZERO),
+            ("types", types),
+            ("colors", []),
+            ("keywords", []),
+        ):
+            code.expect(key, expected, required=True)
+        build.uses.add(f"use crate::tokens::{static};")
+        if f"&{static}" not in build.creating:
+            build.creating.append(f"&{static}")
+    else:
+        static = named_static(code, name, build)
+    count = code.take("count")
     tapped = flag(code, "tapped")
     attacking = flag(code, "enters_attacking")
     player = owner(code.take("owner"), build)
-    build.uses.add(f"use crate::tokens::{static};")
-    if f"&{static}" not in build.creating:
-        build.creating.append(f"&{static}")
-    if attacking:
-        return (
-            f"create_attacking_tokens({player}, &{static}, {count}, {defenders(build)})"
+    if tag(count) == "Fixed":
+        number_of = fixed(count)
+        if attacking:
+            return f"create_attacking_tokens({player}, &{static}, {number_of}, {defenders(build)})"
+        if tapped:
+            return f"create_tapped_tokens({player}, &{static}, {number_of})"
+        return f"create_tokens({player}, &{static}, {number_of})"
+    arrival = (
+        f"Arrival::attacking({defenders(build)})"
+        if attacking
+        else "Arrival::TAPPED"
+        if tapped
+        else "Arrival::NONE"
+    )
+    return f"create_tokens_arriving({player}, &{static}, {amount(count, build)}, {arrival})"
+
+
+def investigate(code: Node, build: Build) -> str:
+    """`investigate()`: "Investigate" means "Create a Clue token"
+    (CR 701.16a)."""
+    description = build.description
+    if re.search(r"\binvestigate (?:twice|\w+ times|for each)", description, re.I):
+        raise Unsupported(
+            "Investigate: a count Phase does not give", "effect:Investigate.count"
         )
-    if tapped:
-        return f"create_tapped_tokens({player}, &{static}, {count})"
-    return f"create_tokens({player}, &{static}, {count})"
+    if re.search(r"\binvestigates\b", description, re.I):
+        raise Unsupported(
+            "Investigate: another player investigates", "effect:Investigate.owner"
+        )
+    build.uses.add("use crate::tokens::investigate;")
+    clue = "&crate::tokens::CLUE"
+    if clue not in build.creating and "&CLUE" not in build.creating:
+        build.creating.append(clue)
+    return "investigate()"
 
 
 def copy_arrival(tapped: bool, attacking: bool, description: str) -> str:
@@ -159,4 +378,5 @@ def copy_token_of(code: Node, build: Build) -> str:
 
 
 EFFECTS.register("Token", token)
+EFFECTS.register("Investigate", investigate)
 EFFECTS.register("CopyTokenOf", copy_token_of)

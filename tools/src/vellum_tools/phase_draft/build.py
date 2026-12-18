@@ -80,6 +80,9 @@ class Build:
     creating: list[str] = field(default_factory=list)
     # `Keywords::` constants merged into the face's `.keywords(..)`.
     flags: list[str] = field(default_factory=list)
+    # The store's records of the tokens the card makes, read on demand by a `Token`
+    # reader that must find the record of the token it creates.
+    made_tokens: Callable[[], list[Json]] = field(default=lambda: [])
     # Whole `use` lines emitted after the prelude import.
     uses: set[str] = field(default_factory=set)
     # Card-local `static` declarations emitted above `pub static CARD`.

@@ -50,8 +50,8 @@ def test_attended_healers_trigger_and_limit_read_and_only_its_token_is_missing()
     node, build = trigger("attended healer")
     with pytest.raises(Unsupported) as raised:
         triggers.abilities(node, build)
-    # Its 2/2 Cleric token is not one Vellum predefines (Treasure, Food, Clue).
-    assert raised.value.node_kind == "effect:Token.name"
+    # Its 2/2 Cleric token has no record: the test gives the build no store tokens.
+    assert raised.value.node_kind == "effect:Token.record"
 
 
 def test_a_target_trigger_without_you_control_is_rejected() -> None:
