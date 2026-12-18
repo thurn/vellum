@@ -78,7 +78,9 @@ impl Lighting<'_> {
 }
 
 impl Enhanced {
-    pub(super) fn prepare_menu(
+    /// Casts `menu`'s faces into the shadow map and their emission into the bloom targets, which
+    /// the faces then read when they are shaded (`menu_lighting`).
+    pub(crate) fn prepare_menu(
         &mut self,
         device: &wgpu::Device,
         encoder: &mut wgpu::CommandEncoder,

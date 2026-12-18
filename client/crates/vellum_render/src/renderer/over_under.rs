@@ -84,10 +84,19 @@ impl Renderer {
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        // The menu shadow map and emission still hold the held frame's faces, which `under`
+        // just drew. Shaded with them, the overlay's faces took the shadows of the controls
+        // beneath, such as a dark rounded rectangle from the main menu's Single Player button
+        // across the Report bug window's text field. Cast the overlay's own faces first.
+        let mut draw_calls = 0;
+        if let (true, Some(tier), Some(menu)) = (enhanced, self.enhanced.as_mut(), draws.menu) {
+            draw_calls +=
+                tier.prepare_menu(&self.device, &mut encoder, menu, self.counter.as_ref());
+        }
         let lighting = (self.enhanced.as_ref())
             .filter(|_| enhanced)
             .and_then(|tier| tier.menu_lighting(&draws));
-        let mut draw_calls = over_pass(
+        draw_calls += over_pass(
             &mut encoder,
             &draws,
             0,
