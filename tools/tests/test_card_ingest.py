@@ -546,7 +546,9 @@ def test_build_script_failure_rejects_only_the_card_that_breaks_it(
             rejected.append((card.name, detail, bucket))
 
     passed = build.Build().run(cards, Rejects(), False)  # type: ignore[arg-type]
-    assert rejected == [("Card 5", "error: the engine has no word zorp", "build:script")]
+    assert rejected == [
+        ("Card 5", "error: the engine has no word zorp", "build:script")
+    ]
     assert passed == [c for c in cards if c is not bad]
     assert all(c.path.is_file() for c in passed)
     assert not list(tmp_path.rglob("*.hidden"))

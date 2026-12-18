@@ -218,7 +218,10 @@ class Build:
                 break
             for card, error in named.items():
                 report.reject(
-                    card, "build", error, "build:script" if card in scripts else bucket(error)
+                    card,
+                    "build",
+                    error,
+                    "build:script" if card in scripts else bucket(error),
                 )
                 card.remove()
             alive = [c for c in alive if c not in named]
