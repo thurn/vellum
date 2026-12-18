@@ -148,7 +148,11 @@ fn one_refusal_names_every_failing_family_of_the_fast_pre_pass() {
             .map(|f| f.check.as_str())
             .collect();
         failed.sort_unstable();
-        assert_eq!(failed, ["zlint:cap", "zrule:words"], "stream {stream}: {gated:?}");
+        assert_eq!(
+            failed,
+            ["zlint:cap", "zrule:words"],
+            "stream {stream}: {gated:?}"
+        );
         assert_eq!(gated.run.skipped, 0, "stream {stream}: {gated:?}");
         let built = world.builds.requests();
         assert!(
