@@ -10,13 +10,14 @@ use vellum_messages::Msg;
 pub(super) fn analytics(input: &Inputs) -> Element {
     let card = kit_ui::widgets::amethyst::Card::fit(input.window, input.compact);
     let words = &input.words;
-    card.question(
+    card.short_question(
         &words.format(&Msg::screen_analytics_title()),
         &words.format(&Msg::screen_analytics_body()),
-        card.button(&words.format(&Msg::screen_no()))
-            .on_press(Message::Answer(false)),
-        card.button(&words.format(&Msg::screen_yes()))
+        // Sure is on the left, where `question` puts the first answer.
+        card.button(&words.format(&Msg::screen_analytics_yes()))
             .on_press(Message::Answer(true)),
+        card.button(&words.format(&Msg::screen_analytics_no()))
+            .on_press(Message::Answer(false)),
     )
     .name("analytics")
     .modal()

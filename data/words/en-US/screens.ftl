@@ -406,6 +406,12 @@ screen-analytics-title = Analytics
 # Composed: as the owner wrote it.
 screen-analytics-body = Is it ok if we collect anonymized crash reports and gameplay logs in order to help with debugging? You can change this at any time in the Settings.
 
+# Composed: as the owner wrote it.
+screen-analytics-yes = Sure
+
+# Composed: as the owner wrote it.
+screen-analytics-no = No Thanks
+
 ### The Input tab's column and context headings and controller button names.
 
 # Composed.
