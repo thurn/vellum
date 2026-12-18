@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -12,6 +13,12 @@ Drop = Callable[[str, Json], bool]
 # A keyword reader's rewrite of one Phase node (field, raw node) into the several nodes the
 # face lists as abilities in its place, or None for a node it does not rewrite.
 Split = Callable[[str, Json], list[Json] | None]
+
+
+def token_face(record: Json) -> str:
+    """The printed faces of a token record as one comparable text: two printings of a token
+    with equal texts start the same `printed::token::` face."""
+    return json.dumps(record.get("faces"), sort_keys=True)
 
 
 @dataclass(frozen=True)
@@ -86,6 +93,13 @@ class Build:
     # The card's name, which a token line in the file names so the build script picks the
     # printing of the token that this card links, where the store has several of that name.
     card_name: str = ""
+    # The distinct `token_face`s of the token printings of one name that the cards of this
+    # card's crate link. A crate has one `printed::token::` constant per token name, which
+    # the crate's build script takes from the printings its cards link, so a token whose
+    # name the crate's cards link in printings that differ fails the whole crate's build.
+    crate_token_faces: Callable[[str], frozenset[str]] = field(
+        default=lambda _: frozenset()
+    )
     # Whole `use` lines emitted after the prelude import.
     uses: set[str] = field(default_factory=set)
     # Card-local `static` declarations emitted above `pub static CARD`.

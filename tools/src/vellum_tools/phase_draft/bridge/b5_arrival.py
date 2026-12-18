@@ -26,7 +26,7 @@ import re
 
 from ... import set_groups
 from ..amounts import amount
-from ..build import Build
+from ..build import Build, token_face
 from ..node import COLORS, Json, Node, Unsupported, fixed, number, tag
 from ..registry import EFFECTS
 from ..targets import objects_of
@@ -187,10 +187,10 @@ def unaccounted_clause(build: Build) -> bool:
     return bool(re.search(r"[\"“”]|\b(?:with|has|have|gains?|gets?)\b", text, re.I))
 
 
-def token_record(code: Node, name: str, keywords: list[str], build: Build) -> str:
-    """The name of the store's record of a creature token, which must be the only record
-    among the tokens the card makes with this name, types, colors, power, toughness and
-    keywords."""
+def token_record(code: Node, name: str, keywords: list[str], build: Build) -> Json:
+    """The store's record of a creature token, which must be the only record among the
+    tokens the card makes with this name, types, colors, power, toughness and keywords.
+    """
     types = code.take("types")
     colors = code.take("colors")
     if not isinstance(types, list):
@@ -202,7 +202,7 @@ def token_record(code: Node, name: str, keywords: list[str], build: Build) -> st
     want_types = sorted(str(t) for t in types)
     want_colors = sorted(COLORS[str(c)] for c in colors)
     want_keywords = sorted(k.replace("_", " ").lower() for k in keywords)
-    matches: list[str] = []
+    matches: list[Json] = []
     for record in build.made_tokens():
         face = cast_face(record)
         line = str(face.get("type_line", ""))
@@ -224,10 +224,24 @@ def token_record(code: Node, name: str, keywords: list[str], build: Build) -> st
             and stats == (power, toughness)
             and have_keywords == want_keywords
         ):
-            matches.append(str(record["name"]))
+            matches.append(record)
     if len(matches) != 1:
         raise reject_record(f"{len(matches)} store records match {name!r}")
     return matches[0]
+
+
+def crate_agrees(record: Json, build: Build) -> None:
+    """Refuses a token whose printings, as the cards of this card's crate link them, differ.
+    The crate's build script gives the crate one `printed::token::` face per token name,
+    from the printings its cards link, and fails the whole crate when they differ (as
+    Penumbra Wurm's black 6/6 Wurm with trample and Roar of the Wurm's green 6/6 Wurm do in
+    one crate). Every such card is refused, whichever is drafted first."""
+    faces = build.crate_token_faces(str(record["name"])) | {token_face(record)}
+    if len(faces) > 1:
+        raise reject_record(
+            f"the cards of this crate link {len(faces)} printings of "
+            f"{record['name']!r} that differ"
+        )
 
 
 def cast_face(record: Json) -> Json:
@@ -269,8 +283,11 @@ def named_static(code: Node, name: str, build: Build) -> str:
     if unaccounted_clause(build):
         raise reject_record("the description has a clause Phase's fields do not")
     record = token_record(code, name, keywords, build)
+    crate_agrees(record, build)
     static = re.sub(r"\W+", "_", name).strip("_").upper()
-    declaration = f"static {static}: CardDef = Token::{set_groups.camel(record)}"
+    declaration = (
+        f"static {static}: CardDef = Token::{set_groups.camel(str(record['name']))}"
+    )
     if keywords:
         declaration += (
             ".keywords("

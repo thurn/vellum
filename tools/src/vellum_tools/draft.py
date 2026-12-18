@@ -6,7 +6,7 @@ import difflib
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from functools import cached_property
+from functools import cache, cached_property
 from pathlib import Path
 from typing import cast
 
@@ -21,6 +21,7 @@ from . import (
     store_cards,
 )
 from .draft_reading import Candidate as Candidate
+from .phase_draft.build import token_face
 from .draft_reading import Clause as Clause
 from .draft_reading import Reading as Reading
 
@@ -105,6 +106,7 @@ def phase_candidates(
     land_types: set[str],
     made_tokens: Callable[[], list[Json]] | None = None,
     card_name: str = "",
+    crate_token_faces: Callable[[str], frozenset[str]] | None = None,
 ) -> PhaseCandidates:
     if entry is None:
         return PhaseCandidates(note="Phase has no parse for this card.")
@@ -125,6 +127,8 @@ def phase_candidates(
     )
     if made_tokens is not None:
         build.made_tokens = made_tokens
+    if crate_token_faces is not None:
+        build.crate_token_faces = crate_token_faces
     reading = Reading(build)
     known = store_cards.keywords()
     keywords: set[str] = set()
@@ -376,6 +380,45 @@ def made_tokens(record: Json) -> list[Json]:
         return store.made_by(record)
 
 
+@cache
+def crate_groups() -> set_groups.SetGroups:
+    return set_groups.SetGroups()
+
+
+@cache
+def linked_token_faces() -> dict[tuple[str, str], frozenset[str]]:
+    """For each crate and token name, the distinct faces (`phase_draft.build.token_face`)
+    of that token's printings that the crate's cards link, from the whole store."""
+    groups = crate_groups()
+    faces: dict[str, str] = {}
+    links: list[tuple[str, str, str]] = []
+    with card_store.Store() as store:
+        for kind, record in store:
+            if kind == "token":
+                faces[str(record["scryfall_id"])] = token_face(record)
+                continue
+            try:
+                crate = groups.group_of(record)
+            except LookupError:
+                continue
+            for part in cast(list[Json], record.get("tokens", [])):
+                links.append((crate, str(part["name"]), str(part["scryfall_id"])))
+    out: dict[tuple[str, str], set[str]] = {}
+    for crate, name, scryfall_id in links:
+        if scryfall_id in faces:
+            out.setdefault((crate, name), set()).add(faces[scryfall_id])
+    return {key: frozenset(value) for key, value in out.items()}
+
+
+def crate_token_faces(record: Json, name: str) -> frozenset[str]:
+    """The distinct faces of the token `name` that the cards of `record`'s crate link."""
+    try:
+        crate = crate_groups().group_of(record)
+    except LookupError:
+        return frozenset()
+    return linked_token_faces().get((crate, name), frozenset())
+
+
 def compose(
     record: Json,
     entry: Json | None,
@@ -438,6 +481,7 @@ def compose_face(
             land_types,
             lambda: made_tokens(record),
             name,
+            lambda name: crate_token_faces(record, name),
         )
     except Unsupported as error:
         phase = PhaseCandidates(note=str(error))
