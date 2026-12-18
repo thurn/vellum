@@ -3,6 +3,7 @@ import json
 import re
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
@@ -300,3 +301,73 @@ def test_the_script_report_extrapolates_at_the_runs_parallelism() -> None:
 def test_the_rebuild_is_the_median_run() -> None:
     made = [scale.Run(s, s, 0) for s in (5.0, 3.0, 9.0)]
     assert scale.median(made).seconds == 5.0
+
+
+def test_into_writes_clones_into_a_checkouts_own_crates_and_store(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A three-card checkout: Counterspell and an unimplemented card first printed in lea,
+    # Brainstorm in ice and Ponder in lrw.
+    texts = {s.name: s.text for s in scale_workspace.sources()[0]}
+    originals = {
+        "Counterspell": "cards_1993/lea/counterspell.rs",
+        "Brainstorm": "cards_1995/ice/brainstorm.rs",
+        "Ponder": "cards_2007/lrw/ponder.rs",
+    }
+    with card_store.Store() as store:
+        records = {name: store.card(name) for name in [*originals, "Ancestral Recall"]}
+    store_path = tmp_path / "data" / "card-store.tsv"
+    store_path.parent.mkdir()
+    card_store.write(
+        store_path,
+        [card_store.line("card", n, r) for n, r in records.items() if r is not None],
+    )
+    groups = {
+        "groups": [
+            {"crate": "cards_1993", "sets": ["lea"]},
+            {"crate": "cards_1995", "sets": ["ice"]},
+            {"crate": "cards_2007", "sets": ["lrw"]},
+        ]
+    }
+    (tmp_path / "data" / "set-groups.json").write_text(json.dumps(groups))
+    for name, relative in originals.items():
+        path = tmp_path / "engine" / "cards" / relative
+        path.parent.mkdir(parents=True)
+        path.write_text(texts[name])
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+
+    parser = argparse.ArgumentParser()
+    scale.register(parser.add_subparsers())
+    args = parser.parse_args(["scale", "--into", str(tmp_path), "--cards", "8"])
+    assert scale.scale(args) == 0
+    assert "wrote 8 clones into 3 crates" in capsys.readouterr().out
+
+    after = {p for p in tmp_path.rglob("*") if p.is_file()}
+    # Nothing but the store changed, and nothing but card files was added.
+    assert [p for p in before if p.read_bytes() != before[p]] == [store_path]
+    added = sorted(after - set(before))
+    assert len(added) == 8 and all(p.suffix == ".rs" for p in added)
+    folders = Counter(
+        p.parent.relative_to(tmp_path / "engine" / "cards") for p in added
+    )
+    # Each clone sits beside its original. Three in four copy Counterspell, the one file
+    # with no scenarios; the fourth copies Brainstorm, then Ponder.
+    assert folders == {
+        Path("cards_1993/lea"): 6,
+        Path("cards_1995/ice"): 1,
+        Path("cards_2007/lrw"): 1,
+    }
+    # `spelled` read the store before the clones were added to it.
+    scale_workspace.card_files.spelled.cache_clear()
+    with card_store.Store(store_path) as store:
+        for path in added:
+            name = scale_workspace.card_files.name_of(path, store)
+            assert name is not None and name.rsplit(" ", 1)[0] in originals, path
+        assert store.card("Ancestral Recall") is not None
+        assert len(store.names("card")) == len(records) + 8
+    counterspell = (tmp_path / "engine" / "cards" / "cards_1993/lea").glob(
+        "counterspell_*.rs"
+    )
+    for path in counterspell:
+        number = path.stem.rsplit("_", 1)[1]
+        assert f"Printed::Counterspell{number}" in path.read_text()

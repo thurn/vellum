@@ -33,6 +33,10 @@ from files that keep one, likewise. A pool with only one kind clones that kind a
 The crates follow the shipped grouping (data/set-groups.json: the first-printing sets of a year,
 or of a half or quarter of one, of at most 1,200 cards): with no `--crates`, there are as many as N cards make at the tree's mean
 group size, sized and split into sets as the tree's groups are, in order and cycled.
+
+`write_into` writes the same clones into a real checkout instead, for measuring the engine's
+benchmarks with N more cards: each beside its original, in its set, with their records added
+to the checkout's store.
 """
 
 from __future__ import annotations
@@ -401,33 +405,41 @@ def clear(root: Path) -> None:
             shutil.rmtree(old) if old.is_dir() else old.unlink()
 
 
+def write_clone(folder: Path, source: Source, index: int, code: str) -> list[bytes]:
+    """Writes clone number `index` of `source` into `folder`, first printed in set `code`, and
+    returns its store lines: its record and an alias for each face it is not keyed by.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    name = clone_name(source, index)
+    (folder / f"{set_groups.card_module(name)}.rs").write_text(clone(source, index))
+    record = clone_record(source, index, code)
+    lines = [card_store.line("card", name, record)]
+    # Each face's name answers too, as in the tree's store, unless it is the card's own key,
+    # which an alias never shadows.
+    for face in cast(list[card_store.Json], record["faces"]):
+        if face["name"] != name:
+            alias = {"alias": name, "scryfall_id": record["scryfall_id"]}
+            lines.append(card_store.line("card", str(face["name"]), alias))
+    return lines
+
+
 def generate(root: Path, plan_: list[Crate], pool: list[Source]) -> list[str]:
     """Writes the workspace at `root`, keeping its `target` directory; returns the set crates'
     names. The tree's `Cargo.lock` pins the dependencies as they are there."""
     clear(root)
     lines = store_lines(pool)
+    cards = root / "engine" / "cards"
+    for crate in plan_:
+        directory = cards / crate.name
+        directory.mkdir(parents=True, exist_ok=True)
+        for file, text in set_crate_files(crate.name).items():
+            (directory / file).write_text(text)
     index = 0
     for crate in plan_:
-        directory = root / "engine" / "cards" / crate.name
-        for file, text in set_crate_files(crate.name).items():
-            directory.mkdir(parents=True, exist_ok=True)
-            (directory / file).write_text(text)
         for code, count in crate.sets:
-            folder = directory / set_groups.set_module(code)
-            folder.mkdir()
+            folder = cards / crate.name / set_groups.set_module(code)
             for _ in range(count):
-                source = original(pool, index)
-                name = clone_name(source, index)
-                card = folder / f"{set_groups.card_module(name)}.rs"
-                card.write_text(clone(source, index))
-                record = clone_record(source, index, code)
-                lines.append(card_store.line("card", name, record))
-                # Each face's name answers too, as in the tree's store, unless it is the
-                # card's own key, which an alias never shadows.
-                for face in cast(list[card_store.Json], record["faces"]):
-                    if face["name"] != name:
-                        alias = {"alias": name, "scryfall_id": record["scryfall_id"]}
-                        lines.append(card_store.line("card", str(face["name"]), alias))
+                lines += write_clone(folder, original(pool, index), index, code)
                 index += 1
     data = root / "data"
     data.mkdir()
@@ -452,6 +464,25 @@ def generate(root: Path, plan_: list[Crate], pool: list[Source]) -> list[str]:
     (root / "Cargo.toml").write_text(workspace_manifest(paths.MANIFEST.read_text()))
     shutil.copy(paths.LOCK, root / "Cargo.lock")
     return names
+
+
+def write_into(checkout: Path, cards: int) -> int:
+    """Writes `cards` clones of the checkout's card files, chosen as [`generate`] chooses them,
+    into the checkout's own crates and its `data/card-store.tsv`, and nothing else; returns
+    how many crates they went into. Each clone sits beside its original, in its set: a card's
+    crate can decide what it builds to (which printing of a token it makes is the one a card
+    of its crate links), so a clone elsewhere might not build as its original does."""
+    store = checkout / "data" / "card-store.tsv"
+    pool, _ = sources(checkout / "engine" / "cards", store)
+    lines: list[bytes] = []
+    crates: set[str] = set()
+    for index in range(cards):
+        source = original(pool, index)
+        code = str(source.record["first_set"])
+        lines += write_clone(source.path.parent, source, index, code)
+        crates.add(source.path.parent.parent.name)
+    card_store.write(store, [*store.read_bytes().splitlines(keepends=True), *lines])
+    return len(crates)
 
 
 def edit_card(root: Path, crates: list[str]) -> Path:

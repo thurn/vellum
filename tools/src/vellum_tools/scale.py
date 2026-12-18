@@ -39,6 +39,10 @@ against the 60 s budget, and one-edit medians ranged from 2.2 to 3.2 s against 2
 - `--assert-memory` is the assertion for an unattended run, because the largest compiler
   process's size is far less variable than the times are.
 
+With `--into <checkout>`, it builds nothing: it writes the clones into that checkout's own set
+crates and card store, each clone beside its original (scale_workspace.py, `write_into`), so the engine's benchmarks can be run
+with N more cards. The clones are never committed.
+
 The rehearsal holds the machine for minutes. It then prints what scripts cost: the seconds
 `vellum_cli script-check` takes to play every spec moment of each pooled card from both seats,
 per card and extrapolated to the N clones, reported with no bar.
@@ -77,6 +81,7 @@ from .scale_workspace import (
     plan,
     sources,
     tree_groups,
+    write_into,
 )
 
 DEFAULT_CARDS = 50_000
@@ -516,6 +521,14 @@ def script_report(scripts: Scripts, pool: list[Source], cards: int) -> str:
 
 
 def scale(args: argparse.Namespace) -> int:
+    if args.into is not None:
+        crates = write_into(args.into.resolve(), args.cards)
+        print(
+            f"scale: wrote {args.cards:,} clones into {crates} crates of {args.into}; "
+            "remove them with `git checkout -- data/card-store.tsv` and "
+            "`git clean -fd engine/cards`"
+        )
+        return 0
     pool, left = sources()
     for path, why in left.items():
         print(f"scale: left out {path.relative_to(paths.REPO)}: {why}", file=sys.stderr)
@@ -618,6 +631,13 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         "--no-scripts",
         action="store_true",
         help="skip measuring what the pooled cards' script checks cost",
+    )
+    p.add_argument(
+        "--into",
+        type=Path,
+        default=None,
+        metavar="CHECKOUT",
+        help="write the clones into this checkout's card crates and store, and build nothing",
     )
     p.set_defaults(func=scale)
 
