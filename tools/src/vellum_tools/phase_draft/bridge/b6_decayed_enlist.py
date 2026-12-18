@@ -4,14 +4,18 @@ predefined decayed Zombie tokens, and `Ability::enlist()` on faces.
 Phase lists decayed and enlist as bare keyword strings (`"Decayed"`, `"Enlist"`), filters
 for "creatures with decayed" as `{"type": "WithKeyword", "value": "Decayed"}`, and creates
 Jadar's 2/2 black Zombie token with `keywords: ["Decayed"]`. Any parameterized keyword
-shape, unknown `WithKeyword` value, or non-matching decayed token is rejected.
+shape, a `WithKeyword` or `WithoutKeyword` value with no `Keywords` constant, and a
+non-matching decayed token are rejected.
 """
 
 from __future__ import annotations
 
+import re
+
 from ..build import Ability, Build
 from ..node import Node, Unsupported, fixed
 from ..registry import EFFECTS, KEYWORDS, PROPERTIES, Reader
+from ..statics import FLAGS, LANDWALK
 from .b5_arrival import defenders, flag, owner
 
 TWO = {"type": "Fixed", "value": 2}
@@ -48,15 +52,35 @@ def enlist(value: object, build: Build) -> Ability:
     return Ability("Ability::enlist()")
 
 
+def keyword_flag(value: object, kind: str) -> str:
+    """The `Keywords::` constant for Phase's keyword `value`, or a rejection.
+
+    Phase names a plain keyword as a string in CamelCase (`"FirstStrike"`) and landwalk as
+    `{"Landwalk": "Island"}`. Only a keyword that has a `Keywords` constant maps: the rest,
+    such as `"Cascade"`, and parameterised ones such as `{"Partner": ...}`, are rejected.
+    """
+    reason = f"target property.value: unsupported keyword {value!r}"
+    node_kind = f"target_property:{kind}.value"
+    if isinstance(value, str):
+        name = re.sub(r"(?<!^)(?=[A-Z])", "_", value).upper()
+        if name in FLAGS or name in ("DECAYED", "FLANKING"):
+            return f"Keywords::{name}"
+    elif isinstance(value, dict) and len(value) == 1:
+        land = value.get("Landwalk")
+        if isinstance(land, str) and land in LANDWALK:
+            return f"Keywords::{LANDWALK[land]}"
+    raise Unsupported(reason, node_kind)
+
+
 def with_keyword(node: Node, build: Build) -> str:
-    """`Filter::Keywords(Keywords::DECAYED)` for Phase's `WithKeyword: Decayed`."""
-    value = node.take("value")
-    if value != "Decayed":
-        raise Unsupported(
-            f"target property.value: unsupported keyword {value!r}",
-            "target_property:WithKeyword.value",
-        )
-    return "Filter::Keywords(Keywords::DECAYED)"
+    """`Filter::Keywords(Keywords::FLYING)` for Phase's `WithKeyword: Flying`."""
+    return f"Filter::Keywords({keyword_flag(node.take('value'), 'WithKeyword')})"
+
+
+def without_keyword(node: Node, build: Build) -> str:
+    """`Filter::Not(&Filter::Keywords(Keywords::FLYING))` for `WithoutKeyword: Flying`."""
+    flag_code = keyword_flag(node.take("value"), "WithoutKeyword")
+    return f"Filter::Not(&Filter::Keywords({flag_code}))"
 
 
 def wrap_token(inner: Reader) -> Reader:
@@ -98,4 +122,5 @@ def wrap_token(inner: Reader) -> Reader:
 KEYWORDS.register("Decayed", decayed)
 KEYWORDS.register("Enlist", enlist)
 PROPERTIES.register("WithKeyword", with_keyword)
+PROPERTIES.register("WithoutKeyword", without_keyword)
 EFFECTS.readers["Token"] = wrap_token(EFFECTS.reader("Token"))
