@@ -398,8 +398,8 @@ TRIGGERS.register("Blocks", combat_trigger("Blocks"))
 TRIGGERS.register("BecomesBlocked", combat_trigger("BecomesBlocked"))
 TRIGGERS.register("YouAttack", you_attack)
 
-ENTERS = event_trigger("Enters", {"Self": BATTLEFIELD, "Other": BATTLEFIELD})
-DIES = event_trigger("Dies", {"Self": GRAVEYARD, "Other": BATTLEFIELD})
+ENTERS: TriggerReader = event_trigger("Enters", {"Self": BATTLEFIELD, "Other": BATTLEFIELD})
+DIES: TriggerReader = event_trigger("Dies", {"Self": GRAVEYARD, "Other": BATTLEFIELD})
 
 
 def changes_zone(node: Node, build: Build) -> list[Ability]:
