@@ -284,6 +284,13 @@
       "Sphinx of False Conclusions: when ~ dies , if it isn't a token , create a token that's a copy of [-it-] {+~+} ."
     ]
   },
+  "Splinter Twin": {
+    "reason": "wording",
+    "note": "Oracle says \"Exile that token\"; the renderer says \"exile it\" for the same token the granted ability created.",
+    "diff": [
+      "Splinter Twin: enchanted creature has \" {T} : create a token that's a copy of ~ , except it has haste . exile [-that token-] {+it+} at the beginning of the next end step . \""
+    ]
+  },
   "Springleaf Drum": {
     "reason": "wording",
     "note": "A chosen battlefield cost selects a permanent its payer controls, and a tap cost can only tap an untapped permanent. The renderer omits those constraints.",
