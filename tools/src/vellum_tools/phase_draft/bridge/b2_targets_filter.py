@@ -114,6 +114,9 @@ CAST_PHRASE: re.Pattern[str] = re.compile(
     r"^(Whenever|When) (you cast|a player casts|an opponent casts) (.+)$"
 )
 PLAIN_SPELL: re.Pattern[str] = re.compile(r"^an? (?:([a-z]+(?: or [a-z]+)?) )?spell$")
+# "a Merfolk spell", "a Spirit or Arcane spell", "an artifact or Aura spell": subtypes (capitalized)
+# and card types (lowercase), alone or in an "or" list.
+LISTED_SPELL: re.Pattern[str] = re.compile(r"^an? ([A-Za-z]+(?: or [A-Za-z]+)*) spell$")
 # Spell phrasings the vocabulary has no filter for yet, each with the kind that names the gap.
 GAPS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bthat targets\b"), "spell that targets"),
@@ -179,6 +182,39 @@ def plain_spell(word: str | None, valid_card: object) -> str | None:
     return None
 
 
+def listed_spell(words: str, valid_card: object, build: Build) -> str | None:
+    """The `Filter` of a spell described by one or more subtypes or card types joined by
+    "or", or None where Phase's `valid_card` is not exactly one member per word."""
+    names = words.split(" or ")
+    members: list[object] = [valid_card]
+    if len(names) > 1:
+        if not isinstance(valid_card, dict) or valid_card.get("type") != "Or":
+            return None
+        members = list(valid_card.get("filters") or [])
+    if len(members) != len(names):
+        return None
+    filters: list[str] = []
+    for name, member in zip(names, members):
+        if name[0].isupper():
+            expected: object = {"Subtype": name}
+        elif name in SPELL_TYPES:
+            expected = name.capitalize()
+        else:
+            return None
+        if not typed(member, [expected], []):
+            return None
+        spell = {
+            "type": "Typed",
+            "type_filters": [expected],
+            "controller": None,
+            "properties": [STACK],
+        }
+        filters.append(filter_of(Node(spell, "trigger valid_card"), build))
+    if len(filters) == 1:
+        return filters[0]
+    return f"Filter::AnyOf(&[{', '.join(filters)}])"
+
+
 def cast_who(who: str, valid_target: object) -> str | None:
     """The `Players` of the caster, if Phase's `valid_target` agrees with the words."""
     if who == "you cast":
@@ -203,6 +239,16 @@ def plain_cast(node: Node, build: Build) -> str:
         )
     phrase = matched.group(3)
     spell = PLAIN_SPELL.match(phrase)
+    listed = LISTED_SPELL.match(phrase)
+    if not spell and listed:
+        filter_code = listed_spell(listed.group(1), node.take("valid_card"), build)
+        whose = cast_who(matched.group(2), node.take("valid_target"))
+        if filter_code is None or whose is None:
+            raise Unsupported(
+                "trigger: SpellCast disagrees with its words",
+                node_kind("trigger", "SpellCast"),
+            )
+        return f"Trigger::casts({whose}, {filter_code})"
     if not spell:
         for pattern, reason in GAPS:
             if pattern.search(phrase):

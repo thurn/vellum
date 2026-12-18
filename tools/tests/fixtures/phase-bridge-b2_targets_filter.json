@@ -58,7 +58,7 @@
     }
   },
   "akroan_skyguard": {
-    "oracle_text": "Flying\nHeroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature.",
+    "oracle_text": "Flying\nHeroic \u2014 Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature.",
     "trigger": {
       "mode": "SpellCast",
       "execute": {
@@ -755,6 +755,232 @@
       },
       "valid_source": null,
       "description": "Whenever you cast a creature spell, put a +1/+1 counter on Animar.",
+      "constraint": null,
+      "condition": null,
+      "batched": false
+    }
+  },
+  "armory_paladin": {
+    "oracle_text": "Trample\nWhenever you cast an Aura or Equipment spell, exile the top card of your library. You may play that card until the end of your next turn.",
+    "trigger": {
+      "mode": "SpellCast",
+      "execute": {
+        "kind": "Spell",
+        "effect": {
+          "type": "ExileTop",
+          "player": {
+            "type": "Controller"
+          },
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GrantCastingPermission",
+            "permission": {
+              "type": "PlayFromExile",
+              "duration": "UntilYourNextTurn",
+              "granted_to": 0
+            },
+            "target": {
+              "type": "Any"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      "valid_card": {
+        "type": "Or",
+        "filters": [
+          {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Subtype": "Aura"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Subtype": "Equipment"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          }
+        ]
+      },
+      "origin": null,
+      "destination": null,
+      "trigger_zones": [
+        "Battlefield"
+      ],
+      "phase": null,
+      "optional": false,
+      "damage_kind": "Any",
+      "secondary": false,
+      "valid_target": {
+        "type": "Controller"
+      },
+      "valid_source": null,
+      "description": "Whenever you cast an Aura or Equipment spell, exile the top card of your library. You may play that card until the end of your next turn.",
+      "constraint": null,
+      "condition": null,
+      "batched": false
+    }
+  },
+  "battlewand_oak": {
+    "oracle_text": "Whenever a Forest you control enters, this creature gets +2/+2 until end of turn.\nWhenever you cast a Treefolk spell, this creature gets +2/+2 until end of turn.",
+    "trigger": {
+      "mode": "SpellCast",
+      "execute": {
+        "kind": "Spell",
+        "effect": {
+          "type": "Pump",
+          "power": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "toughness": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "target": {
+            "type": "SelfRef"
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      "valid_card": {
+        "type": "Typed",
+        "type_filters": [
+          {
+            "Subtype": "Treefolk"
+          }
+        ],
+        "controller": null,
+        "properties": []
+      },
+      "origin": null,
+      "destination": null,
+      "trigger_zones": [
+        "Battlefield"
+      ],
+      "phase": null,
+      "optional": false,
+      "damage_kind": "Any",
+      "secondary": false,
+      "valid_target": {
+        "type": "Controller"
+      },
+      "valid_source": null,
+      "description": "Whenever you cast a Treefolk spell, this creature gets +2/+2 until end of turn.",
+      "constraint": null,
+      "condition": null,
+      "batched": false
+    }
+  },
+  "blademane_baku": {
+    "oracle_text": "Whenever you cast a Spirit or Arcane spell, you may put a ki counter on this creature.\n{1}, Remove X ki counters from this creature: For each counter removed, this creature gets +2/+0 until end of turn.",
+    "trigger": {
+      "mode": "SpellCast",
+      "execute": {
+        "kind": "Spell",
+        "effect": {
+          "type": "PutCounter",
+          "counter_type": "ki",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "type": "SelfRef"
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": true,
+        "forward_result": false
+      },
+      "valid_card": {
+        "type": "Or",
+        "filters": [
+          {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Subtype": "Spirit"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Subtype": "Arcane"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          }
+        ]
+      },
+      "origin": null,
+      "destination": null,
+      "trigger_zones": [
+        "Battlefield"
+      ],
+      "phase": null,
+      "optional": true,
+      "damage_kind": "Any",
+      "secondary": false,
+      "valid_target": {
+        "type": "Controller"
+      },
+      "valid_source": null,
+      "description": "Whenever you cast a Spirit or Arcane spell, you may put a ki counter on this creature.",
       "constraint": null,
       "condition": null,
       "batched": false

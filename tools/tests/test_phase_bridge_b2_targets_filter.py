@@ -162,3 +162,35 @@ def test_a_cast_trigger_whose_node_disagrees_with_its_words_is_rejected(
     with pytest.raises(phase_draft.Unsupported) as raised:
         drafted(card)
     assert raised.value.node_kind == "trigger:SpellCast"
+
+
+@pytest.mark.parametrize(
+    ("name", "trigger"),
+    [
+        (
+            "battlewand_oak",
+            "Trigger::casts(Players::You, Filter::Subtype(Subtype::Treefolk))",
+        ),
+        (
+            "blademane_baku",
+            "Trigger::casts(Players::You, Filter::AnyOf(&[Filter::Subtype(Subtype::Spirit), "
+            "Filter::Subtype(Subtype::Arcane)]))",
+        ),
+    ],
+)
+def test_a_cast_trigger_reads_subtypes_and_lists(
+    phase: dict[str, card_store.Json], name: str, trigger: str
+) -> None:
+    assert drafted(phase[name]).startswith(f"Ability::triggered(&{trigger})")
+
+
+def test_a_cast_trigger_with_a_subtype_the_filter_lacks_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    """Armory Paladin's words say "Aura or Equipment" but the second member says Aura too."""
+    card = copy.deepcopy(phase["armory_paladin"])
+    trigger = cast(dict[str, dict[str, list[dict[str, list[object]]]]], card["trigger"])
+    trigger["valid_card"]["filters"][1]["type_filters"] = [{"Subtype": "Aura"}]
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        drafted(card)
+    assert raised.value.node_kind == "trigger:SpellCast"
