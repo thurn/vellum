@@ -1,0 +1,701 @@
+{
+ "angelheart vial": {
+  "oracle_text": "Whenever you're dealt damage, you may put that many charge counters on this artifact.\n{2}, {T}, Remove four charge counters from this artifact: You gain 2 life and draw a card.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you're dealt damage, you may put that many charge counters on this artifact.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "type": "EventContextAmount"
+       },
+       "type": "Ref"
+      },
+      "counter_type": "charge",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "apex altisaur": {
+  "oracle_text": "When this creature enters, it fights up to one target creature you don't control.\nEnrage \u2014 Whenever this creature is dealt damage, it fights up to one target creature you don't control.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever this creature is dealt damage, it fights up to one target creature you don't control.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "subject": {
+       "type": "SelfRef"
+      },
+      "target": {
+       "controller": "Opponent",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Fight"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": true,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "binding agony": {
+  "oracle_text": "Enchant creature\nWhenever enchanted creature is dealt damage, this Aura deals that much damage to that creature's controller.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever enchanted creature is dealt damage, this Aura deals that much damage to that creature's controller.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "type": "EventContextAmount"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "boros reckoner": {
+  "oracle_text": "Whenever this creature is dealt damage, it deals that much damage to any target.\n{R/W}: This creature gains first strike until end of turn.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever this creature is dealt damage, it deals that much damage to any target.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "type": "EventContextAmount"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "type": "Any"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "broodhatch nantuko": {
+  "oracle_text": "Whenever this creature is dealt damage, you may create that many 1/1 green Insect creature tokens.\nMorph {2}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever this creature is dealt damage, you may create that many 1/1 green Insect creature tokens.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Green"
+      ],
+      "count": {
+       "qty": {
+        "type": "EventContextAmount"
+       },
+       "type": "Ref"
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Insect",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Insect"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "chandra's phoenix": {
+  "oracle_text": "Flying\nHaste (This creature can attack and {T} as soon as it comes under your control.)\nWhenever an opponent is dealt damage by a red instant or sorcery spell you control or by a red planeswalker you control, return this card from your graveyard to your hand.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever an opponent is dealt damage by a red instant or sorcery spell you control or by a red planeswalker you control, return this card from your graveyard to your hand.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": null,
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "Bounce"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "Opponent",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "chandra's spitfire": {
+  "oracle_text": "Flying\nWhenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "NoncombatOnly",
+    "description": "Whenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "power": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "target": {
+       "type": "SelfRef"
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Pump"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "controller": "Opponent",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "contested game ball": {
+  "oracle_text": "Whenever you're dealt combat damage, the attacking player gains control of this artifact and untaps it.\n{2}, {T}: Draw a card and put a point counter on this artifact. Then if it has five or more point counters on it, sacrifice it and create a Treasure token.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "CombatOnly",
+    "description": "Whenever you're dealt combat damage, the attacking player gains control of this artifact and untaps it.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "description": "the attacking player gains control of ~ and untaps it",
+      "name": "the",
+      "type": "Unimplemented"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "death pits of rath": {
+  "oracle_text": "Whenever a creature is dealt damage, destroy it. It can't be regenerated.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a creature is dealt damage, destroy it. It can't be regenerated.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cant_regenerate": true,
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "Destroy"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "howlpack avenger": {
+  "oracle_text": "Whenever a permanent you control is dealt damage, this creature deals that much damage to any target.\n{1}{R}: This creature gets +2/+0 until end of turn.\nNightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a permanent you control is dealt damage, this creature deals that much damage to any target.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "type": "EventContextAmount"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "type": "Any"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Permanent"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "lich": {
+  "oracle_text": "As this enchantment enters, you lose life equal to your life total.\nYou don't lose the game for having 0 or less life.\nIf you would gain life, draw that many cards instead.\nWhenever you're dealt damage, sacrifice that many nontoken permanents. If you can't, you lose the game.\nWhen this enchantment is put into a graveyard from the battlefield, you lose the game.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you're dealt damage, sacrifice that many nontoken permanents. If you can't, you lose the game.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "type": "LoseTheGame"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "pious warrior": {
+  "oracle_text": "Whenever this creature is dealt combat damage, you gain that much life.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "CombatOnly",
+    "description": "Whenever this creature is dealt combat damage, you gain that much life.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "player": "controller",
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "rite of passage": {
+  "oracle_text": "Whenever a creature you control is dealt damage, put a +1/+1 counter on it. (It must survive the damage to get the counter.)",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a creature you control is dealt damage, put a +1/+1 counter on it.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageReceived",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}
