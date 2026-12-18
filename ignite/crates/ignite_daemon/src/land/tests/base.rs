@@ -468,6 +468,47 @@ fn an_unrelated_landing_during_the_gate_still_files_and_excuses_the_baseline_fai
     }
 }
 
+/// Another landing edits the failing check's input while the gate runs and leaves it failing,
+/// so the comparison at the tip the landing was rebased onto cannot be filed. The landing
+/// compares the check again at the new tip and files it there, rather than rebasing and running
+/// its whole gate again: a cloud landing once lost 6 hours to such rebases while `staging`
+/// kept moving.
+#[test]
+fn a_tip_that_moves_during_the_comparison_is_compared_again_without_another_gate() {
+    let mut world = broken("b.txt", "broken");
+    world.ctx.config.land.mode = LandMode::Verdict;
+    world
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("unit:both", "b.txt", "still broken"));
+    world.git.land_other(&[("b.txt", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    let git = world.git.clone();
+    world.queue_hook(move || git.land_other(&[("b.txt", "still broken")]));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let regressions = world.hub.hub.regressions();
+    assert_eq!(regressions.len(), 1, "{regressions:?}");
+    // Filed at the tip the other landing made, which the pushed commit sits on.
+    let moved = world.git.parent_of(&world.git.tip_now()).unwrap();
+    assert_eq!(regressions[0].first_bad, moved);
+    assert_eq!(
+        checks_runs(&world),
+        [
+            (PathBuf::from(LANDING_TREE), vec!["unit:both".to_owned()]),
+            (PathBuf::from(LANDING_TREE), vec!["unit:both".to_owned()]),
+        ]
+    );
+    // The first gate, and the same gate again with `unit:both` left out as known to fail.
+    let judged = world.gate.judged.lock().unwrap().clone();
+    assert_eq!(judged.len(), 2, "{judged:?}\n{}", reply.text);
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
 #[test]
 fn a_moved_tip_that_touches_a_failing_input_carries_unaffected_passing_families() {
     for mode in [LandMode::Strict, LandMode::Verdict] {
@@ -640,6 +681,54 @@ fn an_incomplete_check_at_an_older_base_rebases_onto_staging_and_lands() {
         reply.text
     );
     assert_eq!(world.gate.passes.lock().unwrap().len(), 2);
+}
+
+/// A cloud session's landing posts each pass that ended without landing on its ticket, so the
+/// fleet can read why the landing still runs without the session's transcript.
+#[test]
+fn a_cloud_landing_comments_why_each_pass_ended() {
+    let mut world = world_with_checks(vec![("unit:both", vec!["a.txt", "b.txt"])]);
+    world.ctx.config.land.mode = LandMode::Verdict;
+    world.ctx.machine = "cloud-cse_test".parse().unwrap();
+    world
+        .hub
+        .hub
+        .insert_ticket(super::ticket_titled("t.1", "Delete unread tokens"));
+    world
+        .gate
+        .incomplete_by
+        .lock()
+        .unwrap()
+        .push(("unit:both", "b.txt", "no-calibration"));
+    world.git.land_other(&[("b.txt", "no-calibration")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    world.git.land_other(&[("b.txt", "fixed")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let comments: Vec<(String, String)> = world
+        .hub
+        .hub
+        .batches()
+        .into_iter()
+        .flat_map(|batch| batch.ops)
+        .filter_map(|op| match op {
+            Operation::Comment { id, text } => Some((id, text)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(comments.len(), 1, "{comments:?}");
+    assert_eq!(comments[0].0, "t.1");
+    assert!(
+        comments[0]
+            .1
+            .starts_with("Landing pass 1 took 0 s and ended without landing: ")
+            && comments[0].1.contains("rebasing onto staging")
+            && comments[0].1.ends_with("Pass 2 starts now."),
+        "{}",
+        comments[0].1
+    );
 }
 
 #[test]

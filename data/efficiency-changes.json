@@ -2535,5 +2535,10 @@
     "label": "A card file `just card ingest` writes has its recordings checked once when it is ingested, in two windows, and never added to data/client/corpus.txt, so the interface checks that a change to shared client code reruns do not grow with every drafted card; the nightly corpus sweep records one draft in eight.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose failing checks fail at the base too compares them again at the new tip when staging moves during the comparison, up to five times, instead of rebasing and running its whole gate again; a landing by verdict gives up after six whole-gate rebases instead of twenty. A cloud landing once ran its gate 11 times in 6 hours this way.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

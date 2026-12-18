@@ -3387,13 +3387,21 @@ releases the lease and exits with code 4.
   again. Each check is answered from the result cache where that commit's input
   hash has a result. A check that fails there too is reported to the hub as a
   regression (by verdict, only when the base is the tip). The hub records the
-  failure immediately, so other gates can use the ticket as a known failure. If
-  every failure fails there too, the gate runs again with those checks
-  `known-failing`, and the checks that already passed come from the cache. If
-  any passes at the tip, the landing is refused and the `base` line says which
-  check passed there. A check that fails at the tip counts as known to fail even
-  when its failure in the landing reports more findings, because the adapters
-  report no list of individual findings to compare.
+  failure immediately, so other gates can use the ticket as a known failure.
+  When `staging` moves during the comparison and the new commits touch a failing
+  check's inputs, the landing runs the failing checks again at the new tip and
+  reports them there if they all fail there too. It does so up to five times
+  before it rebases and runs its whole gate again, because the comparison runs
+  only the failing checks and a whole gate can take an hour. A landing by
+  verdict rebases and runs its whole gate again at most six times before it
+  gives up. A cloud session's landing posts each pass that ended without
+  landing, and why, as a comment on its ticket. If every failure fails there
+  too, the gate runs again with those checks `known-failing`, and the checks
+  that already passed come from the cache. If any passes at the tip, the landing
+  is refused and the `base` line says which check passed there. A check that
+  fails at the tip counts as known to fail even when its failure in the landing
+  reports more findings, because the adapters report no list of individual
+  findings to compare.
 - The reporting daemon, or a much faster machine (see
   [Finding the culprit](#finding-the-culprit)), later runs the same bounded
   culprit search as tip verification in a separate command. A historical probe

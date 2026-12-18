@@ -278,7 +278,7 @@ impl Landing {
         let mut formatted: Option<Formatted> = None;
         // Checks found failing at the tip as well, left out of every later gate (see `base`).
         let mut excused = crate::checks::Excused::new();
-        let mut timeline = Timeline::start(ctx, self.gate.as_ref());
+        let mut timeline = Timeline::start(ctx, self.gate.as_ref(), &ticket);
         loop {
             timeline.next_pass(ctx, &last_cause);
             if passes >= MAX_PASSES {

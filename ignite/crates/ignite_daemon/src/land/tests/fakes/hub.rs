@@ -15,7 +15,7 @@ use ignite_core::protocol::hub::{
     TipUnclaimedReply, TipVerified, Verdict, VerdictKey,
 };
 use ignite_core::protocol::tickets::{
-    FeedBatch, Lease, LeaseBusy, LeaseOp, LeaseReply, TicketDetail,
+    BatchReply, BatchRequest, FeedBatch, Lease, LeaseBusy, LeaseOp, LeaseReply, TicketDetail,
 };
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{TipCandidate, TipCandidateUpdate};
@@ -95,6 +95,10 @@ impl LeaseHub {
 }
 
 impl Hub for LeaseHub {
+    fn batch(&self, request: &BatchRequest) -> Result<BatchReply> {
+        self.hub.batch(request)
+    }
+
     fn stack(
         &self,
         req: &ignite_core::protocol::hub::StackRequest,

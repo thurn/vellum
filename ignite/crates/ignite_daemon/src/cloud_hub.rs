@@ -23,8 +23,8 @@ use ignite_core::admission::Worked;
 use ignite_core::ids::{MachineId, RecordId, SessionId, TicketId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::cloud::{
-    BundleStored, CloudClaim, CloudClose, CloudFailure, CloudGateFailure, CloudProgress,
-    CloudRelease, CloudSessionFile, RETRYABLE_STATUS,
+    BundleStored, CloudClaim, CloudClose, CloudComment, CloudFailure, CloudGateFailure,
+    CloudProgress, CloudRelease, CloudSessionFile, RETRYABLE_STATUS,
 };
 use ignite_core::protocol::hub::{
     AuditReport, BaselineFailure, BaselineResolution, CachedResult, CheckFix, CheckStatsReply,
@@ -33,7 +33,9 @@ use ignite_core::protocol::hub::{
     ReportFiled, Reservation, ResultKey, TicketBrief, TipClaim, TipClaimReply, TipVerified,
 };
 use ignite_core::protocol::tell::{CloudTell, CloudTold};
-use ignite_core::protocol::tickets::{FeedBatch, Lease, LeaseOp, LeaseReply, TicketDetail};
+use ignite_core::protocol::tickets::{
+    BatchReply, BatchRequest, FeedBatch, Lease, LeaseOp, LeaseReply, Operation, TicketDetail,
+};
 use ignite_core::tipround::{TipCandidate, TipCandidateUpdate};
 use ignite_core::traits::{Clock, Error, Hub, Result};
 
@@ -372,6 +374,21 @@ fn local_only(what: &str) -> Error {
 }
 
 impl Hub for CloudHub {
+    /// One comment, the only batch a cloud session's daemon writes (`POST /cloud/v1/comments`):
+    /// a landing's account of each pass that ended without landing (see `land::timeline`).
+    fn batch(&self, request: &BatchRequest) -> Result<BatchReply> {
+        match (request.preconditions.as_slice(), request.ops.as_slice()) {
+            ([], [Operation::Comment { id, text }]) => self.post(
+                "/comments",
+                &CloudComment {
+                    id: Some(id.clone()),
+                    text: text.clone(),
+                },
+            ),
+            _ => Err(local_only("write a batch other than one comment")),
+        }
+    }
+
     /// The fleet's entries for `keys` (`POST /cloud/v1/results/lookup`). A failure to ask is an
     /// error, which the result cache counts as a miss for every key.
     fn lookup(&self, keys: &[ResultKey]) -> Result<Vec<Option<CachedResult>>> {

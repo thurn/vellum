@@ -80,6 +80,12 @@ use mixed::touches_ignite;
 /// verdict landing can retry more often than a strict landing before giving up.
 const MAX_PASSES: u32 = 20;
 
+/// The times a landing by verdict rebases and runs its whole gate again, because its failures
+/// fail at an older base too or `staging` moved while they were compared, before it gives up.
+/// Each such pass runs the whole gate, which took 40 to 70 minutes in a cloud container, so
+/// [`MAX_PASSES`] of them once let a landing run for 6 hours without landing.
+const MAX_GATE_REBASES: u32 = 6;
+
 /// Where the change stands before the landing touches anything: the tip, the tree's `HEAD`,
 /// their merge base and the files the change touches since it.
 struct Start {
@@ -166,7 +172,7 @@ impl Landing {
         let io = |e: Error| Box::new(error_reply(&e));
         steps::set_class(Class::Land);
         steps::set_ticket(&ticket, Some(&session));
-        let mut timeline = Timeline::start(ctx, self.gate.as_ref());
+        let mut timeline = Timeline::start(ctx, self.gate.as_ref(), &ticket);
         let mut off = self.off_checks(ctx, &ticket, args);
 
         // A landing already pushed but not yet told to the hub is never pushed again, and one
@@ -261,7 +267,9 @@ impl Landing {
         let mut replay_before_gate = None;
         let mut last_passed: Option<Passed> = None;
         let mut excused = Excused::new();
+        let mut gate_cause = String::new();
         let judged = loop {
+            timeline.next_pass(ctx, &gate_cause);
             let key = VerdictKey {
                 tree: ctx.git.tree_id(&held.path).map_err(io)?,
                 base: at.onto.clone(),
@@ -350,29 +358,48 @@ impl Landing {
             let gated = match result {
                 Ok(gated) if !gated.fails_at_older_base || at.onto == tip => gated,
                 moved => {
-                    if gate_rebases >= MAX_PASSES {
+                    let (partial, why) = match moved {
+                        Err(MovedTip {
+                            tip: current_tip,
+                            partial,
+                        }) => {
+                            let why = format!(
+                                "{staging} moved to {} while the gate's failures were compared \
+                                 at the tip, and touched their inputs",
+                                short(&current_tip)
+                            );
+                            tip = current_tip;
+                            (*partial, why)
+                        }
+                        Ok(gated) => {
+                            let why = gated.base.clone().unwrap_or_else(|| {
+                                format!(
+                                    "checks were incomplete at the base {}, which is older than \
+                                     the tip",
+                                    short(&at.onto)
+                                )
+                            });
+                            let failed = gated.confirmed_failures().unwrap_or_default();
+                            (without_failed_families(gated, &failed), why)
+                        }
+                    };
+                    if gate_rebases >= MAX_GATE_REBASES {
                         return Err(stop(
                             Exit::Conflict,
                             &[
-                                line("failed", "staging kept moving during baseline checks"),
+                                line(
+                                    "failed",
+                                    format!(
+                                        "gave up after {MAX_GATE_REBASES} rebases, each followed \
+                                         by the whole gate (last: {why})"
+                                    ),
+                                ),
                                 line("next", "run ignite land again"),
                             ],
                         ));
                     }
                     gate_rebases += 1;
-                    let partial = match moved {
-                        Err(MovedTip {
-                            tip: current_tip,
-                            partial,
-                        }) => {
-                            tip = current_tip;
-                            *partial
-                        }
-                        Ok(gated) => {
-                            let failed = gated.confirmed_failures().unwrap_or_default();
-                            without_failed_families(gated, &failed)
-                        }
-                    };
+                    gate_cause = format!("{why}; rebasing onto {staging} {}", short(&tip));
                     if let Some(passed) = partial_passed(&at.head, &changed, partial) {
                         last_passed = Some(passed);
                     }

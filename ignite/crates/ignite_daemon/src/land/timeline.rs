@@ -7,8 +7,15 @@
 //! off and run it again from its start under the same handle, and the reply named none of it.
 //! The reply now says how long the landing took since its handle began, and where that time
 //! went.
+//!
+//! A cloud session's landing also posts each pass that ended without landing as a comment on
+//! its ticket. On 2026-12-18 a cloud landing gated 11 times in 6 hours without landing, and its
+//! reply, the only place that said why, never came: the fleet saw only passing records. The
+//! comments let the vizier and the delivery patrol read why a landing is still running.
 
+use ignite_core::ids::TicketId;
 use ignite_core::protocol::client::Reply;
+use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::time::Timestamp;
 use serde_json::{Value, json};
 
@@ -29,11 +36,13 @@ pub(super) struct Timeline {
     pass_began: Option<Timestamp>,
     /// Each pass that ended without landing: its seconds and why it ended.
     ended: Vec<(f64, String)>,
+    /// The ticket that a cloud session's landing comments on as each pass ends.
+    ticket: Option<TicketId>,
 }
 
 impl Timeline {
-    /// The timeline of a landing whose run begins now.
-    pub(super) fn start(ctx: &Context, gate: &dyn LandGate) -> Timeline {
+    /// The timeline of a landing of `ticket` whose run begins now.
+    pub(super) fn start(ctx: &Context, gate: &dyn LandGate, ticket: &TicketId) -> Timeline {
         let now = ctx.clock.now();
         let began = steps::current()
             .and_then(|activity| activity.handle())
@@ -45,15 +54,54 @@ impl Timeline {
             run_began: now,
             pass_began: None,
             ended: Vec::new(),
+            ticket: Some(ticket.clone()),
         }
     }
 
     /// A new pass begins. The one before it, if any, ended without landing because of `cause`.
+    /// An empty `cause` while a pass runs continues that pass: a landing by verdict begins its
+    /// pass at its gate, and the same pass goes on to the push.
     pub(super) fn next_pass(&mut self, ctx: &Context, cause: &str) {
         let now = ctx.clock.now();
-        if let Some(began) = self.pass_began.replace(now) {
-            self.ended
-                .push((now.seconds_since(began).max(0.0), cause.to_owned()));
+        if let Some(began) = self.pass_began {
+            if cause.is_empty() {
+                return;
+            }
+            let seconds = now.seconds_since(began).max(0.0);
+            self.ended.push((seconds, cause.to_owned()));
+            self.post(ctx, seconds, cause);
+        }
+        self.pass_began = Some(now);
+    }
+
+    /// Posts the pass that just ended as a comment on the ticket, from a cloud session only: a
+    /// fleet machine's landing shows in `ignite status`, and a cloud session's does not.
+    fn post(&self, ctx: &Context, seconds: f64, cause: &str) {
+        let Some(ticket) = self
+            .ticket
+            .as_ref()
+            .filter(|_| super::publish::is_cloud(ctx))
+        else {
+            return;
+        };
+        let handle = steps::current()
+            .and_then(|activity| activity.handle())
+            .map_or_else(String::new, |handle| format!(" ({handle})"));
+        let pass = self.ended.len();
+        let text = format!(
+            "Landing{handle} pass {pass} took {seconds:.0} s and ended without landing: {cause}. \
+             Pass {} starts now.",
+            pass + 1
+        );
+        let request = BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![Operation::Comment {
+                id: ticket.to_string(),
+                text,
+            }],
+        };
+        if let Err(error) = ctx.hub.batch(&request) {
+            eprintln!("ignite: landing pass {pass} of {ticket} was not posted: {error}");
         }
     }
 
@@ -159,6 +207,7 @@ mod tests {
             run_began: at(706.0),
             pass_began: Some(at(776.0)),
             ended: vec![(70.0, "the tip moved from 5955ef1 to 7520466".to_owned())],
+            ticket: None,
         };
         let refused = Reply {
             exit: Exit::CheckFailed,
@@ -193,6 +242,7 @@ mod tests {
             run_began: at(0.0),
             pass_began: Some(at(0.0)),
             ended: Vec::new(),
+            ticket: None,
         };
         assert_eq!(
             timeline.lines(at(40.0), 31.0),

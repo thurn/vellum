@@ -410,3 +410,37 @@ fn a_release_sends_its_cause_to_the_hub() {
         Some(ignite_core::protocol::hub::ReleaseHold::Freeze)
     );
 }
+
+/// A landing's account of a pass that ended without landing goes to the ticket as a comment
+/// through the session's comment route, and any other batch is refused, as the cloud's hub
+/// takes no other.
+#[test]
+fn a_one_comment_batch_is_posted_as_a_cloud_comment() {
+    use ignite_core::protocol::tickets::{BatchRequest, Operation};
+    use ignite_core::traits::Hub as _;
+    let hub = FakeHttpHub::start(|_, _, _| (200, r#"{"seq": 7, "results": []}"#.to_owned()));
+    let comment = |text: &str| Operation::Comment {
+        id: "T1.2".to_owned(),
+        text: text.to_owned(),
+    };
+    let one = BatchRequest {
+        preconditions: Vec::new(),
+        ops: vec![comment(
+            "Landing pass 1 took 60 s and ended without landing: moved.",
+        )],
+    };
+    cloud_hub(hub.port).batch(&one).unwrap();
+    let two = BatchRequest {
+        preconditions: Vec::new(),
+        ops: vec![comment("one"), comment("two")],
+    };
+    assert!(cloud_hub(hub.port).batch(&two).is_err());
+
+    let seen = hub.seen.lock().unwrap();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].url, "/cloud/v1/comments");
+    let sent: ignite_core::protocol::cloud::CloudComment =
+        serde_json::from_str(&seen[0].body).unwrap();
+    assert_eq!(sent.id.as_deref(), Some("T1.2"));
+    assert!(sent.text.starts_with("Landing pass 1"), "{}", sent.text);
+}

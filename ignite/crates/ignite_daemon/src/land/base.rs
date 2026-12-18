@@ -116,7 +116,7 @@ impl Landing {
             if self.fixed_since_base(ctx, pass, &failed, &mut gated) {
                 return Ok(gated);
             }
-            let verdicts = match self.at_base(ctx, pass, &failed) {
+            let mut verdicts = match self.at_base(ctx, pass, &pass.rebased.onto, &failed) {
                 Ok(compared) => compared,
                 Err(why) => {
                     self.gate.tip_unknown(&failed, pass.options);
@@ -156,21 +156,13 @@ impl Landing {
                     return Ok(gated);
                 }
             }
-            let confirmed: Vec<&CheckVerdict> = verdicts
-                .iter()
-                .filter(|verdict| verdict.outcome == Outcome::Fail)
-                .collect();
-            if pass.onto_tip && !confirmed.is_empty() {
+            let any_confirmed = verdicts.iter().any(|v| v.outcome == Outcome::Fail);
+            if pass.onto_tip && any_confirmed {
                 if steps::stop_requested() {
                     return Ok(gated);
                 }
-                match file_confirmed_failures(
-                    ctx,
-                    &pass.rebased.onto,
-                    &confirmed,
-                    gated.run.failed_keys.iter(),
-                    excused,
-                ) {
+                let keys = gated.run.failed_keys.clone();
+                match self.file_at_tip(ctx, pass, &failed, &mut verdicts, &keys, excused) {
                     Ok(unfiled) => gated.unfiled_regressions = unfiled,
                     Err(ConfirmError::Moved(current)) => {
                         return Err(MovedTip {
@@ -255,16 +247,77 @@ impl Landing {
         true
     }
 
-    /// Runs `checks` at the tip the landing was rebased onto: in a free landing tree checked
-    /// out there, or else in the landing's own landing tree, which is then checked out at the
-    /// rebased commit again. `Err` says why neither could be done.
+    /// Files the failures that `verdicts` confirmed at the tip the landing was rebased onto.
+    /// When `staging` has moved since then, in a way that could have fixed one of them, it
+    /// compares `failed` again at the new tip, replacing `verdicts`, and files there if they
+    /// all fail there too. It does this up to [`TIP_CHASES`] times before it answers
+    /// [`ConfirmError::Moved`], which sends the landing to rebase and run its whole gate again.
+    ///
+    /// On 2026-12-18 a cloud landing that deleted widely shared client code ran its gate 11
+    /// times in 6 hours without landing. Five tests that fail in a container failed at the base
+    /// as well. Every time, `staging` moved during the comparison and touched the client, so
+    /// the failures could not be filed. The landing then rebased and gated again, which took 40
+    /// to 70 minutes, and by then `staging` had moved again. A comparison of only the failing
+    /// checks at the new tip takes minutes, so it is far more likely to finish before the
+    /// next commit lands.
+    fn file_at_tip(
+        &self,
+        ctx: &Context,
+        pass: &Pass<'_>,
+        failed: &[CheckName],
+        verdicts: &mut Vec<CheckVerdict>,
+        keys: &[ResultKey],
+        excused: &mut Excused,
+    ) -> Result<BTreeMap<CheckName, UnfiledRegression>, ConfirmError> {
+        let mut tip = pass.rebased.onto.clone();
+        let mut chases = 0;
+        loop {
+            let confirmed: Vec<&CheckVerdict> = verdicts
+                .iter()
+                .filter(|verdict| verdict.outcome == Outcome::Fail)
+                .collect();
+            match file_confirmed_failures(ctx, &tip, &confirmed, keys.iter(), excused) {
+                Err(ConfirmError::Moved(current))
+                    if chases < TIP_CHASES && !steps::stop_requested() =>
+                {
+                    chases += 1;
+                    steps::step(format!(
+                        "{} moved to {} during the comparison",
+                        ctx.config.repository.staging,
+                        short(&current)
+                    ));
+                    let Ok(again) = self.at_base(ctx, pass, &current, failed) else {
+                        return Err(ConfirmError::Moved(current));
+                    };
+                    // A check that does not fail at the new tip may have been fixed there. Only
+                    // a gate of the change rebased onto that tip can tell whether the change
+                    // still fails it.
+                    let all_fail = failed.iter().all(|check| {
+                        again
+                            .iter()
+                            .any(|v| v.check == *check && v.outcome == Outcome::Fail)
+                    });
+                    if !all_fail {
+                        return Err(ConfirmError::Moved(current));
+                    }
+                    *verdicts = again;
+                    tip = current;
+                }
+                answer => return answer,
+            }
+        }
+    }
+
+    /// Runs `checks` at `onto`, the tip the landing was rebased onto or a newer one: in a free
+    /// landing tree checked out there, or else in the landing's own landing tree, which is then
+    /// checked out at the rebased commit again. `Err` says why neither could be done.
     fn at_base(
         &self,
         ctx: &Context,
         pass: &Pass<'_>,
+        onto: &Commit,
         checks: &[CheckName],
     ) -> Result<Vec<CheckVerdict>, String> {
-        let onto = &pass.rebased.onto;
         let n = checks.len();
         let word = if n == 1 { "check" } else { "checks" };
         steps::step(format!(
@@ -377,6 +430,12 @@ impl Landing {
         verdicts
     }
 }
+
+/// How many times a landing compares its failing checks again at a newer tip, when `staging`
+/// moves during the comparison, before it rebases and runs its whole gate again (see
+/// [`Landing::file_at_tip`]). Each comparison runs only the failing checks, which costs minutes;
+/// a rebase runs the whole gate, which cost 40 to 70 minutes in a cloud container.
+const TIP_CHASES: u32 = 5;
 
 /// Why a landing that needed a landing tree at once found none.
 pub(super) const NO_FREE_TREE: &str = "no landing tree is free";
