@@ -53,6 +53,10 @@ def with_draw(card: str) -> dict[str, object]:
     is not this module's."""
     value = node(card)
     value["execute"] = node("Glimmer Lens")["execute"]
+    # The text says the new effect, so that no clause of the old one, such as a delayed
+    # "at end of combat", is left for the draw to drop.
+    opening = str(value["description"]).partition(", ")[0]
+    value["description"] = f"{opening}, draw a card."
     return value
 
 

@@ -306,9 +306,10 @@ def definition(
         expression += f".cast_only_if(&{build.cast_condition[1]})"
     if build.additional:
         expression += f".additional_cost(&[{', '.join(build.additional)}])"
-    listed = [
-        ability.expression(index) for index, ability in enumerate(abilities)
-    ] + build.delayed
+    listed = phase_draft.delayed.placed(
+        [ability.expression(index) for index, ability in enumerate(abilities)],
+        build.delayed,
+    )
     if listed:
         lines = "\n".join(f"    {ability}," for ability in listed)
         expression += f".abilities(&[\n{lines}\n])"
@@ -439,10 +440,8 @@ def compose(
     # A modal ability supplies the whole spell body.
     modal_spell = len(body) == 1 and body[0].builder.startswith(MODAL)
     if oracle.spell and not modal_spell:
-        if (
-            any(ability.builder != SPELL for ability in body)
-            or sum(bool(a.targets) for a in body) > 1
-        ):
+        joined = spell_body(body, build)
+        if joined is None:
             unresolved.append(
                 Clause(
                     oracle.text, "Spell clauses require manual ability or target wiring"
@@ -450,8 +449,7 @@ def compose(
             )
             covered = []
         elif body:
-            effects = tuple(effect for ability in body for effect in ability.effects)
-            targets = next((a.targets for a in body if a.targets), ())
+            effects, targets = joined
             first = covered.index(body[0])
             spell = Ability(SPELL, effects, targets)
             # The merged ability is audited only when one audited card says every clause
@@ -499,6 +497,33 @@ def audits(
         if index is not None:
             found.append(Audit(index, card_name, text))
     return tuple(found)
+
+
+def spell_body(
+    body: list[Ability], build: Build
+) -> tuple[tuple[str, ...], tuple[str, ...]] | None:
+    """The effects and targets of a spell's abilities joined into its one ability, or None
+    when one is not a spell ability or names its target in a way that cannot be
+    renumbered. Each ability's targets follow the earlier ones', so its references move
+    by their count."""
+    if any(ability.builder != SPELL for ability in body):
+        return None
+    effects: list[str] = []
+    targets: list[str] = []
+    for ability in body:
+        for expression in ability.effects:
+            moved = (
+                phase_draft.compose.shift_targets(
+                    expression, len(targets), build, absolute=True
+                )
+                if targets
+                else expression
+            )
+            if moved is None:
+                return None
+            effects.append(moved)
+        targets.extend(ability.targets)
+    return tuple(effects), tuple(targets)
 
 
 def match_clause(

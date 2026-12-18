@@ -40,13 +40,15 @@ def test_an_optional_action_done_once_each_turn_reads_as_the_limit() -> None:
     )
 
 
-def test_the_constraint_is_read_and_only_the_optional_trigger_is_missing() -> None:
+def test_the_constraint_and_the_optional_discard_are_read() -> None:
     entry = CARDS["irreverent gremlin"]
     nodes = entry["triggers"]
     assert isinstance(nodes, list)
-    with pytest.raises(Unsupported) as raised:
-        triggers.abilities(copy.deepcopy(nodes[0]), Build())
-    assert raised.value.node_kind == "trigger.optional"
+    (drafted,) = triggers.abilities(copy.deepcopy(nodes[0]), Build())
+    assert drafted.expression().endswith(
+        ".do_only_once_each_turn().effect(&sequence(&[may(you(), &discard(you(), 1)), "
+        "if_then(Condition::Did, &draw(you(), 1))]))"
+    )
 
 
 def test_the_colors_of_that_spell_phase_drops_are_rejected() -> None:

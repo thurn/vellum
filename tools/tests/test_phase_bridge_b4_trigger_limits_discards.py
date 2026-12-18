@@ -42,10 +42,10 @@ def test_marauding_mako_reads_batched_discard_and_carried_amount() -> None:
 def test_inti_second_ability_reads_batched_discard_and_exile_top() -> None:
     node, build = trigger("inti, seneschal of the sun", 1)
     # Full trigger reads the trigger head and ExileTop before stopping at the
-    # optional GrantCastingPermission sub-ability.
+    # GrantCastingPermission sub-ability, which has no reader.
     with pytest.raises(Unsupported) as raised:
         triggers.abilities(copy.deepcopy(node), build)
-    assert raised.value.node_kind == "ability.optional"
+    assert raised.value.node_kind == "effect:GrantCastingPermission"
     # Stripping the unimplemented sub-ability confirms the trigger and ExileTop expression.
     execute = node["execute"]
     assert isinstance(execute, dict)

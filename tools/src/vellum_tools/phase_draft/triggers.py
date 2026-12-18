@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import cast
 
 from .build import Ability, Build
 from .compose import gate, gated
-from .node import Node, Unsupported, tag
+from .node import Json, Node, Unsupported, tag
 from . import amounts
 from .registry import (
     CONDITIONS,
@@ -39,8 +40,36 @@ def triggered(value: object, build: Build | None = None) -> Ability:
 
 
 def abilities(value: object, build: Build | None = None) -> list[Ability]:
-    """The abilities a trigger node becomes, in Oracle order."""
+    """The abilities a trigger node becomes, in Oracle order.
+
+    Phase marks an optional effect twice, on the trigger and on its `execute`. A trigger
+    reader that reads the trigger's `optional` itself wraps the effect in `may`; for one
+    that rejects it, the trigger is read again with only the `execute`'s mark, which
+    `compose.ability` reads, so that the effect is never wrapped twice."""
     build = build if build is not None else Build()
+    mark, uses = build.mark(), set(build.uses)
+    try:
+        return read(value, build)
+    except Unsupported as error:
+        once = optional_once(value)
+        if once is None or not error.node_kind.endswith(".optional"):
+            raise
+        build.rollback(mark, uses)
+        return read(once, build)
+
+
+def optional_once(value: object) -> Json | None:
+    """The trigger with its own `optional` cleared, when it and its `execute` are both
+    optional, or None."""
+    if not isinstance(value, dict) or cast(Json, value).get("optional") is not True:
+        return None
+    execute = cast(Json, value).get("execute")
+    if not isinstance(execute, dict) or cast(Json, execute).get("optional") is not True:
+        return None
+    return {**cast(Json, value), "optional": False}
+
+
+def read(value: object, build: Build) -> list[Ability]:
     node = Node(value, "trigger")
     mode = node.take("mode")
     TRIGGERS.validate(mode, node)
