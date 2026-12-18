@@ -18,11 +18,12 @@ pub(super) fn view(state: State, input: &Inputs) -> Element {
     let action = |label: Msg, press: Message| card.action(&words.format(&label)).on_press(press);
     let concede = words.format(&Msg::screen_concede());
     let shown = if state.confirm_concede {
-        card.question(
+        card.short_question(
             &concede,
             &words.format(&Msg::screen_concede_confirm()),
-            action(Msg::screen_back(), Message::Back),
-            card.action(&concede).on_press(Message::ConfirmConcede),
+            card.button(&words.format(&Msg::screen_back()))
+                .on_press(Message::Back),
+            card.button(&concede).on_press(Message::ConfirmConcede),
         )
     } else {
         let actions = [
