@@ -251,13 +251,18 @@ pub(crate) fn cards_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     // Doomsday's "Search your library and graveyard": a search of the player's own library,
-    // whatever it finds.
+    // whatever it finds. The player looks at the hidden cards even when there are no more than
+    // `count` and all are found unasked (CR 701.23a), so the player who then puts them in any
+    // order knows them, in the game and in every world a search deals from it.
     if let Objects::CardsIn { players, zones } = among
         && zones.contains(&Zone::Library)
         && let Some(owner) = run.one(*players)
     {
         let (game, _) = run.resolving();
         searched(game, player, owner)?;
+        let s = &*game.state;
+        let hidden = candidates.filter(|slot| !s.object(slot).zone().is_public());
+        zones::look_at(game, player, hidden);
     }
     if candidates.is_empty() {
         return Ok(Outcome::NOTHING);

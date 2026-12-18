@@ -594,6 +594,15 @@ fn arrange_in_place<L: Layout>(
     };
     let arrange = Prompt::new(Purpose::Arrange).places(to, to);
     let mut left = cards;
+    // The owner orders only cards they know. Each pick offers one answer per group of
+    // interchangeable cards (§7.2), which a card's identity decides. A card its owner doesn't
+    // know would make the question depend on a hidden identity, and a search, which deals such
+    // a card anew in each game it samples, would be asked with other answers there.
+    debug_assert!(
+        alike(game.state, left) || left.all(|slot| game.state.knows(owner, slot)),
+        "{owner:?} is asked to order cards they don't know: {:?}",
+        left.sorted(|slot| (slot, game.state.knows(owner, slot)))
+    );
     let mut order: L::Queue<L::Slot, 64> = Default::default();
     while !alike(game.state, left) {
         let count = u16::try_from(left.count()).unwrap_or(u16::MAX);

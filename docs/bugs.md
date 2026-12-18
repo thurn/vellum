@@ -6,6 +6,24 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Doomsday with five or fewer cards left crashed the search.** A
+  `just deckbench` run on `legacy-doomsday` aborted with "an answer among the
+  objects" in `pick_prepared` when the agent cast its second Doomsday with five
+  cards in its library and one in its graveyard. With no more cards than it
+  finds, Doomsday's search (`search::cards_instruction`) took them all without
+  asking, and also without looking at the library, so its caster did not know
+  the cards it was then asked to order. The ordering question offers one answer
+  per group of identical cards, decided by the cards' real identities. The
+  search samples games from its player's view and deals unknown cards anew, and
+  a sampled game that dealt two of those slots the same card offered one answer
+  fewer than the real question, whose answer it was given. A search of a
+  library now looks at its hidden cards (CR 701.23a) before it takes them all.
+  Prevention: a debug assertion in `arrange_in_place` that a player orders only
+  cards they know, which every scenario and test game checks for every card,
+  and `doomsday_that_finds_every_card_unasked_orders_cards_its_caster_knows` in
+  `vellum_search/tests/all/doomsday.rs`, which checks that sampled games ask
+  the same question.
+
 - **A shortcut proposal could wait forever on a seat handed to the agent.** A
   human seat handed to the agent after a proposal was made, before it was asked
   to answer, was still asked, and nothing answered for it. A proposer handed to

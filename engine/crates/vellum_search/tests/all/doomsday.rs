@@ -590,3 +590,69 @@ fn goals_counters_the_pieces_of_a_shortcut() {
         );
     }
 }
+
+/// Doomsday cast with no more than five cards in its caster's library and graveyard finds all
+/// of them unasked and asks only for their order. Its search still looks at the library, so
+/// the caster knows every card it orders, and each game a search samples from the caster's
+/// view deals those cards as they are and asks the same question. A search once applied the
+/// real question's answer to a sampled game that had dealt two of them the same card, which
+/// offered one answer fewer, and the engine panicked on an answer out of range.
+#[test]
+fn doomsday_that_finds_every_card_unasked_orders_cards_its_caster_knows() {
+    use vellum_engine::rng::SplitMix64;
+    use vellum_engine::{Choice, DecisionKind, Observation, Seat};
+
+    let scenario =
+        Scenario::new("Doomsday with four cards in the library and one in the graveyard")
+            .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+            .hand(P0, &[DOOMSDAY])
+            .library(P0, &[ISLAND, PLAINS, FOREST, MOUNTAIN])
+            .graveyard(P0, &[COUNTERSPELL])
+            .library(P1, &[ISLAND, ISLAND]);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    s.set_profile(Profile::SMART);
+    let mut x = Scratch::new();
+    // P0 casts Doomsday, and every other decision takes its first answer, until P0 is asked
+    // for an object.
+    let mut question = None;
+    for _ in 0..50 {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        if d.kind == DecisionKind::ChooseObject && d.player == Seat::P0 {
+            question = Some(d);
+            break;
+        }
+        let cast = (0..d.len())
+            .map(|i| Choice(i.try_into().unwrap()))
+            .find(|&c| {
+                matches!(d.candidates.option(c), Some(Opt::Cast { slot, .. })
+                    if s.definition_name(&t, slot) == DOOMSDAY)
+            });
+        apply(&mut s, &t, &mut x, &mut Replay, cast.unwrap_or(Choice(0)));
+    }
+    let question = question.expect("Doomsday asks for the order of its pile");
+    assert!(
+        s.pending().paused().is_some(),
+        "Doomsday is still resolving"
+    );
+    let pile: Vec<_> = question.object_candidates().collect();
+    assert_eq!(pile.len(), 5, "five different cards to order: {question:?}");
+    for &slot in &pile {
+        assert!(s.knows(Seat::P0, slot), "P0 searched past {slot:?}");
+    }
+    let mut rng = SplitMix64::new(7);
+    for _ in 0..20 {
+        let mut sampled = Observation::new(&s, Seat::P0).determinize(&t, &mut rng);
+        for &slot in &pile {
+            assert_eq!(
+                sampled.definition_name(&t, slot),
+                s.definition_name(&t, slot)
+            );
+        }
+        let Step::Decide(d) = next(&mut sampled, &t, &mut x, &mut Replay) else {
+            panic!("the sampled game ended");
+        };
+        assert_eq!(d, question);
+    }
+}
