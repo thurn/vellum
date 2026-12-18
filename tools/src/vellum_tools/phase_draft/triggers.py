@@ -5,11 +5,22 @@ from __future__ import annotations
 from dataclasses import replace
 
 from .build import Ability, Build
-from .compose import ability, gate, gated
+from .compose import gate, gated
 from .node import Node, Unsupported, tag
-from .registry import CONSTRAINTS, TRIGGER_QUALIFIERS, TRIGGERS, TriggerReader
+from . import amounts
+from .registry import (
+    CONDITIONS,
+    CONSTRAINTS,
+    GATES,
+    TRIGGER_QUALIFIERS,
+    TRIGGERS,
+    TriggerReader,
+)
 
 __all__ = ["TRIGGERS", "TriggerReader", "abilities", "triggered"]
+
+# Modes whose reader takes the constraint itself.
+READS_CONSTRAINT = frozenset({"Phase"})
 
 # The exact wording of each kind of `OncePerTurn` constraint, and its key.
 ONCE_PER_TURN = (
@@ -43,23 +54,36 @@ def abilities(value: object, build: Build | None = None) -> list[Ability]:
         return result
     reader = TRIGGERS.reader(mode)
     node.take("description")
-    constraint = node.take("constraint")
+    # A step trigger's constraint says whose step it is, so its reader takes it.
+    constraint = None if mode in READS_CONSTRAINT else node.take("constraint")
     if constraint is not None:
         constraint_key(constraint, build.description)
     condition = node.take("condition")
-    if condition is not None:
+    if condition is not None and tag(condition) not in GATES:
+        # An intervening "if" ([CR 603.4]): "a triggered ability may read 'When/Whenever/At
+        # [trigger event], if [condition], [effect]'", which is `Ability::only_if`.
+        CONDITIONS.reader(tag(condition))
+    elif condition is not None:
         gate(condition, "trigger")
     result = reader(node, build)
     node.finish()
     return [
         replace(
             drafted,
-            builder=gated(
+            builder=intervening(
                 condition, build, limited(constraint, build, drafted.builder)
             ),
         )
         for drafted in result
     ]
+
+
+def intervening(condition: object, build: Build, expression: str) -> str:
+    """`expression` with the trigger's intervening "if": a modifier of `GATES`, or
+    `.only_if(&<condition>)`."""
+    if condition is None or tag(condition) in GATES:
+        return gated(condition, build, expression)
+    return f"{expression}.only_if(&{amounts.condition(condition, build)})"
 
 
 def constraint_key(constraint: object, description: str) -> str:
@@ -87,51 +111,4 @@ def limited(constraint: object, build: Build, expression: str) -> str:
     return reader(Node(constraint, "constraint"), build, expression)
 
 
-def zone_trigger(
-    builders: dict[tuple[str | None, str | None], str],
-) -> TriggerReader:
-    """A reader of a trigger on the permanent with the ability, by its origin and
-    destination zones."""
-
-    def read(node: Node, build: Build) -> list[Ability]:
-        valid_card = node.take("valid_card")
-        origin = node.take("origin")
-        destination = node.take("destination")
-        node.expect("trigger_zones", ["Battlefield"])
-        node.expect("phase", None)
-        node.expect("optional", False)
-        node.expect("damage_kind", "Any")
-        node.expect("secondary", False)
-        node.expect("valid_target", None)
-        node.expect("valid_source", None)
-        node.expect("batched", False)
-        builder = ""
-        if valid_card == {"type": "SelfRef"}:
-            builder = builders.get(
-                (
-                    str(origin) if origin is not None else None,
-                    str(destination) if destination is not None else None,
-                ),
-                "",
-            )
-        if not builder:
-            raise Unsupported("trigger.mode: unsupported for this subject and zones")
-        return [
-            ability(
-                node.take("execute"), build, f"Ability::triggered(&Trigger::{builder})"
-            )
-        ]
-
-    return read
-
-
-ZONE_TRIGGERS: dict[str, dict[tuple[str | None, str | None], str]] = {
-    "ChangesZone": {
-        (None, "Battlefield"): "ENTERS",
-        ("Battlefield", "Graveyard"): "DIES",
-    },
-    "LeavesBattlefield": {(None, None): "LEAVES"},
-    "Attacks": {(None, None): "ATTACKS"},
-}
-for _mode, _builders in ZONE_TRIGGERS.items():
-    TRIGGERS.register(_mode, zone_trigger(_builders))
+from . import trigger_events  # noqa: E402,F401  (registers the event readers)
