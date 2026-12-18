@@ -5,7 +5,7 @@
 //!
 //! Implements: none. Indexes facts from the card vocabulary for the AI's win prover.
 
-use vellum_card::{AbilityKind, Behavior, CardDef, ComboOutcome, Effect, Quantities, Types};
+use vellum_card::{AbilityKind, Behavior, CardDef, Effect, Quantities, ShortcutOutcome, Types};
 
 use super::GameTable;
 use crate::ids::{CardId, Seat};
@@ -14,7 +14,7 @@ use crate::ids::{CardId, Seat};
 #[derive(Clone, Debug, Default)]
 pub struct Goals {
     /// Per seat, whether a face of that player's cards can win the game other than by damage,
-    /// or a combo entry of the table wins.
+    /// or a shortcut entry of the table wins.
     has_win_goal: Vec<bool>,
     /// Per seat, the quantities that player's ways to win read.
     win_goal: Vec<Quantities>,
@@ -25,9 +25,9 @@ pub struct Goals {
 
 impl Goals {
     /// The goals of the cards `defs`, of which each seat's lists (deck, sideboard and
-    /// commander) hold the game indices in `held`, and with `combo_wins` true if a combo
+    /// commander) hold the game indices in `held`, and with `shortcut_wins` true if a shortcut
     /// entry of the table ends in a win.
-    pub(super) fn new(defs: &[&CardDef], held: &[Vec<usize>], combo_wins: bool) -> Goals {
+    pub(super) fn new(defs: &[&CardDef], held: &[Vec<usize>], shortcut_wins: bool) -> Goals {
         // Damage wins every game (see [CR 104.3b]): "If a player's life total is 0 or less,
         // that player loses the game the next time a player would receive priority."
         //
@@ -36,7 +36,7 @@ impl Goals {
         let win_goal: Vec<Quantities> = held
             .iter()
             .map(|cards| {
-                let mut wins = combo_wins;
+                let mut wins = shortcut_wins;
                 let goal = cards.iter().fold(Quantities::OPPONENT_LIFE, |goal, &card| {
                     let reads = win_reads(defs[card]);
                     wins |= reads.is_some();
@@ -126,15 +126,17 @@ fn mana_abilities(def: &CardDef) -> Quantities {
     }
 }
 
-/// Whether a combo entry of `combos` ends in a win.
-pub(super) fn combo_wins<'a>(mut combos: impl Iterator<Item = &'a vellum_card::ComboDef>) -> bool {
-    combos.any(|combo| matches!(combo.outcome, ComboOutcome::Win))
+/// Whether a shortcut entry of `shortcuts` ends in a win.
+pub(super) fn shortcut_wins<'a>(
+    mut shortcuts: impl Iterator<Item = &'a vellum_card::ShortcutDef>,
+) -> bool {
+    shortcuts.any(|shortcut| matches!(shortcut.outcome, ShortcutOutcome::Win))
 }
 
 impl GameTable {
     /// Whether `player` holds a way to win other than damage: a face of a card in their lists
     /// that can win the game ([`Effect::wins_game`]), even one whose win has no condition, or
-    /// a combo entry of the table that wins. A player without one runs the win prover only
+    /// a shortcut entry of the table that wins. A player without one runs the win prover only
     /// when an opponent's life is low, and is never checked for a proven win of theirs.
     #[inline]
     pub fn has_win_goal(&self, player: Seat) -> bool {

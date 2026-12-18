@@ -69,7 +69,7 @@ use vellum_protocol::prompt::ClickReply;
 use vellum_protocol::protocol::{PlayerView, Status};
 use vellum_session::Seat;
 
-use actions::{Action, Patience, Rng, deliver, is_combo, is_info_card};
+use actions::{Action, Patience, Rng, deliver, is_info_card, is_shortcut};
 use actions::{ThroughMenu, is_settings, next_action};
 use complete::{Handing, hand_over, keep_prompt};
 use host::{client, draw, fill_faces};
@@ -77,7 +77,7 @@ use recording::Messages;
 use soft_lock::Progress;
 
 /// The most ticks a run may take before it fails as unfinished: about eleven minutes of the
-/// client's clock. A combo turn can take more than five minutes as its casts and triggers play out.
+/// client's clock. A shortcut turn can take more than five minutes as its casts and triggers play out.
 pub const MOST_TICKS: u32 = 40_000;
 
 /// The length of a tick: one frame at 60 frames a second, in nanoseconds.
@@ -675,7 +675,7 @@ fn targets(frame: &Frame, allow_undo: bool) -> Vec<Target> {
             let name = frame.name(element.name);
             if element.state.has(StateBits::DISABLED)
                 || never_pressed(name)
-                || is_combo(name)
+                || is_shortcut(name)
                 || is_info_card(name)
                 || (!allow_undo && Control::Undo.is(name))
             {

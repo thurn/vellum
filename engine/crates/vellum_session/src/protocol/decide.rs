@@ -170,7 +170,7 @@ pub(super) fn decision_view<L: Layout>(
             Vec::new()
         },
         acting_for: (d.player != obs.viewer()).then(|| side(obs, d.player)),
-        combos: Vec::new(),
+        shortcuts: Vec::new(),
     }
 }
 
@@ -296,7 +296,7 @@ pub(super) fn halt_view<L: Layout>(
         undo_depth: 0,
         refused: refused(t, obs),
         acting_for: None,
-        combos: Vec::new(),
+        shortcuts: Vec::new(),
     }
 }
 

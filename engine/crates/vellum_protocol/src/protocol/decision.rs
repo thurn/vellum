@@ -178,28 +178,28 @@ pub struct DecisionView {
     /// [CR 724.5]: https://yawgatog.com/resources/magic-rules/#R7245
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub acting_for: Option<Side>,
-    /// At a priority, the combo shortcuts the viewer may start here: loops of their cards the
-    /// session would repeat for them, each with a button that the `combo` command answers.
+    /// At a priority, the shortcuts the viewer may start here: loops of their cards the
+    /// session would repeat for them, each with a button that the `shortcut` command answers.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub combos: Vec<ComboOffer>,
+    pub shortcuts: Vec<ShortcutOffer>,
 }
 
-/// A combo shortcut the viewer may start at their open priority decision: a loop the session
+/// A shortcut the viewer may start at their open priority decision: a loop the session
 /// plays for them as real casts, activations and resolutions, iteration after iteration.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ComboOffer {
-    /// Which of the game's combos this is, what the `combo` command names.
+pub struct ShortcutOffer {
+    /// Which of the game's shortcuts this is, what the `shortcut` command names.
     pub offer: u16,
     /// The card the loop repeats, which the button names.
     pub card: String,
-    pub outcome: ComboRun,
+    pub outcome: ShortcutRun,
 }
 
-/// How long a [`ComboOffer`] runs.
+/// How long a [`ShortcutOffer`] runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-pub enum ComboRun {
+pub enum ShortcutRun {
     /// Until the game ends with the viewer winning.
     Win,
     /// As many iterations as the viewer chooses, from 1 to `max`, starting at `default`.

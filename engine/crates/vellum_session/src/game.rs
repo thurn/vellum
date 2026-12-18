@@ -30,7 +30,6 @@ use crate::{HandOver, Prepared, SessionError, StartGame};
 
 mod boards;
 mod checks;
-mod combo;
 mod edits;
 mod handing;
 mod inspect;
@@ -40,6 +39,7 @@ mod prompts;
 mod replaying;
 mod rewind;
 mod seats;
+mod shortcut;
 mod stalls;
 mod undo;
 mod views;
@@ -66,16 +66,16 @@ pub struct OpenDecision {
     undoable: bool,
     /// The human may pass on to their next stop ([`Game::pass_on`]).
     passes_on: bool,
-    /// The combo shortcuts the human may start, one bit for each offer's number below 64
-    /// ([`Game::combo`]).
-    combos: u64,
+    /// The shortcuts the human may start, one bit for each offer's number below 64
+    /// ([`Game::shortcut`]).
+    shortcuts: u64,
 }
 
 impl OpenDecision {
     fn new(id: DecisionId, open: &Open, cancellable: bool, undoable: bool) -> OpenDecision {
         OpenDecision {
             passes_on: false,
-            combos: 0,
+            shortcuts: 0,
             decider: None,
             id,
             candidates: match open {
@@ -344,8 +344,8 @@ pub struct Game {
     /// Which printing each visible card shows, in a game whose deck has several
     /// ([`crate::printings`]).
     printings: Printings,
-    /// The combo shortcuts the game may offer, and the run of one under way ([`combo`]).
-    combos: combo::Combos,
+    /// The shortcuts the game may offer, and the run of one under way ([`shortcut`]).
+    shortcuts: shortcut::Shortcuts,
 }
 
 impl Game {
@@ -550,7 +550,7 @@ impl Game {
             prompt: None,
             run: None,
             printings: Printings::default(),
-            combos: combo::Combos::default(),
+            shortcuts: shortcut::Shortcuts::default(),
         }
     }
 
@@ -607,7 +607,7 @@ impl Game {
             At::Human(id, open) => Some(OpenDecision {
                 decider: (!self.reviewing()).then(|| self.open_seat(open)),
                 passes_on: self.passes_on.is_some(),
-                combos: self.combos.offered(*id),
+                shortcuts: self.shortcuts.offered(*id),
                 ..OpenDecision::new(*id, open, self.cancellable(), self.undoable())
             }),
             _ => None,
@@ -619,7 +619,7 @@ impl Game {
             unreachable!("the agent decides at its decision");
         };
         self.apply(&d, c, ChoiceOrigin::Explicit);
-        self.combo_answered_by_agent(&d, c);
+        self.shortcut_answered_by_agent(&d, c);
         let agent = self.agent_mut(d.decider);
         agent.next = agent.next.next();
         self.at = At::Playing;

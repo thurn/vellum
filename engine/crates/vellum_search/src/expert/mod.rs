@@ -152,11 +152,11 @@ impl<L: Layout> Agent<L> for ExpertAgent<L> {
             return self.policy.decide(t, obs, d, true);
         }
         let mut rng = at.rng(self.seed);
-        if !self.policy.combos().is_empty() {
-            // The combo rule comes first, in one world dealt as `LongSearch` deals it.
+        if !self.policy.shortcuts().is_empty() {
+            // The shortcut rule comes first, in one world dealt as `LongSearch` deals it.
             let world = obs.determinize(t, &mut at.rng(self.seed));
-            let answer = crate::combo::rule(t, &world, d, self.policy.combos(), true);
-            self.policy.forget_combo_work();
+            let answer = crate::shortcut::rule(t, &world, d, self.policy.shortcuts(), true);
+            self.policy.forget_shortcut_work();
             if let Some(c) = answer {
                 return c;
             }

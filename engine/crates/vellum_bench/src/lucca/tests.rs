@@ -37,7 +37,7 @@ fn corpus_never_changes() {
             states = fold(states, &reached.canonical_hash().to_le_bytes());
         }
     }
-    // Last moved by c6548661bf, which stopped the rollout policy looking ahead from the combo
+    // Last moved by c6548661bf, which stopped the rollout policy looking ahead from the shortcut
     // rule at every priority.
     assert_eq!(
         (files, states),

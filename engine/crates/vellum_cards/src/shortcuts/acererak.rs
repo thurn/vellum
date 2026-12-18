@@ -6,7 +6,7 @@
 
 use super::prelude::*;
 
-pub static COMBO: ComboDef = ComboDef {
+pub static SHORTCUT: ShortcutDef = ShortcutDef {
     card: Card::AcererakTheArchlich,
     pieces: &[(Card::AcererakTheArchlich, Zone::Hand)],
     needs_one: &[
@@ -14,32 +14,32 @@ pub static COMBO: ComboDef = ComboDef {
         (Card::Omniscience, Zone::Battlefield),
     ],
     iteration: &[
-        ComboStep::Cast {
+        ShortcutStep::Cast {
             card: Card::AcererakTheArchlich,
             costs: Castings::FREE,
         },
         // Acererak, then its enter trigger, then the room's ability.
-        ComboStep::Pass,
-        ComboStep::Pass,
-        ComboStep::Pass,
+        ShortcutStep::Pass,
+        ShortcutStep::Pass,
+        ShortcutStep::Pass,
     ],
     answers: &[
-        ComboAnswer {
+        ShortcutAnswer {
             purpose: Purpose::Dungeon,
-            pick: ComboPick::Named(Card::LostMineOfPhandelver),
+            pick: ShortcutPick::Named(Card::LostMineOfPhandelver),
         },
-        ComboAnswer {
+        ShortcutAnswer {
             purpose: Purpose::Room,
-            pick: ComboPick::Named("Mine Tunnels"),
+            pick: ShortcutPick::Named("Mine Tunnels"),
         },
-        ComboAnswer {
+        ShortcutAnswer {
             purpose: Purpose::Room,
-            pick: ComboPick::Named("Dark Pool"),
+            pick: ShortcutPick::Named("Dark Pool"),
         },
-        ComboAnswer {
+        ShortcutAnswer {
             purpose: Purpose::Scry,
-            pick: ComboPick::Default,
+            pick: ShortcutPick::Default,
         },
     ],
-    outcome: ComboOutcome::Win,
+    outcome: ShortcutOutcome::Win,
 };

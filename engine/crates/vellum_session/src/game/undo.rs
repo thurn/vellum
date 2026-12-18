@@ -201,7 +201,7 @@ impl Game {
                 .collect()
         });
         self.board.drain_events();
-        self.combos.forget_held();
+        self.shortcuts.forget_held();
         self.events.clear();
         self.said.clear();
         self.pending_revealed.clear();

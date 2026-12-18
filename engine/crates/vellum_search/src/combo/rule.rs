@@ -1,10 +1,10 @@
-//! The rollout policy's combo rule ([`rule`]): it runs a combo that wins, answers an opponent's
+//! The rollout policy's shortcut rule ([`rule`]): it runs a shortcut that wins, answers an opponent's
 //! spell that would hand them one, picks the choice that completes one of its own, and keeps
 //! the pieces when cards go to its hand or back to its library.
 
 use std::cell::Cell;
 
-use vellum_engine::card::{ComboDef, Place};
+use vellum_engine::card::{ShortcutDef, Place};
 use vellum_engine::chance::Chance;
 use vellum_engine::{
     Choice, Counts, Decision, DecisionKind, GameTable, Layout, Opt, Replay, Scratch, State, Step,
@@ -18,7 +18,7 @@ use super::{at_decision, at_hand, choices, find, lift_limits, ran_out, ready, wi
 const MOST_TRIED: usize = 16;
 
 /// The most candidates a priority may have for [`rule`] to look for one that stops an
-/// opponent's combo.
+/// opponent's shortcut.
 const MOST_DEFUSED: usize = 32;
 
 /// The most decisions a look ahead within the step plays before it gives up.
@@ -33,12 +33,12 @@ thread_local! {
 
 thread_local! {
     /// Whether the policy is answering a priority at which the rollout loop has just tried
-    /// [`run`] and found no combo that wins: [`rule`] then skips the same trial ([`after_run`]).
+    /// [`run`] and found no shortcut that wins: [`rule`] then skips the same trial ([`after_run`]).
     static AFTER_RUN: Cell<bool> = const { Cell::new(false) };
 }
 
 /// `choose`'s answer, given where the rollout loop has just tried [`run`] at the same decision
-/// and no combo won, so [`rule`] does not play the same trials again.
+/// and no shortcut won, so [`rule`] does not play the same trials again.
 #[cold]
 #[inline(never)]
 pub(crate) fn after_run<T>(choose: impl FnOnce() -> T) -> T {
@@ -64,21 +64,21 @@ pub(crate) fn forget_work() {
     UNCHARGED.take();
 }
 
-/// The rollout policy's combo rule, for `d`, a decision of its own player's in `s`. In order:
+/// The rollout policy's shortcut rule, for `d`, a decision of its own player's in `s`. In order:
 ///
-/// 1. The first answer of a combo of `combos` whose trial run wins from here ([`winning`]),
+/// 1. The first answer of a shortcut of `shortcuts` whose trial run wins from here ([`winning`]),
 ///    except at a priority where the rollout loop has just found none does ([`after_run`]),
 ///    or a pass where the player's own item is on top of the stack ([`continuing`]).
 /// 2. At a priority with something on the stack, where passing lets an opponent reach a
-///    priority in this step from which their combo wins, the first other candidate after which
+///    priority in this step from which their shortcut wins, the first other candidate after which
 ///    none does ([`defuse`]): the opponent's pieces valued as a threat.
 /// 3. At a choice that is not a priority, of at most [`MOST_TRIED`] candidates, the first
-///    after which the player reaches a priority in this step from which a combo wins
-///    ([`winning_after`]). Only for a combo the player holds the cards of ([`at_hand`]) and
+///    after which the player reaches a priority in this step from which a shortcut wins
+///    ([`winning_after`]). Only for a shortcut the player holds the cards of ([`at_hand`]) and
 ///    has not yet placed: one already placed wins at the next priority whatever this choice
 ///    is, and looking ahead for it would cost a trial for each candidate. At the `root`, an
 ///    agent's real decision, it looks ahead at a priority too, such as one where a spell that
-///    puts a piece onto the battlefield sets up the combo. A rollout asks this rule at each of
+///    puts a piece onto the battlefield sets up the shortcut. A rollout asks this rule at each of
 ///    its priorities, where that look ahead would cost more than the rollout itself.
 /// 4. At a choice of objects bound for the hand, the first that is a piece; at one bound for
 ///    an end of the library, the first that is not, where some candidate is ([`keep_pieces`]).
@@ -90,11 +90,11 @@ pub(crate) fn rule<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
-    combos: &[&'static ComboDef],
+    shortcuts: &[&'static ShortcutDef],
     root: bool,
 ) -> Option<Choice> {
     let mut counts = Counts::default();
-    let answer = rule_with(t, s, d, combos, root, &mut counts);
+    let answer = rule_with(t, s, d, shortcuts, root, &mut counts);
     let mut uncharged = UNCHARGED.get();
     uncharged.add(&counts);
     UNCHARGED.set(uncharged);
@@ -106,37 +106,37 @@ fn rule_with<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
-    combos: &[&'static ComboDef],
+    shortcuts: &[&'static ShortcutDef],
     root: bool,
     counts: &mut Counts,
 ) -> Option<Choice> {
     let tried = d.kind == DecisionKind::Priority && AFTER_RUN.get();
-    if !tried && let Some(c) = winning_counted(t, s, d, combos, counts) {
+    if !tried && let Some(c) = winning_counted(t, s, d, shortcuts, counts) {
         return Some(continuing(s, d).unwrap_or(c));
     }
     if d.kind == DecisionKind::Priority
-        && let Some(c) = defuse(t, s, d, combos, counts)
+        && let Some(c) = defuse(t, s, d, shortcuts, counts)
     {
         return Some(c);
     }
     if (root || d.kind != DecisionKind::Priority)
         && d.len() <= MOST_TRIED
-        && (combos.iter())
-            .any(|combo| at_hand(t, s, d.player, combo) && !ready(t, s, d.player, combo))
-        && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, combos, counts))
+        && (shortcuts.iter())
+            .any(|shortcut| at_hand(t, s, d.player, shortcut) && !ready(t, s, d.player, shortcut))
+        && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, shortcuts, counts))
     {
         return Some(c);
     }
     if d.kind == DecisionKind::Priority {
         return None;
     }
-    keep_pieces(t, s, d, combos)
+    keep_pieces(t, s, d, shortcuts)
 }
 
-/// The pass at `d`, a priority at which a combo wins, where the top of the stack in `s` is the
+/// The pass at `d`, a priority at which a shortcut wins, where the top of the stack in `s` is the
 /// player's own spell or ability; none elsewhere. The rule keeps no record of a run, so at
 /// each of the player's priorities it would start the loop again at its first step, such as
-/// Acererak the Archlich's free cast. But a combo's iteration ends with passes that let its
+/// Acererak the Archlich's free cast. But a shortcut's iteration ends with passes that let its
 /// own items resolve, such as the room ability that venturing puts on the stack. Cast again
 /// above that room, and the room never resolves: the trial run still wins, since it plays its
 /// passes, but the real game piles up rooms until the turn passes its decision budget. A pass
@@ -158,14 +158,14 @@ fn ahead<L: Layout>(s: &State<L>, counts: &mut Counts) -> State<L> {
 }
 
 /// Whether, after `c` answers `d`, its player reaches a priority of theirs later in this step
-/// from which a combo of `combos` wins, with every other choice finished with nothing more
+/// from which a shortcut of `shortcuts` wins, with every other choice finished with nothing more
 /// picked where it can be, else its first candidate, and every priority before it passed.
 fn winning_after<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
     c: Choice,
-    combos: &[&'static ComboDef],
+    shortcuts: &[&'static ShortcutDef],
     counts: &mut Counts,
 ) -> bool {
     let me = d.player;
@@ -181,9 +181,9 @@ fn winning_after<L: Layout>(
         for _ in 0..MOST_AHEAD {
             let next = step_ahead(t, &mut copy, &mut own, c, seen)?;
             if next.decider == me && next.kind == DecisionKind::Priority {
-                return Some(winning_counted(t, &copy, &next, combos, &mut own.counts).is_some());
+                return Some(winning_counted(t, &copy, &next, shortcuts, &mut own.counts).is_some());
             }
-            c = finish_toward(t, &copy, &next, combos)?;
+            c = finish_toward(t, &copy, &next, shortcuts)?;
         }
         Some(false)
     })();
@@ -192,14 +192,14 @@ fn winning_after<L: Layout>(
 }
 
 /// [`finish`], except that a choice of objects that is not a priority takes the first
-/// candidate that is a piece of a combo of `combos` or a card one needs one of, as when
+/// candidate that is a piece of a shortcut of `shortcuts` or a card one needs one of, as when
 /// a spell puts a permanent onto the battlefield from the hand: the look ahead then
 /// follows a cast that places a piece.
 fn finish_toward<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
-    combos: &[&'static ComboDef],
+    shortcuts: &[&'static ShortcutDef],
 ) -> Option<Choice> {
     if d.kind != DecisionKind::Priority
         && let Some(c) = choices(d).find(|&c| {
@@ -209,8 +209,8 @@ fn finish_toward<L: Layout>(
             };
             slot.is_some_and(|slot| {
                 let name = s.name(t, slot);
-                (combos.iter()).any(|combo| {
-                    (combo.pieces.iter().chain(combo.needs_one)).any(|&(card, _)| card == name)
+                (shortcuts.iter()).any(|shortcut| {
+                    (shortcut.pieces.iter().chain(shortcut.needs_one)).any(|&(card, _)| card == name)
                 })
             })
         })
@@ -252,43 +252,43 @@ fn finish<L: Layout>(d: &Decision<L>) -> Option<Choice> {
 }
 
 /// At `d`, a priority of its player's with a spell or ability on the stack, where passing
-/// lets an opponent reach a priority in this step from which their combo wins, the first
+/// lets an opponent reach a priority in this step from which their shortcut wins, the first
 /// other candidate after which none does ([`opponent_wins_after`]). None where passing hands
 /// no opponent a win, or `d` has more than [`MOST_DEFUSED`] candidates.
 fn defuse<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
-    combos: &[&'static ComboDef],
+    shortcuts: &[&'static ShortcutDef],
     counts: &mut Counts,
 ) -> Option<Choice> {
     if s.stack().is_empty()
         || d.len() > MOST_DEFUSED
         || !(s.opponents_of(d.player))
-            .any(|them| (combos.iter()).any(|combo| at_hand(t, s, them, combo)))
+            .any(|them| (shortcuts.iter()).any(|shortcut| at_hand(t, s, them, shortcut)))
     {
         return None;
     }
     let pass = find(d, |o| o == Opt::Pass)?;
-    if !opponent_wins_after(t, s, d, pass, combos, counts) {
+    if !opponent_wins_after(t, s, d, pass, shortcuts, counts) {
         return None;
     }
     choices(d)
         .filter(|&c| c != pass)
-        .find(|&c| !opponent_wins_after(t, s, d, c, combos, counts))
+        .find(|&c| !opponent_wins_after(t, s, d, c, shortcuts, counts))
 }
 
 /// Whether, after `c` answers `d`, an opponent of its player reaches a priority later in this
-/// step from which a combo of `combos` wins. The player passes and finishes each choice with
+/// step from which a shortcut of `shortcuts` wins. The player passes and finishes each choice with
 /// nothing more picked ([`finish`]); an opponent's choice that is not a priority takes the
-/// first candidate of at most [`MOST_TRIED`] after which their combo wins
+/// first candidate of at most [`MOST_TRIED`] after which their shortcut wins
 /// ([`winning_after`]), else is finished as the player's are.
 fn opponent_wins_after<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
     c: Choice,
-    combos: &[&'static ComboDef],
+    shortcuts: &[&'static ShortcutDef],
     counts: &mut Counts,
 ) -> bool {
     let me = d.player;
@@ -305,13 +305,13 @@ fn opponent_wins_after<L: Layout>(
             let next = step_ahead(t, &mut copy, &mut own, c, seen)?;
             let theirs = next.decider != me;
             if theirs && next.kind == DecisionKind::Priority {
-                if winning_counted(t, &copy, &next, combos, &mut own.counts).is_some() {
+                if winning_counted(t, &copy, &next, shortcuts, &mut own.counts).is_some() {
                     return Some(true);
                 }
             } else if theirs
                 && next.len() <= MOST_TRIED
                 && let Some(a) = choices(&next)
-                    .find(|&a| winning_after(t, &copy, &next, a, combos, &mut own.counts))
+                    .find(|&a| winning_after(t, &copy, &next, a, shortcuts, &mut own.counts))
             {
                 c = a;
                 continue;
@@ -325,13 +325,13 @@ fn opponent_wins_after<L: Layout>(
 }
 
 /// At `d`, a choice of objects in `s` bound for its player's hand, the first candidate that is
-/// a piece of a combo of `combos` or a card one needs one of; at one bound for an end of the
+/// a piece of a shortcut of `shortcuts` or a card one needs one of; at one bound for an end of the
 /// library, where some candidate is such a card, the first object candidate that is not.
 fn keep_pieces<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
-    combos: &[&'static ComboDef],
+    shortcuts: &[&'static ShortcutDef],
 ) -> Option<Choice> {
     if d.kind != DecisionKind::ChooseObject {
         return None;
@@ -339,8 +339,8 @@ fn keep_pieces<L: Layout>(
     let piece = |c: Choice| {
         d.candidates.object(c).is_some_and(|slot| {
             let name = s.name(t, slot);
-            (combos.iter()).any(|combo| {
-                (combo.pieces.iter().chain(combo.needs_one)).any(|&(card, _)| card == name)
+            (shortcuts.iter()).any(|shortcut| {
+                (shortcut.pieces.iter().chain(shortcut.needs_one)).any(|&(card, _)| card == name)
             })
         })
     };

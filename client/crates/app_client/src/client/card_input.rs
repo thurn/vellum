@@ -51,9 +51,9 @@ impl Client {
         if self.features.prompts.browser_hidden() {
             return;
         }
-        match (self.features.prompts).combo_click(click, self.views, &self.show) {
+        match (self.features.prompts).shortcut_click(click, self.views, &self.show) {
             Some(prompts::router::Counted::Run(request)) => {
-                self.commands.push_back(SessionCommand::Combo(request));
+                self.commands.push_back(SessionCommand::Shortcut(request));
                 return;
             }
             Some(prompts::router::Counted::Kept) => return,

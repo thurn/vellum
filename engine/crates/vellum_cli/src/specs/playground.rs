@@ -704,7 +704,7 @@ pub fn start(
     let sessions = Sessions::new(catalog.cards, None, move |update| {
         emit(update, Phase::Live);
     })
-    .with_combos(catalog.combos);
+    .with_shortcuts(catalog.shortcuts);
     sessions
         .start_prepared(prepared)
         .map_err(|e| e.to_string())?;

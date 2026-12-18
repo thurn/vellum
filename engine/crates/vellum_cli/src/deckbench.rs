@@ -1,6 +1,6 @@
 //! `vellum_cli deckbench --deck KEY --against KEY|goldfish --opponent AGENT --agents A,B,...
 //! [--games N] [--seed N] [--work 3M] [--positions DIR] --out DIR` (`just deckbench`): how well
-//! agents play one deck, for a combo deck such as `legacy-doomsday`.
+//! agents play one deck, for a shortcut deck such as `legacy-doomsday`.
 //!
 //! - **The seats.** The agent under test always plays `--deck`. The other seat plays
 //!   `--against` with `--opponent` (a registered agent or a family, at `--work`); with

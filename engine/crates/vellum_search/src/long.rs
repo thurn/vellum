@@ -675,12 +675,12 @@ impl<L: Layout> LongSearch<L> {
         self
     }
 
-    /// The combo rule at the real decision `d`: in one world dealt from what the agent sees,
-    /// the rollout policy's combo rule ([`crate::combo::rule`]). A decision the agent only
+    /// The shortcut rule at the real decision `d`: in one world dealt from what the agent sees,
+    /// the rollout policy's shortcut rule ([`crate::shortcut::rule`]). A decision the agent only
     /// takes for another player (a controlled turn, CR 724) is not answered here.
     #[cold]
     #[inline(never)]
-    fn combo_root(
+    fn shortcut_root(
         &self,
         obs: Observation<'_, L>,
         d: &Decision<L>,
@@ -690,9 +690,9 @@ impl<L: Layout> LongSearch<L> {
             return None;
         }
         let world = obs.determinize(&self.table, &mut decision.rng(self.seed));
-        let answer = crate::combo::rule(&self.table, &world, d, self.policy.combos(), true);
+        let answer = crate::shortcut::rule(&self.table, &world, d, self.policy.shortcuts(), true);
         // No search asked for these trials, so no search's budget pays for them.
-        self.policy.forget_combo_work();
+        self.policy.forget_shortcut_work();
         answer
     }
 
@@ -1259,8 +1259,8 @@ impl<L: Layout> LongSearch<L> {
         if d.prompt.orders_library_bottom() {
             return Choice(0);
         }
-        if !self.policy.combos().is_empty()
-            && let Some(c) = self.combo_root(obs, d, decision)
+        if !self.policy.shortcuts().is_empty()
+            && let Some(c) = self.shortcut_root(obs, d, decision)
         {
             return c;
         }
@@ -1768,7 +1768,7 @@ impl<L: Layout> Tree<L> {
                 (self.only(node, keys[usize::from(c.index())], d.decider), c)
             } else if policy_only {
                 let c = policy.choose(t, Observation::new(&s, d.decider), &d);
-                policy.charge_combos(&mut self.x);
+                policy.charge_shortcuts(&mut self.x);
                 (self.only(node, keys[usize::from(c.index())], d.decider), c)
             } else {
                 self.select(node, &keys, d.decider, |x| {

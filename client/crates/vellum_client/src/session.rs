@@ -328,7 +328,7 @@ impl Live {
             Some(dirs) => vellum_shell::sessions(&vellum_cards::CARDS, &dirs, emit),
             None => Sessions::new(&vellum_cards::CARDS, None, emit),
         }
-        .with_combos(vellum_cards::COMBOS)
+        .with_shortcuts(vellum_cards::SHORTCUTS)
         // Clear the in-progress indicator when a game ends normally.
         .with_finished(move |_| {
             if let Some(dir) = &finished_dir {
@@ -721,9 +721,9 @@ impl Session for Live {
             }
             SessionCommand::Cancel(decision) => decided(decision, sessions.cancel(decision)),
             SessionCommand::Undo(decision) => decided(decision, sessions.undo(decision)),
-            SessionCommand::Combo(request) => decided(
+            SessionCommand::Shortcut(request) => decided(
                 request.decision,
-                sessions.combo(request.decision, request.offer, request.count),
+                sessions.shortcut(request.decision, request.offer, request.count),
             ),
             SessionCommand::PassOn(decision) => Reply::Done(sessions.pass_on(decision)),
             SessionCommand::SetStops(session, stops) => {

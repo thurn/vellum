@@ -10,7 +10,7 @@
 
 pub mod calibrate;
 mod combat;
-pub mod combo;
+pub mod shortcut;
 pub mod decking;
 mod estimate;
 mod eval;
@@ -524,7 +524,7 @@ pub static RETIRED: &[AgentInfo] = &[
     AgentInfo {
         name: "pass",
         title: "Pass",
-        description: "Keeps its hand, plays no land and passes: a goldfish for a combo deck to race",
+        description: "Keeps its hand, plays no land and passes: a goldfish for a shortcut deck to race",
         new: pass,
     },
     AgentInfo {

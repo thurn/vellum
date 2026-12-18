@@ -795,7 +795,7 @@ fn mirror_games_rarely_stall() {
             if let (_, Outcome::Stalled(reason)) = mirror_game(&pairing(seed), greedy, seed) {
                 match reason {
                     StallReason::Turns => stalls.push((greedy, seed, reason)),
-                    // Random and greedy agents loop the combo decks (Omni-Aluren) past the
+                    // Random and greedy agents loop the shortcut decks (Omni-Aluren) past the
                     // decisions a turn may take, and overflow `Small` with the token decks'
                     // boards. Neither is a stall of the kind the target counts: the first is
                     // the agents' play, and the second is where `Large` takes over.

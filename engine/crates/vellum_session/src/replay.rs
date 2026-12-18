@@ -185,10 +185,11 @@ pub enum Entry {
     /// The human at `seat` passed on to their next stop from their open priority
     /// ([`crate::Game::pass_on`]): the pass follows, and the session passes for them after it.
     PassOn { seat: u8 },
-    /// The human started a combo shortcut from their open priority, and the session ran its
-    /// loop for them ([`crate::Game::combo`]), since version 18: the whole run in one entry,
+    /// The human started a shortcut from their open priority, and the session ran its
+    /// loop for them ([`crate::Game::shortcut`]), since version 18: the whole run in one entry,
     /// which names the human's seat since version 20.
-    Combo(crate::save::ComboEntry),
+    #[serde(alias = "combo")]
+    Shortcut(crate::save::ShortcutEntry),
     /// A card no player knew became known, as the entry before it played out: `card` is the
     /// name of what player `player`'s card was. A replay deals it there ([`Random::Reveal`]).
     Reveal { player: u8, card: String },

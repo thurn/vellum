@@ -6,7 +6,7 @@
 
 use super::prelude::*;
 
-pub static COMBO: ComboDef = ComboDef {
+pub static SHORTCUT: ShortcutDef = ShortcutDef {
     card: Card::ExquisiteBlood,
     pieces: &[
         (Card::ExquisiteBlood, Zone::Battlefield),
@@ -15,10 +15,10 @@ pub static COMBO: ComboDef = ComboDef {
     // Each pass resolves the trigger on top of the stack, which puts the next one there. With
     // an empty stack a pass changes the step, so the trial run fails and nothing is offered.
     needs_one: &[],
-    iteration: &[ComboStep::Pass],
-    answers: &[ComboAnswer {
+    iteration: &[ShortcutStep::Pass],
+    answers: &[ShortcutAnswer {
         purpose: Purpose::Target,
-        pick: ComboPick::Opponent,
+        pick: ShortcutPick::Opponent,
     }],
-    outcome: ComboOutcome::Win,
+    outcome: ShortcutOutcome::Win,
 };

@@ -270,13 +270,13 @@ pub(super) fn is_info_card(name: &str) -> bool {
     kit_ui::widgets::amethyst::preferences::is_info_card(name)
 }
 
-/// Whether a button's name is a combo shortcut ("Combo: <card>"). Random play never presses
+/// Whether a button's name is a shortcut ("Combo: <card>"). Random play never presses
 /// one: it asks the engine to repeat a loop, and a player who answers the count prompts at
 /// random keeps the loop going for the whole run. In a game of `legacy-omni-aluren` that
 /// recast Acererak the Archlich with Aluren over and over, so the game had not ended after
-/// `MOST_TICKS`. The combo buttons have their own tests (`app_client_tests`, `combo`).
-pub(super) fn is_combo(name: &str) -> bool {
-    game_probe::agent::controls::is_combo(name)
+/// `MOST_TICKS`. The shortcut buttons have their own tests (`app_client_tests`, `shortcut`).
+pub(super) fn is_shortcut(name: &str) -> bool {
+    game_probe::agent::controls::is_shortcut(name)
 }
 
 /// Whether a button's locator names the Undo button.

@@ -16,14 +16,14 @@ use vellum_cards::names::{
     FORCE_OF_NEGATION, FORCE_OF_WILL, FOREST, ISLAND, LOST_MINE_OF_PHANDELVER, OMNISCIENCE,
     POLLUTED_DELTA, PONDER, SHOW_AND_TELL, STOCK_UP, SWAMP, TROPICAL_ISLAND, VEIL_OF_SUMMER,
 };
-use vellum_engine::card::ComboDef;
+use vellum_engine::card::ShortcutDef;
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::{
     Choice, Decision, Format, GameTable, Observation, Opt, Scratch, Step, observe,
 };
 use vellum_scenario::Live;
 use vellum_scenario::prelude::*;
-use vellum_search::combo;
+use vellum_search::shortcut;
 use vellum_search::{
     APP_OPPONENT, Agent, AgentDecision, ExpertAgent, GreedyAgent, LongSearch, Settings,
 };
@@ -99,7 +99,7 @@ const TO_DARK_POOL: [Action; 15] = [
     Resolve,
 ];
 
-/// Positions where the agent runs its own combo or puts it into play.
+/// Positions where the agent runs its own shortcut or puts it into play.
 fn own_positions() -> Vec<Position> {
     let main = Scenario::setup()
         .at(3, P0, TurnStep::PrecombatMain)
@@ -124,8 +124,8 @@ fn own_positions() -> Vec<Position> {
             setup: vec![],
             next: ME.passes(),
             want: Want::Cast(ACERERAK_THE_ARCHLICH),
-            // A line that casts Atraxa first ends in the same combo win, so the search's
-            // values tie; the root's combo rule is what picks the loop itself.
+            // A line that casts Atraxa first ends in the same shortcut win, so the search's
+            // values tie; the root's shortcut rule is what picks the loop itself.
             champion: true,
         },
         Position {
@@ -136,8 +136,8 @@ fn own_positions() -> Vec<Position> {
             setup: vec![],
             next: ME.passes(),
             want: Want::Cast(SHOW_AND_TELL),
-            // The search alone plays Acererak instead, as its rollouts reach the same combo either
-            // way; the root's combo rule looks ahead through Show and Tell and answers it.
+            // The search alone plays Acererak instead, as its rollouts reach the same shortcut either
+            // way; the root's shortcut rule looks ahead through Show and Tell and answers it.
             champion: true,
         },
         Position {
@@ -217,7 +217,7 @@ fn digging_positions() -> Vec<Position> {
             next: ME.picks(ACERERAK_THE_ARCHLICH),
             want: Want::Pick(ACERERAK_THE_ARCHLICH),
             // The search alone takes Forest first, as its rollouts take Acererak afterwards
-            // either way; the root's combo rule takes the piece.
+            // either way; the root's shortcut rule takes the piece.
             champion: true,
         },
         Position {
@@ -265,7 +265,7 @@ fn brainstorm_positions() -> Vec<Position> {
             next: ME.picks(ISLAND),
             want: Want::Keep(&[ALUREN, ACERERAK_THE_ARCHLICH]),
             // The search puts Acererak back on top, where it is drawn next turn, and values the
-            // two lines alike; the rollout policy's combo rule, which keeps pieces, does not
+            // two lines alike; the rollout policy's shortcut rule, which keeps pieces, does not
             // answer the root.
             champion: true,
         },
@@ -297,7 +297,7 @@ fn brainstorm_positions() -> Vec<Position> {
     ]
 }
 
-/// Positions where the opponent assembles their combo and the agent can answer it.
+/// Positions where the opponent assembles their shortcut and the agent can answer it.
 fn their_positions() -> Vec<Position> {
     let main = Scenario::setup()
         .at(3, P0, TurnStep::PrecombatMain)
@@ -449,26 +449,26 @@ fn titled(title: &str) -> Position {
         .unwrap_or_else(|| panic!("no position titled {title}"))
 }
 
-/// `combo::winning`'s answer at position `p`, and the engine work its trial runs counted.
+/// `shortcut::winning`'s answer at position `p`, and the engine work its trial runs counted.
 fn winning_at(p: &Position) -> (Live, Decision, Option<Choice>, u64) {
     let (live, d) = decide(p);
-    let combos: Vec<&'static ComboDef> = live.table().combos().collect();
+    let shortcuts: Vec<&'static ShortcutDef> = live.table().shortcuts().collect();
     let mut x = Scratch::new();
-    let c = combo::winning(live.table(), live.state(), &d, &combos, &mut x);
+    let c = shortcut::winning(live.table(), live.state(), &d, &shortcuts, &mut x);
     (live, d, c, x.counts.decision_work())
 }
 
-/// The game of the Omni-Aluren deck keeps Acererak's combo entry, and a game of decks that hold
-/// none of a combo's pieces keeps none.
+/// The game of the Omni-Aluren deck keeps Acererak's shortcut entry, and a game of decks that hold
+/// none of a shortcut's pieces keeps none.
 #[test]
-fn a_game_keeps_the_combo_entries_of_its_cards() {
+fn a_game_keeps_the_shortcut_entries_of_its_cards() {
     let omni = GameTable::new(
         Format::CONSTRUCTED,
         &CARDS,
         [LEGACY_OMNI_ALUREN, LEGACY_JESKAI_CONTROL],
     )
     .unwrap();
-    let kept: Vec<&str> = omni.combos().map(|c| c.card).collect();
+    let kept: Vec<&str> = omni.shortcuts().map(|c| c.card).collect();
     assert_eq!(kept, [ACERERAK_THE_ARCHLICH]);
     let control = GameTable::new(
         Format::CONSTRUCTED,
@@ -476,11 +476,11 @@ fn a_game_keeps_the_combo_entries_of_its_cards() {
         [LEGACY_JESKAI_CONTROL, LEGACY_JESKAI_CONTROL],
     )
     .unwrap();
-    assert_eq!(control.combos().count(), 0);
+    assert_eq!(control.shortcuts().count(), 0);
 }
 
 /// With Aluren in play and Acererak in hand, the trial run of Acererak's loop wins, so
-/// `combo::winning` answers with the Acererak cast, and its trial's work is counted in the
+/// `shortcut::winning` answers with the Acererak cast, and its trial's work is counted in the
 /// asking scratch.
 #[test]
 fn winning_casts_acererak_with_aluren_in_play() {
@@ -492,7 +492,7 @@ fn winning_casts_acererak_with_aluren_in_play() {
 }
 
 /// At Dark Pool with an empty library, the next venture draws from the empty library, so the
-/// loop loses and `combo::winning` has no answer.
+/// loop loses and `shortcut::winning` has no answer.
 #[test]
 fn winning_has_no_answer_at_dark_pool_with_an_empty_library() {
     let p = titled("At Dark Pool with an empty library: don't venture into the Temple");
@@ -501,7 +501,7 @@ fn winning_has_no_answer_at_dark_pool_with_an_empty_library() {
     assert!(work > 0, "the trial's engine work is counted");
 }
 
-/// The expert's first rule is the combo rule: with Aluren in play and Acererak in hand, it casts
+/// The expert's first rule is the shortcut rule: with Aluren in play and Acererak in hand, it casts
 /// Acererak.
 #[test]
 fn the_expert_casts_acererak_with_aluren_in_play() {
@@ -518,9 +518,9 @@ fn the_expert_casts_acererak_with_aluren_in_play() {
 
 /// On a paused spell resolution observed through `observe`, the preview state holds the
 /// resolving spell in the stack zone with no stack entry and `Pending::None`. `GreedyAgent`
-/// runs the combo rule on that preview and must not advance it into `assert_sound`.
+/// runs the shortcut rule on that preview and must not advance it into `assert_sound`.
 #[test]
-fn greedy_answers_a_paused_spell_resolution_with_combo_in_hand() {
+fn greedy_answers_a_paused_spell_resolution_with_shortcut_in_hand() {
     let p = titled("Show and Tell resolving: put in Omniscience, not Atraxa");
     let (live, d) = decide(&p);
     let mut scratch = Scratch::new();
@@ -531,7 +531,7 @@ fn greedy_answers_a_paused_spell_resolution_with_combo_in_hand() {
 }
 
 /// With Aluren in play, Acererak back in hand and the room ability of its first venture on the
-/// stack, the greedy agent lets the room resolve before it casts Acererak again. The combo rule
+/// stack, the greedy agent lets the room resolve before it casts Acererak again. The shortcut rule
 /// keeps no record of a run, so a rule that cast again here would cast above every room the
 /// loop puts on the stack, and none would ever resolve, until the turn passed its decision
 /// budget.

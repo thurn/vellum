@@ -130,8 +130,8 @@ pub struct RolloutPolicy {
     values: CardValues,
     rules: Rules,
     weights: PolicyWeights,
-    /// The combo entries the game's decklists can run ([`GameTable::combos`]).
-    combos: Vec<&'static vellum_engine::card::ComboDef>,
+    /// The shortcut entries the game's decklists can run ([`GameTable::shortcuts`]).
+    shortcuts: Vec<&'static vellum_engine::card::ShortcutDef>,
 }
 
 /// One candidate of a decision, objects and options alike.
@@ -177,7 +177,7 @@ impl RolloutPolicy {
             } else {
                 PolicyWeights::TUNED
             },
-            combos: t.combos().collect(),
+            shortcuts: t.shortcuts().collect(),
         }
     }
 
@@ -192,7 +192,7 @@ impl RolloutPolicy {
             values: CardValues::with_overrides(t, Knowledge::Tuned, overrides),
             rules,
             weights,
-            combos: t.combos().collect(),
+            shortcuts: t.shortcuts().collect(),
         }
     }
 

@@ -57,7 +57,7 @@ pub fn start_guarded(
         let (update, phase) = shown.show(update);
         emit(update, phase);
     })
-    .with_combos(catalog.combos);
+    .with_shortcuts(catalog.shortcuts);
     sessions
         .start_prepared(prepared)
         .map_err(|e| e.to_string())?;

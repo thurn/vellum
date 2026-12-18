@@ -12,15 +12,16 @@ pub use vellum_card::definition::Shape as CardShape;
 pub use vellum_card::{
     Abilities, Ability, AbilityIx, AbilityKind, Act, Amount, BasicLandTypes, Behavior, CardDef,
     CastTerms, CastingIx, CastingKind, CastingKinds, CastingOption, Castings, Choose, Chosen,
-    ChosenKind, Colors, ComboDef, ComboOutcome, ComboPick, ComboStep, Comparison, Condition, Cost,
-    CostAction, CostPart, Custom, Designation, Drawers, Duration, Effect, ExceptIx, FACE_DOWN,
-    FACE_DOWN_COPY, FACE_DOWN_WARD, Face, FaceAbility, FaceIx, Filter, FilterIx, Found, Governed,
-    GrantIx, Hybrid, INTRINSIC_MANA, KeywordEffect, Keywords, Layer, LayerSpec, Limit, ManaColor,
-    ManaCost, ManaSet, Measure, Modal, Mode, ModeIx, ModePicks, Modification, Node, ObjectAbility,
-    Objects, OptionKind, OptionTrigger, Part, Place, Players, Prompt, Purpose, PutTo, Quantities,
-    Recipients, Replaced, Replacement, Rewrite, RuleChange, Says, Shape, Span, SpecIx, Subject,
-    Subtype, SubtypeWords, Subtypes, Supertypes, Taken, Takes, Tally, TargetKind, TargetSpec,
-    TextWord, Timing, Trigger, TriggerEvent, Types, Words, counter_kinds, mana,
+    ChosenKind, Colors, Comparison, Condition, Cost, CostAction, CostPart, Custom, Designation,
+    Drawers, Duration, Effect, ExceptIx, FACE_DOWN, FACE_DOWN_COPY, FACE_DOWN_WARD, Face,
+    FaceAbility, FaceIx, Filter, FilterIx, Found, Governed, GrantIx, Hybrid, INTRINSIC_MANA,
+    KeywordEffect, Keywords, Layer, LayerSpec, Limit, ManaColor, ManaCost, ManaSet, Measure, Modal,
+    Mode, ModeIx, ModePicks, Modification, Node, ObjectAbility, Objects, OptionKind, OptionTrigger,
+    Part, Place, Players, Prompt, Purpose, PutTo, Quantities, Recipients, Replaced, Replacement,
+    Rewrite, RuleChange, Says, Shape, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep,
+    Span, SpecIx, Subject, Subtype, SubtypeWords, Subtypes, Supertypes, Taken, Takes, Tally,
+    TargetKind, TargetSpec, TextWord, Timing, Trigger, TriggerEvent, Types, Words, counter_kinds,
+    mana,
 };
 pub use vellum_card::{CostKeyword, ReducedBy, ReducingKeyword, RewritingKeyword};
 

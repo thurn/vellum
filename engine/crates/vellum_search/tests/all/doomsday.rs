@@ -557,9 +557,9 @@ fn observe_of(live: &Live) -> vellum_engine::Observation<'_, Small> {
 /// With `goals`, the rollout policy counters a spell that wins or empties its caster's
 /// library, however little the card is worth on its own; without, it lets it resolve.
 #[test]
-fn goals_counters_the_pieces_of_a_combo() {
+fn goals_counters_the_pieces_of_a_shortcut() {
     for piece in [THASSAS_ORACLE, DOOMSDAY] {
-        let scenario = Scenario::new("The opponent casts a combo piece into Counterspell")
+        let scenario = Scenario::new("The opponent casts a shortcut piece into Counterspell")
             .at(2, P1, TurnStep::PrecombatMain)
             .battlefield(P0, &[ISLAND, ISLAND])
             .hand(P0, &[COUNTERSPELL])

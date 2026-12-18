@@ -138,11 +138,11 @@ impl Game {
             self.check_stalls(step.as_ref());
             self.log_chance();
             self.note_printings();
-            // A combo's run answers its decisions, and ends where the step does.
-            if self.combos.running() {
+            // A shortcut's run answers its decisions, and ends where the step does.
+            if self.shortcuts.running() {
                 match &step {
                     Some(Step::Decide(d)) => {
-                        if let Some(c) = self.combo_choice(d) {
+                        if let Some(c) = self.shortcut_choice(d) {
                             if !replaying && self.stop.load(Ordering::Relaxed) {
                                 self.at = At::Stopped;
                                 return;
@@ -151,7 +151,7 @@ impl Game {
                             continue;
                         }
                     }
-                    _ => self.end_combo(),
+                    _ => self.end_shortcut(),
                 }
             }
             // Once a cast is complete, or another player decides, it can no longer be taken back.

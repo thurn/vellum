@@ -108,9 +108,9 @@ pub enum SessionError {
     NothingToUndo,
     /// The open decision is no priority from which to pass on to a later stop.
     NoPassOn,
-    /// The open decision offers no combo shortcut numbered `offer`
-    /// ([`crate::protocol::DecisionView::combos`]).
-    NoCombo {
+    /// The open decision offers no shortcut numbered `offer`
+    /// ([`crate::protocol::DecisionView::shortcuts`]).
+    NoShortcut {
         offer: u16,
     },
     /// The session does not hold the state of the open decision's prompt: a click has nothing
@@ -182,7 +182,7 @@ impl fmt::Display for SessionError {
             SessionError::NotCancellable => write!(f, "nothing being cast can be taken back"),
             SessionError::NothingToUndo => write!(f, "no answer to take back"),
             SessionError::NoPassOn => write!(f, "no later stop to pass on to"),
-            SessionError::NoCombo { offer } => write!(f, "no combo {offer} is offered"),
+            SessionError::NoShortcut { offer } => write!(f, "no shortcut {offer} is offered"),
             SessionError::PromptNotHeld => write!(f, "the open prompt takes no clicks"),
             SessionError::StalePrompt { revision, open } => write!(
                 f,

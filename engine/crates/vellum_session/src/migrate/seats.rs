@@ -1,5 +1,5 @@
 //! The migrations to version 17, from which a game seats as many players as it has decks, to
-//! version 18, which adds the entry of a combo shortcut's run, and to version 20, which names
+//! version 18, which adds the entry of a shortcut's run, and to version 20, which names
 //! every human seat and the seat of each human's own entry.
 
 use serde_json::{Value, json};
@@ -18,8 +18,8 @@ pub(super) fn v16_to_v17(mut file: Value, _: &'static CardTable) -> Result<Value
     Ok(file)
 }
 
-/// Version 17 to 18: version 18 adds an entry for a combo shortcut's run
-/// ([`crate::replay::Entry::Combo`]), which no older file has, so a version 17 file reads
+/// Version 17 to 18: version 18 adds an entry for a shortcut's run
+/// ([`crate::replay::Entry::Shortcut`]), which no older file has, so a version 17 file reads
 /// unchanged.
 pub(super) fn v17_to_v18(mut file: Value, _: &'static CardTable) -> Result<Value, SessionError> {
     set_version(&mut file, 18)?;
@@ -37,7 +37,7 @@ pub(super) fn v18_to_v19(mut file: Value, _: &'static CardTable) -> Result<Value
 
 /// Version 19 to 20: version 20 seats several humans. The file's `human`, one seat or none,
 /// becomes the list `humans`, and each entry a human makes of their own accord (a change of
-/// stops, a concession, an undo, a pass on and a combo's run) names that human's seat. A file
+/// stops, a concession, an undo, a pass on and a shortcut's run) names that human's seat. A file
 /// before it had one human at most, whose seat each such entry takes.
 pub(super) fn v19_to_v20(mut file: Value, _: &'static CardTable) -> Result<Value, SessionError> {
     humans_to_list(&mut file);
@@ -83,8 +83,8 @@ pub(super) fn humans_to_list(file: &mut Value) {
         {
             *stops = json!({ "seat": seat, "stops": stops.take() });
         }
-        if let Some(Value::Object(combo)) = entry.get_mut("combo") {
-            combo.entry("seat").or_insert_with(|| seat.into());
+        if let Some(Value::Object(shortcut)) = entry.get_mut("shortcut") {
+            shortcut.entry("seat").or_insert_with(|| seat.into());
         }
     }
 }
@@ -172,13 +172,13 @@ mod tests {
     }
 
     /// A version 19 file names its one human as `human`, and its stops, concession, undo,
-    /// pass on and combo entries name no seat. Version 20 lists the human seats and names the
+    /// pass on and shortcut entries name no seat. Version 20 lists the human seats and names the
     /// human's seat in each of those entries, and a file already in that form, as a
     /// re-recording step writes it, is left as it is.
     #[test]
     fn version_19_to_20_names_each_humans_seat() {
         let stops = json!({ "fullControl": true, "yours": [], "theirs": [] });
-        let combo = json!({ "card": "Aluren", "pieces": [], "ran": 2 });
+        let shortcut = json!({ "card": "Aluren", "pieces": [], "ran": 2 });
         let v19 = json!({
             "formatVersion": 19,
             "seed": 7,
@@ -187,7 +187,7 @@ mod tests {
             "human": 1,
             "agents": [[0, "random"]],
             "stops": stops,
-            "log": ["passOn", { "stops": stops }, "undo", { "combo": combo }, "halt", "concede"]
+            "log": ["passOn", { "stops": stops }, "undo", { "shortcut": shortcut }, "halt", "concede"]
         });
         let v20 = v19_to_v20(v19.clone(), &CARDS).unwrap();
         assert_eq!(v20["formatVersion"], 20);
@@ -199,7 +199,7 @@ mod tests {
                 { "passOn": { "seat": 1 } },
                 { "stops": { "seat": 1, "stops": stops } },
                 { "undo": { "seat": 1 } },
-                { "combo": { "seat": 1, "card": "Aluren", "pieces": [], "ran": 2 } },
+                { "shortcut": { "seat": 1, "card": "Aluren", "pieces": [], "ran": 2 } },
                 "halt",
                 { "concede": { "seat": 1 } },
             ])

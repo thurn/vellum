@@ -455,7 +455,7 @@ impl<L: Layout> TurnSearch<'_, L> {
         }
         let obs = observe(&line.state, self.table, &mut self.scratch, d.decider);
         let c = self.policy.choose(self.table, obs, d);
-        self.policy.charge_combos(&mut self.scratch);
+        self.policy.charge_shortcuts(&mut self.scratch);
         Some(c)
     }
 
@@ -625,7 +625,7 @@ impl<L: Layout> TurnSearch<'_, L> {
             }
             if self
                 .policy
-                .runs_combo(self.table, &mut line.state, &d, &mut self.scratch)
+                .runs_shortcut(self.table, &mut line.state, &d, &mut self.scratch)
             {
                 break;
             }

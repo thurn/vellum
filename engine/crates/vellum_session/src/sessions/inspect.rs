@@ -160,12 +160,12 @@ pub fn inspect_replay_file(
     cards: &'static CardTable,
     path: &Path,
     budget: Budget,
-    combos: &'static [&'static vellum_card::ComboDef],
+    shortcuts: &'static [&'static vellum_card::ShortcutDef],
 ) -> Result<InspectSnapshot, String> {
     let file = ReplayFile::load(path, cards)
         .map_err(|err| format!("could not load {}: {err}", path.display()))?;
     let attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        Game::from_replay_with_combos(cards, &file, SessionId(0), budget, combos)
+        Game::from_replay_with_shortcuts(cards, &file, SessionId(0), budget, shortcuts)
     }));
     let failure_reason = match attempt {
         Ok(Ok((game, _view))) => {
@@ -190,7 +190,7 @@ pub fn inspect_replay_file(
             ..file.clone()
         };
         let cp_attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            Game::from_replay_with_combos(cards, &rebuilt, SessionId(0), budget, combos)
+            Game::from_replay_with_shortcuts(cards, &rebuilt, SessionId(0), budget, shortcuts)
         }));
         if let Ok(Ok((game, _view))) = cp_attempt {
             let note = format!(

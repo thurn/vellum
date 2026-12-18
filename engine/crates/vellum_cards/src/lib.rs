@@ -34,13 +34,14 @@ pub use vellum_card_names::names;
 // `SET_CARDS` and `SET_SCENARIOS`: each set crate's table.
 include!(concat!(env!("OUT_DIR"), "/tables.rs"));
 
-// `combos`, a module per file of `src/combos/`, and `COMBOS`, the table of them.
-include!(concat!(env!("OUT_DIR"), "/combos.rs"));
+// `shortcuts`, a module per file of `src/shortcuts/`, and `SHORTCUTS`, the table of them.
+include!(concat!(env!("OUT_DIR"), "/shortcuts.rs"));
 
 /// Every card Vellum implements: those written in files, which [`CardTable::cards`] lists and
 /// tests and sweeps walk, and those complete from the card store, which have no file and which
 /// [`CardTable::get`] finds by name (`vellum_card_build`'s `complete`).
-pub static CARDS: CardTable = CardTable::of_parts_with_combos(SET_CARDS, SET_STORE_CARDS, COMBOS);
+pub static CARDS: CardTable =
+    CardTable::of_parts_with_shortcuts(SET_CARDS, SET_STORE_CARDS, SHORTCUTS);
 
 /// Every card file's hand-written scenarios (architecture §17.1), by name, in the order of
 /// [`CARDS`]. Files without scenarios have an empty slice.

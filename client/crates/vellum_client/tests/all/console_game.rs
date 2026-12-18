@@ -82,12 +82,12 @@ fn acceptance_1_deterministic_panic_by_choice() {
     service.on_service_thread(move || {
         fault::panic_on_answer(bad_answer);
         let failed_resume = catch_unwind(AssertUnwindSafe(|| {
-            Game::from_replay_with_combos(
+            Game::from_replay_with_shortcuts(
                 &vellum_cards::CARDS,
                 &file,
                 SessionId(98),
                 vellum_client::sync::BUDGET,
-                vellum_cards::COMBOS,
+                vellum_cards::SHORTCUTS,
             )
         }))
         .err()
@@ -278,7 +278,7 @@ fn run_offline_status(save: OsString) {
         derived_scenarios: |def| vellum_cards::derive::for_card(def).scenarios,
         fuzz_deck_from: vellum_cards::decks::fuzz_deck_from,
         keystone_family: vellum_cards::decks::keystone_family,
-        combos: vellum_cards::COMBOS,
+        shortcuts: vellum_cards::SHORTCUTS,
     };
     vellum_cli::console::main(
         &CATALOG,

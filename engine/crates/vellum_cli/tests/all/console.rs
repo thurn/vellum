@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use vellum_cards::decks::{named, owned};
-use vellum_cards::{CARDS, COMBOS};
+use vellum_cards::{CARDS, SHORTCUTS};
 use vellum_cli::console::run_save;
 use vellum_engine::Seat;
 use vellum_session::protocol::{Candidate, DecisionView, Status, ZoneName};
@@ -121,7 +121,7 @@ fn offline_save_status_exile_and_rewind_leave_original_untouched() {
 
     let exiled_replay = ReplayFile::load(&exiled_path, &CARDS).expect("load exiled replay");
     let (_, exiled_view) =
-        Game::replay_exactly_with_combos(&CARDS, &exiled_replay, SessionId(2), COMBOS)
+        Game::replay_exactly_with_shortcuts(&CARDS, &exiled_replay, SessionId(2), SHORTCUTS)
             .expect("exiled replay replays to end");
     let exiled_obj = exiled_view
         .objects
@@ -147,7 +147,7 @@ fn offline_save_status_exile_and_rewind_leave_original_untouched() {
 
     let rewound_replay = ReplayFile::load(&rewound_path, &CARDS).expect("load rewound replay");
     assert_eq!(rewound_replay.human_answer_count(), original_answers - 1);
-    Game::replay_exactly_with_combos(&CARDS, &rewound_replay, SessionId(3), COMBOS)
+    Game::replay_exactly_with_shortcuts(&CARDS, &rewound_replay, SessionId(3), SHORTCUTS)
         .expect("rewound replay replays to end");
 
     let _ = std::fs::remove_dir_all(&dir);

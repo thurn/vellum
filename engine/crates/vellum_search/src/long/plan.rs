@@ -200,7 +200,7 @@ const THREAT: ThreatSettings = ThreatSettings {
 };
 
 /// Mixed into the agent's seed for the threat check's worlds, so that they are not the world
-/// [`LongSearch::combo_root`] dealt at the same decision.
+/// [`LongSearch::shortcut_root`] dealt at the same decision.
 const THREAT_SALT: u64 = 0x7468_7265_6174;
 
 /// What the agent remembers of its prover: the planning points of the current turn where it
@@ -369,7 +369,7 @@ impl<L: Layout> LongSearch<L> {
     }
 
     /// Plans for the wins proven from `d` with half of `1 / share` of the decision's work, in
-    /// a world dealt from `obs` as [`LongSearch::combo_root`] deals its world: up to
+    /// a world dealt from `obs` as [`LongSearch::shortcut_root`] deals its world: up to
     /// [`super::robust::PLANS`] that differ in their first answer or their pile. Also the steps
     /// the prover spent, which the decision's search does not get: none where the agent's
     /// resources are those of a planning point this turn that already failed with as many
@@ -503,9 +503,9 @@ impl<L: Layout> LongSearch<L> {
         let answer = threat::counter(
             table, me, opponent, obs, d, &mut rng, settings, answers, follow, &mut x,
         );
-        // The root policy's combo trials, for the answers' order and the player's own choices
+        // The root policy's shortcut trials, for the answers' order and the player's own choices
         // while playing on, are part of the check's work.
-        root.charge_combos(&mut x);
+        root.charge_shortcuts(&mut x);
         let spent = x.counts.decision_work();
         self.proving.spent += spent;
         (answer, spent)

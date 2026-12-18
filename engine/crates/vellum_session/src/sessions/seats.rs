@@ -129,8 +129,8 @@ impl Sessions {
         self.with("concede", data, session, |game| game.concede_as(seat))
     }
 
-    /// [`Sessions::combo`] from the human at `seat`.
-    pub fn combo_as(
+    /// [`Sessions::shortcut`] from the human at `seat`.
+    pub fn shortcut_as(
         &self,
         seat: Seat,
         decision: DecisionId,
@@ -143,8 +143,8 @@ impl Sessions {
             "offer": offer,
             "count": count,
         });
-        self.with("combo", data, decision.session, |game| {
-            game.combo_as(seat, decision, offer, count)
+        self.with("shortcut", data, decision.session, |game| {
+            game.shortcut_as(seat, decision, offer, count)
         })
     }
 

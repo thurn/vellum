@@ -8,13 +8,13 @@
 //! library's order (a draw or a look at unknown cards) is cut there, unproven. Learning the whole
 //! library, as a search of it does, is allowed: the decklist already says what is there.
 //!
-//! Its work is counted in engine steps and added to the caller's `Scratch::counts`, as a combo's
-//! trial run is (`crate::combo`), so the same seed gives the same answer on any machine.
+//! Its work is counted in engine steps and added to the caller's `Scratch::counts`, as a shortcut's
+//! trial run is (`crate::shortcut`), so the same seed gives the same answer on any machine.
 
 mod search;
 pub(crate) mod threat;
 
-use vellum_engine::card::ComboDef;
+use vellum_engine::card::ShortcutDef;
 use vellum_engine::state::StackEntry;
 use vellum_engine::{Choice, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat, State};
 
@@ -128,8 +128,8 @@ pub struct Prover<'t, L: Layout> {
     t: &'t GameTable,
     me: Seat,
     settings: ProveSettings,
-    /// The table's combos, whose loops a line may run as one move ([`crate::combo::run`]).
-    combos: Vec<&'static ComboDef>,
+    /// The table's shortcuts, whose loops a line may run as one move ([`crate::shortcut::run`]).
+    shortcuts: Vec<&'static ShortcutDef>,
     /// The engine's scratch for the copies the prover plays, kept between attempts so that
     /// no attempt allocates one. Its counts are moved to the caller's after each attempt.
     own: Scratch<L>,
@@ -147,7 +147,7 @@ impl<'t, L: Layout> Prover<'t, L> {
             t,
             me,
             settings,
-            combos: t.combos().collect(),
+            shortcuts: t.shortcuts().collect(),
             own,
             aborted: false,
         }
@@ -195,7 +195,7 @@ impl<'t, L: Layout> Prover<'t, L> {
             return Vec::new();
         }
         let (proofs, aborted) =
-            Attempt::new(self.t, self.me, self.settings, &self.combos, &mut self.own)
+            Attempt::new(self.t, self.me, self.settings, &self.shortcuts, &mut self.own)
                 .run(world, d, n);
         self.aborted = aborted;
         x.counts.add(&std::mem::take(&mut self.own.counts));

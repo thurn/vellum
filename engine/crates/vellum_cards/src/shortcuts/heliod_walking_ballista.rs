@@ -5,7 +5,7 @@
 
 use super::prelude::*;
 
-pub static COMBO: ComboDef = ComboDef {
+pub static SHORTCUT: ShortcutDef = ShortcutDef {
     card: Card::WalkingBallista,
     pieces: &[
         (Card::HeliodSunCrowned, Zone::Battlefield),
@@ -15,23 +15,23 @@ pub static COMBO: ComboDef = ComboDef {
     iteration: &[
         // Ballista's third ability: "Remove a +1/+1 counter from this creature: It deals 1
         // damage to any target."
-        ComboStep::Activate {
+        ShortcutStep::Activate {
             card: Card::WalkingBallista,
             ability: ObjectAbility::own(2),
         },
         // The damage resolves, then Heliod's life gain trigger.
-        ComboStep::Pass,
-        ComboStep::Pass,
+        ShortcutStep::Pass,
+        ShortcutStep::Pass,
     ],
     answers: &[
-        ComboAnswer {
+        ShortcutAnswer {
             purpose: Purpose::Target,
-            pick: ComboPick::Opponent,
+            pick: ShortcutPick::Opponent,
         },
-        ComboAnswer {
+        ShortcutAnswer {
             purpose: Purpose::Target,
-            pick: ComboPick::Named(Card::WalkingBallista),
+            pick: ShortcutPick::Named(Card::WalkingBallista),
         },
     ],
-    outcome: ComboOutcome::Win,
+    outcome: ShortcutOutcome::Win,
 };

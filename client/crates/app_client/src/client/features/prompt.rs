@@ -115,14 +115,14 @@ fn route_prompt<F: PromptSlotOwner>(client: &mut Client, action: &Action) -> Opt
     for effect in effects {
         match effect {
             Effect::Command(prompts::Command::Click(click)) => {
-                // A click on the count a combo shortcut asks for changes the prompt here, with no
+                // A click on the count a shortcut asks for changes the prompt here, with no
                 // view from the session to say so.
                 changed |= client.features.prompts.counting();
                 client.click(click);
             }
             Effect::Command(prompts::Command::Choose(index)) => client.choose(index),
             Effect::Command(prompts::Command::Undo) => client.undo(),
-            Effect::Command(prompts::Command::Combo(offer)) => changed |= client.combo(offer),
+            Effect::Command(prompts::Command::Shortcut(offer)) => changed |= client.shortcut(offer),
             Effect::Command(prompts::Command::View(viewed)) => {
                 client.view(Some(viewed));
                 changed = true;

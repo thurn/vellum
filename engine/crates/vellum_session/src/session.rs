@@ -127,8 +127,8 @@ pub(crate) enum Command {
     PassOn(Answer),
     /// Have an agent searching with this budget answer the human's open decision.
     Delegate(Budget),
-    /// Start this combo shortcut of the open decision, for this many iterations.
-    Combo(u16, u32),
+    /// Start this shortcut of the open decision, for this many iterations.
+    Shortcut(u16, u32),
     /// Wakes the thread waiting on the human to take their concession.
     Concede,
     /// Wakes the thread waiting on a human to make the hand-overs and take-backs requested.
@@ -700,8 +700,8 @@ impl<E: FnMut(PlayerView)> Play<E> {
                 None
             }
             // The session checked that the open decision offers it.
-            Command::Combo(offer, count) => game
-                .combo(offer, count)
+            Command::Shortcut(offer, count) => game
+                .shortcut(offer, count)
                 .err()
                 .map(|e| {
                     refused(&e);

@@ -303,7 +303,7 @@ impl<L: Layout> Policy<'_, L> {
     /// What the spell `slot` on the stack is worth as a target: its value, and with
     /// [`super::Rules::goals`] at least `counter_min` for a spell that can win the game or
     /// empties its caster's library, so that a simulated opponent counters the pieces of a
-    /// combo a real one would, however little the card is worth on its own.
+    /// shortcut a real one would, however little the card is worth on its own.
     fn spell_worth(&self, slot: L::Slot) -> i32 {
         let v = self.value(slot);
         match self.info(slot) {

@@ -1,11 +1,11 @@
 //! The prompt bar and the buttons the game offers outside of a shape's controls.
 
 mod browser;
-mod combo;
 mod graveyards;
 mod heading;
 mod lands;
 mod question;
+mod shortcut;
 mod title;
 mod view;
 
@@ -34,8 +34,8 @@ pub enum Message {
     Button(ButtonId),
     Undo,
     ToggleBrowser,
-    /// Starts the combo shortcut the open decision offers under this number.
-    Combo(u16),
+    /// Starts the shortcut the open decision offers under this number.
+    Shortcut(u16),
     /// Opens the viewer of this side's lands row, where the phone's lands can be pressed.
     ViewLands(vellum_protocol::protocol::Side),
 }
@@ -63,7 +63,7 @@ impl Feature for PromptBar {
             }
             Message::Undo => Command::Undo,
             Message::ToggleBrowser => Command::ToggleBrowser,
-            Message::Combo(offer) => Command::Combo(offer),
+            Message::Shortcut(offer) => Command::Shortcut(offer),
             Message::ViewLands(side) => Command::View(crate::inspect::Viewed::Row {
                 side,
                 row: vellum_protocol::protocol::RowName::Lands,
@@ -95,8 +95,8 @@ impl Feature for PromptBar {
             cancellable,
             stops_right: question::stops_right(inputs.hud.profile),
             log_open: inputs.hud.log_open,
-            combos: (inputs.hud.prompt)
-                .map(|prompt| combo::offers(prompt, &inputs.hud))
+            shortcuts: (inputs.hud.prompt)
+                .map(|prompt| shortcut::offers(prompt, &inputs.hud))
                 .unwrap_or_default(),
         };
         ViewKey::new(inputs, details)

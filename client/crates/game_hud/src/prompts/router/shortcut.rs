@@ -1,4 +1,4 @@
-//! The combo shortcuts the open priority offers (`DecisionView::combos`). One that runs until
+//! The shortcuts the open priority offers (`DecisionView::shortcuts`). One that runs until
 //! the game is won starts at its button's press. One that runs a chosen number of times first
 //! asks "How many times?" with the number prompt's stepper: the router puts a number prompt of
 //! its own in the priority's place, which the session never sees, until the player confirms a
@@ -6,51 +6,51 @@
 
 use game_play::play::Show;
 use vellum_messages::Msg;
-use vellum_protocol::ipc::ComboRequest;
+use vellum_protocol::ipc::ProposeRequest;
 use vellum_protocol::prompt::{
     ButtonId, ButtonKind, Click, PartName, PromptButton, PromptView, Purpose, ShapeBody,
 };
 
 use super::Router;
 
-/// The count a combo shortcut asks for, standing in place of the priority `priority`.
+/// The count a shortcut asks for, standing in place of the priority `priority`.
 pub(super) struct Counting {
     offer: u16,
     priority: PromptView,
 }
 
-/// What a click did to the count a combo shortcut asks for.
+/// What a click did to the count a shortcut asks for.
 pub enum Counted {
     /// It stepped the count or went back to the priority, and goes no further.
     Kept,
-    /// It confirmed the count: the session runs the combo so many times.
-    Run(ComboRequest),
+    /// It confirmed the count: the session runs the shortcut so many times.
+    Run(ProposeRequest),
 }
 
 impl Router {
-    /// Whether the open prompt is the count a combo shortcut asks for.
+    /// Whether the open prompt is the count a shortcut asks for.
     #[must_use]
     pub fn counting(&self) -> bool {
         self.counting.is_some()
     }
 
-    /// Claims the start of the open decision's combo numbered `offer` that runs until the game
-    /// ends. The session ignores the count of such a combo.
-    pub fn run_combo(&mut self, offer: u16) -> Option<ComboRequest> {
+    /// Claims the start of the open decision's shortcut numbered `offer` that runs until the game
+    /// ends. The session ignores the count of such a shortcut.
+    pub fn run_shortcut(&mut self, offer: u16) -> Option<ProposeRequest> {
         if self.counting.is_some() {
             return None;
         }
         let decision = self.begin_decision_action(self.decision()?)?;
-        Some(ComboRequest {
+        Some(ProposeRequest {
             decision,
             offer,
             count: 0,
         })
     }
 
-    /// Asks how many times to run the open decision's combo numbered `offer`, from 1 to `max`,
+    /// Asks how many times to run the open decision's shortcut numbered `offer`, from 1 to `max`,
     /// starting at `default`. Returns whether the question opened.
-    pub fn ask_combo_count(
+    pub fn ask_shortcut_count(
         &mut self,
         offer: u16,
         (default, max): (u32, u32),
@@ -101,8 +101,8 @@ impl Router {
         true
     }
 
-    /// Takes a click on the count a combo shortcut asks for, or none while no count is asked.
-    pub fn combo_click(&mut self, click: Click, views: usize, show: &Show) -> Option<Counted> {
+    /// Takes a click on the count a shortcut asks for, or none while no count is asked.
+    pub fn shortcut_click(&mut self, click: Click, views: usize, show: &Show) -> Option<Counted> {
         let counting = self.counting.as_ref()?;
         let (decision, count) = self.prompt.clone()?;
         let ShapeBody::Number {
@@ -130,7 +130,7 @@ impl Router {
             } => {
                 let offer = counting.offer;
                 let decision = self.begin_decision_action(decision)?;
-                return Some(Counted::Run(ComboRequest {
+                return Some(Counted::Run(ProposeRequest {
                     decision,
                     offer,
                     count: u32::try_from(value).unwrap_or(u32::MAX),
@@ -148,7 +148,7 @@ impl Router {
     }
 }
 
-/// What the stepper's button says under "Done": how many times the combo runs.
+/// What the stepper's button says under "Done": how many times the shortcut runs.
 fn times(count: u32) -> Msg {
     Msg::hud_combo_count(i64::from(count))
 }
