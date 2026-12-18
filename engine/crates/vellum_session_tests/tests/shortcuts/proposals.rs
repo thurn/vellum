@@ -192,7 +192,7 @@ fn a_proposal_picking_an_alternative_that_does_not_work_is_refused() {
 /// replays the run to the same end.
 #[test]
 fn the_chosen_opponent_is_the_ballista_loops_target_in_a_game_of_three() {
-    let scenario = ballista(2).library(P2, &[ISLAND; 5]);
+    let scenario = ballista(2).seats(3).library(P2, &[ISLAND; 5]);
     let (mut game, view) = recorded_among(&scenario, &[0], SHORTCUTS, main_priority);
     let view = give_lifelink(&mut game, view);
     let found = offer_of(&view, WALKING_BALLISTA).expect("the shortcut is offered");
