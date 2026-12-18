@@ -16,6 +16,7 @@
 //! host welcomes the guest, so that the Multiplayer page can offer to rejoin.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -156,6 +157,10 @@ struct Joined {
     answers: Receiver<Answer>,
     /// Dropping it tells the reading thread to stop dialing.
     stop: Option<Sender<()>>,
+    /// Set by the reading thread before it sends the notice that ends the game for this guest
+    /// (the host refused it or stayed out of reach), so the session stops answering through
+    /// the host from the moment the app can see that notice, not only once the thread exits.
+    ended: Arc<AtomicBool>,
     thread: Option<Handle<()>>,
 }
 
@@ -195,9 +200,10 @@ impl Remote {
     /// Whether this session has joined a game, connected or reconnecting.
     #[must_use]
     pub fn is_joined(&self) -> bool {
-        self.joined
-            .as_ref()
-            .is_some_and(|joined| joined.thread.as_ref().is_some_and(|t| !t.is_finished()))
+        self.joined.as_ref().is_some_and(|joined| {
+            !joined.ended.load(Ordering::SeqCst)
+                && joined.thread.as_ref().is_some_and(|t| !t.is_finished())
+        })
     }
 
     /// Dials the host `invite` names and says hello, leaving any game joined before.
@@ -207,6 +213,7 @@ impl Remote {
         let outbox = Arc::new(Mutex::new(Some(connection.outbox())));
         let (answers_in, answers) = mpsc::channel();
         let (stop, stopped) = mpsc::channel();
+        let ended = Arc::new(AtomicBool::new(false));
         let reader = Reader {
             inbox: self.inbox.clone(),
             guest: Arc::clone(&self.guest),
@@ -214,6 +221,7 @@ impl Remote {
             outbox: Arc::clone(&outbox),
             answers: answers_in,
             stopped,
+            ended: Arc::clone(&ended),
             room: None,
         };
         let thread = spawn_named("multiplayer-guest", move || reader.run(connection));
@@ -221,6 +229,7 @@ impl Remote {
             outbox,
             answers,
             stop: Some(stop),
+            ended,
             thread: Some(thread),
         });
         Ok(())
@@ -379,6 +388,8 @@ struct Reader {
     answers: Sender<Answer>,
     /// Disconnects when the session leaves the game.
     stopped: Receiver<()>,
+    /// `Joined::ended`.
+    ended: Arc<AtomicBool>,
     /// The room as the host last showed it.
     room: Option<RoomView>,
 }
@@ -425,11 +436,11 @@ impl Reader {
                     let _ = self.answers.send(Answer::Reply(n, reply));
                 }
                 Message::Refused(refusal) => {
-                    self.inbox.send(Input::Failure(match refusal {
+                    self.end(match refusal {
                         Refusal::Mismatch { .. } => Failure::VersionMismatch,
                         Refusal::Full => Failure::RoomFull,
                         Refusal::Started => Failure::GameStarted,
-                    }));
+                    });
                     return Ok(());
                 }
                 // What only a guest sends, which a host never should: ignored.
@@ -496,8 +507,15 @@ impl Reader {
                 return Some(connection);
             }
         }
-        self.inbox.send(Input::Failure(Failure::HostLost));
+        self.end(Failure::HostLost);
         None
+    }
+
+    /// Ends the game for this guest with `failure`'s notice, marking it ended first so that
+    /// nothing the app does after seeing the notice goes to the host.
+    fn end(&self, failure: Failure) {
+        self.ended.store(true, Ordering::SeqCst);
+        self.inbox.send(Input::Failure(failure));
     }
 
     /// Whether the session has left the game, so a dropped link is not dialed again.
