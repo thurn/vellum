@@ -6,7 +6,7 @@
 remote = "origin"
 # `staging` and `master` are explicit remote branches under `refs/heads/` on the remote, so normal
 # `git fetch` and external tools see `origin/staging` and `origin/master`. Ignite's internal refs
-# (`green`, `release` and released tickets' saved work) live under `refs/ignite/` so GitHub lists
+# (`release`, `train` and released tickets' saved work) live under `refs/ignite/` so GitHub lists
 # only `master` and `staging` as branches (`ignite_core::refname`).
 staging = "staging"
 master = "master"
@@ -17,17 +17,12 @@ master = "master"
 # this; every daemon has run a build that only warns since 506508f9a.
 release = "refs/ignite/release"
 release_family = "ignite"
-# The release train's mutable head. It is separate from `release` (Ignite self-updates), `green`,
-# the saved-work prefix and the `staging` and `master` branches, so no new branch appears on the
+# The release train's mutable head. It is separate from `release` (Ignite self-updates), the
+# saved-work prefix and the `staging` and `master` branches, so no new branch appears on the
 # remote (docs/ignite.md, "Release trains").
 train = "refs/ignite/train"
 trees = ".worktrees"
 checks = "ignite/checks"
-# The newest tip whose build checks (the families declared `builds = true`) passed. `ignite start`
-# and `ignite sync` begin there instead of at the tip, so a tip that does not compile never
-# reaches a new ticket; a tip round moves it (docs/ignite.md, "Tip verification"). The first round
-# whose build checks pass creates the ref by pushing; until then `ignite start` uses the tip.
-green = "refs/ignite/green"
 # `ignite release` pushes a released ticket's work to this prefix followed by the ticket's ID, and
 # the next `ignite start` of the ticket checks it out (docs/ignite.md, "Releasing work").
 saved = "refs/ignite/tickets/"
