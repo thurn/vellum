@@ -24,6 +24,7 @@ from .targets import filter_of
 SELF: Json = {"type": "SelfRef"}
 ATTACHED: Json = {"type": "AttachedTo"}
 ANOTHER: Json = {"type": "Another"}
+FACE_DOWN: Json = {"type": "FaceDown"}
 BATTLEFIELD = ["Battlefield"]
 GRAVEYARD = ["Graveyard"]
 
@@ -105,7 +106,7 @@ def alternatives(value: object, path: str) -> list[object]:
     return branches
 
 
-def typed_branch(value: object, build: Build) -> tuple[str, bool]:
+def typed_branch(value: object, build: Build, leaving: bool) -> tuple[str, bool]:
     """The filter of one `Typed` subject and whether its properties hold `Another`."""
     if tag(value) != "Typed":
         raise Unsupported(
@@ -116,13 +117,20 @@ def typed_branch(value: object, build: Build) -> tuple[str, bool]:
     node.expect("type", "Typed")
     properties = items(node.take("properties", []))
     other = ANOTHER in properties
+    if leaving and FACE_DOWN in properties:
+        # `Filter::FaceDown` reads the object on the battlefield now, not as it was when it
+        # left, so a trigger that looks back cannot say it.
+        raise Unsupported(
+            "valid_card: a face-down subject of a leaves-the-battlefield trigger",
+            "properties:FaceDown.leaves",
+        )
     node.fields["properties"] = [prop for prop in properties if prop != ANOTHER]
     code = filter_of(node, build)
     node.finish()
     return code, other
 
 
-def subject(value: object, build: Build) -> str:
+def subject(value: object, build: Build, leaving: bool = False) -> str:
     """The `Subject` expression of a trigger's `valid_card`."""
     if value == SELF:
         return "vellum_card::Subject::This"
@@ -135,7 +143,7 @@ def subject(value: object, build: Build) -> str:
         rest = [branch for branch in branches if branch != SELF]
         if len(rest) != 1:
             raise Unsupported("valid_card: unsupported alternatives", "valid_card:Or")
-        code, other = typed_branch(rest[0], build)
+        code, other = typed_branch(rest[0], build, leaving)
         if not other:
             raise Unsupported(
                 "valid_card: this or a filter without Another", "valid_card:Or"
@@ -144,7 +152,7 @@ def subject(value: object, build: Build) -> str:
     filters: list[str] = []
     others: set[bool] = set()
     for branch in branches:
-        code, other = typed_branch(branch, build)
+        code, other = typed_branch(branch, build, leaving)
         filters.append(code)
         others.add(other)
     if len(others) > 1:
@@ -244,7 +252,7 @@ def event_trigger(event: str, zones_of: dict[str, list[str]]) -> TriggerReader:
             origin = None
         expect_plain(node, zones=mode_zones, origin=origin)
         wording(node, build, event, batched)
-        who = subject(valid_card, build)
+        who = subject(valid_card, build, event in ("Dies", "Leaves"))
         if who == "vellum_card::Subject::This" and not batched:
             return finish(node, build, f"Ability::triggered(&Trigger::{CONSTANTS[event]})")
         return finish(node, build, constructed(event, who, batched))
@@ -355,17 +363,22 @@ def phase(node: Node, build: Build) -> list[Ability]:
             f"trigger.trigger_zones: unsupported value {zones!r}",
             "trigger.trigger_zones",
         )
-    if whose != "You" and "that player" in build.description:
-        # "that player" is the player whose step it is, which the effect readers do not
-        # know; an effect that reads it as the ability's controller would be wrong.
+    head = (
+        f"Ability::triggered(&Trigger::step(TurnStep::{STEPS[str(step)]}, Players::{whose}))"
+    )
+    result = finish(node, build, head, after=".in_graveyard()" if zones == GRAVEYARD else "")
+    if (
+        whose != "You"
+        and "that player" in build.description
+        and not any("that_player()" in text for text in result[0].effects)
+    ):
+        # "that player" is the player whose step it is. An effect that does not name them
+        # would act on the ability's controller, which is wrong.
         raise Unsupported(
             "trigger.Phase: an effect on the player whose step it is",
             "trigger:Phase.that-player",
         )
-    head = (
-        f"Ability::triggered(&Trigger::step(TurnStep::{STEPS[str(step)]}, Players::{whose}))"
-    )
-    return finish(node, build, head, after=".in_graveyard()" if zones == GRAVEYARD else "")
+    return result
 
 
 TRIGGERS.register("Phase", phase)

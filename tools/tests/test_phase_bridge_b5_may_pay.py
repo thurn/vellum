@@ -89,7 +89,7 @@ def test_the_keystones_payments_read_and_only_their_effects_are_missing() -> Non
         [],
     )
     assert rejection("arrogant poet") == ""
-    assert rejection("mana vault") == "trigger:Phase"
+    assert rejection("mana vault") == "effect:Untap"
 
 
 def test_the_payment_reads_each_cost_and_its_words() -> None:

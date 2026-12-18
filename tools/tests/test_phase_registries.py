@@ -66,6 +66,7 @@ def test_a_field_a_reader_does_not_accept_names_its_path() -> None:
                 "valid_card": {"type": "SelfRef"},
                 "destination": "Battlefield",
                 "optional": True,
+                "description": "When this creature enters, draw a card.",
                 "execute": {"kind": "Spell", "effect": {"type": "Draw"}},
             }
         )

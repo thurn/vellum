@@ -149,8 +149,9 @@ def test_leaves_triggers_stop_before_the_face_down_property_reader(
     phase: dict[str, Json],
     name: str,
 ) -> None:
-    with pytest.raises(Unsupported, match="unsupported for this subject and zones"):
+    with pytest.raises(Unsupported) as raised:
         triggered(at(phase[name], "triggers", 1))
+    assert raised.value.node_kind == "properties:FaceDown.leaves"
 
 
 @pytest.mark.parametrize(
