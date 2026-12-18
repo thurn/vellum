@@ -621,25 +621,34 @@ fi
     def upload(
         name: str, *, read: str = "", failed_put: str = "", succeeds: bool = True
     ) -> None:
-        result = subprocess.run(
-            # `-x` traces each command to stderr, so a hang's `TimeoutExpired` carries the last
-            # command the script started instead of an empty output.
-            ["bash", "-x", str(script), str(artifact), name],
-            env={
-                **os.environ,
-                "PATH": f"{commands}{os.pathsep}{os.environ['PATH']}",
-                "R2_TEST_BUCKET": str(bucket),
-                "R2_TEST_URL": mirror_url,
-                "R2_TEST_FAILED_PUT": failed_put,
-                "R2_TEST_READ": read,
-            },
-            capture_output=True,
-            text=True,
-            # The script finishes in well under a second. This only ends a hang: on a loaded
-            # machine the many small processes it starts can take far longer than 10 seconds,
-            # and a slow run must not fail.
-            timeout=120,
-        )
+        try:
+            result = subprocess.run(
+                # `-x` traces each command to stderr, so a hang's `TimeoutExpired` carries the last
+                # command the script started instead of an empty output.
+                ["bash", "-x", str(script), str(artifact), name],
+                env={
+                    **os.environ,
+                    "PATH": f"{commands}{os.pathsep}{os.environ['PATH']}",
+                    "R2_TEST_BUCKET": str(bucket),
+                    "R2_TEST_URL": mirror_url,
+                    "R2_TEST_FAILED_PUT": failed_put,
+                    "R2_TEST_READ": read,
+                },
+                capture_output=True,
+                text=True,
+                # The script finishes in well under a second. This only ends a hang: on a loaded
+                # machine the many small processes it starts can take far longer than 10 seconds,
+                # and a slow run must not fail.
+                timeout=120,
+            )
+        except subprocess.TimeoutExpired as hang:
+            # `subprocess` hands back the partial stderr of a timed-out run as bytes even with
+            # `text=True`. Name the last commands the `-x` trace shows in the failure itself.
+            partial = hang.stderr or b""
+            if isinstance(partial, bytes):
+                partial = partial.decode(errors="replace")
+            tail = "\n".join(partial.splitlines()[-20:])
+            pytest.fail(f"r2_put.sh {name} hung. Its last traced commands:\n{tail}")
         assert (result.returncode == 0) == succeeds, result.stdout + result.stderr
 
     commits = [f"{number:040x}" for number in range(17)]
