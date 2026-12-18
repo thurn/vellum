@@ -214,12 +214,9 @@ fn hue_and_saturation([red, green, blue, _]: [f32; 4]) -> (f32, f32) {
 
 #[test]
 fn a_warm_colour_is_a_stated_mark_and_never_chrome() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../data/design-tokens.json"
-    );
-    let file: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(path).expect("the token file")).unwrap();
+    let text =
+        vellum_test_files::read_to_string("data/design-tokens.json").expect("the token file");
+    let file: serde_json::Value = serde_json::from_str(&text).unwrap();
     let mut entries: Vec<(String, String)> = Vec::new();
     for token in file["tokens"].as_array().unwrap() {
         entries.push((
