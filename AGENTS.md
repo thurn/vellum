@@ -245,11 +245,11 @@ or `APCTE.2`, it is probably a ticket id: read it with `ignite ticket show`.
   need next (the files beside it, the tests, the `AGENTS.md` of each directory
   you will edit) and read those in the same message. Three read-only requests in
   a row means you should have sent one.
-- Bound what a read returns. Every result stays in the context and is read
-  again on every later request, so a result over 2,000 tokens is paid for many
-  times. Give `Read` an `offset` and `limit`, search with `Grep` and a narrow
-  pattern instead of printing a file, and end shell reads with `| head -n 80`
-  or a filter. Run a build or test with its output cut to the failing lines.
+- Bound what a read returns. Every result stays in the context and is read again
+  on every later request, so a result over 2,000 tokens is paid for many times.
+  Give `Read` an `offset` and `limit`, search with `Grep` and a narrow pattern
+  instead of printing a file, and end shell reads with `| head -n 80` or a
+  filter. Run a build or test with its output cut to the failing lines.
 - When you fix a rules engine bug, including one in your own code from the same
   session, add an entry to `docs/bugs.md`: a short description of the bug, and
   the guard that now stops its class (a lint, a type, a check or a differential
