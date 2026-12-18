@@ -4062,11 +4062,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "Combo shortcut",
-      "rule": "At a priority where a loop of your cards can repeat, the prompt bar shows one \"Shortcut\" button stacked over the pass button, however many loops it offers. It opens the Propose Shortcut modal, an Amethyst card over the table as the game menu is: its body lists each loop with its card and what one iteration does, and under the selected one a list for each choice the loop asks, with the alternatives that would not work disabled, a dropdown of opponents in a game of more than two, and the stepper that picks how many times it runs, or \"Until you win\". The body scrolls when they overflow it. \"Propose\" proposes the selected loop, and \"Cancel\" goes back to the priority. Pressing nothing leaves the loops to be offered again at the next priority. Arena has no shortcuts."
-    },
-    {
-      "kind": "not-seen",
       "name": "Commander damage",
       "rule": "Each commander that has dealt a player combat damage gets a plate after that player's other badges, beside their life orb, showing the commander's card as a small picture and the total it has dealt. At 15 or more the plate's border and number take the red `color::STAT_DOWN` that marks lost life and -1/-1 counters; Vellum's life orb has no low-life tint to reuse. Hovering or pressing and holding the plate shows \"Commander damage\" over the commander's card. On the phone the opponents' totals are on their pager badges, so the plates are the viewer's own. Arena has no free-for-all multiplayer and no commander damage."
     },
@@ -4570,6 +4565,11 @@
       "kind": "not-seen",
       "name": "Shield counters",
       "rule": "A shield counter is a grey disc down the permanent's right edge, placed like a stun counter, with a shield before its count. Damage it prevents uses the prevention motion, and the counter leaving uses the counter-removed motion. No recording has one."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Shortcut",
+      "rule": "At a priority where a loop of your cards can repeat, the prompt bar shows one \"Shortcut\" button stacked over the pass button, however many loops it offers. It opens the Propose Shortcut modal, an Amethyst card over the table as the game menu is: its body lists each loop with its card and what one iteration does, and under the selected one a list for each choice the loop asks, with the alternatives that would not work disabled, a dropdown of opponents in a game of more than two, and the stepper that picks how many times it runs, or \"Until you win\". The body scrolls when they overflow it. \"Propose\" sends the proposal, and \"Cancel\" goes back to the priority. Pressing nothing leaves the loops to be offered again at the next priority. Each other player who could do more than pass in the loop is then asked, in turn order, in a responder modal of the same card style, titled \"Opponent n proposes a shortcut\" (n is the proposer's place in turn order). It shows the card, what one iteration does, the count (\"Until they win\" for a loop that runs until the game ends) and the alternatives the proposer chose. \"Accept\" takes the proposal as it is, and \"Respond at\" names the iteration, set with a stepper from 1 to the count, where that player will choose differently. It has no close button, so it cannot be dismissed without answering. A player who could only pass answers without being asked. While the others answer, the proposer's bar reads \"Waiting for opponents\" with a \"Cancel\" button over it, which takes the proposal back and returns to the same priority. The game log says \"You will respond at iteration n\" or \"Opponent will respond at iteration n\" for each player who named one, and one line with the card and the count once the loop has run. An agent's proposal reaches a human through the same responder modal. Arena has no shortcuts."
     },
     {
       "kind": "not-seen",
