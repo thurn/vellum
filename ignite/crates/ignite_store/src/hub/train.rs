@@ -32,6 +32,7 @@ pub mod remedies;
 pub mod repairs;
 mod reporting;
 pub mod restoration;
+pub mod retention;
 pub(super) mod rollback;
 pub mod safety;
 pub mod settled;

@@ -1,0 +1,176 @@
+//! How long the hub keeps each train's evidence.
+//!
+//! Each row of `train_evidence` is one platform's full evidence for one generation: every key
+//! the generation required, passed, failed or deferred, 70 to 110 MB of JSON on a real fleet.
+//! On 2026-12-18 the hub kept every row of trains 1 to 9, 3.5 GiB of its database, and each new
+//! train added about 400 MB more, which filled the volume that holds the hub.
+//!
+//! The readers of the full evidence need only these rows:
+//!
+//! - verification, repairs, deferrals and switch-offs read the open train's generations, and
+//!   `earlier_obligations` and `earlier_failures` read its earlier generations;
+//! - `verdict_ages` reads the last generation of the newest train that promoted and was not
+//!   rolled back (the shipped `master`);
+//! - upkeep's finished-train alert reads the open train's current generation.
+//!
+//! The history of older trains (the Trains page and `ignite train show`) reads the small
+//! summaries in `train_evidence_counts` and `train_family_verdicts`, which are kept.
+//!
+//! So [`prune`] keeps every generation of the newest [`KEEP_TRAINS`] trains and of any train
+//! that is not complete, plus the shipped generation, and deletes the rest.
+
+use rusqlite::{Connection, OptionalExtension, params};
+
+use crate::Result;
+
+/// How many of the newest trains keep every generation's evidence: the open train and the one
+/// before it, so a rollback or a reader that looks one train back still finds it.
+pub const KEEP_TRAINS: i64 = 2;
+
+/// Deletes one row of `train_evidence` outside the retention above and returns how many it
+/// deleted (zero or one). A row can be over 100 MB, and freeing its pages holds the write lock
+/// while SQLite walks them, so each upkeep pass deletes one. Upkeep then returns the freed
+/// pages to the filesystem with `compaction::release_free_pages`.
+pub fn prune(conn: &Connection) -> Result<u64> {
+    let doomed: Option<(i64, i64, String)> = conn
+        .query_row(
+            "WITH kept(train) AS (
+               SELECT id FROM (SELECT id FROM train_records ORDER BY id DESC LIMIT ?1)
+               UNION
+               SELECT id FROM train_records
+               WHERE coalesce(json_extract(record_json, '$.phase'), '') <> 'complete'),
+             shipped(train, generation) AS (
+               SELECT p.train, p.generation FROM train_phases p
+               JOIN train_records r ON r.id = p.train
+               WHERE p.phase = 'promoting' AND r.rollback_json IS NULL
+               ORDER BY p.at DESC LIMIT 1)
+             SELECT e.train, e.generation, e.platform FROM train_evidence e
+             WHERE e.train NOT IN (SELECT train FROM kept)
+               AND NOT EXISTS (SELECT 1 FROM shipped s
+                               WHERE s.train = e.train AND s.generation = e.generation)
+             ORDER BY e.train, e.generation, e.platform LIMIT 1",
+            [KEEP_TRAINS],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .optional()?;
+    let Some((train, generation, platform)) = doomed else {
+        return Ok(0);
+    };
+    let deleted = conn.execute(
+        "DELETE FROM train_evidence WHERE train = ?1 AND generation = ?2 AND platform = ?3",
+        params![train, generation, platform],
+    )?;
+    Ok(deleted as u64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hub;
+
+    fn rows(conn: &Connection) -> Vec<(i64, i64, String)> {
+        let mut select = conn
+            .prepare(
+                "SELECT train, generation, platform FROM train_evidence
+                 ORDER BY train, generation, platform",
+            )
+            .unwrap();
+        select
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    }
+
+    #[test]
+    fn keeps_the_newest_trains_the_open_train_and_the_shipped_generation() {
+        let conn = hub::open_in_memory().unwrap();
+        // Trains 1 to 4: train 2 shipped generation 2, train 3 promoted but was rolled back,
+        // and train 4 is open.
+        for (id, phase, rollback) in [
+            (1, "complete", None),
+            (2, "complete", None),
+            (3, "complete", Some("{}")),
+            (4, "verifying", None),
+        ] {
+            conn.execute(
+                "INSERT INTO train_records(id, record_json, rollback_json) VALUES (?1, ?2, ?3)",
+                params![id, format!(r#"{{"phase":"{phase}"}}"#), rollback],
+            )
+            .unwrap();
+        }
+        for (train, generation, at) in [
+            (1, 1, "2026-12-01T00:00:00Z"),
+            (2, 2, "2026-12-02T00:00:00Z"),
+            (3, 1, "2026-12-03T00:00:00Z"),
+        ] {
+            conn.execute(
+                "INSERT INTO train_phases(train, generation, phase, at)
+                 VALUES (?1, ?2, 'promoting', ?3)",
+                params![train, generation, at],
+            )
+            .unwrap();
+        }
+        for train in 1..=4 {
+            for generation in 1..=2 {
+                for platform in ["linux", "macos"] {
+                    conn.execute(
+                        "INSERT INTO train_evidence(train, generation, platform, evidence_json)
+                         VALUES (?1, ?2, ?3, '{}')",
+                        params![train, generation, platform],
+                    )
+                    .unwrap();
+                }
+            }
+        }
+        let mut deleted = 0;
+        loop {
+            let once = prune(&conn).unwrap();
+            assert!(once <= 1, "one row a pass");
+            if once == 0 {
+                break;
+            }
+            deleted += once;
+        }
+        assert_eq!(deleted, 6);
+        let kept: Vec<_> = rows(&conn)
+            .into_iter()
+            .map(|(train, generation, platform)| format!("{train}.{generation}.{platform}"))
+            .collect();
+        assert_eq!(
+            kept,
+            [
+                "2.2.linux",
+                "2.2.macos",
+                "3.1.linux",
+                "3.1.macos",
+                "3.2.linux",
+                "3.2.macos",
+                "4.1.linux",
+                "4.1.macos",
+                "4.2.linux",
+                "4.2.macos",
+            ]
+        );
+    }
+
+    #[test]
+    fn an_open_train_older_than_the_newest_keeps_its_evidence() {
+        let conn = hub::open_in_memory().unwrap();
+        for (id, phase) in [(1, "repairing"), (2, "complete"), (3, "complete")] {
+            conn.execute(
+                "INSERT INTO train_records(id, record_json) VALUES (?1, ?2)",
+                params![id, format!(r#"{{"phase":"{phase}"}}"#)],
+            )
+            .unwrap();
+        }
+        conn.execute(
+            "INSERT INTO train_evidence(train, generation, platform, evidence_json)
+             VALUES (1, 1, 'linux', '{}')",
+            [],
+        )
+        .unwrap();
+        assert_eq!(prune(&conn).unwrap(), 0);
+        assert_eq!(rows(&conn).len(), 1);
+    }
+}

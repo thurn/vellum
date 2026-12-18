@@ -36,7 +36,8 @@
 //! - deletes transcript digest lines a week after they arrived
 //!   (`ignite_store::hub::transcripts::delete_expired`);
 //! - corrects duplicated batch prices, prunes expired results, aggregates, repair evidence
-//!   (`ignite_store::hub::replay_evidence::prune`) and cloud reservations, and returns free
+//!   (`ignite_store::hub::replay_evidence::prune`), the evidence of old trains
+//!   (`ignite_store::hub::train::retention::prune`) and cloud reservations, and returns free
 //!   database pages to the filesystem;
 //! - once an hour, removes the attachment files of tickets closed long ago or beyond the
 //!   budget, and files a ticket when open tickets alone fill it ([`attachments`]);
@@ -768,6 +769,10 @@ fn delete_expired(conn: &Connection, now: Timestamp, steps: &mut Steps, report: 
     steps.keep(
         "listings::prune",
         ignite_store::hub::listings::prune(conn).map(|_| ()),
+    );
+    steps.keep(
+        "train::retention::prune",
+        ignite_store::hub::train::retention::prune(conn).map(|_| ()),
     );
     steps.keep(
         "machine_speeds::refresh",
