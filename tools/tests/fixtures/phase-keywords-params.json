@@ -1,0 +1,3133 @@
+{
+ "a-armory veteran": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Orc",
+    "Warrior"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Ward": {
+     "data": 2,
+     "type": "PayLife"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "A-Armory Veteran",
+  "oracle_text": "Ward\u2014Pay 2 life.\nAs long as Armory Veteran is equipped, it has menace. (It can't be blocked except by two or more creatures.)",
+  "replacements": [],
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "type": "SourceIsEquipped"
+    },
+    "description": "As long as ~ is equipped, it has menace.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "keyword": "Menace",
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ],
+  "triggers": []
+ },
+ "a-dokuchi silencer": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "mana_cost": {
+      "generic": 1,
+      "shards": [
+       "Black"
+      ],
+      "type": "Cost"
+     },
+     "type": "NinjutsuFamily",
+     "variant": "Ninjutsu"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "handler": "NinjutsuFamily",
+     "type": "RuntimeHandled"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Ninja"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Ninjutsu": {
+     "generic": 1,
+     "shards": [
+      "Black"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "A-Dokuchi Silencer",
+  "oracle_text": "Ninjutsu {1}{B} ({1}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nWhenever Dokuchi Silencer deals combat damage to a player, you may discard a card. When you do, destroy target creature or planeswalker that player controls.",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "CombatOnly",
+    "description": "Whenever Dokuchi Silencer deals combat damage to a player, you may discard a card. When you do, destroy target creature or planeswalker that player controls.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Discard"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": {
+       "type": "WhenYouDo"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "cant_regenerate": false,
+       "target": {
+        "filters": [
+         {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Planeswalker"
+          ]
+         }
+        ],
+        "type": "Or"
+       },
+       "type": "Destroy"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "DamageDone",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "abbot of keral keep": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Monk"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Prowess"
+  ],
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Abbot of Keral Keep",
+  "oracle_text": "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nWhen this creature enters, exile the top card of your library. Until end of turn, you may play that card.",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters, exile the top card of your library. Until end of turn, you may play that card.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "player": {
+       "type": "Controller"
+      },
+      "type": "ExileTop"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": "UntilEndOfTurn",
+      "effect": {
+       "permission": {
+        "duration": "UntilEndOfTurn",
+        "granted_to": 0,
+        "type": "PlayFromExile"
+       },
+       "target": {
+        "type": "Any"
+       },
+       "type": "GrantCastingPermission"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "aboroth": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "CumulativeUpkeep": "Put a -1/-1 counter on this creature"
+   }
+  ],
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Aboroth",
+  "oracle_text": "Cumulative upkeep\u2014Put a -1/-1 counter on this creature. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "abundant growth": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Enchant": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Land"
+     ]
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Abundant Growth",
+  "oracle_text": "Enchant land\nWhen this Aura enters, draw a card.\nEnchanted land has \"{T}: Add one mana of any color.\"",
+  "replacements": [],
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Land"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Enchanted land has \"{T}: Add one mana of any color.\"",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "definition": {
+       "condition": null,
+       "cost": {
+        "type": "Tap"
+       },
+       "description": "{T}: Add one mana of any color.",
+       "duration": null,
+       "effect": {
+        "produced": {
+         "color_options": [
+          "White",
+          "Blue",
+          "Black",
+          "Red",
+          "Green"
+         ],
+         "count": {
+          "type": "Fixed",
+          "value": 1
+         },
+         "type": "AnyOneColor"
+        },
+        "type": "Mana"
+       },
+       "forward_result": false,
+       "kind": "Activated",
+       "optional": false,
+       "optional_targeting": false,
+       "sorcery_speed": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "type": "GrantAbility"
+     }
+    ]
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this Aura enters, draw a card.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "akrasan squire": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Exalted"
+  ],
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Akrasan Squire",
+  "oracle_text": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "akroma's blessing": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Choose a color. Creatures you control gain protection from the chosen color until end of turn.",
+    "duration": null,
+    "effect": {
+     "choice_type": "Color",
+     "persist": false,
+     "type": "Choose"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "duration": "UntilEndOfTurn",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "controller": "You",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "gain protection from the chosen color",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "keyword": {
+           "Protection": "ChosenColor"
+          },
+          "type": "AddKeyword"
+         }
+        ]
+       }
+      ],
+      "target": null,
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   },
+   {
+    "activation_zone": "Hand",
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 0,
+        "shards": [
+         "White"
+        ],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "filter": null,
+       "random": false,
+       "self_ref": true,
+       "type": "Discard"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "Draw"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Cycling": {
+     "generic": 0,
+     "shards": [
+      "White"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Akroma's Blessing",
+  "oracle_text": "Choose a color. Creatures you control gain protection from the chosen color until end of turn.\nCycling {W} ({W}, Discard this card: Draw a card.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "allay": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Destroy target enchantment.",
+    "duration": null,
+    "effect": {
+     "cant_regenerate": false,
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Enchantment"
+      ]
+     },
+     "type": "Destroy"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Buyback": {
+     "generic": 3,
+     "shards": [],
+     "type": "Cost"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Allay",
+  "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDestroy target enchantment.",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "alpharael, stonechosen": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Cleric"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "keywords": [
+   {
+    "Ward": {
+     "type": "DiscardCard"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Alpharael, Stonechosen",
+  "oracle_text": "Ward\u2014Discard a card at random.\nVoid \u2014 Whenever Alpharael attacks, if a nonland permanent left the battlefield this turn or a spell was warped this turn, defending player loses half their life, rounded up.",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever Alpharael attacks, if a nonland permanent left the battlefield this turn or a spell was warped this turn, defending player loses half their life, rounded up.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "inner": {
+        "qty": {
+         "type": "TargetLifeTotal"
+        },
+        "type": "Ref"
+       },
+       "rounding": "Up",
+       "type": "HalfRounded"
+      },
+      "target": {
+       "type": "DefendingPlayer"
+      },
+      "type": "LoseLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "anaconda": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Snake"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Landwalk": "Swamp"
+   }
+  ],
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Anaconda",
+  "oracle_text": "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "angelic observer": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel",
+    "Advisor"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Flying",
+   {
+    "Affinity": {
+     "controller": null,
+     "properties": [],
+     "type_filters": [
+      "Land",
+      {
+       "Subtype": "Citizen"
+      }
+     ]
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Angelic Observer",
+  "oracle_text": "Affinity for Citizens (This spell costs {1} less to cast for each Citizen you control.)\nFlying",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "annex sentry": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Cleric"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Toxic": 1
+   }
+  ],
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Annex Sentry",
+  "oracle_text": "Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nWhen this creature enters, exile target artifact or creature an opponent controls with mana value 3 or less until this creature leaves the battlefield.",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters, exile target artifact or creature an opponent controls with mana value 3 or less until this creature leaves the battlefield.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilHostLeavesPlay",
+     "effect": {
+      "destination": "Exile",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": null,
+      "owner_library": false,
+      "target": {
+       "filters": [
+        {
+         "controller": "Opponent",
+         "properties": [
+          {
+           "type": "CmcLE",
+           "value": {
+            "type": "Fixed",
+            "value": 3
+           }
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ]
+        },
+        {
+         "controller": "Opponent",
+         "properties": [
+          {
+           "type": "CmcLE",
+           "value": {
+            "type": "Fixed",
+            "value": 3
+           }
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "ChangeZone",
+      "under_your_control": false
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "annoyed altisaur": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dinosaur"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Cascade",
+   "Reach",
+   "Trample"
+  ],
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Annoyed Altisaur",
+  "oracle_text": "Reach, trample\nCascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "araba mothrider": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Samurai"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Flying",
+   {
+    "Bushido": 1
+   }
+  ],
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Araba Mothrider",
+  "oracle_text": "Flying\nBushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "armed": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Target creature gets +1/+1 and gains double strike until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "get +1/+1 and gains double strike",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "type": "AddPower",
+         "value": 1
+        },
+        {
+         "type": "AddToughness",
+         "value": 1
+        },
+        {
+         "keyword": "DoubleStrike",
+         "type": "AddKeyword"
+        }
+       ]
+      }
+     ],
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   "Fuse"
+  ],
+  "layout": "split",
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Armed",
+  "oracle_text": "Target creature gets +1/+1 and gains double strike until end of turn.\nFuse (You may cast one or both halves of this card from your hand.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "ash barrens": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "type": "Tap"
+    },
+    "description": "{T}: Add {C}.",
+    "duration": null,
+    "effect": {
+     "produced": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Colorless"
+     },
+     "type": "Mana"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_zone": "Hand",
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 1,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "filter": null,
+       "random": false,
+       "self_ref": true,
+       "type": "Discard"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "filter": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "HasSupertype",
+        "value": "Basic"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ]
+     },
+     "reveal": true,
+     "type": "SearchLibrary"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Shuffle"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Typecycling": {
+     "cost": {
+      "generic": 1,
+      "shards": [],
+      "type": "Cost"
+     },
+     "subtype": "Basic Land"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 0,
+   "shards": [],
+   "type": "Cost"
+  },
+  "name": "Ash Barrens",
+  "oracle_text": "{T}: Add {C}.\nBasic landcycling {1} ({1}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "augury raven": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Bird"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Flying",
+   {
+    "Foretell": {
+     "generic": 1,
+     "shards": [
+      "Blue"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Augury Raven",
+  "oracle_text": "Flying\nForetell {1}{U} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "baleful eidolon": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment",
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Deathtouch",
+   {
+    "Bestow": {
+     "generic": 4,
+     "shards": [
+      "Black"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Baleful Eidolon",
+  "oracle_text": "Bestow {4}{B} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nEnchanted creature gets +1/+1 and has deathtouch.",
+  "replacements": [],
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Enchanted creature gets +1/+1 and has deathtouch.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 1
+     },
+     {
+      "keyword": "Deathtouch",
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ],
+  "triggers": []
+ },
+ "bedhead beastie": {
+  "abilities": [
+   {
+    "activation_zone": "Hand",
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 2,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "filter": null,
+       "random": false,
+       "self_ref": true,
+       "type": "Discard"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "filter": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Card",
+       {
+        "Subtype": "Mountain"
+       }
+      ]
+     },
+     "reveal": true,
+     "type": "SearchLibrary"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Shuffle"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Menace",
+   {
+    "Typecycling": {
+     "cost": {
+      "generic": 2,
+      "shards": [],
+      "type": "Cost"
+     },
+     "subtype": "Mountain"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Bedhead Beastie",
+  "oracle_text": "Menace (This creature can't be blocked except by two or more creatures.)\nMountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "blessed reincarnation": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Exile target creature an opponent controls. That player reveals cards from the top of their library until a creature card is revealed. The player puts that card onto the battlefield, then shuffles the rest into their library.",
+    "duration": null,
+    "effect": {
+     "destination": "Exile",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": null,
+     "owner_library": false,
+     "target": {
+      "controller": "Opponent",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "ChangeZone",
+     "under_your_control": false
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": 1,
+      "player": {
+       "type": "Player"
+      },
+      "type": "RevealTop"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Battlefield",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": null,
+       "owner_library": false,
+       "target": {
+        "type": "ParentTarget"
+       },
+       "type": "ChangeZone",
+       "under_your_control": false
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "description": "shuffles the rest into their library",
+        "name": "shuffle",
+        "type": "Unimplemented"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sorcery_speed": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   "Rebound"
+  ],
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Blessed Reincarnation",
+  "oracle_text": "Exile target creature an opponent controls. That player reveals cards from the top of their library until a creature card is revealed. The player puts that card onto the battlefield, then shuffles the rest into their library.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "brazen buccaneers": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Pirate"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Explore",
+   "Haste"
+  ],
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Brazen Buccaneers",
+  "oracle_text": "Haste\nWhen this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters, it explores.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "type": "Explore"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "burning oil": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Burning Oil deals 3 damage to target attacking or blocking creature.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "Attacking"
+       },
+       {
+        "type": "Blocking"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "DealDamage"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Flashback": {
+     "data": {
+      "generic": 3,
+      "shards": [
+       "White"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Burning Oil",
+  "oracle_text": "Burning Oil deals 3 damage to target attacking or blocking creature.\nFlashback {3}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "chilling grasp": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Tap up to two target creatures. Those creatures don't untap during their controller's next untap step.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "Tap"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "multi_target": {
+     "max": 2,
+     "min": 0
+    },
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilControllerNextUntapStep",
+     "effect": {
+      "duration": "UntilControllerNextUntapStep",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "don't untap during their controller's next untap step",
+        "effect_zone": null,
+        "mode": "CantUntap",
+        "modifications": [
+         {
+          "mode": "CantUntap",
+          "type": "AddStaticMode"
+         }
+        ]
+       }
+      ],
+      "target": null,
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Madness": {
+     "generic": 3,
+     "shards": [
+      "Blue"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Chilling Grasp",
+  "oracle_text": "Tap up to two target creatures. Those creatures don't untap during their controller's next untap step.\nMadness {3}{U} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "cruel reality": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Enchant": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "player"
+      }
+     ]
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Cruel Reality",
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose 5 life.",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose 5 life.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Planeswalker"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "type": "Fixed",
+        "value": 5
+       },
+       "target": {
+        "type": "ParentTarget"
+       },
+       "type": "LoseLife"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "dread return": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Return target creature card from your graveyard to the battlefield.",
+    "duration": null,
+    "effect": {
+     "destination": "Battlefield",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": "Graveyard",
+     "owner_library": false,
+     "target": {
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "ChangeZone",
+     "under_your_control": false
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Flashback": {
+     "data": {
+      "count": 3,
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Sacrifice"
+     },
+     "type": "NonMana"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Dread Return",
+  "oracle_text": "Return target creature card from your graveyard to the battlefield.\nFlashback\u2014Sacrifice three creatures. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "dystopia": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "CumulativeUpkeep": "Pay 1 life"
+   }
+  ],
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Dystopia",
+  "oracle_text": "Cumulative upkeep\u2014Pay 1 life. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nAt the beginning of each player's upkeep, that player sacrifices a green or white permanent of their choice.",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each player's upkeep, that player sacrifices a green or white permanent of their choice.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [
+          {
+           "color": "Green",
+           "type": "HasColor"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Any"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [
+          {
+           "color": "White",
+           "type": "HasColor"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Permanent"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "evin, waterdeep opportunist": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Rogue"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "keywords": [
+   "Menace",
+   {
+    "Ward": {
+     "data": {
+      "count": 1,
+      "filter": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      }
+     },
+     "type": "Sacrifice"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Evin, Waterdeep Opportunist",
+  "oracle_text": "Menace\nWard\u2014Sacrifice a creature.\nEvin gets +2/+0 for each Treasure you control.\nWhenever one or more players sacrifice one or more creatures, you create a tapped Treasure token. This ability triggers only once each turn.",
+  "replacements": [],
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "~ gets +2/+0 for each Treasure you control.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "factor": 2,
+       "inner": {
+        "qty": {
+         "filter": {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           {
+            "Subtype": "Treasure"
+           }
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       },
+       "type": "Multiply"
+      }
+     }
+    ]
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OncePerTurn"
+    },
+    "damage_kind": "Any",
+    "description": "Whenever one or more players sacrifice one or more creatures, you create a tapped Treasure token. This ability triggers only once each turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Treasure",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": true,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Treasure"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": {
+     "Unknown": "Whenever one or more players sacrifice one or more creatures"
+    },
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "exalted angel": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Flying",
+   {
+    "Morph": {
+     "generic": 2,
+     "shards": [
+      "White",
+      "White"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "White",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Exalted Angel",
+  "oracle_text": "Flying\nWhenever this creature deals damage, you gain that much life.\nMorph {2}{W}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever this creature deals damage, you gain that much life.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "player": "controller",
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageDone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "valid_target": null
+   }
+  ]
+ },
+ "flusterstorm": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Counter target instant or sorcery spell unless its controller pays {1}.",
+    "duration": null,
+    "effect": {
+     "source_static": null,
+     "target": {
+      "filters": [
+       {
+        "controller": null,
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Stack"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Instant"
+        ]
+       },
+       {
+        "controller": null,
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Stack"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Sorcery"
+        ]
+       }
+      ],
+      "type": "Or"
+     },
+     "type": "Counter",
+     "unless_payment": {
+      "cost": {
+       "generic": 1,
+       "shards": [],
+       "type": "Cost"
+      },
+      "type": "Fixed"
+     }
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   "Storm"
+  ],
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Flusterstorm",
+  "oracle_text": "Counter target instant or sorcery spell unless its controller pays {1}.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "frogmite": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Frog"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Affinity": {
+     "controller": null,
+     "properties": [],
+     "type_filters": [
+      "Artifact"
+     ]
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 4,
+   "shards": [],
+   "type": "Cost"
+  },
+  "name": "Frogmite",
+  "oracle_text": "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "holy strength": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Enchant": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Holy Strength",
+  "oracle_text": "Enchant creature\nEnchanted creature gets +1/+2.",
+  "replacements": [],
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Enchanted creature gets +1/+2.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 2
+     }
+    ]
+   }
+  ],
+  "triggers": []
+ },
+ "karmic guide": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel",
+    "Spirit"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Flying",
+   {
+    "Protection": {
+     "Color": "Black"
+    }
+   },
+   {
+    "Echo": {
+     "generic": 3,
+     "shards": [
+      "White",
+      "White"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "White",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Karmic Guide",
+  "oracle_text": "Flying, protection from black\nEcho {3}{W}{W} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, return target creature card from your graveyard to the battlefield.",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters, return target creature card from your graveyard to the battlefield.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Battlefield",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": "Graveyard",
+      "owner_library": false,
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Graveyard"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "ChangeZone",
+      "under_your_control": false
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "lavaspur boots": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 1,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "target": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "Attach"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Equip": {
+     "generic": 1,
+     "shards": [],
+     "type": "Cost"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 1,
+   "shards": [],
+   "type": "Cost"
+  },
+  "name": "Lavaspur Boots",
+  "oracle_text": "Equipped creature gets +1/+0 and has haste and ward {1}. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)\nEquip {1}",
+  "replacements": [],
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EquippedBy"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Equipped creature gets +1/+0 and has haste and ward {1}.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 0
+     },
+     {
+      "keyword": "Haste",
+      "type": "AddKeyword"
+     },
+     {
+      "keyword": {
+       "Ward": {
+        "data": {
+         "generic": 1,
+         "shards": [],
+         "type": "Cost"
+        },
+        "type": "Mana"
+       }
+      },
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ],
+  "triggers": []
+ },
+ "living end": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.",
+    "duration": null,
+    "effect": {
+     "destination": "Exile",
+     "origin": "Graveyard",
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "player_scope": {
+     "type": "All"
+    },
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Battlefield",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": null,
+       "owner_library": false,
+       "target": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Card"
+        ]
+       },
+       "type": "ChangeZone",
+       "under_your_control": false
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Suspend": {
+     "cost": {
+      "generic": 2,
+      "shards": [
+       "Black",
+       "Black"
+      ],
+      "type": "Cost"
+     },
+     "count": 3
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 0,
+   "shards": [],
+   "type": "Cost"
+  },
+  "name": "Living End",
+  "oracle_text": "Suspend 3\u2014{2}{B}{B}\nEach player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "scrapwork mutt": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Dog"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   {
+    "Unearth": {
+     "generic": 1,
+     "shards": [
+      "Red"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 2,
+   "shards": [],
+   "type": "Cost"
+  },
+  "name": "Scrapwork Mutt",
+  "oracle_text": "When this creature enters, you may discard a card. If you do, draw a card.\nUnearth {1}{R} ({1}{R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters, you may discard a card. If you do, draw a card.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Discard"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": {
+       "type": "IfYouDo"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "smuggler's copter": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Vehicle"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Flying",
+   {
+    "Crew": 1
+   }
+  ],
+  "mana_cost": {
+   "generic": 2,
+   "shards": [],
+   "type": "Cost"
+  },
+  "name": "Smuggler's Copter",
+  "oracle_text": "Flying\nWhenever this Vehicle attacks or blocks, you may draw a card. If you do, discard a card.\nCrew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever this Vehicle attacks or blocks, you may draw a card. If you do, discard a card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": {
+       "type": "IfYouDo"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Discard"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "AttacksOrBlocks",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "thought monitor": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Construct"
+   ],
+   "supertypes": []
+  },
+  "keywords": [
+   "Flying",
+   {
+    "Affinity": {
+     "controller": null,
+     "properties": [],
+     "type_filters": [
+      "Artifact"
+     ]
+    }
+   }
+  ],
+  "mana_cost": {
+   "generic": 6,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Thought Monitor",
+  "oracle_text": "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)\nFlying\nWhen this creature enters, draw two cards.",
+  "replacements": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters, draw two cards.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}

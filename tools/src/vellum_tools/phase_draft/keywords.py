@@ -32,3 +32,6 @@ def keyword(value: object, build: Build) -> Ability | str | None:
     # A bare keyword's reader is given no parameter.
     parameter = None if isinstance(value, str) else cast(Json, value)[key]
     return KEYWORDS.reader(key)(parameter, build)
+
+
+from . import keywords_params  # noqa: E402,F401  registers the keywords with parameters
