@@ -1,11 +1,9 @@
 //! Design tokens: the spacing, type styles, sizes and colors that flat-layer screens are built
 //! from (docs/vellum-3d.md, "Elements": styles come from design tokens). The build script writes
-//! them from `data/design-tokens.json`, the file that `just design-tokens` also turns into the
-//! web interface's CSS variables (`ui/src/design/tokens.css`). Every token of kind `color`
-//! there is a constant of [`color`], and the file's `flat` object holds what only the flat layer
-//! uses. A new value is added by editing that file alone. A token's `note` is its doc comment,
-//! written as prose for the CSS comment too, so clippy's `doc_markdown` is allowed on the
-//! generated modules.
+//! them from `data/design-tokens.json`. Every token of kind `color` there is a constant of
+//! [`color`], and the file's `flat` object holds what only the flat layer uses. A new value is
+//! added by editing that file alone. A token's `note` is its doc comment, so clippy's
+//! `doc_markdown` is allowed on the generated modules.
 
 /// Box shadows and drop shadows, each a list as CSS's `box-shadow` or a `filter`'s
 /// `drop-shadow()`s give it.

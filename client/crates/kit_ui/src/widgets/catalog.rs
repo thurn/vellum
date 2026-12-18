@@ -41,11 +41,7 @@ widgets! {
     Field = "field" in field;
     IconButton = "icon-button" in icon_button;
     List = "list" in list;
-    Menu = "menu" in menu;
-    ContextMenu = "context-menu" in menu;
-    SheetMenu = "sheet-menu" in menu;
     Overlay = "overlay" in screen;
-    Toggle = "toggle" in toggle;
     Tooltip = "tooltip" in tooltip;
 }
 
@@ -57,8 +53,7 @@ impl Widget {
             Self::Button | Self::PassOn | Self::IconButton | Self::CompactAction => Role::Button,
             Self::Overlay => Role::Region,
             Self::Field => Role::Field,
-            Self::List | Self::Menu | Self::ContextMenu | Self::SheetMenu => Role::List,
-            Self::Toggle => Role::Toggle,
+            Self::List => Role::List,
             Self::Tooltip => Role::Text,
         }
     }

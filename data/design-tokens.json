@@ -1,12 +1,6 @@
 {
   "tokens": [
     {
-      "name": "table",
-      "kind": "color",
-      "value": "#6b5f56",
-      "note": "Design tokens from the design system image (\"01 Foundations\"), as its swatches render: the swatches' labels (#625C56, #242321, #F2ECE1, #E9AD4A, #38DCFF) differ a little from the colors they show, and the screens are painted in the shown ones."
-    },
-    {
       "name": "surface",
       "kind": "color",
       "value": "#171d28",
@@ -71,16 +65,6 @@
       "value": "rgb(56 220 255 / 45%)"
     },
     {
-      "name": "ember",
-      "kind": "color",
-      "value": "#f07a1c"
-    },
-    {
-      "name": "ember-deep",
-      "kind": "color",
-      "value": "#c84a0c"
-    },
-    {
       "name": "stat-up-ink",
       "kind": "color",
       "value": "#0e7a2c",
@@ -142,31 +126,10 @@
       "value": "rgb(236 220 186 / 75%)"
     },
     {
-      "name": "metal-line",
-      "kind": "css",
-      "value": "linear-gradient(90deg, transparent, rgb(233 173 74 / 85%) 30%, rgb(255 226 170 / 95%) 50%, rgb(233 173 74 / 85%) 70%, transparent)"
-    },
-    {
-      "name": "silver-line",
-      "kind": "css",
-      "value": "linear-gradient(90deg, transparent, rgb(220 214 204 / 70%) 30%, rgb(250 248 244 / 85%) 50%, rgb(220 214 204 / 70%) 70%, transparent)"
-    },
-    {
       "name": "font-serif",
       "kind": "font",
       "value": "\"Tinos\", serif",
       "group": true
-    },
-    {
-      "name": "font-card",
-      "kind": "font",
-      "value": "\"Crimson Pro Variable\", \"Iowan Old Style\", Georgia, serif",
-      "note": "Card names, type lines, rules text and P/T."
-    },
-    {
-      "name": "font-display",
-      "kind": "font",
-      "value": "\"Cinzel Variable\", \"Tinos\", serif"
     },
     {
       "name": "font-sans",
@@ -191,47 +154,9 @@
       "value": "7px"
     },
     {
-      "name": "shadow-card",
-      "kind": "css",
-      "value": "0 2px 3px rgb(0 0 0 / 45%), 0 10px 18px rgb(0 0 0 / 35%)"
-    },
-    {
       "name": "shadow-lifted",
       "kind": "css",
       "value": "0 6px 10px rgb(0 0 0 / 45%), 0 24px 40px rgb(0 0 0 / 40%)"
-    },
-    {
-      "name": "glow-gold",
-      "kind": "css",
-      "value": "0 0 0 1.5px #fff8c0, 0 0 1px 2.5px rgb(240 140 25 / 95%), 0 0 4px 4px rgb(205 110 30 / 80%), 0 0 16px 6px rgb(160 95 40 / 60%)",
-      "note": "Source and target glows, as ui_system.png section 04 draws them: a white-hot line straddling the card's edge, a halo falling off fast with a faint tail, and light bleeding into the black frame (the -in shadows, inset). Cards on the table glow broader (screens.css)."
-    },
-    {
-      "name": "glow-gold-in",
-      "kind": "css",
-      "value": "inset 0 0 0 1px #fffbd0, inset 0 0 3px 2px rgb(225 130 35 / 85%), inset 0 0 0 30px rgb(95 55 15 / 35%)"
-    },
-    {
-      "name": "glow-cyan",
-      "kind": "css",
-      "value": "0 0 0 1.5px #b0fcfe, 0 0 1px 2.5px rgb(5 190 240 / 95%), 0 0 4px 4px rgb(10 130 190 / 80%), 0 0 16px 6px rgb(30 100 140 / 60%)"
-    },
-    {
-      "name": "glow-cyan-in",
-      "kind": "css",
-      "value": "inset 0 0 0 1px #8cf4fa, inset 0 0 4px 3px rgb(5 150 215 / 95%), inset 0 0 0 30px rgb(0 50 75 / 55%)"
-    },
-    {
-      "name": "grain",
-      "kind": "css",
-      "value": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
-      "group": true,
-      "note": "The matte tabletop: warm brown under a faint grain, lit evenly across the middle and falling off to dark edges and darker corners (battlefield.png: #837069 across the middle, #493f3b at the sides' middle, #1b1818 in the corners)."
-    },
-    {
-      "name": "tabletop",
-      "kind": "css",
-      "value": "var(--grain), radial-gradient(ellipse 50% 50% at 50% 50%, #857169, #837069 42%, #7e6c65 52%, #75645d 61%, #70605a 71%, #685953 81%, #594c46 90%, #4a3f3b 100%, #3b3331 123%, #2a2624 133%, #1b1818 141%)"
     }
   ],
   "root": [
@@ -336,14 +261,6 @@
         "size": 21,
         "line_height": 1.11,
         "note": "A Settings caption with close leading when wrapped."
-      },
-      "AMETHYST_TITLE": {
-        "font": "Cinzel",
-        "weight": 520,
-        "size": 43,
-        "line_height": 1.1,
-        "letter_spacing": 0.02,
-        "note": "The fixed title of a menu page."
       },
       "AMETHYST_SECTION": {
         "font": "Cinzel",
@@ -450,7 +367,7 @@
         "weight": 400,
         "size": 14,
         "line_height": 1.4,
-        "note": "A menu row's label: `.table-menu`'s 14 points at line height 1.4 in `ui/src/table/menu.css`."
+        "note": "A menu row's label: `.table-menu`'s 14 points at line height 1.4."
       },
       "LIST_ROW": {
         "font": "OpenSans",
@@ -478,14 +395,14 @@
         "weight": 600,
         "size": 12.5,
         "line_height": 1.25,
-        "note": "A tooltip's words: `.tip` in `ui/src/design/components/tips.css`, 12.5 points at weight 600, line height 1.25."
+        "note": "A tooltip's words: `.tip`, 12.5 points at weight 600, line height 1.25."
       },
       "FIELD": {
         "font": "OpenSans",
         "weight": 400,
         "size": 15,
         "line_height": 1.45,
-        "note": "A text field's words: `.bug-text` in `ui/src/screens/styles/bug-report.css`, 15 points at line height 1.45."
+        "note": "A text field's words: `.bug-text`, 15 points at line height 1.45."
       },
       "OVERLAY_TITLE": {
         "font": "Cinzel",
@@ -513,7 +430,7 @@
         "weight": 600,
         "size": 22,
         "line_height": 1,
-        "note": "A catalog entry's words: `.stage-entry` in `ui/src/stage/choose.css`, 600 at 22 points."
+        "note": "A catalog entry's words: `.stage-entry`, 600 at 22 points."
       },
       "WAY_CAPTION": {
         "font": "OpenSans",
@@ -542,7 +459,7 @@
         "size": 54,
         "line_height": 1,
         "letter_spacing": 0.08,
-        "note": "The turn announcement's title: `.turn-banner-title` in `ui/src/screens/styles/turn-banner.css`, bold 54 points in the display face with 0.08 em of letter spacing."
+        "note": "The turn announcement's title: `.turn-banner-title`, bold 54 points in the display face with 0.08 em of letter spacing."
       },
       "BANNER_TITLE": {
         "font": "Cinzel",
@@ -557,53 +474,6 @@
         "size": 20.2,
         "line_height": 1,
         "note": "The step banner's detail line: upright Crimson Pro at weight 450, 20.2 points."
-      },
-      "START_TITLE": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 38,
-        "line_height": 1.158,
-        "letter_spacing": 0.06,
-        "note": "The start panel's title: `.start-title`, bold 38 points in the serif face (Tinos) with 0.06 em of letter spacing. It sets no line height, so the line is Tinos's normal one, 44 points tall at this size."
-      },
-      "SCREEN_BODY": {
-        "font": "OpenSans",
-        "weight": 400,
-        "size": 15,
-        "line_height": 1.35
-      },
-      "START_SUBTITLE": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
-        "size": 19,
-        "line_height": 1.158,
-        "note": "The start panel's subtitle: `.start-subtitle`, 19-point serif (Tinos) with no line height of its own, so on Tinos's normal line, 22 points tall."
-      },
-      "START_LABEL": {
-        "font": "OpenSans",
-        "weight": 600,
-        "size": 15,
-        "line_height": 1.3
-      },
-      "START_AGENT_NAME": {
-        "font": "Serif",
-        "weight": 600,
-        "size": 18,
-        "line_height": 1.25
-      },
-      "START_CHEATING_NOTE": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
-        "size": 14,
-        "line_height": 1.25
-      },
-      "START_ABOUT": {
-        "font": "OpenSans",
-        "weight": 400,
-        "size": 14,
-        "line_height": 1.35
       },
       "BUG_TITLE": {
         "font": "Cinzel",
@@ -684,7 +554,7 @@
         "weight": 600,
         "size": 17,
         "line_height": 1.4,
-        "note": "The inspector's line that says why a card can't be played: `.inspect-refusal` in `ui/src/screens/styles/inspector.css`, 17 points at weight 600."
+        "note": "The inspector's line that says why a card can't be played: `.inspect-refusal`, 17 points at weight 600."
       },
       "TIMING_REFUSAL": {
         "font": "OpenSans",
@@ -692,189 +562,6 @@
         "size": 16,
         "line_height": 1.4,
         "note": "The word under the permanent that holds a player to sorcery speed: `.timing-refusal`, 16 points at weight 600."
-      },
-      "GALLERY_WORDMARK": {
-        "font": "Serif",
-        "weight": 400,
-        "size": 37,
-        "line_height": 1.189,
-        "note": "The gallery's \"PROJECT VELLUM\" wordmark: `.wordmark h1` in `ui/src/screens/styles/gallery.css`, 37 points on a 44-point line."
-      },
-      "GALLERY_SUBTITLE": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
-        "size": 26,
-        "line_height": 1.3077,
-        "note": "The gallery's subtitle under its wordmark: `.gallery-subtitle`, 26 points on a 34-point line."
-      },
-      "GALLERY_TITLE": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 26,
-        "line_height": 1.3077,
-        "note": "A gallery panel's numbered title: `.panel-title`, bold 26 points on a 34-point line."
-      },
-      "GALLERY_CAPTION": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
-        "size": 17,
-        "line_height": 1.1765,
-        "note": "A caption the gallery centres under a sample: `.caption` in a 240-point `.caption-at` box, 17 points on a 20-point line."
-      },
-      "GALLERY_SWATCH": {
-        "font": "Serif",
-        "weight": 400,
-        "size": 17,
-        "line_height": 1.2941,
-        "note": "A color swatch's name: `.swatch figcaption`, 17 points on a 22-point line."
-      },
-      "GALLERY_HEX": {
-        "font": "Serif",
-        "weight": 400,
-        "size": 14,
-        "line_height": 1.2857,
-        "note": "A color swatch's hex value: `.swatch small`, 14 points on an 18-point line."
-      },
-      "GALLERY_SPECIMEN_CAPTION": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
-        "size": 15.7,
-        "line_height": 1.4013,
-        "note": "The captions under the gallery's two type specimens: `.specimen .caption`, 15.7 points on a 22-point line."
-      },
-      "GALLERY_MATERIAL_CAPTION": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
-        "size": 16,
-        "line_height": 1.375,
-        "note": "The caption under the gallery's tabletop swatch: `.material-specimens .caption`, 16 points on a 22-point line."
-      },
-      "GALLERY_METAL_CAPTION": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
-        "size": 15.5,
-        "line_height": 1.4194,
-        "note": "The caption under the gallery's metallic rules, a little smaller than the tabletop's: 15.5 points on a 22-point line."
-      },
-      "GALLERY_ROW_CAPTION": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
-        "size": 17.5,
-        "line_height": 1.2571,
-        "note": "The captions beside the gallery's three buttons: `.button-rows .caption`, 17.5 points on a 22-point line."
-      },
-      "GALLERY_SERIF": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 56,
-        "line_height": 1,
-        "note": "The gallery's serif type specimen, \"Scry\": `.specimen-serif`, bold 56 points."
-      },
-      "GALLERY_SANS": {
-        "font": "OpenSans",
-        "weight": 500,
-        "size": 20,
-        "line_height": 1.5,
-        "note": "The gallery's sans-serif type specimen: `.specimen-sans`, 20 points at weight 500 on a 30-point line."
-      },
-      "GALLERY_LIFE": {
-        "font": "CrimsonPro",
-        "weight": 700,
-        "size": 35.52,
-        "line_height": 0.999,
-        "note": "A life total on the gallery's smaller orbs (`--orb: 0.74px`): `.life-orb-total` at 48 orb units."
-      },
-      "GALLERY_BADGE": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 20.5,
-        "line_height": 1.05,
-        "note": "The player badge's name in the gallery: `.panel-03 .player-badge`, bold 20.5 points."
-      },
-      "GALLERY_LAND_COUNT": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 22,
-        "line_height": 1.4,
-        "note": "The count on the gallery's stack of lands, \"×3\": `.land-stack-count`, bold 22 points."
-      },
-      "GALLERY_PRIMARY": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 29.5,
-        "line_height": 1,
-        "note": "The gallery's primary button sample: `.button-rows .button-primary`, 29.5 points."
-      },
-      "GALLERY_SECONDARY": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 24.5,
-        "line_height": 1,
-        "note": "The gallery's secondary button sample: `.button-rows .button-secondary`, 24.5 points."
-      },
-      "GALLERY_DISABLED": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 28.5,
-        "line_height": 1,
-        "note": "The gallery's disabled button sample: `.button-rows .button:disabled`, 28.5 points."
-      },
-      "GALLERY_PILL": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
-        "size": 20,
-        "line_height": 1,
-        "note": "The priority pill in the gallery: `.panel-02 .priority-pill`, 20 points."
-      },
-      "GALLERY_SCRY_TITLE": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 22.6,
-        "line_height": 1,
-        "note": "The title of the gallery's scry overlay, drawn at 0.35 of the overlay's size as `.scry-preview-inner` scales it."
-      },
-      "GALLERY_SCRY_TEXT": {
-        "font": "OpenSans",
-        "weight": 400,
-        "size": 8,
-        "line_height": 1.2,
-        "note": "The instruction and button labels of the gallery's scry overlay, at 0.35 of their size in the overlay."
-      },
-      "GALLERY_SCRY_LABEL": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
-        "size": 11.55,
-        "line_height": 1,
-        "note": "The \"Bottom\" and \"Top\" labels of the gallery's scry overlay, at 0.35 of their size in the overlay."
-      },
-      "GALLERY_FIELD": {
-        "font": "OpenSans",
-        "weight": 600,
-        "size": 20,
-        "line_height": 1.2,
-        "note": "The value in a gallery prompt's field: `.ask-field` in the gallery's table prompts, 20 points at weight 600."
-      },
-      "GALLERY_STEPPER": {
-        "font": "OpenSans",
-        "weight": 700,
-        "size": 22,
-        "line_height": 1,
-        "note": "The minus and plus on a gallery prompt's stepper buttons: bold 22 points."
-      },
-      "GALLERY_SCRY_BUTTON": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 8.4,
-        "line_height": 1,
-        "note": "The labels of the buttons on the gallery's scry overlay: the buttons' 24 points at the 0.35 the overlay is drawn at."
       },
       "BADGE_NUMERAL": {
         "font": "CrimsonPro",
@@ -896,13 +583,6 @@
         "size": 12,
         "line_height": 1,
         "note": "The combat damage badge beside a player's orb. Its size and line height come from `data/client/hud.json`."
-      },
-      "GALLERY_TITLE_NUMBER": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 26,
-        "line_height": 1.1077,
-        "note": "A gallery panel title's gold number: `.panel-number`, bold 26 points, whose line the web draws 28.8 points tall."
       }
     },
     "size": {
@@ -1016,7 +696,7 @@
       },
       "TURN_BANNER_RING_SIZE": {
         "value": 240,
-        "note": "The circles of a turn announcement occupy the 240-point square of `.turn-banner-rings` in `ui/src/screens/styles/turn-banner.css`. The circles inside it use the 220-unit SVG view box from `ui/src/game/TurnBanner.tsx`."
+        "note": "The circles of a turn announcement occupy the 240-point square of `.turn-banner-rings`. The circles inside it use the 220-unit SVG view box."
       },
       "TURN_BANNER_BAND_HEIGHT": {
         "value": 128,
@@ -1024,7 +704,7 @@
       },
       "TURN_BANNER_COMPACT_WIDTH": {
         "value": 800,
-        "note": "The width of the compact turn banner before its parent scales it, from `.phone-announce .turn-banner` in `ui/src/mobile/phone.css`."
+        "note": "The width of the compact turn banner before its parent scales it, from `.phone-announce .turn-banner`."
       },
       "TURN_BANNER_TITLE_GLOW_BLUR": {
         "value": 9,
@@ -1094,14 +774,6 @@
         "value": 16,
         "note": "The side of a slider's round thumb."
       },
-      "MENU_MIN_WIDTH": {
-        "value": 236,
-        "note": "The narrowest a menu is: `.table-menu`'s `min-width`."
-      },
-      "MENU_MAX_WIDTH": {
-        "value": 320,
-        "note": "The widest a menu is: `.table-menu`'s `max-width`."
-      },
       "MENU_PADDING": {
         "value": 5,
         "note": "The padding inside a menu's border: `.table-menu`'s `padding`."
@@ -1118,10 +790,6 @@
         "value": 4,
         "note": "The radius of the highlight behind a menu row."
       },
-      "MENU_CHECK": {
-        "value": 14,
-        "note": "The column at a menu row's start that holds its check mark."
-      },
       "PROTECTION_TIP_WIDTH": {
         "value": 240,
         "note": "Maximum width of the rule text beside a protected player's life total."
@@ -1134,22 +802,6 @@
         "value": 1,
         "note": "The width of a menu's, a highlighted menu row's and a tooltip's border."
       },
-      "MENU_TITLE_PADDING_TOP": {
-        "value": 7,
-        "note": "The padding above a menu's title: `.table-menu-title`'s `padding` of 7, 10 and 9 points."
-      },
-      "MENU_TITLE_PADDING_BOTTOM": {
-        "value": 9,
-        "note": "The padding below a menu's title."
-      },
-      "MENU_TITLE_PADDING_SIDE": {
-        "value": 10,
-        "note": "The padding either side of a menu's title."
-      },
-      "MENU_GROUP_GAP": {
-        "value": 4,
-        "note": "The room above and below the line over each group of a menu's rows: `.table-menu-group`'s `padding-top` and the `margin-top` between groups."
-      },
       "MENU_ROW_PADDING_Y": {
         "value": 3,
         "note": "The padding above and below a menu row's words: `.table-menu-row`'s `padding: 3px 8px 3px 6px`."
@@ -1161,10 +813,6 @@
       "MENU_ROW_PADDING_END": {
         "value": 8,
         "note": "The padding after a menu row's key hint."
-      },
-      "MENU_ROW_GAP": {
-        "value": 5,
-        "note": "The room between a menu row's check mark, words and key hint: `.table-menu-row`'s `gap`."
       },
       "TIP_PADDING_Y": {
         "value": 4,
@@ -1232,15 +880,15 @@
       },
       "VIEWER_MIN_WIDTH": {
         "value": 380,
-        "note": "The pile viewer's minimum panel width: `.zone-viewer` in `ui/src/screens/styles/zone-viewer.css`."
+        "note": "The pile viewer's minimum panel width: `.zone-viewer`."
       },
       "VIEWER_CARD": {
         "value": 150,
-        "note": "The width of a card in the viewer's grid: `VIEWER_CARD` in `ui/src/game/Piles.tsx`."
+        "note": "The width of a card in the viewer's grid: `VIEWER_CARD`."
       },
       "VIEWER_COLUMNS": {
         "value": 5,
-        "note": "The most cards in a row of the viewer's grid: `VIEWER_COLUMNS` in `ui/src/game/Piles.tsx`."
+        "note": "The most cards in a row of the viewer's grid: `VIEWER_COLUMNS`."
       },
       "VIEWER_GAP": {
         "value": 14,
@@ -1268,15 +916,15 @@
       },
       "LIFE_CHANGE_LEFT": {
         "value": 36,
-        "note": "The desktop life change's right edge is this far left of the orb center: `.life-change` in `ui/src/screens/styles/table.css`."
+        "note": "The desktop life change's right edge is this far left of the orb center: `.life-change`."
       },
       "LIFE_CHANGE_TOP": {
         "value": 4,
-        "note": "A gain starts this far below the orb art's top: `.life-change-gain` in `ui/src/screens/styles/table.css`."
+        "note": "A gain starts this far below the orb art's top: `.life-change-gain`."
       },
       "LIFE_CHANGE_BOTTOM": {
         "value": 14,
-        "note": "A loss starts this far above the orb art's bottom: `.life-change` in `ui/src/screens/styles/table.css`."
+        "note": "A loss starts this far above the orb art's bottom: `.life-change`."
       },
       "LIFE_CHANGE_WIDE_LEFT": {
         "value": 64,
@@ -1300,7 +948,7 @@
       },
       "ORB_WIDTH": {
         "value": 98,
-        "note": "The width of a life orb's core: twice `CORE.rx` in `ui/src/components/Player.tsx`, at `--orb` 1px."
+        "note": "The width of a life orb's core: twice `CORE.rx`, at `--orb` 1px."
       },
       "ORB_HEIGHT": {
         "value": 74,
@@ -1308,11 +956,11 @@
       },
       "ORB_BEZEL": {
         "value": 5,
-        "note": "The width of a life orb's bezel: `BEZEL` in `Player.tsx`, the stroke of `.life-orb-core` in `ui/src/design/components/life-orbs.css`."
+        "note": "The width of a life orb's bezel: `BEZEL` in `Player.tsx`, the stroke of `.life-orb-core`."
       },
       "STEP": {
         "value": 22,
-        "note": "The side of a step stop's icon: `.step-stops`' `--step-size` in `ui/src/design/components/phase-tracker.css`."
+        "note": "The side of a step stop's icon: `.step-stops`' `--step-size`."
       },
       "FLOATING_MANA_WIDTH": {
         "value": 124,
@@ -1324,7 +972,7 @@
       },
       "STEPS_WIDTH": {
         "value": 308,
-        "note": "The width of each player's grid of step stops about their orb: `.turn-controls .step-stops` in `ui/src/screens/styles/controls.css`."
+        "note": "The width of each player's grid of step stops about their orb: `.turn-controls .step-stops`."
       },
       "STEP_GAP": {
         "value": 9,
@@ -1398,18 +1046,6 @@
         "value": 12,
         "note": "Between one catalog entry and the next: `.stage-entries ul`'s row `gap`."
       },
-      "LOG_WIDTH": {
-        "value": 300,
-        "note": "The game log's column: `.game-log`'s `width`."
-      },
-      "LOG_HEIGHT": {
-        "value": 272,
-        "note": "The game log's tallest list: `.game-log-list`'s `max-height`."
-      },
-      "LOG_FOLDED_HEIGHT": {
-        "value": 228,
-        "note": "The folded game log's tallest list when opened: `.game-log-folded .game-log-list`'s `max-height`."
-      },
       "LOG_RADIUS": {
         "value": 10,
         "note": "The game log's corners: `.game-log-list`'s `border-radius`."
@@ -1442,81 +1078,8 @@
         "value": 12,
         "note": "The gap from the coin to the play or draw label in `.opening-coin`."
       },
-      "START_PANEL_WIDTH": {
-        "value": 620
-      },
-      "START_PANEL_PADDING_TOP": {
-        "value": 28
-      },
-      "START_PANEL_PADDING_SIDE": {
-        "value": 36
-      },
-      "START_PANEL_PADDING_BOTTOM": {
-        "value": 32
-      },
-      "START_PANEL_GAP": {
-        "value": 18
-      },
-      "START_COMPACT_HEIGHT": {
-        "value": 960,
-        "note": "Desktop window height below which the start panel uses compact vertical spacing and five decks to a line, so ten decks fit a 640 to 900 point window and clear the top-edge failure notice."
-      },
-      "START_AROUND_AGENTS": {
-        "value": 470
-      },
-      "START_AGENTS_LEAST": {
-        "value": 130
-      },
-      "START_SEED_WIDTH": {
-        "value": 160
-      },
       "START_CORNER": {
         "value": 18
-      },
-      "START_RADIO": {
-        "value": 16
-      },
-      "CHECKBOX": {
-        "value": 18
-      },
-      "START_SUBTITLE_PULL": {
-        "value": 10
-      },
-      "START_LEGEND_GAP": {
-        "value": 6
-      },
-      "START_SEED_PADDING_Y": {
-        "value": 6
-      },
-      "START_SEED_PADDING_X": {
-        "value": 10
-      },
-      "START_SEED_GAP": {
-        "value": 12
-      },
-      "START_BUTTONS_GAP": {
-        "value": 14
-      },
-      "START_RADIO_DROP": {
-        "value": 3
-      },
-      "START_AGENT_GAP": {
-        "value": 8
-      },
-      "START_AGENT_RADIUS": {
-        "value": 8
-      },
-      "START_AGENT_PADDING_Y": {
-        "value": 8
-      },
-      "START_AGENT_PADDING_X": {
-        "value": 10
-      },
-      "START_CHECKBOX_RADIUS": {
-        "value": 3
-      },
-      "START_TICK_RADIUS": {
-        "value": 1.5
       },
       "BUG_CLICK": {
         "value": 6
@@ -1558,9 +1121,6 @@
       "BUG_ERROR_SIZE": {
         "value": 14
       },
-      "BUG_PILL_RADIUS": {
-        "value": 999
-      },
       "BUG_HINT_PADDING_Y": {
         "value": 6
       },
@@ -1570,28 +1130,9 @@
       "BUG_TOOLS_PADDING": {
         "value": 3
       },
-      "GAME_OVER_CULPRIT_WIDTH": {
-        "value": 230
-      },
-      "GAME_OVER_REASON_GAP": {
-        "value": 14
-      },
-      "GAME_OVER_BUTTONS_BOTTOM": {
-        "value": 87
-      },
-      "GAME_OVER_BUTTONS_RIGHT": {
-        "value": 39,
-        "note": "How far the result's dock stands in from the window's right edge: `.dock`'s `right` in `ui/src/screens/styles/controls.css`."
-      },
       "GAME_OVER_DIM_BLUR": {
         "value": 2.5,
-        "note": "The blur of the table under the game's result: `.table-dimmed`'s `blur(2.5px)` in `ui/src/screens/styles/table.css`."
-      },
-      "GAME_OVER_CARD_GAP": {
-        "value": 22
-      },
-      "SCREEN_MARGIN": {
-        "value": 24
+        "note": "The blur of the table under the game's result: `.table-dimmed`'s `blur(2.5px)`."
       },
       "FPS_MONITOR_WIDTH": {
         "value": 176,
@@ -1608,10 +1149,6 @@
       "FPS_MONITOR_BAND": {
         "value": 52,
         "note": "The room for the compact FPS monitor above the table: two lines of labels, for the target and the display link's rate."
-      },
-      "FPS_MONITOR_TOGGLE": {
-        "value": 100,
-        "note": "The least width of a settings On and Off switch. It is wider than the label \"Off\" at the default text size, so On and Off draw the same width and pressing a switch does not resize its row."
       },
       "SETTINGS_GEAR_INSET": {
         "value": 14,
@@ -1663,11 +1200,11 @@
       },
       "VIEWER_FADE": {
         "value": 56,
-        "note": "How far the cards fade out at an end of a pile viewer's list with more beyond it: `--fade` of `.zone-viewer-cards` in `ui/src/screens/styles/zone-viewer.css`."
+        "note": "How far the cards fade out at an end of a pile viewer's list with more beyond it: `--fade` of `.zone-viewer-cards`."
       },
       "DOCK_MAX_WIDTH": {
         "value": 460,
-        "note": "The most room the desktop's action dock takes across: `.dock`'s `max-width` in `ui/src/screens/styles/controls.css`."
+        "note": "The most room the desktop's action dock takes across: `.dock`'s `max-width`."
       },
       "LONG_QUESTION_EXTENSION": {
         "value": 110,
@@ -1684,34 +1221,6 @@
       "PASS_ON_GLYPH_NUDGE": {
         "value": 1.5,
         "note": "How far right of centre the pass-on button's glyph stands, because its ink leans left of its box: `.pass-on-face > svg`'s `translateX(1.5px)`."
-      },
-      "FULL_CONTROL_RIGHT": {
-        "value": 301,
-        "note": "How far full control's stop sign stands from the window's right edge: `.full-control`'s `right: 301px`."
-      },
-      "GALLERY_CHIP_RADIUS": {
-        "value": 9,
-        "note": "The radius of a gallery color swatch's corners: `.swatch-chip`."
-      },
-      "GALLERY_TABLETOP_RADIUS": {
-        "value": 8,
-        "note": "The radius of the gallery's tabletop swatch: `.tabletop-chip`."
-      },
-      "GALLERY_PILE_RADIUS": {
-        "value": 7,
-        "note": "The radius of each card under the top of a gallery pile."
-      },
-      "GALLERY_LAND_COUNT_RADIUS": {
-        "value": 6.6,
-        "note": "The radius of the gallery's land count badge."
-      },
-      "GALLERY_SCRY_ZONE_RADIUS": {
-        "value": 10,
-        "note": "The radius of the drop zone in the gallery's scry overlay."
-      },
-      "GALLERY_FIELD_RADIUS": {
-        "value": 4,
-        "note": "The radius of a gallery prompt's field."
       },
       "SHORT_WINDOW_HEIGHT": {
         "value": 820,
@@ -1844,18 +1353,6 @@
         "value": "rgb(244 242 250 / 22%)",
         "note": "The unfilled part of a slider's track."
       },
-      "START_PANEL": {
-        "value": "rgb(41 35 31)",
-        "note": "The start panel's face: `.start-panel`'s `background: #29231f` in `ui/src/screens/styles/start-panel.css`."
-      },
-      "START_PANEL_BORDER": {
-        "value": "rgb(138 115 90)",
-        "note": "The start panel's border: `.start-panel`'s `border: 1.5px solid #8a735a`."
-      },
-      "START_PANEL_BORDER_TOP": {
-        "value": "rgb(233 200 138)",
-        "note": "The start panel's lighter top edge: `.start-panel`'s `border-top-color: #e9c88a`."
-      },
       "MENU_ACTIVE": {
         "value": "#38256c",
         "note": "The highlighted menu row, a deep violet."
@@ -1898,7 +1395,7 @@
       },
       "TRAY_SHADE": {
         "value": "rgb(6 9 12 / 62%)",
-        "note": "What darkens the table while a prompt covers it: `.stage-tray`'s `background` in `ui/src/stage/stage.css`."
+        "note": "What darkens the table while a prompt covers it: `.stage-tray`'s `background`."
       },
       "WAY_DISABLED_INK": {
         "value": "#7e86a0",
@@ -1975,36 +1472,12 @@
       "TIMING_REFUSAL": {
         "value": "rgb(23 29 40 / 95%)",
         "note": "The face of the word under the permanent that holds a player to sorcery speed; its rim is `stat-down`."
-      },
-      "GALLERY_PAGE": {
-        "value": "#413631",
-        "note": "The gallery page under its panels: `.gallery`'s background color in `ui/src/screens/styles/gallery.css`."
-      },
-      "GALLERY_PANEL": {
-        "value": "#29231f",
-        "note": "A gallery panel's face: `.panel`'s background."
-      },
-      "GALLERY_PANEL_RIM": {
-        "value": "#8a735a",
-        "note": "A gallery panel's border at its sides; its top is `#e9c88a` and its bottom `#a9895f`, lit from above."
-      },
-      "GALLERY_WORDMARK": {
-        "value": "#efc68c",
-        "note": "The gallery's wordmark: `.wordmark h1`'s color."
-      },
-      "GALLERY_LAND_COUNT": {
-        "value": "#1d1b19",
-        "note": "The dark numerals on the gallery's land count badge."
-      },
-      "GALLERY_CAPTION_RULE": {
-        "value": "rgb(214 192 150 / 42%)",
-        "note": "The faint line before the gallery's second and third scry captions: their left border."
       }
     },
     "symbol": {
       "W": {
         "value": "#f6f2c8",
-        "note": "A white mana symbol's disc: `.mana-w` in `ui/src/design/components/mana-symbols.css`."
+        "note": "A white mana symbol's disc: `.mana-w`."
       },
       "U": {
         "value": "#c4ecfb",
@@ -2086,10 +1559,6 @@
         "value": 1.4,
         "note": "The card is seven units high for every five units of width."
       },
-      "AMETHYST_CENTERED_HEADER": {
-        "value": 5,
-        "note": "A centered title needs three button widths between Close and its matching spacer."
-      },
       "AMETHYST_SHORT_HEADER": {
         "value": 0.2,
         "note": "Keep a fifth of the height for the wordmark when the main menu's actions need to shrink or scroll."
@@ -2144,23 +1613,15 @@
       },
       "TURN_BANNER_START_SCALE": {
         "value": 0.93,
-        "note": "How large the turn banner is as it starts to fade in: `.turn-banner.stage-notice`'s `scale: calc(0.93 + 0.07 * ...)` in `ui/src/stage/stage.css`."
+        "note": "How large the turn banner is as it starts to fade in: `.turn-banner.stage-notice`'s `scale: calc(0.93 + 0.07 * ...)`."
       },
       "TURN_BANNER_SLIDE_AT": {
         "value": 0.8,
         "note": "How far through its run the turn banner starts to slide away: `max(0, (var(--through) - 0.8) / 0.2)` in `.turn-banner.stage-notice`."
       },
-      "LABEL_CHARACTER_WIDTH": {
-        "value": 0.55,
-        "note": "About how wide a character of a label is, as a share of its type's size: an estimate on the generous side, which decides only whether a row of labels fits, such as the game menu card's rows."
-      },
       "PUBLIC_TOP_SCALE": {
         "value": 1.25,
         "note": "The minimum height of a library's public preview relative to the card on the pile."
-      },
-      "INPUT_ACTION_COLUMN": {
-        "value": 1.25,
-        "note": "The width of the action label column relative to either binding column in the settings Input tab."
       },
       "SMALL_SCALE": {
         "value": 0.75,
@@ -2220,7 +1681,7 @@
       },
       "WAY_DISABLED_GRAYSCALE": {
         "value": 0.85,
-        "note": "How far a way that cannot be chosen is desaturated: `grayscale(0.85)` of `.stage-way:disabled .stage-way-face` in `ui/src/stage/choose.css`."
+        "note": "How far a way that cannot be chosen is desaturated: `grayscale(0.85)` of `.stage-way:disabled .stage-way-face`."
       },
       "WAY_DISABLED_BRIGHTNESS": {
         "value": 0.55,
@@ -2228,7 +1689,7 @@
       },
       "BUTTON_HOVER_BRIGHTNESS": {
         "value": 1.1,
-        "note": "The brightness multiplier for an action button under the pointer, including the pass-on button's face in `ui/src/screens/styles/controls.css`."
+        "note": "The brightness multiplier for an action button under the pointer, including the pass-on button's face."
       },
       "TWO_MODE_GAP": {
         "value": 0.75,
@@ -2318,27 +1779,19 @@
       },
       "BUG_TOOLS": {
         "value": "0 4px 12px rgb(0 0 0 / 45%)",
-        "note": "The bug report's tools pill: `.bug-tools` in `ui/src/screens/styles/bug-report.css`, a drop shadow that lifts it off any frozen frame."
+        "note": "The bug report's tools pill: `.bug-tools`, a drop shadow that lifts it off any frozen frame."
       },
       "TIP": {
         "value": "0 3px 8px rgb(0 0 0 / 50%)",
-        "note": "A tooltip: `.tip` in `ui/src/design/components/tips.css`."
+        "note": "A tooltip: `.tip`."
       },
       "LIFTED": {
         "token": "shadow-lifted",
-        "note": "A raised panel such as a menu (`.table-menu` in `ui/src/table/menu.css`): a near shadow and a broad far one."
-      },
-      "SHEET": {
-        "value": "0 8px 24px rgb(0 0 0 / 55%)",
-        "note": "The phone's bottom sheet that holds a menu: `.phone-sheet` in `ui/src/mobile/phone.css`."
-      },
-      "START_PANEL": {
-        "value": "inset 0 0 0 1px rgb(14 11 10 / 55%), 0 6px 18px rgb(0 0 0 / 40%)",
-        "note": "The start panel: `.start-panel`'s `box-shadow`, a dark ring inside the border and a shadow under the panel."
+        "note": "A raised panel such as a menu (`.table-menu`): a near shadow and a broad far one."
       },
       "BANNER_TITLE": {
         "value": "0 1px 1px rgb(0 0 0 / 85%), 0 2px 5px rgb(0 0 0 / 50%)",
-        "note": "The step banner title's drop shadows: `.step-banner-title`'s `filter` in `ui/src/screens/styles/step-banner.css`, a tight dark one under a soft one."
+        "note": "The step banner title's drop shadows: `.step-banner-title`'s `filter`, a tight dark one under a soft one."
       },
       "OPENING_TITLE": {
         "value": "1px 3px 2px rgb(0 0 0 / 80%)",
@@ -2354,7 +1807,7 @@
       },
       "STEP_ICON": {
         "value": "0 1px 1px rgb(0 0 0 / 75%)",
-        "note": "A step icon's drop shadow: `.step-icon`'s `filter` in `ui/src/design/components/phase-tracker.css`."
+        "note": "A step icon's drop shadow: `.step-icon`'s `filter`."
       },
       "PHASE_ICON": {
         "value": "0 1px 1px rgb(0 0 0 / 70%)",
@@ -2366,67 +1819,11 @@
       },
       "FULL_CONTROL": {
         "value": "0 1px 1px rgb(0 0 0 / 70%)",
-        "note": "Full control's mark's drop shadow: `.full-control svg`'s `filter` in `ui/src/screens/styles/controls.css`."
+        "note": "Full control's mark's drop shadow: `.full-control svg`'s `filter`."
       },
       "PASS_ON": {
         "value": "0 1px 1px rgb(20 10 50 / 75%)",
         "note": "The pass-on button's glyph's dark violet drop shadow."
-      },
-      "GALLERY_PANEL": {
-        "value": "inset 0 0 0 1px rgb(14 11 10 / 55%), 0 2px 6px rgb(0 0 0 / 30%)",
-        "note": "A gallery panel's dark inner hairline and soft drop shadow: `.panel`'s `box-shadow`."
-      },
-      "GALLERY_RULE": {
-        "value": "0 -1px 0 rgb(20 16 14 / 45%), 0 1px 0 rgb(20 16 14 / 45%)",
-        "note": "The dark lines above and below a gallery panel's engraved rule: `.panel-rule`'s `box-shadow`."
-      },
-      "GALLERY_SWATCH": {
-        "value": "0 0 0 1px rgb(10 8 7 / 60%), 0 3px 6px rgb(0 0 0 / 40%)",
-        "note": "The ring and drop shadow under a gallery color swatch."
-      },
-      "GALLERY_METAL_GOLD": {
-        "value": "0 0 3px 1px rgb(150 85 35 / 55%)",
-        "note": "The warm haze round the gallery's gold rule: `.metal-gold`'s `box-shadow`."
-      },
-      "GALLERY_METAL_SILVER": {
-        "value": "0 1px 0 rgb(0 0 0 / 50%)",
-        "note": "The dark line under the gallery's silver rule: `.metal-silver`'s `box-shadow`."
-      },
-      "GALLERY_SWATCH_LIGHT": {
-        "value": "0 1px 0 #191310, 0 0 0 1px rgb(10 8 7 / 50%), 0 3px 6px rgb(0 0 0 / 40%)",
-        "note": "The dark line, ring and drop shadow under the gallery's three light color swatches: `.swatch-chip`'s `box-shadow`."
-      },
-      "GALLERY_TABLETOP": {
-        "value": "0 0 0 1px rgb(10 8 6 / 55%), 0 3px 6px rgb(0 0 0 / 40%)",
-        "note": "The ring and drop shadow under the gallery's tabletop swatch."
-      },
-      "GALLERY_LAND_COUNT": {
-        "value": "0 0 0 1px rgb(30 24 18 / 70%), 0 3px 8px rgb(0 0 0 / 65%)",
-        "note": "The dark ring and drop shadow under the gallery's land count badge."
-      },
-      "GALLERY_PILE_FOOT": {
-        "value": "0 2px 3px rgb(0 0 0 / 45%), 0 10px 18px rgb(0 0 0 / 35%)",
-        "note": "The shadow under the lowest card of a gallery pile, the web's `--shadow-card`."
-      },
-      "GALLERY_TRACKER": {
-        "value": "0 0 0 1px rgb(12 10 9 / 45%), 0 3px 6px rgb(0 0 0 / 30%)",
-        "note": "The dark ring and drop shadow round the gallery's phase tracker: `.phase-tracker`'s `box-shadow`."
-      },
-      "GALLERY_PILL": {
-        "value": "0 0 0 1px rgb(12 10 9 / 50%), 0 3px 6px rgb(0 0 0 / 30%)",
-        "note": "The dark ring and drop shadow round the gallery's priority pill: `.priority-pill`'s `box-shadow`."
-      },
-      "GALLERY_SOURCE_RING": {
-        "value": "0 0 0 1.5px #e4a242",
-        "note": "The gold ring round the gallery's source card, where the web lights its `highlight=\"source\"` card."
-      },
-      "GALLERY_TARGET_RING": {
-        "value": "0 0 0 1.5px #33dcfe",
-        "note": "The cyan ring round the gallery's target card and its blocker."
-      },
-      "GALLERY_ATTACK_RING": {
-        "value": "0 0 0 1.5px #e0572c",
-        "note": "The ember ring round the gallery's attacker."
       }
     },
     "gradient": {
@@ -2465,14 +1862,6 @@
       "AMETHYST_SCROLL": {
         "value": "linear-gradient(90deg, #e3d1ff, #b390f6 40%, #8764c9)",
         "note": "The violet thumb beside the settings list."
-      },
-      "AMETHYST_GLASS": {
-        "value": "linear-gradient(180deg, #2e3747, #1a202d)",
-        "note": "The face of a closed preference field."
-      },
-      "AMETHYST_CHOICE": {
-        "value": "linear-gradient(90deg, #553d92, #362560)",
-        "note": "The saved value in a list."
       },
       "AMETHYST_RISE": {
         "value": "linear-gradient(135deg, rgb(255 255 255 / 0%) 34%, #ffffff 42%, #ffffff 58%, rgb(255 255 255 / 0%) 66%)",
@@ -2522,10 +1911,6 @@
         "value": "radial-gradient(ellipse 52% 54% at 50% 45%, rgb(11 16 27 / 88%), rgb(11 16 27 / 70%) 45%, rgb(11 16 27 / 30%) 75%, transparent)",
         "note": "The smoky ink-blue shade under a step announcement, darkest a little above its middle and fading out before its edges."
       },
-      "PHASE_TRACKER": {
-        "value": "linear-gradient(180deg, #1e1b18 40%, #2a2522 80%, #2e2926)",
-        "note": "The phase tracker's dark pill, lighter toward its foot: `.phase-tracker` in `ui/src/design/components/phase-tracker.css`."
-      },
       "OPENING_BACKDROP": {
         "value": "linear-gradient(180deg, transparent 12%, rgb(11 16 27 / 65%) 28%)",
         "note": "The opening hand's ink-blue backdrop, which leaves the opponent's side of the table clear."
@@ -2537,42 +1922,6 @@
       "LOG_MASK": {
         "value": "linear-gradient(to bottom, transparent, #000 40px)",
         "note": "The game log's mask, which fades its oldest lines out over its top 40 points: `.game-log-list`'s `mask-image` in `table.css`."
-      },
-      "GALLERY_RULE": {
-        "value": "linear-gradient(90deg, transparent, rgb(160 138 112 / 90%) 25%, rgb(160 138 112 / 85%) 70%, transparent)",
-        "note": "A gallery panel's engraved rule, fading out at both ends: `.panel-rule`'s `background`."
-      },
-      "GALLERY_DIVIDER": {
-        "value": "linear-gradient(180deg, transparent, #8a745f 20%, #947d66 50%, #8a745f 80%, transparent)",
-        "note": "The upright divider between gallery samples: `.specimen-divider`'s `background`."
-      },
-      "GALLERY_WORDMARK_RULE": {
-        "value": "linear-gradient(90deg, transparent, rgb(233 173 74 / 85%) 30%, rgb(255 226 170 / 95%) 50%, rgb(233 173 74 / 85%) 70%, transparent)",
-        "note": "The gold rule either side of the gallery's wordmark: `.wordmark-rule`'s `--metal-line`."
-      },
-      "GALLERY_TABLETOP": {
-        "value": "radial-gradient(ellipse at 50% 75%, #67584f, #594c44 60%, #51453f)",
-        "note": "The gallery's tabletop swatch, the table's material without its lighting: `.tabletop-chip`."
-      },
-      "GALLERY_METAL_GOLD": {
-        "value": "linear-gradient(90deg, #c99d62, #e2bb84 15%, #ecca98 40%, #fff2cf 47%, #fffbe6 50%, #fff2cf 53%, #ecca98 60%, #e2bb84 85%, #c99d62)",
-        "note": "The gallery's gold rule, amber at its ends and white-hot in its middle: `.metal-gold`."
-      },
-      "GALLERY_METAL_SILVER": {
-        "value": "linear-gradient(90deg, rgb(190 184 176 / 40%), #c6c0b8 3%, #e6e1da 50%, #c6c0b8 97%, rgb(190 184 176 / 40%))",
-        "note": "The gallery's silver rule: `.metal-silver`."
-      },
-      "GALLERY_BADGE": {
-        "value": "linear-gradient(90deg, rgb(24 21 19 / 55%), rgb(30 26 24 / 92%) 6.97px, rgb(30 26 24 / 88%) 55%, transparent)",
-        "note": "The shade behind the player badge in the gallery, fading out to its right: `.player-badge`. Its second stop is the web's `0.34em` at the gallery badge's 20.5px font size, a length rather than a share of the badge's width."
-      },
-      "GALLERY_LAND_COUNT": {
-        "value": "linear-gradient(180deg, #fbf0d8, #dcc49a)",
-        "note": "The pale gold face of the gallery's land count badge."
-      },
-      "GALLERY_WORDMARK_SHADE": {
-        "value": "linear-gradient(180deg, rgb(150 115 70 / 85%) 50%, transparent 50%)",
-        "note": "The darker upper half of the gold rule either side of the gallery's wordmark, drawn over `GALLERY_WORDMARK_RULE`."
       }
     }
   }

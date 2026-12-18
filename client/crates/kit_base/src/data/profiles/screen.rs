@@ -13,8 +13,6 @@ pub struct ScreenMetrics {
     pub action_gap: f32,
     #[serde(deserialize_with = "positive")]
     pub action_text: f32,
-    #[serde(deserialize_with = "positive")]
-    pub list_row: f32,
     pub bug: BugScreen,
 }
 

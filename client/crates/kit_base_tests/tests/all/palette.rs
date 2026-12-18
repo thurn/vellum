@@ -80,7 +80,7 @@ fn distance(a: [u8; 4], b: [u8; 4], matrix: &[[f32; 3]; 3]) -> f32 {
 fn colourblind_pairs_stay_distinguishable() {
     let p = Palette::COLOURBLIND;
     // What an outline or arrow is drawn over: the tabletop in the middle, at the sides and in
-    // the corners (`tabletop` in `data/design-tokens.json`), and the near-black border of a
+    // the corners (as the matte tabletop texture was drawn), and the near-black border of a
     // card frame, where an outline sits against the card.
     let backgrounds: [(&str, [u8; 4]); 4] = [
         ("table middle", [0x83, 0x70, 0x69, 0xff]),

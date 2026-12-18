@@ -3,9 +3,9 @@
 use std::fmt;
 
 use kit_base::paint::{Gradient, Shadow, Stop};
-use kit_frame::frame::{Role, StateBits};
+use kit_frame::frame::StateBits;
 use kit_ui::element::Element;
-use kit_ui::widgets::{self, FieldState, MenuGroup, MenuRow, Widget, icons};
+use kit_ui::widgets::{self, FieldState, Widget, icons};
 
 use super::Node;
 use super::parse::number;
@@ -140,7 +140,6 @@ pub(super) fn build_widget(
 ) -> Element {
     let name = node.name.as_deref().unwrap_or_default();
     let side = node.rect.width.min(node.rect.height);
-    let selected = bits.has(StateBits::SELECTED);
     let button = || {
         if bits.has(StateBits::PRIMARY) {
             widgets::primary(words)
@@ -163,34 +162,6 @@ pub(super) fn build_widget(
         ),
         Widget::IconButton => widgets::icon_button(icons::GEAR, name),
         Widget::List => widgets::list(name, []),
-        Widget::Menu | Widget::ContextMenu | Widget::SheetMenu => {
-            let mut row = MenuRow::new(words);
-            row.checked = selected;
-            row.enabled = !bits.has(StateBits::DISABLED);
-            row.action = Some(kit_ui::element::Action::new(()));
-            let groups = &[MenuGroup { rows: vec![row] }];
-            if widget == Widget::SheetMenu {
-                let mut menu = widgets::sheet_menu(name, "", groups, None, |_| {
-                    kit_ui::element::Action::new(())
-                });
-                for row in menu
-                    .children
-                    .iter_mut()
-                    .filter(|row| row.role == Role::MenuItem)
-                {
-                    row.style.min_height = Some(actions.list_row);
-                }
-                menu
-            } else {
-                let menu = widgets::menu(name, "", groups);
-                if widget == Widget::ContextMenu {
-                    widgets::context_menu(glam::Vec2::new(node.rect.x, node.rect.y), menu)
-                } else {
-                    menu
-                }
-            }
-        }
-
         Widget::Overlay => widgets::screen::overlay(
             kit_base::geometry::Size {
                 width: node.rect.width,
@@ -201,7 +172,6 @@ pub(super) fn build_widget(
             kit_ui::element::text("First option"),
             vec![widgets::primary("Done")],
         ),
-        Widget::Toggle => widgets::toggle(icons::GEAR, name, selected),
         Widget::Tooltip => widgets::tip_label(words.to_owned()),
     }
 }

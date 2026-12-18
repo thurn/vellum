@@ -19,8 +19,8 @@ use kit_ui::element::Action;
 use kit_ui::element::{Gradient, row, text};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{IconCell, Insets, Key, KeyCode, KeyPhase, Modifiers, PointerPhase, Size};
-use kit_ui::layout::{Layer, Navigation};
-use kit_ui::widgets::{self, MenuGroup, MenuRow, icons};
+use kit_ui::layout::Layer;
+use kit_ui::widgets::{self, icons};
 
 use super::flat_layer::{
     centre, client, context, deciding, edges, fill_glyphs, find, pointer, prompt, write_layer,
@@ -301,124 +301,6 @@ fn a_focused_slider_moves_by_5_under_the_arrow_keys_and_is_drawn_held_while_pres
     while client.next_request().is_some() {}
     client.handle(arrow(KeyCode::ArrowRight));
     assert_eq!(client.next_request(), None);
-}
-
-#[derive(Clone, Debug, PartialEq)]
-struct ChooseItem(String);
-
-/// A key going down, with no modifiers held.
-fn key(code: KeyCode) -> Key {
-    Key {
-        code,
-        phase: KeyPhase::Down,
-        modifiers: Modifiers::default(),
-    }
-}
-
-/// One group of rows with `labels`, the second of which opens a submenu if `submenu`.
-fn groups(labels: &[&str], submenu: bool) -> Vec<MenuGroup> {
-    let item = |label: &str| MenuRow {
-        action: Some(Action::new(ChooseItem(label.to_owned()))),
-        ..MenuRow::new(label)
-    };
-    let mut rows: Vec<MenuRow> = labels.iter().map(|label| item(label)).collect();
-    if submenu {
-        rows[1].submenu = vec![item("Face up"), item("Face down")];
-    }
-    vec![MenuGroup { rows }]
-}
-
-#[test]
-fn a_context_menu_by_the_right_edge_stays_8_points_inside_and_its_submenu_opens_left() {
-    let mut layer = Layer::new();
-    let menu = widgets::menu("Island", "", &groups(&["Tap", "Play", "Exile"], true));
-    // 4 points from the right edge of the 1440-point window.
-    let at = Vec2::new(1436.0, 300.0);
-    layer.show(Some(
-        row().name("table").child(widgets::context_menu(at, menu)),
-    ));
-    let frame = write_layer(&mut layer, true);
-    let panel = find(&frame, Role::List, "Island");
-    let (left, top, right, bottom) = edges(&frame, panel);
-    assert!((right - 1432.0).abs() < 0.01, "right edge at {right}");
-    assert!(left >= 8.0 && top >= 8.0 && bottom <= 892.0);
-    // No submenu is shown until its row is.
-    assert!(
-        frame
-            .resolved
-            .iter()
-            .all(|element| frame.name(element.name) != "Face up")
-    );
-    let play = find(&frame, Role::MenuItem, "Play");
-    layer.hover(Some(centre(&frame, play)), true);
-    let frame = write_layer(&mut layer, true);
-    let submenu = find(&frame, Role::List, "Play");
-    let (sub_left, sub_top, sub_right, _) = edges(&frame, submenu);
-    // There is no room on the menu's right, so the submenu stands on its left, level with
-    // its row.
-    assert!(sub_right <= left + 0.01, "{sub_right} is right of {left}");
-    assert!(sub_left >= 8.0);
-    let (_, row_top, _, _) = edges(&frame, find(&frame, Role::MenuItem, "Play"));
-    assert!((sub_top - row_top).abs() < 0.01);
-    let face_up = find(&frame, Role::MenuItem, "Face up");
-    assert!(frame.resolved[face_up].interactive);
-    // A press outside the menu and its submenu closes it; one on the submenu does not.
-    assert!(!layer.outside_menu(centre(&frame, face_up), true));
-    assert!(layer.outside_menu(Vec2::new(100.0, 100.0), true));
-}
-
-#[test]
-fn down_twice_and_return_presses_the_third_row_of_a_menu() {
-    let mut layer = Layer::new();
-    let menu = widgets::menu("Island", "", &groups(&["Tap", "Untap", "Exile"], false));
-    layer.show(Some(
-        row()
-            .name("table")
-            .child(widgets::context_menu(Vec2::new(400.0, 300.0), menu)),
-    ));
-    // The menu opens with its first row focused, highlighted once navigation is shown.
-    let frame = write_layer(&mut layer, true);
-    let tap = &frame.resolved[find(&frame, Role::MenuItem, "Tap")];
-    assert!(tap.state.has(StateBits::FOCUSED));
-    assert!(
-        frame
-            .draws
-            .iter()
-            .all(|draw| draw.tint != color::MENU_ACTIVE)
-    );
-    layer.show_focus(true);
-    let frame = write_layer(&mut layer, true);
-    assert!(
-        frame
-            .draws
-            .iter()
-            .any(|draw| draw.tint == color::MENU_ACTIVE)
-    );
-    assert_eq!(
-        layer.navigate(&key(KeyCode::ArrowDown), true),
-        Navigation::Moved
-    );
-    assert_eq!(
-        layer.navigate(&key(KeyCode::ArrowDown), true),
-        Navigation::Moved
-    );
-    assert_eq!(
-        layer.navigate(&key(KeyCode::Enter), true),
-        Navigation::Press(Action::new(ChooseItem("Exile".to_owned())))
-    );
-    // Down from the last row goes round to the first, and Escape closes the menu.
-    assert_eq!(
-        layer.navigate(&key(KeyCode::ArrowDown), true),
-        Navigation::Moved
-    );
-    assert_eq!(
-        layer.navigate(&key(KeyCode::Enter), true),
-        Navigation::Press(Action::new(ChooseItem("Tap".to_owned())))
-    );
-    assert_eq!(
-        layer.close_press(true),
-        Some(Action::new(kit_ui::layout::DismissMenu))
-    );
 }
 
 #[test]

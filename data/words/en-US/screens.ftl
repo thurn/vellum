@@ -68,8 +68,6 @@ screen-close = close
 # Composed: the button and the title of the bug report.
 screen-report-bug = Report bug
 
-# The debug console overlay's name, input placeholder, and reverse-search prompt.
-screen-console = Debug console
 screen-console-placeholder = Command...
 screen-console-open = Console
 screen-console-hint-keyboard = Something went wrong. Press ` for the debug console.
@@ -109,12 +107,6 @@ screen-on = On
 
 # Composed.
 screen-off = Off
-
-# Composed.
-screen-yes = Yes
-
-# Composed.
-screen-no = No
 
 # Composed.
 screen-back = Back
@@ -167,12 +159,6 @@ screen-fps-thirty = 30
 
 # Composed.
 screen-full-screen = Full Screen
-
-# Composed.
-screen-window-fullscreen = Full screen
-
-# Composed.
-screen-window-windowed = Windowed
 
 # Composed.
 screen-font-scale = Font Scale
@@ -260,9 +246,6 @@ screen-language-german = Deutsch
 # Composed: a language is named in itself.
 screen-language-spanish = Español
 
-# Composed: the shortcut of the start screen's primary button.
-screen-play = Play
-
 # Composed.
 screen-gallery = Gallery
 
@@ -270,19 +253,7 @@ screen-gallery = Gallery
 screen-testing = Testing
 
 # Composed.
-screen-next-example = Next example
-
-# Composed.
-screen-previous-example = Previous example
-
-# Composed.
-screen-restart-example = Restart example
-
-# Composed.
 screen-new-game = New Game
-
-# Composed.
-screen-sound = Sound
 
 # Composed.
 screen-ai-effort = AI effort
@@ -332,9 +303,6 @@ screen-opponent-deck-legend = OPPONENT'S DECK
 # Composed: the deck dropdowns' choice of a deck the game's seed picks.
 screen-random-deck = Random
 
-# Composed: the subtitle under "New Game", the player's deck and then the opponent's.
-screen-decks-versus = { $deck } vs. { $opponent }
-
 # Composed.
 screen-drag-to-select = Drag to select
 
@@ -367,9 +335,6 @@ screen-no-examples = No examples
 
 # Composed.
 screen-them = Them
-
-# Composed.
-screen-find-a-card = Find a card
 
 # Composed.
 screen-scenarios = Scenarios
@@ -559,3 +524,18 @@ screen-play-again = Play again
 
 # Composed: the button on a refused join that switches to the newer version already downloaded.
 screen-update = Update
+
+# The debug console overlay's name, input placeholder, and reverse-search prompt.
+screen-console = Debug console
+
+# Composed: the shortcut of the start screen's primary button.
+screen-play = Play
+
+# Composed.
+screen-next-example = Next example
+
+# Composed.
+screen-previous-example = Previous example
+
+# Composed.
+screen-restart-example = Restart example

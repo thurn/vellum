@@ -124,3 +124,153 @@ fn colourblind_palette_swaps_only_the_target_colours() {
         Palette::DEFAULT
     );
 }
+
+/// Tokens whose colour is warm (hue 10 to 55 degrees, saturation 0.3 or more) because they
+/// colour a mark on a card or a player, and not chrome. Each has the reason, in a few words.
+const WARM_MARKS: &[(&str, &str)] = &[
+    ("gold", "the outline of a picked card, as Arena draws it"),
+    ("THINKING", "the thinking indicator's spinner"),
+];
+
+/// Every colour written in `text`: a `#` hex colour or an `rgb()` or `rgba()` call, as
+/// `[red, green, blue, alpha]` with every part from 0 to 1.
+fn colours_in(text: &str) -> Vec<[f32; 4]> {
+    let mut found = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find(['#', 'r']) {
+        rest = &rest[at..];
+        if let Some(hex) = rest.strip_prefix('#') {
+            let digits: String = hex.chars().take_while(char::is_ascii_hexdigit).collect();
+            let part = |i: usize, width: usize| {
+                let text = &digits[i * width..(i + 1) * width];
+                let value = f32::from(u8::from_str_radix(text, 16).unwrap());
+                (if width == 1 { value * 17.0 } else { value }) / 255.0
+            };
+            match digits.len() {
+                3 | 4 => found.push([
+                    part(0, 1),
+                    part(1, 1),
+                    part(2, 1),
+                    if digits.len() == 4 { part(3, 1) } else { 1.0 },
+                ]),
+                6 | 8 => found.push([
+                    part(0, 2),
+                    part(1, 2),
+                    part(2, 2),
+                    if digits.len() == 8 { part(3, 2) } else { 1.0 },
+                ]),
+                _ => {}
+            }
+            rest = &rest[1..];
+        } else if rest.starts_with("rgb(") || rest.starts_with("rgba(") {
+            let inside = &rest[rest.find('(').unwrap() + 1..];
+            let inside = &inside[..inside.find(')').expect("rgb( is closed")];
+            // `rgb(var(--playable-rgb))` names another token, which is checked on its own.
+            let numbers: Vec<f32> = inside
+                .split(|c: char| c == ',' || c == '/' || c.is_whitespace())
+                .filter(|part| !part.is_empty())
+                .map_while(|part| {
+                    let number = part.trim_end_matches('%').parse::<f32>().ok()?;
+                    Some(number / if part.ends_with('%') { 100.0 } else { 1.0 })
+                })
+                .collect();
+            if numbers.len() < 3 {
+                rest = &rest[1..];
+                continue;
+            }
+            let alpha = numbers.get(3).copied().unwrap_or(1.0);
+            found.push([
+                numbers[0] / 255.0,
+                numbers[1] / 255.0,
+                numbers[2] / 255.0,
+                alpha,
+            ]);
+            rest = &rest[1..];
+        } else {
+            rest = &rest[1..];
+        }
+    }
+    found
+}
+
+/// The hue in degrees and the HSV saturation of `[red, green, blue, ..]`.
+fn hue_and_saturation([red, green, blue, _]: [f32; 4]) -> (f32, f32) {
+    let high = red.max(green).max(blue);
+    let low = red.min(green).min(blue);
+    let spread = high - low;
+    if spread == 0.0 {
+        return (0.0, 0.0);
+    }
+    let saturation = spread / high;
+    let hue = if high == red {
+        ((green - blue) / spread).rem_euclid(6.0)
+    } else if high == green {
+        (blue - red) / spread + 2.0
+    } else {
+        (red - green) / spread + 4.0
+    };
+    (hue * 60.0, saturation)
+}
+
+#[test]
+fn a_warm_colour_is_a_stated_mark_and_never_chrome() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../data/design-tokens.json"
+    );
+    let file: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).expect("the token file")).unwrap();
+    let mut entries: Vec<(String, String)> = Vec::new();
+    for token in file["tokens"].as_array().unwrap() {
+        entries.push((
+            token["name"].as_str().unwrap().to_owned(),
+            token["value"].as_str().unwrap_or_default().to_owned(),
+        ));
+    }
+    for group in ["color", "gradient", "shadow"] {
+        for (name, token) in file["flat"][group].as_object().unwrap() {
+            if let Some(value) = token["value"].as_str() {
+                entries.push((name.clone(), value.to_owned()));
+            }
+        }
+    }
+    let is_warm = |value: &str| {
+        colours_in(value).into_iter().any(|colour| {
+            let (hue, saturation) = hue_and_saturation(colour);
+            colour[3] > 0.0 && (10.0..=55.0).contains(&hue) && saturation >= 0.3
+        })
+    };
+    let listed = |name: &str| WARM_MARKS.iter().any(|(mark, _)| *mark == name);
+    let warm: Vec<&str> = entries
+        .iter()
+        .filter(|(name, value)| is_warm(value) && !listed(name))
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert!(
+        warm.is_empty(),
+        "{warm:?} are orange or gold. Use an Amethyst token for chrome (docs/amethyst/README.md), \
+         or add the token's name to WARM_MARKS with the reason that it colours a mark."
+    );
+    let stale: Vec<&str> = WARM_MARKS
+        .iter()
+        .map(|(mark, _)| *mark)
+        .filter(|mark| {
+            !entries
+                .iter()
+                .any(|(name, value)| name == mark && is_warm(value))
+        })
+        .collect();
+    assert!(
+        stale.is_empty(),
+        "{stale:?} are in WARM_MARKS but are no warm token: delete the entries"
+    );
+    assert!(WARM_MARKS.iter().all(|(_, reason)| !reason.is_empty()));
+}
+
+#[test]
+fn the_hue_test_sees_an_orange_hex_colour() {
+    let (hue, saturation) = hue_and_saturation(colours_in("0 0 0 1px #e4a242")[0]);
+    assert!((hue - 36.0).abs() < 1.0 && saturation > 0.7);
+    let (hue, _) = hue_and_saturation(colours_in("rgb(240 122 28 / 50%)")[0]);
+    assert!((10.0..=55.0).contains(&hue));
+}

@@ -15,7 +15,6 @@ mod menu;
 /// Panels and actions that fill the window or its safe area.
 pub mod screen;
 mod slider;
-mod toggle;
 mod tooltip;
 mod wheel;
 
@@ -25,9 +24,8 @@ pub use field::{FieldState, Fields, field};
 pub use icon_button::icon_button;
 pub use icons::IconId;
 pub use list::list;
-pub use menu::{MenuGroup, MenuPage, MenuRow, context_menu, menu, sheet_menu};
+pub use menu::MenuRow;
 pub use slider::{STEP, level_at};
-pub use toggle::toggle;
 pub use tooltip::{hover_tip, tip_label, tooltip};
 pub use wheel::choice_wheel;
 

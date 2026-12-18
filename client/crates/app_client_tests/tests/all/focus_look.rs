@@ -195,49 +195,31 @@ fn element_box_shadows(frame: &Frame, index: usize) -> Vec<kit_base::paint::Shad
 }
 
 #[test]
-fn focused_icon_toggle_and_menu_row_gate_focus_look_on_focus_shown() {
+fn a_focused_icon_button_gates_its_focus_look_on_focus_shown() {
     use super::flat_layer::find;
-    use glam::Vec2;
     use kit_base::tokens::{color, shadow};
     use kit_ui::element::{Action, row};
     use kit_ui::layout::Layer;
-    use kit_ui::widgets::{self, MenuGroup, MenuRow, icons};
+    use kit_ui::widgets::{self, icons};
 
     #[derive(Clone, Debug, PartialEq)]
     struct DummyAction;
 
-    // 1. Focused icon toggle and icon button: neither highlights when focus_shown is false,
-    // and both show bright TEXT ink when focus_shown is true. The toggle's rim brightens to
-    // ICON_BUTTON_HOVERED; the icon button, a table surface, wears the Amethyst focus halo.
+    // A focused icon button, a table surface, does not highlight when focus_shown is false,
+    // and shows bright TEXT ink and the Amethyst focus halo when focus_shown is true.
     let mut layer = Layer::new();
-    layer.show(Some(
-        row()
-            .name("controls")
-            .child(
-                widgets::toggle(icons::SPEAKER, "Mute", false).on_press(Action::new(DummyAction)),
-            )
-            .child(
-                widgets::icon_button(icons::GEAR, "Settings").on_press(Action::new(DummyAction)),
-            ),
-    ));
+    layer.show(Some(row().name("controls").child(
+        widgets::icon_button(icons::GEAR, "Settings").on_press(Action::new(DummyAction)),
+    )));
     let frame = write_looking(&mut layer);
-    let mute_id = frame.resolved[find(&frame, Role::Toggle, "Mute")].id;
     let settings_id = frame.resolved[find(&frame, Role::Button, "Settings")].id;
 
-    for (role, name, id, focused) in [
-        (
-            Role::Toggle,
-            "Mute",
-            mute_id,
-            &shadow::ICON_BUTTON_HOVERED[..],
-        ),
-        (
-            Role::Button,
-            "Settings",
-            settings_id,
-            &shadow::AMETHYST_FOCUS[..],
-        ),
-    ] {
+    for (role, name, id, focused) in [(
+        Role::Button,
+        "Settings",
+        settings_id,
+        &shadow::AMETHYST_FOCUS[..],
+    )] {
         layer.focus(Some(id));
         layer.show_focus(false);
         let hidden = write_looking(&mut layer);
@@ -256,41 +238,6 @@ fn focused_icon_toggle_and_menu_row_gate_focus_look_on_focus_shown() {
         assert_eq!(element_look(&shown, index).color, color::TEXT);
         assert_eq!(element_box_shadows(&shown, index), focused.to_vec());
     }
-
-    // 2. Focused menu row: does not draw MENU_ACTIVE when focus_shown is false, and draws
-    // MENU_ACTIVE when focus_shown is true.
-    let mut menu_layer = Layer::new();
-    let menu = widgets::menu(
-        "Island",
-        "",
-        &[MenuGroup {
-            rows: vec![MenuRow {
-                label: "Tap".to_owned(),
-                key: None,
-                checked: false,
-                enabled: true,
-                action: Some(Action::new(DummyAction)),
-                submenu: Vec::new(),
-            }],
-        }],
-    );
-    menu_layer.show(Some(
-        row()
-            .name("table")
-            .child(widgets::context_menu(Vec2::new(400.0, 300.0), menu)),
-    ));
-    let hidden = write_looking(&mut menu_layer);
-    let tap = find(&hidden, Role::MenuItem, "Tap");
-    assert!(hidden.resolved[tap].state.has(StateBits::FOCUSED));
-    assert_eq!(element_look(&hidden, tap).background, None);
-
-    menu_layer.show_focus(true);
-    let shown = write_looking(&mut menu_layer);
-    let tap = find(&shown, Role::MenuItem, "Tap");
-    assert_eq!(
-        element_look(&shown, tap).background,
-        Some(color::MENU_ACTIVE)
-    );
 }
 
 // A frame check sees a toggle hovered or not, but never held down, so it cannot show the
