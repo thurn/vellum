@@ -6,7 +6,7 @@ use vellum_protocol::Status;
 use vellum_protocol::ipc::{CancelProposalRequest, ProposeRequest, RespondRequest};
 use vellum_protocol::multiplayer::{SeatCommand, SeatPlayer, SeatView};
 use vellum_protocol::protocol::{
-    AlternativeView, OptionView, ProposalView, ShortcutOffer, ShortcutResponse, ShortcutRun,
+    AlternativeView, OptionView, ProposalView, ShortcutOffer, ShortcutResponse, ShortcutRun, Side,
 };
 use vellum_protocol::{DecisionId, SessionError, SessionId};
 
@@ -58,7 +58,7 @@ fn a_shortcut_offer_with_options_round_trips() {
                 },
             ],
         }],
-        opponents: vec![seat("Derek"), seat("Ana")],
+        opponents: vec![Side::new(1), Side::new(2)],
     });
 }
 
@@ -116,7 +116,7 @@ fn a_proposal_without_picks_or_opponent_reads_as_one_with_none() {
     );
     round_trips(&ProposeRequest {
         picks: vec![1, 0],
-        opponent: Some(2),
+        opponent: Some(Side::new(2)),
         ..request
     });
 }

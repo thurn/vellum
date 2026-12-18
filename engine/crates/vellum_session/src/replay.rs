@@ -110,7 +110,7 @@ pub struct StallReport {
 }
 
 /// The format this build writes. Raising it adds a migration ([`crate::migrate`]).
-pub const FORMAT_VERSION: u8 = 20;
+pub const FORMAT_VERSION: u8 = 21;
 
 fn version_1() -> u8 {
     1
@@ -185,9 +185,10 @@ pub enum Entry {
     /// The human at `seat` passed on to their next stop from their open priority
     /// ([`crate::Game::pass_on`]): the pass follows, and the session passes for them after it.
     PassOn { seat: u8 },
-    /// The human started a shortcut from their open priority, and the session ran its
-    /// loop for them ([`crate::Game::shortcut`]), since version 18: the whole run in one entry,
-    /// which names the human's seat since version 20.
+    /// A human proposed a shortcut from their open priority, and the session ran its loop for
+    /// them ([`crate::Game::propose`]), since version 18: the whole run in one entry, which
+    /// names the human's seat since version 20 and the proposal's choices and answers since
+    /// version 21.
     #[serde(alias = "combo")]
     Shortcut(crate::save::ShortcutEntry),
     /// A card no player knew became known, as the entry before it played out: `card` is the

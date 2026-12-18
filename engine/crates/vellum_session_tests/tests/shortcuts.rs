@@ -1,5 +1,8 @@
 //! Shortcuts: what the human is offered at their priority, and what a run does, saves
 //! and takes back. One function per shortcut of `vellum_cards::SHORTCUTS` plays it to its outcome.
+//! How the other players answer a proposal, and what it chooses, is in `proposals`.
+
+mod proposals;
 
 use std::collections::BTreeMap;
 
@@ -9,12 +12,13 @@ use vellum_cards::names::{
     POWER_ARTIFACT, SANGUINE_BOND, SOUL_WARDEN, WALKING_BALLISTA,
 };
 use vellum_cards::{CARDS, SHORTCUTS};
-use vellum_engine::card::Purpose;
+use vellum_engine::card::{Purpose, ShortcutDef};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{Seat, TurnStep};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_search::{Budget, GameAgent};
 use vellum_session::checkpoint::Checkpoint;
+use vellum_session::ipc::ProposeRequest;
 use vellum_session::protocol::{
     Candidate, DecisionView, Kind, OutcomeView, ShortcutOffer, ShortcutRun, Side, ZoneName,
 };
@@ -65,26 +69,42 @@ fn recorded_with(
     humans: &[u8],
     ready: impl Fn(&PlayerView) -> bool,
 ) -> (Game, PlayerView) {
+    recorded_among(scenario, humans, SHORTCUTS, ready)
+}
+
+/// [`recorded_with`], offering the shortcuts of `shortcuts`, in a game of as many seats as
+/// `scenario` has players.
+fn recorded_among(
+    scenario: &Scenario,
+    humans: &[u8],
+    shortcuts: &'static [&'static ShortcutDef],
+    ready: impl Fn(&PlayerView) -> bool,
+) -> (Game, PlayerView) {
     let (table, state) = vellum_scenario::position(&CARDS, scenario).unwrap();
-    let decks = [Seat::P0, Seat::P1].map(|p| {
-        let mut cards = BTreeMap::new();
-        for c in table.deck::<vellum_engine::CardIx>(p) {
-            *cards.entry(table.def(c).name.to_owned()).or_insert(0u8) += 1;
-        }
-        cards.into_iter().map(|(n, c)| (c, n)).collect()
-    });
+    let seats: Vec<Seat> = state
+        .players_in_turn_order_from(Seat::P0, state.seated())
+        .collect();
+    let decks: Vec<Vec<(u8, String)>> = (seats.iter())
+        .map(|&p| {
+            let mut cards = BTreeMap::new();
+            for c in table.deck::<vellum_engine::CardIx>(p) {
+                *cards.entry(table.def(c).name.to_owned()).or_insert(0u8) += 1;
+            }
+            cards.into_iter().map(|(n, c)| (c, n)).collect()
+        })
+        .collect();
     let file = ReplayFile {
         format_version: vellum_session::replay::FORMAT_VERSION,
         legacy_waterbend: false,
         legacy_waterbend_mana: false,
         seed: 1,
         format: vellum_session::Format::CONSTRUCTED,
-        decks: decks.into(),
+        decks,
         sideboards: Vec::new(),
         humans: humans.to_vec(),
-        agents: (!humans.contains(&1))
-            .then(|| (1, "random".to_owned()))
-            .into_iter()
+        agents: (seats.iter().map(|seat| seat.get()))
+            .filter(|seat| !humans.contains(seat))
+            .map(|seat| (seat, "random".to_owned()))
             .collect(),
         // Exact stops stop the replay of the empty record at the upkeep, before the draw it
         // has no card for: the game plays live from there.
@@ -98,7 +118,7 @@ fn recorded_with(
         ended: false,
     };
     let (mut game, mut view) =
-        Game::from_replay_with_shortcuts(&CARDS, &file, SESSION, Budget::DEFAULT, SHORTCUTS)
+        Game::from_replay_with_shortcuts(&CARDS, &file, SESSION, Budget::DEFAULT, shortcuts)
             .unwrap();
     view = to_human_or(&mut game, view);
     // On from the turn's beginning to the human's priority where the shortcut can be started,
@@ -167,8 +187,25 @@ fn offer_of<'a>(view: &'a PlayerView, card: &str) -> Option<&'a ShortcutOffer> {
 /// game ends.
 fn start(game: &mut Game, view: &PlayerView) -> PlayerView {
     let offer = offer(view).expect("the shortcut is offered").offer;
-    game.shortcut(offer, 0).unwrap();
+    propose(game, view, offer, 0);
     to_human_or(game, view.clone())
+}
+
+/// The proposal of shortcut `offer` at the open decision of `view`, for `count` iterations,
+/// each option at its default.
+fn proposal(view: &PlayerView, offer: u16, count: u32) -> ProposeRequest {
+    ProposeRequest {
+        decision: decision(view).id,
+        offer,
+        count,
+        picks: Vec::new(),
+        opponent: None,
+    }
+}
+
+/// Proposes shortcut `offer` at the open decision of `view` for `count` iterations.
+fn propose(game: &mut Game, view: &PlayerView, offer: u16, count: u32) {
+    game.propose(&proposal(view, offer, count)).unwrap();
 }
 
 fn life(view: &PlayerView, side: Side) -> i64 {
@@ -244,20 +281,6 @@ fn acererak_with_omniscience_is_offered() {
 
 /// With ten cards in the library, the Temple of Dumathoin draws run out before the drains
 /// finish the opponent, so the trial run loses and nothing is offered.
-/// A shortcut's run passes for the opponents, so a game of two human seats offers it to
-/// neither: where a game of one human against the AI offers Acererak with Aluren, the same
-/// priority offers nothing when the opponent is a human.
-#[test]
-fn no_shortcut_is_offered_with_two_human_seats() {
-    let casts = |view: &PlayerView| {
-        (decision(view).candidates.iter()).any(|c| matches!(c.option, Candidate::Cast { .. }))
-    };
-    let (_, alone) = recorded_with(&acererak(ALUREN, 30), &[0], casts);
-    assert!(offer(&alone).is_some(), "one human is offered the shortcut");
-    let (_, two) = recorded_with(&acererak(ALUREN, 30), &[0, 1], casts);
-    assert!(casts(&two) && decision(&two).shortcuts.is_empty());
-}
-
 #[test]
 fn acererak_with_a_short_library_is_not_offered() {
     let (_, view) = recorded(&acererak(ALUREN, 10));
@@ -357,7 +380,7 @@ fn grim_monolith_with_power_artifact_nets_one_mana_each_time() {
     );
     let pool = |v: &PlayerView| v.players.at(Side::YOU).mana.colorless;
     let before = pool(&view);
-    game.shortcut(found.offer, 10).unwrap();
+    propose(&mut game, &view, found.offer, 10);
     let end = to_human_or(&mut game, view.clone());
     // Ten iterations leave the pool 10 larger, and the hand holds priority: the 11 colorless
     // mana is the ten the run netted and the one the last tap left over.
@@ -392,7 +415,7 @@ fn grim_monolith_with_power_artifact_outgrows_a_small_pool() {
         .expect("the shortcut is offered")
         .offer;
     let before = view.players.at(Side::YOU).mana.colorless;
-    game.shortcut(offer, 300).unwrap();
+    propose(&mut game, &view, offer, 300);
     let end = to_human_or(&mut game, view);
     assert_eq!(end.players.at(Side::YOU).mana.colorless - before, 300);
     assert_eq!(shortcut_entries(&game)[0].ran, 300);
@@ -407,6 +430,32 @@ fn a_version_17_save_reads_as_version_18() {
     let mut expected = v17;
     expected["formatVersion"] = 18.into();
     assert_eq!(v18, expected);
+}
+
+/// A version 20 run let every other player decide in its first iteration, so it reads as
+/// version 21 with each other seat, in turn order after the proposer, responding at
+/// iteration 1.
+#[test]
+fn a_version_20_save_reads_as_version_21() {
+    let run = serde_json::json!({ "seat": 1, "card": "Aluren", "pieces": [], "ran": 2 });
+    let v20 = serde_json::json!({
+        "formatVersion": 20,
+        "seed": 1,
+        "decks": [[], [], []],
+        "log": ["halt", { "shortcut": run }],
+    });
+    let chain = &vellum_session::migrate::CHAIN;
+    let v21 = vellum_session::migrate::upgrade(v20, &CARDS, &chain[..20]).unwrap();
+    assert_eq!(v21["formatVersion"], 21);
+    let respond_at_1 = |seat: u8| serde_json::json!({ "seat": seat, "response": { "respondAt": 1 } });
+    assert_eq!(
+        v21["log"][1]["shortcut"]["responses"],
+        serde_json::json!([respond_at_1(2), respond_at_1(0)])
+    );
+    let entry: vellum_session::save::ShortcutEntry =
+        serde_json::from_value(v21["log"][1]["shortcut"].clone()).unwrap();
+    assert_eq!(entry.responses.len(), 2);
+    assert!(entry.picks.is_empty() && entry.opponent.is_none());
 }
 
 /// Kiki-Jiki and Pestermite offer a run of a chosen count: five iterations leave Kiki-Jiki
@@ -435,7 +484,7 @@ fn kiki_jiki_and_pestermite_make_the_chosen_number_of_copies() {
             max: 1_000_000
         }
     );
-    game.shortcut(found.offer, 5).unwrap();
+    propose(&mut game, &view, found.offer, 5);
     let end = to_human_or(&mut game, view);
     let named = |name: &str| {
         (end.objects.iter())
@@ -513,7 +562,7 @@ fn exquisite_blood_with_sanguine_bond_is_offered_on_a_life_gain_and_wins() {
     );
 
     let offer = offer_of(&view, EXQUISITE_BLOOD).unwrap().offer;
-    game.shortcut(offer, 0).unwrap();
+    propose(&mut game, &view, offer, 0);
     let end = to_human_or(&mut game, view);
     let Status::Over {
         outcome: OutcomeView::Win { winner, .. },
@@ -617,7 +666,7 @@ fn heliod_and_ballista_with_lifelink_is_offered_and_wins() {
         decision(&view).shortcuts
     );
     let offer = offer_of(&view, WALKING_BALLISTA).unwrap().offer;
-    game.shortcut(offer, 0).unwrap();
+    propose(&mut game, &view, offer, 0);
     let end = to_human_or(&mut game, view);
     let Status::Over {
         outcome: OutcomeView::Win { winner, .. },

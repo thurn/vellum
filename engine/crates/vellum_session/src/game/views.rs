@@ -177,9 +177,6 @@ impl Game {
     pub(super) fn draw(&mut self) -> PlayerView {
         let mut view = self.draw_for(self.viewer);
         self.passes_on = self.pass_on_target();
-        if let Status::Deciding { decision } = &mut view.status {
-            decision.shortcuts = self.shortcut_offers(decision.id);
-        }
         self.tell_loop(&mut view);
         view
     }
@@ -291,6 +288,8 @@ impl Game {
                 0
             };
             decision.undo_depth = u32::try_from(self.undo_depth()).unwrap_or(u32::MAX);
+            // Any human seat deciding at its priority is offered the shortcuts it may propose.
+            decision.shortcuts = self.shortcut_offers(decision.id);
         }
         self.printings.show(&mut view);
         view.script = Some(self.screens[viewer.index()].script(&view, &heard));

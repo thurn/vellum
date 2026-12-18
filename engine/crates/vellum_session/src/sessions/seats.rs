@@ -9,7 +9,8 @@ use vellum_engine::Seat;
 
 use super::{Current, SeatEmit, Sessions};
 use crate::game::Game;
-use crate::ipc::ChooseRequest;
+use crate::ipc::{ChooseRequest, ProposeRequest};
+use super::shortcuts::proposal_data;
 use crate::prompt::{ClickReply, ClickRequest};
 use crate::protocol::{DecisionId, SessionId, StopsSetting};
 use crate::session::GameSession;
@@ -129,22 +130,16 @@ impl Sessions {
         self.with("concede", data, session, |game| game.concede_as(seat))
     }
 
-    /// [`Sessions::shortcut`] from the human at `seat`.
-    pub fn shortcut_as(
-        &self,
-        seat: Seat,
-        decision: DecisionId,
-        offer: u16,
-        count: u32,
-    ) -> Result<(), SessionError> {
-        let data = json!({
-            "seat": seat.get(),
-            "decision": decision.seq,
-            "offer": offer,
-            "count": count,
-        });
-        self.with("shortcut", data, decision.session, |game| {
-            game.shortcut_as(seat, decision, offer, count)
+    /// [`Sessions::propose`] from the human at `seat`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Sessions::propose`].
+    pub fn propose_as(&self, seat: Seat, request: ProposeRequest) -> Result<(), SessionError> {
+        let mut data = proposal_data(&request);
+        data["seat"] = seat.get().into();
+        self.with("propose", data, request.decision.session, |game| {
+            game.propose_as(seat, request)
         })
     }
 

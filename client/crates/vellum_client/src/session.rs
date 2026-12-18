@@ -682,7 +682,7 @@ impl Session for Live {
             SessionCommand::Undo(decision) => decided(decision, sessions.undo(decision)),
             SessionCommand::Shortcut(request) => decided(
                 request.decision,
-                sessions.shortcut(request.decision, request.offer, request.count),
+                sessions.propose(request.clone()),
             ),
             SessionCommand::RespondShortcut(request) => {
                 Reply::Done(sessions.respond_shortcut(request))

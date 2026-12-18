@@ -28,7 +28,7 @@ pub use edit::{EditAction, EditEntry, EditObject, LibraryPosition};
 use kind::KindFile;
 pub use kind::{Kind, KindBeforeV10};
 pub use obj::{Obj, ZoneName};
-pub use shortcut::ShortcutEntry;
+pub use shortcut::{Responded, ShortcutEntry};
 
 /// One answer in the choice log: what it does, and where it stood among the candidates.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

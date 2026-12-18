@@ -123,10 +123,11 @@ pub struct ProposeRequest {
     /// [`options`](crate::protocol::ShortcutOffer::options); a missing one is the default.
     #[serde(default)]
     pub picks: Vec<u8>,
-    /// The seat of the opponent the shortcut picks, of the offer's
-    /// [`opponents`](crate::protocol::ShortcutOffer::opponents); none in a game of two.
+    /// The opponent the shortcut picks, as the proposer sees them, of the offer's
+    /// [`opponents`](crate::protocol::ShortcutOffer::opponents); none for the first of them,
+    /// and in a game of two.
     #[serde(default)]
-    pub opponent: Option<u8>,
+    pub opponent: Option<crate::protocol::Side>,
 }
 
 /// The [`RESPOND_SHORTCUT`] command's request.

@@ -66,8 +66,8 @@ pub struct OpenDecision {
     undoable: bool,
     /// The human may pass on to their next stop ([`Game::pass_on`]).
     passes_on: bool,
-    /// The shortcuts the human may start, one bit for each offer's number below 64
-    /// ([`Game::shortcut`]).
+    /// The shortcuts the human may propose, one bit for each offer's number below 64
+    /// ([`Game::propose`]).
     shortcuts: u64,
 }
 
@@ -619,7 +619,6 @@ impl Game {
             unreachable!("the agent decides at its decision");
         };
         self.apply(&d, c, ChoiceOrigin::Explicit);
-        self.shortcut_answered_by_agent(&d, c);
         let agent = self.agent_mut(d.decider);
         agent.next = agent.next.next();
         self.at = At::Playing;

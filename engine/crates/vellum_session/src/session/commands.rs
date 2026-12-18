@@ -12,7 +12,7 @@ use vellum_search::Budget;
 use super::{Command, GameSession};
 use crate::SessionError;
 use crate::game::OpenDecision;
-use crate::ipc::{CancelProposalRequest, ChooseRequest, RespondRequest};
+use crate::ipc::{CancelProposalRequest, ChooseRequest, ProposeRequest, RespondRequest};
 use crate::prompt::{ClickReply, ClickRequest};
 use crate::protocol::{DecisionId, StopsSetting};
 
@@ -98,28 +98,20 @@ impl GameSession {
         self.send(Command::Undo)
     }
 
-    /// [`GameSession::shortcut_as`] the local human.
-    pub(crate) fn shortcut(
-        &self,
-        id: DecisionId,
-        offer: u16,
-        count: u32,
-    ) -> Result<(), SessionError> {
-        self.shortcut_as(self.local, id, offer, count)
+    /// [`GameSession::propose_as`] the local human.
+    pub(crate) fn propose(&self, request: ProposeRequest) -> Result<(), SessionError> {
+        self.propose_as(self.local, request)
     }
 
-    /// Starts the shortcut `offer` of `seat`'s open decision `id`, for `count`
-    /// iterations where the offer lets the human choose ([`Game::shortcut`]). The views of the
-    /// run arrive through `emit`.
-    pub(crate) fn shortcut_as(
+    /// Proposes, for `seat`, the shortcut `request` names at their open decision
+    /// ([`Game::propose`]). The views of the run arrive through `emit`.
+    pub(crate) fn propose_as(
         &self,
         seat: Seat,
-        id: DecisionId,
-        offer: u16,
-        count: u32,
+        request: ProposeRequest,
     ) -> Result<(), SessionError> {
-        self.close_for(seat, |open| open.shortcut(id, offer))?;
-        self.send(Command::Shortcut(offer, count))
+        self.close_for(seat, |open| open.shortcut(request.decision, request.offer))?;
+        self.send(Command::Propose(request))
     }
 
     /// [`GameSession::respond_shortcut_as`] the local human.
