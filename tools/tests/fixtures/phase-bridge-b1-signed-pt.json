@@ -333,5 +333,250 @@
     "printings": [
       "FUT"
     ]
+  },
+  "Aspect of Hydra": {
+    "name": "Aspect of Hydra",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target creature gets +X/+X until end of turn, where X is your devotion to green. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Pump",
+          "power": {
+            "type": "Quantity",
+            "value": {
+              "type": "Ref",
+              "qty": {
+                "type": "Devotion",
+                "colors": [
+                  "Green"
+                ]
+              }
+            }
+          },
+          "toughness": {
+            "type": "Quantity",
+            "value": {
+              "type": "Ref",
+              "qty": {
+                "type": "Devotion",
+                "colors": [
+                  "Green"
+                ]
+              }
+            }
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "Target creature gets +X/+X until end of turn, where X is your devotion to green.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "d1580692-ca1c-4682-8cad-7ad380b39454",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BNG",
+      "PIO"
+    ],
+    "rulings": [
+      {
+        "date": "2013-09-15",
+        "text": "Hybrid mana symbols, monocolored hybrid mana symbols, and Phyrexian mana symbols do count toward your devotion to their color(s)."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "If an activated ability or triggered ability has an effect that depends on your devotion to a color, you count the number of mana symbols of that color among the mana costs of permanents you control as the ability resolves. The permanent with that ability will be counted if it\u2019s still on the battlefield at that time."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "Mana symbols in the text boxes of permanents you control don\u2019t count toward your devotion to any color."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "Numeric mana symbols ({0}, {1}, and so on) in mana costs of permanents you control don\u2019t count toward your devotion to any color."
+      },
+      {
+        "date": "2014-02-01",
+        "text": "The value of X is calculated as Aspect of Hydra resolves. The bonus won\u2019t change later in the turn, even if your devotion to green does."
+      }
+    ]
+  },
+  "Akroan Hoplite": {
+    "name": "Akroan Hoplite",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "White"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Soldier"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the number of attacking creatures you control.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Attacks",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Pump",
+            "power": {
+              "type": "Quantity",
+              "value": {
+                "type": "Ref",
+                "qty": {
+                  "type": "ObjectCount",
+                  "filter": {
+                    "type": "Typed",
+                    "type_filters": [
+                      "Creature"
+                    ],
+                    "controller": "You",
+                    "properties": [
+                      {
+                        "type": "Attacking"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the number of attacking creatures you control.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "e15db59f-4477-4139-8e7e-741ab4584e7f",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "CN2",
+      "PLST",
+      "THS"
+    ],
+    "rulings": [
+      {
+        "date": "2013-09-15",
+        "text": "Count the number of attacking creatures you control when the ability resolves to determine the value of X."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "Once the ability resolves, the bonus won't change even if the number of attacking creatures you control does."
+      }
+    ]
   }
 }

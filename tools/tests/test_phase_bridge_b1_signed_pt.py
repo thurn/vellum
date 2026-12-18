@@ -92,3 +92,38 @@ def test_x_that_the_text_defines_is_rejected() -> None:
             "Target creature gets -X/-X, where X is the number of cards in your hand.",
         )
     assert raised.value.node_kind == "Pump:Variable@where"
+
+
+def hoplite() -> tuple[dict[str, Any], str]:
+    (trigger,) = CARDS["Akroan Hoplite"]["triggers"]
+    return trigger["execute"]["effect"], str(trigger["description"])
+
+
+def test_a_counted_pump_reads_the_amount() -> None:
+    (ability,) = CARDS["Aspect of Hydra"]["abilities"]
+    result = pump(ability["effect"], str(ability["description"]))
+    assert "Modification::plus_pt_by(&Amount::" in result
+    assert result.count("Devotion") == 2
+
+
+def test_a_counted_side_beside_a_fixed_zero() -> None:
+    effect, description = hoplite()
+    result = pump(effect, description)
+    assert "Amount::Fixed(0))" in result
+    assert "Modification::plus_pt_by(&Amount::" in result
+
+
+def test_a_negative_counted_side_lowers() -> None:
+    effect, description = hoplite()
+    lowered = copy.deepcopy(effect)
+    inner = lowered["power"]["value"]
+    lowered["power"]["value"] = {"type": "Multiply", "factor": -1, "inner": inner}
+    assert "PtSigns::MinusPlus" in pump(lowered, description)
+
+
+def test_a_counted_side_with_an_unread_field_is_rejected() -> None:
+    effect, description = hoplite()
+    extra = copy.deepcopy(effect)
+    extra["power"]["extra"] = 1
+    with pytest.raises(phase_draft.Unsupported):
+        pump(extra, description)

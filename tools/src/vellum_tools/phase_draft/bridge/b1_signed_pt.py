@@ -18,6 +18,9 @@ Vellum says these with `Modification::ModifyPtBy`, whose `PtSigns` raise or lowe
   numbers; this module puts a reader in front of it that takes the variable shapes and passes
   every other shape to it unchanged.
 
+A `Pump` side `Quantity` ("gets +X/+X, where X is the number of ...") wraps the counted amount
+in `value`; it is read like a static side, so `Multiply` by a negative factor lowers.
+
 Phase's `LifeTotal` names no player. In a static ability's amount it is read only when the
 ability's Oracle text says "your life total"; otherwise it is rejected as
 `statics:LifeTotal@other-player`, because the life of another player is not a layer amount.
@@ -88,6 +91,12 @@ def side_of(value: object, build: Build) -> tuple[str, bool]:
         count = number(node.take("value"), -255, 255)
         node.finish()
         return f"Amount::Fixed({abs(count)})", count < 0
+    if kind == "Quantity":
+        # "gets +X/+X, where X is the number of ...": the counted amount, which may be a
+        # `Multiply` by a negative factor for a side that lowers.
+        counted, lowers = signed_amount(node.take("value"), build)
+        node.finish()
+        return counted, lowers
     if kind != "Variable":
         raise Unsupported(f"amount.type: unsupported {kind!r}")
     name = node.take("value")
@@ -113,7 +122,8 @@ def variable_pump(fixed_pump: Reader) -> Reader:
 
     def read(code: Node, build: Build) -> str:
         if not any(
-            tag(code.fields.get(key)) == "Variable" for key in ("power", "toughness")
+            tag(code.fields.get(key)) in ("Variable", "Quantity")
+            for key in ("power", "toughness")
         ):
             return fixed_pump(code, build)
         subject = affected(code, build, "Pump")
