@@ -134,13 +134,12 @@ fn section_navigation_keeps_gameplay_and_graphics_on_one_page() {
 fn resolution_switches_between_independent_render_scale_and_window_size_choices() {
     let mut page = page();
     page.key(KeyCode::Tab);
-    page.nav(Nav::Down);
-    page.nav(Nav::Down);
+    page.nav_to(Nav::Down, "Full Screen");
     focused(&mut page, "Full Screen");
     page.nav(Nav::Down);
     focused(&mut page, "Resolution");
     page.nav(Nav::Confirm);
-    page.nav(Nav::Down);
+    page.nav_to(Nav::Down, "1360 x 765");
     page.nav(Nav::Confirm);
     focused(&mut page, "Resolution");
     assert_eq!(
@@ -154,8 +153,7 @@ fn resolution_switches_between_independent_render_scale_and_window_size_choices(
     assert_eq!(saved(&mut page).unwrap().window_mode, WindowMode::Windowed);
     page.nav(Nav::Down);
     page.nav(Nav::Confirm);
-    page.nav(Nav::Down);
-    page.nav(Nav::Down);
+    page.nav_to(Nav::Down, "1920 x 1080");
     page.nav(Nav::Confirm);
     focused(&mut page, "Resolution");
     assert_eq!(saved(&mut page).unwrap().window_size, WindowSize::Hd1080);
@@ -187,9 +185,7 @@ fn enlarging_text_reflows_around_the_font_scale_row() {
     focused(&mut page, "Font Scale");
     let row = page.focus().0.unwrap().rect;
     page.nav(Nav::Confirm);
-    for _ in 0..3 {
-        page.nav(Nav::Down);
-    }
+    page.nav_to(Nav::Down, "150%");
     page.nav(Nav::Confirm);
     focused(&mut page, "Font Scale");
     assert_eq!(saved(&mut page).unwrap().font_scale, FontScale::Percent150);

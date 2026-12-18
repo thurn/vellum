@@ -8,9 +8,7 @@ use app_client::settings::{Locale, Settings};
 use kit_ui::input::{Input as Device, KeyCode, Nav, Size, Window};
 
 fn audio(page: &mut Page) {
-    for _ in 0..3 {
-        page.key(KeyCode::Tab);
-    }
+    page.key_to(KeyCode::Tab, "Master");
     focused(page, "Master");
 }
 
@@ -42,15 +40,11 @@ fn five_point_adjustments_survive_mute_reload_and_unmute() {
     );
     let mut reloaded = home();
     reloaded.give_input(Input::Settings(settings));
-    // Single Player, then Multiplayer, then Settings.
-    reloaded.nav(Nav::Down);
-    reloaded.nav(Nav::Down);
+    reloaded.nav_to(Nav::Down, "Settings");
     reloaded.nav(Nav::Confirm);
     focused(&mut reloaded, "Auto Tap");
     audio(&mut reloaded);
-    for _ in 0..3 {
-        reloaded.nav(Nav::Down);
-    }
+    reloaded.nav_to(Nav::Down, "Mute");
     reloaded.nav(Nav::Confirm);
     let unmuted = saved(&mut reloaded).unwrap();
     assert!(!unmuted.muted);
@@ -126,9 +120,7 @@ fn compact_settings_leave_out_host_only_choices() {
     });
     page.still();
     audio(&mut page);
-    for _ in 0..3 {
-        page.nav(Nav::Down);
-    }
+    page.nav_to(Nav::Down, "Mute");
     focused(&mut page, "Mute");
     page.nav(Nav::Down);
     focused(&mut page, "Card Language");

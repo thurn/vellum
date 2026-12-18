@@ -6,13 +6,7 @@ use app_client::driver::Page;
 use kit_ui::input::{KeyCode, Nav, PadButton, PadEvent};
 
 fn input(page: &mut Page) {
-    for _ in 0..40 {
-        page.key(KeyCode::Tab);
-        page.still();
-        if page.client_mut().handoff()["focus"] == "Move up (Keyboard)" {
-            break;
-        }
-    }
+    page.key_to(KeyCode::Tab, "Move up (Keyboard)");
     focused(page, "Move up (Keyboard)");
 }
 
@@ -87,13 +81,7 @@ fn a_binding_conflict_can_be_cancelled_then_confirmed_and_reset() {
     assert_eq!(page.client_mut().handoff()["focus"], "close");
     page.nav(Nav::PreviousGroup);
     focused(&mut page, "Move up (Keyboard)");
-    for _ in 0..400 {
-        page.still();
-        if page.client_mut().handoff()["focus"] == "Reset" {
-            break;
-        }
-        page.nav(Nav::Down);
-    }
+    page.nav_to(Nav::Down, "Reset");
     focused(&mut page, "Reset");
     page.nav(Nav::Confirm);
     let reset = saved(&mut page).unwrap();

@@ -417,12 +417,7 @@ fn escape_cancels_a_binding_capture_before_it_closes_settings() {
     let mut page = game(WIDE, false, false);
     open(&mut page);
     page.press("button \"Settings\"");
-    for _ in 0..60 {
-        page.key(KeyCode::Tab);
-        if focused(&mut page) == "Move up (Keyboard)" {
-            break;
-        }
-    }
+    page.key_to(KeyCode::Tab, "Move up (Keyboard)");
     assert_eq!(focused(&mut page), "Move up (Keyboard)");
     page.key(KeyCode::Enter);
     page.still();

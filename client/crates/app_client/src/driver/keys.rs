@@ -103,6 +103,23 @@ impl Page {
     /// When a press leaves focus where it was or brings it back to a control it already
     /// visited, before it reaches `name`. The message lists the names focus passed through.
     pub fn nav_to(&mut self, action: Nav, name: &str) {
+        self.press_until_focused(&format!("{action:?}"), name, |page| page.nav(action));
+    }
+
+    /// Presses `code` until keyboard focus is on the control named `name`, as
+    /// [`Page::nav_to`] does for a navigation action. Tests walk the focus order with Tab
+    /// this way.
+    ///
+    /// # Panics
+    ///
+    /// As [`Page::nav_to`] does.
+    pub fn key_to(&mut self, code: KeyCode, name: &str) {
+        self.press_until_focused(&format!("{code:?}"), name, |page| page.key(code));
+    }
+
+    /// The walk behind [`Page::nav_to`] and [`Page::key_to`]: `press` until focus reaches
+    /// `name`, failing when focus stays put or comes back to a control it already passed.
+    fn press_until_focused(&mut self, what: &str, name: &str, mut press: impl FnMut(&mut Self)) {
         let mut visited: Vec<(Option<ElementId>, String)> = Vec::new();
         loop {
             let at = self.client.focused_name().unwrap_or_default().to_owned();
@@ -112,11 +129,11 @@ impl Page {
             let id = self.client.focused_id();
             if visited.iter().any(|(seen, _)| id.is_some() && *seen == id) {
                 let names: Vec<&str> = visited.iter().map(|(_, name)| name.as_str()).collect();
-                let message = format!("{action:?} never reached {name:?}; focus visited {names:?}");
+                let message = format!("{what} never reached {name:?}; focus visited {names:?}");
                 panic!("{}", self.error(&message));
             }
             visited.push((id, at));
-            self.nav(action);
+            press(self);
         }
     }
 

@@ -126,8 +126,7 @@ fn arrows_and_controller_visit_the_three_actions_and_return_from_settings() {
     page.pad(PadEvent::Down(PadButton::East));
     page.pad(PadEvent::Up(PadButton::East));
     focused(&mut page, "Settings");
-    page.nav(Nav::Down);
-    page.nav(Nav::Down);
+    page.nav_to(Nav::Down, "About");
     focused(&mut page, "About");
     page.key(KeyCode::Enter);
     focused(&mut page, "Developer Tools");
