@@ -259,6 +259,31 @@ The following views show positions in **one scroll**, in reading order.
 | [Language & Privacy](images/settings-language.webp) | Language and the two independent choices to send crash reports and gameplay logs. Both start unchecked.                              |
 | [Input](images/settings-input.webp)                 | Expand a group to edit the keyboard and controller bindings for its actions. Reset at the end applies to bindings.                   |
 
+### In-game buttons and the game menu
+
+During a game the buttons keep the Amethyst silver edge, the glint and the
+sinking press, so they read as the menu's controls laid over the table.
+
+| Button                                                               | Look and size                                          |
+| -------------------------------------------------------------------- | ------------------------------------------------------ |
+| Primary (the action that answers the prompt, such as Submit or Done) | Violet face under a silver hairline.                   |
+| Secondary (Cancel and other ways out)                                | Black face under a silver hairline.                    |
+| Dock button                                                          | 250 × 48 points, in the action dock beside the prompt. |
+| Pass-on button                                                       | 48 points high, stacked with the dock buttons.         |
+| Icon button (log, bug, undo)                                         | Round, 44 points across.                               |
+
+The **game menu** is an Amethyst card over the shaded table, the same 5∶7 card
+as the main menu. The player opens it with the gear at the edge of the table on
+a desktop, or the Menu button on a phone. Its **Settings** action opens the
+Settings page described above. The foot of the card holds one small line of dim
+text with the first seven characters of the build's commit.
+
+Some marks stay Arena's, not Amethyst's, because players read them as game state
+rather than as chrome: the gold outline of a picked card, the cyan `playable`
+outline, the `gold` and `cyan` marks, and the `stat-*` tokens that color power,
+toughness and loyalty. Do not recolor them to violet. The
+[UI conventions](../ui-conventions.md) list each numbered exception.
+
 ### Choose a control by the decision
 
 | Decision                  | Component    | Behavior                                                                                                                                                                |
