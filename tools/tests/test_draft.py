@@ -135,7 +135,9 @@ def test_unread_casting_cost_leaves_a_draft_for_manual_review() -> None:
     proposal = draft.compose(record("Opt", "Scry 1.\nDraw a card."), phase, tuple)
     assert proposal.expression
     assert not proposal.complete
-    assert any("card.additional_cost" in issue.reason for issue in proposal.unresolved)
+    assert any(
+        issue.node_kind == "card.additional_cost.line" for issue in proposal.unresolved
+    )
 
 
 def test_definition_emits_face_and_card_parts() -> None:
@@ -187,3 +189,33 @@ def test_spell_ability_can_be_drafted_alongside_miracle() -> None:
     )
     assert "Ability::miracle()" in proposal.expression
     assert ".casting(&[CastingOption::Miracle(ManaCost::NONE)])" in proposal.expression
+
+
+def test_a_modal_spells_heading_and_bullets_are_one_ability() -> None:
+    fixture = Path(__file__).parent / "fixtures" / "phase-draft-card.json"
+    abrade = cast(card_store.Json, json.loads(fixture.read_text())["abrade"])
+    proposal = draft.compose(
+        record("Abrade", str(abrade["oracle_text"])), abrade, tuple
+    )
+    assert proposal.complete
+    assert proposal.expression.startswith(
+        "Printed::Abrade.abilities(&[\n    Ability::modal(&Modal { tiered: false, "
+        "choose: ModeCount::ONE,"
+    )
+    assert proposal.expression.endswith("spree: false }),\n]).card()")
+
+
+def test_an_additional_cost_line_is_the_faces_additional_cost() -> None:
+    build = draft.Build(
+        additional=["CostPart::discard(Filter::Any)"],
+        face_lines=["As an additional cost to cast this spell, discard a card."],
+    )
+    assert draft.definition(
+        record("Example", "Draw two cards."),
+        [draft.Ability(draft.SPELL, ("draw(you(), 2)",))],
+        [],
+        build,
+    ) == (
+        "Printed::Example.additional_cost(&[CostPart::discard(Filter::Any)])"
+        ".abilities(&[\n    Ability::spell().effect(&draw(you(), 2)),\n]).card()"
+    )

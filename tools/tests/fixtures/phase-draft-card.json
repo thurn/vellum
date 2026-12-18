@@ -1,0 +1,1288 @@
+{
+ "abrade": {
+  "name": "Abrade",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Choose one —\n• Abrade deals 3 damage to target creature.\n• Destroy target artifact.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Artifact"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+  "modal": {
+   "min_choices": 1,
+   "max_choices": 1,
+   "mode_count": 2,
+   "mode_descriptions": [
+    "Abrade deals 3 damage to target creature.",
+    "Destroy target artifact."
+   ],
+   "allow_repeat_modes": false
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pauper": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2XM",
+   "AKR",
+   "BLC",
+   "BRC",
+   "CMM",
+   "CMR",
+   "DBL",
+   "FDN",
+   "GN3",
+   "HOU",
+   "INR",
+   "LCI",
+   "PHOU",
+   "PLST",
+   "PRM",
+   "SCD",
+   "SLD",
+   "SOA",
+   "SOC",
+   "TDC",
+   "VOW"
+  ]
+ },
+ "unite the coalition": {
+  "name": "Unite the Coalition",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "Blue",
+    "Black",
+    "Red",
+    "Green"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Choose five. You may choose the same mode more than once.\n• Target permanent phases out.\n• Target player draws a card.\n• Exile target player's graveyard.\n• Unite the Coalition deals 2 damage to any target.\n• Destroy target artifact or enchantment.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "PhaseOut",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Permanent"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Graveyard",
+     "destination": "Exile",
+     "target": {
+      "type": "Player"
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "under_your_control": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Any"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Enchantment"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     },
+     "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Black",
+   "Green",
+   "Red",
+   "Blue",
+   "White"
+  ],
+  "scryfall_oracle_id": "164651c5-b831-4070-8491-16d30ac8395b",
+  "modal": {
+   "min_choices": 5,
+   "max_choices": 5,
+   "mode_count": 5,
+   "mode_descriptions": [
+    "Target permanent phases out.",
+    "Target player draws a card.",
+    "Exile target player's graveyard.",
+    "Unite the Coalition deals 2 damage to any target.",
+    "Destroy target artifact or enchantment."
+   ],
+   "allow_repeat_modes": true
+  },
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DMC"
+  ],
+  "rulings": [
+   {
+    "date": "2022-09-09",
+    "text": "An attacking or blocking creature that phases out is removed from combat."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "Any continuous effects with a “for as long as” duration ignore phased-out objects. If ignoring those objects causes the effect’s conditions to no longer be met, the duration will expire."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "As a permanent is phased out, Auras and Equipment attached to it also phase out at the same time. Those Auras and Equipment will phase in at the same time that creature does, and they’ll phase in still attached to that permanent."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "Choices made for permanents as they entered the battlefield are remembered when they phase in."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "If Unite the Coalition is copied, the effect that creates the copy may allow you to choose new targets, but you can’t choose new modes."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "If you choose any mode more than once, you choose the relative order of each of those modes."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "No matter which combination of modes you choose, you always follow the instructions in the order they are written."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "No player can cast spells or activate abilities in between the modes of a resolving spell. Any abilities that trigger won’t be put onto the stack until Unite the Coalition is done resolving."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "Permanents phase back in during their controller’s untap step, immediately before that player untaps their permanents. Creatures that phase in this way are able to attack and pay a cost of {T} during that turn. If a permanent had counters on it when it phased out, it will have those counters when it phases back in."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "Phased-out permanents are treated as though they don’t exist. They can’t be the targets of spells or abilities, their static abilities have no effect on the game, their triggered abilities can’t trigger, they can’t attack or block, and so on."
+   },
+   {
+    "date": "2022-09-09",
+    "text": "Phasing out doesn’t cause any “leaves the battlefield” abilities to trigger. Similarly, phasing in won’t cause any “enters the battlefield” abilities to trigger."
+   }
+  ]
+ },
+ "explosive growth": {
+  "name": "Explosive Growth",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Kicker {5} (You may pay an additional {5} as you cast this spell.)\nTarget creature gets +2/+2 until end of turn. If this spell was kicked, that creature gets +5/+5 until end of turn instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Kicker": {
+     "type": "Cost",
+     "shards": [],
+     "generic": 5
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PumpAll",
+      "power": {
+       "type": "Fixed",
+       "value": 5
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 5
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": {
+      "type": "AdditionalCostPaidInstead"
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "Target creature gets +2/+2 until end of turn. If this spell was kicked, that creature gets +5/+5 until end of turn instead.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "96c65faf-859c-4436-a551-5538409a9792",
+  "additional_cost": {
+   "type": "Optional",
+   "data": {
+    "type": "Mana",
+    "cost": {
+     "type": "Cost",
+     "shards": [],
+     "generic": 5
+    }
+   }
+  },
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "pauper": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "INV"
+  ],
+  "rulings": [
+   {
+    "date": "2024-11-08",
+    "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+   }
+  ]
+ },
+ "redirect lightning": {
+  "name": "Redirect Lightning",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Lesson"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "As an additional cost to cast this spell, pay 5 life or pay {2}.\nChange the target of target spell or ability with a single target.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeTargets",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "And",
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": null,
+          "properties": [
+           {
+            "type": "HasSingleTarget"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "And",
+        "filters": [
+         {
+          "type": "StackAbility"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": null,
+          "properties": [
+           {
+            "type": "HasSingleTarget"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "scope": {
+      "type": "Single"
+     },
+     "forced_to": null
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Change the target of target spell or ability with a single target.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "c62b5c22-e058-436f-9575-a01cb2112829",
+  "additional_cost": {
+   "type": "Choice",
+   "data": [
+    {
+     "type": "PayLife",
+     "amount": {
+      "type": "Fixed",
+      "value": 5
+     }
+    },
+    {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    }
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PTLA",
+   "TLA"
+  ],
+  "rulings": [
+   {
+    "date": "2025-10-02",
+    "text": "If a spell or ability targets multiple things, you can't target it with Redirect Lightning, even if all but one of those targets have become illegal."
+   },
+   {
+    "date": "2025-10-02",
+    "text": "If a spell or ability targets the same player or object multiple times, you can't target it with Redirect Lightning."
+   },
+   {
+    "date": "2025-10-02",
+    "text": "You don't choose the new target for the spell or ability until Redirect Lightning resolves. You must change the target if possible. However, you can't change the target to an illegal target. If there are no legal targets to choose from, the target isn't changed. It doesn't matter if the original target has somehow become illegal itself."
+   }
+  ]
+ },
+ "baleful mastery": {
+  "name": "Baleful Mastery",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "You may pay {1}{B} rather than pay this spell's mana cost.\nIf the {1}{B} cost was paid, an opponent draws a card.\nExile target creature or planeswalker.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "If the {1}{B} cost was paid, an opponent draws a card.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": null,
+     "destination": "Exile",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Planeswalker"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "under_your_control": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Exile target creature or planeswalker.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "adfcdadd-ddda-477b-8e72-0cae2430fb63",
+  "casting_options": [
+   {
+    "kind": "AlternativeCost",
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Black"
+      ],
+      "generic": 1
+     }
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "OTC",
+   "PLST",
+   "PRM",
+   "PSTX",
+   "STX"
+  ],
+  "rulings": [
+   {
+    "date": "2021-04-16",
+    "text": " If an effect increases or decreases the cost of spells you cast, that cost increase or decrease is applied to the alternative cost you chose to pay. In that case, the cost was still paid for the purposes of the effect, even if you paid more or less for it when it was cast."
+   },
+   {
+    "date": "2021-04-16",
+    "text": " If you choose to pay one alternative cost, you can't pay any other alternative costs. For example, if an effect lets you cast a \"Mastery\" spell \"without paying its mana cost,\" you can't also choose to pay its given alternative cost."
+   },
+   {
+    "date": "2021-04-16",
+    "text": " If you copy a \"Mastery\" spell and the alternative cost was paid, the copy will resolve as though the cost was paid."
+   },
+   {
+    "date": "2021-04-16",
+    "text": " In a multiplayer game, you choose which opponent takes the prescribed action as the spell resolves."
+   },
+   {
+    "date": "2021-04-16",
+    "text": " The mana value of a spell on the stack is determined by its mana cost, not any alternative costs you used to pay for it."
+   }
+  ]
+ },
+ "ravenous trap": {
+  "name": "Ravenous Trap",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Trap"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "If an opponent had three or more cards put into their graveyard from anywhere this turn, you may pay {0} rather than pay this spell's mana cost.\nExile target player's graveyard.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Graveyard",
+     "destination": "Exile",
+     "target": {
+      "type": "Player"
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "under_your_control": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Exile target player's graveyard.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "e0bea449-7601-48ee-a522-f1bbe6905f6d",
+  "casting_options": [
+   {
+    "kind": "AlternativeCost",
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 0
+     }
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2XM",
+   "PLST",
+   "ZEN"
+  ],
+  "rulings": [
+   {
+    "date": "2020-08-07",
+    "text": "To determine the total cost of a spell, start with the mana cost or alternative cost you're paying (such as Ravenous Trap's alternative cost), add any cost increases, then apply any cost reductions. The mana value of the spell remains unchanged, no matter what the total cost to cast it was."
+   }
+  ]
+ },
+ "blasphemous edict": {
+  "name": "Blasphemous Edict",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "You may pay {B} rather than pay this spell's mana cost if there are thirteen or more creatures on the battlefield.\nEach player sacrifices thirteen creatures of their choice.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Sacrifice",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 13
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Each player sacrifices thirteen creatures of their choice.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "player_scope": {
+     "type": "All"
+    }
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "6cf50e21-0f60-4e9a-b910-ebe1bad2a29e",
+  "casting_options": [
+   {
+    "kind": "AlternativeCost",
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Black"
+      ],
+      "generic": 0
+     }
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "FDN",
+   "PFDN"
+  ],
+  "rulings": [
+   {
+    "date": "2024-11-08",
+    "text": "If a player controls fewer than thirteen creatures when Blasphemous Edict resolves, they will sacrifice all of their creatures."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "Starting with the player whose turn it is, each player in turn order chooses which creatures they will sacrifice, then all the creatures chosen by all players are sacrificed at the same time. Players get to know the choices made by players who chose before them."
+   }
+  ]
+ },
+ "nightscape battlemage": {
+  "name": "Nightscape Battlemage",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Kicker {2}{U} and/or {2}{R} (You may pay an additional {2}{U} and/or {2}{R} as you cast this spell.)\nWhen this creature enters, if it was kicked with its {2}{U} kicker, return up to two target nonblack creatures to their owners' hands.\nWhen this creature enters, if it was kicked with its {2}{R} kicker, destroy target land.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Kicker": {
+     "type": "Cost",
+     "shards": [
+      "Red"
+     ],
+     "generic": 4
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Bounce",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "NotColor",
+         "color": "Black"
+        }
+       ]
+      },
+      "destination": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When this creature enters, if it was kicked with its {2}{U} kicker, return up to two target nonblack creatures to their owners' hands.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Destroy",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "cant_regenerate": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When this creature enters, if it was kicked with its {2}{R} kicker, destroy target land.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "e96e68b4-cb32-4b75-a885-e1781f4b74ab",
+  "additional_cost": {
+   "type": "Optional",
+   "data": {
+    "type": "Mana",
+    "cost": {
+     "type": "Cost",
+     "shards": [
+      "Red"
+     ],
+     "generic": 4
+    }
+   }
+  },
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PLS",
+   "PSAL"
+  ],
+  "rulings": [
+   {
+    "date": "2024-11-08",
+    "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+   }
+  ]
+ },
+ "massacre": {
+  "name": "Massacre",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "If an opponent controls a Plains and you control a Swamp, you may cast this spell without paying its mana cost.\nAll creatures get -2/-2 until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "PumpAll",
+     "power": {
+      "type": "Fixed",
+      "value": -2
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": -2
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "All creatures get -2/-2 until end of turn.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "ce1866e9-28de-4bcc-9999-11958e6c13a6",
+  "casting_options": [
+   {
+    "kind": "CastWithoutManaCost"
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "NEM",
+   "PLST",
+   "SLD",
+   "TD0"
+  ]
+ }
+}

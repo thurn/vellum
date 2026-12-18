@@ -156,13 +156,16 @@ def kicker(value: object, build: Build) -> None:
     node = Node(value, "keyword:Kicker.cost")
     if "X" in cast(list[object], node.fields.get("shards") or []):
         raise Unsupported("keyword Kicker: an {X} kicker", "keyword:Kicker.X")
-    if not any(line.startswith("Kicker ") for line in build.oracle_lines):
+    cost = mana_cost(value)
+    # Phase reads "Kicker {2}{U} and/or {2}{R}" as one kicker of {4}{R}: the line must
+    # say exactly the one cost.
+    symbols = cost.removeprefix('mana("').removesuffix('")')
+    line = f"Kicker {'{0}' if cost == 'ManaCost::NONE' else symbols}"
+    if line not in build.oracle_lines:
         raise Unsupported("keyword Kicker: no Oracle line", "keyword:Kicker")
-    build.description = next(
-        line for line in build.oracle_lines if line.startswith("Kicker ")
-    )
+    build.description = line
     build.casting.append(
-        f"CastingOption::Kicker {{ cost: {mana_cost(value)}, min_x: 0, parts: &[] }}"
+        f"CastingOption::Kicker {{ cost: {cost}, min_x: 0, parts: &[] }}"
     )
     return None
 

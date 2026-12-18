@@ -257,7 +257,7 @@ def test_dash_cost_reduction_is_not_a_second_dash_ability(
             "a little chat",
             "cards_2022_h1/snc/a_little_chat.rs",
             (".casting(&[CastingOption::Casualty(1)])",),
-            ("card.additional_cost.data:Sacrifice",),
+            (),
         ),
         (
             "thundertrap trainer",

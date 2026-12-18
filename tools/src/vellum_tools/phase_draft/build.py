@@ -44,8 +44,8 @@ class Build:
     """What one card's translation shares across its abilities.
 
     `draft.definition` emits each face-level and card-level part only when it is not
-    empty: `Printed::X.keywords(..).abilities(&[..]).casting(&[..]).excepts(&[..])
-    .grants(&[..]).card().creating(&[..])`, with `statics` above `pub static CARD` and
+    empty: `Printed::X.keywords(..).additional_cost(&[..]).abilities(&[..])
+    .casting(&[..]).excepts(&[..]).grants(&[..]).card().creating(&[..])`, with `statics` above `pub static CARD` and
     `uses` after the prelude import.
     """
 
@@ -63,6 +63,12 @@ class Build:
     cast_condition: tuple[str, str] | None = None
     # `CastingOption` expressions for the face's `.casting(&[..])`.
     casting: list[str] = field(default_factory=list)
+    # `CostPart` expressions for the face's `.additional_cost(&[..])`: "As an additional
+    # cost to cast this spell, ...".
+    additional: list[str] = field(default_factory=list)
+    # Oracle lines that a face-level part (an additional cost, a casting option) says in
+    # full. `draft.compose` skips them as it does a keyword's line.
+    face_lines: list[str] = field(default_factory=list)
     # `CopyException` expressions for the face's `.excepts(&[..])`.
     excepts: list[str] = field(default_factory=list)
     # Token and designation definitions (`&SERVO`) for `.creating(&[..])`, which is a
@@ -130,6 +136,8 @@ class Build:
                 self.grants,
                 self.delayed,
                 self.casting,
+                self.additional,
+                self.face_lines,
                 self.excepts,
                 self.creating,
                 self.flags,
@@ -147,6 +155,8 @@ class Build:
                 self.grants,
                 self.delayed,
                 self.casting,
+                self.additional,
+                self.face_lines,
                 self.excepts,
                 self.creating,
                 self.flags,

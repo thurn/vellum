@@ -190,7 +190,7 @@ def phase_candidates(
         frozenset(keywords),
         tuple(reading.rejected),
         build=build,
-        keyword_clauses=frozenset(reading.keyword_clauses),
+        keyword_clauses=frozenset(reading.keyword_clauses | set(build.face_lines)),
     )
 
 
@@ -284,9 +284,9 @@ class Reading:
         added = len(build.splits) - splits
         self.split_names.extend([name] * added)
         self.split_matched.extend([False] * added)
-        if result is None:
-            return
-        if isinstance(result, str):
+        # A reader that returns a flag, or None after adding to `build.casting`, has
+        # said its whole Oracle line.
+        if result is None or isinstance(result, str):
             if build.description:
                 self.keyword_clauses.add(build.description)
             if result:
@@ -295,10 +295,12 @@ class Reading:
         self.attempt(build.description, lambda: [result], keyword=True)
 
     def card_field(self, name: str, value: object) -> None:
-        if not all(
-            key in phase_draft.registry.CARD_FIELDS
+        missing = [
+            key
             for key in phase_draft.card.keys(name, value)
-        ):
+            if key not in phase_draft.registry.CARD_FIELDS
+        ]
+        if missing:
             self.rejected.append(
                 Clause(
                     "",
@@ -306,7 +308,7 @@ class Reading:
                     (
                         ""
                         if name in {"non_ability_text", "parse_warnings"}
-                        else f"card:{name}"
+                        else f"card:{missing[0]}"
                     ),
                 )
             )
@@ -504,6 +506,8 @@ def definition(
         expression += "".join(f".union({flag})" for flag in flags[1:]) + ")"
     if build.cast_condition:
         expression += f".cast_only_if(&{build.cast_condition[1]})"
+    if build.additional:
+        expression += f".additional_cost(&[{', '.join(build.additional)}])"
     listed = [
         ability.expression(index) for index, ability in enumerate(abilities)
     ] + build.delayed
@@ -649,6 +653,7 @@ def compose(
         or build.flags
         or build.cast_condition
         or build.casting
+        or build.additional
         or not text
         else ""
     )

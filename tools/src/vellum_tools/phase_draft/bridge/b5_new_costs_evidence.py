@@ -149,11 +149,13 @@ def additional_cost(value: object, build: Build) -> list[tuple[str, Ability]]:
     n = evidence_amount(data)
     line = f"As an additional cost to cast this spell, you may collect evidence {n}."
     # The line may still carry its reminder text.
-    if not any(o == line or o.startswith(f"{line} (") for o in build.oracle_lines):
+    found = [o for o in build.oracle_lines if o == line or o.startswith(f"{line} (")]
+    if not found:
         raise Unsupported(
             "additional_cost: no Oracle line for collecting evidence",
             "card:additional_cost",
         )
+    build.face_lines.append(found[0])
     build.casting.append(f"{CAST_WITH_EVIDENCE}{n})")
     return []
 
@@ -225,6 +227,6 @@ COSTS.register(EVIDENCE, cost)
 EFFECTS.register(EVIDENCE, alone)
 FOLDS.add(may_collect)
 TRIGGER_LISTS.add(evidence_triggers)
-CARD_FIELDS.register("additional_cost", additional_cost)
+CARD_FIELDS.register("additional_cost:Optional:CollectEvidence", additional_cost)
 CARD_FIELDS.register("strive_cost", strive_cost)
 STATIC_MODES.register("RaiseCost", strive)

@@ -18,7 +18,7 @@ descended this turn, you may choose both instead." reads as one to two. Its Orac
 "instead", which this reader rejects as `modal:conditional-extra`, because Vellum writes that
 as `Modal.extra`. A range over more than four modes (Casualties of War) is
 `modal:max_choices>4`, any other range `modal:range`, and an exact count (`min_choices ==
-max_choices`), which no reader drafts yet, `modal:exact`.
+max_choices`) is read by `card.exact` instead.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from __future__ import annotations
 import re
 
 from ..build import Ability, Build
-from ..compose import ability
+from ..card import modes as mode_expressions
 from ..node import Node, Unsupported, items
 from ..registry import CARD_FIELDS
 
@@ -54,8 +54,6 @@ def mode_range(value: object, build: Build) -> list[tuple[str, Ability]]:
             "modal: a conditional extra pick is `Modal.extra`",
             "modal:conditional-extra",
         )
-    if least == most:
-        raise Unsupported("modal: no reader for an exact count", "modal:exact")
     if not isinstance(most, int) or not isinstance(count, int):
         raise Unsupported(
             f"modal: unsupported range {least!r} to {most!r}", "modal:range"
@@ -73,26 +71,9 @@ def mode_range(value: object, build: Build) -> list[tuple[str, Ability]]:
         raise Unsupported(f"modal: Oracle text does not say {wording!r}", "modal:range")
     texts = [str(text) for text in items(descriptions)]
     raws = items(modes) if isinstance(modes, list) else []
-    if len(texts) != count or len(raws) != count:
-        raise Unsupported(
-            "modal: the modes are not one spell ability each", "modal.modes"
-        )
-    drafted: list[str] = []
-    for text, raw in zip(texts, raws, strict=True):
-        if f"• {text}" not in lines:
-            raise Unsupported(f"modal: no Oracle line for mode {text!r}", "modal.modes")
-        build.description = text
-        mode = ability(raw, build)
-        if mode.builder != "Ability::spell()" or not mode.effects:
-            raise Unsupported(
-                f"modal: mode {text!r} is not a spell effect", "modal.modes"
-            )
-        effect = mode.effects[0]
-        if len(mode.effects) > 1:
-            effect = f"sequence(&[{', '.join(mode.effects)}])"
-        drafted.append(f"Mode::new(&{effect}, &[{', '.join(mode.targets)}])")
-    build.description = ""
-    build.new_ability()
+    if len(texts) != count:
+        raise Unsupported("modal: a mode has no description", "modal.modes")
+    drafted = mode_expressions(texts, raws, build)
     modal = (
         "Ability::modal(&Modal { tiered: false, "
         f"choose: ModeCount::range(1, {count}), repeat: false, extra: None, "
