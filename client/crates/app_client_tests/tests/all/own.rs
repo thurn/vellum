@@ -246,12 +246,12 @@ fn card(frame: &Frame) -> Draw {
 
 /// The one card-space draw that shows summoning sickness in either tier.
 fn is_sickness(draw: &Draw) -> bool {
-    (draw.is_vfx() && draw.uv[0] == Vfx::OrbitingMist as u16)
-        || (draw.material == Material::Icon as u8 && draw.uv == sprites::RING.rect)
+    (draw.is_vfx() && draw.uv[0] == Vfx::SicknessSmoke as u16)
+        || (draw.material == Material::Icon as u8 && draw.uv == sprites::HALO.rect)
 }
 
 #[test]
-fn the_sickness_effect_orbits_over_the_art_and_clears_with_the_state() {
+fn the_sickness_smoke_rings_the_card_and_clears_with_the_state() {
     for tier in [Tier::Baseline, Tier::Enhanced] {
         for (side, tapped) in [(Side::YOU, false), (Side::OPPONENT, true)] {
             let mut client = client();
@@ -275,18 +275,15 @@ fn the_sickness_effect_orbits_over_the_art_and_clears_with_the_state() {
             assert!(sick.ambient_motion);
             assert_ne!(client.display_wake(), client.wake());
 
+            // The smoke is centred on the card and reaches past its edges on every side, as
+            // Arena's smoke lies round the card rather than over its art.
             let on_card = transform(&card(&sick)).inverse() * transform(effect);
             let card_size = crate::test_data::data().card;
             let center = on_card.translation;
             let width_share = on_card.matrix3.x_axis.length() / card_size.width;
-            let from_top = 0.5 - center.y / card_size.height;
-            let width = match tier {
-                Tier::Baseline => 0.39..0.41,
-                Tier::Enhanced => 0.57..0.59,
-            };
-            assert!(width.contains(&width_share), "{width_share}");
-            assert!((0.33..0.34).contains(&from_top), "{from_top}");
-            assert!(center.x.abs() < 0.01 && center.z > 0.0, "{center}");
+            let height_share = on_card.matrix3.y_axis.length() / card_size.height;
+            assert!(width_share > 1.2 && height_share > 1.15, "{width_share} {height_share}");
+            assert!(center.truncate().length() < 0.01 && center.z > 0.0, "{center}");
 
             let moved = client
                 .frame(600 * MS)
@@ -298,9 +295,9 @@ fn the_sickness_effect_orbits_over_the_art_and_clears_with_the_state() {
                 assert!(moved.params[0] > effect.params[0]);
                 assert_eq!(moved.params[2].to_bits(), effect.params[2].to_bits());
             } else {
-                let before = transform(effect).matrix3.x_axis.normalize();
-                let after = transform(moved).matrix3.x_axis.normalize();
-                assert!(before.dot(after) < 0.99, "the oval rotates");
+                let before = transform(effect).matrix3.x_axis.length();
+                let after = transform(moved).matrix3.x_axis.length();
+                assert!((before - after).abs() > 1e-4, "the halo breathes");
             }
 
             let well = show(

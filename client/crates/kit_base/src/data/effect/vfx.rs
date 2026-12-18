@@ -124,8 +124,8 @@ vfx_kinds! {
     AmbientMote = 40,
     /// Pale spiraling wisps and a flash as a subject vanishes.
     VanishSpiral = 41,
-    /// Two orbiting strokes of slate mist inside the subject's outline.
-    OrbitingMist = 42,
+    /// Dark smoke churning round the outside of a summoning-sick creature's card.
+    SicknessSmoke = 42,
     /// Rising pale violet wisps around the subject's outline.
     VioletWisps = 43,
     /// Gold and blue comets orbit beneath the AI opponent's life orb while it decides.

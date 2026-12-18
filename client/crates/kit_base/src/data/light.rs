@@ -241,7 +241,7 @@ pub struct Own {
     pub lift: f32,
     #[serde(deserialize_with = "positive")]
     pub fade_ms: f32,
-    pub orbiting_mist: MistTuning,
+    pub sickness_smoke: SicknessSmoke,
     pub coin: OwnIcon,
     pub away: AwayHalo,
     /// How far the purple outline (`color::AWAY_OUTLINE`) round a card shown away from its
@@ -401,23 +401,22 @@ pub struct BlockerFx {
     pub height_edge_max: f32,
 }
 
-/// The orbiting mist drawn inside the subject's outline.
+/// The dark smoke round a summoning-sick creature. The Enhanced tier draws it with
+/// `fx/summoning_sickness.wgsl` on the card grown by `SICKNESS_SMOKE_PAD`; the Baseline tier
+/// draws a dark `HALO` round the card that breathes in and out.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct MistTuning {
-    /// The centre as shares of the card's width and height.
-    #[serde(deserialize_with = "vector")]
-    pub at: Vec2,
-    /// The side of the Enhanced quad as a share of the card's width.
+pub struct SicknessSmoke {
+    /// The Baseline halo's size over the size of the halo that fits the card exactly.
     #[serde(deserialize_with = "positive")]
-    pub enhanced_size: f32,
-    /// The Baseline oval's width and height as shares of the card's width.
-    #[serde(deserialize_with = "vector")]
-    pub baseline_size: Vec2,
-    /// The Baseline ring's maximum opacity.
+    pub baseline_reach: f32,
+    /// How much the Baseline halo grows and shrinks, as a share of its size.
+    #[serde(deserialize_with = "interior")]
+    pub baseline_breath: f32,
+    /// The Baseline halo's maximum opacity.
     #[serde(deserialize_with = "interior")]
     pub baseline_opacity: f32,
-    /// Seconds per rotation. Matches the clock in `fx/summoning_sickness.wgsl`.
+    /// Seconds per breath of the Baseline halo.
     #[serde(deserialize_with = "positive")]
     pub period_s: f32,
 }

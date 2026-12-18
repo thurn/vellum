@@ -95,9 +95,9 @@ pub mod color {
     pub const COMBAT_SPARK: [u8; 4] = [255, 206, 108, 255];
     /// Golden sparks drifting off a blocked attacker's Enhanced chevron.
     pub const COMBAT_SPARK_BLOCKED: [u8; 4] = [255, 232, 132, 220];
-    /// The pale blue tint of the orbiting mist. It is light so the swirl stands out against dark
-    /// card art, where the earlier dark slate blended in.
-    pub const ORBITING_MIST: [u8; 4] = [150, 190, 245, 255];
+    /// The smoke round a summoning-sick creature: Arena's dark smoke in a cool slate, which
+    /// lies on the table round the card rather than over its art.
+    pub const SICKNESS_SMOKE: [u8; 4] = [30, 34, 48, 255];
     /// A token's coin: the `--mark` of `.mark-token` in the same file.
     pub const COIN: [u8; 4] = [214, 210, 204, 255];
     /// The outer halo round a card shown away from the zone it is in: a cool violet, apart from
