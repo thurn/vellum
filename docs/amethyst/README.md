@@ -294,6 +294,66 @@ it a larger hit region. Fade the last few points of clipped content and show the
 down chevron only while more content remains below. A click, a wheel, a drag and
 directional focus all update the same scroll position.
 
+### In-game buttons
+
+The game screen has its own buttons, separate from the menu card's. Every action
+the player can take, such as passing priority, paying mana or cancelling, sits
+in the **action dock** at the bottom right of the table. The dock draws no panel
+of its own. Each button in it is the same size: 250 points wide and 48 points
+tall, with a 10-point gap between buttons that stack. The label is 24-point
+Crimson Pro at weight 590. A button is never narrower than 192 points.
+
+- The one action the prompt puts forward, such as **Next** or **Auto Pay**, is
+  the **primary button**. It has a violet face (`#5d469c`), a pale lavender rim
+  (`#d6c5ff`) and a near-white label. It stays the only violet button in the
+  dock, so a hovered or focused secondary button never turns violet.
+- Every other action is a **secondary button**. It has a near-black ink-blue
+  face (`#101520`) under a silver-grey hairline rim (`#969db6`). Its label is the
+  same near-white as the primary button's.
+- A disabled button stays readable. It queues nothing when pressed.
+- The **pass-on button** is a button 48 points tall beside the turn button. It
+  shows a glyph, and its caption sits under it. Neither takes room in the dock,
+  so the turn button keeps the dock's corner and its width. The glyph stands
+  1.5 points right of centre, because its ink leans left of its box.
+- **Icon buttons**, such as the settings gear and the bug button in the corner,
+  are 44-point discs of dark glass with a faint blue-grey rim and a soft drop
+  shadow.
+- A button under the pointer brightens by 10%.
+
+### Game menu
+
+The gear (desktop) or **Menu** (phone) opens the game menu: an Amethyst card
+over the table, which dims and stops taking input. It lists these actions in
+order:
+
+1. **Return to Game** closes the card.
+2. **Settings** opens Settings over the game. Closing Settings returns to the
+   game menu, with focus where it was.
+3. **Log** and **Report bug** appear only on the phone, where the table has no
+   room for their buttons.
+4. **Concede** appears only while the game is not over. It never concedes at
+   once. It replaces the list with a question, **Confirm Concede**, whose safe
+   answer is back to the list. Focus starts on that safe answer.
+
+Escape or the controller's cancel closes the question first and the card next.
+The foot of the card holds one line of small, dim text with the first seven
+characters of the commit the app was built from, with no label, and nothing if
+the commit is unknown. Settings shows no build.
+
+### Colours that stay Arena's
+
+Vellum paints its own surfaces, but a few colours carry meaning that players
+already know from MTG Arena, so they stay as they are.
+
+- **A picked card's outline** is gold (`#e4a242`), the brightest frame on the
+  table. It shows only while the card's zone is shown.
+- **Mana** keeps the five colours of its symbols, in a pool and in a cost.
+- **Stat colours** show a power or toughness against the printed number. A
+  raised number is green, a lowered one red and a number that replaces a printed
+  star blue. On a card's pale plaque they use the deep inks (`#0e7a2c`,
+  `#c0141a` and `#1664a5`). On the dark surfaces they use the bright ones
+  (`#6fe08a` and `#ff6a5e`).
+
 ## Input and focus
 
 Keyboard and controller navigation are complete ways to play. Give every action
