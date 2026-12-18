@@ -434,7 +434,7 @@ fn first_match_analytics_no_discards_the_launch_and_game_measurements() {
     run.start_game();
     assert_unsent(&run, &stub);
 
-    run.press("No");
+    run.press("No Thanks");
     assert!(!run.has_label("Analytics"));
     assert_eq!(run.telemetry.consent(), Consent::NO);
     run.finish_game();
@@ -454,7 +454,7 @@ fn the_game_menu_at_an_open_decision_has_no_choose_for_me() {
     let mut run = PlayedMatch::new(dir.path(), stub.urls());
     run.start();
     run.start_game();
-    run.press("No");
+    run.press("No Thanks");
     run.dispatch(&Action::new(game_menu::Message::Open));
     run.draw();
     assert!(run.has_label("Concede"));
@@ -480,7 +480,7 @@ fn first_match_analytics_yes_sends_the_original_measurements_and_finished_replay
     assert_unsent(&run, &stub);
 
     run.clock.advance(Duration::from_secs(4));
-    run.press("Yes");
+    run.press("Sure");
     assert!(!run.has_label("Analytics"));
     assert_eq!(run.telemetry.consent(), Consent::YES);
     assert!(identity::path(dir.path()).is_file());
@@ -591,7 +591,7 @@ fn first_match_analytics_switches_off_keep_only_reports_and_receipts() {
     let mut run = PlayedMatch::new(dir.path(), stub.urls());
     run.start();
     run.start_game();
-    run.press("Yes");
+    run.press("Sure");
 
     queue_report(&mut run, "20260101-000000-accepted");
     run.telemetry.flush(HANG);

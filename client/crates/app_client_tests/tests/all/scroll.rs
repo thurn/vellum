@@ -367,28 +367,31 @@ fn attach(view: &mut ViewBuilder, host: ObjectId, name: &str) {
     card.attached_to = Some(host);
 }
 
+// A pile spreads its copies over at most the edge of a pile of five, so even a pile of hundreds
+// of copies fits the desktop row beside the lands that follow it: none of them scrolls out of
+// reach.
 #[test]
-fn an_oversized_pile_stays_out_of_the_battlefield_window() {
+fn a_pile_of_hundreds_stays_as_narrow_as_five_beside_the_next_land() {
     let mut view = ViewBuilder::new();
     for _ in 0..300 {
-        view.card(ZoneName::Battlefield, Side::YOU, "Oversized pile")
+        view.card(ZoneName::Battlefield, Side::YOU, "Huge pile")
             .types = vec![CardType::Land];
     }
     view.card(ZoneName::Battlefield, Side::YOU, "Land 0").types = vec![CardType::Land];
     view.script(ScriptBuilder::reset().build());
 
-    // Phone rows collapse crowded rows into a pile viewer; desktop rows scroll and must keep an
-    // oversized pile out of the battlefield window so following lands remain reachable.
     let mut page = page_in(&view, WINDOW);
     let frame = page.frame();
-    assert!(
-        !frame.resolved.iter().any(|element| {
-            element.opacity > 0.0 && frame.name(element.name) == "Oversized pile"
-        }),
-        "{WINDOW:?}"
-    );
-    assert_eq!(first(&mut page), 0, "{WINDOW:?}");
-    assert_eq!(count(&mut page, "left"), Some(300), "{WINDOW:?}");
+    for name in ["Huge pile", "Land 0"] {
+        assert!(
+            frame
+                .resolved
+                .iter()
+                .any(|element| element.opacity > 0.0 && frame.name(element.name) == name),
+            "{name} is drawn in {WINDOW:?}"
+        );
+    }
+    assert_eq!(count(&mut page, "left"), None, "{WINDOW:?}");
     assert_eq!(count(&mut page, "right"), None, "{WINDOW:?}");
 }
 

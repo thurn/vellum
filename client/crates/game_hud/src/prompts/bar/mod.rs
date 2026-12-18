@@ -3,7 +3,7 @@
 mod browser;
 mod graveyards;
 mod heading;
-mod lands;
+pub(crate) mod lands;
 mod question;
 mod shortcut;
 mod title;

@@ -50,16 +50,19 @@ pub(super) fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<
     let mut area = input.profile.designation(side)?;
     let step = (area.width + space::S) * along as f32;
     let compact = input.profile.data().hud.floating_prompt.is_some();
-    // The phone's browser toggle occupies the opponent's usual badge slot. While the toggle
-    // is present, start on the other side of their life total and continue away from it.
+    // The phone's browser toggle, or the lands buttons that stand in its place, occupies the
+    // opponent's usual badge slot. While either is present, start on the other side of their
+    // life total and continue away from it.
     let shares_browser_spot = compact
         && side != Side::YOU
         && input
             .profile
             .slot(SlotName::PromptBrowser)
             .is_some_and(|slot| kit_scene::hit::intersection(area, slot.rect).is_some());
-    let beside_browser =
-        shares_browser_spot && input.prompt.is_some_and(crate::prompts::has_browser);
+    let beside_browser = shares_browser_spot
+        && input.prompt.is_some_and(|prompt| {
+            crate::prompts::has_browser(prompt) || crate::prompts::bar::lands::shown(prompt, input)
+        });
     if beside_browser {
         let life = super::super::players::face_centre(side, input.profile);
         area.x = life.x - size::ICON_BUTTON / 2.0 - space::M - area.width - step;

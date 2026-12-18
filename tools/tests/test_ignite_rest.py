@@ -42,6 +42,7 @@ def test_the_manifest_declares_the_families_and_products() -> None:
         "ignite",
         "ignite-platform",
         "ignite-lint",
+        "iroh",
     }
     if "ignite-clippy" in declared["family"]:
         expected_families.add("ignite-clippy")
@@ -51,6 +52,7 @@ def test_the_manifest_declares_the_families_and_products() -> None:
         "exhaust-tests",
         "ignite-tests",
         "ignite-platform-tests",
+        "iroh-tests",
     }
     for name, family in declared["family"].items():
         assert family["inputs"], name

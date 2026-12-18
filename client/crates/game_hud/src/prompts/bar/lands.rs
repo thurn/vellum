@@ -22,13 +22,7 @@ use crate::prompts::has_browser;
 
 /// One button for each lands row the prompt marks a land in, the viewer's own first.
 pub(super) fn buttons(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
-    if has_browser(prompt) || input.profile.bands().is_none() {
-        return None;
-    }
-    let sides = marked_rows(prompt, input.view?);
-    if sides.is_empty() {
-        return None;
-    }
+    let sides = sides(prompt, input)?;
     let (slot, y, height) = place(input)?;
     let gap = space::S;
     let count = sides.len() as f32;
@@ -48,6 +42,22 @@ pub(super) fn buttons(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element>
     group.anchor = Some(Anchor::Point(Vec2::new(slot.x, y), Vec2::ZERO));
     group.layer_depth = LayerDepth::AboveCards;
     Some(group)
+}
+
+/// Whether the buttons stand in the chooser toggle's slot under `prompt`, so that what else
+/// stands there (the opponent's badges) moves clear of them.
+#[must_use]
+pub(crate) fn shown(prompt: &PromptView, input: &HudIn<'_>) -> bool {
+    sides(prompt, input).is_some()
+}
+
+/// The sides that get a button, or none when no button stands: a prompt with a card browser
+/// keeps the slot for its toggle, and only a banded layout draws lands too small to press.
+fn sides(prompt: &PromptView, input: &HudIn<'_>) -> Option<Vec<Side>> {
+    if has_browser(prompt) || input.profile.bands().is_none() {
+        return None;
+    }
+    Some(marked_rows(prompt, input.view?)).filter(|sides| !sides.is_empty())
 }
 
 /// The sides whose lands row holds a land the prompt marks for the player to pick or target,
