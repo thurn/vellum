@@ -22,7 +22,7 @@
 //! skipped. The checks upkeep switches off for a train come with the train's lease, not with
 //! these records (see `tip::train::switched_off`).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
@@ -58,6 +58,9 @@ pub(crate) struct TipStats {
     memory: Mutex<HashMap<Key, (Timestamp, CheckStatsReply)>>,
     /// The folder that keeps them for later rounds; none keeps them in memory only.
     folder: OnceLock<PathBuf>,
+    /// How many times a kept file was looked for, for the tests.
+    #[cfg(test)]
+    loads: std::sync::atomic::AtomicUsize,
 }
 
 impl TipStats {
@@ -83,6 +86,12 @@ impl TipStats {
         };
         let now = tip.now;
         let fresh = |at: &Timestamp| (0.0..KEEP_S).contains(&now.seconds_since(*at));
+        // The scoring names a family once for each of its checks, so `client-interface` came
+        // some 25,000 times. Each name loaded the family's kept file again (331 MB for
+        // `client-interface`) or cloned its record from memory, and on release train 10
+        // (December 18) every macOS round from 6:49 AM sat in this loop until it was ended
+        // after 20 minutes without progress. Each family is looked up once.
+        let families: BTreeSet<&str> = families.collect();
         let mut found = BTreeMap::new();
         let mut missing = Vec::new();
         {
@@ -120,6 +129,8 @@ impl TipStats {
     }
 
     fn load(&self, key: &Key) -> Option<Kept> {
+        #[cfg(test)]
+        self.loads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let path = file(self.folder.get()?, key);
         let text = std::fs::read(path).ok()?;
         serde_json::from_slice::<Kept>(&text)
@@ -260,6 +271,32 @@ mod tests {
         // Past the window the record is read again.
         assert_eq!(read(start.plus_seconds(KEEP_S + 1.0), &["rust"]), 1);
         assert_eq!(hub.0.load(Ordering::SeqCst), 3);
+    }
+
+    #[test]
+    fn a_family_named_once_per_check_is_looked_up_once() {
+        let folder = ignite_core::test_files::temp_dir().join("tip-records-repeated");
+        let _ = std::fs::remove_dir_all(&folder);
+        let hub = Counted::default();
+        let platforms = HashMap::new();
+        let start = Timestamp::EPOCH.plus_seconds(1_000.0);
+        let round = |now: Timestamp| {
+            let stats = TipStats::default();
+            stats.keep_in(folder.clone());
+            let tip = TipView {
+                day: now.days(),
+                now,
+                platforms: &platforms,
+            };
+            let families = std::iter::repeat_n("client-interface", 1_000).chain(["rust"]);
+            let read = stats.read(&hub, families, &[], tip);
+            (read.len(), stats.loads.load(Ordering::SeqCst))
+        };
+        assert_eq!(round(start), (2, 2));
+        // A round past the window finds the kept files stale, and still opens each only once.
+        assert_eq!(round(start.plus_seconds(KEEP_S + 1.0)), (2, 2));
+        assert_eq!(hub.0.load(Ordering::SeqCst), 4);
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]
