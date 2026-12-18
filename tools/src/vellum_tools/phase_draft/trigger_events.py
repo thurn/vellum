@@ -91,7 +91,7 @@ EVENT_WORDS: dict[str, str] = {
 }
 # Descriptions of a batched event say "one or more".
 ONE_OR_MORE = "one or more "
-YOU_MAY = re.compile(r", you may ")
+YOU_MAY: re.Pattern[str] = re.compile(r", you may ")
 
 
 def alternatives(value: object, path: str) -> list[object]:
