@@ -5,7 +5,7 @@ use ignite_core::config::{Candidate, Os, Rules};
 use ignite_core::fakes::FakeClock;
 use ignite_core::ids::{InputHash, TicketId};
 use ignite_core::protocol::hub::{CheckState, ResultKey};
-use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, Status, TicketType};
+use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, Status};
 use ignite_core::tipround::shared::train::{
     Action, Evidence, Lease, Mutation, Operation as TrainOperation, Phase, Pin, Record, Request,
     Settings, VERSION, sealed,
@@ -20,7 +20,6 @@ use rusqlite::Connection;
 use super::super::train_repairs::tests::{attribute, lease, register, setup_on, sha, write};
 use crate::upkeep::Upkeep;
 use crate::upkeep::invalid_checks::review;
-use crate::upkeep::justiciar;
 use crate::upkeep::tests::{check_state as state_of, list_check, start};
 
 const WINDOW: f64 = 30.0 * 60.0;
@@ -326,8 +325,36 @@ fn an_unattributed_check_with_no_product_catch_is_switched_off_and_the_train_pro
     );
 }
 
+/// The tickets in `filed` of fault category `release-train-stall`, by title.
+fn stalls(conn: &Connection, filed: &[String]) -> Vec<String> {
+    filed
+        .iter()
+        .filter_map(|id| tickets::load(conn, id).unwrap())
+        .filter(|ticket| {
+            ticket
+                .metadata
+                .get(crate::upkeep::filing::FAULT_KEY)
+                .and_then(|fault| fault.get("category"))
+                .is_some_and(|category| category == "release-train-stall")
+        })
+        .map(|ticket| ticket.title)
+        .collect()
+}
+
+/// The comments upkeep left on `owner` that say its checks hold the train.
+fn held_notices(conn: &Connection, owner: &str) -> Vec<String> {
+    tickets::comments(conn, owner)
+        .unwrap()
+        .into_iter()
+        .map(|comment| comment.text)
+        .filter(|text| text.contains("holds the train until this ticket repairs"))
+        .collect()
+}
+
+/// Upkeep used to file a separate `release-train-stall` ticket for these checks, which only
+/// duplicated their open repair ticket. Now it tells the repair ticket once and files nothing.
 #[test]
-fn an_unattributed_check_with_a_product_catch_holds_the_train_and_escalates_at_once() {
+fn an_unattributed_check_with_a_product_catch_holds_the_train_and_tells_its_repair_ticket() {
     let clock = start();
     let (mut conn, train, _) = hub(&clock);
     conn.execute(
@@ -336,7 +363,7 @@ fn an_unattributed_check_with_a_product_catch_holds_the_train_and_escalates_at_o
         [],
     )
     .unwrap();
-    fail_unattributed(&mut conn, &train, &clock);
+    let owner = fail_unattributed(&mut conn, &train, &clock);
     let mut upkeep = Upkeep::new(None).unwrap();
     clock.advance(WINDOW);
     let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
@@ -352,25 +379,16 @@ fn an_unattributed_check_with_a_product_catch_holds_the_train_and_escalates_at_o
         (held.phase, held.pin),
         (Phase::Repairing, train.pin.clone())
     );
-    let escalation = filed
-        .iter()
-        .filter_map(|id| tickets::load(&conn, id).unwrap())
-        .find(|t| t.labels.iter().any(|l| l == JUSTICIAR_LABEL))
-        .expect("an escalation for the train");
-    assert_eq!(
-        escalation.title,
-        format!(
-            "Release train {} is held by checks with no attributed landing",
-            train.pin.train.0
-        )
-    );
-    assert!(escalation.body.contains("unit:one"), "{}", escalation.body);
-    assert_eq!(escalation.ticket_type, TicketType::Bug);
+    assert_eq!(stalls(&conn, &filed), Vec::<String>::new());
+    let notices = held_notices(&conn, &owner);
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(notices[0].contains("`unit:one`"), "{}", notices[0]);
 
-    // The escalation is filed once, not again on every pass.
+    // The repair ticket is told once, not again on every pass.
     clock.advance(60.0);
     let again = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
-    assert!(!again.contains(&escalation.id.to_string()), "{again:?}");
+    assert_eq!(stalls(&conn, &again), Vec::<String>::new());
+    assert_eq!(held_notices(&conn, &owner).len(), 1);
 }
 
 #[test]
@@ -447,7 +465,7 @@ fn past_the_deadline_an_unattributed_failure_is_switched_off_without_waiting_for
 }
 
 #[test]
-fn past_the_deadline_a_failure_with_a_product_catch_files_an_incident() {
+fn past_the_deadline_a_failure_with_a_product_catch_tells_its_repair_ticket() {
     let clock = start();
     let (mut conn, train, _) = hub_with_deadline(&clock, 2);
     conn.execute(
@@ -458,41 +476,24 @@ fn past_the_deadline_a_failure_with_a_product_catch_files_an_incident() {
     .unwrap();
     let owner = fail_unattributed(&mut conn, &train, &clock);
     clock.advance(60.0);
-    let filed = Upkeep::new(None)
-        .unwrap()
-        .pass(&mut conn, clock.now())
-        .unwrap()
-        .tickets_filed;
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
 
     assert_eq!(state_of(&conn, "unit:one"), "on", "a product catch holds");
-    let incident = filed
-        .iter()
-        .filter_map(|id| tickets::load(&conn, id).unwrap())
-        .find(|t| t.labels.iter().any(|l| l == "incident"))
-        .expect("an incident for the train");
-    assert_eq!(incident.priority, 0);
-    assert_eq!(incident.ticket_type, TicketType::Bug);
-    assert!(
-        incident.title.contains("past its deadline"),
-        "{}",
-        incident.title
-    );
-    for text in ["unit:one", "T-old", "was cut 0 h 2 min ago"] {
-        assert!(incident.body.contains(text), "{text}: {}", incident.body);
+    assert_eq!(stalls(&conn, &filed), Vec::<String>::new());
+    let notices = held_notices(&conn, &owner);
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    for text in [
+        "unit:one",
+        "T-old",
+        "was cut 0 h 2 min ago",
+        "past its deadline",
+    ] {
+        assert!(notices[0].contains(text), "{text}: {}", notices[0]);
     }
-
-    // While the repair ticket is open, the incident waits for it. Once the repair closes and
-    // the check still holds the train, dispatch offers the incident, hours before the six-hour
-    // escalation would.
-    let parked = || justiciar::parked_master_lag(&conn, &incident, clock.now()).unwrap();
-    assert!(parked(), "the open repair ticket owns the failure");
-    conn.execute(
-        "UPDATE tickets SET status='closed' WHERE id=?1",
-        [owner.as_str()],
-    )
-    .unwrap();
-    assert!(clock.now() < active(&conn).escalate_at);
-    assert!(!parked(), "past the deadline the incident is offered");
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(held_notices(&conn, &owner).len(), 1);
 }
 
 /// Release train 4 recut its head three times while its verifier kept listing the checks the

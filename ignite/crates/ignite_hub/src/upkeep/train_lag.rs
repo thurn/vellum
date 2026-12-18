@@ -102,6 +102,17 @@ fn owned(conn: &Connection, train: TrainId, now: Timestamp) -> Result<bool> {
     Ok(false)
 }
 
+/// File the six-hour escalation of the active train, unless an open repair ticket or a freeze
+/// owns it.
+///
+/// This alert was right when it fired on release train 3 (December 16). Train 3's repair
+/// ticket had been closed, and every macOS round left 12,527 `XMage` oracle checks without a
+/// verdict because the `XMage` harness did not compile at the train's head. A missing verdict is
+/// not a failure, so nothing else filed a ticket for it. The justiciar on the escalation found
+/// the cause, reopened the repair ticket and landed two Ignite fixes. Its close reason said
+/// "nothing remains to land" only because those landings were already recorded on the ticket.
+/// The escalations that did duplicate a repair ticket came from `super::train_unattributed`,
+/// which now comments on the repair ticket instead.
 pub(in crate::upkeep) fn escalate_train(
     conn: &mut Connection,
     now: Timestamp,
@@ -161,12 +172,12 @@ pub(super) fn pending(conn: &Connection, id: TrainId) -> Result<Option<String>> 
     Ok(train::safety::oldest(conn, false)?.map(|receipt| receipt.commit.to_string()))
 }
 
-/// Whether dispatch leaves the train's stall ticket alone at `now`. Its ticket is filed either
-/// six hours after the cut (`record.escalate_at`) or, by `train_unattributed`, as a P0 incident
-/// once the train is past `[train] deadline_minutes`, and it waits until the earlier of the two.
-/// Release train 6 (December 17) filed its deadline incident 2 h 30 min after the cut, but this
-/// waited for the six-hour mark alone, so dispatch never offered the incident to any worker
-/// before the train shipped two hours later.
+/// Whether dispatch leaves the train's stall ticket alone at `now`. It waits until the earlier
+/// of six hours after the cut (`record.escalate_at`) and the train's `[train] deadline_minutes`.
+/// A stall ticket filed before the six-hour mark, such as `train_unattributed`'s alarm for a
+/// check the train switched off that failed again, would otherwise wait for that mark: release
+/// train 6 (December 17) filed a deadline ticket 2 h 30 min after the cut, and dispatch never
+/// offered it to any worker before the train shipped two hours later.
 pub(super) fn parked(conn: &Connection, id: TrainId, now: Timestamp) -> Result<bool> {
     if let Some(record) = train::record(conn, id)? {
         let past_deadline = candidate_round::policy(conn)?

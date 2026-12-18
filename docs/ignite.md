@@ -4721,9 +4721,8 @@ it has proved:
 - With `switch_off_unattributed`, upkeep settles each failure as soon as the
   generation has one, without waiting for the window to end, and starts the new
   generation even while a platform is still verifying. A failure with a product
-  catch still holds the train, and upkeep files it as a P0 `incident` ticket
-  that names the check, its catch record and the elapsed time, under the
-  six-hour escalation's signature, which then only comments on it.
+  catch still holds the train, and upkeep comments on the open repair ticket
+  that owns it, naming the check, its catch record and the elapsed time.
 - The hub refuses a repair whose changed files touch the families of more than a
   quarter of the generation's verdicts, unless a check it fixes has caught a
   product defect before. A repair of client code, for one, would rerun every
@@ -4997,9 +4996,14 @@ without a confirmed landing" owns:
   a later generation, the verifier ignored the lease, and every new generation
   would fail it again, so upkeep escalates the train at once as an Ignite fault.
 - A check with a product catch, one in `[rules] protected` or a build check
-  keeps holding the train, and upkeep escalates the train at once with the same
-  justiciar ticket it files for a train active for six hours. Past the deadline
-  it files a P0 `incident` ticket instead (see [The deadline](#the-deadline)).
+  keeps holding the train. Its failure already has an open repair ticket, so
+  upkeep files no other ticket: it comments once on the repair ticket that the
+  check stays on and holds the train until the ticket repairs it or someone
+  switches the check off, and once more past the deadline (see
+  [The deadline](#the-deadline)). A separate escalation for these checks used to
+  duplicate the repair ticket: on trains 4 and 7 its worker only waited for the
+  repair ticket's fixes and closed it with nothing landed. The six-hour
+  escalation still covers a train with no open repair ticket.
 - A failing check that is already switched off, by hand or by a candidate, gets
   a train switch-off record too, and its switch is left as it is. Without the
   record the next generation listed it again: on train 5 a client test that was
