@@ -2510,5 +2510,10 @@
     "label": "`just card ingest` lands the card files that Phase's parse drafts completely and that pass every step of the landing rule, so those cards take no agent card-writing session.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The XMage and Forge oracle runs start from per-side class-data sharing archives, XMage reuses compiled test classes keyed by source hash, and Forge loads card scripts lazily, so each oracle command pays less JVM start-up CPU.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

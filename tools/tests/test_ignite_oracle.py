@@ -351,6 +351,7 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
     (root / "xmage-test.cp.stamp").write_text(f"pin-1 {xmage} {root}\n")
 
     calls: list[list[str]] = []
+    run_argv: list[str] = []
 
     def fake_run(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         calls.append(cmd)
@@ -363,7 +364,13 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
                 pkg.mkdir(parents=True, exist_ok=True)
                 (pkg / "VellumScenarioTest.class").write_bytes(b"1")
                 (pkg / "VellumXmageRunner.class").write_bytes(b"2")
+            else:
+                pkg = out_dir / "org" / "mage" / "test" / "vellum"
+                pkg.mkdir(parents=True, exist_ok=True)
+                (pkg / "BoltVellumTest.class").write_bytes(b"3")
+                (pkg / "BoltVellumTest$1.class").write_bytes(b"4")
         else:
+            run_argv[:] = args
             results_path = Path(args[args.index(oracle_runner.XMAGE_RUNNER_CLASS) + 1])
             results_path.write_text(
                 json.dumps(
@@ -386,6 +393,7 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
         src_dir,
         ["BoltVellumTest"],
         log,
+        "side-1",
     )
     assert outcomes == {
         ("BoltVellumTest", "s01_pass"): None,
@@ -394,7 +402,21 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
     # 1 base javac + 1 test javac + 1 java run; no mvn call.
     assert len(calls) == 3
 
-    # Second run reuses the compiled base classes (only 1 test javac + 1 java run).
+    # The run loads the cached classes from outside its class path and uses its archive.
+    run_args = list(run_argv)
+    assert f"-XX:SharedArchiveFile={root / 'cds' / 'xmage-side-1.jsa'}" in run_args
+    classpath = run_args[run_args.index("-cp") + 1]
+    assert str(root / "xmage-base.jar") in classpath.split(os.pathsep)
+    assert str(root / "xmage-base") not in classpath.split(os.pathsep)
+    cached = list((root / "xmage-classes").iterdir())
+    assert len(cached) == 1
+    assert sorted(p.name for p in (cached[0] / "org/mage/test/vellum").iterdir()) == [
+        "BoltVellumTest$1.class",
+        "BoltVellumTest.class",
+    ]
+    assert run_args[-1] == str(cached[0])
+
+    # Second run reuses the compiled base classes and the cached test class (only the java run).
     outcomes2 = oracle_runner.run_xmage_tests(
         java_home,
         xmage,
@@ -404,9 +426,10 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
         src_dir,
         ["BoltVellumTest"],
         log,
+        "side-1",
     )
     assert outcomes2 == outcomes
-    assert len(calls) == 5
+    assert len(calls) == 4
 
 
 def test_xmage_classpath_naming_a_moved_cache_is_resolved_again(
@@ -704,3 +727,15 @@ def test_a_machine_without_the_oracles_reports_nothing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     assert run_with_harness(monkeypatch, tmp_path, None) == []
+
+
+def test_the_runner_and_the_adapter_hash_a_side_the_same_way(tmp_path: Path) -> None:
+    from vellum_tools import oracle_runner
+
+    for name in adapter.ENGINE_SIDES["xmage"]:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("class A {}")
+    pin = next(o.commit for o in adapter.oracles.ORACLES if o.name == "xmage")
+    assert adapter.side(tmp_path, "xmage") == oracle_runner.side_hash(
+        tmp_path, "xmage", pin
+    )

@@ -85,13 +85,7 @@ REGION = 1 << 20
 # base class for the exported tests lives beside the Python tools. Each engine's checks hash
 # only their own engine's files: when every harness file entered every digest, an edit to the
 # Forge harness reran all ~7,200 XMage checks as well.
-ENGINE_SIDES: dict[str, tuple[str, ...]] = {
-    "xmage": (
-        "tools/oracles/VellumXmageRunner.java",
-        "tools/src/vellum_tools/VellumScenarioTest.java",
-    ),
-    "forge": ("tools/oracles/VellumForgeHarness.java",),
-}
+ENGINE_SIDES: dict[str, tuple[str, ...]] = oracle_runner.ENGINE_SIDES
 
 # Where the harness files are; `ignite/checks/oracle.toml` names the same paths in
 # `digest_inputs`, and a test holds every file they match to one engine of `ENGINE_SIDES`.
@@ -158,14 +152,7 @@ def parse_name(check: str) -> tuple[str, str, str]:
 def side(repo: Path, engine: str) -> str:
     """A hash of one engine's side: its pinned commit and its Java harness files."""
     pin = next(o.commit for o in oracles.ORACLES if o.name == engine)
-    digest = hashlib.sha256(pin.encode())
-    files = sorted(repo / name for name in ENGINE_SIDES[engine])
-    for path in files:
-        if not path.is_file():
-            continue
-        digest.update(path.relative_to(repo).as_posix().encode() + b"\0")
-        digest.update(path.read_bytes())
-    return digest.hexdigest()
+    return oracle_runner.side_hash(repo, engine, pin)
 
 
 def allowlisted(repo: Path) -> dict[tuple[str, str], list[dict[str, str]]]:

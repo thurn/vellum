@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
+import zipfile
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -70,6 +71,52 @@ def write_xmage_tests(
 JVM_FLAGS = ("-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-Xshare:auto")
 
 
+# Each engine's own pin-independent Java files: an edit to one changes only that engine's side hash.
+ENGINE_SIDES: dict[str, tuple[str, ...]] = {
+    "xmage": (
+        "tools/oracles/VellumXmageRunner.java",
+        "tools/src/vellum_tools/VellumScenarioTest.java",
+    ),
+    "forge": ("tools/oracles/VellumForgeHarness.java",),
+}
+
+
+def side_hash(repo: Path, engine: str, pin: str) -> str:
+    """A hash of one engine's side: its pinned commit and its Java harness files in `repo`."""
+    digest = hashlib.sha256(pin.encode())
+    for path in sorted(repo / name for name in ENGINE_SIDES[engine]):
+        if not path.is_file():
+            continue
+        digest.update(path.relative_to(repo).as_posix().encode() + b"\0")
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def cds_archive(root: Path, engine: str, side: str) -> Path:
+    """The class-data sharing archive of one engine and side, `<root>/cds/<engine>-<side>.jsa`."""
+    return root / "cds" / f"{engine}-{side}.jsa"
+
+
+def cds_flags(archive: Path) -> tuple[str, ...]:
+    """Flags that make a `java` run load JDK, XMage or Forge classes from `archive`, which the
+    run writes at exit when it is missing or stale (`-XX:+AutoCreateSharedArchive`, JDK 19+).
+    The class path of such a run holds only jars: the JVM refuses to make an archive while it
+    holds a non-empty directory."""
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    return ("-XX:+AutoCreateSharedArchive", f"-XX:SharedArchiveFile={archive}")
+
+
+def _jar_directory(directory: Path, jar: Path) -> None:
+    """Writes the files under `directory` into `jar` in a fixed order, replacing it atomically."""
+    temporary = jar.with_name(f"{jar.name}.{os.getpid()}.tmp")
+    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_STORED) as archive:
+        for path in sorted(p for p in directory.rglob("*") if p.is_file()):
+            entry = zipfile.ZipInfo(path.relative_to(directory).as_posix())
+            entry.compress_type = zipfile.ZIP_STORED
+            archive.writestr(entry, path.read_bytes())
+    temporary.replace(jar)
+
+
 def _argfile_quote(value: str) -> str:
     """Quotes one token for a JDK `@argfile` (supports spaces and backslashes on Windows)."""
     escaped = value.replace("\\", "\\\\").replace('"', '\\"')
@@ -116,6 +163,7 @@ def compile_forge_harness(java_home: Path, jar: Path, harness: Path, out: Path) 
     expected = _forge_harness_stamp(java_home, jar, harness)
     if (
         compiled.is_file()
+        and out.with_suffix(".jar").is_file()
         and stamp_file.is_file()
         and stamp_file.read_text().strip() == expected
     ):
@@ -138,6 +186,8 @@ def compile_forge_harness(java_home: Path, jar: Path, harness: Path, out: Path) 
     )
     if done.returncode != 0:
         raise HarnessCompileError("forge", done.stdout + done.stderr)
+    # The harness runs from a jar so that the class path holds no directory (see `cds_flags`).
+    _jar_directory(out, out.with_suffix(".jar"))
     stamp_file.write_text(expected + "\n")
 
 
@@ -149,17 +199,20 @@ def run_forge_harness(
     scenarios: Path,
     results: Path,
     log: Path,
+    archive: Path,
 ) -> list[dict[str, object]]:
-    """Play exported scenarios in Forge and return one result per scenario."""
+    """Play exported scenarios in Forge and return one result per scenario. `archive` is the
+    class-data sharing archive of this Forge side (`cds_archive`)."""
     compile_forge_harness(java_home, jar, _FORGE_HARNESS_SRC, classes)
     with log.open("w") as f:
         code = subprocess.run(
             [
                 str(java_home / "bin" / "java"),
                 *JVM_FLAGS,
+                *cds_flags(archive),
                 "-Djava.awt.headless=true",
                 "-cp",
-                os.pathsep.join([str(jar), str(classes)]),
+                os.pathsep.join([str(jar), str(classes.with_suffix(".jar"))]),
                 "vellum.VellumForgeHarness",
                 str(scenarios),
                 str(results),
@@ -391,6 +444,7 @@ def compile_xmage_base(
     if (
         base_cls.is_file()
         and runner_cls.is_file()
+        and out.with_suffix(".jar").is_file()
         and stamp_file.is_file()
         and stamp_file.read_text().strip() == expected
     ):
@@ -431,7 +485,90 @@ def compile_xmage_base(
         with log.open(encoding="utf-8") as f:
             f.seek(offset)
             raise HarnessCompileError("xmage", f.read())
+    # The runs load the base classes from a jar so that the class path holds no directory.
+    _jar_directory(out, out.with_suffix(".jar"))
     stamp_file.write_text(expected + "\n", encoding="utf-8")
+
+
+def class_cache_key(source: Path, side: str) -> str:
+    """The key of one compiled test class: the SHA-256 of its source and of the XMage side hash
+    (which covers the XMage pin and the base classes the class compiles against)."""
+    return hashlib.sha256(source.read_bytes() + b"\0" + side.encode()).hexdigest()
+
+
+def _compile_missing_classes(
+    java_home: Path,
+    compile_cp: str,
+    sources: Sequence[Path],
+    cache: Path,
+    keys: dict[Path, str],
+    log: Path,
+) -> bool:
+    """Compiles `sources` in one `javac` run and files the classes of each source (its own class
+    and the classes nested in it) under `cache/<key>/`. Returns whether it compiled."""
+    with tempfile.TemporaryDirectory(prefix="vellum-xmage-run-") as tmp:
+        tmp_path = Path(tmp)
+        out_dir = tmp_path / "classes"
+        out_dir.mkdir()
+        javac_args = tmp_path / "javac.args"
+        _write_argfile(
+            javac_args,
+            [
+                "-proc:none",
+                "-nowarn",
+                "-encoding",
+                "UTF-8",
+                "-cp",
+                compile_cp,
+                "-d",
+                str(out_dir),
+                *(str(p) for p in sources),
+            ],
+        )
+        javac_cmd = [
+            str(java_home / "bin" / "javac"),
+            *(f"-J{flag}" for flag in JVM_FLAGS),
+            f"@{javac_args}",
+        ]
+        with log.open("a", encoding="utf-8") as f:
+            f.write(f"$ {' '.join(javac_cmd)} ({len(sources)} test classes)\n")
+            f.flush()
+            compiled = subprocess.run(
+                javac_cmd,
+                stdin=subprocess.DEVNULL,
+                stdout=f,
+                stderr=subprocess.STDOUT,
+                check=False,
+            )
+        if compiled.returncode != 0:
+            return False
+        package = out_dir.joinpath(*xmage_java.PACKAGE.split("."))
+        for source in sources:
+            target = cache / keys[source]
+            staging = cache / f"{keys[source]}.{os.getpid()}.tmp"
+            shutil.rmtree(staging, ignore_errors=True)
+            shutil.copytree(
+                package,
+                staging.joinpath(*xmage_java.PACKAGE.split(".")),
+                ignore=_other_classes(source.stem),
+            )
+            try:
+                staging.replace(target)
+            except OSError:
+                # A concurrent run filed the same class first; its copy is identical.
+                shutil.rmtree(staging, ignore_errors=True)
+    return True
+
+
+def _other_classes(name: str) -> Callable[[str, list[str]], list[str]]:
+    """A `copytree` filter that keeps `<name>.class` and `<name>$*.class` only."""
+
+    def ignore(_: str, files: list[str]) -> list[str]:
+        return [
+            f for f in files if f != f"{name}.class" and not f.startswith(f"{name}$")
+        ]
+
+    return ignore
 
 
 def run_xmage_tests(
@@ -443,9 +580,15 @@ def run_xmage_tests(
     src_dir: Path,
     classes: Sequence[str],
     log: Path,
+    side: str,
 ) -> dict[tuple[str, str], str | None]:
     """Compiles the generated `*VellumTest.java` files in `src_dir` and runs them in XMage via
     `VellumXmageRunner`. Returns `(class_name, method_name) -> None | failure_message`.
+
+    A compiled class is kept under `<root>/xmage-classes/<class_cache_key>/`, so a scenario whose
+    source is unchanged is not compiled again. The run's class path holds only jars, so that its
+    class-data sharing archive (`cds_archive`, one per XMage `side`) can be made; the runner
+    loads the test classes from the cached directories.
     """
     if not classes:
         return {}
@@ -459,62 +602,39 @@ def run_xmage_tests(
     if not test_sources:
         return {}
 
+    cache = root / "xmage-classes"
+    cache.mkdir(parents=True, exist_ok=True)
+    keys = {p: class_cache_key(p, side) for p in test_sources}
+    missing = [p for p in test_sources if not (cache / keys[p]).is_dir()]
+    if missing and not _compile_missing_classes(
+        java_home, os.pathsep.join([str(base_dir), cp]), missing, cache, keys, log
+    ):
+        return {}
+
     with tempfile.TemporaryDirectory(prefix="vellum-xmage-run-") as tmp:
         tmp_path = Path(tmp)
-        out_dir = tmp_path / "classes"
-        out_dir.mkdir()
-        compile_cp = os.pathsep.join([str(base_dir), cp])
-        javac_args = tmp_path / "javac.args"
-        _write_argfile(
-            javac_args,
-            [
-                "-proc:none",
-                "-nowarn",
-                "-encoding",
-                "UTF-8",
-                "-cp",
-                compile_cp,
-                "-d",
-                str(out_dir),
-                *(str(p) for p in test_sources),
-            ],
-        )
-        javac_cmd = [
-            str(java_home / "bin" / "javac"),
-            *(f"-J{flag}" for flag in JVM_FLAGS),
-            f"@{javac_args}",
-        ]
-        with log.open("a", encoding="utf-8") as f:
-            f.write(f"$ {' '.join(javac_cmd)} ({len(test_sources)} test classes)\n")
-            f.flush()
-            compiled = subprocess.run(
-                javac_cmd,
-                stdin=subprocess.DEVNULL,
-                stdout=f,
-                stderr=subprocess.STDOUT,
-                check=False,
-            )
-        if compiled.returncode != 0:
-            return {}
-
         classes_file = tmp_path / "classes.txt"
         classes_file.write_text(
             "\n".join(f"{xmage_java.PACKAGE}.{c}" for c in classes) + "\n",
             encoding="utf-8",
         )
         results_file = tmp_path / "results.json"
-        run_cp = os.pathsep.join([str(out_dir), str(base_dir), cp])
+        class_roots = [cache / keys[p] for p in test_sources]
+        run_cp = os.pathsep.join([str(base_dir.with_suffix(".jar")), cp])
         java_args = tmp_path / "java.args"
         _write_argfile(
             java_args,
             [
                 *JVM_FLAGS,
+                *cds_flags(cds_archive(root, "xmage", side)),
                 "-Dxmage.dataCollectors.printGameLogs=false",
                 "-cp",
                 run_cp,
                 XMAGE_RUNNER_CLASS,
                 str(results_file),
                 str(classes_file),
+                str(base_dir),
+                *(str(r) for r in class_roots),
             ],
         )
         java_cmd = [str(java_home / "bin" / "java"), f"@{java_args}"]

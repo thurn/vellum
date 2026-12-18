@@ -1,6 +1,8 @@
 package org.mage.test.vellum;
 
 import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,17 +27,54 @@ public final class VellumXmageRunner {
     private VellumXmageRunner() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 2) {
-            System.err.println("usage: VellumXmageRunner <results.json> <classes.txt>");
+        if (args.length < 2) {
+            System.err.println(
+                "usage: VellumXmageRunner <results.json> <classes.txt> [<class directory>...]");
             System.exit(2);
         }
+        // The test classes come from directories that are not on the class path: a class-data
+        // sharing archive cannot be made while the class path holds a non-empty directory, and
+        // the directories differ from run to run.
+        URL[] roots = new URL[args.length - 2];
+        for (int i = 2; i < args.length; i++) {
+            roots[i - 2] = Paths.get(args[i]).toUri().toURL();
+        }
+        // The exported tests call package-private members of VellumScenarioTest, and two classes
+        // of one package share those members only when one class loader defined both. So this
+        // loader defines every class of the package itself (the first directory is the base
+        // classes) and asks its parent only for the rest.
+        ClassLoader loader =
+            new URLClassLoader(roots, VellumXmageRunner.class.getClassLoader()) {
+                @Override
+                protected Class<?> loadClass(String name, boolean resolve)
+                        throws ClassNotFoundException {
+                    synchronized (getClassLoadingLock(name)) {
+                        if (name.startsWith("org.mage.test.vellum.")) {
+                            Class<?> found = findLoadedClass(name);
+                            if (found == null) {
+                                try {
+                                    found = findClass(name);
+                                } catch (ClassNotFoundException e) {
+                                    return super.loadClass(name, resolve);
+                                }
+                            }
+                            if (resolve) {
+                                resolveClass(found);
+                            }
+                            return found;
+                        }
+                        return super.loadClass(name, resolve);
+                    }
+                }
+            };
+        Thread.currentThread().setContextClassLoader(loader);
         Path resultsPath = Paths.get(args[0]);
         List<String> names = Files.readAllLines(Paths.get(args[1]), StandardCharsets.UTF_8);
         List<Class<?>> classes = new ArrayList<>();
         for (String raw : names) {
             String name = raw.trim();
             if (!name.isEmpty()) {
-                classes.add(Class.forName(name));
+                classes.add(Class.forName(name, true, loader));
             }
         }
 

@@ -91,6 +91,11 @@ def root() -> Path:
     return path
 
 
+def side_hash(oracle: Oracle) -> str:
+    """The side hash of `oracle` in this repository, as the oracle check family hashes it."""
+    return oracle_runner.side_hash(paths.REPO, oracle.name, oracle.commit)
+
+
 def checkout(oracle: Oracle) -> Path:
     return root() / oracle.name
 
@@ -584,6 +589,7 @@ def check_forge(exports: oracle_exports.Exports, work: Path) -> dict[str, object
         scenarios,
         work / "forge-results.json",
         log_dir() / "forge-oracle.log",
+        oracle_runner.cds_archive(root(), "forge", side_hash(FORGE)),
     )
     return oracle_summary.summarize(
         results, exports.skipped, oracle_summary.divergences(DIVERGENCES, "forge")
@@ -653,6 +659,7 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
                 src_dir,
                 classes,
                 log,
+                side_hash(XMAGE),
             )
             if classes
             else {}

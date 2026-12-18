@@ -139,7 +139,7 @@ public final class VellumForgeHarness {
     private static void run(Path in, Path out) throws IOException {
         GuiBase.setInterface(new GuiDesktop());
         FModel.initialize(null, preferences -> {
-            preferences.setPref(FPref.LOAD_CARD_SCRIPTS_LAZILY, false);
+            preferences.setPref(FPref.LOAD_CARD_SCRIPTS_LAZILY, true);
             preferences.setPref(FPref.UI_LANGUAGE, "en-US");
             return null;
         });

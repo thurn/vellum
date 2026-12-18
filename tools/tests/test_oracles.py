@@ -319,3 +319,75 @@ def test_compiled_exports_of_earlier_runs_are_deleted_before_xmage_runs(
     stale.write_bytes(b"")
     oracles.clear_compiled_tests()
     assert not stale.exists()
+
+
+def test_the_class_data_archive_is_named_by_engine_and_side(tmp_path: Path) -> None:
+    archive = oracle_runner.cds_archive(tmp_path, "forge", "abc")
+    assert archive == tmp_path / "cds" / "forge-abc.jsa"
+    flags = oracle_runner.cds_flags(archive)
+    assert flags == (
+        "-XX:+AutoCreateSharedArchive",
+        f"-XX:SharedArchiveFile={archive}",
+    )
+    assert archive.parent.is_dir()
+    assert not any("Share" in flag for flag in oracle_runner.JVM_FLAGS)
+
+
+def test_a_compiled_class_is_keyed_by_its_source_and_the_xmage_side(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "AVellumTest.java"
+    source.write_text("class A {}")
+    key = oracle_runner.class_cache_key(source, "side-1")
+    assert key == oracle_runner.class_cache_key(source, "side-1")
+    assert key != oracle_runner.class_cache_key(source, "side-2")
+    source.write_text("class A { int x; }")
+    assert key != oracle_runner.class_cache_key(source, "side-1")
+
+
+def test_a_cached_class_is_not_compiled_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "root"
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "AVellumTest.java").write_text("class A {}")
+    (src / xmage_java.BASE.name).write_text("class Base {}")
+    monkeypatch.setattr(oracle_runner, "xmage_classpath", lambda *a: "cp")
+    monkeypatch.setattr(oracle_runner, "compile_xmage_base", lambda *a: None)
+    (root / "xmage-base").mkdir(parents=True)
+    compiled: list[list[Path]] = []
+
+    def compile_classes(
+        _home: Path,
+        _cp: str,
+        sources: list[Path],
+        cache: Path,
+        keys: dict[Path, str],
+        _log: Path,
+    ) -> bool:
+        compiled.append(list(sources))
+        for source in sources:
+            (cache / keys[source]).mkdir()
+        return True
+
+    monkeypatch.setattr(oracle_runner, "_compile_missing_classes", compile_classes)
+    monkeypatch.setattr(oracle_runner.subprocess, "run", lambda *a, **k: None)
+    for _ in range(2):
+        oracle_runner.run_xmage_tests(
+            tmp_path,
+            tmp_path,
+            "pin",
+            root,
+            oracles.mvn,
+            src,
+            ["A"],
+            tmp_path / "log",
+            "s",
+        )
+    assert [[p.name for p in c] for c in compiled] == [["AVellumTest.java"]]
+    (src / "AVellumTest.java").write_text("class A { int x; }")
+    oracle_runner.run_xmage_tests(
+        tmp_path, tmp_path, "pin", root, oracles.mvn, src, ["A"], tmp_path / "log", "s"
+    )
+    assert len(compiled) == 2
