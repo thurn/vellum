@@ -16,10 +16,9 @@ use kit_base::tokens::{color, space, type_style};
 use kit_ui::element::{Align, Element, LayerDepth, column, text};
 use kit_ui::widgets::amethyst::Card;
 use vellum_messages::Msg;
-use vellum_protocol::multiplayer::SeatPlayer;
 use vellum_protocol::protocol::ProposalView;
 
-use super::proposal::{heading, press, stepper};
+use super::proposal::{heading, press, side_name, stepper};
 use crate::hud::HudIn;
 use crate::prompts::router::{ShortcutMessage, UNBOUNDED};
 
@@ -82,12 +81,4 @@ pub(super) fn modal(proposal: &ProposalView, input: &HudIn) -> Element {
         .holds_focus();
     root.layer_depth = LayerDepth::Foreground;
     root
-}
-
-/// The proposer's name for the title: a person's own name, or "Opponent" for a seat the AI plays.
-fn proposer(proposal: &ProposalView, input: &HudIn) -> String {
-    match &proposal.proposer.player {
-        SeatPlayer::Host { name } | SeatPlayer::Guest { name } => name.clone(),
-        SeatPlayer::Open | SeatPlayer::Agent => input.words.format(&Msg::hud_shortcut_opponent()),
-    }
 }

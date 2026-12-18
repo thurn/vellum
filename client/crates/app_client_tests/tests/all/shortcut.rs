@@ -8,8 +8,7 @@ use app_client::{Client, Input};
 use kit_frame::frame::{Frame, Role};
 use kit_ui::input::PointerPhase;
 use vellum_protocol::ipc::{CancelProposalRequest, RespondRequest};
-use vellum_protocol::multiplayer::{SeatPlayer, SeatView};
-use vellum_protocol::protocol::{ProposalView, SessionId, ShortcutResponse, Status};
+use vellum_protocol::protocol::{ProposalView, SessionId, Side, ShortcutResponse, Status};
 use vellum_protocol::{GameUpdate, testing};
 
 use super::flat_layer::{centre, client, find, pointer};
@@ -20,14 +19,7 @@ const MS: u64 = 1_000_000;
 fn proposal(count: Option<u32>) -> ProposalView {
     ProposalView {
         proposal: 9,
-        proposer: SeatView {
-            player: SeatPlayer::Guest {
-                name: "Ada".to_owned(),
-            },
-            deck: None,
-            ready: true,
-            connected: true,
-        },
+        proposer: Side::new(1),
         card: "Kiki-Jiki, Mirror Breaker".to_owned(),
         summary: "Copy Pestermite, which untaps Kiki-Jiki.".to_owned(),
         count,

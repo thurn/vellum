@@ -175,7 +175,7 @@ fn configuration(
 
 /// An opponent's name in the dropdown, "Opponent 2" for the second player after the viewer,
 /// as the orbs over the table are named.
-fn side_name(side: Side, words: &game_table::words::Words) -> String {
+pub(super) fn side_name(side: Side, words: &game_table::words::Words) -> String {
     words.format(&Msg::hud_shortcut_seat(
         i64::try_from(side.index()).unwrap_or(i64::MAX),
     ))
