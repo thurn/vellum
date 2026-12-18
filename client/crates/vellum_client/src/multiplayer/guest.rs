@@ -79,7 +79,8 @@ pub struct Guest {
     pub version: Option<String>,
     /// The data folder that `multiplayer/last.json` is written in, if any.
     pub data: Option<PathBuf>,
-    pub dial: Dial,
+    /// Shared so a dial in progress on its own thread never holds the guest's lock.
+    pub dial: Arc<Mutex<Dial>>,
     pub timing: Timing,
 }
 
@@ -92,7 +93,7 @@ impl Guest {
             name,
             version: option_env!("VELLUM_COMMIT").map(str::to_owned),
             data,
-            dial,
+            dial: Arc::new(Mutex::new(dial)),
             timing: Timing::default(),
         }
     }
@@ -139,6 +140,14 @@ enum Answer {
     Down,
 }
 
+/// What the reading thread waits for while the link is down.
+enum Event {
+    /// The session left the game.
+    Stop,
+    /// A dial on its own thread finished.
+    Dialed(Result<Connection<Message>, SessionError>),
+}
+
 /// The guest's session. It answers commands through the host while it is joined to a game.
 pub struct Remote {
     inbox: Inbox,
@@ -159,14 +168,18 @@ struct Joined {
     /// refused the guest, or stayed out of reach past the window), so whoever handles the
     /// notice already sees the session as no longer joined.
     over: Arc<AtomicBool>,
-    /// Dropping it tells the reading thread to stop dialing.
-    stop: Option<Sender<()>>,
+    /// Sending `Event::Stop` (or dropping it) tells the reading thread to stop dialing.
+    stop: Option<Sender<Event>>,
     thread: Option<Handle<()>>,
 }
 
 impl Drop for Joined {
     fn drop(&mut self) {
-        drop(self.stop.take());
+        // A dial may still be running on its own thread, so send the stop explicitly: the
+        // reading thread hears it at once and drops the connection that dial hands back.
+        if let Some(stop) = self.stop.take() {
+            let _ = stop.send(Event::Stop);
+        }
         if let Some(outbox) = lock(&self.outbox).take() {
             outbox.close();
         }
@@ -210,9 +223,10 @@ impl Remote {
     fn join(&mut self, invite: Invite) -> Result<(), SessionError> {
         self.joined = None;
         let connection = connect(&self.guest, &invite)?;
+        let (stop, stopped) = mpsc::channel();
+        let stop_in = stop.clone();
         let outbox = Arc::new(Mutex::new(Some(connection.outbox())));
         let (answers_in, answers) = mpsc::channel();
-        let (stop, stopped) = mpsc::channel();
         let over = Arc::new(AtomicBool::new(false));
         let reader = Reader {
             inbox: self.inbox.clone(),
@@ -222,6 +236,7 @@ impl Remote {
             answers: answers_in,
             over: Arc::clone(&over),
             stopped,
+            stop: stop_in,
             room: None,
         };
         let thread = spawn_named("multiplayer-guest", move || reader.run(connection));
@@ -394,17 +409,20 @@ fn decided(decision: vellum_protocol::DecisionId, error: SessionError) -> Reply 
     }
 }
 
-/// Dials the host `invite` names and sends `Hello`.
+/// Dials the host `invite` names and sends `Hello`. The guest's lock is held only to read its
+/// settings, never while the dial runs.
 fn connect(guest: &Mutex<Guest>, invite: &Invite) -> Result<Connection<Message>, SessionError> {
-    let mut guest = lock(guest);
-    let link = (guest.dial)(invite).map_err(|_| SessionError::Disconnected)?;
-    let connection =
-        Connection::new(link, PINGS, guest.timing.ping).map_err(|_| SessionError::Disconnected)?;
-    let hello = Message::Hello {
-        wire: vellum_protocol::WIRE_HASH.to_owned(),
-        version: guest.version.clone(),
-        name: guest.name.clone(),
+    let (dial, ping, hello) = {
+        let guest = lock(guest);
+        let hello = Message::Hello {
+            wire: vellum_protocol::WIRE_HASH.to_owned(),
+            version: guest.version.clone(),
+            name: guest.name.clone(),
+        };
+        (Arc::clone(&guest.dial), guest.timing.ping, hello)
     };
+    let link = (lock(&dial))(invite).map_err(|_| SessionError::Disconnected)?;
+    let connection = Connection::new(link, PINGS, ping).map_err(|_| SessionError::Disconnected)?;
     connection
         .outbox()
         .send(&hello)
@@ -422,7 +440,9 @@ struct Reader {
     /// Set before the notice that ends the game, as `Joined::over` says.
     over: Arc<AtomicBool>,
     /// Disconnects when the session leaves the game.
-    stopped: Receiver<()>,
+    stopped: Receiver<Event>,
+    /// A sender into `stopped`, which a dial thread hands its connection back on.
+    stop: Sender<Event>,
     /// The room as the host last showed it.
     room: Option<RoomView>,
 }
@@ -534,11 +554,23 @@ impl Reader {
         while Instant::now() < deadline {
             match self.stopped.recv_timeout(timing.retry) {
                 Err(RecvTimeoutError::Timeout) => {}
-                Ok(()) | Err(RecvTimeoutError::Disconnected) => return None,
+                Ok(Event::Stop) | Err(RecvTimeoutError::Disconnected) => return None,
+                Ok(Event::Dialed(_)) => continue,
             }
-            if let Ok(connection) = connect(&self.guest, &self.invite) {
-                *lock(&self.outbox) = Some(connection.outbox());
-                return Some(connection);
+            // The dial runs on its own thread, so a slow one never keeps this thread from
+            // hearing the stop. A connection that arrives after the stop is dropped with
+            // the channel.
+            let (guest, invite, done) = (Arc::clone(&self.guest), self.invite, self.stop.clone());
+            spawn_named("multiplayer-dial", move || {
+                let _ = done.send(Event::Dialed(connect(&guest, &invite)));
+            });
+            match self.stopped.recv() {
+                Ok(Event::Dialed(Ok(connection))) => {
+                    *lock(&self.outbox) = Some(connection.outbox());
+                    return Some(connection);
+                }
+                Ok(Event::Dialed(Err(_))) => {}
+                Ok(Event::Stop) | Err(_) => return None,
             }
         }
         self.over.store(true, Ordering::SeqCst);
@@ -550,7 +582,7 @@ impl Reader {
     fn leaving(&self) -> bool {
         matches!(
             self.stopped.try_recv(),
-            Ok(()) | Err(mpsc::TryRecvError::Disconnected)
+            Ok(Event::Stop) | Err(mpsc::TryRecvError::Disconnected)
         )
     }
 }

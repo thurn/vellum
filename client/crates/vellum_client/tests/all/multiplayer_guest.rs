@@ -315,3 +315,52 @@ fn a_refusal_becomes_a_notice_and_is_not_dialed_again() {
         Reply::Done(Err(SessionError::BadInvite))
     );
 }
+
+#[test]
+fn leaving_while_a_dial_is_in_progress_does_not_wait_for_it() {
+    let data = tempfile::tempdir().expect("a data folder");
+    let (sender, inputs) = channel();
+    let (hosts, links) = channel();
+    let hosts = Mutex::new(hosts);
+    let dials = Arc::new(AtomicUsize::new(0));
+    // The first dial connects. Every later one blocks until the test sends on `release`.
+    let (release, released) = channel::<()>();
+    let released = Mutex::new(released);
+    let count = Arc::clone(&dials);
+    let dial = move |_: &Invite| -> Result<Box<dyn Link>, LinkError> {
+        if count.fetch_add(1, Ordering::SeqCst) > 0 {
+            let _ = released.lock().unwrap().recv_timeout(WAIT);
+            return Err(LinkError::Io("unreachable".into()));
+        }
+        let (guest_end, host_end) = memory::pair();
+        let host = Connection::new(host_end, PINGS, WAIT * 6).expect("the host's end runs");
+        hosts.lock().unwrap().send(host).unwrap();
+        Ok(Box::new(guest_end))
+    };
+    let mut guest = Guest::new("Bo".into(), Some(data.path().to_owned()), Box::new(dial));
+    guest.timing = Timing {
+        retry: Duration::from_millis(10),
+        window: WAIT,
+        ping: WAIT * 6,
+        reply: WAIT,
+    };
+    let mut remote = Remote::new(guest, Inbox::new(sender, || true));
+    let host = FakeHost {
+        links,
+        reachable: Arc::new(AtomicBool::new(true)),
+        dials: Arc::clone(&dials),
+    };
+    let connection = joined(&mut remote, &inputs, &host);
+    drop(connection);
+    assert_eq!(next(&inputs), Input::Room(room(false)));
+    while dials.load(Ordering::SeqCst) < 2 {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // The dial is still blocked, yet leaving answers.
+    assert_eq!(
+        remote.run(SessionCommand::LeaveRoom),
+        Reply::Done(Err(SessionError::Disconnected))
+    );
+    assert!(!remote.is_joined());
+    let _ = release.send(());
+}
