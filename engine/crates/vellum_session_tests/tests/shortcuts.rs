@@ -730,7 +730,15 @@ fn heliod_and_ballista_with_lifelink_is_offered_and_wins() {
         "{:?}",
         decision(&view).shortcuts
     );
-    let offer = offer_of(&view, WALKING_BALLISTA).unwrap().offer;
+    let found = offer_of(&view, WALKING_BALLISTA).unwrap();
+    // The "Target" option's first alternative drains the opponent and works. Pinging
+    // yourself gains as much life as it loses, so that alternative would not win.
+    let alternatives = &found.options[0].alternatives;
+    assert_eq!(alternatives[0].label, "Opponent");
+    assert!(alternatives[0].works);
+    assert_eq!(alternatives[1].label, "Yourself");
+    assert!(!alternatives[1].works);
+    let offer = found.offer;
     propose(&mut game, &view, offer, 0);
     let end = to_human_or(&mut game, view);
     let Status::Over {
