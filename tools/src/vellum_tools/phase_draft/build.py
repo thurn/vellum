@@ -119,8 +119,15 @@ class Build:
     # Whether the trigger being read has Phase's `OncePerTurn` constraint, which the generic
     # trigger reader applies after the mode's reader returns.
     trigger_once: bool = False
+    # The `valid_card` of the trigger being read (Phase's JSON, or None), which says what
+    # the triggering object is. A `ParentTarget` in the effect of a trigger with no target
+    # decides from it.
+    trigger_card: object = None
     # The Phase `type` of each effect already read in the ability being built, in order.
     chain: list[str] = field(default_factory=list)
+    # For each effect already read, its `type`, the tag of its `target` and its
+    # `destination`, so that a later `ParentTarget` can tell what the link before acted on.
+    links: list[tuple[str, str, str]] = field(default_factory=list)
     # Where the ability's one target went, once an earlier link moved it: "" while it is
     # still where it was targeted, "exiled" after an exile and "left" after any other move
     # off the battlefield (destroy, sacrifice, return to hand, counter). A later link that
@@ -154,6 +161,7 @@ class Build:
         """Starts the targets of the next top-level ability."""
         self.targets = []
         self.chain = []
+        self.links = []
         self.moved = ""
         self.consumer = ""
         self.cost_types = []

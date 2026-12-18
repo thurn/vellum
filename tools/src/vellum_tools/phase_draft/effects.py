@@ -55,9 +55,14 @@ def effect(
         raise Unsupported(f"ability.multi_target: unsupported on {kind}")
     build.scope = Scope(duration, up_to, keyword, all_players, distribute, multi_target)
     build.consumer = kind
+    target_tag = tag(code.fields.get("target")) or ""
+    destination = code.fields.get("destination")
     result = reader(code, build)
     code.finish()
     build.chain.append(kind)
+    build.links.append(
+        (kind, target_tag, destination if isinstance(destination, str) else "")
+    )
     build.subject = None
     return result
 

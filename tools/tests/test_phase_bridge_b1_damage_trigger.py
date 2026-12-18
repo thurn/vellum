@@ -207,3 +207,76 @@ def test_a_sacrifice_unless_something_else_is_done_stays_rejected() -> None:
     # Phase has no `unless_pay` for "unless you return a basic land card", so the
     # sacrifice would read as unconditional.
     assert rejection("harvest wurm") == "target:ParentTarget"
+
+
+def untargeted(
+    card: str, trigger_card: object, links: list[tuple[str, str, str]], consumer: str
+) -> Build:
+    """A build that has read `links` of the card's ability, as when the link with the
+    `ParentTarget` is read, with no target among them."""
+    entry = CARDS[card]
+    build = Build()
+    build.description = str(entry["oracle_text"]).split("\n")[-1]
+    build.links = links
+    build.consumer = consumer
+    if trigger_card is not None:
+        build.trigger_mode = "Any"
+        build.trigger_card = trigger_card
+    return build
+
+
+def untargeted_objects(build: Build) -> str:
+    return b1_damage_trigger.parent_target(
+        Node({"type": "ParentTarget"}, "target"), build, 0
+    ).objects
+
+
+def test_a_parent_target_of_the_first_link_of_a_trigger_is_the_triggering_object() -> (
+    None
+):
+    # Miirym: "create a token that's a copy of it", `valid_card` a typed filter.
+    node, _ = trigger("miirym, sentinel wyrm")
+    build = untargeted("miirym, sentinel wyrm", node["valid_card"], [], "CopyTokenOf")
+    assert untargeted_objects(build) == "that_card()"
+    # Genji Glove: "untap it", `valid_card` the equipped creature.
+    node, _ = trigger("genji glove")
+    build = untargeted("genji glove", node["valid_card"], [], "Untap")
+    assert untargeted_objects(build) == "that_card()"
+
+
+def test_a_parent_target_after_a_mass_effect_is_those() -> None:
+    # Rally to Battle: "Creatures you control get +1/+3 until end of turn. Untap them."
+    build = untargeted("rally to battle", None, [("PumpAll", "Typed", "")], "Untap")
+    assert untargeted_objects(build) == "those()"
+    assert (
+        chain("rally to battle")[1] == "Effect::Untap(those())"
+    ), "the whole spell reads the same"
+
+
+def test_a_parent_target_after_exiling_itself_is_those() -> None:
+    assert chain("flickering spirit")[1] == "return_to_battlefield(those())"
+
+
+def test_a_parent_target_of_a_granted_trigger_is_its_own_permanent() -> None:
+    granted = CARDS["abnormal endurance"]["abilities"]
+    assert isinstance(granted, list)
+    inner = granted[0]["effect"]["static_abilities"][0]["modifications"][2]["trigger"]
+    build = untargeted("abnormal endurance", inner["valid_card"], [], "ChangeZone")
+    assert untargeted_objects(build) == "this()"
+    # Celestial Gatekeeper: "exile it" in a trigger of its own death.
+    node, _ = trigger("celestial gatekeeper")
+    build = untargeted("celestial gatekeeper", node["valid_card"], [], "ChangeZone")
+    assert untargeted_objects(build) == "this()"
+
+
+def test_a_parent_target_with_nothing_before_it_stays_rejected() -> None:
+    # Wrack with Madness: "Target creature deals damage to itself": Phase keeps the target
+    # only as `damage_source`, so the `ParentTarget` has nothing to name.
+    build = untargeted("wrack with madness", None, [], "DealDamage")
+    with pytest.raises(Unsupported) as raised:
+        untargeted_objects(build)
+    assert raised.value.node_kind == "target:ParentTarget@NoTarget"
+    # Neighbouring shape: a link before it that is not a mass effect or a self-exile.
+    build = untargeted("rally to battle", None, [("Destroy", "Typed", "")], "Untap")
+    with pytest.raises(Unsupported):
+        untargeted_objects(build)

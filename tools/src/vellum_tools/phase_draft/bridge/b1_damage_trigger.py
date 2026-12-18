@@ -167,6 +167,38 @@ RETURN_EXILED: re.Pattern[str] = re.compile(
 )
 # The effects whose `ParentTarget` may be the player behind the target.
 ACTS_ON_PLAYERS: frozenset[str] = frozenset({"DealDamage", "LoseLife", "GainLife"})
+# The effects that act on every permanent a filter names, with no target of their own and
+# without moving any: a later "untap them" is the objects they acted on.
+ACTS_ON_ALL: frozenset[str] = frozenset({"PumpAll"})
+
+
+def untargeted_parent(build: Build) -> Target | None:
+    """What a `ParentTarget` names in an ability that has no target, decided from the links
+    before it and the trigger's `valid_card`, or None when none of the four shapes fits:
+
+    - the first link of a trigger names the triggering object: the permanent with the
+      ability when `valid_card` is `SelfRef` (`this()`, which is also what a trigger that
+      an effect granted names), and otherwise the object `valid_card` matched (`that_card()`);
+    - after an effect on every permanent of a filter, "them" is those permanents;
+    - after the permanent with the ability exiled itself, "it" is the card in exile
+      (CR 400.7), which `those()` names."""
+    if not build.links:
+        card = build.trigger_card
+        if not build.trigger_mode or not isinstance(card, dict):
+            return None
+        if tag(card) == "SelfRef":
+            return Target(objects="this()", kind="Parent")
+        return Target(objects="that_card()", kind="Parent")
+    kind, target_tag, destination = build.links[-1]
+    if kind in ACTS_ON_ALL:
+        return Target(objects="those()", kind="Parent")
+    if (kind, target_tag, destination) == (
+        "ChangeZone",
+        "SelfRef",
+        "Exile",
+    ) and build.consumer == "ChangeZone":
+        return Target(objects="those()", kind="Parent")
+    return None
 
 
 def parent_target(node: Node, build: Build, up_to: int) -> Target:
@@ -189,6 +221,10 @@ def parent_target(node: Node, build: Build, up_to: int) -> Target:
             "target.type: unsupported value 'ParentTarget'", "target:ParentTarget"
         )
     player = PLAYER_OF_TARGET.search(text) is not None
+    if not build.targets and not (player and build.consumer in ACTS_ON_PLAYERS):
+        found = untargeted_parent(build)
+        if found is not None:
+            return found
     if not build.targets:
         gap = "NoTarget"
     else:
