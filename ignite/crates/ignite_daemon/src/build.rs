@@ -568,12 +568,7 @@ impl BuildManager {
         let mut env = self
             .wrapper_env(&units_file)
             .map_err(|message| self.failure(&plan.request.product, &message))?;
-        if let Some(cargo_home) = crate::trees::pack_cargo_home(&plan.path) {
-            env.push((
-                "CARGO_HOME".to_owned(),
-                cargo_home.to_string_lossy().into_owned(),
-            ));
-        }
+        env.extend(crate::trees::pack_cargo_env(&plan.path));
         if let Some(scope) = &plan.measurement {
             env.push((crate::wrap::COUNT_ENV.into(), scope.crates.join(",")));
         }

@@ -292,6 +292,23 @@ pub(crate) fn pack_cargo_home(checkout: &Path) -> Option<PathBuf> {
     (!path.as_os_str().is_empty() && path.exists()).then_some(path)
 }
 
+/// The `CARGO_HOME` variable that every Cargo command in `checkout` needs: a product's build, a
+/// check, and an exploration family's `next` and `run`. One that runs without it sees every
+/// registry crate at a different path from the build's, so Cargo compiles them all again. The
+/// nightly `fuzz` audits of 2026-12-16 and 2026-12-17 ran their commands without it on cloud
+/// containers seeded from a pack: each command recompiled the dependencies on one core until
+/// its limit of about 450 seconds ended it, and the nights produced no result.
+pub(crate) fn pack_cargo_env(checkout: &Path) -> Option<(String, String)> {
+    pack_cargo_home(checkout)
+        .map(|home| ("CARGO_HOME".to_owned(), home.to_string_lossy().into_owned()))
+}
+
+/// Records `home` as the pack's `CARGO_HOME` for `checkout`, as unpacking a pack does.
+#[cfg(test)]
+pub(crate) fn record_pack_cargo_home(checkout: &Path, home: &Path) {
+    fs::write(cargo_home_file(checkout), format!("{}\n", home.display())).unwrap();
+}
+
 /// The file beside `checkout` that names the pack's `root` when unpacking placed it as a symlink
 /// to `checkout`.
 fn root_file(checkout: &Path) -> PathBuf {

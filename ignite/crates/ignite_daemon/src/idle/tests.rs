@@ -138,11 +138,18 @@ struct Seeds {
     silent: Mutex<Vec<String>>,
     stop: AtomicBool,
     runs: Mutex<Vec<Vec<String>>>,
+    /// The `CARGO_HOME` each command was given, in the order of `runs`.
+    cargo_homes: Mutex<Vec<Option<String>>>,
 }
 
 impl Launcher for Seeds {
     fn run(&self, spec: &CommandSpec) -> RunResult {
         self.runs.lock().unwrap().push(spec.args.clone());
+        let home = spec.env.iter().find(|(k, _)| k == "CARGO_HOME");
+        self.cargo_homes
+            .lock()
+            .unwrap()
+            .push(home.map(|(_, v)| v.clone()));
         let output = self
             .dir
             .join(format!("out-{}", self.runs.lock().unwrap().len()));
@@ -474,6 +481,26 @@ fn an_explored_check_is_never_asked_for_again_on_the_same_inputs() {
     restarted.run(&f.ctx, &job).unwrap();
     assert_eq!(f.seed_runs().len(), 5);
     assert_eq!(f.hub.exploration_finds().len(), 1);
+}
+
+/// On a cloud container seeded from a pack, Ignite builds the products with the pack's
+/// `CARGO_HOME`. The family's commands run Cargo on those builds, so they get it too, or Cargo
+/// compiles every registry crate again within the commands' time limit.
+#[test]
+fn an_explorations_commands_use_the_cargo_home_of_its_builds() {
+    let f = Fixture::new();
+    let home = f.dir.join("pack-cargo-home");
+    fs::create_dir_all(&home).unwrap();
+    crate::trees::record_pack_cargo_home(&f.host.dir, &home);
+    *f.seeds.next.lock().unwrap() = next_lines(&[r#"{"check": "seeds:s1", "digest": "d1"}"#]);
+    let idle = f.idle();
+    let job = IdleJob::Explore {
+        family: "seeds".to_owned(),
+    };
+    idle.run(&f.ctx, &job).unwrap();
+    assert_eq!(f.seed_runs()[1], ["seeds", "run", "seeds:s1"]);
+    let home = Some(home.display().to_string());
+    assert_eq!(*f.seeds.cargo_homes.lock().unwrap(), [home.clone(), home]);
 }
 
 #[test]

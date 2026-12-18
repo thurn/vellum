@@ -222,14 +222,18 @@ impl Idle {
             .collect())
     }
 
+    /// A command of an exploration family, run in the checkout `cwd`.
     pub(super) fn command(
         &self,
         args: Vec<String>,
         cwd: &Path,
-        env: Vec<(String, String)>,
+        mut env: Vec<(String, String)>,
         tree: &TreeId,
         family: &Family,
     ) -> CommandSpec {
+        // The family's commands run Cargo on the products Ignite built, so they need the
+        // build's `CARGO_HOME`, or they compile everything again.
+        env.extend(crate::trees::pack_cargo_env(cwd));
         CommandSpec {
             args,
             cwd: cwd.to_path_buf(),

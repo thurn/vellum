@@ -7052,7 +7052,11 @@ takes the recorded time unless an entry directly in it was added or deleted
 since. Two path pairs are rewritten in Cargo's dependency files and build
 scripts' output, as a seed from another tree does: the pack's `root` becomes the
 checkout, and its `CARGO_HOME` becomes this machine's (`$HOME/.cargo` when
-unset). The manifest's `outside` list names folders that go under the home
+unset). Where it can, the lease instead links the pack's `CARGO_HOME` path to
+this machine's and records it beside the checkout. Every Cargo command the
+daemon runs there then gets that path as `CARGO_HOME`: product builds, checks,
+and an exploration family's `next` and `run`. A command without it sees every
+registry crate at another path and compiles them all again. The manifest's `outside` list names folders that go under the home
 directory instead of into the checkout, such as the count gate's build, which
 Vellum keeps at `$HOME/targets/count-gate`. Each entry gives the folder in the
 pack, its path under the home directory, the path it was built at, which is
