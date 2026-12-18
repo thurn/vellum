@@ -187,9 +187,7 @@ def unaccounted_clause(build: Build) -> bool:
     return bool(re.search(r"[\"“”]|\b(?:with|has|have|gains?|gets?)\b", text, re.I))
 
 
-def token_record(
-    code: Node, name: str, keywords: list[str], build: Build
-) -> str:
+def token_record(code: Node, name: str, keywords: list[str], build: Build) -> str:
     """The name of the store's record of a creature token, which must be the only record
     among the tokens the card makes with this name, types, colors, power, toughness and
     keywords."""
@@ -274,9 +272,12 @@ def named_static(code: Node, name: str, build: Build) -> str:
     static = re.sub(r"\W+", "_", name).strip("_").upper()
     declaration = f"static {static}: CardDef = Token::{set_groups.camel(record)}"
     if keywords:
-        declaration += ".keywords(" + ".union(".join(
-            f"Keywords::{k}" for k in keywords
-        ) + ")" * (len(keywords) - 1) + ")"
+        declaration += (
+            ".keywords("
+            + ".union(".join(f"Keywords::{k}" for k in keywords)
+            + ")" * (len(keywords) - 1)
+            + ")"
+        )
     declaration += ".card();"
     other = [d for d in build.statics if d.startswith(f"static {static}:")]
     if other and other != [declaration]:
@@ -324,9 +325,7 @@ def token(code: Node, build: Build) -> str:
     arrival = (
         f"Arrival::attacking({defenders(build)})"
         if attacking
-        else "Arrival::TAPPED"
-        if tapped
-        else "Arrival::NONE"
+        else "Arrival::TAPPED" if tapped else "Arrival::NONE"
     )
     return f"create_tokens_arriving({player}, &{static}, {amount(count, build)}, {arrival})"
 
