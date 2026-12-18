@@ -6,7 +6,7 @@ import re
 
 from .amounts import condition
 from .build import Build
-from .cost_words import SUBTYPE, confirm, phrases
+from .cost_words import SUBTYPE, confirm, confirm_either, phrases
 from .node import COLORS, TYPES, Node, Unsupported, fixed, items, node_kind, number, tag
 from .registry import COSTS, RESTRICTIONS
 
@@ -88,6 +88,8 @@ def sacrifice(node: Node, build: Build) -> tuple[str, list[str]]:
         if count_of(node) != 1:
             raise Unsupported("cost: sacrifice of itself twice", "cost.count")
         return NONE, ["CostPart::SACRIFICE"]
+    if tag(node.fields.get("target")) == "Or":
+        return sacrifice_either(node, build)
     if tag(node.fields.get("target")) != "Typed":
         kind = tag(node.fields.get("target"))
         raise Unsupported(
@@ -148,12 +150,14 @@ def chosen_filter(
     zone: str | None,
     what: str,
     tail: frozenset[str] = frozenset(),
+    members: list[tuple[set[str], set[str], set[str]]] | None = None,
 ) -> tuple[str, bool, list[str]]:
     """The `Filter` of the objects a cost chooses, whether they are "another", and the
     words of the filter the Oracle text must say, with the wording confirmed.
 
     Only a type, a subtype, a token, "another" and "you control" are read, and the Oracle
     cost must say exactly those words (`cost_words`). `zone` is None for the battlefield.
+    With `members`, the words are appended there for the caller to confirm as one "A or B".
     """
     slug = what.replace(" ", "_")
     node = Node(value, what)
@@ -216,7 +220,10 @@ def chosen_filter(
         nouns.add("Permanent")
     if zone is not None:
         extra |= {"from", "your", zone.lower()}
-    confirm(build, verb, count, nouns, extra, subtypes, other, what)
+    if members is not None:
+        members.append((nouns, extra, subtypes))
+    else:
+        confirm(build, verb, count, nouns, extra, subtypes, other, what)
     if len(filters) > 1:
         return f"Filter::All(&[{', '.join(filters)}])", other, filters
     return (filters[0] if filters else "Filter::Any"), other, filters
@@ -230,6 +237,41 @@ def sacrifice_typed(node: Node, build: Build) -> tuple[str, list[str]]:
     )
     if other and count != 1:
         raise Unsupported("cost: sacrifice of several others", "Sacrifice.another")
+    if other:
+        part = f"CostPart::sacrifice_another({filter_code})"
+    elif count == 1:
+        part = f"CostPart::sacrifice({filter_code})"
+    else:
+        part = f"CostPart::sacrifice_n({filter_code}, {count})"
+    return NONE, [part]
+
+
+def sacrifice_either(node: Node, build: Build) -> tuple[str, list[str]]:
+    """ "Sacrifice an artifact or creature": Phase's `Or` of `Typed` filters, read as one
+    `Filter::AnyOf`. Every alternative must say "another" or none may."""
+    count = count_of(node)
+    union = Node(node.take("target"), "cost target")
+    union.expect("type", "Or", required=True)
+    alternatives = items(union.take("filters"))
+    union.finish()
+    if len(alternatives) < 2:
+        raise Unsupported("cost: an Or of fewer than two", "cost_target.filters")
+    members: list[tuple[set[str], set[str], set[str]]] = []
+    codes: list[str] = []
+    flags: list[bool] = []
+    for alternative in alternatives:
+        code, other, _ = chosen_filter(
+            alternative, build, "Sacrifice", count, None, "cost target", members=members
+        )
+        codes.append(code)
+        flags.append(other)
+    if any(flags) and not all(flags):
+        raise Unsupported("cost: another of only some", "Sacrifice.another")
+    other = all(flags)
+    confirm_either(build, "Sacrifice", count, members, other, "cost target")
+    if other and count != 1:
+        raise Unsupported("cost: sacrifice of several others", "Sacrifice.another")
+    filter_code = f"Filter::AnyOf(&[{', '.join(codes)}])"
     if other:
         part = f"CostPart::sacrifice_another({filter_code})"
     elif count == 1:

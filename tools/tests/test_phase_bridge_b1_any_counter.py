@@ -82,3 +82,17 @@ def test_any_number_of_storage_counters_is_rejected() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         cost("Bottomless Vault", 0)
     assert raised.value.node_kind == "RemoveCounter.number"
+
+
+def test_academy_elite_removes_a_counter_from_this_creature() -> None:
+    assert cost("Academy Elite", 0) == (
+        'mana("{2}{U}")',
+        ["CostPart::remove(CounterKind::PlusOne)"],
+    )
+
+
+def test_a_counter_from_a_creature_you_control_is_rejected() -> None:
+    # Phase's null `target` hides whose counter goes, so only "from this <type>" is read.
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        cost("Bolrac-Clan Crusher", 0)
+    assert raised.value.node_kind == "RemoveCounter.target"

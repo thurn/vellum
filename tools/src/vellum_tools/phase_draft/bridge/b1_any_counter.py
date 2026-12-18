@@ -29,6 +29,7 @@ from __future__ import annotations
 import re
 
 from ..build import Build
+from ..cost_words import phrases
 from ..effects import affected, targeted, unsupported
 from ..node import Node, Unsupported, fixed, number
 from ..registry import COSTS, EFFECTS, PROPERTIES
@@ -48,6 +49,9 @@ WORDS: tuple[str, ...] = (
 )
 # The named kinds a cost may remove, by Phase's name.
 KINDS: dict[str, str] = {"P1P1": "PlusOne", "M1M1": "MinusOne"}
+# Phase also writes a cost's counter as the literal text, with no target: whose counter is
+# removed is then only in the Oracle text.
+LITERAL: dict[str, str] = {"+1/+1": "PlusOne", "-1/-1": "MinusOne"}
 
 
 def counted(n: int, up_to: bool) -> str:
@@ -107,6 +111,25 @@ def remove_cost(node: Node, build: Build) -> tuple[str, list[str]]:
     n = number(node.take("count"), 1, 255)
     if kind in ("counter", "counters"):
         part = "CostPart::remove_any()" if n == 1 else f"CostPart::remove_any_n({n})"
+    elif kind in LITERAL:
+        # A null `target` hides whose counter goes, so the cost must say "from this <type>".
+        if n > len(WORDS):
+            raise Unsupported(f"cost: unsupported count {n}", "RemoveCounter.count")
+        word = WORDS[n - 1]
+        say = re.compile(
+            rf"{word} {re.escape(kind)} counters? from this [a-z]+", re.IGNORECASE
+        )
+        if not any(say.fullmatch(found) for found in phrases(build, "Remove")):
+            raise Unsupported(
+                "cost: the Oracle text does not remove the counter from this object",
+                "RemoveCounter.target",
+            )
+        counter = f"CounterKind::{LITERAL[kind]}"
+        part = (
+            f"CostPart::remove({counter})"
+            if n == 1
+            else f"CostPart::remove_n({counter}, {n})"
+        )
     elif kind in KINDS:
         counter = f"CounterKind::{KINDS[kind]}"
         part = (
