@@ -38,6 +38,26 @@ struct Meter {
 }
 
 impl Meter {
+    fn new(
+        checks: &Checks,
+        ctx: &Context,
+        whole: BTreeSet<String>,
+        packages: BTreeMap<String, Vec<String>>,
+        current: BTreeSet<String>,
+    ) -> Self {
+        Self {
+            sealed: AtomicBool::new(false),
+            outputs: checks.settings.outputs.clone(),
+            builds: ctx.builds.clone(),
+            launcher: ctx.launcher.clone(),
+            spent: Mutex::default(),
+            whole,
+            packages,
+            current,
+            refused: Mutex::default(),
+        }
+    }
+
     fn charge(&self, usage: &Usage) {
         *self
             .spent
@@ -296,17 +316,7 @@ impl Prices {
             .filter(|product| ctx.builds.current(&tree.id, product, &[]))
             .cloned()
             .collect();
-        let meter = Arc::new(Meter {
-            sealed: AtomicBool::new(false),
-            outputs: checks.settings.outputs.clone(),
-            builds: ctx.builds.clone(),
-            launcher: ctx.launcher.clone(),
-            spent: Mutex::default(),
-            whole,
-            packages,
-            current,
-            refused: Mutex::default(),
-        });
+        let meter = Arc::new(Meter::new(checks, ctx, whole, packages, current));
         let mut ctx = ctx.clone();
         ctx.builds = meter.clone();
         ctx.launcher = meter.clone();

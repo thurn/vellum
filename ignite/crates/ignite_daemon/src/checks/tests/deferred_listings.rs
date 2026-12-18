@@ -80,6 +80,9 @@ fn a_listing_the_gate_will_not_build_for_is_left_to_tip_verification() {
     assert_eq!(gated.run.outcomes, [(name("zlint:ok"), Outcome::Pass)]);
     let text = verbs::render(&verbs::gate_lines(&gated));
     assert!(!text.contains("changed during the gate"), "{text}");
-    assert!(text.contains("1 family not listed, as listing needs"), "{text}");
+    assert!(
+        text.contains("1 family not listed, as listing needs"),
+        "{text}"
+    );
     assert!(text.contains("deferred products deps"), "{text}");
 }

@@ -2705,10 +2705,10 @@ the tree and not empty.
 
 With `[gate] zero_extra_builds = true` the gate decides which families to list
 from what was current when it priced the landing. A product can stop being
-current before a family's listing asks for it, or a kept listing can turn out
-to need listing again. The gate still builds nothing it did not plan to build:
-the family is left to tip verification, as if it had been cold from the start,
-and the refusal is not a fault of the change.
+current before a family's listing asks for it, or a kept listing can turn out to
+need listing again. The gate still builds nothing it did not plan to build: the
+family is left to tip verification, as if it had been cold from the start, and
+the refusal is not a fault of the change.
 
 ### The always set
 
