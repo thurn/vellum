@@ -74,8 +74,6 @@ pub(super) enum Details {
         log_open: bool,
         /// The words of the bar's "Shortcut" button, while the priority offers shortcuts.
         shortcut: Option<String>,
-        /// The choices in the Propose Shortcut modal the bar draws while it is open.
-        proposing: Option<super::router::Proposing>,
     },
     Ways {
         faces: Vec<Option<FaceId>>,

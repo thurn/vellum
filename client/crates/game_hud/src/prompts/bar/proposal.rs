@@ -26,8 +26,10 @@ fn press(message: ShortcutMessage) -> Message {
     Message::Shortcut(message)
 }
 
-/// The modal, while it is open over the priority the view's decision is.
-pub(super) fn modal(input: &HudIn) -> Option<Element> {
+/// The modal, while it is open over the priority the view's decision is. The client puts it
+/// among the screen's top-level children, where a modal takes every press.
+#[must_use]
+pub fn modal(input: &HudIn) -> Option<Element> {
     let proposing = input.proposing?;
     let Some(Status::Deciding { decision }) = input.view.map(|view| &view.status) else {
         return None;
