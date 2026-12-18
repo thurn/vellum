@@ -16,6 +16,7 @@
 //! host welcomes the guest, so that the Multiplayer page can offer to rejoin.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -154,6 +155,10 @@ struct Joined {
     /// Where commands go, or `None` while the link is down.
     outbox: Arc<Mutex<Option<Outbox<Message>>>>,
     answers: Receiver<Answer>,
+    /// Set by the reading thread before it raises the notice that ends the game (the host
+    /// refused the guest, or stayed out of reach past the window), so whoever handles the
+    /// notice already sees the session as no longer joined.
+    over: Arc<AtomicBool>,
     /// Dropping it tells the reading thread to stop dialing.
     stop: Option<Sender<()>>,
     thread: Option<Handle<()>>,
@@ -195,9 +200,10 @@ impl Remote {
     /// Whether this session has joined a game, connected or reconnecting.
     #[must_use]
     pub fn is_joined(&self) -> bool {
-        self.joined
-            .as_ref()
-            .is_some_and(|joined| joined.thread.as_ref().is_some_and(|t| !t.is_finished()))
+        self.joined.as_ref().is_some_and(|joined| {
+            !joined.over.load(Ordering::SeqCst)
+                && joined.thread.as_ref().is_some_and(|t| !t.is_finished())
+        })
     }
 
     /// Dials the host `invite` names and says hello, leaving any game joined before.
@@ -207,12 +213,14 @@ impl Remote {
         let outbox = Arc::new(Mutex::new(Some(connection.outbox())));
         let (answers_in, answers) = mpsc::channel();
         let (stop, stopped) = mpsc::channel();
+        let over = Arc::new(AtomicBool::new(false));
         let reader = Reader {
             inbox: self.inbox.clone(),
             guest: Arc::clone(&self.guest),
             invite,
             outbox: Arc::clone(&outbox),
             answers: answers_in,
+            over: Arc::clone(&over),
             stopped,
             room: None,
         };
@@ -220,6 +228,7 @@ impl Remote {
         self.joined = Some(Joined {
             outbox,
             answers,
+            over,
             stop: Some(stop),
             thread: Some(thread),
         });
@@ -377,6 +386,8 @@ struct Reader {
     invite: Invite,
     outbox: Arc<Mutex<Option<Outbox<Message>>>>,
     answers: Sender<Answer>,
+    /// Set before the notice that ends the game, as `Joined::over` says.
+    over: Arc<AtomicBool>,
     /// Disconnects when the session leaves the game.
     stopped: Receiver<()>,
     /// The room as the host last showed it.
@@ -425,6 +436,7 @@ impl Reader {
                     let _ = self.answers.send(Answer::Reply(n, reply));
                 }
                 Message::Refused(refusal) => {
+                    self.over.store(true, Ordering::SeqCst);
                     self.inbox.send(Input::Failure(match refusal {
                         Refusal::Mismatch { .. } => Failure::VersionMismatch,
                         Refusal::Full => Failure::RoomFull,
@@ -496,6 +508,7 @@ impl Reader {
                 return Some(connection);
             }
         }
+        self.over.store(true, Ordering::SeqCst);
         self.inbox.send(Input::Failure(Failure::HostLost));
         None
     }

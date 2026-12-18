@@ -255,6 +255,10 @@ fn a_refusal_becomes_a_notice_and_is_not_dialed_again() {
         .finish(&Message::Refused(Refusal::Full))
         .unwrap();
     assert_eq!(next(&inputs), Input::Failure(Failure::RoomFull));
+    assert!(
+        !remote.is_joined(),
+        "a refused guest has left as the notice arrives"
+    );
     std::thread::sleep(Duration::from_millis(50));
     assert_eq!(host.dials.load(Ordering::SeqCst), 1);
     assert_eq!(
