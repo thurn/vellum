@@ -4,7 +4,8 @@
   "sickness_smoke": {
     "baseline_reach": 0.97,
     "baseline_breath": 0.03,
-    "baseline_opacity": 0.75,
+    "baseline_opacity": 0.62,
+    "baseline_fade": 0.2,
     "period_s": 5
   },
   "away": {

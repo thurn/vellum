@@ -124,7 +124,7 @@ vfx_kinds! {
     AmbientMote = 40,
     /// Pale spiraling wisps and a flash as a subject vanishes.
     VanishSpiral = 41,
-    /// Dark smoke churning round the outside of a summoning-sick creature's card.
+    /// Dark smoke churning round the outside of a summoning-sick card.
     SicknessSmoke = 42,
     /// Rising pale violet wisps around the subject's outline.
     VioletWisps = 43,
