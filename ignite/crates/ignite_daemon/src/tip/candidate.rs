@@ -34,6 +34,14 @@ pub(super) struct Selected {
 }
 
 impl Selected {
+    /// The train generation the round verifies as its platform's canonical host. A recovery
+    /// or a helper's portable batches answer to their own leases.
+    pub(super) fn verified_pin(&self) -> Option<&Pin> {
+        self.pin
+            .as_ref()
+            .filter(|_| self.recovery.is_none() && !self.portable)
+    }
+
     /// A train round at `pin`'s head, verifying it or recovering `recovery`.
     pub(super) fn train(
         pin: Pin,

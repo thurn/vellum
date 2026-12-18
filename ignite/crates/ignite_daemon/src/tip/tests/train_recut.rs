@@ -54,3 +54,62 @@ fn a_verifying_round_stops_within_one_tick_after_a_recut() {
     assert_eq!(renewed.load(Ordering::SeqCst), 0);
     assert_eq!(fleet.active().pin.generation, pin.generation + 1);
 }
+
+/// The tip loop stops a round whose generation the hub has ended, while the round's command
+/// still runs, and the next turn starts the new generation's round at once. On December 17 and
+/// 18 the Mac's round lost its lease to a new generation while rerunning a long check, and the
+/// rerun went on for 2 to 5 minutes before the new generation's round could start.
+#[test]
+fn the_tip_loop_stops_a_round_whose_generation_ended() {
+    let fleet = Fleet::new();
+    assert_eq!(
+        fleet.local().next_target(&fleet.linux).unwrap(),
+        Some(commit(CUT))
+    );
+    let pin = fleet.active().pin;
+    let world = &fleet.world;
+    world.work.set_checks(&pin.head, vec![check("long", 'a')]);
+    world
+        .work
+        .until_stopped
+        .lock()
+        .unwrap()
+        .insert(pin.head.clone());
+    // Upkeep recuts the train once the round has claimed the generation and starts its batches.
+    let (db, machine, recut_pin) = (fleet.db.clone(), fleet.linux.machine.clone(), pin.clone());
+    let once = std::sync::atomic::AtomicBool::new(false);
+    world.work.before_batches.lock().unwrap().insert(
+        "unit".into(),
+        Arc::new(move || {
+            if once.swap(true, Ordering::SeqCst) {
+                return;
+            }
+            let mut conn = db.lock().unwrap();
+            let tx = conn.transaction().unwrap();
+            switch_offs::recut(&tx, &recut_pin, &machine, "a recut", NOW).unwrap();
+            tx.commit().unwrap();
+        }),
+    );
+    let ctx = fleet.linux.clone();
+    let server =
+        crate::server::Server::new(ctx.clone(), crate::server::Registry::default(), None).unwrap();
+    // The round's own lease timer asks the hub only every minute, so a stop within the test's
+    // time comes from the loop.
+    let verb = TipRoundVerb::new(world.work.clone(), "test", "local", None);
+    let mut tips =
+        TipLoop::new(Arc::new(server), Arc::new(verb)).poll_every(Duration::from_millis(10));
+
+    let started = std::time::Instant::now();
+    let stopped = tips.turn(&ctx, 0);
+    assert!(started.elapsed() < Duration::from_secs(30), "{stopped:?}");
+    assert_eq!(*world.work.stopped.lock().unwrap(), 1, "{stopped:?}");
+    let next = fleet.active().pin;
+    assert_eq!(next.generation, pin.generation + 1);
+
+    // The new generation's checks pass.
+    world.work.until_stopped.lock().unwrap().clear();
+
+    let (tip, outcome) = tips.turn(&ctx, 3600).unwrap().unwrap();
+    assert_eq!(tip, next.head);
+    assert_eq!(outcome, TipOutcome::TrainChecked, "{stopped:?}");
+}

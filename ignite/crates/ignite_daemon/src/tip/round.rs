@@ -360,11 +360,13 @@ impl TipLoop {
         if let Some((handle, request)) = self.server.running_internal(ROUND_VERB) {
             crate::steps::step(format!("waiting for tip round {handle}"));
             let target = request.and_then(|request| TipRoundVerb::parse(&request).ok());
+            let selected = target.as_ref().map(|(selected, _)| selected);
             return self
                 .wait(
                     ctx,
                     &handle,
-                    target.as_ref().map(|(selected, _)| &selected.commit),
+                    selected.map(|selected| &selected.commit),
+                    selected.and_then(Selected::verified_pin),
                     Duration::ZERO,
                 )
                 .map(Some);
@@ -393,24 +395,29 @@ impl TipLoop {
             return Ok(None);
         };
         let request = TipRoundVerb::selected_request(&selected, self.since, &ctx.repo);
-        let tip = selected.commit;
+        let tip = &selected.commit;
         let handle = self.server.start_internal(self.verb.clone(), request);
         crate::steps::step(format!("verifying tip {tip} in {handle}"));
-        self.wait(ctx, &handle, Some(&tip), self.poll_every)
+        let pin = selected.verified_pin();
+        self.wait(ctx, &handle, Some(tip), pin, self.poll_every)
             .map(Some)
     }
 
     /// Waits for the round and reads its reply. An adopted round can already be obsolete,
-    /// so its first wait only checks whether it has finished.
+    /// so its first wait only checks whether it has finished. A round verifying the train
+    /// generation `pin` is stopped once the hub has moved the train off it (see
+    /// `train::train_moved`), and the next turn looks for work at once.
     fn wait(
         &mut self,
         ctx: &Context,
         handle: &Handle,
         target: Option<&Commit>,
+        pin: Option<&Pin>,
         mut wait: Duration,
     ) -> Result<(Commit, TipOutcome)> {
         let handles = self.server.handles();
         let mut interrupted = None;
+        let mut train_moved = false;
         let grace_file = self
             .server
             .verb_folder(handle)
@@ -420,6 +427,15 @@ impl TipLoop {
             match handles.wait_for(handle, wait, None) {
                 Waited::Running(_) => {
                     wait = self.poll_every;
+                    if interrupted.is_none()
+                        && let Some(pin) = pin
+                        && let Some(by) = super::train::train_moved(ctx, pin)
+                        && self.ask_stop(handle)
+                    {
+                        eprintln!("ignite: the hub moved the train off {handle}'s generation");
+                        interrupted = Some((pin.head.clone(), TipOutcome::Superseded { by }));
+                        train_moved = true;
+                    }
                     if interrupted.is_none()
                         && let Some(tip) = target
                     {
@@ -456,13 +472,16 @@ impl TipLoop {
             None if let Some(interrupted) = interrupted => Ok(interrupted),
             None => Err(Error::Conflict(format!("{handle}: {}", reply.text))),
         };
-        self.retry_now = matches!(
-            finished,
-            Ok((
-                _,
-                TipOutcome::Failed { .. } | TipOutcome::Recovered | TipOutcome::Superseded { .. }
-            ))
-        );
+        self.retry_now = train_moved
+            || matches!(
+                finished,
+                Ok((
+                    _,
+                    TipOutcome::Failed { .. }
+                        | TipOutcome::Recovered
+                        | TipOutcome::Superseded { .. }
+                ))
+            );
         finished
     }
 
@@ -470,13 +489,17 @@ impl TipLoop {
         if matches!(outcome, TipOutcome::Failed { .. }) {
             // Stop the probe's commands, but let the verifier send its terminal
             // report. Killing the verb process would leave this platform pinned.
-            return self
-                .server
-                .steps()
-                .by_handle(handle)
-                .is_some_and(|activity| activity.request_stop().is_ok());
+            return self.ask_stop(handle);
         }
         self.server.stop_internal(handle)
+    }
+
+    /// Asks the round to stop: its commands end, and the round itself returns and reports.
+    fn ask_stop(&self, handle: &Handle) -> bool {
+        self.server
+            .steps()
+            .by_handle(handle)
+            .is_some_and(|activity| activity.request_stop().is_ok())
     }
 
     /// Why the loop stops the running round, if it should.

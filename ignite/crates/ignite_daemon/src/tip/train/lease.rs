@@ -8,9 +8,9 @@
 
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, mpsc};
 
-use ignite_core::ids::Handle;
+use ignite_core::ids::{Commit, Handle};
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::shared::train::{Action, Lease};
+use ignite_core::tipround::shared::train::{Action, Lease, Pin};
 use ignite_core::traits::{Error, Result};
 use ignite_store::local::{handles, pool};
 use rusqlite::Connection;
@@ -192,6 +192,27 @@ impl Claim {
         let reason = format!("the train lease was lost: {reason}");
         let _ = self.lost.set(reason.clone());
         Error::Conflict(reason)
+    }
+}
+
+/// Whether the hub has moved the train off `pin`, asked by the tip loop about the round it
+/// waits for. Returns the head of the train now active, or `pin`'s head when the train closed
+/// or only its generation changed. `None` while `pin` is still active, or when the hub cannot
+/// answer, which proves nothing.
+///
+/// On December 17 and 18 the hub began a new generation while jarvis's round was rerunning
+/// `client-platform-test` for the old one. The round's lease timer found the loss within a
+/// minute, but the rerun went on to its end, and the new generation's round started 2 to 5
+/// minutes after the hub had begun it. The loop runs in the daemon, which owns the round's
+/// commands, so it can stop them as soon as it sees the train move.
+pub(in crate::tip) fn train_moved(ctx: &Context, pin: &Pin) -> Option<Commit> {
+    let (_, response) = send(ctx, Action::Show)
+        .inspect_err(|error| eprintln!("ignite: cannot ask the hub about the train: {error}"))
+        .ok()?;
+    match response.status.active {
+        Some(record) if record.pin == *pin => None,
+        Some(record) => Some(record.pin.head),
+        None => Some(pin.head.clone()),
     }
 }
 

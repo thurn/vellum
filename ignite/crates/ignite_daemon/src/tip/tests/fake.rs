@@ -102,8 +102,8 @@ pub(super) struct FakeWork {
     /// Called once, when a run for the named family at the commit starts.
     pub(super) on_family_run: Mutex<HashMap<(Commit, String), BeforeBatches>>,
     /// Commits whose batches run like a check that never ends on its own: each runs until the
-    /// round raises the family's stop flag, as the real executor ends a batch's processes, and
-    /// records nothing. One that is not stopped within [`UNTIL_STOPPED_LIMIT`] gives up.
+    /// round raises the family's stop flag or someone stops the round, as the real executor
+    /// ends a batch's processes, and records nothing. One that is not stopped within [`UNTIL_STOPPED_LIMIT`] gives up.
     pub(super) until_stopped: Mutex<HashSet<Commit>>,
     /// How many batches at an [`FakeWork::until_stopped`] commit the round stopped.
     pub(super) stopped: Mutex<usize>,
@@ -397,12 +397,14 @@ impl TipWork for FakeWork {
                 if self.until_stopped.lock().unwrap().contains(at) {
                     let stop = callbacks.stop.expect("a round's batches carry a stop flag");
                     let started = std::time::Instant::now();
-                    while !stop.load(std::sync::atomic::Ordering::SeqCst)
-                        && started.elapsed() < UNTIL_STOPPED_LIMIT
-                    {
+                    let stopped = || {
+                        stop.load(std::sync::atomic::Ordering::SeqCst)
+                            || crate::steps::stop_requested()
+                    };
+                    while !stopped() && started.elapsed() < UNTIL_STOPPED_LIMIT {
                         std::thread::sleep(Duration::from_millis(5));
                     }
-                    if stop.load(std::sync::atomic::Ordering::SeqCst) {
+                    if stopped() {
                         *self.stopped.lock().unwrap() += 1;
                     }
                     continue;
