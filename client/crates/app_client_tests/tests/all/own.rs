@@ -287,8 +287,14 @@ fn the_sickness_smoke_rings_the_card_and_clears_with_the_state() {
             let center = on_card.translation;
             let width_share = on_card.matrix3.x_axis.length() / card_size.width;
             let height_share = on_card.matrix3.y_axis.length() / card_size.height;
-            assert!(width_share > 1.2 && height_share > 1.15, "{width_share} {height_share}");
-            assert!(center.truncate().length() < 0.01 && center.z > 0.0, "{center}");
+            assert!(
+                width_share > 1.2 && height_share > 1.15,
+                "{width_share} {height_share}"
+            );
+            assert!(
+                center.truncate().length() < 0.01 && center.z > 0.0,
+                "{center}"
+            );
 
             let moved = client
                 .frame(600 * MS)

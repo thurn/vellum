@@ -41,9 +41,7 @@ use super::Look;
 use kit_base::atlas::Tier;
 use kit_base::data::light::Own;
 use kit_base::tokens::color;
-use kit_frame::frame::vfx::{
-    DARK_WISPS_PAD, SICKNESS_SMOKE_PAD, STACK_COPY_PAD, VIOLET_WISPS_PAD,
-};
+use kit_frame::frame::vfx::{DARK_WISPS_PAD, SICKNESS_SMOKE_PAD, STACK_COPY_PAD, VIOLET_WISPS_PAD};
 use kit_frame::frame::{Band, Draw, FrameBuilder, PaintBand, Sprite, Vfx, sprites};
 use kit_fx::effects::edge::{Edge, past_edge, with_opacity, write_away_halo};
 use kit_fx::effects::vfx::{
