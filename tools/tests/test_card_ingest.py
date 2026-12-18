@@ -514,7 +514,7 @@ def test_build_script_failure_rejects_only_the_card_that_breaks_it(
         return driver.Card(f"Card {number}", path, "cards_a", None, {})  # type: ignore[arg-type]
 
     cards = [make(n) for n in range(7)]
-    bad = cards[5]
+    bad: driver.Card = cards[5]
 
     def fake(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
         if bad.path.is_file():
