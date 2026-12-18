@@ -26,7 +26,11 @@ pub(in crate::prompts::bar) fn waiting(input: &HudIn) -> Option<Element> {
         return None;
     }
     if matches!(view.status, Status::AwaitingResponses { .. }) {
-        return Some(dock(input, &input.words.format(&Msg::hud_shortcut_waiting()), true));
+        return Some(dock(
+            input,
+            &input.words.format(&Msg::hud_shortcut_waiting()),
+            true,
+        ));
     }
     opponent_acts(view).then(|| dock(input, OPPONENTS_TURN, false))
 }
@@ -54,9 +58,11 @@ fn dock(input: &HudIn, words: &str, cancel: bool) -> Element {
     // that would cover a permanent of the viewer's back row and the label is too wide for the
     // middle band beside the phase icon or stack, it narrows to the room there and shrinks its
     // words to fit.
-    let wide = slots
-        .button_width(words)
-        .max(if cancel { slots.button_width(&cancel_words) } else { 0.0 });
+    let wide = slots.button_width(words).max(if cancel {
+        slots.button_width(&cancel_words)
+    } else {
+        0.0
+    });
     let line = slots.middle.y + slots.middle.height / 2.0;
     let half = slots.dock.height / 2.0;
     let occupied_right = slots
@@ -87,10 +93,7 @@ fn dock(input: &HudIn, words: &str, cancel: bool) -> Element {
         let mut over = slots.sized(cancel_button());
         over.style.width = label.style.width;
         over.anchor = Some(Anchor::Point(
-            Vec2::new(
-                placed.x + placed.width,
-                placed.y - slots.metrics.gap,
-            ),
+            Vec2::new(placed.x + placed.width, placed.y - slots.metrics.gap),
             Vec2::new(1.0, 1.0),
         ));
         over
