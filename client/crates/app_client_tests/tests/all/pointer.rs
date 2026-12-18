@@ -65,10 +65,6 @@ fn hovered(frame: &Frame) -> Vec<String> {
         .collect()
 }
 
-fn centre(rect: Rect) -> Vec2 {
-    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
-}
-
 fn same(a: Rect, b: Rect) -> bool {
     [
         (a.x, b.x),
@@ -263,7 +259,7 @@ fn a_card_that_flies_under_a_still_pointer_is_hovered_when_it_lands() {
     after.script(flight);
 
     // Where the land rests once it has landed.
-    let target = centre(page(&[landed]).find("card \"Island\"").rect());
+    let target = page(&[landed]).find("card \"Island\"").rect().centre();
     let mut page = page(&[before, after]);
     page.move_to(target);
     assert!(!hovered(page.frame()).contains(&"Island".to_owned()));

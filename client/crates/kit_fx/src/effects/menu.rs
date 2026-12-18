@@ -277,7 +277,7 @@ impl Motion {
                     (rect.x..=rect.x + rect.width).contains(&p.x)
                         && (rect.y..=rect.y + rect.height).contains(&p.y)
                 };
-                let center = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+                let center = rect.centre();
                 let origin = pointer.filter(over).unwrap_or(center);
                 self.ripples.retain(|(id, _, _)| *id != face.id);
                 self.ripples.push((face.id, origin, now));

@@ -131,7 +131,7 @@ impl<'a> Inputs<'a> {
         let area = profile.slot(SlotName::Viewer)?.rect;
         Some(Self {
             window,
-            centre: Vec2::new(area.x + area.width / 2.0, area.y + area.height / 2.0),
+            centre: area.centre(),
             card: profile.card(),
             view,
             revision,

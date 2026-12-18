@@ -47,10 +47,7 @@ pub fn corner(view: &PlayerView, profile: Profile, open: bool) -> Option<Element
     let mut button = icon_button(phase_icon(view.turn.step), BUTTON)
         .selected(open)
         .on_press(steps::Message::Open);
-    button.anchor = Some(Anchor::Point(
-        Vec2::new(slot.x + slot.width / 2.0, slot.y + slot.height / 2.0),
-        Vec2::new(0.5, 0.5),
-    ));
+    button.anchor = Some(Anchor::Point(slot.centre(), Vec2::new(0.5, 0.5)));
     Some(button)
 }
 

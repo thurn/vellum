@@ -121,7 +121,7 @@ impl Table {
         let grid = arrangement.grids.get(pile)?;
         let distance = |(index, pose)| {
             let area = self.grid_box(grid.pose_of(self.camera(), index, pose));
-            let center = Vec2::new(area.x + area.width / 2.0, area.y + area.height / 2.0);
+            let center = area.centre();
             point.distance_squared(center)
         };
         self.tray.poses[grid.cards.clone()]
@@ -138,10 +138,7 @@ impl Table {
         let grid = self.tray.arrangement.grids.first()?;
         let &(_, pose) = self.tray.poses.get(grid.cards.clone())?.get(index)?;
         let area = self.grid_box(grid.pose_of(self.camera(), index, pose));
-        Some(Vec2::new(
-            area.x + area.width / 2.0,
-            area.y + area.height / 2.0,
-        ))
+        Some(area.centre())
     }
 
     /// The grid containing this card in the tray.

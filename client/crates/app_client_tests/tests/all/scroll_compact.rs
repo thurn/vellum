@@ -101,7 +101,7 @@ fn on_card(page: &mut Page, zone: ZoneName, at: usize) -> Vec2 {
     let frame = page.frame();
     let index = drawn(frame, zone)[at].1;
     let rect = uncovered(frame, index).expect("part of the card is uncovered");
-    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
+    rect.centre()
 }
 
 fn unreachable(page: &mut Page) -> usize {

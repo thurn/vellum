@@ -30,7 +30,7 @@ pub fn pointer_route(
             continue;
         }
         let rect = visible_bounds(element).unwrap_or_else(|| bounds(element));
-        let center = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        let center = rect.centre();
         // A control the frame itself leaves out of reach is the frame check's fault already.
         if !hit(frame, center).is_some_and(|at| is_within(frame, at, index)) {
             continue;

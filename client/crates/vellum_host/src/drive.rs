@@ -334,8 +334,5 @@ fn point(client: &mut Client, clock: u64, locator: &str) -> Result<Vec2, String>
     let index = locate(frame, locator).map_err(|error| error.to_string())?;
     let rect = uncovered(frame, index)
         .ok_or_else(|| format!("no part of '{locator}' can be pressed: it is covered"))?;
-    Ok(Vec2::new(
-        rect.x + rect.width / 2.0,
-        rect.y + rect.height / 2.0,
-    ))
+    Ok(rect.centre())
 }

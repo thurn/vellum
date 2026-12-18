@@ -118,7 +118,7 @@ fn fast_coverage(
     if pick_table.single_blocker_covers(element.corners)
         || pick_table.single_blocker_covers(area_corners)
     {
-        let centre = Vec2::new(area.x + area.width * 0.5, area.y + area.height * 0.5);
+        let centre = area.centre();
         if within(element, centre) {
             return Some(1.0 >= threshold);
         }

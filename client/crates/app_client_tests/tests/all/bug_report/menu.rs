@@ -157,7 +157,7 @@ fn cmd_b_reports_while_a_menu_field_is_being_edited() {
 fn the_report_keeps_the_pointers_light_on_the_hovered_menu_button() {
     let mut page = home();
     let rect = page.find("button \"Single Player\"").rect();
-    let at = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    let at = rect.centre();
     page.move_to(at);
     page.step(Duration::from_millis(200));
     assert_eq!(

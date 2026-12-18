@@ -112,10 +112,7 @@ impl Client {
         let mut line: Vec<(Vec2, bool)> = (self.focus_targets().iter())
             .filter(|target| scroller_of(target.place) == Some(row))
             .map(|target| {
-                let centre = Vec2::new(
-                    target.rect.x + target.rect.width / 2.0,
-                    target.rect.y + target.rect.height / 2.0,
-                );
+                let centre = target.rect.centre();
                 (centre, target.id == id && target.place == place)
             })
             .collect();

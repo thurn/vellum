@@ -431,8 +431,7 @@ pub fn relations_hold(frame: &Frame, context: &Context) -> Vec<Fault> {
             ShapeAnchor::Symbol(id) => frame.anchor_bounds(&NodeRef::Id(id)).map_or_else(
                 || Some("has no symbol target".to_owned()),
                 |target| {
-                    (rect_centre(bounds(node)).distance(rect_centre(target))
-                        > context.audit.mark_points)
+                    (bounds(node).centre().distance(target.centre()) > context.audit.mark_points)
                         .then(|| "is off the centre of its target".to_owned())
                 },
             ),
@@ -469,7 +468,7 @@ pub fn relations_hold(frame: &Frame, context: &Context) -> Vec<Fault> {
 
 /// An outline may grow around its target. Its centre and enclosed box still have to follow it.
 fn outline_problem(line: Rect, target: Rect, tolerance: f32) -> Option<String> {
-    let offset = rect_centre(line) - rect_centre(target);
+    let offset = line.centre() - target.centre();
     if offset.length() > tolerance {
         return Some(format!(
             "is centred {:.1},{:.1} points from its target",
@@ -503,11 +502,6 @@ pub fn ring_outer(ring: &Ring, projection: glam::Mat4, size: Size) -> Rect {
 /// of `ring`'s quad, in the quad's own units, projected as the renderer draws it.
 fn ring_reach(ring: &Ring, projection: glam::Mat4, size: Size, half: [f32; 2]) -> Rect {
     AnchorBox::around(outline_corners(ring.model, half, projection, size)).rect()
-}
-
-/// The centre of `rect`.
-fn rect_centre(rect: Rect) -> Vec2 {
-    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
 }
 
 /// Whether the centre of `draw` projects inside the window through `projection`.

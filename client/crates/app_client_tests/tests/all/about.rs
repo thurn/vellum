@@ -28,7 +28,7 @@ fn about_follows_the_host_version_and_scrolls_through_the_license_notices() {
     page.find("text \"Credits\"");
     assert!(page.tree().contains("Not Jam Music Pack"));
     let body = page.find("region \"menu body\"").rect();
-    let point = Vec2::new(body.x + body.width / 2.0, body.y + body.height / 2.0);
+    let point = body.centre();
     page.wheel(point, Vec2::new(0.0, -8000.0));
     page.still();
     let licenses_title = page.find("text \"Licenses\"").rect();

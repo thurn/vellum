@@ -155,7 +155,7 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
     // On the phone pager the opponent's board lies under the badges' strip, so the line stands
     // in the middle band between the two boards instead.
     element.anchor = Some(if let Some(band) = band {
-        let middle = Vec2::new(band.x + band.width / 2.0, band.y + band.height / 2.0);
+        let middle = band.centre();
         // At a large font scale the label and the button side by side are wider than the
         // band, so the row is at most as wide as the band and its label breaks onto lines.
         element.style.max_width = Some(band.width);

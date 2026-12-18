@@ -143,12 +143,8 @@ fn reachable(frame: &Frame) -> Vec<(u32, Vec2)> {
         .filter_map(|index| {
             let index = u32::try_from(index).expect("few elements");
             let rect = uncovered(frame, index)?;
-            (rect.width >= 1.0 && rect.height >= 1.0).then(|| {
-                (
-                    frame.resolved[index as usize].id.0,
-                    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0),
-                )
-            })
+            (rect.width >= 1.0 && rect.height >= 1.0)
+                .then(|| (frame.resolved[index as usize].id.0, rect.centre()))
         })
         .collect()
 }
@@ -162,10 +158,7 @@ fn boxes(frame: &Frame) -> Vec<(String, Vec2)> {
             let (card, slot) = name.rsplit_once(" #")?;
             (LANDS.contains(&card) && slot.parse::<u16>().is_ok()).then(|| {
                 let rect = bounds(element);
-                (
-                    name.to_owned(),
-                    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0),
-                )
+                (name.to_owned(), rect.centre())
             })
         })
         .collect()

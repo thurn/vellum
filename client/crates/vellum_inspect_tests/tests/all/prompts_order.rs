@@ -73,11 +73,6 @@ fn mouse(page: &mut Page, phase: PointerPhase, position: Vec2) {
     page.step(Duration::from_millis(16));
 }
 
-/// The middle of `rect`.
-fn middle(rect: Rect) -> Vec2 {
-    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
-}
-
 #[test]
 fn an_orders_triggers_stand_in_a_row_the_first_to_resolve_at_the_right() {
     let mut page = at_prompt();
@@ -109,7 +104,7 @@ fn a_click_on_a_trigger_puts_it_first() {
     let mut page = at_prompt();
     let row = items(&mut page);
     // The leftmost, candidate 1: the driver answers only the recorded drop of it at 0.
-    page.drag_between(middle(row[1]), middle(row[1]));
+    page.drag_between(row[1].centre(), row[1].centre());
     page.step(Duration::from_millis(600));
     assert_eq!(items(&mut page).len(), 2, "the reply's order is drawn");
     done_after_the_drop(&mut page);
@@ -123,7 +118,7 @@ fn a_trigger_carried_to_the_right_end_is_dropped_at_the_front() {
         row[0].x + row[0].width + 20.0,
         row[0].y + row[0].height / 2.0,
     );
-    page.drag_between(middle(row[1]), right_end);
+    page.drag_between(row[1].centre(), right_end);
     page.step(Duration::from_millis(600));
     let after = items(&mut page);
     assert_eq!(
@@ -138,15 +133,15 @@ fn a_trigger_carried_to_the_right_end_is_dropped_at_the_front() {
 fn a_trigger_carried_as_the_prompt_closes_goes_back_and_is_not_dropped() {
     let mut page = at_prompt();
     let row = items(&mut page);
-    page.drag_between(middle(row[1]), middle(row[1]));
+    page.drag_between(row[1].centre(), row[1].centre());
     page.step(Duration::from_millis(600));
     // The first trigger is carried, and Done, pressed from the keyboard, closes the prompt.
     let first = items(&mut page)[0];
-    mouse(&mut page, PointerPhase::Down, middle(first));
+    mouse(&mut page, PointerPhase::Down, first.centre());
     mouse(
         &mut page,
         PointerPhase::Move,
-        middle(first) - Vec2::new(60.0, 0.0),
+        first.centre() - Vec2::new(60.0, 0.0),
     );
     assert!(
         page.try_find("ability \"1. Currency Converter\"").is_ok(),
@@ -161,7 +156,7 @@ fn a_trigger_carried_as_the_prompt_closes_goes_back_and_is_not_dropped() {
     mouse(
         &mut page,
         PointerPhase::Move,
-        middle(first) - Vec2::new(120.0, 0.0),
+        first.centre() - Vec2::new(120.0, 0.0),
     );
     assert!(
         page.try_find("ability \"1. Currency Converter\"").is_err(),
@@ -172,7 +167,7 @@ fn a_trigger_carried_as_the_prompt_closes_goes_back_and_is_not_dropped() {
     mouse(
         &mut page,
         PointerPhase::Up,
-        middle(first) - Vec2::new(120.0, 0.0),
+        first.centre() - Vec2::new(120.0, 0.0),
     );
     page.step(Duration::from_millis(600));
 }

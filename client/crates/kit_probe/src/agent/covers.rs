@@ -7,8 +7,6 @@
 
 use std::collections::BTreeSet;
 
-use glam::Vec2;
-
 use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
 use super::seen::{in_or_under, is_flat_control, opaque, seen_lines, shrunk};
@@ -262,10 +260,7 @@ fn table(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect, Under)> 
 /// the element that covers the other, or lies inside it does not count, because that panel is
 /// what covers the other element.
 fn hidden(frame: &Frame, (first, second): (u32, u32), shared: Rect, top: Option<u32>) -> bool {
-    let middle = Vec2::new(
-        shared.x + shared.width / 2.0,
-        shared.y + shared.height / 2.0,
-    );
+    let middle = shared.centre();
     let earlier = frame
         .paint_order()
         .find(|&index| index == first || index == second)

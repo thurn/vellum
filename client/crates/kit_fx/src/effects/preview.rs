@@ -138,7 +138,7 @@ pub fn prepare_text(run: &EffectRun, layer: &mut Layer) {
 /// Positions the prepared sample text and its changing number on the story clock.
 pub fn position_text(run: &EffectRun, rect: Rect, now: u64, tier: Tier, layer: &mut Layer) {
     let look = player::text(run, now, tier, color::LIFE).unwrap_or_default();
-    let center = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    let center = rect.centre();
     layer.set_float_look(
         TOTAL,
         FloatLook {

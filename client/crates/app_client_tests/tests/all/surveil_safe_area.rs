@@ -5,7 +5,6 @@
 
 use app_client::Input;
 use app_client::command::SessionCommand;
-use glam::Vec2;
 use kit_frame::frame::Role;
 use kit_scene::hit::{bounds, contains, free_rect};
 use kit_ui::input::Input as DeviceInput;
@@ -145,12 +144,9 @@ fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
                 "drop box {area:?} leaves {safe:?} with {case}"
             );
         }
-        let start = Vec2::new(
-            source.x + source.width / 2.0,
-            source.y + source.height / 2.0,
-        );
+        let start = source.centre();
         let grave = boxes[0];
-        let end = Vec2::new(grave.x + grave.width / 2.0, grave.y + grave.height / 2.0);
+        let end = grave.centre();
         drag_tray_card(&mut client, PointerKind::Mouse, start, end);
         client.frame(10_001 * MS);
         let command = client.next_command();

@@ -163,10 +163,7 @@ fn reveal(page: &mut Page, locator: &str) {
         } else {
             return;
         };
-        page.wheel(
-            Vec2::new(body.x + body.width / 2.0, body.y + body.height / 2.0),
-            Vec2::new(0.0, delta),
-        );
+        page.wheel(body.centre(), Vec2::new(0.0, delta));
         page.still();
     }
     panic!("could not reach {locator} in {}", page.tree());

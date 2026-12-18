@@ -188,7 +188,7 @@ impl Client {
             .position(|element| element.id == id && element.place == place)
             .and_then(|index| u32::try_from(index).ok());
         let free = index.and_then(|index| uncovered(&self.frame, index));
-        let press = centre(free.unwrap_or(rect));
+        let press = free.unwrap_or(rect).centre();
         let scope = Scope::of(&self.layer, self.features.layer_open);
         let scene = focus_scene(&self.show, &self.features);
         self.features.navigation.listed = None;
@@ -556,18 +556,13 @@ fn primary_button<'a>(
     }
 }
 
-/// The centre of `rect`.
-fn centre(rect: Rect) -> Vec2 {
-    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
-}
-
 /// Where the press point `press` of a thing drawn in `from` is once it is drawn in `to`: at the
 /// same place relative to its box, so that a card that slides or grows keeps its press point on
 /// it with no new search for its uncovered part. A box first seen, as that of a focus the layer
 /// took by itself, is pressed at its centre.
 fn moved_with(press: Vec2, from: Rect, to: Rect) -> Vec2 {
     if from.width <= 0.0 || from.height <= 0.0 {
-        return centre(to);
+        return to.centre();
     }
     let along = (press - Vec2::new(from.x, from.y)) / Vec2::new(from.width, from.height);
     Vec2::new(to.x, to.y) + along * Vec2::new(to.width, to.height)
@@ -631,7 +626,7 @@ fn replacement(
                 place: lost.place,
                 index: u32::MAX,
                 rect,
-                press: centre(rect),
+                press: rect.centre(),
                 group,
                 interactive: true,
             };

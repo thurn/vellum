@@ -304,7 +304,7 @@ fn reused_listings_match_fresh_ones_over_overlapping_lifted_and_covered_cards() 
                 target.press
             );
             let rect = target.rect;
-            let centre = glam::Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+            let centre = rect.centre();
             measured_on_grid += usize::from(target.press != centre);
         }
     }

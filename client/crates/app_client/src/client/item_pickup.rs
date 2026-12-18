@@ -32,10 +32,7 @@ impl Client {
         let (_, keyed) = self.keyed_item()?;
         let prompt = self.features.prompts.current()?;
         let cell = order::cell_at(prompt, self.show.table().profile(), keyed.place)?;
-        Some(Vec2::new(
-            cell.x + cell.width / 2.0,
-            cell.y + cell.height / 2.0,
-        ))
+        Some(cell.centre())
     }
 
     /// Confirm on the flat control `id`: picks it up if it is an item of the open order

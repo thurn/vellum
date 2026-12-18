@@ -87,10 +87,7 @@ fn library_fan_follows_the_trackpad_and_draws_no_buried_card() {
     let (mut client, mut now) = captured_search(Insets::default());
     let scroll = client.table().tray_scroll(0).expect("44 cards scroll");
     let region = scroll.region;
-    let at = Vec2::new(
-        region.x + region.width / 2.0,
-        region.y + region.height / 2.0,
-    );
+    let at = region.centre();
     // Before the fix, the 13 or so cards pressed together at each end of the fan were all drawn,
     // each with its glow, 64 card faces in all, and a frame drew them again for every wheel
     // event. A stack now draws its top card and the one under it.

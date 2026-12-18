@@ -729,10 +729,7 @@ fn a_split_with_a_closed_empty_first_pile_shows_one_box_and_drops_into_the_open_
         .find(|el| el.role == Role::Card && el.id.0 == u32::from(island.0))
         .expect("Island card drawn in tray");
     let island_rect = bounds(island_el);
-    let start = Vec2::new(
-        island_rect.x + island_rect.width / 2.0,
-        island_rect.y + island_rect.height / 2.0,
-    );
+    let start = island_rect.centre();
     let end = Vec2::new(
         top_box.x + top_box.width - 4.0,
         top_box.y + top_box.height / 2.0,

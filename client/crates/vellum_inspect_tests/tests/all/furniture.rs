@@ -158,7 +158,7 @@ fn glyph_tints(frame: &Frame, rect: Rect) -> Vec<[u8; 4]> {
         .filter(|draw| draw.material == Material::Glyph as u8)
         .filter(|draw| {
             let r = drawn_rect(frame, draw);
-            contains(rect, Vec2::new(r.x + r.width / 2.0, r.y + r.height / 2.0))
+            contains(rect, r.centre())
         })
         .map(|draw| draw.tint)
         .collect()
@@ -259,7 +259,7 @@ fn assert_button_drawn(page: &mut Page, name: &str, look: &ButtonLook, what: &st
             panel.border, look.border
         ));
     }
-    let middle = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    let middle = rect.centre();
     let (shown, over) = shown_at(frame, middle, &panel);
     if gradient.is_some() {
         // A gradient face shows under its own rim, a clear panel; nothing may cover it.

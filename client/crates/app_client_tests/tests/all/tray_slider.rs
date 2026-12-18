@@ -120,13 +120,8 @@ fn dragging_the_fan_slider_scrolls_the_library_search_and_scrolling_moves_it() {
     );
 
     // Roll the wheel over the fan back to its start: the pill follows.
-    let Some(DeviceInput::Pointer(mut wheel)) = (match pointer(
-        PointerPhase::Wheel,
-        Vec2::new(
-            region.x + region.width / 2.0,
-            region.y + region.height / 2.0,
-        ),
-    ) {
+    let Some(DeviceInput::Pointer(mut wheel)) = (match pointer(PointerPhase::Wheel, region.centre())
+    {
         app_client::Input::Device(device) => Some(device),
         _ => None,
     }) else {

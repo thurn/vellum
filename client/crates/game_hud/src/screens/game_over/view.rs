@@ -183,7 +183,7 @@ fn result(input: &Inputs, outcome: Option<&OutcomeView>) -> Element {
     // The flat layer's root puts a screen in its bottom right corner, so the group is anchored
     // to the window's middle instead.
     let area = input.area;
-    let centre = Vec2::new(area.x + area.width / 2.0, area.y + area.height / 2.0);
+    let centre = area.centre();
     screen.anchor = Some(Anchor::Point(centre, Vec2::splat(0.5)));
     screen
 }

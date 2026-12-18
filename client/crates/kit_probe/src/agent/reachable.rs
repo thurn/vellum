@@ -1,8 +1,6 @@
 //! The "reachable" interface check (docs/vellum-3d.md, "Interface checks") and the shared
 //! spatial reuse bundle passed from multi-frame audits.
 
-use glam::Vec2;
-
 use super::checks::{SIZE_TOLERANCE, fault, subject};
 use super::fault::{Context, Fault, Rule};
 use super::press::pressable;
@@ -89,7 +87,7 @@ pub fn reachable_with(
         }
         // A row scrolled half out of its list is pressed on the part the list still shows.
         let rect = visible_bounds(element).unwrap_or_else(|| bounds(element));
-        let center = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        let center = rect.centre();
         let reached = match shared_overlaps.or(owned_overlaps.as_ref()) {
             Some(overlaps) => hit_with_overlaps(frame, overlaps, center),
             None => hit(frame, center),

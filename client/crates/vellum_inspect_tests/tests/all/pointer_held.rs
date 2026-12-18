@@ -90,10 +90,7 @@ impl Table {
             .expect("the card is drawn");
         let visible =
             uncovered(frame, u32::try_from(index).unwrap()).expect("the card can be pressed");
-        Vec2::new(
-            visible.x + visible.width / 2.0,
-            visible.y + visible.height / 2.0,
-        )
+        visible.centre()
     }
 
     fn play_on(&mut self) {
@@ -624,10 +621,7 @@ fn playing_a_card_that_opens_choose_one_moves_it_to_the_right() {
             let rest = page.find("card \"Remote Isle\" #5").rect;
             page.run(&format!("{gesture}\nstill"));
             let card = page.find("card \"Remote Isle\" #5");
-            let centre = Vec2::new(
-                card.rect.x + card.rect.width / 2.0,
-                card.rect.y + card.rect.height / 2.0,
-            );
+            let centre = card.rect.centre();
             assert!(
                 centre.x > width * 0.6
                     && card.rect.y + card.rect.height < rest.y + rest.height / 2.0,

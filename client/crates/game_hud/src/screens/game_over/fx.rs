@@ -85,10 +85,7 @@ impl ResultFx {
         };
         let width = input.window_width * input.tuning.width;
         let aspect = input.tuning.aspect;
-        let centre = Vec2::new(
-            input.area.x + input.area.width / 2.0,
-            input.area.y + input.area.height / 2.0,
-        );
+        let centre = input.area.centre();
         let place = |size: Vec2| {
             input.plane.layer_transform(Rect {
                 x: centre.x - size.x / 2.0,

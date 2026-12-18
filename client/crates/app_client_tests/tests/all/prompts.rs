@@ -1304,8 +1304,8 @@ fn a_crowded_scry_scrolls_its_row_and_lands_a_drag_at_its_scrolled_end() {
             .expect("the row is scrolled to its right end");
         let end = bounds(&frame.resolved[card(destination)]);
         // A swipe along the row scrolls it, so the card is picked up by moving it upward first.
-        let from = Vec2::new(start.x + start.width / 2.0, start.y + start.height / 2.0);
-        let to = Vec2::new(end.x + end.width / 2.0 + 1.0, end.y + end.height / 2.0);
+        let from = start.centre();
+        let to = end.centre() + Vec2::new(1.0, 0.0);
         for (phase, position) in [
             (PointerPhase::Down, from),
             (PointerPhase::Move, from - Vec2::new(2.0, 30.0)),
@@ -1361,10 +1361,7 @@ fn assert_tray_press_targets(
         .table()
         .tray_clip_rect(grid)
         .expect("the tray scrolls");
-    let at = Vec2::new(
-        region.x + region.width / 2.0,
-        region.y + region.height / 2.0,
-    );
+    let at = region.centre();
     let mut waiting: std::collections::BTreeSet<_> = group.iter().copied().collect();
     for step in 0..320 {
         let frame = client.frame(*now);
@@ -1390,7 +1387,7 @@ fn assert_tray_press_targets(
                 .filter(|(_, item)| item.role == Role::Card && group.contains(&item.id.0))
                 .find_map(|(index, _)| uncovered(frame, index as u32))
                 .expect("the tray shows a card to drag on");
-            let start = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+            let start = rect.centre();
             let end = start - viewport.axes() * press_target.height;
             tray_pointer(client, kind, PointerPhase::Down, start);
             tray_pointer(client, kind, PointerPhase::Move, end);
@@ -1441,14 +1438,8 @@ fn assert_scrolled_reorder(
     let source = free_rect(frame, card(into[0]) as u32, press_target)
         .expect("the top card has a press square after scrolling");
     let target = bounds(&frame.resolved[card(into[2])]);
-    let start = Vec2::new(
-        source.x + source.width / 2.0,
-        source.y + source.height / 2.0,
-    );
-    let end = Vec2::new(
-        target.x + target.width / 2.0,
-        target.y + target.height / 2.0,
-    );
+    let start = source.centre();
+    let end = target.centre();
     drag_tray_card(client, kind, start, end);
     client.frame(now + MS);
     let command = client.next_command();

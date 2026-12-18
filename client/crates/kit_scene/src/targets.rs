@@ -452,7 +452,7 @@ fn add_table_object(
     if press.is_none() && element.interactive {
         return;
     }
-    let press = press.unwrap_or_else(|| centre(rect));
+    let press = press.unwrap_or_else(|| rect.centre());
     targets.push(Target {
         id: element.id,
         place: element.place,
@@ -473,8 +473,4 @@ fn union(a: Rect, b: Rect) -> Rect {
         width: (a.x + a.width).max(b.x + b.width) - x,
         height: (a.y + a.height).max(b.y + b.height) - y,
     }
-}
-
-fn centre(rect: Rect) -> Vec2 {
-    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
 }

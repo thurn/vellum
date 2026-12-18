@@ -565,7 +565,7 @@ fn most_hidden(path: &[&Sample]) -> &'static str {
 /// How far apart two boxes of one element are: their centres, or their sizes, which a turn or a
 /// change of zone changes.
 fn apart(a: Rect, b: Rect) -> f32 {
-    let centre = |r: Rect| Vec2::new(r.x + r.width / 2.0, r.y + r.height / 2.0);
+    let centre = |r: Rect| r.centre();
     centre(a)
         .distance(centre(b))
         .max((a.width - b.width).abs())

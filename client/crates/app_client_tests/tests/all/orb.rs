@@ -208,7 +208,7 @@ fn eligible_players_have_face_marks_and_eligible_cards_keep_their_outlines() {
                 let (left, top, right, bottom) = edges(frame, find(frame, Role::Region, name));
                 let orb_middle = Vec2::new(f32::midpoint(left, right), f32::midpoint(top, bottom));
                 let face_middle = orb_middle + Vec2::Y * orb::face_offset(side) * scale;
-                let ring_middle = Vec2::new(ring.x + ring.width / 2.0, ring.y + ring.height / 2.0);
+                let ring_middle = ring.centre();
                 assert!(ring_middle.distance(face_middle) < 0.1, "{name}: {ring:?}");
                 assert!(
                     (ring.width - (size::ORB_WIDTH + size::ORB_BEZEL + 4.0) * scale).abs() < 0.1

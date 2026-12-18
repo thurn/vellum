@@ -157,7 +157,7 @@ fn card(frame: &Frame, name: &str) -> (u32, usize) {
 fn on(frame: &Frame, name: &str) -> Vec2 {
     let (index, _) = card(frame, name);
     let rect = uncovered(frame, index).expect("part of the card is uncovered");
-    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
+    rect.centre()
 }
 
 /// A point of bare felt in `frame`: one where nothing is drawn, nearest the window's middle row.
@@ -757,10 +757,7 @@ fn a_graveyard_viewer_enlarges_cards_on_hover_and_right_click() {
     // Hovering the graveyard pile before opening the viewer does not open the inspector.
     let (graveyard_idx, _) = card(&frame, "Memory Lapse");
     let graveyard_rect = bounds(&frame.resolved[graveyard_idx as usize]);
-    let graveyard_pos = Vec2::new(
-        graveyard_rect.x + graveyard_rect.width / 2.0,
-        graveyard_rect.y + graveyard_rect.height / 2.0,
-    );
+    let graveyard_pos = graveyard_rect.centre();
     client.handle(mouse(PointerPhase::Move, graveyard_pos, Button::Primary));
     now += 16 * MS;
     assert_eq!(inspected(client.frame(now)), None);
@@ -795,10 +792,7 @@ fn a_graveyard_viewer_enlarges_cards_on_hover_and_right_click() {
             && inspector_rect.y + inspector_rect.height <= WINDOW.height,
         "inspector out of bounds: {inspector_rect:?}"
     );
-    let mid = Vec2::new(
-        inspector_rect.x + inspector_rect.width / 2.0,
-        inspector_rect.y + inspector_rect.height / 2.0,
-    );
+    let mid = inspector_rect.centre();
     assert_eq!(painted_over(&hovered, idx, mid), None);
 
     // Desktop right-click pins the card even after moving the pointer off it; left-click clears it.

@@ -27,7 +27,7 @@ pub fn pressable(frame: &Frame) -> impl Iterator<Item = u32> + '_ {
 pub fn press_point(frame: &Frame, index: u32) -> Option<Vec2> {
     let element = &frame.resolved[index as usize];
     let rect = visible_bounds(element).unwrap_or_else(|| bounds(element));
-    let centre = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    let centre = rect.centre();
     if hit(frame, centre).is_some_and(|at| is_within(frame, at, index)) {
         return Some(centre);
     }
@@ -59,7 +59,7 @@ pub fn press_point(frame: &Frame, index: u32) -> Option<Vec2> {
             height: 1.0,
         },
     )?;
-    let point = Vec2::new(free.x + free.width / 2.0, free.y + free.height / 2.0);
+    let point = free.centre();
     hit(frame, point)
         .is_some_and(|at| is_within(frame, at, index))
         .then_some(point)

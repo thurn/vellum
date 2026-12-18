@@ -48,10 +48,7 @@ fn press_point(frame: &Frame, slot: ObjectId) -> Vec2 {
         .position(|element| element.role == Role::Card && element.id.0 == u32::from(slot.0))
         .expect("the card is drawn");
     let visible = uncovered(frame, u32::try_from(index).unwrap()).expect("the card can be pressed");
-    Vec2::new(
-        visible.x + visible.width / 2.0,
-        visible.y + visible.height / 2.0,
-    )
+    visible.centre()
 }
 
 fn send_pointer(client: &mut Client, kind: PointerKind, phase: PointerPhase, position: Vec2) {

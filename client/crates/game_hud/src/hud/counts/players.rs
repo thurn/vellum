@@ -365,7 +365,7 @@ pub(crate) fn orb_point(side: Side, profile: Profile) -> Vec2 {
     let area = (profile.player_slot(PlayerSlot::Player, side))
         .expect("validated player slot")
         .rect;
-    Vec2::new(area.x + area.width / 2.0, area.y + area.height / 2.0)
+    area.centre()
 }
 
 /// The incoming badge's colors, from `.life-incoming` in `ui/src/screens/styles/table.css`:

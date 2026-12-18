@@ -117,7 +117,7 @@ fn on_card(page: &mut Page, at: usize) -> Vec2 {
     let frame = page.frame();
     let index = row(frame)[at].1;
     let rect = uncovered(frame, index).expect("part of the card is uncovered");
-    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
+    rect.centre()
 }
 
 fn ms(milliseconds: u64) -> Duration {
@@ -513,7 +513,7 @@ fn a_script_played_while_a_row_scrolls_ends_where_placement_rests_each_card() {
     let frame = client.frame(0).clone();
     let index = row(&frame)[1].1;
     let rect = uncovered(&frame, index).expect("an uncovered card");
-    let point = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    let point = rect.centre();
     client.handle(Input::Device(DeviceInput::Pointer(wheel_at(
         point,
         NOTCH_DOWN * 4.0,

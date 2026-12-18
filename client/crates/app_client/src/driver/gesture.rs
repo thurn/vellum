@@ -24,7 +24,7 @@ impl Page {
             let message = format!("no part of '{locator}' can be pressed: it is covered");
             panic!("{}", self.error(&message));
         };
-        Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
+        rect.centre()
     }
 
     /// Turns the mouse wheel at `point` by `wheel` logical points, as a host gives it: positive

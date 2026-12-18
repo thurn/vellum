@@ -37,20 +37,15 @@ fn at_prompt(name: &str, view: usize) -> Page {
 
 /// Whether `inner`'s centre lies inside `outer`.
 fn inside(inner: Rect, outer: Rect) -> bool {
-    let centre = Vec2::new(inner.x + inner.width / 2.0, inner.y + inner.height / 2.0);
+    let centre = inner.centre();
     (outer.x..=outer.x + outer.width).contains(&centre.x)
         && (outer.y..=outer.y + outer.height).contains(&centre.y)
-}
-
-/// The middle of `rect`.
-fn middle(rect: Rect) -> Vec2 {
-    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
 }
 
 /// Carries the card `card` to the point `along` of the way across the box `pile`, halfway
 /// down, lets it go there, then waits for the reply to be drawn.
 fn drop_at(page: &mut Page, card: &str, pile: &str, along: f32) {
-    let from = middle(page.find(card).rect());
+    let from = page.find(card).rect().centre();
     let to = page.find(pile).rect();
     page.drag_between(
         from,
@@ -110,7 +105,7 @@ fn a_card_clicked_goes_to_the_other_pile_and_one_carried_is_dropped_where_it_lan
     page.step(Duration::from_millis(600));
     let plains = page.find("card #4").rect();
     assert!(
-        middle(plains).x < centre,
+        plains.centre().x < centre,
         "the reply puts it left of the back: {plains:?} in {row:?}"
     );
     // Then the Plains carried to the row's right end, over the Island: `Click::Drop` into pile
@@ -126,7 +121,7 @@ fn a_card_clicked_goes_to_the_other_pile_and_one_carried_is_dropped_where_it_lan
     drop_at(&mut page, "card #16", ROW, 0.02);
     let island = page.find("card #16").rect();
     assert!(
-        middle(island).x < centre,
+        island.centre().x < centre,
         "the drop put it left of the back: {island:?} in {row:?}"
     );
 }
@@ -136,11 +131,11 @@ fn a_card_let_go_outside_both_boxes_goes_back_and_sends_nothing() {
     let mut page = at_prompt("shape-split", SCRY);
     let before = page.find("card #4").rect();
     // Over the table below the tray: the driver would fail on any click it sent.
-    page.drag_between(middle(before), Vec2::new(200.0, 760.0));
+    page.drag_between(before.centre(), Vec2::new(200.0, 760.0));
     page.step(Duration::from_millis(600));
     let after = page.find("card #4").rect();
     assert!(
-        middle(after).distance(middle(before)) < 1.0,
+        after.centre().distance(before.centre()) < 1.0,
         "it fell back to its place in the tray: {before:?} then {after:?}"
     );
 }
@@ -184,7 +179,7 @@ fn a_look_that_takes_cards_out_of_the_library_holds_them_in_one_fan_with_no_boxe
             "{b} overlaps {a}, its neighbor in the fan: {left:?} and {right:?}"
         );
         assert!(
-            (middle(*right).y - middle(*left).y).abs() < left.height / 4.0,
+            (right.centre().y - left.centre().y).abs() < left.height / 4.0,
             "the fan lies in one row: {left:?} and {right:?}"
         );
     }
@@ -196,7 +191,7 @@ fn a_look_that_takes_cards_out_of_the_library_holds_them_in_one_fan_with_no_boxe
     for (before, locator) in &cards {
         let after = page.find(locator).rect();
         assert!(
-            middle(after).distance(middle(*before)) < 1.0,
+            after.centre().distance(before.centre()) < 1.0,
             "{locator} stays in its place in the fan: {before:?} then {after:?}"
         );
     }
@@ -262,7 +257,7 @@ fn a_put_back_drag_leaves_the_background_still() {
     let drain = page.find("card #10").rect();
     let grip = Vec2::new(drain.x + drain.width * 0.15, drain.y + drain.height / 2.0);
     let in_fan = grip + Vec2::new(30.0, 0.0);
-    let top = middle(page.find("card #3").rect());
+    let top = page.find("card #3").rect().centre();
     page.hold_between(grip, in_fan);
     for point in [
         in_fan,
@@ -317,7 +312,7 @@ fn a_card_put_back_from_the_hand_is_dropped_on_the_librarys_top_place() {
         "Mana Drain lies in the hand's fan: {drain:?}"
     );
     let grip = Vec2::new(drain.x + drain.width * 0.15, drain.y + drain.height / 2.0);
-    let top_place = middle(counterspell) + Vec2::new(0.0, 0.165 * counterspell.height);
+    let top_place = counterspell.centre() + Vec2::new(0.0, 0.165 * counterspell.height);
     let board = background(&mut page);
     page.drag_between(grip, top_place);
     for _ in 0..40 {

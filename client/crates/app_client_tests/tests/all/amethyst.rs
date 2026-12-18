@@ -472,10 +472,7 @@ fn a_vertical_swipe_on_effort_scrolls_without_changing_the_level() {
     assert_eq!(page.client_mut().handoff()["start"]["effort"], before);
     let slider = page.find("slider \"AI effort\"").rect();
     assert!(slider.y < start.y - 30.0);
-    let start = Vec2::new(
-        slider.x + slider.width / 2.0,
-        slider.y + slider.height / 2.0,
-    );
+    let start = slider.centre();
     let end = Vec2::new(slider.x + slider.width, start.y + 2.0);
     for (phase, at) in [
         (PointerPhase::Down, start),

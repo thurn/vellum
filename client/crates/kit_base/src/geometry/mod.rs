@@ -18,6 +18,14 @@ pub struct Rect {
     pub height: f32,
 }
 
+impl Rect {
+    /// The point halfway across and halfway down the rectangle.
+    #[must_use]
+    pub fn centre(self) -> Vec2 {
+        Vec2::new(self.x + self.width / 2.0, self.y + self.height / 2.0)
+    }
+}
+
 /// A size in logical points.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Size {

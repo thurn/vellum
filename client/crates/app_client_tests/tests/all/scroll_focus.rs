@@ -87,9 +87,7 @@ fn focused_card(page: &mut Page) -> Option<usize> {
 fn moved(page: &mut Page, nav: Nav, seen: &[usize]) -> Option<usize> {
     let (focus, _) = page.focus();
     let from = focus?.rect;
-    let centre = |rect: kit_base::geometry::Rect| {
-        Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
-    };
+    let centre = |rect: kit_base::geometry::Rect| rect.centre();
     let at = centre(from);
     let beyond = (page.focus_targets().iter())
         .filter(|target| target.group == kit_scene::targets::Group::Table(1))

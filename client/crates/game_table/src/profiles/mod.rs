@@ -152,8 +152,7 @@ impl<'a> Profile<'a> {
             layout.regions = regions;
             if let Some(badges) = self.badges(seats) {
                 for (side, badge) in badges.iter().skip(1) {
-                    let centre =
-                        Vec2::new(badge.x + badge.width / 2.0, badge.y + badge.height / 2.0);
+                    let centre = badge.centre();
                     layout.regions[side].anchor.life = self.window.size.ndc(centre.x, centre.y);
                 }
                 let (end, gap) = self.badge_room().unwrap_or_default();

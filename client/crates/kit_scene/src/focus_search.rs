@@ -228,7 +228,7 @@ fn shares_column(a: &Target, b: &Target) -> bool {
 
 fn centre(target: &Target) -> Vec2 {
     let rect = target.rect;
-    Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
+    rect.centre()
 }
 
 #[cfg(test)]

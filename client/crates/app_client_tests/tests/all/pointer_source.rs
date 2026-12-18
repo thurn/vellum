@@ -120,7 +120,7 @@ fn element(frame: &Frame, role: Role, name: impl Fn(&str) -> bool) -> (ElementId
         });
     let rect = uncovered(frame, u32::try_from(index).unwrap()).expect("it can be pressed");
     let element = &frame.resolved[index];
-    let press = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    let press = rect.centre();
     (element.id, element.place, press)
 }
 

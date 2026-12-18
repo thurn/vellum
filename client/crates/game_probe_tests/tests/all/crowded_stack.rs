@@ -73,7 +73,7 @@ fn points(rect: Rect) -> [Vec2; 5] {
     let (left, right) = (rect.x + inset, rect.x + rect.width - inset);
     let (top, bottom) = (rect.y + inset, rect.y + rect.height - inset);
     [
-        Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0),
+        rect.centre(),
         Vec2::new(left, top),
         Vec2::new(right, top),
         Vec2::new(right, bottom),

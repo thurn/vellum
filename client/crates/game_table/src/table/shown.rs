@@ -331,7 +331,7 @@ impl Table {
 /// by `turn` radians.
 fn box_pose(camera: &Camera, rect: Rect, turn: f32, depth: f32) -> Pose {
     let window = camera.window.size;
-    let centre = glam::Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    let centre = rect.centre();
     let ndc = glam::Vec2::new(
         centre.x / window.width * 2.0 - 1.0,
         1.0 - centre.y / window.height * 2.0,

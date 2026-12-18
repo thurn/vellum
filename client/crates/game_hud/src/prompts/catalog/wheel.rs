@@ -83,7 +83,7 @@ pub(super) fn view(mana: &ManaSelection, decline: Option<&PromptButton>, input: 
             (slot.y + slot.height + space::S - pool.y).max(0.0)
         });
     panel.anchor = Some(Anchor::Point(
-        Vec2::new(slot.x + slot.width / 2.0, slot.y + slot.height / 2.0 - lift),
+        slot.centre() - Vec2::new(0.0, lift),
         Vec2::splat(0.5),
     ));
     panel.layer_depth = LayerDepth::AboveCards;

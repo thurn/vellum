@@ -97,10 +97,7 @@ fn hidden(
     second: (u32, Rect, bool),
     shared: Rect,
 ) -> bool {
-    let middle = Vec2::new(
-        shared.x + shared.width / 2.0,
-        shared.y + shared.height / 2.0,
-    );
+    let middle = shared.centre();
     let ((behind, under, line), (front, _, _)) = if frame.compare_paint(first.0, second.0).is_le() {
         (first, second)
     } else {

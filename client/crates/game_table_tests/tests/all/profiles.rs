@@ -177,7 +177,7 @@ fn a_tray_narrower_than_a_card_keeps_its_cards_and_drops_inside_the_band() {
         assert_eq!(areas.len(), 2);
         for (pile, area) in areas.iter().enumerate() {
             assert!(contains(band, *area), "{area:?} is inside {band:?}");
-            let middle = Vec2::new(area.x + area.width / 2.0, area.y + area.height / 2.0);
+            let middle = area.centre();
             assert_eq!(
                 landing(&held, space, size, middle, ObjectId(1)),
                 Some((pile, 0))

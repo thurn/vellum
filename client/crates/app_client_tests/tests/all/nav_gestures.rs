@@ -340,10 +340,7 @@ fn ordering_triggers_sends_the_same_command_as_dragging() {
     let mut pointer = page_from(&update);
     let first_rect = pointer.find("ability \"1. \"").rect();
     let last_rect = pointer.find("ability \"3. \"").rect();
-    let start = Vec2::new(
-        first_rect.x + first_rect.width / 2.0,
-        first_rect.y + first_rect.height / 2.0,
-    );
+    let start = first_rect.centre();
     let end = Vec2::new(
         last_rect.x + last_rect.width / 2.0 - 4.0,
         last_rect.y + last_rect.height / 2.0,
@@ -554,16 +551,7 @@ fn arranging_cards_on_top_or_bottom_of_a_library_sends_the_same_command_as_dragg
     let mut pointer = make();
     let start_rect = pointer.find("card #274").rect();
     let end_rect = pointer.find("card #48").rect();
-    pointer.drag_between(
-        Vec2::new(
-            start_rect.x + start_rect.width / 2.0,
-            start_rect.y + start_rect.height / 2.0,
-        ),
-        Vec2::new(
-            end_rect.x + end_rect.width / 2.0,
-            end_rect.y + end_rect.height / 2.0,
-        ),
-    );
+    pointer.drag_between(start_rect.centre(), end_rect.centre());
     let expected = pointer.take_commands();
     assert_eq!(expected.len(), 1);
 
@@ -730,10 +718,7 @@ fn setting_a_slider_with_nav_saves_settings_as_dragging_does() {
     open_audio(&mut pointer);
     let slider = pointer.find("slider \"Music\"").rect();
     pointer.drag_between(
-        Vec2::new(
-            slider.x + slider.width / 2.0,
-            slider.y + slider.height / 2.0,
-        ),
+        slider.centre(),
         Vec2::new(
             slider.x + slider.width * 0.55,
             slider.y + slider.height / 2.0,

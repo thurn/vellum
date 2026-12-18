@@ -204,7 +204,7 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
         && area.width > 0.0
         && area.height > 0.0
     {
-        let centre = Vec2::new(area.x + area.width / 2.0, area.y + area.height / 2.0);
+        let centre = area.centre();
         scratch.probes += 1;
         if hit_with_overlaps(frame, &scratch.overlaps, centre)
             .is_some_and(|at| is_within(frame, at, index))
@@ -225,7 +225,7 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
         );
     }
     if scratch.grid.clear_whole(frame, index, area) {
-        let centre = Vec2::new(area.x + area.width / 2.0, area.y + area.height / 2.0);
+        let centre = area.centre();
         if hit_with_overlaps(frame, &scratch.overlaps, centre)
             .is_some_and(|at| is_within(frame, at, index))
         {
@@ -257,7 +257,7 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
             .search(&scratch.free, Size::default(), false, &mut scratch.open)
     {
         scratch.last_free_rect = Some(rect);
-        let centre = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+        let centre = rect.centre();
         if hit_with_overlaps(frame, &scratch.overlaps, centre)
             .is_some_and(|at| is_within(frame, at, index))
         {
