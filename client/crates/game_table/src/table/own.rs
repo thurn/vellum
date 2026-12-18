@@ -8,8 +8,9 @@
 //! - A permanent its owner does not control gets no mark. MTG Arena draws none: a Coveted Jewel
 //!   the player has taken shows nothing when tapped and only the pale "playable" outline the
 //!   player's lands also show when it may be used (`0VsYGs88NXA` at 29:20 and 30:32).
-//! - A card the hand shows from its owner's graveyard wears rising violet wisps in Enhanced
-//!   and two soft halos in Baseline. The mark follows the card from the pile to the fan.
+//! - A card the hand shows from its owner's graveyard wears a solid purple outline in both tiers,
+//!   with rising violet wisps in Enhanced and two soft halos in Baseline. The mark follows the
+//!   card from the pile to the fan.
 //! - A mythic rare spell on the stack: in the Enhanced tier, a looping aura in the spell's colors
 //!   round the card (`Vfx::PrismaticAura`), which bursts (`Vfx::PrismaticOutro`) as the spell
 //!   leaves the stack, as MTG Arena's `VFX_Stack_Mythic_Tier2` does (`9-iWvWANENU` at 28:46,
@@ -175,6 +176,7 @@ pub(super) fn write_any(
                 (now, band),
                 builder,
             );
+            graveyard_outline((look, own), band, builder);
         }
     }
     if record.token && mythic.on_stack {
@@ -397,6 +399,27 @@ fn from_away(
             (clock, glows, opacity),
         );
     }
+}
+
+/// Rings a card the hand shows from its graveyard with a solid purple outline a little past its
+/// edge, in both tiers, so that it reads at a glance as a graveyard card rather than one in hand.
+/// It lies outside the cyan outline a playable card also wears, so both show.
+fn graveyard_outline((look, own): (&Look, &Own), band: PaintBand, builder: &mut FrameBuilder) {
+    let opacity = look.pose.opacity.clamp(0.0, 1.0);
+    if opacity <= 0.0 {
+        return;
+    }
+    let card = builder.card();
+    let half = card / 2.0 + Vec2::splat(own.away_outline * card.x);
+    let transform = look.pose.upward()
+        * Affine3A::from_scale_rotation_translation(
+            sprites::outline_size(half).extend(1.0),
+            Quat::IDENTITY,
+            Vec3::Z * own.lift,
+        );
+    let tint = with_opacity(color::AWAY_OUTLINE, opacity);
+    let draw = Draw::glow(transform, tint, sprites::OUTLINE, 0.0);
+    builder.draw(band.records(Band::Glows), draw);
 }
 
 /// Writes the marks on one card: quads in the card's own space, lying just above its upper

@@ -34,6 +34,9 @@ pub struct CentredFan {
     /// A line in logical points from the top of the window. Slide the whole fan down when
     /// a card would cross it, and test reachability at the shifted positions.
     pub slide_below: Option<f32>,
+    /// The extra space between neighbouring items of different groups (`Item::group`), as a
+    /// share of the row's spacing. A crowded row closes the gap as it closes its spacing.
+    pub group_gap: f32,
 }
 
 pub(super) fn arrange(
@@ -56,7 +59,7 @@ pub(super) fn arrange(
     let window = camera.window.size;
     let target = container.limits.press_points;
     let safe = safe_area(camera);
-    let fit = Fit {
+    let mut fit = Fit {
         fan,
         camera,
         depth,
@@ -69,6 +72,8 @@ pub(super) fn arrange(
         margin: 16.0 / window.height,
         target,
         safe,
+        gap: 0.0,
+        extra: 0.0,
     };
     let count = items.len();
     let mut first = 0;
@@ -81,11 +86,8 @@ pub(super) fn arrange(
         // All items in a hand have the same footprint. The capacity bound avoids retrying
         // arbitrarily long lists when the region has room for only a few dozen rectangles.
         for visible in (1..=count.min(fit.capacity(overlap))).rev() {
-            let start = if container.limits.scroll {
-                scroll.min(count - visible)
-            } else {
-                0
-            };
+            // A fan that cannot scroll shows its first items.
+            let start = scroll.min(count - visible) * usize::from(container.limits.scroll);
             if let Some(overlapped) = fit.rows(
                 &items[start..start + visible],
                 overlap,
@@ -160,6 +162,17 @@ struct Fit<'a> {
     margin: f32,
     target: f32,
     safe: Quad,
+    /// The group gap being tried, in spacings: `CentredFan::group_gap` or a share of it.
+    gap: f32,
+    /// The group gaps of the items being laid, in spacings. Every row is measured as if it
+    /// held them all, so a row that holds fewer has room to spare.
+    extra: f32,
+}
+
+/// The indices of the items in `items` whose group differs from the one before.
+fn breaks(items: &[Item]) -> impl Iterator<Item = usize> + '_ {
+    let key = |item: &Item| item.group.map(|group| group.key);
+    (1..items.len()).filter(move |&index| key(&items[index]) != key(&items[index - 1]))
 }
 
 /// Where one row's item centres may stand across the fan, in the fan's units from the anchor:
@@ -272,23 +285,63 @@ impl Fit<'_> {
         }
     }
 
+    /// Lays `items` in as few rows as fit, with the full group gap if it fits and otherwise
+    /// with a half, a quarter or none of it, so that a gap never costs a narrow fan a card or
+    /// a row: a fan that fits in one row without the gap stays in one row. Returns whether the
+    /// items overlap, or none if they do not fit.
     fn rows(
-        &self,
+        &mut self,
         items: &[Item],
         overlap: bool,
         placed: &mut Vec<Placed>,
         projected: &mut Vec<Trial>,
     ) -> Option<bool> {
+        let gaps = breaks(items).count() as f32;
+        let full = self.fan.group_gap.max(0.0);
+        let shares: &[f32] = if gaps > 0.0 && full > 0.0 {
+            &[1.0, 0.5, 0.25, 0.0]
+        } else {
+            &[0.0]
+        };
+        // Without a gap, one pass tries every count of rows. With one, each count of rows is
+        // tried with each share of the gap before the next count.
+        let stepwise = shares.len() > 1;
+        for least in 1..=items.len() {
+            let most = if stepwise { least } else { items.len() };
+            for share in shares {
+                self.gap = full * share;
+                self.extra = self.gap * gaps;
+                let laid = self.gapped_rows(items, (overlap, least..=most), placed, projected);
+                if laid.is_some() {
+                    return laid;
+                }
+            }
+            if !stepwise {
+                break;
+            }
+        }
+        None
+    }
+
+    /// Lays `items` as `rows` does, in a count of rows within `counts`, with the group gap
+    /// `self.gap`.
+    fn gapped_rows(
+        &self,
+        items: &[Item],
+        (overlap, counts): (bool, std::ops::RangeInclusive<usize>),
+        placed: &mut Vec<Placed>,
+        projected: &mut Vec<Trial>,
+    ) -> Option<bool> {
         let count = items.len();
         let max_rows = if (self.strip > 0.0 || !overlap) && !self.fan.inverted {
-            count
+            count.min(*counts.end())
         } else {
             1
         };
         let least_rise = self.least_rise(overlap);
         let centred = self.centred();
         let back = self.back_room(overlap);
-        for rows in 1..=max_rows {
+        for rows in *counts.start()..=max_rows {
             if rows > 1 && (rows - 1) as f32 * least_rise > self.room.y {
                 break;
             }
@@ -324,7 +377,7 @@ impl Fit<'_> {
             }
             let columns = count.div_ceil(rows);
             let spacing = self.spacing(columns, overlap, centred);
-            let widest = Self::widest(columns, centred);
+            let widest = self.widest(columns, centred);
             if (self.strip > 0.0 || !overlap) && spacing > widest {
                 continue;
             }
@@ -350,7 +403,7 @@ impl Fit<'_> {
                 let length = columns - 1;
                 let spacing = self
                     .spacing(length, overlap, centred)
-                    .min(Self::widest(length, centred));
+                    .min(self.widest(length, centred));
                 let rise = if overlap {
                     self.rise(length, spacing, centred)
                 } else {
@@ -383,7 +436,7 @@ impl Fit<'_> {
             return None;
         }
         let spacing = self.spacing(length, true, room);
-        let widest = Self::widest(length, room);
+        let widest = self.widest(length, room);
         (spacing <= widest).then(|| RowShape {
             length,
             spacing,
@@ -455,11 +508,20 @@ impl Fit<'_> {
             } = shape(row);
             let row_items = &items[first(row)..first(row) + length];
             let above = (rows - 1 - row) as f32 * rise;
-            let middle = (length as f32 - 1.0) / 2.0;
+            // Each item stands its column's spacings from the row's first, and a group gap
+            // further for each change of group before it in the row.
+            let gap = self.gap;
+            let mut gaps = breaks(row_items).peekable();
+            let mut offset = 0.0;
+            let steps = (length as f32 - 1.0) + gap * breaks(row_items).count() as f32;
+            let middle = steps / 2.0;
             overlapped |= length > 1 && spacing < self.width;
             for (column, item) in row_items.iter().enumerate() {
-                let pose =
-                    self.screen_pose(item, centre + (column as f32 - middle) * spacing, above);
+                if gaps.next_if_eq(&column).is_some() {
+                    offset += gap;
+                }
+                let along = column as f32 + offset - middle;
+                let pose = self.screen_pose(item, centre + along * spacing, above);
                 if project {
                     let rectangle = self.rectangle(pose, item.size);
                     projected.push(Trial {
@@ -521,9 +583,9 @@ impl Fit<'_> {
             return 0.0;
         }
         let preferred =
-            (self.fan.step * self.width).min(self.fan.span * self.width / (columns - 1) as f32);
+            (self.fan.step * self.width).min(self.fan.span * self.width / self.steps(columns));
         if !overlap {
-            let widest = Self::widest(columns, room);
+            let widest = self.widest(columns, room);
             if self.width > widest {
                 return self.width;
             }
@@ -559,8 +621,18 @@ impl Fit<'_> {
         spacing
     }
 
-    fn widest(columns: usize, room: RowRoom) -> f32 {
-        room.span.max(0.0) / columns.saturating_sub(1).max(1) as f32
+    fn widest(&self, columns: usize, room: RowRoom) -> f32 {
+        room.span.max(0.0) / self.steps(columns).max(1.0)
+    }
+
+    /// How many spacings a row of `columns` items spans from its first centre to its last,
+    /// with the group gaps.
+    fn steps(&self, columns: usize) -> f32 {
+        if columns < 2 {
+            0.0
+        } else {
+            (columns - 1) as f32 + self.extra
+        }
     }
 
     fn radius(&self) -> f32 {
@@ -569,7 +641,7 @@ impl Fit<'_> {
 
     /// The largest turn of an item in a row, at its end farthest from the anchor.
     fn lean(&self, columns: usize, spacing: f32, room: RowRoom) -> f32 {
-        let edge = room.centre.abs() + (columns as f32 - 1.0) * spacing / 2.0;
+        let edge = room.centre.abs() + self.steps(columns) * spacing / 2.0;
         (edge / self.radius()).min(1.0).asin() + self.fan.bias.abs()
     }
 
@@ -585,7 +657,7 @@ impl Fit<'_> {
 
     fn separated_rise(&self, columns: usize, spacing: f32) -> f32 {
         let radius = self.radius();
-        let edge = ((columns as f32 - 1.0) * spacing / 2.0).min(radius);
+        let edge = (self.steps(columns) * spacing / 2.0).min(radius);
         let sink = radius - (radius * radius - edge * edge).max(0.0).sqrt();
         let lean = self
             .lean(columns, spacing, self.centred())

@@ -59,7 +59,7 @@ pub(super) const fn token_color(class: TokenClass) -> [u8; 4] {
         TokenClass::Verb => color::STREAK_WHITE,
         TokenClass::Keyword => color::STREAK_BLUE,
         TokenClass::Number => color::STREAK_GREEN,
-        TokenClass::ObjectRef => color::AWAY_CORE,
+        TokenClass::ObjectRef => color::OBJECT_REF,
         TokenClass::Flag => color::CRESCENT,
         TokenClass::String => color::STREAK_COLORLESS,
         TokenClass::Error => color::STREAK_RED,

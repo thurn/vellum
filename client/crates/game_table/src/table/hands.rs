@@ -5,7 +5,7 @@ use kit_base::data::presentation::Jolt;
 use kit_base::pose::Pose;
 use kit_frame::frame::picking::Area;
 use kit_space::arrange::{
-    CentredFan, Container, Fan, Item, Limits, Policy, Region, Solved, arrange,
+    CentredFan, Container, Fan, Group as Kind, Item, Limits, Policy, Region, Solved, arrange,
 };
 use vellum_protocol::protocol::{ObjectView, Side, ZoneName};
 
@@ -104,7 +104,15 @@ pub(super) fn command_fan(
     }
 }
 
-/// Places `objects` in `side`'s hand fan, laid out from `data`.
+/// The extra space between the cards in a hand and the cards it shows from other zones after
+/// them, as a share of the fan's spacing. MTG Arena leaves about a card's width there, so the
+/// cards a player may cast from their graveyard or exile stand apart from their hand
+/// (`MnhyzykajXw` at 31:30: Forest and Wasteland from the graveyard stand that far right of
+/// Willowrush Verge).
+const AWAY_GAP: f32 = 1.0;
+
+/// Places `objects` in `side`'s hand fan, laid out from `data`. The cards from other zones,
+/// which follow the hand's own cards in `objects`, stand `AWAY_GAP` apart from them.
 fn fan(
     placement: &mut Placement,
     objects: &[&ObjectView],
@@ -113,6 +121,7 @@ fn fan(
     cache: Option<&mut HandFits>,
 ) {
     let count = objects.len();
+    let split = split(objects, side);
     let place = Place::Card {
         zone: ZoneName::Hand,
         side,
@@ -130,14 +139,24 @@ fn fan(
     let arrange = || {
         let mut centred = data;
         centred.back_left = None;
-        let solved = fan_rests(count, (yours, turned), centred, strip, camera, scroll);
+        let solved = fan_rests(
+            (count, split),
+            (yours, turned),
+            centred,
+            strip,
+            camera,
+            scroll,
+        );
         if data.back_left.is_some() && covers_pile(&solved, layout, camera) {
-            return fan_rests(count, (yours, turned), data, strip, camera, scroll);
+            return fan_rests((count, split), (yours, turned), data, strip, camera, scroll);
         }
         solved
     };
     let fresh;
-    let solved = if let Some(cache) = cache.filter(|_| count <= HandFits::MAX_CACHED && scroll == 0)
+    // The cache holds fans by their count alone, so a fan with a gap is laid afresh.
+    let plain = split == 0 || split == count;
+    let solved = if let Some(cache) =
+        cache.filter(|_| plain && count <= HandFits::MAX_CACHED && scroll == 0)
     {
         if cache.0.len() <= side.index() {
             cache.0.resize_with(side.index() + 1, Vec::new);
@@ -197,6 +216,21 @@ fn fan(
     }
 }
 
+/// How many of the fan's items, in the order `fan_rests` lays them, are cards in the hand
+/// before the cards from other zones. The opponent's fan is laid in mirror order, so there the
+/// cards from other zones come first.
+fn split(objects: &[&ObjectView], side: Side) -> usize {
+    let count = objects.len();
+    let split = (objects.iter())
+        .position(|object| object.zone != ZoneName::Hand)
+        .unwrap_or(count);
+    if side == Side::YOU {
+        split
+    } else {
+        count - split
+    }
+}
+
 /// The phone's piles need a press point even when the back row rises into their strip.
 fn covers_pile(fan: &Solved, layout: &Layout, camera: &Camera) -> bool {
     let piles = [ZoneName::Library, ZoneName::Graveyard, ZoneName::Exile];
@@ -222,8 +256,10 @@ impl HandFits {
     const MAX_CACHED: usize = 32;
 }
 
+/// The rests of a fan of `count` cards, the first `split` of them one group and the rest
+/// another, `AWAY_GAP` apart.
 fn fan_rests(
-    count: usize,
+    (count, split): (usize, usize),
     (yours, turned): (bool, bool),
     data: HandData,
     strip: f32,
@@ -266,6 +302,7 @@ fn fan_rests(
             inverted: turned,
             depth_step: data.step_depth,
             slide_below: data.slide_below,
+            group_gap: AWAY_GAP,
             // The anchor stands at `data.across`, and the fan's units are halves of the
             // window's height.
             back_left: data.back_left.map(|left| {
@@ -286,7 +323,10 @@ fn fan_rests(
             key: index as u64,
             size: Vec2::new(camera.data.card.width, camera.data.card.height),
             pressable,
-            group: None,
+            group: Some(Kind {
+                key: u64::from(index >= split),
+                identical: None,
+            }),
             under: None,
         })
         .collect();

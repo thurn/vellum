@@ -244,6 +244,10 @@ pub struct Own {
     pub orbiting_mist: MistTuning,
     pub coin: OwnIcon,
     pub away: AwayHalo,
+    /// How far the purple outline (`color::AWAY_OUTLINE`) round a card shown away from its
+    /// zone stands past the card's edge, in card widths.
+    #[serde(deserialize_with = "nonnegative")]
+    pub away_outline: f32,
     pub mythic_stack: MythicStack,
     pub pile_glow: PileGlowTuning,
     pub ambient: AmbientTuning,

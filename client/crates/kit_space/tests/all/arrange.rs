@@ -479,6 +479,7 @@ fn a_centred_fan_wraps_before_scrolling_and_keeps_its_press_squares() {
                 depth_step: 1.5,
                 back_left: None,
                 slide_below: None,
+                group_gap: 0.0,
             })),
             limits: Limits {
                 press_points: target,
@@ -534,6 +535,7 @@ fn a_centred_fan_keeps_its_cards_within_the_available_width() {
                 depth_step: 1.5,
                 back_left: None,
                 slide_below: None,
+                group_gap: 0.0,
             })),
             Limits {
                 press_points: target,
@@ -587,6 +589,7 @@ fn a_centred_fan_without_overlap_wraps_and_scrolls_with_disjoint_faces() {
             depth_step: 1.5,
             back_left: None,
             slide_below: None,
+            group_gap: 0.0,
         }));
         for press_points in [target, 0.0] {
             let limits = Limits {

@@ -103,8 +103,14 @@ pub mod color {
     /// The outer halo round a card shown away from the zone it is in: a cool violet, apart from
     /// the cyan of a card that may be played.
     pub const AWAY: [u8; 4] = [176, 140, 255, 150];
-    /// The inner halo round the same card, nearly white.
-    pub const AWAY_CORE: [u8; 4] = [236, 228, 255, 120];
+    /// The inner halo round the same card, a paler violet that leaves the purple outline
+    /// (`AWAY_OUTLINE`) purple where the two meet.
+    pub const AWAY_CORE: [u8; 4] = [150, 110, 255, 100];
+    /// The pale violet of an object's name in the console, the inner halo's former tint.
+    pub const OBJECT_REF: [u8; 4] = [236, 228, 255, 120];
+    /// The solid outline round a card shown away from the zone it is in that the game marks
+    /// so: a clear purple, apart from the cyan of a card that may be played.
+    pub const AWAY_OUTLINE: [u8; 4] = [124, 48, 255, 255];
 }
 
 /// The colors of symbol discs and their glyphs, from `flat.symbol`.
