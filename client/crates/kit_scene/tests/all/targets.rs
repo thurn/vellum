@@ -251,6 +251,8 @@ fn reused_listings_match_fresh_ones_over_overlapping_lifted_and_covered_cards() 
         (220.0, true),
         (100.0, true),
         (160.0, false),
+        (130.0, false),
+        (100.0, false),
     ];
     let mut reused = Listing::default();
     let mut cached = Listing::with_cache();
@@ -269,6 +271,19 @@ fn reused_listings_match_fresh_ones_over_overlapping_lifted_and_covered_cards() 
         let fresh = focus_targets(&frame, Scope::Screen, &on_table);
         assert_eq!(targets, fresh, "frame {at}, reused buffers");
         assert_eq!(from_cache, fresh, "frame {at}, cached listing");
+        let mut alone = Listing::default();
+        focus_targets_into(
+            &frame,
+            Scope::Screen,
+            &on_table,
+            &mut Vec::new(),
+            &mut alone,
+        );
+        assert_eq!(
+            cached.resting_free_rects(&frame),
+            alone.resting_free_rects(&frame),
+            "frame {at}, free rectangles"
+        );
         let mut resting = frame;
         resting.swap_lifted();
         for index in 0..resting.resolved.len() as u32 {
@@ -311,4 +326,41 @@ fn reused_listings_match_fresh_ones_over_overlapping_lifted_and_covered_cards() 
     focus_targets_into(&modal, scope, &on_table, &mut targets, &mut reused);
     assert_eq!(targets, focus_targets(&modal, scope, &on_table));
     assert_eq!(names(&modal, &targets), ["close"]);
+}
+
+/// When one card moves, a cached listing measures only that card again: the cards it does not
+/// come near keep the press points measured in the frame before, which a fresh listing of the
+/// new frame finds too, so the listing is the same with fewer points tested.
+#[test]
+fn a_cached_listing_measures_again_only_the_cards_near_a_change() {
+    use kit_scene::targets::{Listing, focus_targets_into};
+
+    let table = |mover_x: f32| {
+        let mut frame = Frame::with_capacity(8, 0, 1024);
+        let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+        for n in 0..3_u32 {
+            builder.resolved("row", table_card(n + 1, n as f32 * 150.0, 100.0, 1.0));
+        }
+        builder.resolved("mover", table_card(9, mover_x, 100.0, 1.0));
+        builder.finish();
+        frame
+    };
+    let mut cached = Listing::with_cache();
+    let mut targets = Vec::new();
+    focus_targets_into(
+        &table(600.0),
+        Scope::Screen,
+        &on_table,
+        &mut targets,
+        &mut cached,
+    );
+    cached.take_probes();
+    let moved = table(650.0);
+    focus_targets_into(&moved, Scope::Screen, &on_table, &mut targets, &mut cached);
+    let mut fresh = Listing::default();
+    let mut expected = Vec::new();
+    focus_targets_into(&moved, Scope::Screen, &on_table, &mut expected, &mut fresh);
+    assert_eq!(targets, expected);
+    assert_eq!(targets.len(), 4);
+    assert_eq!((cached.take_probes(), fresh.take_probes()), (1, 4));
 }

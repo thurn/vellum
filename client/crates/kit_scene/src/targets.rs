@@ -11,7 +11,10 @@ use kit_frame::frame::{
 };
 use kit_ui::layout::Layer;
 
-use crate::hit::{Scratch, bounds, covered_at_least, is_within, uncovered_point, visible_bounds};
+use crate::hit::{
+    PRESS_MARGIN, Scratch, bounds, covered_at_least, grid_area, is_within, uncovered_point,
+    visible_bounds,
+};
 
 /// One thing focus can land on.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -122,11 +125,35 @@ struct FocusCache {
     next_table_targets: Vec<Option<TableTarget>>,
     targets: Vec<Target>,
     last_hit: bool,
+    /// What the listing of the frame in `snapshot` measured of each element, by index.
+    measured: Vec<Measured>,
+    /// What this listing measures, which becomes `measured` once it is done.
+    next_measured: Vec<Measured>,
+    /// The elements that differ from `snapshot`, with their boxes in either frame
+    /// (`Frame::picking_changes`), when `measured` may be reused in this listing.
+    changed: Option<Vec<(u32, Rect)>>,
 }
+
+/// What one listing measured of one element: whether `MOSTLY_COVERED` of it is covered, and
+/// where a press reaches it with the free rectangle that point came from.
+#[derive(Clone, Copy, Default)]
+struct Measured {
+    covered: Option<bool>,
+    press: Option<(Option<Vec2>, Option<Rect>)>,
+}
+
+/// How far from an element's measured area a changed element must stay for the measurement to
+/// be reused. A press inside the area reads only the elements whose boxes contain it and the
+/// cards within `PRESS_MARGIN` of it, so a point beyond that margin is enough.
+const UNREAD: f32 = PRESS_MARGIN + 1.0;
 
 impl Listing {
     /// A listing that reuses the previous frame's targets whenever the scope, table mapping,
-    /// and every frame field that picking reads are unchanged.
+    /// and every frame field that picking reads are unchanged. When the frame changed, it still
+    /// reuses where a press reaches each element, and whether it is mostly covered, for the
+    /// elements that no changed element comes near (`Frame::picking_changes`), so a frame in
+    /// which one card moves measures only the elements around that card. The points those
+    /// reused measurements tested are not counted again in `take_probes`.
     #[must_use]
     pub fn with_cache() -> Self {
         Self {
@@ -171,6 +198,87 @@ impl Listing {
     /// The points tested for a press while listing since the last call (`Scratch::take_probes`).
     pub fn take_probes(&mut self) -> u64 {
         self.scratch.take_probes()
+    }
+
+    /// What the previous listing measured of element `index`, when no element that differs
+    /// since that listing's frame comes within `UNREAD` of the area it measured.
+    fn reusable(&self, frame: &Frame, index: u32) -> Option<Measured> {
+        let cache = self.cache.as_ref()?;
+        let changed = cache.changed.as_ref()?;
+        let measured = *cache.measured.get(index as usize)?;
+        if changed.binary_search_by_key(&index, |&(at, _)| at).is_ok() {
+            return None;
+        }
+        let area = grid_area(frame, index);
+        let near = |rect: &Rect| {
+            rect.x <= area.x + area.width + UNREAD
+                && area.x <= rect.x + rect.width + UNREAD
+                && rect.y <= area.y + area.height + UNREAD
+                && area.y <= rect.y + rect.height + UNREAD
+        };
+        (!changed.iter().any(|(_, rect)| near(rect))).then_some(measured)
+    }
+
+    /// Gets ready to measure `frame`, the frame given to `focus_targets_into` (`given`) or its
+    /// resting copy when `swapped`: notes which elements changed since the previous listing,
+    /// so that the rest keep what that listing measured, and clears what this one will keep.
+    fn begin_measuring(&mut self, given: &Frame, frame: &Frame, swapped: bool) {
+        if let Some(cache) = &mut self.cache {
+            // Measurements made on a resting copy of the frame are not kept: the snapshot
+            // holds the frame as given, with the hand card held up.
+            let mut changed = cache.changed.take().unwrap_or_default();
+            // Each element is tested against every changed box, so when most of the frame
+            // changed, as when an element added early in the tree moves every index after it,
+            // measure afresh.
+            let comparable = !swapped
+                && given.picking_changes(&cache.snapshot, &mut changed)
+                && changed.len() <= frame.resolved.len() / 2;
+            cache.changed = comparable.then_some(changed);
+            cache.next_measured.clear();
+            cache.next_measured.resize(
+                if swapped { 0 } else { frame.resolved.len() },
+                Measured::default(),
+            );
+        }
+    }
+
+    fn remember(&mut self, index: u32, record: impl FnOnce(&mut Measured)) {
+        if let Some(cache) = &mut self.cache
+            && let Some(measured) = cache.next_measured.get_mut(index as usize)
+        {
+            record(measured);
+        }
+    }
+
+    /// `covered_at_least(frame, index, MOSTLY_COVERED)`, reused from the previous listing
+    /// where `reusable` allows.
+    fn mostly_covered(&mut self, frame: &Frame, index: u32) -> bool {
+        let covered = match self
+            .reusable(frame, index)
+            .and_then(|measured| measured.covered)
+        {
+            Some(covered) => covered,
+            None => covered_at_least(frame, index, MOSTLY_COVERED, &mut self.scratch),
+        };
+        self.remember(index, |measured| measured.covered = Some(covered));
+        covered
+    }
+
+    /// `uncovered_point(frame, index)` and the free rectangle it found, reused from the
+    /// previous listing where `reusable` allows.
+    fn press_point(&mut self, frame: &Frame, index: u32) -> (Option<Vec2>, Option<Rect>) {
+        let found = match self
+            .reusable(frame, index)
+            .and_then(|measured| measured.press)
+        {
+            Some(found) => found,
+            None => (
+                uncovered_point(frame, index, &mut self.scratch),
+                self.scratch.last_free_rect,
+            ),
+        };
+        self.remember(index, |measured| measured.press = Some(found));
+        found
     }
 }
 
@@ -246,6 +354,7 @@ pub fn focus_targets_into(
     } else {
         frame
     };
+    listing.begin_measuring(original_frame, frame, swapped);
     listing.scratch.overlaps.rebuild(frame);
     listing.scratch.forget_prepared();
     listing.overlaps_valid = true;
@@ -276,7 +385,7 @@ pub fn focus_targets_into(
         {
             continue;
         }
-        let Some(press) = uncovered_point(frame, index, &mut listing.scratch) else {
+        let Some(press) = listing.press_point(frame, index).0 else {
             continue;
         };
         targets.push(Target {
@@ -293,6 +402,7 @@ pub fn focus_targets_into(
     if let Some(cache) = &mut listing.cache {
         cache.scope = Some(scope);
         original_frame.capture_picking(&mut cache.snapshot);
+        std::mem::swap(&mut cache.measured, &mut cache.next_measured);
         std::mem::swap(&mut cache.table_targets, &mut cache.next_table_targets);
         cache.targets.clear();
         cache.targets.extend_from_slice(targets);
@@ -327,8 +437,7 @@ fn add_table_object(
         return;
     }
     if matches!(element.role, Role::Card | Role::Custom(_))
-        && (frame.show_host(element.id).is_some()
-            || covered_at_least(frame, index, MOSTLY_COVERED, &mut listing.scratch))
+        && (frame.show_host(element.id).is_some() || listing.mostly_covered(frame, index))
     {
         return;
     }
@@ -336,8 +445,8 @@ fn add_table_object(
         targets[first].rect = combined;
         return;
     }
-    let press = uncovered_point(frame, index, &mut listing.scratch);
-    if let Some(free) = listing.scratch.last_free_rect {
+    let (press, free) = listing.press_point(frame, index);
+    if let Some(free) = free {
         listing.free_rects.push((index, free));
     }
     if press.is_none() && element.interactive {

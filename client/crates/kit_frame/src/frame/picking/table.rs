@@ -243,6 +243,62 @@ impl Frame {
             && self.scratch.card_bands == snapshot.card_bands
     }
 
+    /// The elements that differ from `snapshot` in anything a press inside some area can read,
+    /// written to `changed` as each one's index and its box on screen in either frame: its
+    /// corners' bounding box in `snapshot` joined with the one it has now. An element that is in
+    /// only one of the two frames counts as changed. Returns `false`, leaving `changed` cleared,
+    /// when the frames differ in something that a press anywhere can read: the camera, the card
+    /// size, the cards held up out of the hand, the shown cards and their hosts, or any
+    /// element's parent (which `is_within` follows from wherever a press lands).
+    ///
+    /// A press at a point reads only the elements whose boxes come near it (hit testing and the
+    /// press margin around cards), plus those global fields, so a measurement of an area that
+    /// no changed box comes near gives what it gave in `snapshot`'s frame.
+    pub fn picking_changes(
+        &self,
+        snapshot: &PickingSnapshot,
+        changed: &mut Vec<(u32, Rect)>,
+    ) -> bool {
+        changed.clear();
+        if !snapshot.valid
+            || self.card != snapshot.card
+            || self.view_projection != snapshot.view_projection
+            || self.lifted != snapshot.lifted
+            || self.shows != snapshot.shows
+        {
+            return false;
+        }
+        let before = &snapshot.resolved;
+        let band = |bands: &[Option<Band>], at: usize| bands.get(at).copied().flatten();
+        for at in 0..self.resolved.len().max(before.len()) {
+            let (now, then) = (self.resolved.get(at), before.get(at));
+            if let (Some(now), Some(then)) = (now, then) {
+                if now.parent != then.parent {
+                    changed.clear();
+                    return false;
+                }
+                if now == then
+                    && band(&self.scratch.card_bands, at) == band(&snapshot.card_bands, at)
+                {
+                    continue;
+                }
+            }
+            let index = at as u32;
+            if self.shows.iter().any(|&(host, _)| host == index) {
+                changed.clear();
+                return false;
+            }
+            let rect = [now, then]
+                .into_iter()
+                .flatten()
+                .map(|element| corner_box(element.corners))
+                .reduce(join)
+                .expect("an index of either frame");
+            changed.push((index, rect));
+        }
+        true
+    }
+
     /// Copies the fields that picking and focus listing depend on into `snapshot`, reusing its
     /// buffers.
     pub fn capture_picking(&self, snapshot: &mut PickingSnapshot) {
@@ -638,5 +694,28 @@ impl PickTable {
             }
         }
         (true, tested)
+    }
+}
+
+/// The axis-aligned box of four corners.
+fn corner_box(corners: [Vec2; 4]) -> Rect {
+    let min = corners.into_iter().fold(corners[0], Vec2::min);
+    let max = corners.into_iter().fold(corners[0], Vec2::max);
+    Rect {
+        x: min.x,
+        y: min.y,
+        width: max.x - min.x,
+        height: max.y - min.y,
+    }
+}
+
+/// The smallest box holding both.
+fn join(a: Rect, b: Rect) -> Rect {
+    let (x, y) = (a.x.min(b.x), a.y.min(b.y));
+    Rect {
+        x,
+        y,
+        width: (a.x + a.width).max(b.x + b.width) - x,
+        height: (a.y + a.height).max(b.y + b.height) - y,
     }
 }

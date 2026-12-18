@@ -2425,5 +2425,10 @@
     "label": "A tree leased to a ticket prebuilds the products its `check:` families need, or those beside its named files, and nothing when the ticket names neither. Such tickets prebuilt every product, and their sessions never used about 70% of it. Each prebuild now posts a `build` record with reason `prebuild`.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The interface checks' focus listing (`Listing::with_cache`) keeps where a press reaches each element, and whether it is mostly covered, for every element that no changed element comes near since the previous checked frame, so a frame in which one card moves measures only the elements around it. On 12 checks of a crowded board the check binary ran 27.2 billion instructions before and 20.8 billion after (-24%); on 20 random interface checks, 11.3 billion before and 10.7 billion after (-6%).",
+    "metric": "slow-ci.cpu-seconds-per-run",
+    "expect": "down"
   }
 ]

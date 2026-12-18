@@ -737,7 +737,7 @@ pub fn visible_bounds(element: &Resolved) -> Option<Rect> {
 }
 
 /// The area `Grid` measures element `index` on: its box, cut to its clip.
-fn grid_area(frame: &Frame, index: u32) -> Rect {
+pub(crate) fn grid_area(frame: &Frame, index: u32) -> Rect {
     let element = &frame.resolved[index as usize];
     visible_bounds(element).unwrap_or_else(|| {
         let area = bounds(element);
