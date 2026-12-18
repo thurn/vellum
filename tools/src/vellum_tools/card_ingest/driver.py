@@ -3,7 +3,8 @@ those that pass every step of the landing rule, with no agent reading them.
 
 It selects the store cards first printed in the crates named with `--crate` that have no card
 file, are not complete from the store, have no entry in `data/card-escalations.json`, have
-layout `normal`, and have a complete draft (`draft.Drafter`). It writes each as `just card new`
+a layout the drafter reads (`draft.DRAFTED_LAYOUTS`), and have a complete draft
+(`draft.Drafter`). It writes each as `just card new`
 does, with no `scenarios` module, and adds the marker line (`marker.py`) that says nobody has
 read it. `verify` then runs `STEPS` in the landing rule's order:
 
@@ -59,6 +60,7 @@ Json = card_store.Json
 
 @dataclass(eq=False)
 class Card:
+    # The name the engine knows the card by (`engine_name`).
     name: str
     # The card file ingest wrote.
     path: Path
@@ -150,7 +152,7 @@ def select(
             skipped["complete from the store"] += 1
         elif name in escalations:
             skipped["escalated"] += 1
-        elif record.get("layout") != "normal":
+        elif record.get("layout") not in draft.DRAFTED_LAYOUTS:
             skipped[f"layout {record.get('layout')}"] += 1
         elif limit is not None and len(chosen) >= limit:
             skipped["past --limit"] += 1
@@ -194,7 +196,13 @@ def write(record: Json, proposal: draft.Draft, sources: card.Sources) -> Card:
     path.parent.mkdir(exist_ok=True)
     with path.open("x", encoding="utf-8") as file:
         file.write(text(record, proposal))
-    return Card(str(record["name"]), path, groups.group_of(record), proposal, record)
+    return Card(engine_name(record), path, groups.group_of(record), proposal, record)
+
+
+def engine_name(record: Json) -> str:
+    """The name the engine knows the card by, which every step's commands print: the front
+    face's for a double-faced or adventure card, both halves' for a split card."""
+    return set_groups.file_name(record)
 
 
 def report_path(crates: Sequence[str]) -> Path:

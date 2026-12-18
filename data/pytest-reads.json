@@ -571,6 +571,9 @@
     "tools/tests/test_phase_draft_costs.py": [
       "tools/tests/fixtures/phase-draft-costs.json"
     ],
+    "tools/tests/test_phase_draft_faces.py": [
+      "tools/tests/fixtures/phase-draft-faces.json"
+    ],
     "tools/tests/test_phase_draft_statics.py": [
       "tools/tests/fixtures/phase-draft-statics.json"
     ],

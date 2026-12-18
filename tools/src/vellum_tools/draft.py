@@ -32,6 +32,15 @@ Unsupported = phase_draft.Unsupported
 SPELL = "Ability::spell()"
 # A modal spell's whole spell ability, which a reader of Phase's `modal` drafts at once.
 MODAL = "Ability::modal("
+# The layouts whose faces are each drafted from Phase's entry for that face (`draft_faces`).
+# The store gives the card's printed shape and the layout's rules: transforming, casting an
+# adventure, choosing a split half or a modal face. Every other multi-face layout, such as a
+# saga or a flip card, has rules that need more than each face's abilities.
+FACE_LAYOUTS: frozenset[str] = frozenset(
+    {"transform", "adventure", "split", "modal_dfc"}
+)
+# The layouts `just card ingest` drafts.
+DRAFTED_LAYOUTS: frozenset[str] = FACE_LAYOUTS | {"normal"}
 KEYWORDS = {
     "FirstStrike": "first strike",
     "DoubleStrike": "double strike",
@@ -295,11 +304,28 @@ def definition(
     keywords: list[str],
     build: Build | None = None,
 ) -> str:
-    """The card's expression. The abilities `build` hoisted for `delay(n)` follow the
-    card's own, and each other part of `build` is emitted only when it is not empty."""
+    """The expression of a card of one face."""
     build = build if build is not None else Build()
     face = render_diff.oracle_faces(record)[0]
-    expression = f"Printed::{set_groups.camel(face.name)}"
+    return (
+        face_expression(face.name, abilities, keywords, build)
+        + ".card()"
+        + creating(build)
+    )
+
+
+def creating(build: Build) -> str:
+    """The `.creating(&[..])` that follows a card's expression, if it makes anything."""
+    return f".creating(&[{', '.join(build.creating)}])" if build.creating else ""
+
+
+def face_expression(
+    name: str, abilities: list[Ability], keywords: list[str], build: Build
+) -> str:
+    """The `Printed::<Face>` expression of the face called `name`. The abilities `build`
+    hoisted for `delay(n)` follow the face's own, and each other part of `build` is emitted
+    only when it is not empty."""
+    expression = f"Printed::{set_groups.camel(name)}"
     flags = [f"Keywords::{keyword}" for keyword in keywords]
     flags += [flag for flag in build.flags if flag not in flags]
     if flags:
@@ -323,9 +349,6 @@ def definition(
     ):
         if parts:
             expression += f".{method}(&[{', '.join(parts)}])"
-    expression += ".card()"
-    if build.creating:
-        expression += f".creating(&[{', '.join(build.creating)}])"
     return expression
 
 
@@ -352,16 +375,52 @@ def compose(
     fallback: Callable[[], tuple[Candidate, ...]],
     source_note: str = "",
 ) -> Draft:
+    """The draft of a card of one face from its Phase entry."""
     faces = render_diff.oracle_faces(record)
     if record.get("layout") != "normal" or len(faces) != 1:
         return Draft(
             "",
             (Clause(f"Layout {record.get('layout')}", "requires a manual definition"),),
         )
-    oracle = faces[0]
+    part = compose_face(record, 0, entry, fallback, source_note)
+    code = part.expression + ".card()" + creating(part.build) if part.expression else ""
+    return Draft(
+        code,
+        part.unresolved,
+        part.note,
+        preamble(part.build) if code else "",
+        part.audits if code else (),
+    )
+
+
+@dataclass(frozen=True)
+class FaceDraft:
+    """One face of a draft: its `Printed::<Face>` expression, without the `.card()` or
+    `card_with_shape` that makes it a card, and what the card around it needs."""
+
+    # Empty when nothing of the face could be drafted.
+    expression: str
+    unresolved: tuple[Clause, ...]
+    note: str
+    # The uses, statics and tokens the face needs from the card's file.
+    build: Build
+    # The audited abilities, by their index in this face's `.abilities(&[..])` list.
+    audits: tuple[Audit, ...]
+
+
+def compose_face(
+    record: Json,
+    index: int,
+    entry: Json | None,
+    fallback: Callable[[], tuple[Candidate, ...]],
+    source_note: str = "",
+) -> FaceDraft:
+    """The draft of the card's face at `index` from `entry`, Phase's entry for that face."""
+    faces = render_diff.oracle_faces(record)
+    oracle = faces[index]
     name = str(record["name"])
-    context = render_diff.context_of(name, [oracle.name], oracle.spell)
-    face = cast(list[Json], record["faces"])[0]
+    context = render_diff.context_of(name, [f.name for f in faces], oracle.spell)
+    face = cast(list[Json], record["faces"])[index]
     types, _, subtypes = str(face.get("type_line", "")).partition(" — ")
     land_types = set(subtypes.split()) if "Land" in types.split() else set()
     try:
@@ -478,7 +537,7 @@ def compose(
                 ),
             ]
     code = (
-        definition(record, covered, keywords, build)
+        face_expression(oracle.name, covered, keywords, build)
         if covered
         or keywords
         or build.flags
@@ -488,11 +547,11 @@ def compose(
         or not text
         else ""
     )
-    return Draft(
+    return FaceDraft(
         code,
         tuple(unresolved),
         source_note or phase.note,
-        preamble(build) if code else "",
+        build,
         audits(covered, audited) if code else (),
     )
 
@@ -598,6 +657,17 @@ class Drafter:
         return rendered_candidates(self.files, self.sources.store, self.renderer)
 
     def draft(self, record: Json, *, phase_gap: bool = False) -> Draft:
+        if record.get("layout") in FACE_LAYOUTS:
+            # Imported here: `draft_faces` imports this module.
+            from . import draft_faces
+
+            phase = self.phase
+            data = None if phase_gap or isinstance(phase, str) else phase
+            if phase_gap:
+                note = "Phase reports a parse gap."
+            else:
+                note = phase if isinstance(phase, str) else ""
+            return draft_faces.compose(record, data, lambda: self.fallback, note)
         if phase_gap:
             return compose(
                 record, None, lambda: self.fallback, "Phase reports a parse gap."

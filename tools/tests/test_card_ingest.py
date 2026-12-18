@@ -6,6 +6,7 @@ import argparse
 import json
 import subprocess
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -175,13 +176,13 @@ class Commands:
 
 @pytest.fixture
 def sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> card.Sources:
-    """A store of the cards above, plus one with a file, one escalated and one whose layout is
-    not normal, none of which ingest may touch."""
+    """A store of the cards above, plus one with a file, one escalated and one whose layout
+    the drafter does not read, none of which ingest may touch."""
     records = [creature(n, TEXT) for n in ALL]
     records += [
         creature("Written Bear", TEXT),
         creature("Escalated Bear", TEXT),
-        creature("Split Bear", TEXT, layout="split"),
+        creature("Flip Bear", TEXT, layout="flip"),
     ]
     store = tmp_path / "store.tsv"
     card_store.write(
@@ -374,6 +375,31 @@ def test_measure_deletes_everything_and_records_every_failure(
     assert report["measure"] is True
 
 
+def test_selects_cards_drafted_face_by_face(
+    sources: card.Sources, tmp_path: Path
+) -> None:
+    front = creature("Daybreak Bear", TEXT, layout="transform")
+    faces = cast(list[card_store.Json], front["faces"])
+    back = {**faces[0], "name": "Nightfall Bear"}
+    records = [
+        {**front, "name": "Daybreak Bear // Nightfall Bear", "faces": [*faces, back]},
+        creature("Flip Bear", TEXT, layout="flip"),
+    ]
+    store = tmp_path / "faces.tsv"
+    card_store.write(
+        store, [card_store.line("card", str(r["name"]), r) for r in records]
+    )
+    faced = card.Sources(
+        store, sources.vocabulary, sources.cards, escalations=sources.escalations
+    )
+    chosen = driver.select(["cards_1993"], faced, draft.Drafter(faced), None)
+    assert [str(record["name"]) for record, _ in chosen.chosen] == [
+        "Daybreak Bear // Nightfall Bear"
+    ]
+    assert chosen.skipped == {"layout flip": 1}
+    assert driver.engine_name(chosen.chosen[0][0]) == "Daybreak Bear"
+
+
 def test_dry_run_writes_no_card_file(
     sources: card.Sources, commands: Commands, tmp_path: Path
 ) -> None:
@@ -384,7 +410,7 @@ def test_dry_run_writes_no_card_file(
     assert notes["skipped"] == {
         "has a file": 1,
         "escalated": 1,
-        "layout split": 1,
+        "layout flip": 1,
         "past --limit": len(ALL) - 3,
     }
     assert lea(sources) == ["written_bear.rs"]

@@ -172,7 +172,11 @@ def recall(
             d.path.write_text(d.text, encoding="utf-8")
             rewritten.append(
                 driver.Card(
-                    d.name, d.path, groups.group_of(d.record), d.proposal, d.record
+                    driver.engine_name(d.record),
+                    d.path,
+                    groups.group_of(d.record),
+                    d.proposal,
+                    d.record,
                 )
             )
     passed = verify(rewritten, done.report, False) if rewritten else []

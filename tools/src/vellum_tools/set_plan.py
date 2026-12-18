@@ -23,6 +23,7 @@ from . import (
     phase_data,
     phase_draft,
     render_diff,
+    set_groups,
     store_cards,
     system,
     vocabulary,
@@ -192,7 +193,11 @@ def classify(
         ]
     for record in records:
         name = str(record["name"])
-        if name in drafter.files:
+        # A double-faced or adventure card's file is known by its front face's name.
+        if name in drafter.files or (
+            record.get("layout") in draft.FACE_LAYOUTS
+            and set_groups.file_name(record) in drafter.files
+        ):
             result.implemented.append(name)
             continue
         reasons = blockers(record, escalations.get(name, {}), missing)
@@ -208,7 +213,7 @@ def classify(
             result.tiers["drafted"].append(name)
             continue
         unresolved = proposal.unresolved
-        if record.get("layout") != "normal":
+        if record.get("layout") not in draft.DRAFTED_LAYOUTS:
             unresolved = tuple(draft.Clause(text, "") for text in rules_clauses(record))
         groups = vocabulary_groups(unresolved, examples)
         if groups:
