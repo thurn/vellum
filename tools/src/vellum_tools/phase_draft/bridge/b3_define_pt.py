@@ -21,8 +21,8 @@ from ..amounts import amount
 from ..build import Ability, Build
 from ..node import Node, Unsupported, items
 from ..registry import MODIFICATIONS, RULE_MODIFICATIONS, STATIC_MODES, Reader
+from ..statics import layer_condition, static_objects
 from ..statics import modifications as folded
-from ..targets import objects_of
 
 # The Phase modification for each side of a definition.
 SIDES: dict[str, str] = {"SetDynamicPower": "power", "SetDynamicToughness": "toughness"}
@@ -84,16 +84,19 @@ def continuous(node: Node, build: Build) -> Ability:
     values = items(node.take("modifications"))
     if node.take("characteristic_defining") is True:
         node.expect("affected", {"type": "SelfRef"}, required=True)
+        # A characteristic-defining ability applies in every zone with no condition.
+        node.expect("condition", None)
         modifications = [definition(values, build)]
         objects = "Objects::This"
     else:
-        objects = objects_of(node.take("affected"), build)
+        objects = static_objects(node.take("affected"), build)
         modifications = folded(values, build, build.description)
     if not modifications:
         raise Unsupported("static.modifications: expected one")
+    condition = layer_condition(node, build)
     return Ability(
         "Ability::static_ability(&LayerSpec { "
-        f"affected: {objects}, condition: None, "
+        f"affected: {objects}, condition: {condition}, "
         f"modifications: &[{', '.join(modifications)}] }})"
     )
 

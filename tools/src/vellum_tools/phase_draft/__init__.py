@@ -24,6 +24,7 @@ from . import (
     node,
     registry,
     statics,
+    statics_rules,
     targets,
     triggers,
 )
@@ -83,6 +84,7 @@ __all__ = [
     "registry",
     "replacement",
     "statics",
+    "statics_rules",
     "targets",
     "triggered",
     "triggers",

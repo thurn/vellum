@@ -48,8 +48,9 @@ def test_voracious_cobra_destroys_the_creature_it_dealt_combat_damage_to() -> No
 def test_kashi_tribe_warriors_reads_its_trigger_and_tap_but_not_the_stay_tapped() -> (
     None
 ):
-    # The tap is read; the generic effect that keeps the creature tapped is not.
-    assert rejection("kashi-tribe warriors") == ""
+    # The tap is read; the generic effect that keeps the creature tapped is not, since
+    # Phase calls "it" (the damaged creature) `SelfRef`, which would read as this one.
+    assert rejection("kashi-tribe warriors") == "generic_static.affected@SelfRef"
 
 
 def test_a_null_recipient_is_read_from_the_exact_wording() -> None:

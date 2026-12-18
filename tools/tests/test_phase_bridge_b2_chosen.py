@@ -221,7 +221,7 @@ def test_add_chosen_subtype_reads_kind_from_as_enters_choose(
     phase_draft.replacement(replacement_of(phase[card]), build)
     static_raw = cast(list[card_store.Json], phase[card]["static_abilities"])[0]
     assert statics.static(static_raw, build).expression() == (
-        f"Ability::static_ability(&LayerSpec {{ affected: this(), condition: None, "
+        f"Ability::static_ability(&LayerSpec {{ affected: Objects::This, condition: None, "
         f"modifications: &[{expected}] }})"
     )
 

@@ -1,0 +1,157 @@
+"""Static abilities and the effects that grant one: Phase's `Continuous` modifications,
+its rule-changing static modes and `GenericEffect`, each read from a real card's JSON.
+"""
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from vellum_tools import phase_draft
+from vellum_tools.phase_draft.build import Build
+
+FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-statics.json"
+CARDS: dict[str, dict[str, object]] = json.loads(FIXTURE.read_text())
+
+
+def static(name: str, build: Build | None = None, **changes: object) -> str:
+    value = copy.deepcopy(CARDS[name])
+    value.update(changes)
+    return phase_draft.statics.static(value, build or Build()).expression()
+
+
+def rejected(name: str, **changes: object) -> str:
+    with pytest.raises(phase_draft.Unsupported) as error:
+        static(name, None, **changes)
+    return error.value.node_kind
+
+
+def layer(affected: str, modifications: str, condition: str = "None") -> str:
+    return (
+        f"Ability::static_ability(&LayerSpec {{ affected: {affected}, "
+        f"condition: {condition}, modifications: &[{modifications}] }})"
+    )
+
+
+def rule(what: str, when: str) -> str:
+    return (
+        "Ability::rule_change(&RuleChange { players: Players::You, "
+        f"what: {what}, when: When::{when} }})"
+    )
+
+
+def test_an_anthem_pairs_power_and_toughness_over_every_creature_you_control() -> None:
+    assert static("Glorious Anthem") == layer(
+        "permanents(Filter::All(&[Filter::Types(Types::CREATURE), "
+        "Filter::Whose(&Players::You)]))",
+        "Modification::ModifyPt(1, 1)",
+    )
+
+
+def test_a_lord_affects_the_other_permanents_of_its_subtype() -> None:
+    assert static("Lord of Atlantis") == layer(
+        "Objects::Other(&permanents(Filter::Subtype(Subtype::Merfolk)))",
+        "Modification::ModifyPt(1, 1), Modification::AddKeywords(Keywords::ISLANDWALK)",
+    )
+    assert static("Megantic Sliver") == layer(
+        "permanents(Filter::All(&[Filter::Types(Types::CREATURE), "
+        "Filter::Whose(&Players::You), Filter::Subtype(Subtype::Sliver)]))",
+        "Modification::ModifyPt(3, 3)",
+    )
+
+
+def test_an_aura_or_equipment_affects_the_permanent_it_is_attached_to() -> None:
+    assert static("Holy Strength") == layer(
+        "Objects::AttachedTo", "Modification::ModifyPt(1, 2)"
+    )
+    assert static("Belt of Giant Strength") == layer(
+        "Objects::AttachedTo",
+        "Modification::SetBasePt(&Amount::Fixed(10), &Amount::Fixed(10))",
+    )
+
+
+def test_a_base_power_without_its_toughness_is_refused() -> None:
+    modifications = [{"type": "SetPower", "value": 10}]
+    assert (
+        rejected("Belt of Giant Strength", modifications=modifications)
+        == "modification:SetPower@alone"
+    )
+
+
+def test_a_granted_ability_or_trigger_is_hoisted_into_the_face_grants() -> None:
+    build = Build()
+    assert static("Psionic Gift", build) == layer(
+        "Objects::AttachedTo", "Modification::grant(0)"
+    )
+    assert build.grants == [
+        "Ability::activated(Cost::TAP).target(&TargetSpec::any_target())"
+        ".effect(&deal_damage_to_any_target(1))"
+    ]
+    build = Build()
+    assert static("Pirate Hat", build) == layer(
+        "Objects::AttachedTo", "Modification::ModifyPt(1, 1), Modification::grant(0)"
+    )
+    assert len(build.grants) == 1 and build.targets == []
+
+
+def test_a_condition_goes_in_the_layer_spec() -> None:
+    assert static("A-Armory Veteran") == layer(
+        "Objects::This",
+        "Modification::AddKeywords(Keywords::MENACE)",
+        "Some(Condition::Is(Objects::This, Filter::Equipped))",
+    )
+
+
+def test_a_keyword_that_is_not_a_flag_is_refused() -> None:
+    modifications = [{"type": "AddKeyword", "keyword": {"Protection": "Everything"}}]
+    assert (
+        rejected("Holy Strength", modifications=modifications)
+        == "AddKeyword:Protection"
+    )
+
+
+def test_rule_changing_modes_of_the_creature_itself() -> None:
+    assert static("Nightshade Stinger") == rule(
+        "Governed::Block(Objects::This)", "Never"
+    )
+    assert static("Phantom Warrior") == rule(
+        "Governed::BeBlocked(Objects::This)", "AsUsual"
+    )
+    assert static("Juggernaut") == rule(
+        "Governed::MustAttack(Objects::This)", "AsUsual"
+    )
+    assert static("Altar Golem") == rule(
+        "Governed::UntapInUntapStep(Objects::This)", "Never"
+    )
+    assert static("Apathy") == rule(
+        "Governed::UntapInUntapStep(Objects::AttachedTo)", "Never"
+    )
+
+
+def test_a_self_subject_the_text_does_not_name_is_refused() -> None:
+    assert rejected("Akron Legionnaire") == "CantAttack.affected@text"
+
+
+def test_a_cost_reduction_for_spells_you_cast() -> None:
+    assert static("Emerald Medallion") == (
+        "Ability::rule_change(&RuleChange::spell_costs(Players::You, "
+        "Filter::Colors(Colors::GREEN), SpellCost::Less(1)))"
+    )
+    assert rejected("Dream Chisel") == "properties:FaceDown.spell_filter"
+    assert (
+        rejected("Emerald Medallion", description="This spell costs {1} less to cast.")
+        == "ReduceCost.wording"
+    )
+
+
+def test_an_effect_grants_a_keyword_or_a_rule_to_its_target() -> None:
+    assert phase_draft.ability(copy.deepcopy(CARDS["Jump"])).expression() == (
+        "Ability::spell().target(&TargetSpec::creature()).effect(&modify(target(), "
+        "&[Modification::AddKeywords(Keywords::FLYING)], Duration::EndOfTurn))"
+    )
+    assert phase_draft.ability(copy.deepcopy(CARDS["Artful Dodge"])).expression() == (
+        "Ability::spell().target(&TargetSpec::creature()).effect(&change_rule("
+        "&RuleChange { players: Players::You, what: Governed::BeBlocked(target()), "
+        "when: When::AsUsual }, Duration::EndOfTurn))"
+    )

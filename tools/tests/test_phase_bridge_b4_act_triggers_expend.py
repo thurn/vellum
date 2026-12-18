@@ -34,12 +34,14 @@ def test_junkblade_bruiser_reads_as_expends_4() -> None:
     )
 
 
-def test_bark_knuckle_boxer_trigger_head_reads_past_mana_expend() -> None:
+def test_bark_knuckle_boxer_reads_as_expends_4_with_a_granted_keyword() -> None:
     node, build = trigger("bark-knuckle boxer")
-    with pytest.raises(Unsupported) as raised:
-        triggers.abilities(node, build)
-    # The ManaExpend trigger itself is accepted; only Phase's GenericEffect body is unsupported.
-    assert "GenericEffect" in str(raised.value)
+    (drafted,) = triggers.abilities(node, build)
+    assert drafted.builder == "Ability::triggered(&Trigger::expends(Players::You, 4))"
+    assert drafted.effects == (
+        "modify(this(), &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)], "
+        "Duration::EndOfTurn)",
+    )
 
 
 def test_zero_threshold_is_rejected() -> None:

@@ -1,0 +1,584 @@
+{
+ "A-Armory Veteran": {
+  "active_zones": [],
+  "affected": {
+   "type": "SelfRef"
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": {
+   "type": "SourceIsEquipped"
+  },
+  "description": "As long as ~ is equipped, it has menace.",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "keyword": "Menace",
+    "type": "AddKeyword"
+   }
+  ]
+ },
+ "Akron Legionnaire": {
+  "active_zones": [],
+  "affected": {
+   "type": "SelfRef"
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Except for creatures named Akron Legionnaire and artifact creatures, creatures you control can't attack.",
+  "effect_zone": null,
+  "mode": "CantAttack",
+  "modifications": []
+ },
+ "Altar Golem": {
+  "active_zones": [],
+  "affected": {
+   "type": "SelfRef"
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "~ doesn't untap during your untap step.",
+  "effect_zone": null,
+  "mode": "CantUntap",
+  "modifications": []
+ },
+ "Apathy": {
+  "active_zones": [],
+  "affected": {
+   "controller": null,
+   "properties": [
+    {
+     "type": "EnchantedBy"
+    }
+   ],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Enchanted creature doesn't untap during its controller's untap step.",
+  "effect_zone": null,
+  "mode": "CantUntap",
+  "modifications": []
+ },
+ "Artful Dodge": {
+  "condition": null,
+  "cost": null,
+  "description": "Target creature can't be blocked this turn.",
+  "duration": "UntilEndOfTurn",
+  "effect": {
+   "duration": "UntilEndOfTurn",
+   "static_abilities": [
+    {
+     "active_zones": [],
+     "affected": {
+      "type": "ParentTarget"
+     },
+     "affected_zone": null,
+     "characteristic_defining": false,
+     "condition": null,
+     "description": "can't be blocked",
+     "effect_zone": null,
+     "mode": "CantBeBlocked",
+     "modifications": [
+      {
+       "mode": "CantBeBlocked",
+       "type": "AddStaticMode"
+      }
+     ]
+    }
+   ],
+   "target": {
+    "controller": null,
+    "properties": [],
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ]
+   },
+   "type": "GenericEffect"
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "Belt of Giant Strength": {
+  "active_zones": [],
+  "affected": {
+   "controller": null,
+   "properties": [
+    {
+     "type": "EquippedBy"
+    }
+   ],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Equipped creature has base power and toughness 10/10.",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "type": "SetPower",
+    "value": 10
+   },
+   {
+    "type": "SetToughness",
+    "value": 10
+   }
+  ]
+ },
+ "Dream Chisel": {
+  "active_zones": [],
+  "affected": {
+   "controller": "You",
+   "properties": [],
+   "type": "Typed",
+   "type_filters": [
+    "Card"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Face-down creature spells you cast cost {1} less to cast.",
+  "effect_zone": null,
+  "mode": {
+   "ReduceCost": {
+    "amount": {
+     "generic": 1,
+     "shards": [],
+     "type": "Cost"
+    },
+    "dynamic_count": null,
+    "spell_filter": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "FaceDown"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    }
+   }
+  },
+  "modifications": []
+ },
+ "Emerald Medallion": {
+  "active_zones": [],
+  "affected": {
+   "controller": "You",
+   "properties": [],
+   "type": "Typed",
+   "type_filters": [
+    "Card"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Green spells you cast cost {1} less to cast.",
+  "effect_zone": null,
+  "mode": {
+   "ReduceCost": {
+    "amount": {
+     "generic": 1,
+     "shards": [],
+     "type": "Cost"
+    },
+    "dynamic_count": null,
+    "spell_filter": {
+     "controller": null,
+     "properties": [
+      {
+       "color": "Green",
+       "type": "HasColor"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    }
+   }
+  },
+  "modifications": []
+ },
+ "Glorious Anthem": {
+  "active_zones": [],
+  "affected": {
+   "controller": "You",
+   "properties": [],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Creatures you control get +1/+1.",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "type": "AddPower",
+    "value": 1
+   },
+   {
+    "type": "AddToughness",
+    "value": 1
+   }
+  ]
+ },
+ "Holy Strength": {
+  "active_zones": [],
+  "affected": {
+   "controller": null,
+   "properties": [
+    {
+     "type": "EnchantedBy"
+    }
+   ],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Enchanted creature gets +1/+2.",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "type": "AddPower",
+    "value": 1
+   },
+   {
+    "type": "AddToughness",
+    "value": 2
+   }
+  ]
+ },
+ "Juggernaut": {
+  "active_zones": [],
+  "affected": {
+   "type": "SelfRef"
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "~ attacks each combat if able.",
+  "effect_zone": null,
+  "mode": "MustAttack",
+  "modifications": []
+ },
+ "Jump": {
+  "condition": null,
+  "cost": null,
+  "description": "Target creature gains flying until end of turn.",
+  "duration": "UntilEndOfTurn",
+  "effect": {
+   "duration": "UntilEndOfTurn",
+   "static_abilities": [
+    {
+     "active_zones": [],
+     "affected": {
+      "type": "ParentTarget"
+     },
+     "affected_zone": null,
+     "characteristic_defining": false,
+     "condition": null,
+     "description": "gain flying",
+     "effect_zone": null,
+     "mode": "Continuous",
+     "modifications": [
+      {
+       "keyword": "Flying",
+       "type": "AddKeyword"
+      }
+     ]
+    }
+   ],
+   "target": {
+    "controller": null,
+    "properties": [],
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ]
+   },
+   "type": "GenericEffect"
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "Lord of Atlantis": {
+  "active_zones": [],
+  "affected": {
+   "controller": null,
+   "properties": [
+    {
+     "type": "Another"
+    }
+   ],
+   "type": "Typed",
+   "type_filters": [
+    {
+     "Subtype": "Merfolk"
+    }
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Other Merfolk get +1/+1 and have islandwalk.",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "type": "AddPower",
+    "value": 1
+   },
+   {
+    "type": "AddToughness",
+    "value": 1
+   },
+   {
+    "keyword": {
+     "Landwalk": "Island"
+    },
+    "type": "AddKeyword"
+   }
+  ]
+ },
+ "Megantic Sliver": {
+  "active_zones": [],
+  "affected": {
+   "controller": "You",
+   "properties": [],
+   "type": "Typed",
+   "type_filters": [
+    "Creature",
+    {
+     "Subtype": "Sliver"
+    }
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Sliver creatures you control get +3/+3.",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "type": "AddPower",
+    "value": 3
+   },
+   {
+    "type": "AddToughness",
+    "value": 3
+   }
+  ]
+ },
+ "Nightshade Stinger": {
+  "active_zones": [],
+  "affected": {
+   "type": "SelfRef"
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "~ can't block.",
+  "effect_zone": null,
+  "mode": "CantBlock",
+  "modifications": []
+ },
+ "Phantom Warrior": {
+  "active_zones": [],
+  "affected": {
+   "type": "SelfRef"
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "~ can't be blocked.",
+  "effect_zone": null,
+  "mode": "CantBeBlocked",
+  "modifications": []
+ },
+ "Pirate Hat": {
+  "active_zones": [],
+  "affected": {
+   "controller": null,
+   "properties": [
+    {
+     "type": "EquippedBy"
+    }
+   ],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Equipped creature gets +1/+1 and has \"Whenever ~ attacks, draw a card, then discard a card.\"",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "type": "AddPower",
+    "value": 1
+   },
+   {
+    "type": "AddToughness",
+    "value": 1
+   },
+   {
+    "trigger": {
+     "batched": false,
+     "condition": null,
+     "constraint": null,
+     "damage_kind": "Any",
+     "description": "Whenever ~ attacks, draw a card, then discard a card.",
+     "destination": null,
+     "execute": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "target": {
+         "type": "Controller"
+        },
+        "type": "Discard"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sorcery_speed": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "mode": "Attacks",
+     "optional": false,
+     "origin": null,
+     "phase": null,
+     "secondary": false,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "valid_source": null,
+     "valid_target": null
+    },
+    "type": "GrantTrigger"
+   }
+  ]
+ },
+ "Psionic Gift": {
+  "active_zones": [],
+  "affected": {
+   "controller": null,
+   "properties": [
+    {
+     "type": "EnchantedBy"
+    }
+   ],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Enchanted creature has \"{T}: ~ deals 1 damage to any target.\"",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "definition": {
+     "condition": null,
+     "cost": {
+      "type": "Tap"
+     },
+     "description": "{T}: ~ deals 1 damage to any target.",
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Any"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "type": "GrantAbility"
+   }
+  ]
+ }
+}

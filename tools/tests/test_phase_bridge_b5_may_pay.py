@@ -79,7 +79,8 @@ def test_when_you_do_moves_the_target_onto_the_reflexive_ability() -> None:
 def test_the_keystones_payments_read_and_only_their_effects_are_missing() -> None:
     # The payment and the trigger's two "may" flags are read; Zhentarim Bandit now
     # reads end-to-end with the Token reader, while the others still wait on
-    # their remaining readers (a granted keyword and a Phase trigger).
+    # their remaining readers (a keyword granted to the trigger's own creature and a
+    # Phase trigger).
     assert read("zhentarim bandit") == (
         [
             "whenever_attacks(&sequence(&[may_pay_cost(you(), "
@@ -88,7 +89,7 @@ def test_the_keystones_payments_read_and_only_their_effects_are_missing() -> Non
         ],
         [],
     )
-    assert rejection("arrogant poet") == ""
+    assert rejection("arrogant poet") == "generic_static.affected"
     # An upkeep trigger now reads, with the untap that follows the payment.
     assert read("mana vault") == (
         [

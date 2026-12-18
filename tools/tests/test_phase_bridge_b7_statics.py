@@ -297,9 +297,9 @@ def test_theros_god() -> None:
         render_diff.Context((str(entry["name"]), "Thassa")),
         set(),
     )
-    # Continuous dispatch currently requires a GATES entry for the enclosing Not.
+    # The enclosing Not has no `Condition` reader yet.
     assert any(
-        clause.node_kind == "static.condition" and "devotion" in clause.text
+        clause.node_kind == "condition:Not" and "devotion" in clause.text
         for clause in result.rejected
     )
 
@@ -315,7 +315,7 @@ def test_theros_god() -> None:
         ("angelic arbiter", 1, "mode=CantBeCast.description"),
         ("iona, shield of emeria", 0, "mode=CantBeCast.description"),
         ("basandra, battle seraph", 0, "mode=CantCastDuring.when"),
-        ("conqueror's flail", 1, "static.condition"),
+        ("conqueror's flail", 1, "condition:SourceAttachedToCreature"),
         ("grand abolisher", 0, "mode=CantCastDuring.description"),
         ("fluctuator", 0, "mode=ReduceAbilityCost.keyword"),
         ("agatha of the vile cauldron", 0, "mode=ReduceAbilityCost.amount"),
@@ -332,7 +332,7 @@ def test_theros_god() -> None:
             0,
             "static_abilities:CantEnterBattlefieldFrom.affected",
         ),
-        ("spectral guardian", 0, "static.condition"),
+        ("spectral guardian", 0, "condition:Not"),
     ],
 )
 def test_rejected_static(card: str, index: int, kind: str) -> None:

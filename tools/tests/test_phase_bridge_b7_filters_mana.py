@@ -138,7 +138,7 @@ def test_face_down_cost_reductions_stop_before_the_property_reader(
 ) -> None:
     with pytest.raises(Unsupported) as raised:
         static(at(phase["dream chisel"], "static_abilities", 0), Build())
-    assert raised.value.node_kind == "static:ReduceCost"
+    assert raised.value.node_kind == "properties:FaceDown.spell_filter"
     with pytest.raises(Unsupported) as raised:
         ability(at(phase["panoptic projektor"], "abilities", 0))
     assert raised.value.node_kind == "effect:ReduceNextSpellCost"
