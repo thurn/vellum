@@ -425,7 +425,9 @@ def qualified_attack(
         return finish(node, build, head)
     if qualifier == " while saddled" and this:
         saddled = ".triggers_while(&Condition::Is(Objects::This, Filter::Saddled))"
-        return finish(node, build, "Ability::triggered(&Trigger::ATTACKS)", after=saddled)
+        return finish(
+            node, build, "Ability::triggered(&Trigger::ATTACKS)", after=saddled
+        )
     if qualifier and qualifier.startswith(" the player") and this:
         head = "Ability::triggered(&Trigger::ATTACKS.attacking(Players::MostLife))"
         return finish(node, build, head)
@@ -433,7 +435,10 @@ def qualified_attack(
         # The attack is the controller's: a subject without "you control" could be an
         # opponent's creature, which `Players::You` would not say.
         mine = this or who == "vellum_card::Subject::AttachedTo"
-        if mine or (who.startswith("vellum_card::Subject::A(") and "you control" in found["subject"]):
+        if mine or (
+            who.startswith("vellum_card::Subject::A(")
+            and "you control" in found["subject"]
+        ):
             head = f"Ability::triggered(&const {{ Trigger::attacks_alone({who}, Players::You) }})"
             return finish(node, build, head)
     raise Unsupported(

@@ -31,7 +31,9 @@ FIRST_TIME_HEADS: dict[str, re.Pattern[str]] = {
         )
     ),
     "Ability::triggered(&Trigger::YOU_GAIN_LIFE)": re.compile("Whenever you gain life"),
-    "Ability::triggered(&Trigger::ATTACKS)": re.compile(r"(?:Whenever|When) [^,]+? attacks"),
+    "Ability::triggered(&Trigger::ATTACKS)": re.compile(
+        r"(?:Whenever|When) [^,]+? attacks"
+    ),
 }
 
 VALIANT = "Valiant — "
