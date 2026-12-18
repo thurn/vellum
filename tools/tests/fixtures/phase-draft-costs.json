@@ -671,7 +671,7 @@
    "target_prompt": null
   },
   "card": "Ajani Goldmane",
-  "oracle": "[+1]: You gain 2 life.\n[−1]: Put a +1/+1 counter on each creature you control. Those creatures gain vigilance until end of turn.\n[−6]: Create a white Avatar creature token. It has \"This token's power and toughness are each equal to your life total.\""
+  "oracle": "[+1]: You gain 2 life.\n[\u22121]: Put a +1/+1 counter on each creature you control. Those creatures gain vigilance until end of turn.\n[\u22126]: Create a white Avatar creature token. It has \"This token's power and toughness are each equal to your life total.\""
  },
  "loyalty_negative": {
   "ability": {
@@ -680,7 +680,7 @@
     "amount": -10,
     "type": "Loyalty"
    },
-   "description": "[−10]: Exile all cards from all opponents' hands and graveyards.",
+   "description": "[\u221210]: Exile all cards from all opponents' hands and graveyards.",
    "duration": null,
    "effect": {
     "destination": "Exile",
@@ -704,7 +704,7 @@
    "target_prompt": null
   },
   "card": "Ashiok, Nightmare Weaver",
-  "oracle": "[+2]: Exile the top three cards of target opponent's library.\n[−X]: Put a creature card with mana value X exiled with Ashiok onto the battlefield under your control. That creature is a Nightmare in addition to its other types.\n[−10]: Exile all cards from all opponents' hands and graveyards."
+  "oracle": "[+2]: Exile the top three cards of target opponent's library.\n[\u2212X]: Put a creature card with mana value X exiled with Ashiok onto the battlefield under your control. That creature is a Nightmare in addition to its other types.\n[\u221210]: Exile all cards from all opponents' hands and graveyards."
  },
  "on_remove": {
   "ability": {
@@ -854,7 +854,7 @@
     ],
     "type": "Composite"
    },
-   "description": "Threshold — {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.",
+   "description": "Threshold \u2014 {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.",
    "duration": null,
    "effect": {
     "amount": {
@@ -875,7 +875,7 @@
    "target_prompt": null
   },
   "card": "Barbarian Ring",
-  "oracle": "{T}: Add {R}. This land deals 1 damage to you.\nThreshold — {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard."
+  "oracle": "{T}: Add {R}. This land deals 1 damage to you.\nThreshold \u2014 {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard."
  },
  "requires_null": {
   "ability": {
@@ -1199,6 +1199,92 @@
   "card": "A-Sepulcher Ghoul",
   "oracle": "Sacrifice another creature: Sepulcher Ghoul gets +2/+2 until end of turn. Activate only once each turn."
  },
+ "sac_another_either": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "type": "Tap"
+     },
+     {
+      "count": 1,
+      "target": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [
+          {
+           "type": "Another"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [
+          {
+           "type": "Another"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "Sacrifice"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{T}, Sacrifice another creature or artifact: Each opponent loses 1 life and you gain 1 life.",
+   "duration": null,
+   "effect": {
+    "amount": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "type": "LoseLife"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "player_scope": {
+    "type": "Opponent"
+   },
+   "sorcery_speed": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "amount": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "player": "controller",
+     "type": "GainLife"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "oracle": "{T}, Sacrifice another creature or artifact: Each opponent loses 1 life and you gain 1 life."
+ },
  "sac_artifact": {
   "ability": {
    "condition": null,
@@ -1295,6 +1381,80 @@
   "card": "Barrage Tyrant",
   "oracle": "Devoid (This card has no color.)\n{2}{R}, Sacrifice another colorless creature: This creature deals damage equal to the sacrificed creature's power to any target."
  },
+ "sac_colors": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "type": "Tap"
+     },
+     {
+      "count": 1,
+      "target": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [
+          {
+           "color": "Black",
+           "type": "HasColor"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Any"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [
+          {
+           "color": "Black",
+           "type": "HasColor"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact",
+          "Creature"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "Sacrifice"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{T}, Sacrifice a black or artifact creature: Add an amount of {B} equal to the sacrificed creature's mana value.",
+   "duration": null,
+   "effect": {
+    "produced": {
+     "color_options": [
+      "Black"
+     ],
+     "count": {
+      "qty": {
+       "type": "EventContextSourceManaValue"
+      },
+      "type": "Ref"
+     },
+     "type": "AnyOneColor"
+    },
+    "type": "Mana"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "oracle": "{T}, Sacrifice a black or artifact creature: Add an amount of {B} equal to the sacrificed creature's mana value."
+ },
  "sac_creature": {
   "ability": {
    "condition": null,
@@ -1333,6 +1493,71 @@
   },
   "card": "Altar of Dementia",
   "oracle": "Sacrifice a creature: Target player mills cards equal to the sacrificed creature's power."
+ },
+ "sac_either": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 1,
+       "shards": [
+        "Red"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "type": "Tap"
+     },
+     {
+      "count": 1,
+      "target": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Land"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "Sacrifice"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{1}{R}, {T}, Sacrifice an artifact or land: Draw a card.",
+   "duration": null,
+   "effect": {
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "type": "Draw"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "oracle": "{1}{R}, {T}, Sacrifice an artifact or land: Draw a card."
  },
  "sac_subtype": {
   "ability": {

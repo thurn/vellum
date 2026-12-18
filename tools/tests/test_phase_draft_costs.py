@@ -231,3 +231,33 @@ def test_rejects_an_unregistered_restriction() -> None:
     with pytest.raises(Unsupported) as raised:
         costs.restrictions([{"type": "MaxTimesEachTurn", "data": {"count": 2}}], "x")
     assert raised.value.node_kind == "restriction:MaxTimesEachTurn"
+
+
+def test_sacrifices_one_of_two_types() -> None:
+    assert cost("sac_either") == (
+        'Cost::of(mana("{1}{R}"), &[CostPart::TAP, CostPart::sacrifice('
+        "Filter::AnyOf(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::LAND)]))])"
+    )
+
+
+def test_sacrifices_another_of_two_types() -> None:
+    assert cost("sac_another_either") == (
+        "Cost::of_parts(&[CostPart::TAP, CostPart::sacrifice_another("
+        "Filter::AnyOf(&[Filter::Types(Types::CREATURE), Filter::Types(Types::ARTIFACT)]))])"
+    )
+
+
+def test_either_sacrifice_needs_its_oracle_words() -> None:
+    # The Oracle text says "an artifact or land"; a swapped order is not what Phase read.
+    CARDS["sac_either"]["oracle"] = str(CARDS["sac_either"]["oracle"]).replace(
+        "an artifact or land", "a land or artifact"
+    )
+    try:
+        assert rejected("sac_either").node_kind == "cost_target@wording"
+    finally:
+        CARDS.update(json.loads(FIXTURE.read_text()))
+
+
+def test_either_sacrifice_of_colours_is_rejected() -> None:
+    # "Sacrifice a black or artifact creature" is an `Or` of colour and type, not of types.
+    assert rejected("sac_colors").node_kind == "cost_target.type_filters"

@@ -122,3 +122,63 @@ def confirm(
         f"{what}: the Oracle text does not say the cost Phase gives",
         f"{what.replace(' ', '_')}@wording",
     )
+
+
+def accepts_either(
+    phrase: str,
+    count: int,
+    members: list[tuple[set[str], set[str], set[str]]],
+    other: bool,
+) -> bool:
+    """Whether `phrase` says `count` of "A or B", with one (nouns, extra, subtypes) member
+    for each alternative in the order Phase lists them: a count word ("another" exactly when
+    `other`), then each alternative's words, the alternatives joined by "or".
+    """
+    words = re.findall(r"[A-Za-z']+", phrase)
+    if not words:
+        return False
+    first = words[0].lower()
+    if COUNT_WORDS.get(first) != count or (first == "another") != other:
+        return False
+    segments: list[list[str]] = [[]]
+    for word in words[1:]:
+        if word.lower() == "or":
+            segments.append([])
+        else:
+            segments[-1].append(word.lower())
+    if len(segments) != len(members):
+        return False
+    for segment, (nouns, extra, subtypes) in zip(segments, members, strict=True):
+        allowed = set(extra)
+        required: list[set[str]] = []
+        for noun in nouns:
+            required.append(set(NOUNS[noun]))
+            allowed |= set(NOUNS[noun])
+        for subtype in subtypes:
+            required.append(set(plurals(subtype)))
+            allowed |= set(plurals(subtype))
+        if not set(segment) <= allowed:
+            return False
+        if not all(set(segment) & options for options in required):
+            return False
+    return True
+
+
+def confirm_either(
+    build: Build,
+    verb: str,
+    count: int,
+    members: list[tuple[set[str], set[str], set[str]]],
+    other: bool,
+    what: str,
+) -> None:
+    """Raises `Unsupported` unless some `verb` cost of the Oracle text says "A or B" for
+    exactly these alternatives."""
+    if any(
+        accepts_either(phrase, count, members, other) for phrase in phrases(build, verb)
+    ):
+        return
+    raise Unsupported(
+        f"{what}: the Oracle text does not say the cost Phase gives",
+        f"{what.replace(' ', '_')}@wording",
+    )
