@@ -1,4 +1,4 @@
-//! Frame-thread console command dispatch (`ui reset`, `tree`, `png`, `do`, `report`, and
+//! Frame-thread console command dispatch (`ui reset`, `update check`, `tree`, `png`, `do`, `report`, and
 //! tools-only `fixture` and `playground`) and non-blocking reply draining.
 
 use app_client::{Client, Input};
@@ -61,6 +61,16 @@ impl AppFeed {
             "ui reset" => {
                 client.reset_ui();
                 let _ = cmd.reply.send(vellum_console::Reply::ok_text("UI reset"));
+            }
+            "update check" => {
+                let reply = match &self.swap {
+                    Some(swap) => {
+                        swap.check_now();
+                        vellum_console::Reply::ok_text("checking for updates")
+                    }
+                    None => vellum_console::Reply::err("this build has no updater"),
+                };
+                let _ = cmd.reply.send(reply);
             }
             "tree" => {
                 let (tx, rx) = std::sync::mpsc::channel();

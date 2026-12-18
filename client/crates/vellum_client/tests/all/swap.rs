@@ -36,6 +36,8 @@ struct FakeUpdater {
     host_installs: Arc<AtomicU64>,
     /// How many host installs failed.
     host_failures: Arc<AtomicU64>,
+    /// How many times the watch asked for a poll now.
+    checks: Arc<AtomicU64>,
 }
 
 impl FakeUpdater {
@@ -74,6 +76,10 @@ impl UpdateSource for FakeUpdater {
 
     fn host_failures(&self) -> u64 {
         self.host_failures.load(Ordering::Relaxed)
+    }
+
+    fn check_now(&self) {
+        self.checks.fetch_add(1, Ordering::Relaxed);
     }
 }
 
@@ -355,4 +361,12 @@ fn the_next_library_says_it_updated_only_when_it_is_newer_than_the_one_it_follow
     // A fresh launch, or a version whose release number is unknown.
     assert_eq!(updated_to(412, &serde_json::Value::Null), None);
     assert_eq!(updated_to(0, &handoff), None);
+}
+
+#[test]
+fn the_console_update_check_asks_the_updater_to_poll_now() {
+    let fake = FakeUpdater::default();
+    let watch = SwapWatch::new(Box::new(fake.clone()), "old-sha", None);
+    watch.check_now();
+    assert_eq!(fake.checks.load(Ordering::Relaxed), 1);
 }

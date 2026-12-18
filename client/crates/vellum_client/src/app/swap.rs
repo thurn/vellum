@@ -65,6 +65,9 @@ pub trait UpdateSource: Send {
     fn refused_bad(&self) -> u64 {
         0
     }
+
+    /// Asks for a poll now rather than at the next scheduled one.
+    fn check_now(&self) {}
 }
 
 impl UpdateSource for vellum_update::Signals {
@@ -94,6 +97,10 @@ impl UpdateSource for vellum_update::Signals {
 
     fn refused_bad(&self) -> u64 {
         vellum_update::Signals::refused_bad(self)
+    }
+
+    fn check_now(&self) {
+        vellum_update::Signals::check_now(self);
     }
 }
 
@@ -210,6 +217,12 @@ impl SwapWatch {
         if self.serial > 0 {
             handoff.insert(HANDOFF_SERIAL.to_owned(), self.serial.into());
         }
+    }
+
+    /// Asks the updater to poll now rather than at the next half hour (the console's
+    /// `update check`). A version the poll finds is downloaded and swapped to like any other.
+    pub fn check_now(&self) {
+        self.source.check_now();
     }
 
     /// Notes every input before the client sees it, resetting the idle timer on user input and

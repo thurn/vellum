@@ -63,6 +63,7 @@ const PLAYER_COMMANDS: &[&str] = &[
     "save export",
     // Client
     "ui reset",
+    "update check",
     "tree",
     "png",
     "do",

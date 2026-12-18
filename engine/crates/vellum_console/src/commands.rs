@@ -674,6 +674,14 @@ pub const ALL_SPECS: &[CommandSpec] = &[
         tier: Tier::Player,
     },
     CommandSpec {
+        name: "update check",
+        summary: "Check for a newer version now instead of at the next half-hour poll",
+        args: &[],
+        flags: &[],
+        scope: Scope::Client,
+        tier: Tier::Player,
+    },
+    CommandSpec {
         name: "tree",
         summary: "Print the live UI element tree",
         args: &[],
