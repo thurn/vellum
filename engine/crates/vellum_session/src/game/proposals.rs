@@ -120,15 +120,27 @@ impl Game {
     }
 
     /// Asks the next player who has not answered the pending proposal, or starts its run once
-    /// every player has.
+    /// every player has. A seat handed to the agent since the proposal was made is answered
+    /// as the agent answers: it could act in the trial's first iteration, or it would have
+    /// been answered at once, so it decides for itself from there.
     fn ask_next(&mut self) {
-        let Some(pending) = &self.shortcuts.pending else {
-            return;
-        };
-        if let Some(&(seat, _)) = pending.answers.iter().find(|(_, r)| r.is_none()) {
-            self.seq += 1;
-            self.at = At::Human(self.decision_id(), Open::Proposal(seat));
-            return;
+        let handed = |game: &Game, seat: Seat| !game.human_decides(seat);
+        loop {
+            let Some(pending) = &self.shortcuts.pending else {
+                return;
+            };
+            let Some(&(seat, _)) = pending.answers.iter().find(|(_, r)| r.is_none()) else {
+                break;
+            };
+            if !handed(self, seat) {
+                self.seq += 1;
+                self.at = At::Human(self.decision_id(), Open::Proposal(seat));
+                return;
+            }
+            let pending = (self.shortcuts.pending.as_mut()).expect("a proposal waits");
+            if let Some((_, answer)) = pending.answers.iter_mut().find(|(s, _)| *s == seat) {
+                *answer = Some(ShortcutResponse::RespondAt(1));
+            }
         }
         let Some(Pending {
             mut proposed,
@@ -224,10 +236,27 @@ impl Game {
         }
     }
 
-    /// Answers for `seat`, which an agent now plays, the proposal it is asked, as an agent
-    /// answers it: the seat could act in the trial's first iteration, or it would not have
-    /// been asked, so it decides for itself from there.
-    pub(super) fn agent_responds(&mut self, seat: Seat) {
+    /// Goes on with the pending proposal, if any, after the human seat `seat` was handed to
+    /// the agent: a proposal of theirs goes on from the agent's decision, and one they are
+    /// asked, or will be, is answered as the agent answers it ([`Game::ask_next`]).
+    pub(super) fn handed_during_proposal(&mut self, seat: Seat) {
+        let Some(pending) = &mut self.shortcuts.pending else {
+            return;
+        };
+        if let At::Human(_, Open::Decision(d)) = &pending.back
+            && d.decider == seat
+        {
+            pending.back = At::Agent(d.clone());
+        }
+        if matches!(self.at, At::Human(_, Open::Proposal(asked)) if asked == seat) {
+            self.ask_next();
+        }
+    }
+
+    /// Answers for `seat`, which a stand-in plays, the proposal it is asked, as an agent
+    /// answers: the seat could act in the trial's first iteration, or it would not have been
+    /// asked, so it decides for itself from there.
+    pub(super) fn stand_in_responds(&mut self, seat: Seat) {
         // The game asks `seat`, so the answer is taken.
         let _ = self.respond_shortcut(seat, ShortcutResponse::RespondAt(1));
     }

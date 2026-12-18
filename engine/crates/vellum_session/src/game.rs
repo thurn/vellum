@@ -697,7 +697,7 @@ impl Game {
             return false;
         }
         if let Open::Proposal(seat) = open {
-            self.agent_responds(seat);
+            self.stand_in_responds(seat);
             return true;
         }
         let Some(mut stand_in) = self.stand_in.take() else {
