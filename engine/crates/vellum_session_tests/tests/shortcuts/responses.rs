@@ -160,6 +160,30 @@ fn a_withdrawn_proposal_gives_the_proposer_back_the_same_priority() {
     assert!(matches!(game.view_for(Seat::P1).status, Status::Thinking));
 }
 
+/// A seat handed to the agent while a proposal waits is answered as the agent answers it:
+/// the second human, asked, decides for themselves from the first iteration. A proposer
+/// handed to the agent who then withdraws goes on from the agent's decision, which no human
+/// is asked.
+#[test]
+fn a_seat_handed_to_the_agent_while_a_proposal_waits_is_answered_for() {
+    let (mut game, view) = two_humans();
+    propose_five(&mut game, &view);
+    game.hand_to_agent(Seat::P1).unwrap();
+    assert_eq!(
+        shortcut_entries(&game)[0].responses,
+        [Responded {
+            seat: 1,
+            response: ShortcutResponse::RespondAt(1)
+        }]
+    );
+
+    let (mut game, view) = two_humans();
+    propose_five(&mut game, &view);
+    game.hand_to_agent(Seat::P0).unwrap();
+    game.cancel_proposal(Seat::P0).unwrap();
+    assert_eq!(game.open(), None);
+}
+
 /// An agent that gives Walking Ballista lifelink with Heliod's ability once, and otherwise
 /// passes, or takes each decision's first candidate. Ballista is the one permanent with
 /// counters, Heliod has none.
