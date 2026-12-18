@@ -101,7 +101,7 @@ fn the_completer_finishes_a_split() {
 
 #[test]
 fn the_completer_finishes_a_yes_or_no_question() {
-    let _ = completes("legacy-doomsday", 2, Seat::P1, "yesNo/may-shuffle", false);
+    let _ = completes("legacy-doomsday", 10, Seat::P1, "yesNo/may-shuffle", false);
 }
 
 #[test]

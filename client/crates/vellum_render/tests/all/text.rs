@@ -454,7 +454,13 @@ fn menu_row(glyph: Draw, scale: f32, popup: bool, tier: Tier) -> Frame {
                 opacity: 1.0,
                 clip: Some(clip),
                 interactive: true,
-                state: StateBits(if id == 1 { StateBits::FOCUSED } else { 0 }),
+                // The focused button is the primary one: only a primary button takes the violet
+                // emphasis these tests measure, and any other lit button rises in slate.
+                state: StateBits(if id == 1 {
+                    StateBits::FOCUSED | StateBits::PRIMARY
+                } else {
+                    0
+                }),
                 face: None,
                 count: 1,
                 annotations: Default::default(),
@@ -543,6 +549,7 @@ fn menu_rims_stop_at_the_clip_and_a_popup_covers_the_sharp_label() {
 /// projected shadow. All three have identical semantic geometry.
 pub(super) fn raised_row() -> Frame {
     use kit_base::paint::MenuSurface;
+    use kit_frame::frame::StateBits;
     let mut frame = menu_row(
         Draw::panel(
             over(Vec2::ZERO, Vec2::ONE),
@@ -560,6 +567,8 @@ pub(super) fn raised_row() -> Frame {
     row.material = MenuSurface::Button;
     row.elevation = 3.0;
     row.focus_visible = true;
+    // Only a primary button takes the violet emphasis these tests measure.
+    row.state = StateBits(StateBits::FOCUSED | StateBits::PRIMARY);
     row.rect.y = 65.0;
     row.rect.height = 70.0;
     let panel = &mut frame.menu_faces[0];
@@ -574,10 +583,12 @@ pub(super) fn raised_row() -> Frame {
 
 #[test]
 fn the_nearest_bevel_follows_the_light_and_the_shadow_follows_height() {
-    use kit_frame::frame::MenuLight;
+    use kit_frame::frame::{MenuLight, StateBits};
     let mut renderer = super::enhanced::enhanced();
     let mut frame = raised_row();
+    // The pointer's light reaches only a lit control, so the face is hovered rather than focused.
     frame.menu_faces[1].focus_visible = false;
+    frame.menu_faces[1].state = StateBits(StateBits::HOVERED | StateBits::PRIMARY);
     let [left, right] = [48.0, 158.0].map(|x| {
         frame.menu_light = Some(MenuLight {
             position: Vec2::new(x, 65.0),
@@ -593,7 +604,9 @@ fn the_nearest_bevel_follows_the_light_and_the_shadow_follows_height() {
             "at {x}, near {bright:?}, far {dim:?}"
         );
     }
+    // The shadow is measured on a face that is not lit, as before.
     frame.menu_light = None;
+    frame.menu_faces[1].state = StateBits(StateBits::PRIMARY);
     let [high, low] = [7.0, 1.0].map(|height| {
         frame.menu_faces[1].elevation = height;
         render_menu(&mut renderer, &frame)
