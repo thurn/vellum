@@ -1,0 +1,40 @@
+[package]
+name = "vellum_view"
+version = "0.1.0"
+description = "What a game shows the player: views, prompts, animation scripts and previews built from an observation"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# `vellum_session_tests` builds `src/lib.rs` as its `view_unit` test target at opt-level 0.
+test = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# The renderer (`vellum_card::render`) writes an ability's rules text where its card prints none.
+vellum_card = { path = "../vellum_card" }
+vellum_card_store = { path = "../vellum_card_store", default-features = false }
+# The message value that views carry instead of finished wording.
+vellum_messages = { path = "../vellum_messages", features = ["serde"] }
+# The English formatter for the agent's reports (`english`), which name each candidate.
+vellum_words = { path = "../vellum_words" }
+# The card records the UI draws, which `card_records` serves with the engine's token makers.
+vellum_card_records = { path = "../vellum_card_records" }
+vellum_engine = { path = "../vellum_engine" }
+# The wire types this crate builds and re-exports at the same paths.
+vellum_protocol = { path = "../vellum_protocol" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+vellum_test_files = { path = "../vellum_test_files" }
+# Every shared dependency with the whole workspace's features, so that a build of this
+# package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }
+# Keep package-only builds on the workspace's feature set (tools/tests/test_workspace_hack.py).
+vellum_card_store = { path = "../vellum_card_store" }
+vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
+vellum_words = { path = "../vellum_words", features = ["pseudo"] }

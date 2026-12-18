@@ -25,3 +25,61 @@ fn the_saved_names_of_the_kinds_stay() {
             .all(|name| names.contains(name))
     );
 }
+
+/// A game of two players whose deck is an artifact that adds an energy counter.
+fn counter_game() -> (vellum_engine::GameTable, vellum_engine::State) {
+    use vellum_card::definition::Shape;
+    use vellum_engine::card::{Ability, Amount, CardDef, Cost, Effect, Face, Players, Types};
+    use vellum_engine::{CardTable, Decklist, Format, GameTable, Profile, State};
+
+    static SOURCE: CardDef = CardDef {
+        name: "Test Energy Source",
+        shape: Shape::Single,
+        faces: &[Face {
+            types: Types::ARTIFACT,
+            abilities: &[
+                Ability::activated(Cost::TAP).effect(&Effect::AddPlayerCounters {
+                    player: Players::You,
+                    kind: CounterKind::Energy,
+                    count: Amount::Fixed(1),
+                }),
+            ],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static CARDS: CardTable = CardTable::new(&[&SOURCE]);
+    const DECK: &Decklist = &[(40, "Test Energy Source")];
+
+    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let state = State::deal(&table, 5, Profile::EXACT).unwrap();
+    (table, state)
+}
+
+#[test]
+fn a_checkpoint_restores_player_counters_from_the_save() {
+    use super::Checkpoint;
+    use vellum_engine::Seat;
+
+    let (table, mut start) = counter_game();
+    start.board().begin_before_turn(2, Seat::P1);
+    start
+        .add_player_counters(Seat::P0, CounterKind::Energy, 7)
+        .unwrap();
+    start
+        .add_player_counters(Seat::P1, CounterKind::Energy, 11)
+        .unwrap();
+    let file = serde_json::to_vec(&Checkpoint::of(&table, &start)).unwrap();
+    let loaded: Checkpoint = serde_json::from_slice(&file).unwrap();
+    let (_, mut restored) = counter_game();
+    loaded.arrange(&table, &mut restored, 5).unwrap();
+    assert_eq!(
+        restored.player_counters_of(Seat::P0, CounterKind::Energy),
+        7
+    );
+    assert_eq!(
+        restored.player_counters_of(Seat::P1, CounterKind::Energy),
+        11
+    );
+}

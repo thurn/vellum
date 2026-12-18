@@ -28,6 +28,9 @@ vellum_card_records = { path = "../vellum_card_records" }
 # The default deck, which a game starts with when its request names none.
 vellum_card_names = { path = "../vellum_card_names" }
 vellum_engine = { path = "../vellum_engine" }
+# The views, prompts, animation scripts and previews, split out so that an edit to the session's
+# threads or saves does not compile them again.
+vellum_view = { path = "../vellum_view" }
 # The wire types this crate builds and re-exports at the same paths.
 vellum_protocol = { path = "../vellum_protocol" }
 # Shared console command grammar, registry, and reply types for Game command runners.

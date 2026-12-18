@@ -262,6 +262,8 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.vellum_threads]
 opt-level = 1
+[profile.dev.package.vellum_view]
+opt-level = 1
 [profile.dev.package.vellum_words]
 opt-level = 1
 # Compiling `vellum_scenario` unoptimized without line tables avoids rebuilding its JSON,
@@ -465,6 +467,8 @@ debug = "line-tables-only"
 [profile.test.package.vellum_test_files]
 debug = "line-tables-only"
 [profile.test.package.vellum_threads]
+debug = "line-tables-only"
+[profile.test.package.vellum_view]
 debug = "line-tables-only"
 [profile.test.package.vellum_words]
 debug = "line-tables-only"

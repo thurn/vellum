@@ -149,11 +149,7 @@ pub fn latest(moves: &AgentMoves) -> Vec<AgentMove> {
 
 /// The English words the agent's reports name its candidates in: the reports are the AI's own
 /// view, which no player reads in another language.
-pub(crate) fn english() -> &'static vellum_words::Words {
-    static ENGLISH: std::sync::LazyLock<vellum_words::Words> =
-        std::sync::LazyLock::new(vellum_words::Words::english);
-    &ENGLISH
-}
+pub(crate) use vellum_view::english;
 
 impl AgentMove {
     /// The decision in a few lines, as `just review` prints one: the candidates, the choice,

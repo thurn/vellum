@@ -2470,5 +2470,10 @@
     "label": "An exploration finding at a commit that master has moved 100 or more landed commits past files no new ticket once its family has one, so workers no longer replay a fault that later commits already fixed and close the ticket with nothing to land.",
     "metric": "ignite.dispatch-dollars",
     "expect": "down"
+  },
+  {
+    "label": "The views, prompts, animation scripts and previews moved from `vellum_session` into `vellum_view`, about half of the session's source, so an edit to the session's threads, saves or replays no longer compiles them again.",
+    "metric": "slow-crate core-hours a week for vellum_session",
+    "expect": "down"
   }
 ]

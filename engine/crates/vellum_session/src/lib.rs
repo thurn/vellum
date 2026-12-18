@@ -7,7 +7,6 @@
 
 pub mod ai;
 pub mod bugs;
-pub mod card_records;
 pub mod checkpoint;
 pub mod console;
 pub mod corpus;
@@ -20,16 +19,14 @@ pub mod journal;
 mod ledger;
 pub mod migrate;
 pub mod perturb;
-pub mod preview;
 pub mod printings;
-pub mod prompt;
-pub mod protocol;
 pub mod replay;
 pub mod save;
-pub mod script;
 mod session;
 mod sessions;
 mod writer;
+
+pub use vellum_view::{card_records, preview, prompt, protocol, script};
 
 pub use game::{
     Answer, Game, OpenDecision, Rewind, RewindTo, UNDO_POINTS, with_stops, with_stops_for,

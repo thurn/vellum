@@ -20,6 +20,11 @@ doctest = false
 name = "session_unit"
 path = "../vellum_session/src/lib.rs"
 
+# The views, prompts and scripts moved to `vellum_view`; their private unit tests build the same way.
+[[test]]
+name = "view_unit"
+path = "../vellum_view/src/lib.rs"
+
 # All integration tests share one binary and link the optimized library.
 [[test]]
 name = "session"
@@ -39,6 +44,7 @@ vellum_messages = { path = "../vellum_messages", features = ["serde"] }
 vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
 vellum_search = { path = "../vellum_search" }
 vellum_threads = { path = "../vellum_threads" }
+vellum_view = { path = "../vellum_view" }
 vellum_words = { path = "../vellum_words", features = ["pseudo"] }
 flate2 = "1.1.10"
 serde = { version = "1.0.229", features = ["derive"] }

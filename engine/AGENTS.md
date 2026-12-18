@@ -19,6 +19,8 @@ heavy command.
 - `crates/vellum_shell` resolves desktop data paths and named profiles.
   `crates/vellum_session` runs the engine session and supplies each seat's view
   and animation script. See `docs/engine-architecture.md` §16.
+  `crates/vellum_view` builds those views, prompts, scripts and previews from an
+  observation; the session re-exports its modules at the same paths.
 - `crates/vellum_kernel/src/lib.rs` describes the state and mutator contract.
   `crates/vellum_rules/src/lib.rs` maps rules to their modules, and
   `docs/engine-architecture.md` §16 says where a rule no module implements yet
