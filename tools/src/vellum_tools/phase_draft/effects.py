@@ -19,7 +19,7 @@ PLAYER_COUNTS = {
     "LoseLife": ("lose_life", "amount"),
 }
 # The field of `Effect::<kind>` that holds the player.
-EFFECT_FIELDS = {kind: "player" for kind in PLAYER_COUNTS}
+EFFECT_FIELDS: dict[str, str] = {kind: "player" for kind in PLAYER_COUNTS}
 OBJECT_EFFECTS = {
     "Bounce": "return_to_hand",
     "Destroy": "destroy",

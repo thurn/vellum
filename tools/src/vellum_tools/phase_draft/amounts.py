@@ -20,7 +20,7 @@ from .targets import filter_of
 
 # Effects whose result a later "that many" reads: the cards drawn, discarded or milled, the
 # life gained or lost, and the counters put or removed (the `Amount::ThatMany` rule).
-COUNTING = frozenset(
+COUNTING: frozenset[str] = frozenset(
     {
         "Draw",
         "Discard",
@@ -33,7 +33,7 @@ COUNTING = frozenset(
     }
 )
 # Effects that reveal or move cards, so a later "that card's" or "those cards'" names them.
-MOVING = frozenset(
+MOVING: frozenset[str] = frozenset(
     {
         "ChangeZone",
         "RevealTop",
@@ -44,11 +44,11 @@ MOVING = frozenset(
     }
 )
 # Trigger modes whose event carries an amount: damage, life, or counters.
-AMOUNT_EVENTS = frozenset(
+AMOUNT_EVENTS: frozenset[str] = frozenset(
     {"DamageDone", "DamageReceived", "CounterAdded", "LifeGained", "LifeLost"}
 )
 # Trigger modes whose event has an object ("that creature", "that spell").
-OBJECT_EVENTS = frozenset(
+OBJECT_EVENTS: frozenset[str] = frozenset(
     {
         "ChangesZone",
         "LeavesBattlefield",
@@ -67,9 +67,13 @@ OBJECT_EVENTS = frozenset(
     }
 )
 # Trigger modes whose event has no object, so "its power" is the source's own.
-NO_OBJECT_EVENTS = frozenset({"Phase", "ChaosEnsues", "SetInMotion"})
-PLAYER_SPECS = frozenset({"TargetSpec::player()", "TargetSpec::opponent()"})
-YOUR_HAND = re.compile(r"\byour hand\b|\bcards? in hand\b", re.IGNORECASE)
+NO_OBJECT_EVENTS: frozenset[str] = frozenset({"Phase", "ChaosEnsues", "SetInMotion"})
+PLAYER_SPECS: frozenset[str] = frozenset(
+    {"TargetSpec::player()", "TargetSpec::opponent()"}
+)
+YOUR_HAND: re.Pattern[str] = re.compile(
+    r"\byour hand\b|\bcards? in hand\b", re.IGNORECASE
+)
 STATS = {
     "EventContextSourcePower": "Power",
     "EventContextSourceToughness": "Toughness",
