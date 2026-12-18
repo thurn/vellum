@@ -4,7 +4,9 @@
 //! A part appends to the platform's stored evidence, so a pass it carries counts as a verdict
 //! gain at once: the train's progress, its estimated finish and the stall detector in upkeep all
 //! see it before the round ends. Every post, a part without keys included, also records when the
-//! platform last posted, which upkeep reads as the round being alive.
+//! platform last posted, which upkeep reads as the round being alive. A failure it carries
+//! starts the repair window when the policy allows a repair now, as a round's final evidence
+//! does, and upkeep files the repair ticket from it (see `settled`).
 
 use std::collections::HashSet;
 
@@ -29,7 +31,7 @@ pub fn save(
     policy: &InputHash,
     now: Timestamp,
 ) -> Result<()> {
-    let (train, operation) = authorize(tx, lease, now)?;
+    let (mut train, operation) = authorize(tx, lease, now)?;
     if train.phase != Phase::Verifying || operation != Operation::Verify(platform) {
         return Err(reject(
             "only a current verifier can post its train verdicts",
@@ -38,7 +40,7 @@ pub fn save(
     if part.policy_hash != *policy {
         return Err(reject("the posted verdicts are for another train policy"));
     }
-    if part.required.len() + part.passed.len() > PART_KEYS {
+    if part.required.len() + part.passed.len() + part.failed.len() > PART_KEYS {
         return Err(reject("a part of the train verdicts is too large"));
     }
     let pin = &train.pin;
@@ -94,8 +96,28 @@ pub fn save(
         }
     }
     evidence.passed.extend(added);
-    evidence.incomplete.retain(|key| !passed.contains(key));
-    store(tx, &evidence, previous, now)
+    let mut failed: HashSet<_> = failed.into_iter().cloned().collect();
+    let mut added = Vec::new();
+    for key in &part.failed {
+        if !required.contains(key) || passed.contains(key) {
+            return Err(reject(
+                "a posted train failure is not an obligation or has passed",
+            ));
+        }
+        if failed.insert(key.clone()) {
+            added.push(key.clone());
+        }
+    }
+    let new_failure = !added.is_empty();
+    evidence.failed.extend(added);
+    evidence
+        .incomplete
+        .retain(|key| !passed.contains(key) && !failed.contains(key));
+    store(tx, &evidence, previous, now)?;
+    if new_failure {
+        super::settled::start_window(tx, &mut train, now)?;
+    }
+    Ok(())
 }
 
 /// When `platform` last posted a part during the generation of `pin`.

@@ -748,6 +748,8 @@ impl TipVerifier {
                     }
                 }
                 observe_failures(ctx, tip, checks);
+            } else if phase == RunPhase::Train {
+                self.post_train_failures(ctx, checks);
             }
         };
         round.run_workers(&failed);

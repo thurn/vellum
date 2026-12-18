@@ -179,10 +179,11 @@ pub struct Train {
     /// every other listed check is deferred until after `master` moves. Zero requires every
     /// listed check.
     pub verify_minutes: u32,
-    /// Hold a generation's failures until every canonical verifier has a verdict for every
-    /// obligation: the hub files no repair ticket and accepts no repair for the generation
-    /// before then, and the repair window starts then. A failed build check is still repaired
-    /// at once. Off, the first failure a verifier reports starts the repair, as before.
+    /// Hold a generation's repair until every canonical verifier has a verdict for every
+    /// obligation: the hub accepts no repair for the generation before then, and the repair
+    /// window starts then. The repair ticket is still filed at the first failure, and later
+    /// failures join it. A failed build check is still repaired at once. Off, the first failure
+    /// a verifier reports starts the repair.
     pub repair_after_verdicts: bool,
     /// The minutes from a train's cut by which it should have promoted. Each generation's
     /// selection spends no more of `verify_minutes` than is left before it. Past it, a generation

@@ -4929,32 +4929,40 @@ within 19 hours.
 
 ### Repairs, deferral and reverts
 
-A failure files a P0 ticket bound to the train ID and current head. With
-`repair_after_verdicts = true`, the hub waits until every canonical verifier of
-the generation has reported a verdict for every obligation: until then upkeep
-files no repair ticket for a failed check, the hub refuses a repair append and
-an attribution report, and the train stays verifying. The one ticket then filed
-lists every failure of the generation. On train 3 a repair of the first Rust
-failure moved the first generation to repairing with 4,183 of its 4,191 Rust
-checks never run, and two more Rust failures then cost a repair and a full
-re-verification each. A failed build check is still repaired at once, and a
-verifier that is unavailable is still filed at once, since the generation cannot
-settle without it. A check whose own command left it without a verdict after its
-retries (it reported nothing, hung, could not run, or a build it needs failed)
-is listed in the evidence's `incomplete` and counts as answered for this wait,
-though never for promotion. The repair ticket names a few such checks of each
-family below the failures, and says that a fix already on `staging` still has to
-be applied to the train. On December 16 train 3's own copy of the XMage harness
-did not compile, so 12,527 checks had no verdict in every generation. The
-tickets filed for those incomplete checks were closed because staging already
-had the fix, and the train waited six hours for its escalation. Under the wait
-for every verdict, such a generation would never have been repaired at all. A
-release repair starts from the train's base, passes the gate, rebases and checks
-again on contention, and can only append to its own train, and a sealed or later
-train refuses it. The hub queues each train fix for a gated cherry-pick onto
-current `staging`, once per source commit. It first proves whether an equivalent
-fix already exists. A conflict becomes a durable P0 adaptation task for the
-author, and shipment does not wait for it.
+A failure files a P0 ticket bound to the train ID and current head. A verifier
+posts a failure to the hub, in a part of its evidence, as soon as the batch that
+ran the check ends, without waiting for the next five-minute post or for its
+round to end, and upkeep files the repair ticket from it at once. Each later
+failure of the generation joins the same ticket. On train 7 a check failed at
+3:09 PM, its round posted the failure only at about 3:48 PM, and the ticket was
+filed only at the train's 3:58 PM deadline. A failed build check is still left
+to the round's report. With `repair_after_verdicts = true`, the hub waits until
+every canonical verifier of the generation has reported a verdict for every
+obligation before it accepts the repair: until then it refuses a repair append
+and an attribution report, and the train stays verifying, so the one repair that
+lands fixes every failure of the generation. The ticket tells its worker to land
+again once the train is repairing, or to release the ticket until the train's
+deadline. On train 3 a repair of the first Rust failure moved the first
+generation to repairing with 4,183 of its 4,191 Rust checks never run, and two
+more Rust failures then cost a repair and a full re-verification each. A failed
+build check is still repaired at once, and a verifier that is unavailable is
+still filed at once, since the generation cannot settle without it. A check
+whose own command left it without a verdict after its retries (it reported
+nothing, hung, could not run, or a build it needs failed) is listed in the
+evidence's `incomplete` and counts as answered for this wait, though never for
+promotion. The repair ticket names a few such checks of each family below the
+failures, and says that a fix already on `staging` still has to be applied to
+the train. On December 16 train 3's own copy of the XMage harness did not
+compile, so 12,527 checks had no verdict in every generation. The tickets filed
+for those incomplete checks were closed because staging already had the fix, and
+the train waited six hours for its escalation. Under the wait for every verdict,
+such a generation would never have been repaired at all. A release repair starts
+from the train's base, passes the gate, rebases and checks again on contention,
+and can only append to its own train, and a sealed or later train refuses it.
+The hub queues each train fix for a gated cherry-pick onto current `staging`,
+once per source commit. It first proves whether an equivalent fix already
+exists. A conflict becomes a durable P0 adaptation task for the author, and
+shipment does not wait for it.
 
 The verifier gives each train three hours per culprit search and reports the
 checks it has attributed even if time runs out before it finishes the rest.
@@ -5082,8 +5090,10 @@ parts of at most 10,000 keys, which the hub adds to the platform's evidence. A
 post with nothing new still says the round is running. `posted_at` is when the
 platform last posted, printed as "Last posted". Upkeep files a stall ticket for
 a round that is under way (it posted after the last round ended) and has posted
-nothing for 30 minutes, or has gained no verdict for two hours. A failure, and
-the platform's completion, come only with the round's final evidence. A daemon
+nothing for 30 minutes, or has gained no verdict for two hours. A failure is
+posted at once, when the batch that ran it ends, so that upkeep can file its
+repair ticket (see "Repairs, deferral and reverts"). The platform's completion,
+and a failed build check, come only with the round's final evidence. A daemon
 too old to post reports only at the end of each round, as before.
 
 `verdicts_per_hour` counts increases in that total over the last hour.

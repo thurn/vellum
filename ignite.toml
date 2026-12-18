@@ -428,7 +428,9 @@ verify_minutes = 30
 # invalidate more than a quarter of the generation's cached verdicts. 0 sets no deadline.
 deadline_minutes = 150
 # A generation reports a verdict for every obligation before the train enters repairing, so one
-# repair ticket lists every failure of the generation. Train 3's first generation went to
+# repair fixes every failure of the generation. Its repair ticket is still filed at the first
+# failure, and later failures join it, so its worker starts while verification continues; only the
+# repair's landing waits. Train 3's first generation went to
 # repairing 35 minutes after its first Rust failure, with 4,183 of 4,191 Rust checks never run, and
 # two more Rust failures then cost a repair and a full re-verification each. A failed build check
 # is still repaired at once. Off, the first failure starts the repair.

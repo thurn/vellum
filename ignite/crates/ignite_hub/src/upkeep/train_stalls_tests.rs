@@ -371,6 +371,7 @@ fn post(conn: &mut Connection, pin: &Pin, passed: Option<usize>, now: Timestamp)
         policy_hash: policy.clone(),
         required: passed.map_or_else(Vec::new, |_| (0..4).map(key).collect()),
         passed: (0..passed.unwrap_or(0)).map(key).collect(),
+        failed: Vec::new(),
     };
     write(conn, |tx| {
         let operation = TrainOp::Verify(Os::Linux);

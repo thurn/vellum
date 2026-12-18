@@ -7,11 +7,17 @@
 //! then surfaced one generation at a time, and each cost a repair and a full re-verification.
 //!
 //! With `[train] repair_after_verdicts`, a generation is repaired only once it is settled: every
-//! canonical verifier has a complete listing and a verdict for every obligation. Until then
-//! upkeep files no repair ticket for a failed check, the hub accepts no repair append and no
-//! attribution report, and the repair window does not start, so the one repair ticket filed for
-//! the generation lists every failure. A failed build check settles the generation at once: no
-//! other check can run until the build is repaired, and the broken-build revert starts then.
+//! canonical verifier has a complete listing and a verdict for every obligation. Until then the
+//! hub accepts no repair append and no attribution report, and the repair window does not start,
+//! so the one repair that lands for the generation fixes every failure. A failed build check
+//! settles the generation at once: no other check can run until the build is repaired, and the
+//! broken-build revert starts then.
+//!
+//! Upkeep still files the repair ticket at the generation's first failure and adds each later
+//! failure to it, so its worker starts while verification continues. On release train 7
+//! (December 17) a check failed at 3:09 PM, but the repair ticket was filed only at the train's
+//! 3:58 PM deadline, and the repair then took until 5:26 PM. Only the landing waits for the
+//! verdicts (see [`hold`]).
 //!
 //! A check whose run the verifier gave up on (`Evidence::incomplete`) counts as answered here,
 //! though never for promotion. On December 16 the train's own copy of an oracle harness did not
@@ -58,6 +64,24 @@ pub fn answered(evidence: &Evidence) -> bool {
         .chain(&evidence.incomplete)
         .collect();
     evidence.required.iter().all(|key| answers.contains(key))
+}
+
+/// The published policy holds a generation's repairs until it is settled, or until the train's
+/// deadline when it has one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Hold {
+    pub deadline: Option<Timestamp>,
+}
+
+/// How the published policy holds the repairs of `record`'s train, or `None` when it accepts a
+/// repair at the first failure.
+pub fn hold(conn: &Connection, record: &Record) -> Result<Option<Hold>> {
+    Ok(candidate_round::policy(conn)?
+        .and_then(|policy| policy.train)
+        .filter(|settings| settings.repair_after_verdicts)
+        .map(|settings| Hold {
+            deadline: settings.deadline(record),
+        }))
 }
 
 /// Whether the published policy holds a generation's repairs until it is settled.

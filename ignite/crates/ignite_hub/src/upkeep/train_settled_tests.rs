@@ -3,8 +3,10 @@
 
 use ignite_core::config::{Candidate, Os};
 use ignite_core::fakes::FakeClock;
+use ignite_core::ids::InputHash;
 use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
 use ignite_core::tipround::shared::Policy;
+use ignite_core::tipround::shared::train::partial::Part;
 use ignite_core::tipround::shared::train::{
     Evidence, Lease, Operation as TrainOperation, Phase, Pin, Record, Settings, VERSION,
 };
@@ -106,23 +108,50 @@ fn active(conn: &Connection) -> Record {
     train::status(conn).unwrap().active.unwrap()
 }
 
+/// Release train 7 (December 17): a check failed at 3:09 PM, but the repair ticket was filed only
+/// at the 3:58 PM deadline. A verifier now posts a failure mid-round as a part of its evidence,
+/// and upkeep files the repair ticket at once. The hub still holds the repair itself until the generation has every verdict,
+/// so later failures join the same ticket and one repair fixes them all.
 #[test]
-fn failures_in_two_families_wait_for_every_verdict_and_share_one_repair_ticket() {
+fn a_failure_posted_mid_round_files_the_repair_ticket_but_holds_the_repair_for_every_verdict() {
     let clock = start();
     let (mut conn, record, original) = hub(&clock, true);
     let pin = record.pin.clone();
     let required = ["rust:a", "rust:b", "rust:c", "pytest:x", "pytest:y"];
     let mut upkeep = Upkeep::new(None).unwrap();
 
-    // The first Rust check fails while the rest of the generation has no verdict yet.
-    let lease = report_verdicts(&mut conn, &pin, &required, &[], &["rust:a"], &clock);
+    // The first Rust check fails while the rest of the round has no verdict yet, and the
+    // verifier posts it at once as a part of its evidence.
+    let lease = write(&mut conn, |tx| {
+        let lease = lease(tx, &pin, &TrainOperation::Verify(Os::Linux), clock.now())?;
+        let policy: InputHash = "d".repeat(64).parse().unwrap();
+        let part = Part {
+            policy_hash: policy.clone(),
+            required: required.iter().map(|name| key(name, &pin)).collect(),
+            passed: Vec::new(),
+            failed: vec![key("rust:a", &pin)],
+        };
+        train::partial::save(tx, &lease, Os::Linux, &part, &policy, clock.now())?;
+        Ok(lease)
+    });
     clock.advance(60.0);
     let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
-    assert!(filed.is_empty(), "{filed:?}");
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    let owner = tickets::load(&conn, &filed[0]).unwrap().unwrap();
+    assert!(owner.body.contains("rust:a"), "{}", owner.body);
+    assert!(
+        owner
+            .body
+            .contains("accepts the repair only once every check has a verdict"),
+        "{}",
+        owner.body
+    );
+    // The repair is held: the generation keeps verifying and its repair window has not started.
     assert!(!train::settled::settled(&conn, &active(&conn)).unwrap());
+    assert!(!train::settled::repairable(&conn, &active(&conn), clock.now()).unwrap());
     assert_eq!(active(&conn).phase, Phase::Verifying);
     assert_eq!(active(&conn).defer_at, None);
-    // An attribution of the failure is refused too, so no ticket owns it early.
+    // An attribution of the failure is refused until then too.
     let early = TrainRegression {
         lease: lease.clone(),
         failure: TrainFailure::Check {
@@ -133,7 +162,7 @@ fn failures_in_two_families_wait_for_every_verdict_and_share_one_repair_ticket()
     let (status, reply) = file_report(&mut conn, "/regressions/train", &early, "m-1", clock.now());
     assert_eq!(status, 409, "{reply}");
 
-    // The rest of the generation runs: a pytest check fails as well.
+    // The rest of the generation runs: a pytest check fails as well, and joins the same ticket.
     clock.advance(600.0);
     report_verdicts(
         &mut conn,
@@ -144,15 +173,15 @@ fn failures_in_two_families_wait_for_every_verdict_and_share_one_repair_ticket()
         &clock,
     );
     assert!(train::settled::settled(&conn, &active(&conn)).unwrap());
+    assert!(train::settled::repairable(&conn, &active(&conn), clock.now()).unwrap());
     assert_eq!(
         active(&conn).defer_at,
         Some(clock.now().plus_seconds(30.0 * 60.0))
     );
     clock.advance(60.0);
     let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
-    assert_eq!(filed.len(), 1, "{filed:?}");
-    let owner = tickets::load(&conn, &filed[0]).unwrap().unwrap();
-    let body = owner.body;
+    assert_eq!(filed, vec![owner.id.to_string()]);
+    let body = tickets::load(&conn, &filed[0]).unwrap().unwrap().body;
     assert!(
         body.contains("rust:a") && body.contains("pytest:y"),
         "{body}"
@@ -204,9 +233,12 @@ fn checks_given_up_without_a_verdict_settle_the_generation_for_a_repair() {
         &clock,
     );
     assert!(!train::settled::settled(&conn, &active(&conn)).unwrap());
+    // The failure is filed at once, but the checks given up on wait for the generation to settle.
     clock.advance(60.0);
     let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
-    assert!(filed.is_empty(), "{filed:?}");
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    let body = tickets::load(&conn, &filed[0]).unwrap().unwrap().body;
+    assert!(!body.contains("no verdict at the train head"), "{body}");
 
     clock.advance(600.0);
     report_answers(

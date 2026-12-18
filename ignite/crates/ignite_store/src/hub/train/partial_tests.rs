@@ -25,6 +25,7 @@ fn part(required: Vec<ResultKey>, passed: Vec<ResultKey>) -> Part {
         policy_hash: policy(),
         required,
         passed,
+        failed: Vec::new(),
     }
 }
 
@@ -91,4 +92,48 @@ fn posted_parts_grow_the_evidence_and_the_final_report_still_lands() {
     let done = progress(&conn, at(7.)).unwrap();
     assert_eq!(done.verdicts_at, Some(at(6.)));
     assert_eq!(done.passed, 2);
+}
+
+/// A round posts a failure as soon as its batch ends, so that upkeep can file the repair ticket
+/// before the round reports. The failure must be an obligation that has not passed, and the
+/// round's final evidence, which reports it again, still lands.
+#[test]
+fn a_posted_failure_is_stored_before_the_round_reports() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let pin = write(&mut conn, verifying).unwrap();
+    let lease = write(&mut conn, |tx| {
+        acquire(tx, &pin, &Operation::Verify(Os::Linux))
+    })
+    .unwrap();
+    let post = |conn: &mut rusqlite::Connection, part: &Part| {
+        write(conn, |tx| save(tx, &lease, Os::Linux, part, &policy(), NOW))
+    };
+    let failing = |required, failed| Part {
+        failed,
+        ..part(required, vec![])
+    };
+
+    assert!(post(&mut conn, &failing(vec![], vec![key()])).is_err());
+    post(&mut conn, &failing(vec![key(), other()], vec![key()])).unwrap();
+    let stored = stored(&conn, &pin, Os::Linux).unwrap().unwrap();
+    assert_eq!(stored.failed, vec![key()]);
+    assert!(stored.passed.is_empty());
+    // A failed check cannot pass, nor a passed one fail, through a later part.
+    assert!(post(&mut conn, &part(vec![], vec![key()])).is_err());
+    post(&mut conn, &part(vec![], vec![other()])).unwrap();
+    assert!(post(&mut conn, &failing(vec![], vec![other()])).is_err());
+
+    let last = Evidence {
+        pin: pin.clone(),
+        platform: Os::Linux,
+        policy_hash: policy(),
+        listing_complete: true,
+        required: vec![key(), other()],
+        passed: vec![other()],
+        failed: vec![key()],
+        dropped_witnesses: vec![],
+        deferred: vec![],
+        incomplete: vec![],
+    };
+    write(&mut conn, |tx| save_evidence(tx, &lease, &last, NOW)).unwrap();
 }

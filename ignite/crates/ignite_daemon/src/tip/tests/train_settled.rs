@@ -141,3 +141,86 @@ fn past_the_deadline_a_failure_starts_the_repair_before_every_verdict() {
         .unwrap()
     );
 }
+
+/// The failed checks and the repair tickets the hub held at one moment.
+type Seen = Option<(Vec<String>, Vec<String>)>;
+
+/// On release train 7 a check failed at 3:09 PM, but its round posted the failure only when it
+/// ended, at about 3:48 PM. A failure now reaches the hub while the round's other families still
+/// run: two families each fail one check, and whichever family runs second finds the first
+/// family's failure already in the hub's evidence and a repair ticket already filed for it.
+#[test]
+fn a_failure_reaches_the_hub_and_files_its_repair_before_the_round_ends() {
+    let mut fleet = Fleet::new();
+    for ctx in [&mut fleet.linux, &mut fleet.windows] {
+        ctx.config.train.repair_after_verdicts = true;
+    }
+    {
+        let mut policy = Policy::from_config(&fleet.linux.config);
+        policy.train_platforms = [Os::Linux].into();
+        candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    }
+    fleet.receipts();
+    let tip = commit(CUT);
+    fleet.world.work.set_checks(
+        &tip,
+        vec![
+            family_check("unit", "fails"),
+            family_check("unit", "passes"),
+            family_check("other", "fails"),
+            family_check("other", "passes"),
+        ],
+    );
+    for failing in ["unit:fails", "other:fails"] {
+        fleet
+            .world
+            .work
+            .set_outcome(&tip, &name(failing), Outcome::Fail);
+    }
+    // What the hub held when the second family started: its failed checks and repair tickets.
+    let seen: Arc<Mutex<Seen>> = Arc::default();
+    let started = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    for family in ["unit", "other"] {
+        let (db, clock, seen, started) = (
+            fleet.db.clone(),
+            fleet.world.clock.clone(),
+            seen.clone(),
+            started.clone(),
+        );
+        let hook: fake::BeforeBatches = Arc::new(move || {
+            if started.fetch_add(1, std::sync::atomic::Ordering::SeqCst) != 1 {
+                return;
+            }
+            let mut conn = db.lock().unwrap();
+            let record = journal::status(&conn).unwrap().active.unwrap();
+            let checks = journal::evidence(&conn, &record.pin)
+                .unwrap()
+                .iter()
+                .flat_map(|e| e.failed.iter().map(|key| key.check.to_string()))
+                .collect();
+            let tickets = Upkeep::new(None)
+                .unwrap()
+                .pass(&mut conn, clock.now())
+                .unwrap()
+                .tickets_filed;
+            *seen.lock().unwrap() = Some((checks, tickets));
+        });
+        fleet
+            .world
+            .work
+            .on_family_run
+            .lock()
+            .unwrap()
+            .insert((tip.clone(), family.to_owned()), hook);
+    }
+
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+    let (checks, tickets) = seen.lock().unwrap().take().expect("both families ran");
+    assert_eq!(checks.len(), 1, "{checks:?}");
+    assert_eq!(tickets.len(), 1, "{tickets:?}");
+    // The round's own report still holds every verdict, and the generation then repairs.
+    let record = fleet.active();
+    assert_eq!(record.phase, Phase::Repairing);
+    let evidence = journal::evidence(&fleet.db.lock().unwrap(), &record.pin).unwrap();
+    assert_eq!(evidence[0].failed.len(), 2, "{evidence:?}");
+}

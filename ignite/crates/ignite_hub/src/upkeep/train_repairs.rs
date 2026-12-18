@@ -103,15 +103,20 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     let mut owners = repairs::owners(&tx, train.pin.train)?;
     let evidence = train::evidence(&tx, &train.pin)?;
     let mut filed = Vec::new();
-    // Failed checks are filed together once the generation has every verdict, so one ticket
-    // lists them all (see `settled`). Checks the verifier gave up on without a verdict join
-    // them, a few per family, because only a repair of the train's own copy can answer them. An
-    // unavailable verifier is filed at once below, since without it the generation never
-    // settles.
+    // A failed check is filed as soon as a verifier reports it, even while the generation is
+    // still verifying, and each later failure joins the same ticket, so its worker starts at
+    // once. With `[train] repair_after_verdicts` the hub still accepts the repair only once the
+    // generation has every verdict, so the one repair fixes them all (see `settled`). Checks the
+    // verifier gave up on without a verdict join them once the generation is settled, a few per
+    // family, because only a repair of the train's own copy can answer them. An unavailable
+    // verifier is filed at once below, since without it the generation never settles.
     let settled = settled::repairable(&tx, &train, now)?;
-    for snapshot in evidence.iter().filter(|_| settled) {
+    for snapshot in &evidence {
         let failures = snapshot.failed.iter().map(|result| (result, false));
-        let unanswered = no_verdict_sample(snapshot).into_iter().map(|r| (r, true));
+        let unanswered = no_verdict_sample(snapshot)
+            .into_iter()
+            .filter(|_| settled)
+            .map(|r| (r, true));
         for (result, no_verdict) in failures.chain(unanswered) {
             let sighting = Sighting {
                 pin: train.pin.clone(),
@@ -400,7 +405,7 @@ fn save_ticket(
     ticket: Option<&Ticket>,
     now: Timestamp,
 ) -> Result<(TicketId, Change)> {
-    let mut fields = fields(train, repair);
+    let mut fields = fields(train, repair, settled::hold(tx, train)?);
     let (ticket, change) = if let Some(ticket) = ticket {
         let id = ticket.id.to_string();
         let closed = ticket.status == Status::Closed;
@@ -473,7 +478,7 @@ pub(super) fn original_authors(
     Ok(authors)
 }
 
-fn fields(train: &Record, repair: &Repair) -> TicketFields {
+fn fields(train: &Record, repair: &Repair, hold: Option<settled::Hold>) -> TicketFields {
     let (subject, label, action) = match &repair.cause {
         Cause::Landing(receipt) => (
             format!("landing {receipt}"),
@@ -526,8 +531,11 @@ fn fields(train: &Record, repair: &Repair) -> TicketFields {
              train as this repair.\n\n{unanswered}"
         )
     };
+    let waiting = hold
+        .filter(|_| label == repairs::LABEL)
+        .map_or_else(String::new, held_note);
     let body = format!(
-        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}{unanswered}",
+        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}{unanswered}{waiting}",
         train.pin.head,
     );
     let context = json!({"base": train.expected_master, "repair": repair});
@@ -545,6 +553,31 @@ fn fields(train: &Record, repair: &Repair) -> TicketFields {
         metadata: Some(BTreeMap::from([("release_train".into(), context)])),
         ..TicketFields::default()
     }
+}
+
+/// What a repair's worker does while the generation is still verifying. The ticket is filed at
+/// the first failure, but the hub accepts the repair only once every verdict is in (see
+/// `settled`), which can be most of an hour later.
+fn held_note(hold: settled::Hold) -> String {
+    let (until, release) = match hold.deadline {
+        Some(deadline) => (
+            format!(" or the train passes its deadline at {deadline}"),
+            format!(
+                " If that is more than a few minutes away, run `ignite release --hold-until \
+                 {deadline} -m \"<what the fix does>\"`, which saves the work for the worker who \
+                 lands it."
+            ),
+        ),
+        None => (String::new(), String::new()),
+    };
+    format!(
+        "\n\nThis ticket is filed at the generation's first failure, while the rest of its checks \
+         may still be running: each further failure is added here as it is reported. The hub \
+         accepts the repair only once every check has a verdict{until}, so that one repair fixes \
+         every failure. If `ignite land` refuses because the generation is still verifying, run \
+         `ignite train show` to see how far verification has come, and land again once the train \
+         is repairing.{release}"
+    )
 }
 
 fn apply(tx: &mut Transaction<'_>, ops: Vec<Operation>, now: Timestamp) -> Result<TicketId> {
