@@ -1851,7 +1851,7 @@ deck), and `GameTable::for_seats` builds a table of that many seats; a table
 that seats more than two, or has commanders, only fits `Large`
 (`Misfit::TooManySeats`, `Misfit::Commanders`). A game of two in `Small` is
 unchanged: every hash, and `size_of::<State<Small>>()`, are as before seats
-grew. The product plays two to four seats (one human against AI seats, or all
+grew. The product plays two to four seats (humans and AI seats, or all
 AI); five and six run but get no AI or layout tuning.
 
 - **Seats and turn order.** A `Seat` is `P0` to `P5` (`Seat::MAX`).
@@ -2732,21 +2732,54 @@ no longer replay it to its end. `vellum_protocol` owns the shared Rust types
 used by the client and recorder. See
 [Vellum 3D architecture](vellum-3d-architecture.md) for the client code map.
 
-**Seats.** A game has two to six seats (`StartGame::seats`). The human takes one
-seat or none (`human: None` plays all seats as agents, viewed from `P0`), and
-each other seat has its own agent with its own decision counter, seeded from
-`SplitMix64(seed)` in seat order, so a game of two keeps the seeds it had. The
-protocol names players by `Side`, a seat's position in turn order as the viewer
-sees it, with the viewer first (`Players::seats`; a game of two still serializes
-as `{you, opponent}`, so old recordings load). A `PlayerView` adds what a larger
-table needs: each player's `left` (why they left), hand size, command zone,
-commander tax and commander damage, and the `LeftGame` event. A human who has
-left a game that goes on gets no more decisions and keeps receiving views, so
-they can watch; conceding twice ends the session. A game of more than two gives
-each AI seat a time limit instead of a step budget (`vellum_session/src/ai.rs`,
-`effort`): `DEFAULT_DEADLINE`, 1 second, at the default effort, and 0.25 to 4
-seconds along the start screen's effort slider. Replays record the format, every
-deck and sideboard, the human's seat and each agent.
+**Seats.** A game has two to six seats (`StartGame::seats`). Any number of them
+may be humans (`StartGame::humans`: distinct seats, the local player's first;
+empty plays all seats as agents, viewed from `P0`), and each other seat has its
+own agent with its own decision counter, seeded from `SplitMix64(seed)` in seat
+order, so a game of two keeps the seeds it had. The protocol names players by
+`Side`, a seat's position in turn order as the viewer sees it, with the viewer
+first (`Players::seats`; a game of two still serializes as `{you, opponent}`, so
+old recordings load). A `PlayerView` adds what a larger table needs: each
+player's `left` (why they left), hand size, command zone, commander tax and
+commander damage, and the `LeftGame` event. A human who has left a game that
+goes on gets no more decisions and keeps receiving views, so they can watch;
+conceding twice ends the session. A game of more than two gives each AI seat a
+time limit instead of a step budget (`vellum_session/src/ai.rs`, `effort`):
+`DEFAULT_DEADLINE`, 1 second, at the default effort, and 0.25 to 4 seconds along
+the start screen's effort slider. Replays record the format, every deck and
+sideboard, every human seat and each agent.
+
+**Several humans.** The session behavior described above is for the first human
+seat, the local player's, whose views go to the callback given to
+`Sessions::new`. The views of every other human seat go to
+`Sessions::set_seat_views`, as `(Seat, GameUpdate)`. Each is drawn for that seat
+from its own Observation (`Game::view_for`), so a seat never receives what it
+may not see, and each engine event is in exactly one of a seat's views. Each
+command has an `_as` form that acts for a named seat (`choose_as`, `click_as`,
+`cancel_as`, `undo_as`, `pass_on_as`, `delegate_as`, `set_stops_as`,
+`concede_as`, `propose_as`, `respond_shortcut_as`, `cancel_proposal_as`, in
+`vellum_session/src/sessions/seats.rs`); the form without a seat acts for the
+first human seat. A decision another seat answers is refused with
+`SessionError::NotYourDecision`. A seat can be handed to the champion agent
+(`Game::hand_to_agent`, recorded as `Entry::HandToAgent`) and given back to its
+human at their next decision (`take_back`, `Entry::TakeBack`). Handing a seat
+over drops its pass-on and undo points, since what the agent answers is not the
+human's to take back.
+
+**Multiplayer between apps.** The host's app runs the only engine. A guest's app
+starts no `Sessions` and saves no replay: it shows the `GameUpdate`s the host
+sends for its own seat and sends that seat's commands as numbered `SeatCommand`
+messages (`vellum_protocol::multiplayer`), each answered by a `SeatReply`. The
+host trusts nothing a guest sends. A command acts only for the seat the sending
+key holds, through the `_as` forms. A frame over the wire's limits (8 MiB
+compressed, 32 MiB of JSON), one that does not decode, or a message only a host
+sends closes that guest's link with a journal line, and never panics the host. A
+guest's identity is the endpoint key its transport authenticates. While the
+players gather, the host keeps a room of seats (`Open`, `Host`, `Guest` or
+`Agent`), in which each guest picks a deck and says it is ready. Once the game
+starts, a guest whose link drops has its seat handed to the agent, and the game
+takes it back when the same key connects again; any other key is refused with
+`Refusal::Started`.
 
 The human plays under the smart stops of §15 by default. A setting switches to
 the exact profile, which offers every priority. Milestone 1 offers a game

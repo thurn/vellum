@@ -156,6 +156,18 @@ active finger at a time.
   hosts use a display link on macOS and a composed window for fullscreen.
   Display changes update the rendering surface and the client's logical size and
   scale.
+- **Network clients.** Every client that reaches the network is registered by
+  name, with its connect, read and total time limits, in `vellum_net::CLIENTS`:
+  `images`, `updates`, `telemetry` and `multiplayer`. The `multiplayer` client
+  is the iroh link between a host's app and a guest's (`vellum_link_iroh`),
+  which dials through one of n0's relays until the two apps can reach each other
+  directly, and the connection is encrypted and authenticated with both apps'
+  keys. Its limits cover the dial and the handshake, and once a link is up the
+  game's own heartbeats (`vellum_link::PING_INTERVAL`) detect a lost peer.
+  `registered_services_report_connection_failure` drives each client against a
+  closed loopback port. The Multiplayer page is on the start screen; the code
+  map and test families are in [the client guide](../client/AGENTS.md#multiplayer).
+
 - **Controllers (desktop only).** On macOS, Windows and Linux, each desktop host
   reads controllers on a dedicated thread via `gilrs`. The host translates d-pad
   presses and left-stick deflections into direction events using the dead zone,
