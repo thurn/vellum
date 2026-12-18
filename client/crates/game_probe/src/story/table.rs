@@ -90,20 +90,11 @@ impl TableStory {
                         .push(serde_json::from_str(value).map_err(|error| why(error.to_string()))?);
                 }
                 "battlefield-order" if value.is_empty() => battlefield_order = true,
-                "handling" if handling.is_none() => {
-                    handling =
-                        Some(serde_json::from_str(value).map_err(|error| why(error.to_string()))?);
-                }
-                "prompt" if decision.is_none() => {
-                    decision =
-                        Some(serde_json::from_str(value).map_err(|error| why(error.to_string()))?);
-                }
+                "handling" if handling.is_none() => handling = Some(json(value).map_err(why)?),
+                "prompt" if decision.is_none() => decision = Some(json(value).map_err(why)?),
                 // A shortcut proposal's state, `proposed` or `awaitingResponses`, as the
                 // protocol writes a `Status`.
-                "status" if status.is_none() => {
-                    status =
-                        Some(serde_json::from_str(value).map_err(|error| why(error.to_string()))?);
-                }
+                "status" if status.is_none() => status = Some(json(value).map_err(why)?),
                 "script" => {
                     let together = value == "together";
                     let source = if value.is_empty() || together {
@@ -743,4 +734,10 @@ impl Slots {
             }
         }
     }
+}
+
+/// The value a story line's JSON text holds, or what is wrong with it.
+#[cfg(feature = "stories")]
+fn json<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, String> {
+    serde_json::from_str(text).map_err(|error| error.to_string())
 }
