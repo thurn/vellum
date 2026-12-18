@@ -255,6 +255,7 @@ mod milestone_three {
             pager: None,
             prompt,
             proposing: None,
+            responding: None,
             browser_hidden: false,
             full_control: settings.full_control,
             full_control_held: false,
