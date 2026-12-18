@@ -105,9 +105,6 @@ pub(super) fn decision_view<L: Layout>(
     };
     // What the asker's filter says its candidates are, for the prompt to name them.
     let what = decision_what(t, obs, d, resolving);
-    // Whether the spell or ability that asks is another player's, as Boseiju's search asks
-    // the controller of the land it destroyed.
-    let foreign = resolving.is_some_and(|e| e.controller() != d.player);
     let does = if d.prompt.purpose == Purpose::ChoosePlayer
         && !d
             .candidates
@@ -126,7 +123,7 @@ pub(super) fn decision_view<L: Layout>(
     } else {
         asker_does(t, resolving)
     };
-    let mut prompt = prompt_view(t, obs, d, asker, what.as_deref(), foreign, does);
+    let mut prompt = prompt_view(t, obs, d, asker, what.as_deref(), does);
     // An offer to cast asks in the words of the sentence that makes it, as "Cast the exiled
     // card without paying its mana cost?" (`_R14oAqrau4 30:05.0`).
     if d.prompt.purpose == Purpose::CastOffer

@@ -100,6 +100,14 @@ or removes an entry; nothing else does.
     picks made in the other zone. Doomsday's "Choose Cards" shows "Done" with no
     count and nothing on the tabs, and the gold outline of a picked card shows
     only while its zone is shown.
+14. **No source name in prompts.** No prompt starts with its source's name in
+    parentheses. A choice that Cabal Therapy asks reads "Choose a card name.", a
+    fetch land's search reads "Search for a Forest or Island card.", and
+    Modular's question reads "Put +1/+1 counters on target creature?". Arena
+    writes the name of the card whose ability asks in front of the instruction,
+    as "(Cabal Therapy) Choose a card name.", "(Marsh Flats) Search for a Plains
+    or Swamp card." and "(Arcbound Ravager) Put +1/+1 counters on target
+    creature?" (1y3mXeCC8tw 17:47.0, fCpA9w_6hI0 3:40.5).
 
 ## Settled as Arena
 
@@ -1399,9 +1407,9 @@ restore the old behavior.
   over "(Generous Ent) Search for a Forest card.", with Decline. Arena names the
   land type of the cycling card, in the opponent's turn too (krskVfn2v5Q
   41:43.0, FGsR_FGChOU 3:48.5, Qy_lGXCxs2w 5:50.0).
-- **Words: modular's question.** Modular's dies trigger asks its "may" under its
-  source's name: "(Arcbound Ravager) Put +1/+1 counters on target creature?",
-  answered Take Action or Decline. Arena asks "(Arcbound Ravager) Put +1/+1
+- **Words: modular's question.** Modular's dies trigger asks "Put +1/+1 counters
+  on target creature?", answered Take Action or Decline, without its source's
+  name in front (exception 14). Arena asks "(Arcbound Ravager) Put +1/+1
   counters on target creature?" in the opponent's turn, with Decline and Take
   Action (fCpA9w_6hI0 3:26.0, fCpA9w_6hI0 3:40.5, rjPyWNcNT_Y 15:08.5).
 - **Words: playing a hidden card.** The play of the card hideaway exiled is
@@ -2538,16 +2546,13 @@ recordings do not show them.
   "Decline". Arena asks "Untap Xander's Lounge?" with "Take Action" and
   "Decline" (qF4GF-vfc8Y 1:06:28.5).
 - **Words: choosing a basic land type.** The color chooser shows a mana symbol
-  beside each basic land type. Under "Choose Basic Land Type" it asks
-  "({source}) Choose a basic land type." or "Choose a basic land type." without
-  a source.
+  beside each basic land type. Under "Choose Basic Land Type" it asks "Choose a
+  basic land type."
 - **Words: choosing a card type.** The color chooser shows an icon beside each
-  card type. Under "Choose Card Type" it asks "({source}) Choose a card type."
-  or "Choose a card type." without a source.
+  card type. Under "Choose Card Type" it asks "Choose a card type."
 - **Words: choosing among opponents.** With several opponents, the avatar
-  chooser offers only opponents. It asks "({source}) Choose an opponent." or
-  "Choose an opponent." without a source. With one opponent the choice is
-  automatic.
+  chooser offers only opponents. It asks "Choose an opponent." With one opponent
+  the choice is automatic.
 - **Words: keeping permanents tapped.** The active player picks which
   highlighted permanents to keep tapped on the battlefield under "Keep
   permanents tapped." The button says "Submit" and the number picked. "Submit 0"
