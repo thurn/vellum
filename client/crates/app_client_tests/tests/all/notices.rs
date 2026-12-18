@@ -444,6 +444,54 @@ fn a_scry_pill_stands_clear_of_the_opponents_life_loss() {
     );
 }
 
+/// The pill reads where the loss float stands from the frame before, so a loss that drifts
+/// further than the pill's gap between two frames was drawn through the pill. The autoplay draws
+/// frames far apart, so each of these coarse spacings must keep the pill clear of the loss.
+#[test]
+fn a_scry_pill_stands_clear_of_a_loss_drifting_between_far_apart_frames() {
+    use vellum_protocol::script::Tally;
+    let mut met = 0;
+    for frame_gap in [50, 100, 150, 250, 400] {
+        let (mut client, steps) = client(scripted(
+            vec![vec![
+                scry(Side::OPPONENT),
+                Act::Count {
+                    tally: Tally::Life {
+                        player: Side::OPPONENT,
+                        life: 18,
+                    },
+                },
+            ]],
+            |after| after.view.players.at_mut(Side::OPPONENT).life = 18,
+        ));
+        let (from, to) = steps[0];
+        let mut at = from;
+        while at <= to + 2_000 * MS {
+            let frame = client.frame(at);
+            at += frame_gap * MS;
+            let (Some(pill), Some(change)) = (
+                text_box(frame, "Scry: 1 top, 1 bottom."),
+                text_box(frame, "Opponent -2"),
+            ) else {
+                continue;
+            };
+            met += 1;
+            let apart = pill.1.x <= change.0.x
+                || change.1.x <= pill.0.x
+                || pill.1.y <= change.0.y
+                || change.1.y <= pill.0.y;
+            assert!(
+                apart,
+                "the pill {pill:?} overlaps the loss {change:?} with frames {frame_gap} ms apart"
+            );
+        }
+    }
+    assert!(
+        met > 0,
+        "the pill and the loss were never on screen together"
+    );
+}
+
 /// An opponent at -2 life, as the autoplay found one, with a scry pill under their total: the
 /// generic overlap check finds nothing on any frame of the notice.
 #[test]

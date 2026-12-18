@@ -1902,6 +1902,9 @@
   {
     "seed": 59530792597982206,
     "deck": "legacy-lands",
+=======
+    "seed": 59530792597982144,
+    "deck": "legacy-omni-aluren",
     "seat": 0
   }
 ]
