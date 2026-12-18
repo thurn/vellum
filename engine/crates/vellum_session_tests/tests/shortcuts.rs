@@ -80,14 +80,28 @@ fn recorded_among(
     shortcuts: &'static [&'static ShortcutDef],
     ready: impl Fn(&PlayerView) -> bool,
 ) -> (Game, PlayerView) {
-    let (table, state) = vellum_scenario::position(&CARDS, scenario).unwrap();
-    let seats: Vec<Seat> = state
-        .players_in_turn_order_from(Seat::P0, state.seated())
-        .collect();
+    // A game of more than two starts in `Large`, which alone seats them.
+    let (checkpoint, seats, table) = vellum_scenario::with_layout(
+        &CARDS,
+        scenario,
+        vellum_scenario::Slots::Dealt,
+        (),
+        |table, state, ()| {
+            let seats = state.players_in_turn_order_from(Seat::P0, state.seated());
+            let seats: Vec<Seat> = seats.collect();
+            Ok((Checkpoint::of(&table, &state), seats, table))
+        },
+        |table, state, ()| {
+            let seats = state.players_in_turn_order_from(Seat::P0, state.seated());
+            let seats: Vec<Seat> = seats.collect();
+            Ok((Checkpoint::of(&table, &state), seats, table))
+        },
+    )
+    .unwrap();
     let decks: Vec<Vec<(u8, String)>> = (seats.iter())
         .map(|&p| {
             let mut cards = BTreeMap::new();
-            for c in table.deck::<vellum_engine::CardIx>(p) {
+            for c in table.deck::<vellum_engine::LargeCardIx>(p) {
                 *cards.entry(table.def(c).name.to_owned()).or_insert(0u8) += 1;
             }
             cards.into_iter().map(|(n, c)| (c, n)).collect()
@@ -110,7 +124,7 @@ fn recorded_among(
         // has no card for: the game plays live from there.
         stops: StopsSetting::EXACT,
         chooser: None,
-        from: Some(Box::new(Checkpoint::of(&table, &state))),
+        from: Some(Box::new(checkpoint)),
         log: vec![],
         commit: None,
         stalls: Vec::new(),
