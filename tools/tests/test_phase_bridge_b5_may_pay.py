@@ -89,7 +89,15 @@ def test_the_keystones_payments_read_and_only_their_effects_are_missing() -> Non
         [],
     )
     assert rejection("arrogant poet") == ""
-    assert rejection("mana vault") == "effect:Untap"
+    # An upkeep trigger now reads, with the untap that follows the payment.
+    assert read("mana vault") == (
+        [
+            "Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))"
+            '.effect(&sequence(&[may_pay(you(), mana("{4}")), '
+            "if_then(if_you_do(), &Effect::Untap(this()))]))"
+        ],
+        [],
+    )
 
 
 def test_the_payment_reads_each_cost_and_its_words() -> None:
