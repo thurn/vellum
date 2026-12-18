@@ -431,8 +431,10 @@ fn claim(
     Ok(reply)
 }
 
-/// Whether an interrupted host sweep has held its pin for a whole schedule interval while
-/// `master` moved on, so the claim moves it to `master`. An interruption otherwise keeps the
+/// Whether an interrupted host sweep has held its pin for a whole schedule interval, and at
+/// least the day after which an overdue sweep needs repair, while `master` moved on, so the
+/// claim moves it to `master`. A shorter wait, such as a reserved retry after a landing took
+/// its tree, keeps the pin. An interruption otherwise keeps the
 /// pin until a full pass, and a pin keeps the listing and inputs of its commit. On cygnus in
 /// December 2026 a `client-interface-nightly` sweep pinned to a listing of 248,340 checks got
 /// about half an hour of turns a day, so it could never finish, and the change that cut the
@@ -443,7 +445,10 @@ fn stale_pin(row: &Coverage, master: &ignite_core::ids::Commit, now: Timestamp) 
         && row.target.as_ref().is_some_and(|pin| pin != master)
         && row
             .started
-            .is_some_and(|at| now.seconds_since(at) >= f64::from(row.schedule.hours) * 3600.)
+            .is_some_and(|at| {
+                let interval = f64::from(row.schedule.hours) * 3600.;
+                now.seconds_since(at) >= interval.max(ignite_core::tipround::native::REPAIR_AFTER_S)
+            })
 }
 
 #[cfg(test)]

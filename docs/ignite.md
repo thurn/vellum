@@ -5556,11 +5556,12 @@ work.
   enabled, the first eligible canonical verifier in platform order runs the full
   `list` on a pinned `master` commit. After six hours overdue it can borrow one
   core and a preemptible tree. An interruption keeps the pin until it has been
-  held for a whole `schedule_hours` interval while `master` moved on. The next
+  held for a whole `schedule_hours` interval, and at least a day, while `master`
+  moved on. The next
   claim then pins the current `master`, so a change to the family's listing
   reaches a sweep that could not finish, and passes with unchanged inputs are
-  reused from the cache. Only a nonempty
-  inventory with a pass for every check starts the next 24-hour interval.
+  reused from the cache. Only a nonempty inventory with a pass for every check
+  starts the next 24-hour interval.
 - A host runs one scheduled sweep at a time, and due sweeps take turns: the one
   whose last turn began longest ago goes next. After 30 minutes a running sweep
   is stopped if another family is due, and later resumes on its pin and keeps
