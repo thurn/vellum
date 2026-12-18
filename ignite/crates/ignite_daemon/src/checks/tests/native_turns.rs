@@ -173,12 +173,25 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
     let turn = start + TURN_S;
     let yielded = NativeSweep::yielding(&at(turn), running).unwrap().unwrap();
     assert!(matches!(&yielded, Request::Claim { yielding: Some(f), .. } if f == "matrix"));
-    // A day overdue, a sweep runs to its end: its turn would cost a one-check corpus run
-    // everything it had done.
+    // A day overdue, a one-check sweep runs to its end: its turn would cost a corpus run
+    // everything it had done. A matrix still yields, as it resumes from its passes.
+    let single = Coverage {
+        total: 1,
+        ..running.clone()
+    };
     assert!(
-        NativeSweep::yielding(&at(REPAIR_AFTER_S), running)
+        NativeSweep::yielding(&at(REPAIR_AFTER_S), &single)
             .unwrap()
             .is_none()
+    );
+    let matrix = Coverage {
+        total: 3,
+        ..running.clone()
+    };
+    assert!(
+        NativeSweep::yielding(&at(REPAIR_AFTER_S), &matrix)
+            .unwrap()
+            .is_some()
     );
     let daily = apply(&mut hub, &yielded, turn).unwrap().job.unwrap();
     assert_eq!(daily.schedule.family, "daily");

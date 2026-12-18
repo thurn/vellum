@@ -1,7 +1,7 @@
 //! Scheduled platform checks run on a pinned master. An overdue sweep runs as an
 //! internal verb so a landing or tip round can stop it and reclaim the last tree.
-//! A sweep past its repair deadline holds a spare tree that nothing stops, and keeps it
-//! past its turn.
+//! A sweep past its repair deadline holds a spare tree that nothing stops, and a one-check
+//! sweep that late keeps it past its turn.
 use super::{Arc, Checks, Context, Duration, Error, MachineTrees, Parts, Result, Server, thread};
 use crate::idle::{AUDIT_HOLDER, LANDING_HOLDER, REPAIR_HOLDER, ServerJobs};
 use crate::land::env::LandTrees;
@@ -122,11 +122,15 @@ impl NativeSweep {
 
     /// The claim that asks for another due family once `running` has had its turn. A sweep
     /// still inside its turn, or one started before turns were recorded, keeps running. So
-    /// does a sweep past its repair deadline: a stop loses the check that was running, and
-    /// on jarvis a one-check corpus run longer than a turn was stopped every time.
+    /// does a one-check sweep past its repair deadline: a stop loses the check that was
+    /// running, and on jarvis a one-check corpus run longer than a turn was stopped every
+    /// time. A larger or not yet listed sweep still yields, since a stopped matrix resumes
+    /// from the checks that passed on its pin: on cygnus, day-overdue `client-corpus` and
+    /// `client-interface-nightly` sweeps that ran to their end for hours kept every other
+    /// family there, such as `client-windows-build`, from a turn for over a day.
     pub(crate) fn yielding(ctx: &Context, running: &Coverage) -> Result<Option<native::Request>> {
         let now = ctx.clock.now();
-        if !running.turn_over(now) || running.repair(now) {
+        if !running.turn_over(now) || (running.repair(now) && running.total == 1) {
             return Ok(None);
         }
         Ok(Some(native::Request::Claim {
