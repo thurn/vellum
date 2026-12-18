@@ -12,6 +12,7 @@ pub mod faults;
 pub mod fixture_file;
 pub mod font_scale;
 pub mod gate;
+pub mod limits;
 pub mod locale;
 pub mod pack;
 pub mod pages;
