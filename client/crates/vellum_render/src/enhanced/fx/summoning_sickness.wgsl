@@ -7,7 +7,7 @@
 // quad's edge.
 const VFX_SUMMONING_SICKNESS: u32 = 42u;
 // Matches kit_frame's SICKNESS_SMOKE_PAD.
-const SICKNESS_SMOKE_PAD: f32 = 0.2;
+const SICKNESS_SMOKE_PAD: f32 = 0.24;
 const SICKNESS_TURN: f32 = 6.2831853;
 
 fn shade_summoning_sickness(
