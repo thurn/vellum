@@ -23,8 +23,7 @@ fn page() -> Page {
 }
 
 fn focused(page: &mut Page, name: &str) {
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], name);
+    page.assert_focus(name);
     let body = page.find("region \"menu body\"").rect();
     let row = page.focus().0.unwrap().rect;
     assert!(row.y >= body.y && row.y + row.height <= body.y + body.height);

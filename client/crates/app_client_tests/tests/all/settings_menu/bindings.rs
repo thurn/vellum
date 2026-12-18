@@ -77,8 +77,7 @@ fn a_binding_conflict_can_be_cancelled_then_confirmed_and_reset() {
     page.nav(Nav::Down);
     cell(&mut page, "Move down (Keyboard)", "None");
     page.nav(Nav::NextGroup);
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], "close");
+    page.assert_focus("close");
     page.nav(Nav::PreviousGroup);
     focused(&mut page, "Move up (Keyboard)");
     page.nav_to(Nav::Down, "Reset");

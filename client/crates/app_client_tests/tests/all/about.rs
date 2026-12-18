@@ -37,8 +37,7 @@ fn about_follows_the_host_version_and_scrolls_through_the_license_notices() {
     assert!(tree.contains("Apache-2.0"));
     assert!(tree.contains("MIT License"));
     page.nav(Nav::Cancel);
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], "About");
+    page.assert_focus("About");
 }
 
 #[test]
@@ -81,8 +80,7 @@ fn a_missing_recording_list_disables_the_shortcut() {
     page.still();
     page.find("button \"Gallery\"");
     page.nav(Nav::Cancel);
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], "Developer Tools");
+    page.assert_focus("Developer Tools");
 }
 
 #[test]
@@ -95,8 +93,7 @@ fn available_recordings_add_testing_and_back_restores_the_tool_that_opened_it() 
     page.still();
     page.find("region \"testing\"");
     page.press("button \"Back\"");
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], "Testing");
+    page.assert_focus("Testing");
     page.key(KeyCode::T);
     page.still();
     page.type_text("field \"filter\"", "sam");

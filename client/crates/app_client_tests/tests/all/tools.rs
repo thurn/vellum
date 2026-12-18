@@ -97,12 +97,11 @@ fn a_large_recording_library_pages_through_matches_and_restarts_on_search() {
     page.find("button \"game/0000\"");
     assert!(page.try_find("button \"game/0064\"").is_err());
     page.press("button \"Next page\"");
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], "filter");
+    page.assert_focus("filter");
     page.press("button \"game/0064\"");
     page.still();
     pad(&mut page, PadButton::East);
-    assert_eq!(page.client_mut().handoff()["focus"], "game/0064");
+    assert_eq!(page.focused_name(), "game/0064");
     page.press("button \"Previous page\"");
     page.still();
     page.find("button \"game/0000\"");
@@ -131,10 +130,7 @@ fn filtering_a_long_list_then_replaying_preserves_the_seat_and_scroll_position()
         page.nav(Nav::Down);
     }
     page.still();
-    let name = page.client_mut().handoff()["focus"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let name = page.focused_name().to_owned();
     assert!(name.starts_with("scenario/"), "{name}");
     let y = page.focus().0.unwrap().rect.y;
     pad(&mut page, PadButton::South);
@@ -175,7 +171,7 @@ fn filtering_a_long_list_then_replaying_preserves_the_seat_and_scroll_position()
     page.find("button \"Replay\"");
     pad(&mut page, PadButton::East);
     assert_eq!(page.field("filter").text, "SCENARIO");
-    assert_eq!(page.client_mut().handoff()["focus"], name);
+    assert_eq!(page.focused_name(), name);
     assert!((page.focus().0.unwrap().rect.y - y).abs() < 1.0);
 }
 
@@ -252,11 +248,9 @@ fn a_story_retains_its_authored_window_and_fits_the_preview_after_rotation() {
             && viewport.height <= bounds.height * scale + 1.0
     );
     page.nav(Nav::Cancel);
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], "story/kit_ui/example");
+    page.assert_focus("story/kit_ui/example");
     assert_eq!(page.field("story search").text, "examp");
     assert!(page.frame().inset.as_ref().unwrap().viewport.width <= 0.0);
     page.press("button \"Back\"");
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], "Stories");
+    page.assert_focus("Stories");
 }

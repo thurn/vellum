@@ -91,14 +91,6 @@ fn actions(page: &mut Page) -> Vec<String> {
         .collect()
 }
 
-fn focused(page: &mut Page) -> String {
-    page.still();
-    page.client_mut().handoff()["focus"]
-        .as_str()
-        .unwrap_or_default()
-        .to_owned()
-}
-
 fn shown(page: &mut Page, locator: &str) -> bool {
     page.try_find(locator).is_ok()
 }
@@ -112,7 +104,7 @@ fn the_gear_opens_the_actions_in_order() {
         actions(&mut page),
         ["Return to Game", "Settings", "Concede"]
     );
-    assert_eq!(focused(&mut page), "Return to Game");
+    page.assert_focus("Return to Game");
 }
 
 #[test]
@@ -164,7 +156,7 @@ fn concede_asks_first_and_closing_the_card_puts_the_question_away() {
     // A first press, perhaps a slip, only asks, and the safe answer takes the focus.
     assert_eq!(concessions(&mut page), 0);
     page.find("text \"Confirm Concede\"");
-    assert_eq!(focused(&mut page), "Back");
+    page.assert_focus("Back");
     page.press("button \"Back\"");
     page.still();
     assert!(shown(&mut page, "button \"Return to Game\""));
@@ -253,25 +245,25 @@ fn the_controller_cancel_unwinds_as_escape_does() {
 fn arrows_and_the_controller_travel_through_the_actions() {
     let mut page = game(NARROW, true, false);
     open(&mut page);
-    assert_eq!(focused(&mut page), "Return to Game");
+    page.assert_focus("Return to Game");
     for name in &ACTIONS[1..] {
         page.key(KeyCode::ArrowDown);
-        assert_eq!(&focused(&mut page), name);
+        page.assert_focus(name);
     }
     for name in ACTIONS[..ACTIONS.len() - 1].iter().rev() {
         page.nav(Nav::Up);
-        assert_eq!(&focused(&mut page), name);
+        page.assert_focus(name);
     }
     page.nav(Nav::Down);
-    assert_eq!(focused(&mut page), "Settings");
+    page.assert_focus("Settings");
     page.pad(PadEvent::Down(PadButton::South));
     page.pad(PadEvent::Up(PadButton::South));
-    assert_eq!(focused(&mut page), "Auto Tap");
+    page.assert_focus("Auto Tap");
     // Closing Settings returns to the card, with the focus on Settings.
     page.key(KeyCode::Escape);
     page.still();
     page.find("button \"Return to Game\"");
-    assert_eq!(focused(&mut page), "Settings");
+    page.assert_focus("Settings");
 }
 
 #[test]
@@ -356,7 +348,7 @@ fn settings_in_a_game_is_the_main_menu_s_card() {
     page.press("button \"Settings\"");
     page.still();
     page.find("region \"menu body\"");
-    assert_eq!(focused(&mut page), "Auto Tap");
+    page.assert_focus("Auto Tap");
     assert!(!shown(&mut page, "button \"Gameplay\""));
     for name in ["Concede", "Return to Game"] {
         assert!(!shown(&mut page, &format!("button \"{name}\"")), "{name}");
@@ -379,31 +371,31 @@ fn a_dropdown_changed_by_keyboard_in_a_game_unwinds_back_to_the_game_menu() {
     let mut page = game(WIDE, true, false);
     open(&mut page);
     page.key(KeyCode::ArrowDown);
-    assert_eq!(focused(&mut page), "Settings");
+    page.assert_focus("Settings");
     page.key(KeyCode::Enter);
-    assert_eq!(focused(&mut page), "Auto Tap");
+    page.assert_focus("Auto Tap");
     page.key(KeyCode::Tab);
-    assert_eq!(focused(&mut page), "Quality Level");
+    page.assert_focus("Quality Level");
     // Automatic, then Baseline.
     page.key(KeyCode::Enter);
     page.key(KeyCode::ArrowDown);
-    assert_eq!(focused(&mut page), "Baseline");
+    page.assert_focus("Baseline");
     page.key(KeyCode::Enter);
-    assert_eq!(focused(&mut page), "Quality Level");
+    page.assert_focus("Quality Level");
     assert_eq!(saved(&mut page).unwrap().graphics, Graphics::Baseline);
     // The host changes the tier at once, and the card stays open where it was.
     page.give_input(app_client::Input::Device(Device::Tier(
         kit_ui::input::Tier::Baseline,
     )));
-    assert_eq!(focused(&mut page), "Quality Level");
+    page.assert_focus("Quality Level");
     // The first cancel closes the open list, the second Settings.
     page.key(KeyCode::Enter);
-    assert_eq!(focused(&mut page), "Baseline");
+    page.assert_focus("Baseline");
     page.key(KeyCode::Escape);
-    assert_eq!(focused(&mut page), "Quality Level");
+    page.assert_focus("Quality Level");
     assert!(saved(&mut page).is_none());
     page.nav(Nav::Cancel);
-    assert_eq!(focused(&mut page), "Settings");
+    page.assert_focus("Settings");
     page.find("button \"Return to Game\"");
     // A third closes the game menu.
     page.nav(Nav::Cancel);
@@ -418,14 +410,14 @@ fn escape_cancels_a_binding_capture_before_it_closes_settings() {
     open(&mut page);
     page.press("button \"Settings\"");
     page.key_to(KeyCode::Tab, "Move up (Keyboard)");
-    assert_eq!(focused(&mut page), "Move up (Keyboard)");
+    page.assert_focus("Move up (Keyboard)");
     page.key(KeyCode::Enter);
     page.still();
     page.find("button \"Move up (Keyboard)\" > text \"Press a key\"");
     page.key(KeyCode::Escape);
     page.still();
     assert!(!shown(&mut page, "text \"Press a key\""));
-    assert_eq!(focused(&mut page), "Move up (Keyboard)");
+    page.assert_focus("Move up (Keyboard)");
     page.key(KeyCode::Escape);
-    assert_eq!(focused(&mut page), "Settings");
+    page.assert_focus("Settings");
 }

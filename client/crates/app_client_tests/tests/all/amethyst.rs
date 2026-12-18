@@ -54,15 +54,10 @@ pub(super) fn home_at(size: Size) -> Page {
 pub(super) fn constructed(page: &mut Page) {
     page.nav(Nav::Confirm);
     page.still();
-    focused(page, "Draft");
+    page.assert_focus("Draft");
     page.nav_to(Nav::Down, "Constructed");
     page.nav(Nav::Confirm);
     page.still();
-}
-
-fn focused(page: &mut Page, name: &str) {
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], name);
 }
 
 fn key(page: &mut Page, code: KeyCode, phase: KeyPhase) {
@@ -101,23 +96,23 @@ fn rotate(page: &mut Page) {
 #[test]
 fn arrows_and_controller_visit_the_three_actions_and_return_from_settings() {
     let mut page = home();
-    focused(&mut page, "Single Player");
+    page.assert_focus("Single Player");
     page.key(KeyCode::ArrowDown);
-    focused(&mut page, "Multiplayer");
+    page.assert_focus("Multiplayer");
     page.key(KeyCode::ArrowDown);
-    focused(&mut page, "Settings");
+    page.assert_focus("Settings");
     page.key(KeyCode::ArrowUp);
-    focused(&mut page, "Multiplayer");
+    page.assert_focus("Multiplayer");
     page.key(KeyCode::ArrowUp);
-    focused(&mut page, "Single Player");
+    page.assert_focus("Single Player");
     page.pad(PadEvent::Move(kit_ui::input::PadMove {
         stick: kit_ui::input::PadStick::DPad,
         direction: kit_ui::input::PadDirection::Down,
         phase: kit_ui::input::NavPhase::Down,
     }));
-    focused(&mut page, "Multiplayer");
+    page.assert_focus("Multiplayer");
     page.nav(Nav::Down);
-    focused(&mut page, "Settings");
+    page.assert_focus("Settings");
     page.pad(PadEvent::Down(PadButton::South));
     page.find("button \"Settings\"");
     page.pad(PadEvent::Up(PadButton::South));
@@ -125,14 +120,14 @@ fn arrows_and_controller_visit_the_three_actions_and_return_from_settings() {
     assert!(page.try_find("button \"Single Player\"").is_err());
     page.pad(PadEvent::Down(PadButton::East));
     page.pad(PadEvent::Up(PadButton::East));
-    focused(&mut page, "Settings");
+    page.assert_focus("Settings");
     page.nav_to(Nav::Down, "About");
-    focused(&mut page, "About");
+    page.assert_focus("About");
     page.key(KeyCode::Enter);
-    focused(&mut page, "Developer Tools");
+    page.assert_focus("Developer Tools");
     rotate(&mut page);
     page.key(KeyCode::Escape);
-    focused(&mut page, "About");
+    page.assert_focus("About");
 }
 
 #[test]
@@ -146,11 +141,11 @@ fn unplug_blur_rotation_and_late_releases_do_not_confirm() {
     page.give_input(Input::Device(Device::Lifecycle(Lifecycle::Focused(false))));
     key(&mut page, KeyCode::Enter, KeyPhase::Up);
     page.give_input(Input::Device(Device::Lifecycle(Lifecycle::Focused(true))));
-    focused(&mut page, "Single Player");
+    page.assert_focus("Single Player");
     page.pad(PadEvent::Down(PadButton::South));
     rotate(&mut page);
     page.pad(PadEvent::Up(PadButton::South));
-    focused(&mut page, "Single Player");
+    page.assert_focus("Single Player");
     page.nav(Nav::Confirm);
     page.still();
     page.find("button \"Constructed\"");
@@ -172,7 +167,7 @@ fn home_uses_rebound_actions_and_ignores_the_legacy_play_shortcut() {
     page.key(KeyCode::Enter);
     page.pad(PadEvent::Down(PadButton::South));
     page.pad(PadEvent::Up(PadButton::South));
-    focused(&mut page, "Single Player");
+    page.assert_focus("Single Player");
     page.key(KeyCode::G);
     page.still();
     page.find("button \"Constructed\"");
@@ -193,7 +188,7 @@ fn a_parked_mouse_and_a_released_touch_leave_only_the_active_source_highlighted(
     page.move_to(point);
     page.pad(PadEvent::Scroll(0.0));
     page.still();
-    assert_ne!(page.client_mut().handoff()["focus"], "Single Player");
+    assert_ne!(page.focused_name(), "Single Player");
     assert!(page.focus().1);
     let frame = page.frame();
     assert!(
@@ -230,12 +225,12 @@ fn a_popup_consumes_one_cancel_and_returns_to_its_field() {
     page.still();
     page.nav(Nav::Down);
     page.nav(Nav::Cancel);
-    focused(&mut page, "YOUR DECK");
+    page.assert_focus("YOUR DECK");
     // Back from the deck screen returns to the format selector, and then to the main menu.
     page.nav(Nav::Cancel);
-    focused(&mut page, "Constructed");
+    page.assert_focus("Constructed");
     page.nav(Nav::Cancel);
-    focused(&mut page, "Single Player");
+    page.assert_focus("Single Player");
 }
 
 #[test]
@@ -256,18 +251,18 @@ fn short_pages_reveal_each_target_and_preserve_group_and_scroll_on_a_return() {
             break;
         }
     }
-    focused(&mut page, "Start");
+    page.assert_focus("Start");
     let start = page.focus().0.unwrap().rect;
     page.pad(PadEvent::Down(PadButton::Start));
     page.pad(PadEvent::Up(PadButton::Start));
     page.still();
     page.nav(Nav::Cancel);
-    focused(&mut page, "Start");
+    page.assert_focus("Start");
     assert!((start.y - page.focus().0.unwrap().rect.y).abs() < 1.0);
     page.key(KeyCode::Tab);
-    focused(&mut page, "close");
+    page.assert_focus("close");
     page.pad(PadEvent::Down(PadButton::RightShoulder));
-    assert_ne!(page.client_mut().handoff()["focus"], "close");
+    assert_ne!(page.focused_name(), "close");
     page.key(KeyCode::PageDown);
     page.still();
     let focus = page.focus().0.unwrap();
@@ -412,9 +407,9 @@ fn a_compact_deck_list_reveals_every_row_and_returns_to_the_scrolled_field() {
     let mut page = home();
     constructed(&mut page);
     rotate(&mut page);
-    focused(&mut page, "YOUR DECK");
+    page.assert_focus("YOUR DECK");
     page.nav(Nav::Down);
-    focused(&mut page, "OPPONENT'S DECK");
+    page.assert_focus("OPPONENT'S DECK");
     let opener = page.focus().0.unwrap().rect;
     page.nav(Nav::Confirm);
     page.still();
@@ -438,7 +433,7 @@ fn a_compact_deck_list_reveals_every_row_and_returns_to_the_scrolled_field() {
     }
     assert_eq!(seen.len(), count);
     page.nav(Nav::Cancel);
-    focused(&mut page, "OPPONENT'S DECK");
+    page.assert_focus("OPPONENT'S DECK");
     assert!((page.focus().0.unwrap().rect.y - opener.y).abs() < 1.0);
     page.nav(Nav::Confirm);
     page.still();
@@ -449,7 +444,7 @@ fn a_compact_deck_list_reveals_every_row_and_returns_to_the_scrolled_field() {
         Vec2::ZERO,
     );
     pointer(&mut page, PointerKind::Touch, PointerPhase::Up, Vec2::ZERO);
-    focused(&mut page, "OPPONENT'S DECK");
+    page.assert_focus("OPPONENT'S DECK");
 }
 
 #[test]
@@ -579,7 +574,7 @@ fn interrupted_pressure_keeps_the_velocity_and_hit_rectangle() {
 fn a_dropdown_field_is_drawn_pressed_on_the_frame_after_a_press() {
     let mut page = home();
     constructed(&mut page);
-    focused(&mut page, "YOUR DECK");
+    page.assert_focus("YOUR DECK");
     let field = page.focus().0.unwrap();
     let face = |page: &mut Page| {
         page.frame()
@@ -671,7 +666,7 @@ fn a_page_exchange_keeps_one_panel_and_only_the_incoming_page_takes_input() {
     page.nav(Nav::Cancel);
     page.step(Duration::from_millis(201));
     assert!(page.try_find("button \"Developer Tools\"").is_err());
-    focused(&mut page, "About");
+    page.assert_focus("About");
 }
 
 /// The resolved node named `name` in the present frame.
@@ -715,7 +710,7 @@ fn settings_takes_the_menu_panel_as_a_page_does_and_back_reverses_the_settle() {
     assert!(!node(&mut page, "close").interactive);
     page.still();
     assert!((node(&mut page, "Single Player").corners[0].y - rest).abs() < 0.01);
-    focused(&mut page, "Settings");
+    page.assert_focus("Settings");
 
     // A press during the exchange acts on the incoming card at once.
     page.press("button \"Settings\"");
@@ -757,17 +752,17 @@ fn the_exit_belongs_to_its_own_group_and_quits_once_on_release() {
     }
     page.nav_to(Nav::Down, "About");
     page.key(KeyCode::Tab);
-    focused(&mut page, "Quit Game");
+    page.assert_focus("Quit Game");
     page.find("text \"tooltip Quit Game\"");
     page.pad(PadEvent::Down(PadButton::RightShoulder));
     page.pad(PadEvent::Up(PadButton::RightShoulder));
-    focused(&mut page, "Single Player");
+    page.assert_focus("Single Player");
     assert!(page.try_find("text \"tooltip Quit Game\"").is_err());
     page.move_to(Vec2::new(exit.x + 20.0, exit.y + 20.0));
     page.still();
     page.find("text \"tooltip Quit Game\"");
     page.key(KeyCode::Tab);
-    focused(&mut page, "Quit Game");
+    page.assert_focus("Quit Game");
     key(&mut page, KeyCode::Enter, KeyPhase::Down);
     key(&mut page, KeyCode::Enter, KeyPhase::Repeat);
     assert!(!page.client_mut().quit_pending());

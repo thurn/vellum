@@ -160,7 +160,7 @@ fn the_card_keeps_its_selection_while_a_failure_takes_precedence_over_an_update(
     let mut page = super::amethyst::home();
     page.nav(Nav::Down);
     page.still();
-    let selection = page.client_mut().handoff()["focus"].clone();
+    let selection = page.focused_name().to_owned();
     assert_ne!(selection, "Single Player");
     let menu = page.find("region \"menu\"").rect();
     page.give_input(Input::Version(411));
@@ -169,12 +169,12 @@ fn the_card_keeps_its_selection_while_a_failure_takes_precedence_over_an_update(
     page.still();
     let update = page.find("region \"update notice\"").rect();
     assert!(update.y + update.height <= menu.y + menu.height);
-    assert_eq!(page.client_mut().handoff()["focus"], selection);
+    assert_eq!(page.focused_name(), selection);
     page.give_input(Input::Failure(Failure::SaveNotRestored));
     page.still();
     page.find("text \"A saved game could not be restored.\"");
     assert!(!reads(page.frame(), "Updating"));
-    assert_eq!(page.client_mut().handoff()["focus"], selection);
+    assert_eq!(page.focused_name(), selection);
     page.press("button \"Close\"");
     page.still();
     assert!(reads(page.frame(), "Updating"));
@@ -223,9 +223,9 @@ fn a_controller_can_choose_between_dismissing_and_resuming() {
     page.give_input(Input::Failure(Failure::GameStopped));
     page.still();
     page.nav(Nav::NextGroup);
-    assert_eq!(page.client_mut().handoff()["focus"], "Close");
+    assert_eq!(page.focused_name(), "Close");
     page.nav(Nav::Right);
-    assert_eq!(page.client_mut().handoff()["focus"], "Resume");
+    assert_eq!(page.focused_name(), "Resume");
     page.nav(Nav::Left);
     page.nav(Nav::Confirm);
     page.still();

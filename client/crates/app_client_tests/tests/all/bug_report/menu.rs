@@ -80,8 +80,7 @@ fn the_menu_report_chooses_a_region_at_once_and_keeps_a_failed_draft() {
     page.chord("Cmd+Return");
     assert_eq!(saves(&mut page), sent);
     page.give_input(Input::BugSaved(Ok(())));
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], "Single Player");
+    page.assert_focus("Single Player");
 }
 
 #[test]

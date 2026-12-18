@@ -157,6 +157,29 @@ impl Page {
         (self.client.focus(), self.client.focus_shown())
     }
 
+    /// The name of the flat-layer control keyboard focus is on, as the handoff records it, or
+    /// an empty string when focus is on nothing with a name.
+    #[must_use]
+    pub fn focused_name(&self) -> &str {
+        self.client.focused_name().unwrap_or_default()
+    }
+
+    /// Waits for the page to come to rest (`still`), then checks that keyboard focus is on the
+    /// control named `name`.
+    ///
+    /// # Panics
+    ///
+    /// When focus is on another control, or on none. The message names where it is.
+    #[track_caller]
+    pub fn assert_focus(&mut self, name: &str) {
+        self.still();
+        let at = self.focused_name().to_owned();
+        if at != name {
+            let message = format!("focus is on {at:?}, not {name:?}");
+            panic!("{}", self.error(&message));
+        }
+    }
+
     /// The focus targets of the frame drawn now (`Client::focus_targets`).
     pub fn focus_targets(&mut self) -> Vec<kit_scene::targets::Target> {
         self.render();

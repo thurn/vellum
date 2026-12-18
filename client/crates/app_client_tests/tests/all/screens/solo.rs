@@ -154,8 +154,7 @@ fn draft_opens_a_page_with_no_game_and_back_returns_to_the_formats() {
     page.find("text \"Draft is coming soon.\"");
     assert!(page.try_find(START).is_err());
     page.nav(Nav::Cancel);
-    page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], "Draft");
+    page.assert_focus("Draft");
     assert_eq!(
         page.client_mut().handoff()["menu"]["route"],
         "single-player"
@@ -257,7 +256,7 @@ fn cancelling_replacement_requires_a_new_confirmation_before_conceding() {
         page.press("button \"New Game\"");
         page.still();
         page.find("button \"Concede & Start\"");
-        assert_eq!(page.client_mut().handoff()["focus"], "Return to Game");
+        assert_eq!(page.focused_name(), "Return to Game");
         if let Some(nav) = back {
             page.nav(nav);
         } else {
@@ -307,6 +306,6 @@ fn large_text_in_a_short_window_leaves_start_within_reach_after_the_commander_co
     let start = page.find(START).rect();
     let area = page.find("region \"menu body\"").rect();
     assert!(start.y >= area.y && start.y + start.height <= area.y + area.height);
-    assert_eq!(page.client_mut().handoff()["focus"], "Start");
+    assert_eq!(page.focused_name(), "Start");
     assert!(!page.find(START).states().has(StateBits::DISABLED));
 }
