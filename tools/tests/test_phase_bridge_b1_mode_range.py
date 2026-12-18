@@ -59,10 +59,13 @@ def test_one_or_more_drafts_a_range_of_one_to_every_mode() -> None:
     )
 
 
-def test_a_range_waits_for_the_readers_of_its_modes() -> None:
-    # Farewell says its range as the reader accepts it, so what stops it is a mode's own
-    # effect, which another reader handles.
-    assert rejected("Farewell") == "effect:ChangeZoneAll"
+def test_a_range_reads_the_moves_of_each_permanent_in_its_modes() -> None:
+    # Farewell's modes exile all of one type, and all graveyards.
+    [(_, ability)] = read("Farewell")
+    assert "exile(permanents(Filter::Types(Types::ENCHANTMENT)))" in ability.expression()
+    assert "exile(Objects::All { zone: Zone::Graveyard, filter: Filter::Any })" in (
+        ability.expression()
+    )
 
 
 def test_a_range_reads_the_targets_of_its_modes() -> None:
