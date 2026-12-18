@@ -689,7 +689,7 @@ impl Client {
     /// Starts the open decision's shortcut numbered `offer`: at once for one that runs
     /// until the game is won, or by asking how many times for one that runs a chosen number of
     /// times. Returns whether the prompt changed.
-    pub(super) fn shortcut(&mut self, offer: u16) -> bool {
+    pub(super) fn start_shortcut(&mut self, offer: u16) -> bool {
         let Some(run) = (self.open_decision())
             .and_then(|decision| {
                 decision
