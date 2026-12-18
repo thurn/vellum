@@ -358,11 +358,22 @@ def replay_output(
     arguments: list[str], input: str | None = None
 ) -> dict[str, object] | None:
     command = [str(exe(DEBUG / "client")), "test", *arguments, "--json"]
-    done = run_out(command) if input is None else run_out(command, input=input)
+    # stderr goes straight to ours, so the per-replay progress lines reach Ignite's output log
+    # while the command runs (a run silent for the hang limit is ended as hung).
+    done = subprocess.run(
+        command,
+        cwd=WORKSPACE,
+        input=input,
+        stdout=subprocess.PIPE,
+        stderr=None,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
     try:
         output = json.loads(done.stdout)
     except json.JSONDecodeError:
-        print(done.stderr or done.stdout, file=sys.stderr)
+        print(done.stdout, file=sys.stderr)
         return None
     return output if isinstance(output, dict) else None
 

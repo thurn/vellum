@@ -329,9 +329,24 @@ fn run_with(
         })
     });
     let mut outcomes: Vec<Option<Outcome>> = (0..tests.len()).map(|_| None).collect();
+    // One line per finished replay on stderr, so a caller that captures stdout for the JSON
+    // report still sees output while a long run goes on (Ignite ends a run that is silent).
+    let finished = std::sync::atomic::AtomicUsize::new(0);
     let played = each(&order, |&at| {
         let late = stop.is_some_and(|stop| Instant::now() >= stop);
-        (!late).then(|| play(tests[at].clone()))
+        if late {
+            return None;
+        }
+        let began = Instant::now();
+        let outcome = play(tests[at].clone());
+        let done = finished.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        eprintln!(
+            "replayed {done}/{} {} {:.1} s",
+            tests.len(),
+            tests[at].name(),
+            began.elapsed().as_secs_f64()
+        );
+        Some(outcome)
     });
     for (at, outcome) in order.into_iter().zip(played) {
         outcomes[at] = outcome;

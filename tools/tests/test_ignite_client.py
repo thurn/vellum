@@ -817,3 +817,42 @@ def test_only_rust_packages_reading_the_pack_prepare_it(
     assert adapter.main(["tests", *command]) == 0
     recorder = [str(adapter.exe(adapter.DEBUG / "record"))]
     assert seen == ([command] if packages == ["-p", "kit_ui"] else [recorder, command])
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stub client is a shebang script")
+def test_replay_output_forwards_progress_while_running(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """Progress lines on stderr reach ours before `client test` exits, and stdout is still parsed."""
+    import threading
+    import time
+
+    go = tmp_path / "go"
+    stub = tmp_path / "client"
+    stub.write_text(
+        f"#!{sys.executable}\n"
+        "import pathlib, sys, time\n"
+        "print('replayed 1/2 a 0.1 s', file=sys.stderr, flush=True)\n"
+        f"for _ in range(200):\n"
+        f"    if pathlib.Path({str(go)!r}).exists():\n"
+        "        break\n"
+        "    time.sleep(0.05)\n"
+        "print('replayed 2/2 b 0.1 s', file=sys.stderr, flush=True)\n"
+        "print('{\"tests\": 2}')\n"
+    )
+    stub.chmod(0o755)
+    monkeypatch.setattr(adapter, "DEBUG", tmp_path)
+    found: list[dict[str, object] | None] = []
+    worker = threading.Thread(target=lambda: found.append(adapter.replay_output([])))
+    worker.start()
+    seen = ""
+    deadline = time.monotonic() + 10
+    while "replayed 1/2" not in seen and time.monotonic() < deadline:
+        seen += capfd.readouterr().err
+        time.sleep(0.05)
+    still_running = worker.is_alive()
+    go.write_text("")
+    worker.join(timeout=10)
+    assert "replayed 1/2" in seen
+    assert still_running
+    assert found == [{"tests": 2}]
