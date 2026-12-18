@@ -87,7 +87,10 @@ def serve() -> Iterator[Cloud]:
                     self.reply(200, {"id": "r1"})
                 else:
                     self.reply(200, cloud.routes)
-            elif path.startswith(f"{base}/workers/scripts/vellum-") and self.command == "PUT":
+            elif (
+                path.startswith(f"{base}/workers/scripts/vellum-")
+                and self.command == "PUT"
+            ):
                 cloud.scripts.add(path.rsplit("/", 1)[1])
                 self.reply(200, {})
             elif path == f"{base}/workers/scripts":

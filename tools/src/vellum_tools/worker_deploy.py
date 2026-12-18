@@ -325,9 +325,13 @@ def deploy_join(client: Client) -> int:
         "bindings": [],
     }
     content_type, body = multipart_body(metadata, worker_modules(JOIN_FILE))
-    client.call("PUT", f"/workers/scripts/{JOIN_SCRIPT}", body, content_type=content_type)
+    client.call(
+        "PUT", f"/workers/scripts/{JOIN_SCRIPT}", body, content_type=content_type
+    )
     print(f"uploaded script {JOIN_SCRIPT}")
-    client.json_call("POST", f"/workers/scripts/{JOIN_SCRIPT}/subdomain", {"enabled": True})
+    client.json_call(
+        "POST", f"/workers/scripts/{JOIN_SCRIPT}/subdomain", {"enabled": True}
+    )
     host = (client.json_call("GET", "/workers/subdomain") or {}).get("subdomain")
     if not host:
         print(
@@ -342,7 +346,9 @@ def deploy_join(client: Client) -> int:
     except ApiError as e:
         if e.status != 403:
             raise
-        print(ROUTE_HELP.format(route=JOIN_ROUTE, zone=JOIN_ZONE, why=e), file=sys.stderr)
+        print(
+            ROUTE_HELP.format(route=JOIN_ROUTE, zone=JOIN_ZONE, why=e), file=sys.stderr
+        )
     return 0
 
 
@@ -397,7 +403,9 @@ def status_cmd(args: argparse.Namespace) -> int:
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    p = sub.add_parser("worker", help="deploy the intake Worker and its bucket, or the join page")
+    p = sub.add_parser(
+        "worker", help="deploy the intake Worker and its bucket, or the join page"
+    )
     p.add_argument("--api", default=API, help="the Cloudflare API's base URL")
     verbs = p.add_subparsers(dest="verb", required=True)
     v = verbs.add_parser("deploy", help="create the bucket and upload the Worker")
