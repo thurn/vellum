@@ -291,7 +291,7 @@ def test_five_times_the_median_is_not_an_outlier(db: sqlite3.Connection) -> None
 def test_queued_and_waiting_on_a_person_count_all_their_hours(
     db: sqlite3.Connection,
 ) -> None:
-    bead(db, "by-a")
+    bead(db, "by-a", "role:executor")
     window(
         db,
         "t1",
@@ -301,6 +301,15 @@ def test_queued_and_waiting_on_a_person_count_all_their_hours(
     found = run(db)
     assert measured(db, "queued") == pytest.approx(0.5)
     assert measured(db, "waiting-on-person") == pytest.approx(1.0)
+
+
+def test_waiting_on_a_person_ignores_sessions_with_no_role(
+    db: sqlite3.Connection,
+) -> None:
+    bead(db, "by-a")
+    window(db, "t1", "by-a", time={("person", ""): 3600.0})
+    window(db, "t2", None, kind="none", time={("person", ""): 3600.0})
+    assert "waiting-on-person" not in run(db)
 
 
 def test_no_queued_time_no_finding(db: sqlite3.Connection) -> None:

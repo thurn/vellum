@@ -8,9 +8,11 @@ from bisect import bisect_right
 from collections import defaultdict
 
 from . import kinds
+from .facts import NO_BEAD
 from .finding import (
     AGENT_HOURS,
     MIN_COHORT,
+    NO_ROLE,
     Context,
     Item,
     Rule,
@@ -52,9 +54,15 @@ def queued(c: Context) -> list[Item]:
 
 
 def waiting_on_person(c: Context) -> list[Item]:
-    """Time waiting on a person, by role. It is outside agent minutes, but a person's
-    reply is what holds the work."""
-    return window_category(c, "person", False)
+    """Time waiting on a person, by role, in sessions that carry a role (or an epic's
+    orchestration). It is outside agent minutes, but a person's reply is what holds the work.
+    Sessions with no role, and stretches with no ticket, are ones a person drives directly:
+    their replies are the conversation, and no change to the agent removes them."""
+    return [
+        item
+        for item in window_category(c, "person", False)
+        if item.name not in (NO_ROLE, NO_BEAD)
+    ]
 
 
 def compile_share(c: Context) -> list[Item]:

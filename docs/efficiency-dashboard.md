@@ -1292,7 +1292,9 @@ The rules, each with its unit and its reference:
   tickets at the cohort's median count, at each ticket's own mean duration for
   that command.
 - **waiting-on-person** (agent hours, although outside agent minutes): time
-  spent waiting on a person. Reference: zero.
+  spent waiting on a person, in sessions with a role or an epic's orchestration.
+  Sessions with no role and stretches with no ticket are ones a person drives
+  directly, so their replies are not counted. Reference: zero.
 - **chained-commands** (agent hours): time in commands flagged as chained. This
   rule reports a measurement gap, not waste, and its saving is shown as unknown.
 - **long-builds** (agent hours): agents' builds that took over 5 minutes, by
