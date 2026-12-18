@@ -172,6 +172,13 @@ impl Card {
         self.masthead(title, None, Some(close)).name("menu header")
     }
 
+    /// A header with a title and no close button, for a card the player cannot dismiss without
+    /// answering.
+    #[must_use]
+    pub fn header_titled(self, title: &str) -> Element {
+        self.masthead(title, None, None).name("menu header")
+    }
+
     /// A header with one more icon button left of the close button, drawn at the same size.
     #[must_use]
     pub fn header_with(self, title: &str, tool: Element, close: Element) -> Element {

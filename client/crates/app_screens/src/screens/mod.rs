@@ -82,6 +82,7 @@ pub struct ScreenIn<'a> {
     pub prompt: Option<&'a PromptView>,
     /// The choices in the Propose Shortcut modal, while it is open over the priority.
     pub proposing: Option<&'a game_hud::prompts::router::Proposing>,
+    pub responding: Option<game_hud::prompts::router::Responding>,
     /// The player has put the current prompt's card browser aside.
     pub browser_hidden: bool,
     /// Whether full control is enabled.
@@ -137,6 +138,7 @@ impl<'a> ScreenIn<'a> {
             pager: self.pager,
             prompt: self.prompt,
             proposing: self.proposing,
+            responding: self.responding,
             browser_hidden: self.browser_hidden,
             stops: StopsSetting {
                 full_control: self.full_control || self.full_control_held,

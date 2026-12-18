@@ -19,7 +19,7 @@ use vellum_protocol::script::{Arrow, OwnStep, OwnTimings, Subject, Verb};
 use crate::prompts;
 
 mod shortcut;
-pub use shortcut::{Proposing, ShortcutMessage};
+pub use shortcut::{Proposing, Responding, ShortcutMessage, UNBOUNDED};
 
 /// The session's current decision input, the replies still expected for it or
 /// earlier decisions, and the local presentation of its marks and tray.
@@ -69,6 +69,9 @@ pub struct Router {
     times: Vec<u64>,
     /// The choices in the Propose Shortcut modal while it is open over a priority.
     proposing: Option<Proposing>,
+    /// The iteration the responder modal's stepper holds, while another player's shortcut asks
+    /// the viewer to answer it.
+    responding: Option<Responding>,
 }
 
 #[derive(Default)]
@@ -442,6 +445,13 @@ impl Router {
         // The Propose Shortcut modal closes with the priority it opened over.
         self.proposing
             .take_if(|proposing| Some(proposing.decision) != next);
+        // The responder modal's iteration starts again at 1 for each proposal.
+        let asked = match &update.view.status {
+            Status::Proposed { proposal } => Some(proposal.proposal),
+            _ => None,
+        };
+        self.responding
+            .take_if(|responding| Some(responding.proposal) != asked);
         if let Some((decision, slot)) = self.hand_play
             && next != Some(decision)
         {

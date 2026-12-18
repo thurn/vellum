@@ -460,6 +460,7 @@ impl Client {
             pager: self.show.table().layout().pager.as_ref(),
             prompt: None,
             proposing: proposing.as_ref(),
+            responding: self.features.prompts.responding(),
             browser_hidden: self.features.prompts.browser_hidden(),
             stops: vellum_protocol::StopsSetting {
                 full_control: self.settings.full_control || self.full_control_held(),
@@ -520,6 +521,7 @@ impl Client {
                 .current()
                 .filter(|_| !self.opening_spinning()),
             proposing: self.features.prompts.proposing(),
+            responding: self.features.prompts.responding(),
             browser_hidden: self.features.prompts.browser_hidden(),
             full_control: self.settings.full_control,
             full_control_held: self.full_control_held(),
@@ -708,6 +710,36 @@ impl Client {
         &mut self,
         message: game_hud::prompts::router::ShortcutMessage,
     ) -> bool {
+        use game_hud::prompts::router::{Router, ShortcutMessage};
+        use vellum_protocol::protocol::Status;
+        // [CR 733.2b]: the responder accepts the proposal or names the iteration where they
+        // will choose differently; the proposer's "Cancel" takes the proposal back.
+        let status = self.show.latest().map(|update| update.view.status.clone());
+        match (message, status) {
+            (
+                ShortcutMessage::Accept | ShortcutMessage::RespondAt | ShortcutMessage::Iteration(_),
+                Some(Status::Proposed { proposal }),
+            ) => {
+                let (changed, request) = self.features.prompts.respond(message, &proposal);
+                if let Some(request) = request {
+                    self.commands.push_back(SessionCommand::RespondShortcut(request));
+                }
+                return changed;
+            }
+            (ShortcutMessage::CancelProposal, Some(Status::AwaitingResponses { proposal })) => {
+                let request = Router::cancel_proposal(&proposal);
+                self.commands.push_back(SessionCommand::CancelProposal(request));
+                return false;
+            }
+            (
+                ShortcutMessage::Accept
+                | ShortcutMessage::RespondAt
+                | ShortcutMessage::Iteration(_)
+                | ShortcutMessage::CancelProposal,
+                _,
+            ) => return false,
+            _ => {}
+        }
         let offers = (self.open_decision())
             .map(|decision| decision.shortcuts.clone())
             .unwrap_or_default();

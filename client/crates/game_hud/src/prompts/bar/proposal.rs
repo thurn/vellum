@@ -21,14 +21,22 @@ use crate::prompts::router::{Proposing, ShortcutMessage};
 /// The name of the card's root, which the client's tests and the autoplay lists know it by.
 pub const NAME: &str = "propose shortcut";
 
-fn press(message: ShortcutMessage) -> Message {
+pub(super) fn press(message: ShortcutMessage) -> Message {
     Message::Shortcut(message)
 }
 
-/// The modal, while it is open over the priority the view's decision is. The client puts it
-/// among the screen's top-level children, where a modal takes every press.
+/// The modal over the table: the Propose Shortcut modal while it is open over the priority the
+/// view's decision is, or the responder's while another player's proposal is asked. The client
+/// puts it among the screen's top-level children, where a modal takes every press.
 #[must_use]
 pub fn modal(input: &HudIn) -> Option<Element> {
+    match input.view.map(|view| &view.status) {
+        Some(Status::Proposed { proposal }) => Some(super::respond::modal(proposal, input)),
+        _ => proposer(input),
+    }
+}
+
+fn proposer(input: &HudIn) -> Option<Element> {
     let proposing = input.proposing?;
     let Some(Status::Deciding { decision }) = input.view.map(|view| &view.status) else {
         return None;
@@ -160,7 +168,7 @@ fn configuration(
             .gap(space::S)
             .align_items(Align::Center)
             .child(heading(&words.format(&Msg::hud_shortcut_times())))
-            .child(stepper(proposing.count, max, input)),
+            .child(stepper(proposing.count, max, input, ShortcutMessage::Step)),
     });
     shown
 }
@@ -174,7 +182,7 @@ fn side_name(side: Side, words: &game_table::words::Words) -> String {
 }
 
 /// A label over one of the selected offer's settings.
-fn heading(label: &str) -> Element {
+pub(super) fn heading(label: &str) -> Element {
     text(label)
         .style(type_style::AMETHYST_CAPTION)
         .color(color::AMETHYST_TEXT)
@@ -183,12 +191,15 @@ fn heading(label: &str) -> Element {
 
 /// The count's stepper, with steps of one and of five, which suits a count that can run to
 /// many thousands, around how many times the loop runs.
-fn stepper(count: u32, max: u32, input: &HudIn) -> Element {
+pub(super) fn stepper(
+    count: u32,
+    max: u32,
+    input: &HudIn,
+    message: fn(i32) -> ShortcutMessage,
+) -> Element {
     let words = input.words;
     let step = |element: Element, by: i32, enabled: bool| {
-        element
-            .enabled(enabled)
-            .on_press(press(ShortcutMessage::Step(by)))
+        element.enabled(enabled).on_press(press(message(by)))
     };
     let jump = |label: &str, by: i32, enabled: bool| {
         let mut element = button(label)

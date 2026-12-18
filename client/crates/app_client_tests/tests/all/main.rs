@@ -98,6 +98,7 @@ mod seen_cards;
 mod settings_in_game;
 mod settings_menu;
 mod shadows;
+mod shortcut;
 mod shortcuts;
 mod stack_aura;
 mod start_effort;

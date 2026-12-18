@@ -57,6 +57,22 @@ hud-shortcut-opponent = Opponent
 # after the viewer, from 1, as the orbs over the table count them.
 hud-shortcut-seat = Opponent { $n }
 
+# Composed: as `hud-shortcut`, the title of the modal that asks the viewer to answer another
+# player's proposal; `$player` is that player's name.
+hud-shortcut-responder-title = { $player } proposes a shortcut
+# Composed: as `hud-shortcut`, the responder modal's button that accepts the proposal as it is.
+hud-shortcut-accept = Accept
+# Composed: as `hud-shortcut`, the responder modal's button that names the iteration where the
+# viewer will choose differently.
+hud-shortcut-respond-at = Respond at
+# Composed: as `hud-shortcut`, over the responder modal's stepper that picks that iteration.
+hud-shortcut-respond-at-label = At which time?
+# Composed: as `hud-shortcut-until-win`, in the responder modal for a loop that runs until the
+# proposer wins.
+hud-shortcut-until-they-win = Until they win
+# Composed: as `hud-shortcut`, what the proposer's bar says while the other players answer.
+hud-shortcut-waiting = Waiting for opponents
+
 # Composed: the title of the Ring's plate. It shows how many times the Ring has tempted the
 # player, 1 to 4.
 hud-badge-ring-level = The Ring { $level }

@@ -3,8 +3,10 @@
 //! is the client's own: the session sees nothing until "Propose" sends the selected offer with
 //! its picks, count and opponent, and "Cancel" returns to the priority with nothing sent.
 
-use vellum_protocol::ipc::ProposeRequest;
-use vellum_protocol::protocol::{DecisionId, ShortcutOffer, ShortcutRun};
+use vellum_protocol::ipc::{CancelProposalRequest, ProposeRequest, RespondRequest};
+use vellum_protocol::protocol::{
+    DecisionId, ProposalView, ShortcutOffer, ShortcutResponse, ShortcutRun,
+};
 
 use super::Router;
 
@@ -50,6 +52,21 @@ impl Proposing {
     }
 }
 
+/// The iteration in the responder modal's stepper, over the proposal `proposal` another player
+/// made. [CR 733.2b]: a responder may "shorten it by naming a place where they will make a game
+/// choice that's different than what's been proposed", and that place is this iteration.
+///
+/// [CR 733.2b]: https://yawgatog.com/resources/magic-rules/#R7332b
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Responding {
+    pub proposal: u32,
+    /// The iteration, counted from 1 up to the proposal's count.
+    pub at: u32,
+}
+
+/// The most iterations the responder's stepper reaches for a loop that runs until someone wins.
+pub const UNBOUNDED: u32 = 1_000_000;
+
 /// A press in the Propose Shortcut modal, or on the bar's button that opens it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShortcutMessage {
@@ -69,6 +86,15 @@ pub enum ShortcutMessage {
     Propose,
     /// Closes the modal, returning to the priority with nothing sent.
     Cancel,
+    /// The responder modal's "Accept": sends `ShortcutResponse::Accept`.
+    Accept,
+    /// The responder modal's "Respond at": sends `ShortcutResponse::RespondAt` the stepper's
+    /// iteration.
+    RespondAt,
+    /// Adds this many to the responder modal's iteration, which stays from 1 to the count.
+    Iteration(i32),
+    /// The proposer's "Cancel" while the others answer: takes the proposal back.
+    CancelProposal,
 }
 
 impl Router {
@@ -103,7 +129,11 @@ impl Router {
             return (true, None);
         };
         match message {
-            ShortcutMessage::Open => (false, None),
+            ShortcutMessage::Open
+            | ShortcutMessage::Accept
+            | ShortcutMessage::RespondAt
+            | ShortcutMessage::Iteration(_)
+            | ShortcutMessage::CancelProposal => (false, None),
             ShortcutMessage::Select(index) => {
                 let index = usize::from(index);
                 let changes = index != proposing.selected && index < offers.len();
@@ -176,6 +206,57 @@ impl Router {
                 self.proposing = None;
                 (true, Some(request))
             }
+        }
+    }
+
+    /// The responder modal's stepper, once the viewer has moved it.
+    #[must_use]
+    pub fn responding(&self) -> Option<Responding> {
+        self.responding
+    }
+
+    /// The iteration the responder modal's stepper holds for `proposal`: 1 until stepped.
+    #[must_use]
+    pub fn responding_at(&self, proposal: u32) -> u32 {
+        (self.responding)
+            .filter(|responding| responding.proposal == proposal)
+            .map_or(1, |responding| responding.at)
+    }
+
+    /// Takes a press in the responder modal for `proposal`, another player's shortcut. Returns
+    /// whether the modal changed, and the answer "Accept" or "Respond at" sends.
+    pub fn respond(
+        &mut self,
+        message: ShortcutMessage,
+        proposal: &ProposalView,
+    ) -> (bool, Option<RespondRequest>) {
+        let at = self.responding_at(proposal.proposal);
+        let answer = |response| RespondRequest {
+            proposal: proposal.proposal,
+            response,
+        };
+        match message {
+            ShortcutMessage::Accept => (false, Some(answer(ShortcutResponse::Accept))),
+            ShortcutMessage::RespondAt => (false, Some(answer(ShortcutResponse::RespondAt(at)))),
+            ShortcutMessage::Iteration(by) => {
+                let max = proposal.count.unwrap_or(UNBOUNDED).max(1);
+                let next = (i64::from(at) + i64::from(by)).clamp(1, i64::from(max));
+                let next = u32::try_from(next).unwrap_or(1);
+                self.responding = Some(Responding {
+                    proposal: proposal.proposal,
+                    at: next,
+                });
+                (next != at, None)
+            }
+            _ => (false, None),
+        }
+    }
+
+    /// The request that takes `proposal` back, which the proposer's "Cancel" sends.
+    #[must_use]
+    pub fn cancel_proposal(proposal: &ProposalView) -> CancelProposalRequest {
+        CancelProposalRequest {
+            proposal: proposal.proposal,
         }
     }
 }
