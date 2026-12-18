@@ -139,14 +139,34 @@ pub fn target(conn: &Connection, ticket: &TicketId) -> Result<Target> {
         Cause::Unattributed => None,
         Cause::Infrastructure(_) => return Ok(Target::Ordinary),
     };
-    let defer_at = train
-        .defer_at
-        .ok_or_else(|| super::reject("the train repair has no deadline"))?;
+    let defer_at = match train.defer_at {
+        Some(at) => at,
+        None => expected_window_end(conn, &train)?,
+    };
     Ok(Target::Active(TrainRepairTarget {
         pin: train.pin,
         source,
         defer_at,
     }))
+}
+
+/// When the repair window of `train`, which has not started, is expected to end: the train's
+/// deadline, or with no deadline, `defer_after_minutes` after the cut.
+///
+/// Upkeep files a repair at the generation's first failure, but with `repair_after_verdicts` the
+/// window starts only once the generation has every verdict (see `settled::start_window`). On
+/// December 17 `target` refused such a repair as having no deadline, and the error failed every
+/// machine's request for work for 42 minutes.
+fn expected_window_end(conn: &Connection, train: &Record) -> Result<Timestamp> {
+    let settings = crate::hub::candidate_round::policy(conn)?.and_then(|policy| policy.train);
+    if let Some(deadline) = settings.as_ref().and_then(|s| s.deadline(train)) {
+        return Ok(deadline);
+    }
+    let minutes = settings.map_or_else(
+        || ignite_core::config::Train::default().defer_after_minutes,
+        |s| s.defer_after_minutes,
+    );
+    Ok(train.started_at.plus_seconds(f64::from(minutes) * 60.0))
 }
 
 /// A repair has no staging receipt. Keep its displaced checks on every

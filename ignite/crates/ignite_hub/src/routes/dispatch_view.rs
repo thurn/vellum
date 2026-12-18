@@ -197,7 +197,7 @@ pub fn available(conn: &Connection, now: Timestamp) -> Result<Available> {
         let fallback = checks_only
             .then(|| held::Fallback::load(conn, &settings, &snapshot.heard, &free, now))
             .transpose()?;
-        let ready = snapshot.ready_tickets(conn, &worked, &landed, now, fallback.as_ref())?;
+        let ready = snapshot.ready_tickets(conn, &worked, &landed, now, fallback.as_ref());
         let providers = free
             .room
             .as_ref()
@@ -228,7 +228,7 @@ pub fn available(conn: &Connection, now: Timestamp) -> Result<Available> {
         now,
         (&mut seats, &silent),
         improvements,
-    )?;
+    );
     page.waiting = waiting;
     page.held = held_back(conn, &snapshot, &capped, now)?;
     Ok(page)
@@ -244,10 +244,10 @@ fn waiting(
     now: Timestamp,
     (seats, silent): (&mut [Seat], &[(String, String)]),
     improvements: Option<shares::Unit>,
-) -> Result<(Vec<Waiting>, Vec<TicketId>)> {
+) -> (Vec<Waiting>, Vec<TicketId>) {
     // The order does not depend on the machine: expected cores, the only part that does, plays
     // no part in it.
-    let mut ready = snapshot.ready_tickets(conn, &[], landed, now, None)?;
+    let mut ready = snapshot.ready_tickets(conn, &[], landed, now, None);
     let demand = snapshot.demand(&ready);
     let full: HashSet<&Group> = demand
         .iter()
@@ -279,7 +279,7 @@ fn waiting(
             capped.push(ticket.id.clone());
         }
     }
-    Ok((waiting, capped))
+    (waiting, capped)
 }
 
 /// Hands `ticket` to the first machine that can take it, and says what every machine makes of
@@ -707,13 +707,13 @@ fn held_back(
             "its epic is at its --max-workers cap"
         } else if !offerable.contains(&id) {
             "released by two sessions, so it waits for a justiciar"
-        } else if let Some(reason) = snapshot.parked(
-            conn,
-            &ticket,
-            &snapshot.group(&id),
-            super::allocation::saved_work(conn, &ticket)?,
-            now,
-        )? {
+        } else if let Some(reason) = super::allocation::saved_work(conn, &ticket)
+            .and_then(|saved| snapshot.parked(conn, &ticket, &snapshot.group(&id), saved, now))
+            .unwrap_or_else(|error| {
+                super::allocation::skip_unreadable(&id, &error);
+                Some("the hub could not read it; the hub log has the error")
+            })
+        {
             reason
         } else {
             continue;

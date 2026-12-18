@@ -65,7 +65,7 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
             .retain(|id| id.parent().as_ref() == Some(parent));
     }
     let history = history(conn, machine.as_str())?;
-    let ready = snapshot.ready_tickets(conn, &history, &landed, now, None)?;
+    let ready = snapshot.ready_tickets(conn, &history, &landed, now, None);
     // A room-based claim records its provider even if the daemon has not yet
     // reported the session. Older claims may still need the heartbeat's worker row.
     let app = match provider {

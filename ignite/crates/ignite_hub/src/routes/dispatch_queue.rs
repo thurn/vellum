@@ -29,7 +29,7 @@ use ignite_core::fleet::{Allocations, FleetSettings, MachineState};
 use ignite_core::ids::{CheckName, MachineId, SessionId, TicketId};
 use ignite_core::pins::Pins;
 use ignite_core::protocol::hub::{MachineFree, Reservation};
-use ignite_core::protocol::tickets::{LandedWork, Saving, Status, Ticket, TicketType};
+use ignite_core::protocol::tickets::{LandedWork, Saving, Ticket, TicketType};
 use ignite_core::shares::{self, Group, Source, Unit};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{flaky_triage, fleet, fleet_settings, provider_usage, releases, tickets};
@@ -38,7 +38,6 @@ use ignite_store::{Result, StoreError};
 use super::{families::Requirements, mix, placement, usage};
 use crate::routes::checks::baseline::VERIFICATION_KEY;
 use crate::upkeep::filing::{SOURCE_FIELDS, allocation_source};
-use crate::upkeep::regressions;
 
 #[path = "dispatch_allocation.rs"]
 mod allocation;
@@ -141,7 +140,7 @@ pub fn next(conn: &Connection, free: &MachineFree, now: Timestamp) -> Result<Cho
     let fallback = (state == MachineState::ChecksOnly)
         .then(|| held::Fallback::load(conn, &settings, &snapshot.heard, &free, now))
         .transpose()?;
-    let mut ready = snapshot.ready_tickets(conn, &history, &landed, now, fallback.as_ref())?;
+    let mut ready = snapshot.ready_tickets(conn, &history, &landed, now, fallback.as_ref());
     let mut waiting_for_queue = Vec::new();
     if paused == Paused::MasterOnly {
         if state == MachineState::Active
@@ -538,36 +537,6 @@ impl Snapshot {
         longest
     }
 
-    /// Apply the remaining handoff rules to a ready, unreserved ticket before
-    /// matching it to a machine or keeping a build slot free for it.
-    fn offerable_work(
-        &self,
-        conn: &Connection,
-        ticket: &Ticket,
-        now: Timestamp,
-    ) -> Result<Option<SavedWork>> {
-        if ticket.status != Status::Open
-            || ticket.assignee.is_some()
-            || (self.triage_busy && flaky_triage::is_batch(ticket))
-            || matches!(ticket.ticket_type, TicketType::Epic | TicketType::Milestone)
-        {
-            return Ok(None);
-        }
-        if self.requirements.is_regression(ticket.id.as_str())
-            && regressions::passing(conn, ticket)?.is_some()
-        {
-            return Ok(None);
-        }
-        let saved = allocation::saved_work(conn, ticket)?;
-        if self
-            .parked(conn, ticket, &self.group(&ticket.id), saved, now)?
-            .is_some()
-        {
-            return Ok(None);
-        }
-        Ok(Some(saved))
-    }
-
     /// The ready tickets nobody holds or has reserved that may be offered to some machine,
     /// leaving out epics and milestones, which are containers rather than work. Each carries
     /// its effective pins, which `ignite_core::dispatch` matches against the asking machine,
@@ -579,19 +548,16 @@ impl Snapshot {
         landed: &[String],
         now: Timestamp,
         fallback: Option<&held::Fallback<'_>>,
-    ) -> Result<Vec<ReadyTicket>> {
+    ) -> Vec<ReadyTicket> {
         let mut memo = HashMap::new();
         let mut ready = Vec::new();
-        for id in &self.ready {
-            if self.reserved.contains_key(id.as_str()) {
-                continue;
-            }
+        let mut offer = |id: &TicketId| -> Result<Option<ReadyTicket>> {
             let Some(mut ticket) = tickets::load(conn, id.as_str())? else {
-                continue;
+                return Ok(None);
             };
             pins::add_inherited_model_labels(conn, &mut ticket)?;
-            let Some(saved) = self.offerable_work(conn, &ticket, now)? else {
-                continue;
+            let Some(saved) = self.offerable_work(conn, &ticket, now) else {
+                return Ok(None);
             };
             let mut pins = pins::effective(conn, &ticket, &self.heard, now)?;
             pins::free_finished_landing(&mut pins, saved, &self.landers);
@@ -600,12 +566,21 @@ impl Snapshot {
             candidate.saved_work = saved;
             let resolved = resolved_files(&candidate.files, landed);
             candidate.needs = self.requirements.needs(conn, id, &resolved, &text)?;
-            if fallback.is_some_and(|fallback| !fallback.allows(&candidate)) {
+            Ok(fallback
+                .is_none_or(|fallback| fallback.allows(&candidate))
+                .then_some(candidate))
+        };
+        for id in &self.ready {
+            if self.reserved.contains_key(id.as_str()) {
                 continue;
             }
-            ready.push(candidate);
+            // One ticket that cannot be read must not stop the whole fleet.
+            match offer(id) {
+                Ok(candidate) => ready.extend(candidate),
+                Err(error) => allocation::skip_unreadable(id, &error),
+            }
         }
-        Ok(ready)
+        ready
     }
 
     /// The ticket's ancestors, nearest first, stopping at a cycle.
@@ -737,7 +712,7 @@ pub(super) fn ready_one(
     let history = history(conn, machine)?;
     let landed = landed_files(conn)?;
     Ok(snapshot
-        .ready_tickets(conn, &history, &landed, now, None)?
+        .ready_tickets(conn, &history, &landed, now, None)
         .pop())
 }
 
@@ -751,7 +726,7 @@ pub(super) fn ready_for_cloud(
     let snapshot = Snapshot::load(conn, now)?;
     let history = history(conn, machine)?;
     let landed = landed_files(conn)?;
-    let mut ready = snapshot.ready_tickets(conn, &history, &landed, now, None)?;
+    let mut ready = snapshot.ready_tickets(conn, &history, &landed, now, None);
     let epic_order = dispatch_groups(&snapshot, &mut ready);
     let improvements = improvements_due(conn, machine)?;
     Ok(dispatch::order(&ready, &epic_order, improvements)

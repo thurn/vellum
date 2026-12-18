@@ -462,7 +462,7 @@ pub(super) fn stall_reserve_for(
         if train && matches!(reason, Reserve::Master) {
             if !snapshot.ready.contains(&ticket.id)
                 || snapshot.reserved.contains_key(&id)
-                || snapshot.offerable_work(conn, &ticket, now)?.is_none()
+                || snapshot.offerable_work(conn, &ticket, now).is_none()
             {
                 continue;
             }

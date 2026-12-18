@@ -109,7 +109,7 @@ pub fn idle_machines(
         now,
         (&mut seats, &[]),
         improvements,
-    )?;
+    );
 
     let probe = ordinary_probe(now);
     let mut idle: Vec<String> = seats
@@ -164,7 +164,7 @@ fn build_seat<'a>(
     let fallback = checks_only
         .then(|| held::Fallback::load(conn, settings, &snapshot.heard, &free, now))
         .transpose()?;
-    let ready = snapshot.ready_tickets(conn, &worked, landed, now, fallback.as_ref())?;
+    let ready = snapshot.ready_tickets(conn, &worked, landed, now, fallback.as_ref());
     let providers = free
         .room
         .as_ref()

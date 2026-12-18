@@ -112,7 +112,7 @@ fn project_next_start(
     let fallback = (state == MachineState::ChecksOnly)
         .then(|| held::Fallback::load(conn, &settings, &queue.heard, &free, now))
         .transpose()?;
-    let mut ready = queue.ready_tickets(conn, &history, &landed, now, fallback.as_ref())?;
+    let mut ready = queue.ready_tickets(conn, &history, &landed, now, fallback.as_ref());
     let order = dispatch_groups(&queue, &mut ready);
     let holds = provider_usage::held(conn, &settings, now)?;
     let loads = mix::loads(conn, &settings, &holds, &room, now)?;

@@ -50,7 +50,7 @@ pub(in crate::routes::dispatch) fn propose(
     snapshot.reserved.remove(claim.ticket.as_str());
     let prior = history(&tx, claim.machine.as_str())?;
     let landed = landed_files(&tx)?;
-    let ready = snapshot.ready_tickets(&tx, &prior, &landed, now, None)?;
+    let ready = snapshot.ready_tickets(&tx, &prior, &landed, now, None);
     let Some(first) = ready
         .iter()
         .find(|t| t.id == claim.ticket && t.slice().is_some())

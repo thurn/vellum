@@ -6,15 +6,16 @@ use rusqlite::{Connection, OptionalExtension};
 
 use ignite_core::dispatch::{self, ReadyTicket, SavedWork};
 use ignite_core::ids::TicketId;
-use ignite_core::protocol::tickets::{REVERTED_KEY, Ticket};
+use ignite_core::protocol::tickets::{REVERTED_KEY, Status, Ticket, TicketType};
 use ignite_core::shares::{self, EpicDemand, Group};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
+use ignite_store::hub::flaky_triage;
 use ignite_store::hub::train::repairs::{self, Target};
 
 use super::super::releasing::is_landing_retry;
 use super::Snapshot;
-use crate::upkeep::justiciar;
+use crate::upkeep::{justiciar, regressions};
 
 /// The labels of tickets the hub files itself, which are offered whether or not an epic is
 /// active. `hub` is on everything the hub files today (`upkeep::filing::HUB_LABEL`); the other
@@ -65,6 +66,24 @@ pub(crate) fn saved_work(conn: &Connection, ticket: &Ticket) -> Result<SavedWork
     })
 }
 
+/// Logs once per hub process that `ticket` was left out of the queue because reading it failed.
+///
+/// On December 17 one repair ticket whose release train had no repair deadline failed every
+/// machine's request for work for 42 minutes, because the error from that one ticket failed the
+/// whole answer. The queue now leaves such a ticket out and offers the rest.
+pub(super) fn skip_unreadable(ticket: &TicketId, error: &ignite_store::StoreError) {
+    static LOGGED: std::sync::Mutex<std::collections::BTreeSet<String>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let message = format!("{ticket}: {error}");
+    let first = LOGGED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(message.clone());
+    if first {
+        eprintln!("ignite hub: the queue leaves out {message}");
+    }
+}
+
 impl Snapshot {
     /// The group a ticket shares workers in: its ancestors that form a group
     /// ([`shares::forms_group`]), nearest first, through [`shares::group_of`].
@@ -93,6 +112,49 @@ impl Snapshot {
             Group::Epic(id) => self.nodes.get(id).and_then(|node| node.workers),
             Group::Source(source) => self.allocations.sources.get(source).copied(),
         }
+    }
+
+    /// Apply the remaining handoff rules to a ready, unreserved ticket before
+    /// matching it to a machine or keeping a build slot free for it. A ticket whose rules cannot
+    /// be read is not offered, so one bad record never fails the whole queue.
+    pub(super) fn offerable_work(
+        &self,
+        conn: &Connection,
+        ticket: &Ticket,
+        now: Timestamp,
+    ) -> Option<SavedWork> {
+        self.handoff(conn, ticket, now).unwrap_or_else(|error| {
+            skip_unreadable(&ticket.id, &error);
+            None
+        })
+    }
+
+    fn handoff(
+        &self,
+        conn: &Connection,
+        ticket: &Ticket,
+        now: Timestamp,
+    ) -> Result<Option<SavedWork>> {
+        if ticket.status != Status::Open
+            || ticket.assignee.is_some()
+            || (self.triage_busy && flaky_triage::is_batch(ticket))
+            || matches!(ticket.ticket_type, TicketType::Epic | TicketType::Milestone)
+        {
+            return Ok(None);
+        }
+        if self.requirements.is_regression(ticket.id.as_str())
+            && regressions::passing(conn, ticket)?.is_some()
+        {
+            return Ok(None);
+        }
+        let saved = saved_work(conn, ticket)?;
+        if self
+            .parked(conn, ticket, &self.group(&ticket.id), saved, now)?
+            .is_some()
+        {
+            return Ok(None);
+        }
+        Ok(Some(saved))
     }
 
     /// Automatic dispatch leaves parked tickets and work set aside for a person alone.
@@ -203,3 +265,7 @@ impl Snapshot {
         groups.into_values().collect()
     }
 }
+
+#[cfg(test)]
+#[path = "dispatch_repair_offer_tests.rs"]
+mod repair_offer_tests;
