@@ -48,9 +48,9 @@ use crate::cards::CardFeed;
 #[cfg(feature = "tools")]
 use crate::playground;
 pub use decklist::decklist_records;
-pub use searched::{Searched, search_report};
 #[cfg(not(feature = "tools"))]
 use no_playground as playground;
+pub use searched::{Searched, search_report};
 
 /// Handle to the session thread's current [`Sessions`], updated whenever the session thread
 /// builds or rebuilds its [`Live`] session.

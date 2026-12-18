@@ -248,7 +248,7 @@ pub struct ProposalView {
     pub picks: Vec<String>,
 }
 
-/// A player's answer to a shortcut another proposed. [CR 733.2b]: "each other player, in turn
+/// A player's answer to a shortcut another proposed. [CR 733.2b]: "Each other player, in turn
 /// order starting after the player who suggested the shortcut, may either accept the proposed
 /// sequence, or shorten it by naming a place where they will make a game choice that's
 /// different than what's been proposed."
