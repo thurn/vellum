@@ -519,21 +519,27 @@ impl<'b, 'f> Marks<'b, 'f> {
             };
             write_state_loop(self.builder, self.place(Vec2::ZERO, size, 0.0), &fx);
         } else {
-            // The halo breathes so the smoke reads as alive, not as a printed border.
+            // Two dark halos breathe in turn, so the smoke thickens and thins round the card
+            // rather than reading as a printed border. Each starts just inside the card's black
+            // frame, where its opaque inner rim does not show.
             let time_s = if self.builder.reduced_motion() {
                 0.0
             } else {
                 loop_time_s(now)
             };
-            let breath = (TAU * (time_s / tuning.period_s + seed)).sin();
-            let reach = tuning.baseline_reach * (1.0 + tuning.baseline_breath * breath);
-            let opacity = self.opacity * tuning.baseline_opacity * (0.85 + 0.15 * breath);
-            let draw = Draw::icon(
-                self.place(Vec2::ZERO, sprites::halo_size(card / 2.0 * reach), 0.0),
-                with_opacity(color::SICKNESS_SMOKE, opacity),
-                sprites::HALO,
-            );
-            self.builder.draw_tier_only(self.band, draw);
+            let phase = TAU * (time_s / tuning.period_s + seed);
+            for offset in [0.0, PI] {
+                let breath = (phase + offset).sin();
+                let reach = tuning.baseline_reach * (1.0 + tuning.baseline_breath * breath);
+                let half = card / 2.0 * reach;
+                let opacity = self.opacity * tuning.baseline_opacity * (0.8 + 0.2 * breath);
+                let draw = Draw::icon(
+                    self.place(Vec2::ZERO, sprites::halo_size(half), 0.0),
+                    with_opacity(color::SICKNESS_SMOKE, opacity),
+                    sprites::HALO,
+                );
+                self.builder.draw_tier_only(self.band, draw);
+            }
             if !self.builder.reduced_motion() {
                 self.builder.animate_ambient();
             }
