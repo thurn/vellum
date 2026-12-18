@@ -39,6 +39,7 @@ def test_the_manifest_declares_the_families_and_products() -> None:
         "fuzz",
         "exhaust",
         "scale",
+        "iroh",
         "ignite",
         "ignite-platform",
         "ignite-lint",
@@ -47,6 +48,7 @@ def test_the_manifest_declares_the_families_and_products() -> None:
         expected_families.add("ignite-clippy")
     assert set(declared["family"]) == expected_families
     assert set(declared["product"]) == {
+        "iroh-tests",
         "fuzz-tests",
         "exhaust-tests",
         "ignite-tests",
