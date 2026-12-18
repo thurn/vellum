@@ -132,8 +132,8 @@ impl Router {
                 let ShortcutRun::Times { max, .. } = offer.outcome else {
                     return (false, None);
                 };
-                let count = (i64::from(proposing.count) + i64::from(by))
-                    .clamp(1, i64::from(max.max(1)));
+                let count =
+                    (i64::from(proposing.count) + i64::from(by)).clamp(1, i64::from(max.max(1)));
                 let count = u32::try_from(count).unwrap_or(1);
                 let changes = count != proposing.count;
                 proposing.count = count;

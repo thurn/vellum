@@ -149,7 +149,12 @@ fn propose_sends_the_first_offer_as_it_opened() {
 #[test]
 fn propose_sends_the_picked_alternative_and_the_stepped_count() {
     let mut client = opened();
-    press_as(&mut client, 4_000, Role::MenuItem, "Kiki-Jiki, Mirror Breaker");
+    press_as(
+        &mut client,
+        4_000,
+        Role::MenuItem,
+        "Kiki-Jiki, Mirror Breaker",
+    );
     // An alternative that doesn't work can't be picked.
     press_as(&mut client, 6_000, Role::MenuItem, "Zealous Conscripts");
     press_as(&mut client, 8_000, Role::MenuItem, "Deceiver Exarch");
@@ -191,9 +196,18 @@ fn propose_sends_the_chosen_opponent() {
 #[test]
 fn cancel_returns_to_the_priority_with_nothing_sent() {
     let mut client = opened();
-    press_as(&mut client, 4_000, Role::MenuItem, "Kiki-Jiki, Mirror Breaker");
+    press_as(
+        &mut client,
+        4_000,
+        Role::MenuItem,
+        "Kiki-Jiki, Mirror Breaker",
+    );
     press(&mut client, 6_000, "Cancel");
-    assert_eq!(client.next_command(), None, "the session never saw the modal");
+    assert_eq!(
+        client.next_command(),
+        None,
+        "the session never saw the modal"
+    );
     let frame = client.frame(8_000 * MS);
     assert!(!shown(frame, Role::Button, "Propose"), "the modal closed");
     assert!(shown(frame, Role::Button, "Pass"), "the priority is back");

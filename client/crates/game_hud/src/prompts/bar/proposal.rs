@@ -40,7 +40,10 @@ pub fn modal(input: &HudIn) -> Option<Element> {
         return None;
     }
     let words = input.words;
-    let card = Card::fit(input.window, input.profile.size_class() == SizeClass::Compact);
+    let card = Card::fit(
+        input.window,
+        input.profile.size_class() == SizeClass::Compact,
+    );
     let close = icon_button(icons::CLOSE, &words.format(&Msg::screen_close()))
         .on_press(press(ShortcutMessage::Cancel));
     let mut body = card.body().gap(space::M);
@@ -77,14 +80,15 @@ fn offer_row(offer: &ShortcutOffer, index: usize, selected: bool) -> Element {
         action: Some(Action::new(press(select))),
         ..MenuRow::new("")
     });
-    column().gap(space::S).child(name).children(
-        (!offer.summary.is_empty()).then(|| {
+    column()
+        .gap(space::S)
+        .child(name)
+        .children((!offer.summary.is_empty()).then(|| {
             text(&offer.summary)
                 .style(type_style::AMETHYST_HELP)
                 .color(color::AMETHYST_SILVER)
                 .shrink(0.0)
-        }),
-    )
+        }))
 }
 
 /// What the selected offer asks before it is proposed: its options, its opponent and its count.
@@ -140,14 +144,15 @@ fn configuration(
             .collect();
         let label = words.format(&Msg::hud_shortcut_opponent());
         shown.push(
-            column().gap(space::S).child(heading(&label)).child(
-                card.dropdown(
+            column()
+                .gap(space::S)
+                .child(heading(&label))
+                .child(card.dropdown(
                     &label,
                     names.get(chosen).map_or("", String::as_str),
                     proposing.choosing_opponent.then_some(rows.as_slice()),
                     Action::new(press(ShortcutMessage::ToggleOpponents)),
-                ),
-            ),
+                )),
         );
     }
     shown.push(match offer.outcome {
