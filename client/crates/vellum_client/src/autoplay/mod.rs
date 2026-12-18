@@ -643,7 +643,8 @@ fn panic_message(panic: &(dyn std::any::Any + Send)) -> String {
 
 /// What the session sent that it never should: a failure, a game whose thread stopped, or a
 /// reply refusing a command for a reason a fast or repeated press cannot explain. A press can
-/// arrive after its decision was answered, or name a prompt state that has moved on, so those
+/// arrive after its decision was answered, name a prompt state that has moved on, or answer a
+/// shortcut proposal that its first press already closed (a double press on "Accept"), so those
 /// refusals are no fault.
 fn illegal(input: &Input) -> Option<String> {
     let refused = |error: &SessionError| match error {
@@ -651,6 +652,7 @@ fn illegal(input: &Input) -> Option<String> {
         | SessionError::StaleDecision { .. }
         | SessionError::StalePrompt { .. }
         | SessionError::StaleSession { .. }
+        | SessionError::NoProposal { .. }
         | SessionError::NothingToUndo
         | SessionError::NoPassOn
         | SessionError::NotCancellable => None,
