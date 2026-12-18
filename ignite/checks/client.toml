@@ -1629,15 +1629,21 @@ inputs = [
 ]
 
 
-# The full native replay matrix measures the corpus limits in data/client/gates.json.
-# Idle work samples commits. The daily sweep checks the full matrix on one verifier.
+# The check replays a fixed sample of the corpus, not the whole matrix, which costs about 35 CPU
+# minutes (`client test --frame-limits --all`, run by hand to re-measure the limits in
+# data/client/gates.json). The sample is in data/client/frame-limit-sample.json: every recording
+# that came within a tenth of the most-frames limit on the last full run (`near_limit`), and the
+# recordings whose name hashes to a multiple of `stride`. It is about 10,000 of 203,000 tests and
+# costs about 160 CPU seconds on jarvis. When a full run finds new near-limit recordings, add
+# them to `near_limit`. Keep the sample under 3 CPU minutes, and raise `cpu_minutes` with it.
+# Idle work samples commits. The daily sweep checks the sample on one verifier.
 # Linux runs it with the native profile registered for cygnus's verifier (data/client/frame-calibration.json).
 # Per system, because the limits are measured on the native renderer of each verifier: Metal on
 # macOS, the backend wgpu picks on Windows and Vulkan on Linux, which stands in for Android's
 # renderer. A pass on one system says nothing about another's counters.
 [family.client-interface-frame-limits]
 stage = "nightly"
-cpu_minutes = 35.0
+cpu_minutes = 3.0
 native_tier = "scheduled"
 schedule_hours = 24
 legacy_stage = "gate"
@@ -1668,6 +1674,7 @@ inputs = [
   "data/client/fixtures.json",
   "data/client/flat.json",
   "data/client/frame-calibration.json",
+  "data/client/frame-limit-sample.json",
   "data/client/frame-rate.json",
   "data/client/gates.json",
   "data/client/hud.json",

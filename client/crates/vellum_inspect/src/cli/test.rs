@@ -12,6 +12,7 @@ use kit_base::data::profiles::SizeClass;
 use kit_probe::agent::{Judged, Rule};
 use serde_json::{Value, json};
 
+use super::frame_sample::frame_limits;
 use super::options::{self, Options, Usage};
 use super::{Printed, milliseconds};
 use crate::faults::{Changes, Comparison, Listed};
@@ -241,71 +242,13 @@ fn update_command(prefix: &str, all: bool, locale: Locale, font_scale: FontScale
     )
 }
 
-fn list_tests(tests: &[Test]) -> Printed {
+pub(super) fn list_tests(tests: &[Test]) -> Printed {
     Printed::text(
         tests
             .iter()
             .map(|test| test.name() + "\n")
             .collect::<String>(),
     )
-}
-
-fn frame_limits(options: &Options, prefix: &str) -> Result<Printed, Usage> {
-    let (mode, windows) = switches(options)?;
-    if !prefix.is_empty()
-        || windows != Windows::All
-        || options.switch(ALL)
-        || stop(options)?.is_some()
-        || mode != Mode::AtCheckTimes
-        || options.locale != Locale::English
-        || options.font_scale != FontScale::Normal
-        || options.switch(UPDATE)
-    {
-        return Err(Usage(format!(
-            "{FRAME_LIMITS} needs the default test matrix"
-        )));
-    }
-    let tests = selected_tests(prefix, windows, false, Locale::English, FontScale::Normal)?;
-    if options.switch(LIST) {
-        return Ok(list_tests(&tests));
-    }
-    let limits = Limits::read().map_err(Usage)?;
-    let outcomes = runner::frame_counts(&tests);
-    if let Some(failed) = outcomes.iter().find(|outcome| outcome.error.is_some()) {
-        return Err(Usage(format!(
-            "{}: {}",
-            failed.test.name(),
-            failed.error.as_deref().unwrap_or_default()
-        )));
-    }
-    let over = limits.over(&outcomes, true);
-    let fault = !over.is_empty();
-    let tests = outcomes.len();
-    let fixture_audit_median = runner::fixture_audit_median(&outcomes).unwrap_or(0);
-    let most_audit_frames = outcomes
-        .iter()
-        .map(Outcome::audit_frames)
-        .max()
-        .unwrap_or(0);
-    let text = if options.json {
-        json!({
-            "tests": tests,
-            "over_limits": over,
-            "fixture_median_frames": runner::fixture_median(&outcomes),
-            "most_frames": Frames::of(&outcomes).map(|frames| frames.most),
-            "fixture_median_audit_frames": fixture_audit_median,
-            "most_audit_frames": most_audit_frames,
-        })
-        .to_string()
-    } else if fault {
-        over.join("\n")
-    } else {
-        format!(
-            "{tests} tests within frame limits (fixture median {fixture_audit_median}, \
-             maximum {most_audit_frames} audit frames)"
-        )
-    };
-    Ok(Printed { text, fault })
 }
 
 /// Flags that choose tests by another route, which `--tests-file` replaces.
@@ -411,7 +354,7 @@ fn named_tests(path: &str) -> Result<Vec<Test>, Usage> {
 }
 
 /// The interface tests requested by the prefix, full-pack flag or default corpus.
-fn selected_tests(
+pub(super) fn selected_tests(
     prefix: &str,
     windows: Windows,
     all: bool,
@@ -434,7 +377,7 @@ fn selected_tests(
 }
 
 /// When [`STOP_AFTER`] says the run stops starting tests, if it was given.
-fn stop(options: &Options) -> Result<Option<Instant>, Usage> {
+pub(super) fn stop(options: &Options) -> Result<Option<Instant>, Usage> {
     let Some(text) = options.value(STOP_AFTER) else {
         return Ok(None);
     };
@@ -458,7 +401,7 @@ fn stop(options: &Options) -> Result<Option<Instant>, Usage> {
 /// # Errors
 ///
 /// When two switches do not go together.
-fn switches(options: &Options) -> Result<(Mode, Windows), Usage> {
+pub(super) fn switches(options: &Options) -> Result<(Mode, Windows), Usage> {
     if options.switch(RAISE) && !options.switch(UPDATE) {
         return Err(Usage(format!("{RAISE} goes beside {UPDATE}")));
     }

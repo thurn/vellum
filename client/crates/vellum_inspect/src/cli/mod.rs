@@ -9,6 +9,7 @@
 mod check;
 mod corpus;
 mod explain;
+mod frame_sample;
 pub use kit_probe::agent::line;
 mod listing;
 mod map;
@@ -334,7 +335,7 @@ const COMMANDS: &[Command] = &[
             ),
             (
                 "--frame-limits",
-                "count the frames scheduled across the default corpus and check its limits",
+                "count the frames scheduled across a fixed sample of the default corpus and check its limits; with --all, across the whole corpus",
             ),
             (
                 "--update",
