@@ -13,6 +13,7 @@ import math
 import sqlite3
 from collections import defaultdict
 from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta
 
 from . import cpu
 from .facts import Bead, Facts, spread, total
@@ -47,6 +48,19 @@ class Narrow:
     narrower: int
     mean_cores: float
     mean_wanted: float
+
+
+@dataclass
+class LeaseUse:
+    """Leases of one class and command: the core hours granted (`cores` times the seconds held),
+    the CPU hours the lease's worktree used while it was held, and used over granted."""
+
+    klass: str
+    command: str
+    leases: int
+    granted_hours: float
+    used_hours: float
+    ratio: float | None
 
 
 @dataclass
@@ -87,6 +101,7 @@ class Machine:
     queued_core_hours: float
     queued: list[Queued]
     narrow: list[Narrow]
+    lease_use: list[LeaseUse]
     core_hours: float
     bead_core_hours: float
     shared_core_hours: float
@@ -148,6 +163,68 @@ def queued(db: sqlite3.Connection, scope: Scope) -> tuple[list[Queued], list[Nar
         )
     ]
     return waits, narrow
+
+
+def lease_use(db: sqlite3.Connection, scope: Scope) -> list[LeaseUse]:
+    """Each lease class and command's granted core hours against the CPU its worktree used
+    during the holds, sorted by granted minus used. A lease held from `time - held_seconds`
+    to `time` is credited the worktree's CPU of the minutes it overlaps, in proportion to the
+    overlap, so a lease shorter than a minute gets its share of that minute."""
+    clause, given = bounds("time", scope)
+    leases = db.execute(
+        f"""SELECT host, class, command, worktree, cores, held_seconds, time
+        FROM leases WHERE cores > 0 AND held_seconds > 0{clause}""",
+        given,
+    ).fetchall()
+    granted: dict[tuple[str, str], list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0])
+    for host, klass, command, worktree, cores, held, end in leases:
+        stop = cpu.parse(str(end))
+        begin = stop - timedelta(seconds=float(held))
+        used = 0.0
+        if worktree:
+            first = begin.replace(second=0, microsecond=0)
+            for (cpu_seconds,) in db.execute(
+                "SELECT sum(cpu_seconds) FROM cpu WHERE host = ? AND worktree = ? "
+                "AND time = ?",
+                (host, cpu.worktree_name(worktree), cpu.iso(first)),
+            ):
+                if cpu_seconds is not None:
+                    used += float(cpu_seconds) * _share(first, begin, stop)
+            minute = first + timedelta(minutes=1)
+            while minute < stop:
+                for (cpu_seconds,) in db.execute(
+                    "SELECT sum(cpu_seconds) FROM cpu WHERE host = ? AND worktree = ? "
+                    "AND time = ?",
+                    (host, cpu.worktree_name(worktree), cpu.iso(minute)),
+                ):
+                    if cpu_seconds is not None:
+                        used += float(cpu_seconds) * _share(minute, begin, stop)
+                minute += timedelta(minutes=1)
+        row = granted[(str(klass), str(command))]
+        row[0] += 1
+        row[1] += float(cores) * float(held)
+        row[2] += used
+    found = [
+        LeaseUse(
+            k,
+            c,
+            int(v[0]),
+            hours(v[1]),
+            hours(v[2]),
+            round(v[2] / v[1], 2) if v[1] else None,
+        )
+        for (k, c), v in granted.items()
+    ]
+    found.sort(key=lambda u: (u.used_hours - u.granted_hours, u.klass, u.command))
+    return found
+
+
+def _share(minute: datetime, begin: datetime, stop: datetime) -> float:
+    """The share of the minute starting at `minute` that the span from `begin` to `stop` covers."""
+    inside = (
+        min(stop, minute + timedelta(minutes=1)) - max(begin, minute)
+    ).total_seconds()
+    return max(inside, 0.0) / 60
 
 
 def shared_cpu(
@@ -253,6 +330,7 @@ def report(db: sqlite3.Connection, facts: Facts, scope: Scope) -> Result:
         round(sum(w.core_hours for w in waits), 2),
         waits,
         narrow,
+        lease_use(db, scope),
         hours(used),
         hours(claimed),
         hours(shared_total),
@@ -287,6 +365,7 @@ def report(db: sqlite3.Connection, facts: Facts, scope: Scope) -> Result:
             "queued_core_hours",
             "queued",
             "narrow",
+            "lease_use",
             "core_hours",
             "bead_core_hours",
             "shared_core_hours",
@@ -329,6 +408,15 @@ def lines(m: Machine) -> list[str]:
             [
                 [n.klass, n.command, n.leases, n.narrower, n.mean_cores, n.mean_wanted]
                 for n in m.narrow
+            ],
+        )
+    if m.lease_use:
+        found += ["", "lease use (granted core h, CPU h the worktree used while held)"]
+        found += table(
+            ["class", "command", "leases", "granted h", "used h", "used/granted"],
+            [
+                [u.klass, u.command, u.leases, u.granted_hours, u.used_hours, u.ratio]
+                for u in m.lease_use[:20]
             ],
         )
     found.append("")

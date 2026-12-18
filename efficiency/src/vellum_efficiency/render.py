@@ -74,6 +74,7 @@ FIELDS: dict[str, str] = {
     "times the tokens its command wanted",
     "queued": "leases by class and command: how many, the hours they waited and the core "
     "hours that held up",
+    "lease_use": "per lease class and command: core hours granted (cores times seconds held), CPU hours the worktree used while held, and used over granted, most unused first",
     "narrow": "leases that got fewer CPU tokens than they wanted, by class and command",
     "core_hours": "CPU hours the sampler saw in the range",
     "bead_core_hours": "CPU hours in tickets' worktrees that belong to the tickets",

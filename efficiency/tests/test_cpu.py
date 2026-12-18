@@ -16,6 +16,7 @@ from vellum_efficiency import (
     cpu,
     facts,
     fleet_cpu,
+    ignite,
     ingest,
     machine,
     metrics,
@@ -615,3 +616,81 @@ def test_fleet_cpu_converts_undercounted_mac_test_rows(
         pytest.approx(1.0),
         False,
     )
+
+
+def test_lease_use_compares_granted_core_hours_with_the_worktree_s_cpu(
+    tmp_path: Path,
+) -> None:
+    found = store.open_store(tmp_path / "store.sqlite")
+    with found:
+        # A 4-core lease held 10:00:30 to 10:01:30 in tree-01, which used 30 CPU seconds
+        # in each of the two minutes: half of each minute is inside the hold, so 30 CPU s.
+        # A second class holds 1 core for 60 s and uses 60.
+        found.executemany(
+            "INSERT INTO leases (host, time, class, worktree, command, cores, wanted, "
+            "waited_seconds, held_seconds, wait_start, wait_end) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)",
+            [
+                (
+                    HOST,
+                    at(10, 1, 30),
+                    "agent",
+                    "tree-01",
+                    "test",
+                    4,
+                    4,
+                    60.0,
+                    at(10, 0),
+                    at(10, 0),
+                ),
+                (
+                    HOST,
+                    at(10, 3),
+                    "land",
+                    "tree-02",
+                    "build",
+                    1,
+                    1,
+                    60.0,
+                    at(10, 2),
+                    at(10, 2),
+                ),
+            ],
+        )
+        found.executemany(
+            "INSERT INTO cpu (host, time, owner, kind, worktree, seconds, cpu_seconds) "
+            "VALUES (?, ?, 'o', 'k', ?, 60, ?)",
+            [
+                (HOST, at(10, 0), "tree-01", 30.0),
+                (HOST, at(10, 1), "tree-01", 30.0),
+                (HOST, at(10, 2), "tree-02", 60.0),
+            ],
+        )
+    data = machine.report(found, facts.load(found), Scope()).data
+    use = {(u["command"]): u for u in data["lease_use"]}  # type: ignore[union-attr]
+    assert use["test"]["granted_hours"] == round(4 * 60 / 3600, 2)
+    assert use["test"]["used_hours"] == round(30 / 3600, 2)
+    assert use["test"]["ratio"] == pytest.approx(0.12, abs=0.01)
+    assert use["build"]["ratio"] == 1.0
+    # Most granted-but-unused first.
+    assert [u["command"] for u in data["lease_use"]] == ["test", "build"]  # type: ignore[union-attr]
+
+
+def test_a_minute_never_holds_more_cpu_than_the_machine_has(tmp_path: Path) -> None:
+    found = store.open_store(tmp_path / "store.sqlite")
+    with found:
+        found.execute(
+            "INSERT INTO cpu_minutes (host, time, seconds, cores, cpu_seconds) "
+            "VALUES (?, ?, 60, 4, 480)",
+            (HOST, at(10, 0)),
+        )
+        found.executemany(
+            "INSERT INTO cpu (host, time, owner, kind, worktree, seconds, cpu_seconds) "
+            "VALUES (?, ?, ?, 'k', 'tree-01', 60, ?)",
+            [(HOST, at(10, 0), "a", 240.0), (HOST, at(10, 0), "b", 240.0)],
+        )
+        ignite.cap_minutes(found, {(HOST, at(10, 0))})
+        # A minute under the cores is left alone.
+        ignite.cap_minutes(found, {(HOST, at(10, 0))})
+    assert found.execute("SELECT cpu_seconds FROM cpu_minutes").fetchone()[0] == 240.0
+    assert found.execute("SELECT sum(cpu_seconds) FROM cpu").fetchone()[0] == 240.0

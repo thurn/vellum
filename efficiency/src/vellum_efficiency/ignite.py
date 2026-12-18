@@ -286,6 +286,33 @@ class Records(CursorSource):
         return save_records(db, rows, self.local)
 
 
+def cap_minutes(db: sqlite3.Connection, touched: set[tuple[str, str]]) -> None:
+    """Scales down each of `touched` minutes whose summed CPU exceeds `cores * seconds`, in
+    `cpu_minutes` and in the `cpu` rows of the same minute alike, so that no minute holds
+    more CPU than the machine has. Concurrent commands each report the CPU of their whole
+    process tree, and trees that share a build server or a cargo job count its CPU once per
+    command, so the records' sum can pass the machine's cores. A machine with unknown cores
+    (0) is left alone."""
+    for host, moment in touched:
+        found = db.execute(
+            "SELECT cores * seconds, cpu_seconds FROM cpu_minutes "
+            "WHERE host = ? AND time = ? AND cores > 0",
+            (host, moment),
+        ).fetchone()
+        if found is None or found[1] <= found[0]:
+            continue
+        factor = float(found[0]) / float(found[1])
+        db.execute(
+            "UPDATE cpu_minutes SET cpu_seconds = cpu_seconds * ? "
+            "WHERE host = ? AND time = ?",
+            (factor, host, moment),
+        )
+        db.execute(
+            "UPDATE cpu SET cpu_seconds = cpu_seconds * ? WHERE host = ? AND time = ?",
+            (factor, host, moment),
+        )
+
+
 def save_records(db: sqlite3.Connection, rows: list[Row], local: str) -> int:
     """Names each record's machine, writes its rows and joins its waits for cores to the tool
     calls that ran them, as the token pool's leases were. A record carries its machine's
@@ -301,6 +328,14 @@ def save_records(db: sqlite3.Connection, rows: list[Row], local: str) -> int:
             r["ticket"] = ticket_ids.stored(db, str(r["ticket"]))
         written += record_rows(r, host, int(str(r["machine_cores"] or 0)))
     count = write(db, written, MERGES)
+    cap_minutes(
+        db,
+        {
+            (str(v["host"]), str(v["time"]))
+            for table, v in written
+            if table == "cpu_minutes"
+        },
+    )
     if local in hosts:
         table, _ = kinds.load()
         heavy = frozenset(k.kind for k in table if k.heavy)
