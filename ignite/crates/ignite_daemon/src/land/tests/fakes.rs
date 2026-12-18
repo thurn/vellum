@@ -536,6 +536,14 @@ impl LandGate for CacheGate {
         self.run_checks(ctx, tree, &named, options)
     }
 
+    /// Each family needs one product, `<family>-build`, as `build_families` says.
+    fn family_products(&self, families: &[String]) -> Vec<String> {
+        let mut products: Vec<String> = families.iter().map(|f| format!("{f}-build")).collect();
+        products.sort();
+        products.dedup();
+        products
+    }
+
     fn build_families(&self) -> BTreeMap<String, Vec<String>> {
         self.builds
             .lock()

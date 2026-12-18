@@ -168,6 +168,14 @@ impl LandTrees for TestTrees {
         }
         Ok(tree)
     }
+    fn lease_landing_for_products(
+        &self,
+        holder: &str,
+        at: &Commit,
+        products: &[String],
+    ) -> Result<Option<GateTree>> {
+        self.lease_landing_for_products_keeping(holder, at, products, 0)
+    }
     fn lease_landing_for_products_keeping(
         &self,
         holder: &str,

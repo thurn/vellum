@@ -518,6 +518,24 @@ fn a_check_that_passes_at_the_tip_still_refuses_the_landing() {
     assert!(world.git.pushes().is_empty());
 }
 
+/// Comparing a failing check at the tip leases the landing tree that built the most of the
+/// products the check's family needs, not whichever tree is free, so the comparison builds
+/// incrementally. The check's family (`unit`) is not declared `builds = true`.
+#[test]
+fn the_tip_comparison_leases_the_tree_that_built_the_failing_checks_products() {
+    let world = broken("a.txt", "mine");
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(reply.text.contains("unit:both passes at"), "{}", reply.text);
+    assert_eq!(
+        *world.trees.products.lock().unwrap(),
+        [vec!["unit-build".to_owned()]]
+    );
+}
+
 #[test]
 fn a_pass_cached_at_the_tip_refuses_the_landing_without_running_the_check_there() {
     let world = broken("a.txt", "mine");

@@ -2540,5 +2540,10 @@
     "label": "A landing whose failing checks fail at the base too compares them again at the new tip when staging moves during the comparison, up to five times, instead of rebasing and running its whole gate again; a landing by verdict gives up after six whole-gate rebases instead of twenty. A cloud landing once ran its gate 11 times in 6 hours this way.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing that compares its failing checks at the tip leases the landing tree that already built the products those checks' families need, instead of any free one. A comparison in the wrong tree built `client-tests` nearly from scratch, about half an hour of CPU each; landing builds at the unchanged tip cost 17 core-hours in the four days to 2026-12-18.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

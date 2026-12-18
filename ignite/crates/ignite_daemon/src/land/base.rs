@@ -367,7 +367,7 @@ impl Landing {
     }
 
     /// [`Landing::checks_in_landing_tree`] for `checks` and every check of each of `families`,
-    /// in the free landing tree that built the most of the products those families need.
+    /// in the free landing tree that built the most of the products they need.
     pub(super) fn checks_and_families_in_landing_tree(
         &self,
         ctx: &Context,
@@ -377,29 +377,34 @@ impl Landing {
         families: &[String],
         options: &RunOptions,
     ) -> Result<Vec<CheckVerdict>, Error> {
+        let mut needing: Vec<String> = checks
+            .iter()
+            .map(|check| check.family().to_owned())
+            .chain(families.iter().cloned())
+            .collect();
+        needing.sort();
+        needing.dedup();
         let tree = self
-            .lease_tree_for(holder, commit, families)?
+            .lease_tree_for(holder, commit, &needing)?
             .ok_or_else(|| Error::Conflict(NO_FREE_TREE.to_owned()))?;
         Ok(self.run_in_landing_tree(ctx, &tree, commit, checks, families, None, options))
     }
 
     /// Leases the free landing tree, checked out at `commit`, that built the most of the
     /// products `families` need; `None` when every landing tree is busy.
+    ///
+    /// Any landing tree would do for correctness, but one that last built other products
+    /// builds these nearly from scratch. A comparison of failing checks at the tip leased
+    /// whichever tree was free: in the four days to 2026-12-18, 159 landing builds at the
+    /// unchanged tip cost 17 core-hours, a `client-tests` build there a median of about half
+    /// an hour of CPU, though another landing tree held that product a few commits back.
     pub(super) fn lease_tree_for(
         &self,
         holder: &str,
         commit: &Commit,
         families: &[String],
     ) -> Result<Option<GateTree>, Error> {
-        let builds = self.gate.build_families();
-        let mut products: Vec<String> = families
-            .iter()
-            .filter_map(|family| builds.get(family))
-            .flatten()
-            .cloned()
-            .collect();
-        products.sort();
-        products.dedup();
+        let products = self.gate.family_products(families);
         if products.is_empty() {
             self.trees.lease_landing(holder, commit)
         } else {

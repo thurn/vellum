@@ -248,6 +248,12 @@ pub trait LandGate: Send + Sync {
     fn build_families(&self) -> BTreeMap<String, Vec<String>> {
         BTreeMap::new()
     }
+    /// The products that any of `families` needs, whether or not the family is declared
+    /// `builds = true`, sorted and without repeats, so a landing can lease the landing tree that
+    /// already built most of them.
+    fn family_products(&self, _families: &[String]) -> Vec<String> {
+        Vec::new()
+    }
     /// Whether the proven families include all required builds of these inputs.
     fn builds_covered(&self, _ctx: &Context, _paths: &[String], _proven: &[String]) -> bool {
         true
@@ -590,6 +596,18 @@ impl LandGate for ChecksGate {
             .filter(|(_, family)| family.builds)
             .map(|(name, family)| (name.to_owned(), family.needs.clone()))
             .collect()
+    }
+
+    fn family_products(&self, families: &[String]) -> Vec<String> {
+        let mut products: Vec<String> = self
+            .checks
+            .families()
+            .filter(|(name, _)| families.iter().any(|f| f == name))
+            .flat_map(|(_, family)| family.needs.iter().cloned())
+            .collect();
+        products.sort();
+        products.dedup();
+        products
     }
 
     fn run_checks_and_families(
