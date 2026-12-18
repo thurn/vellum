@@ -1202,7 +1202,7 @@ fixed in the same session. Newest first.
   picked all three cards and pressed "Submit 3" saw the prompt stay open. The
   engine takes a cost's graveyard cards from the bottom up, one pick at a time,
   and does not ask a pick that has one answer. `Pile::asked` in
-  `vellum_session/src/prompt/pick/zone.rs` predicted which picks it would ask by
+  `vellum_view/src/prompt/pick/zone.rs` predicted which picks it would ask by
   assuming it offers only cards that leave room for every pick still planned,
   which holds for an exact count but not for delve, which offers any card that
   keeps the cost payable. It left out two picks the engine did ask, so the
@@ -1220,10 +1220,10 @@ fixed in the same session. Newest first.
   the game waited for ever. `arrange_in_place` in
   `vellum_rules/src/zones/library.rs` moves the cards to the bottom of the
   library before it asks their owner to arrange them there, but `Split::open` in
-  `vellum_session/src/prompt/split.rs` read the cards to show from the top of
+  `vellum_view/src/prompt/split.rs` read the cards to show from the top of
   the library down, where they did not lie. A prompt whose two places are both
   the bottom now reads its cards from the bottom (`Table::laid_at_bottom` in
-  `vellum_session/src/prompt/held.rs`). The guard is
+  `vellum_view/src/prompt/held.rs`). The guard is
   `splits::cards_put_on_the_bottom_are_arranged_there`, which presses Done on
   the prompt and checks the library, and the `client-completion` check
   `completion/split/arrange/1/3`, which finishes the prompt through the UI. Like
@@ -1300,7 +1300,7 @@ fixed in the same session. Newest first.
   library to its top before asking their owner to arrange them. Cards chosen
   from the library itself stayed where they lay until after the arrangement. The
   session builds the order prompt from the top of the library down
-  (`Split::open` in `vellum_session/src/prompt/split.rs`), so the row held the
+  (`Split::open` in `vellum_view/src/prompt/split.rs`), so the row held the
   graveyard's cards and whatever lay under them, and its answer could not name
   the cards still deep in the library. `arrange_in_place` now puts every card at
   the arranged end of the library before the first question. The guard is
@@ -4515,7 +4515,7 @@ fixed in the same session. Newest first.
 - **A phased-out Saga panicked the view builder.** In an autoplay game
   (`client-autoplay:21/legacy-lands/0`) pressing "Decline" while a Saga was
   phased out crashed with "derived characteristics of a permanent". The view
-  builder in `vellum_session/src/protocol/build.rs` asked for the Saga's
+  builder in `vellum_view/src/protocol/build.rs` asked for the Saga's
   chapters of every permanent whose zone is the battlefield, but a phased-out
   permanent has no layer results, and `saga_chapters` reads its subtypes from
   them. The view now asks only for permanents that are phased in. Prevention:
@@ -4819,7 +4819,7 @@ fixed in the same session. Newest first.
   first card the engine does not offer. The card already picked is still in the
   hand and comes first, so the list was empty, the first pile took exactly 0
   cards, and Done and every card press did nothing. `Split::open` in
-  `engine/crates/vellum_session/src/prompt/split.rs` now lists every offered
+  `engine/crates/vellum_view/src/prompt/split.rs` now lists every offered
   card of a hand with `filter`. The session test
   `a_put_back_goes_on_after_one_pick_was_made_for_the_player` makes the first
   pick outside the prompt, as "Choose for me" does, and checks that the reopened
@@ -4896,7 +4896,7 @@ fixed in the same session. Newest first.
   Tapping all three creatures left `{1}{W}` to pay and still no enabled button,
   so a player could not finish the cast without taking a pick back. The
   completion check `client-completion:completion/pay/convoke/0/3` found it as a
-  soft lock. `outlook` in `engine/crates/vellum_session/src/prompt/pay/taps.rs`
+  soft lock. `outlook` in `engine/crates/vellum_view/src/prompt/pay/taps.rs`
   gave up when tapping more permanents could not cover the generic mana. It now
   plays the line with the picks made and lets the engine's mana plan pay the
   rest, as the engine does. The completion check of every card's first decision

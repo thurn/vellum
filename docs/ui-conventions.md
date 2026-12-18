@@ -1387,7 +1387,7 @@ restore the old behavior.
   UrGalw_f35w 20:53.5, FGsR_FGChOU 39:29.5).
 - **Wording.** Arena's exactly, case and punctuation too: "All Attack", "Choose
   attackers." Every prompt's title and buttons are one table in the session
-  (`engine/crates/vellum_session/src/prompt/wording.rs`), each entry beside the
+  (`engine/crates/vellum_view/src/prompt/wording.rs`), each entry beside the
   recording moments that show it. A browser can show a heading above its
   instruction, as Choose Two does above Put two of them into your hand. A pick
   is confirmed by "Submit" and the number picked, an arrangement by "Done", a

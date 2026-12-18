@@ -61,35 +61,35 @@
       "count": 1,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
-    "engine/crates/vellum_session/src/prompt/number.rs": {
+    "engine/crates/vellum_view/src/prompt/number.rs": {
       "count": 2,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
-    "engine/crates/vellum_session/src/prompt/open.rs": {
+    "engine/crates/vellum_view/src/prompt/open.rs": {
       "count": 2,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
-    "engine/crates/vellum_session/src/prompt/pay.rs": {
+    "engine/crates/vellum_view/src/prompt/pay.rs": {
       "count": 2,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
-    "engine/crates/vellum_session/src/prompt/wording/said.rs": {
+    "engine/crates/vellum_view/src/prompt/wording/said.rs": {
       "count": 2,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
-    "engine/crates/vellum_session/src/protocol/candidates.rs": {
+    "engine/crates/vellum_view/src/protocol/candidates.rs": {
       "count": 1,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
-    "engine/crates/vellum_session/src/protocol/costs.rs": {
+    "engine/crates/vellum_view/src/protocol/costs.rs": {
       "count": 7,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
-    "engine/crates/vellum_session/src/protocol/decide.rs": {
+    "engine/crates/vellum_view/src/protocol/decide.rs": {
       "count": 1,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
-    "engine/crates/vellum_session/src/protocol/progress.rs": {
+    "engine/crates/vellum_view/src/protocol/progress.rs": {
       "count": 3,
       "reason": "text that is data: names or recorded views passed through as final text"
     }

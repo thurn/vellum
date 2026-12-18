@@ -28,6 +28,7 @@ RULES = (
 ALSO_SCANNED = (
     "engine/crates/vellum_search/src",
     "engine/crates/vellum_session/src",
+    "engine/crates/vellum_view/src",
 )
 # The facade other crates import the kernel through re-exports the module, and the rules'
 # tests set up tables of two.

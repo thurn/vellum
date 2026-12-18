@@ -38,7 +38,7 @@ def test_search_and_session_code_may_not_name_the_two_seat_shortcuts(
 ) -> None:
     # Tests under `tests` directories and `tests.rs` files set up tables of two.
     write(tmp_path, "engine/crates/vellum_search/tests/all/a.rs", IMPORT)
-    write(tmp_path, "engine/crates/vellum_session/src/protocol/tests.rs", IMPORT)
+    write(tmp_path, "engine/crates/vellum_view/src/protocol/tests.rs", IMPORT)
     assert two_player.check(tmp_path) == []
     write(
         tmp_path, "engine/crates/vellum_search/src/eval.rs", "x.opponent();\n" + IMPORT

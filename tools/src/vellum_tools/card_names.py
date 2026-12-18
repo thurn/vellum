@@ -33,6 +33,7 @@ SCOPE = (
     "engine/crates/vellum_rules/src",
     "engine/crates/vellum_engine/src",
     "engine/crates/vellum_session/src",
+    "engine/crates/vellum_view/src",
     "engine/crates/vellum_scenario/src",
     "engine/crates/vellum_scenario_types/src",
     "engine/crates/vellum_search/src",

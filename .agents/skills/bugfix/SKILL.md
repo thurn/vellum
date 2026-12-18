@@ -238,7 +238,7 @@ commit.
   where Arena is the reference.
 - For a wrong arrow, combat line, or animation, inspect the script before
   changing the client. A wrong script comes from
-  `engine/crates/vellum_session/src/script/`. A correct script played incorrectly
+  `engine/crates/vellum_view/src/script/`. A correct script played incorrectly
   belongs to the client.
 - For rules use the saved replay with `just review`.
 - A report about how the AI played is cataloged for later evaluation of the

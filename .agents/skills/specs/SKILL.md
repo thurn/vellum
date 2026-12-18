@@ -135,7 +135,7 @@ Fix it in this order, preferring the general fix:
    or a zone, never to one card, so fix it where every card with that shape gets
    it, and audit a few other cards that open it. A wrong motion, arrow or combat
    line can come from the script builder in
-   `engine/crates/vellum_session/src/script/` or playback in
+   `engine/crates/vellum_view/src/script/` or playback in
    `client/crates/game_play/`. See the [bugfix worker handoff](../bugfix/SKILL.md#worker-fixing-one-report).
 
 There are no hand-written moments: a case only one card has is a scenario in its
