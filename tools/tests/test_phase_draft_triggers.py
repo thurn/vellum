@@ -192,3 +192,33 @@ def test_registered_modes_are_the_ones_of_this_family() -> None:
         "YouAttack",
     ):
         assert mode in phase_draft.triggers.TRIGGERS
+
+
+def test_step_wordings_of_the_end_step_and_each_of_your_main_phases() -> None:
+    assert drafted("arc runner#0").startswith(
+        "Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer))"
+    )
+    assert drafted("kirri, talented sprout#0").startswith(
+        "Ability::triggered(&Trigger::step(TurnStep::PostcombatMain, Players::You))"
+    )
+    # The same words in an upkeep are a neighbouring shape that stays rejected.
+    value = trigger("arc runner#0")
+    assert isinstance(value, dict)
+    value["phase"] = "Upkeep"
+    assert rejected(value) == "trigger:Phase.wording"
+
+
+def test_graveyard_wording_is_for_a_noncreature_subject() -> None:
+    assert drafted("audacity#0").startswith("Ability::triggered(&Trigger::DIES)")
+    assert drafted("ashiok's reaper#0").startswith(
+        f"Ability::triggered(&const {{ Trigger::of({EVENT}::Dies, "
+        f"{SUBJECT}::A(Filter::All(&[Filter::Types(Types::ENCHANTMENT), "
+        "Filter::Whose(&Players::You)]))"
+    )
+    # Said of a creature, the long form is not Oracle's wording ("dies").
+    value = trigger("ashiok's reaper#0")
+    assert isinstance(value, dict)
+    subject = value["valid_card"]
+    assert isinstance(subject, dict)
+    subject["type_filters"] = ["Creature"]
+    assert rejected(value) == "trigger:Dies.wording"

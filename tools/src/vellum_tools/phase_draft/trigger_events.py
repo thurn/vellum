@@ -53,7 +53,7 @@ STEP_WORDS: dict[str, dict[str, str]] = {
     },
     "End": {
         "You": "your end step",
-        "EachPlayer": r"each (?:player's )?end step",
+        "EachPlayer": r"(?:each (?:player's )?|the )end step",
         "EachOpponent": "each opponent's end step",
     },
     "BeginCombat": {
@@ -69,6 +69,17 @@ STEP_WORDS: dict[str, dict[str, str]] = {
         "EachPlayer": r"each player's (?:second|postcombat) main phase",
     },
 }
+# "At the beginning of each of your main phases" names its player in the words alone.
+YOUR_EACH: dict[str, tuple[str, str]] = {
+    "PreCombatMain": (
+        "You",
+        r"At the beginning of each of your (?:first|precombat) main phases(?:, |$)",
+    ),
+    "PostCombatMain": (
+        "You",
+        r"At the beginning of each of your (?:second|postcombat) main phases(?:, |$)",
+    ),
+}
 # "At end of combat" has no "beginning".
 END_OF_COMBAT: dict[str, str] = {
     "You": r"At (?:the )?end of combat on your turn(?:, |$)",
@@ -80,10 +91,15 @@ CONSTRAINT_WHOSE: dict[str | None, str] = {
     "OnlyDuringOpponentsTurn": "EachOpponent",
 }
 ENTER_CLAUSE = r"enters?(?: the battlefield)?(?: under (?:your|an opponent's) control)?"
+# What Oracle says of a noncreature that dies: "dies" is said of creatures only (CR 700.4).
+GRAVEYARD_FORM = "is put into a graveyard from the battlefield"
+# The card types that make a subject a noncreature, and the "this <type>" words for itself.
+NONCREATURE_TYPES = {"Artifact", "Battle", "Enchantment", "Land", "Planeswalker"}
+NONCREATURE_SELF = r"this (?:Aura|Equipment|Saga|Vehicle|artifact|battle|enchantment|land|planeswalker)"
 # The first clause of each event's description, after the subject: "Whenever [subject] <this>".
 EVENT_WORDS: dict[str, str] = {
     "Enters": ENTER_CLAUSE,
-    "Dies": "dies",
+    "Dies": rf"(?P<verb>dies|{GRAVEYARD_FORM})",
     "Leaves": "leaves the battlefield",
     "Attacks": "attacks",
     "Blocks": "blocks",
@@ -183,6 +199,34 @@ def wording(node: Node, build: Build, event: str, batched: bool) -> re.Match[str
             f"trigger:{event}.wording",
         )
     return found
+
+
+def noncreature_subject(valid_card: object, said: str, batched: bool) -> None:
+    """Rejects "is put into a graveyard from the battlefield" for a subject that may be a
+    creature, which Vellum renders as "dies" (CR 700.4)."""
+    if batched:
+        raise Unsupported(
+            "trigger.Dies: batched graveyard wording", "trigger:Dies.wording"
+        )
+    if valid_card == SELF:
+        ok = re.fullmatch(NONCREATURE_SELF, said, re.IGNORECASE) is not None
+    else:
+        branches = alternatives(valid_card, "valid_card")
+        ok = all(
+            tag(branch) == "Typed"
+            and isinstance(branch, dict)
+            and bool(branch.get("type_filters"))
+            and all(
+                isinstance(kind, str) and kind in NONCREATURE_TYPES
+                for kind in items(branch.get("type_filters"))
+            )
+            for branch in branches
+        )
+    if not ok:
+        raise Unsupported(
+            "trigger.Dies: graveyard wording for a subject that may be a creature",
+            "trigger:Dies.wording",
+        )
 
 
 def expect_plain(node: Node, *, zones: list[str], origin: object = None) -> None:
@@ -289,7 +333,9 @@ def event_trigger(event: str, zones_of: dict[str, list[str]]) -> TriggerReader:
             node.expect("destination", None)
             origin = None
         expect_plain(node, zones=mode_zones, origin=origin)
-        wording(node, build, event, batched)
+        found = wording(node, build, event, batched)
+        if event == "Dies" and found["verb"] == GRAVEYARD_FORM:
+            noncreature_subject(valid_card, found["subject"], batched)
         who = subject(valid_card, build, event in ("Dies", "Leaves"))
         if who == "vellum_card::Subject::This" and not batched:
             return finish(
@@ -396,7 +442,11 @@ def phase(node: Node, build: Build) -> list[Ability]:
     else:
         words = STEP_WORDS[str(step)].get(whose)
         pattern = f"At the beginning of {words}(?:, |$)" if words else None
-    if pattern is None or not re.match(pattern, build.description):
+        own = YOUR_EACH.get(str(step))
+        if key is None and own and re.match(own[1], build.description, re.IGNORECASE):
+            # "each of your postcombat main phases": Phase leaves the constraint empty.
+            whose, pattern = own
+    if pattern is None or not re.match(pattern, build.description, re.IGNORECASE):
         raise Unsupported(
             "trigger.Phase: wording that does not say the step and player",
             "trigger:Phase.wording",
