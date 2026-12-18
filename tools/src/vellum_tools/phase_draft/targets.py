@@ -252,12 +252,15 @@ def typed_filters(
     controller = node.take("controller")
     kind = "Permanent"
     zone_filters: list[str] = []
+    # Raised after the other properties are read, so a property that blocks the target for
+    # its own reason is counted under that reason.
+    refused: Unsupported | None = None
     if zone is not None:
         if targeted and zone not in ZONE_KINDS:
-            raise Unsupported(
+            refused = Unsupported(
                 f"target property: a target in {zone}", f"target_property:InZone@{zone}"
             )
-        if targeted:
+        elif targeted:
             kind = ZONE_KINDS[zone]
         elif zone == "Stack":
             kind = "Spell"
@@ -284,6 +287,8 @@ def typed_filters(
         property_node.finish()
         if expression:
             filters.append(expression)
+    if refused is not None:
+        raise refused
     return kind, filters
 
 

@@ -267,7 +267,7 @@ def test_dash_cost_reduction_is_not_a_second_dash_ability(
                 '.casting(&[CastingOption::Offspring(mana("{4}"))])',
                 ".excepts(&[CopyException::ONE_ONE])",
             ),
-            (),
+            ("type_filters:Card",),
         ),
     ],
 )
@@ -285,7 +285,7 @@ def test_keyword_definition_matches_the_card(
     for part in parts:
         assert part in proposal.expression and part in compact
     assert all("keyword:" not in issue.node_kind for issue in proposal.unresolved)
-    assert {issue.node_kind for issue in proposal.unresolved} == set(remaining) | {""}
+    assert {issue.node_kind for issue in proposal.unresolved} - {""} == set(remaining)
 
 
 def test_encore_links_to_its_sacrifice_after_the_dies_ability(
