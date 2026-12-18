@@ -138,30 +138,58 @@ impl ZoneSet {
     pub const HAND: ZoneSet = ZoneSet::of(Zone::Hand);
     pub const GRAVEYARD: ZoneSet = ZoneSet::of(Zone::Graveyard);
     pub const EXILE: ZoneSet = ZoneSet::of(Zone::Exile);
-    /// Every zone an object can be in.
-    pub const ALL: ZoneSet = ZoneSet((1 << Zone::Nowhere.index()) - 1);
+
+    /// The zones a set can hold, each at the bit of its position in this list. The mask is a
+    /// byte, which `Ability` is sized around, so the list holds at most eight zones. `Nowhere`
+    /// is not a zone, and `Merged` is no place an ability functions in (a merged permanent's
+    /// cards are all in its one slot), so neither has a bit and a set never contains them.
+    const HELD: [Zone; 7] = [
+        Zone::Library,
+        Zone::Hand,
+        Zone::Battlefield,
+        Zone::Graveyard,
+        Zone::Exile,
+        Zone::Stack,
+        Zone::Command,
+    ];
+
+    /// Every zone an object can be in, the command zone included.
+    pub const ALL: ZoneSet = {
+        let mut bits = 0;
+        let mut i = 0;
+        while i < Self::HELD.len() {
+            bits |= Self::bit(Self::HELD[i]);
+            i += 1;
+        }
+        ZoneSet(bits)
+    };
 
     /// The set of one zone.
     pub const fn of(zone: Zone) -> ZoneSet {
         ZoneSet(Self::bit(zone))
     }
 
-    /// The bit of one zone. The mask is a byte, which `Ability` is sized around, and the
-    /// command zone is the ninth zone, so it takes the bit of `Merged`, which is no place an
-    /// ability functions in (a merged permanent's cards are all in its one slot): that has no
-    /// bit, and a set never contains it.
+    /// The bit of one zone: that of its position in [`Self::HELD`]. The match names every
+    /// zone, so a new one does not compile until it is either put in the list or given no bit.
     const fn bit(zone: Zone) -> u8 {
-        match zone {
-            Zone::Merged => 0,
-            Zone::Command => 1 << 7,
+        let held = match zone {
+            Zone::Nowhere | Zone::Merged => return 0,
             Zone::Library
             | Zone::Hand
             | Zone::Battlefield
             | Zone::Graveyard
             | Zone::Exile
             | Zone::Stack
-            | Zone::Nowhere => 1 << zone.index(),
+            | Zone::Command => zone,
+        };
+        let mut i = 0;
+        while i < Self::HELD.len() {
+            if Self::HELD[i] as usize == held as usize {
+                return 1 << i;
+            }
+            i += 1;
         }
+        panic!("a zone with a bit is missing from ZoneSet::HELD")
     }
 
     /// The zones of either set.
@@ -191,20 +219,28 @@ impl ZoneSet {
         self.0 == 0
     }
 
-    /// The zones of the set, in the order [`Zone`] lists them.
+    /// The zones of the set, in the order of [`Self::HELD`], which is the order [`Zone`] lists
+    /// them in.
     pub fn iter(self) -> impl Iterator<Item = Zone> {
-        [
-            Zone::Library,
-            Zone::Hand,
-            Zone::Battlefield,
-            Zone::Graveyard,
-            Zone::Exile,
-            Zone::Stack,
-        ]
-        .into_iter()
-        .filter(move |&zone| self.contains(zone))
+        Self::HELD
+            .into_iter()
+            .filter(move |&zone| self.contains(zone))
     }
 }
+
+/// The byte holds every zone of [`ZoneSet::HELD`], each at a bit of its own, and no zone is
+/// listed twice.
+const _: () = {
+    assert!(ZoneSet::HELD.len() <= u8::BITS as usize);
+    let mut i = 0;
+    while i < ZoneSet::HELD.len() {
+        assert!(ZoneSet::bit(ZoneSet::HELD[i]) == 1 << i);
+        if i > 0 {
+            assert!(ZoneSet::HELD[i - 1] as usize <= ZoneSet::HELD[i] as usize);
+        }
+        i += 1;
+    }
+};
 
 /// The steps of a turn ([CR 500.1](https://yawgatog.com/resources/magic-rules/#R5001)): "A
 /// turn consists of five phases, in this order: beginning, precombat main, combat, postcombat

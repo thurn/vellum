@@ -6,6 +6,19 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Abilities that work everywhere skipped the command zone.** After the command
+  zone got a bit in `ZoneSet`, `ZoneSet::ALL` (built as "every bit below
+  `Nowhere`") and `ZoneSet::iter` (a hand-written list of six zones) still left
+  it out. So an ability made with `Ability::everywhere`, such as a
+  characteristic-defining ability, did not work in the command zone (CR 113.6a),
+  and the `Zone::Command` arm of the trigger code's `away` could never run. Each
+  of the three places kept its own idea of which zones a set holds. Prevention:
+  `ZoneSet::HELD` is now the one list. Each zone's bit is its position there,
+  and `ALL` and `iter` are built from it. `bit` matches every `Zone` variant, so
+  a new zone does not compile until it is put in the list or given no bit, and a
+  compile-time assertion checks that the list fits the byte. The tests in
+  `engine/crates/vellum_card/tests/zone_set.rs` check `ALL` and `iter`.
+
 - **Doomsday with five or fewer cards left crashed the search.** A
   `just deckbench` run on `legacy-doomsday` aborted with "an answer among the
   objects" in `pick_prepared` when the agent cast its second Doomsday with five
@@ -4920,7 +4933,8 @@ fixed in the same session. Newest first.
   was a `u8` bitmask with one bit per zone, and the command zone is the ninth
   zone (index 8), so `1 << 8` overflowed. `ZoneSet` stays a byte (`Ability` is
   sized around it), and the command zone now takes the bit of `Merged`, which
-  has none. Prevention:
+  has none. Prevention: each zone's bit is now its position in `ZoneSet::HELD`,
+  and a compile-time assertion checks that the list fits the byte.
   `a_set_of_the_command_zone_contains_it_and_no_other_zone` in
-  `engine/crates/vellum_card/tests/zone_set.rs`, and the Commander multiplayer
-  tests.
+  `engine/crates/vellum_card/tests/zone_set.rs` and the Commander multiplayer
+  tests also cover it.
