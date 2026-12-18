@@ -62,6 +62,21 @@ pub mod scenarios {
                 ME.controls(Prop::Artifact, 1),
                 ME.tapped(MOX, 1),
             ]),
+        // The cost's green comes from Mox Diamond and its white from Plateau, so a payment that
+        // had the Mox make white would leave Forge's AI tapping Reflecting Pool for the green
+        // and floating a mana. Nothing is left in the pool when it matches Vellum's color.
+        Scenario::new("Mox Diamond pays the green of a spell beside a Plateau and a Reflecting Pool")
+            .battlefield(
+                P0,
+                &[Card::TheSurgicalBay, Card::Plateau, MOX, Card::ReflectingPool],
+            )
+            .hand(P0, &[Card::ChroniclerOfHeroes])
+            .actions(&[
+                ME.casts(Card::ChroniclerOfHeroes),
+                Resolve,
+                ME.controls(Card::ChroniclerOfHeroes, 1),
+                ME.mana(ManaColor::White, 0),
+            ]),
         // A permanent put onto the battlefield instead of cast still meets the replacement
         // effect of "If this artifact would enter": the discard is asked, and a land discarded
         // lets it stay.

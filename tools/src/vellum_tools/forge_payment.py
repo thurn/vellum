@@ -369,9 +369,19 @@ def taps(
             tapped.append(
                 {"card": name, "color": color, "restricted": made["restricted"]}
             )
-        elif (ordered or cards.mana_choice(name)) and (
-            tap := recorded_tap(cards, name, produced)
-        ):
+        elif (
+            ordered
+            or cards.mana_choice(name)
+            # A source of one mana of any color makes the color Vellum recorded. Left to
+            # Forge's harness it makes the first color the cost still needs, which can be one
+            # that another source in the payment also makes, so that Forge's AI taps a further
+            # source for the color left unmade and leaves mana floating.
+            or any(
+                (text := cards.made_text(name, m)) is not None
+                and text.endswith("of any color")
+                for m in produced
+            )
+        ) and (tap := recorded_tap(cards, name, produced)):
             tapped.append(tap)
         elif name in lands and cards.replaced_mana_source_text(name) is not None:
             tapped.append({"card": name, "printed_tap": True})

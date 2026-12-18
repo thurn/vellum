@@ -1142,6 +1142,12 @@
   {
     "oracle": "xmage",
     "card": "Mox Diamond",
+    "scenario": "Mox Diamond pays the green of a spell beside a Plateau and a Reflecting Pool",
+    "gap": "XMage asks which color of mana Mox Diamond adds as a choice when it pays for a spell, and the exporter emits no choice for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mox Diamond",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks which land card to discard as a target when Mox Diamond would enter, and the exporter emits no target for the discard that Mox Diamond's replacement effect asks."
   },
