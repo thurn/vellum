@@ -8,8 +8,9 @@ use kit_scene::hit::intersection;
 use kit_ui::element::{Anchor, Element, holder};
 use vellum_protocol::prompt::{ButtonId, PromptButton};
 
-use super::{Controls, Group, PromptSlots, inset, rect, table_rows};
+use super::{Controls, PromptSlots, table_rows};
 use crate::hud::placement_scene::PlacementScene;
+use crate::hud::placement_scene::{Group, inset, rect};
 
 /// A wide stepper can reach the life total from the row above Cancel on a short phone.
 /// Use the dock for the stepper if Cancel fits above it beside the orb.
