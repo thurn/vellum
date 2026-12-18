@@ -126,6 +126,8 @@ pub struct Table {
     /// The reference stage projection, shared by the table and screen elements.
     screen_projection: ScreenProjection,
     camera: Camera,
+    /// The bands of a banded profile, fitted for the camera's window (`Profile::bands`).
+    bands: Option<crate::profiles::TableBands>,
     pub(super) reduce_motion: bool,
     row_fits: RowFits,
     scroll: Scroll,
@@ -508,7 +510,7 @@ impl Table {
 
     /// The object in `slot` as this frame draws it, its current record, and whether it is
     /// moving: at rest in `view`, or at its pose on its track while a script plays. `None` for a
-    /// slot with no object.
+    /// slot with no object, and for a card left undrawn where it rests.
     fn object_at<'v>(
         &self,
         slot: usize,
@@ -517,9 +519,6 @@ impl Table {
         builder: &mut FrameBuilder,
     ) -> Option<(SceneObject, &'v ObjectView, bool)> {
         let resting = self.objects.cards.get(slot).copied().flatten();
-        let copies = motion
-            .and_then(|motion| motion.copies(slot))
-            .unwrap_or_else(|| resting.map_or(1, |object| object.copies));
         let before_record = resting.and_then(|rest| view.objects.get(rest.view_index as usize));
         let track = motion.and_then(|motion| {
             let track = motion.tracks.get(slot)?;
@@ -534,6 +533,16 @@ impl Table {
         let Some((motion, track)) = track else {
             let mut resting = resting?;
             resting.visible |= uncovered;
+            // A card that rests undrawn, as one in a library does, with no pile that uncovers
+            // it and no box that shows it or moves it, stays undrawn whatever `write` does with
+            // it after this. Most slots of a game hold such a card, so `write` is spared working
+            // each of them out on every frame.
+            if !resting.visible && !self.shows_or_moves(slot) {
+                return None;
+            }
+            let copies = motion
+                .and_then(|motion| motion.copies(slot))
+                .unwrap_or(resting.copies);
             // A card that stands still shows its latest step's record and place once that step
             // takes effect.
             if let Some(motion) = motion
@@ -549,6 +558,9 @@ impl Table {
             }
             return Some((SceneObject { copies, ..resting }, before_record?, false));
         };
+        let copies = motion
+            .copies(slot)
+            .unwrap_or_else(|| resting.map_or(1, |object| object.copies));
         let last = last(motion);
         let after_record = last.and_then(|last| motion.view.objects.get(last.view_index as usize));
         // A card a row has scrolled out of view rests undrawn at the row's nearer end

@@ -290,6 +290,11 @@ impl Table {
         in_box.clip
     }
 
+    /// Whether a box shows the card in `slot`, or the card moves into or out of one.
+    pub(super) fn shows_or_moves(&self, slot: usize) -> bool {
+        self.shown.in_box(slot).is_some() || self.shown.moving(slot).is_some()
+    }
+
     /// Whether a box shows the card in `slot`.
     #[must_use]
     pub fn in_box(&self, slot: usize) -> bool {

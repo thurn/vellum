@@ -2445,5 +2445,10 @@
     "label": "A release train round looks up in the result cache only the obligations it chose that still lack a verdict, instead of every listed check (339,183 on train 7, of which 313,866 were deferred), and it reads each family's check records from the hub once per 20 minutes instead of again for every slice's admission. Train 8's first macOS round spent minutes in that second read after choosing its obligations.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The client's table no longer works out, on every frame, the placement of each card that rests undrawn (as in a library) with no box or pile that shows it, and fits the phone layout's bands once per window instead of once per camera fit. Callgrind on 40 random `client-interface` checks fell 15.9% (29.25B to 24.59B instructions).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

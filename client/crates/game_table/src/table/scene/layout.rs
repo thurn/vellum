@@ -25,8 +25,10 @@ impl Table {
         let layout = profile.seated_layout(2, Side::OPPONENT);
         let screen_projection = profile.screen_projection();
         let camera = layout.fit(window);
+        let bands = profile.bands();
         Self {
             data,
+            bands,
             places: seats_of(&layout, &camera),
             layout,
             screen_projection,
@@ -84,9 +86,10 @@ impl Table {
     /// The selected profile before its table geometry is fitted.
     #[must_use]
     pub fn profile(&self) -> Profile<'_> {
-        Profile::for_window(&self.data.profiles, self.camera.window)
-            .with_fitted_projection(self.layout.region_fit, self.screen_projection)
+        let (fit, projection) = (self.layout.region_fit, self.screen_projection);
+        Profile::fitted(&self.data.profiles, self.camera.window, fit, projection)
             .with_seats(self.places.as_ref())
+            .with_bands(self.bands.as_ref())
     }
 
     /// Lays the table out again for `seats` players, if it seated another number, and places
@@ -108,6 +111,7 @@ impl Table {
             .with_region_fit(self.layout.region_fit);
         let shape = self.layout.shape;
         self.screen_projection = profile.screen_projection();
+        self.bands = profile.bands();
         self.layout = profile.seated_layout(self.seats, self.focus.side);
         self.layout.shape = shape;
         if self.hand_away {

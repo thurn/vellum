@@ -32,6 +32,10 @@ pub struct Profile<'a> {
     /// Where each player's life total and pool stand, and their region's edges, on a table of
     /// more than two players; none for two, whose places the profile's numbers give.
     seats: Option<&'a PerSide<Seat>>,
+    /// The table's bands as `bands` fits them for this window, when the table has fitted them
+    /// already. Fitting the phone's camera takes a dozen camera fits, and every slot of a banded
+    /// profile reads the bands, so the table fits them once for its window (`with_bands`).
+    bands: Option<&'a TableBands>,
 }
 
 /// Where one player's life total and pool stand on a table of more than two players, in
@@ -51,14 +55,36 @@ impl<'a> Profile<'a> {
     #[must_use]
     pub fn for_window(profiles: &'a Profiles, window: Window) -> Self {
         let region_fit = RegionFit::default();
+        Self::fitted(profiles, window, region_fit, region_fit.screen(window))
+    }
+
+    /// Selects the profile for `window`, with the screen projection `fit` already fitted for it
+    /// (`RegionFit::screen`), which a table keeps rather than fit it again for every slot a
+    /// feature reads.
+    #[must_use]
+    pub(crate) fn fitted(
+        profiles: &'a Profiles,
+        window: Window,
+        region_fit: RegionFit,
+        screen_projection: ScreenProjection,
+    ) -> Self {
         Self {
             data: profiles.for_size(window.size),
             fallback: profiles.fallback(),
             window,
             region_fit,
-            screen_projection: region_fit.screen(window),
+            screen_projection,
             seats: None,
+            bands: None,
         }
+    }
+
+    /// Takes the bands `bands` fitted for this profile's window, so that it does not fit them
+    /// again. They must come from a profile for the same window.
+    #[must_use]
+    pub(crate) fn with_bands(mut self, bands: Option<&'a TableBands>) -> Self {
+        self.bands = bands;
+        self
     }
 
     /// Places the slots about each player in the regions `seats` gives, on a table of more
@@ -296,6 +322,9 @@ impl<'a> Profile<'a> {
     pub fn bands(self) -> Option<TableBands> {
         let table = &self.data.table;
         let sizes = table.bands?;
+        if let Some(bands) = self.bands {
+            return Some(*bands);
+        }
         let area = phone::battlefield_with(self.window, sizes, table.camera.card);
         let (camera, _) = phone::fit_camera(self.data, self.window, area);
         Some(phone::bands_with(
