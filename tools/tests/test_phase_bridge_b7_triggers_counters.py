@@ -49,9 +49,9 @@ def test_saga_chapter() -> None:
 
 
 def test_consecutive_saga_chapters_share_one_ability() -> None:
-    # An Unearthly Child reaches RevealUntil's Doctor subtype filter, which the effect's
-    # filter reader does not handle yet. Forging the Tyrite Sword has a readable shared body.
-    assert "target.type_filters: unsupported type {'Subtype': 'Doctor'}" in {
+    # An Unearthly Child reaches RevealUntil, which no reader handles yet. Forging the
+    # Tyrite Sword has a readable shared body.
+    assert "RevealUntil: unsupported rest" in {
         clause.reason for clause in candidates("an unearthly child").rejected
     }
     (group,) = candidates("forging the tyrite sword").abilities

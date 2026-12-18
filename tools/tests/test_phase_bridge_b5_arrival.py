@@ -114,13 +114,17 @@ def test_a_copy_said_tapped_in_other_words_is_rejected() -> None:
     assert error.value.node_kind == "CopyTokenOf.tapped"
 
 
-def test_flamerush_riders_lone_attacking_target_is_still_rejected() -> None:
-    """The lone `Attacking` target property has no reader, so the whole copy is rejected
-    at its target rather than drafted without it."""
+def test_flamerush_riders_copy_is_of_another_attacking_creature() -> None:
+    """The lone `Attacking` property is a filter, and "another target" of a triggered
+    ability excludes the creature with the ability."""
     description = trigger("Flamerush Rider")["description"]
     assert isinstance(description, str)
-    with pytest.raises(Unsupported):
-        read(execute("Flamerush Rider")["effect"], description)
+    result, build = read(execute("Flamerush Rider")["effect"], description)
+    assert build.targets == [
+        "TargetSpec::one(TargetKind::Permanent, Filter::All(&[Filter::Types("
+        "Types::CREATURE), Filter::Attacking])).other()"
+    ]
+    assert result.startswith("create_copies_arriving(you(), target(), ")
 
 
 @pytest.mark.parametrize("permanent", ["planeswalker", "battle"])

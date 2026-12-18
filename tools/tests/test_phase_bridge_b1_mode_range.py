@@ -60,11 +60,14 @@ def test_one_or_more_drafts_a_range_of_one_to_every_mode() -> None:
 
 
 def test_a_range_waits_for_the_readers_of_its_modes() -> None:
-    # Overwhelming Surge and Farewell say their ranges as the reader accepts them, so what
-    # stops them is a mode's own effect or target, which other readers handle.
-    with pytest.raises(phase_draft.Unsupported, match="unsupported type {'Non'"):
-        read("Overwhelming Surge")
+    # Farewell says its range as the reader accepts it, so what stops it is a mode's own
+    # effect, which another reader handles.
     assert rejected("Farewell") == "effect:ChangeZoneAll"
+
+
+def test_a_range_reads_the_targets_of_its_modes() -> None:
+    [(_, ability)] = read("Overwhelming Surge")
+    assert "Filter::Not(&Filter::Types(Types::CREATURE))" in ability.expression()
 
 
 def test_a_conditional_extra_pick_is_rejected() -> None:
