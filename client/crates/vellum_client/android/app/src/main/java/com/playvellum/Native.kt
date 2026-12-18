@@ -53,6 +53,8 @@ object Native {
     external fun key(app: Long, code: Int, phase: Int, modifiers: Int)
     external fun text(app: Long, text: String)
     external fun openConsole(app: Long)
+    /** A `vellum://j/<code>` link the app was opened with; the Multiplayer page shows its code. */
+    external fun invite(app: Long, link: String)
     external fun language(app: Long, tag: String)
     /** Whether the player turned system animations off (the animator duration scale is zero). */
     external fun reduceMotion(app: Long, reduced: Boolean)
@@ -87,6 +89,7 @@ object Native {
     const val REQUEST_SHARE = 2
     const val REQUEST_HAPTIC = 3
     const val REQUEST_OPEN_URL = 4
+    const val REQUEST_SHARE_TEXT = 15
 
     const val HAPTIC_MEDIUM = 1
 

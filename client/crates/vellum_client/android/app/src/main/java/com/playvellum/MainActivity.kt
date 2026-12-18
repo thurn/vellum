@@ -4,6 +4,7 @@ package com.playvellum
 
 import android.app.Activity
 import android.content.ComponentCallbacks2
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -93,6 +94,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
             }
         }
         sendReduceMotion()
+        sendInvite(intent)
 
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false)
@@ -131,6 +133,21 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
             windowInsets
         }
         setContentView(root)
+    }
+
+    /** The activity is `singleTask`, so a `vellum://` link opened while it runs lands here. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        sendInvite(intent)
+    }
+
+    /** Hands a `vellum://j/<code>` link the intent carries to the client. */
+    private fun sendInvite(intent: Intent?) {
+        val link = intent?.data ?: return
+        if (app == 0L || intent.action != Intent.ACTION_VIEW || link.scheme != "vellum") return
+        Native.invite(app, link.toString())
+        requestFrame()
     }
 
     private fun detectRecoveryReason(dataDir: java.io.File): String? {

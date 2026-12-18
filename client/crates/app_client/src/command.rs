@@ -124,6 +124,9 @@ pub enum Request {
     Share {
         path: PathBuf,
     },
+    /// Offer this text, such as an invite link, to the platform's share sheet. A phone opens its
+    /// share sheet with the text; a desktop has none and copies the text to the clipboard.
+    ShareText(String),
     Haptic(Haptic),
     OpenUrl(String),
     /// Save the player's settings, to be handed back as `Input::Settings` at the next start.

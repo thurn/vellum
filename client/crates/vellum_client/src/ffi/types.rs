@@ -8,7 +8,8 @@ use super::request_kinds::{
     VELLUM_REQUEST_ATTENTION, VELLUM_REQUEST_BEGIN_TEXT_ENTRY, VELLUM_REQUEST_COPY,
     VELLUM_REQUEST_END_TEXT_ENTRY, VELLUM_REQUEST_HAPTIC, VELLUM_REQUEST_OPEN_URL,
     VELLUM_REQUEST_PASTE, VELLUM_REQUEST_QUIT, VELLUM_REQUEST_RELOAD, VELLUM_REQUEST_SET_CURSOR,
-    VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SWAP, VELLUM_REQUEST_USE_VERSION,
+    VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SHARE_TEXT, VELLUM_REQUEST_SWAP,
+    VELLUM_REQUEST_USE_VERSION,
 };
 use std::ffi::{CString, c_char, c_void};
 
@@ -540,6 +541,10 @@ pub fn request_to_c(request: &Request, text: &mut CString) -> Option<VellumReque
             out.kind = VELLUM_REQUEST_SHARE;
             out.text = set_text(&path.to_string_lossy());
         }
+        Request::ShareText(shared) => {
+            out.kind = VELLUM_REQUEST_SHARE_TEXT;
+            out.text = set_text(shared);
+        }
         Request::Haptic(haptic) => {
             out.kind = VELLUM_REQUEST_HAPTIC;
             out.haptic = match haptic {
@@ -667,6 +672,11 @@ mod tests {
         for (request, kind, expected) in [
             (Request::Quit, VELLUM_REQUEST_QUIT, None),
             (Request::Copy("a".into()), VELLUM_REQUEST_COPY, Some("a")),
+            (
+                Request::ShareText("vellum://j/abc".into()),
+                VELLUM_REQUEST_SHARE_TEXT,
+                Some("vellum://j/abc"),
+            ),
             (Request::Paste, VELLUM_REQUEST_PASTE, None),
             (
                 Request::SwapLibrary("abc123".to_owned()),

@@ -331,6 +331,9 @@ enum {
     VELLUM_REQUEST_ATTENTION = 12,
     VELLUM_REQUEST_SET_TITLE = 13,
     VELLUM_REQUEST_USE_VERSION = 14,
+    /* Since 2.14. Share `text`, a link: a phone opens its share sheet with it, and a desktop
+     * copies it to the clipboard. */
+    VELLUM_REQUEST_SHARE_TEXT = 15,
 };
 
 enum {

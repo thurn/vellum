@@ -9,6 +9,9 @@ extension TableController {
         case VELLUM_REQUEST_SHARE:
             guard let text = request.text else { return }
             share(URL(fileURLWithPath: String(cString: text)))
+        case VELLUM_REQUEST_SHARE_TEXT:
+            guard let text = request.text else { return }
+            shareText(String(cString: text))
         case VELLUM_REQUEST_HAPTIC:
             let style: UIImpactFeedbackGenerator.FeedbackStyle =
                 request.haptic == UInt32(VELLUM_HAPTIC_MEDIUM) ? .medium : .light
@@ -39,6 +42,21 @@ extension TableController {
             textEntry.end()
         default:
             break
+        }
+    }
+
+    /// Offers `text`, an invite link, to the share sheet.
+    private func shareText(_ text: String) {
+        guard let root = view.window?.rootViewController, root.presentedViewController == nil else {
+            print("vellum: cannot present the share sheet")
+            return
+        }
+        let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = root.view
+        root.present(sheet, animated: true) {
+            #if DEBUG
+                logHostEvent("share-text")
+            #endif
         }
     }
 
@@ -79,6 +97,12 @@ extension TableController {
                 }
                 request.kind = UInt32(VELLUM_REQUEST_SHARE)
                 file.path.withCString {
+                    request.text = $0
+                    perform(request)
+                }
+            case "share-text":
+                request.kind = UInt32(VELLUM_REQUEST_SHARE_TEXT)
+                "vellum://j/test".withCString {
                     request.text = $0
                     perform(request)
                 }

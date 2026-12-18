@@ -15,7 +15,8 @@ use crate::ffi::{
     VELLUM_REQUEST_BEGIN_TEXT_ENTRY, VELLUM_REQUEST_COPY, VELLUM_REQUEST_END_TEXT_ENTRY,
     VELLUM_REQUEST_HAPTIC, VELLUM_REQUEST_OPEN_URL, VELLUM_REQUEST_PASTE, VELLUM_REQUEST_QUIT,
     VELLUM_REQUEST_RELOAD, VELLUM_REQUEST_SET_CURSOR, VELLUM_REQUEST_SET_TITLE,
-    VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SWAP, VELLUM_REQUEST_USE_VERSION, VellumRequest,
+    VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SHARE_TEXT, VELLUM_REQUEST_SWAP,
+    VELLUM_REQUEST_USE_VERSION, VellumRequest,
 };
 
 /// The pointer's shape on screen.
@@ -92,6 +93,8 @@ pub enum Request {
     EndTextEntry,
     /// Show this file in the system's file browser.
     Share(PathBuf),
+    /// Copy this link to the clipboard: a desktop has no share sheet.
+    ShareText(String),
     Haptic,
     OpenUrl(String),
     Quit,
@@ -136,6 +139,7 @@ impl Request {
             },
             VELLUM_REQUEST_END_TEXT_ENTRY => Request::EndTextEntry,
             VELLUM_REQUEST_SHARE => Request::Share(PathBuf::from(text()?)),
+            VELLUM_REQUEST_SHARE_TEXT => Request::ShareText(text()?),
             VELLUM_REQUEST_HAPTIC => Request::Haptic,
             VELLUM_REQUEST_OPEN_URL => Request::OpenUrl(text()?),
             VELLUM_REQUEST_QUIT => Request::Quit,
@@ -197,7 +201,7 @@ pub fn carry_out(
                 window.set_ime_allowed(false);
             }
         }
-        Request::Copy(text) => clipboard.copy(text),
+        Request::Copy(text) | Request::ShareText(text) => clipboard.copy(text),
         Request::Paste => return clipboard.paste().map_or(Outcome::Done, Outcome::Paste),
         Request::Share(path) => reveal(&path),
         Request::OpenUrl(url) => {
@@ -312,12 +316,22 @@ fn spawn(program: &'static str, arguments: Vec<std::ffi::OsString>) {
 #[derive(Default)]
 pub struct Clipboard {
     opened: Option<arboard::Clipboard>,
+    /// In tests the text stays here, so a test needs no display and leaves the developer's
+    /// clipboard alone.
+    #[cfg(test)]
+    kept: Option<String>,
 }
 
 impl Clipboard {
     /// Puts `text` on the clipboard. A clipboard that cannot be opened or written leaves it as
     /// it was, and says so on standard error.
     pub fn copy(&mut self, text: String) {
+        #[cfg(test)]
+        {
+            self.kept = Some(text);
+            return;
+        }
+        #[cfg(not(test))]
         if let Some(clipboard) = self.open()
             && let Err(error) = clipboard.set_text(text)
         {
@@ -327,9 +341,13 @@ impl Clipboard {
 
     /// The clipboard's text, or `None` when it holds none or cannot be read.
     pub fn paste(&mut self) -> Option<String> {
+        #[cfg(test)]
+        return self.kept.clone();
+        #[cfg(not(test))]
         self.open()?.get_text().ok()
     }
 
+    #[cfg_attr(test, allow(dead_code, reason = "tests keep the text in memory"))]
     fn open(&mut self) -> Option<&mut arboard::Clipboard> {
         if self.opened.is_none() {
             match arboard::Clipboard::new() {
@@ -504,6 +522,22 @@ mod tests {
         };
         // SAFETY: as above.
         assert_eq!(unsafe { Request::from_c(&copy_without_text) }, None);
+    }
+
+    #[test]
+    #[expect(unsafe_code, reason = "reading a request as the library gives it")]
+    fn sharing_text_on_a_desktop_copies_it() {
+        let link = CString::new("vellum://j/abc123").unwrap();
+        let raw = VellumRequest {
+            kind: VELLUM_REQUEST_SHARE_TEXT,
+            text: link.as_ptr(),
+            ..VellumRequest::default()
+        };
+        // SAFETY: the text lives for the call.
+        let request = unsafe { Request::from_c(&raw) }.expect("a handler decodes it");
+        let mut clipboard = Clipboard::default();
+        assert_eq!(carry_out(None, &mut clipboard, request), Outcome::Done);
+        assert_eq!(clipboard.paste().as_deref(), Some("vellum://j/abc123"));
     }
 
     #[test]

@@ -524,6 +524,31 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_text(
     }
 }
 
+/// `vellum_client_invite`, with a `vellum://j/<code>` link the activity was opened with.
+///
+/// # Safety
+///
+/// Called by the JVM with its environment, an app from `create` and a live string.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn Java_com_playvellum_Native_invite(
+    env: *mut JNIEnv,
+    _this: jobject,
+    app: jlong,
+    link: jstring,
+) {
+    // SAFETY: the JVM's call, as documented.
+    unsafe {
+        with_client(app as *mut VellumClient, (), |app| {
+            if env.is_null() || link.is_null() {
+                return;
+            }
+            let link = utf16(env, link);
+            app.surface_host.invite(link);
+        });
+    }
+}
+
 /// `vellum_client_language`, with the system's preferred language as a BCP 47 tag.
 ///
 /// # Safety

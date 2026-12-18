@@ -30,6 +30,7 @@ internal class PlatformRequests(
             Native.REQUEST_BEGIN_TEXT_ENTRY -> "begin-text-entry"
             Native.REQUEST_END_TEXT_ENTRY -> "end-text-entry"
             Native.REQUEST_SHARE -> "share"
+            Native.REQUEST_SHARE_TEXT -> "share-text"
             Native.REQUEST_HAPTIC -> "haptic"
             Native.REQUEST_OPEN_URL -> "open-url"
             else -> return
@@ -43,6 +44,7 @@ internal class PlatformRequests(
                 }
                 Native.REQUEST_END_TEXT_ENTRY -> textEntry.end()
                 Native.REQUEST_SHARE -> share(File(requireNotNull(text)))
+                Native.REQUEST_SHARE_TEXT -> shareText(requireNotNull(text))
                 Native.REQUEST_HAPTIC -> {
                     val feedback = if (rect[0].toInt() == Native.HAPTIC_MEDIUM) {
                         HapticFeedbackConstants.VIRTUAL_KEY
@@ -82,6 +84,15 @@ internal class PlatformRequests(
         activity.startActivity(Intent.createChooser(send, null))
     }
 
+    /** Offers `text`, an invite link, to the system's share sheet. */
+    private fun shareText(text: String) {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        activity.startActivity(Intent.createChooser(send, null))
+    }
+
     private fun reportFailure(name: String, error: Exception) {
         // The source path or URL can contain private data.
         val message = "$name failed: ${error.javaClass.simpleName}"
@@ -115,6 +126,7 @@ internal class PlatformRequests(
                             ?.maxByOrNull { it.lastModified() }
                         perform(Native.REQUEST_SHARE, rect, log?.path)
                     }
+                    "share-text" -> perform(Native.REQUEST_SHARE_TEXT, rect, "vellum://j/test")
                     "open-url" -> perform(Native.REQUEST_OPEN_URL, rect, "https://example.com")
                     "three-finger-hold" -> dispatchThreeFingerHold()
                 }

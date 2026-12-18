@@ -29,4 +29,15 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         self.window = window
         return true
     }
+
+    /// The system opened the app with a `vellum://` link, either at launch or while it ran.
+    func application(
+        _ app: UIApplication, open url: URL,
+        options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+    ) -> Bool {
+        guard url.scheme == "vellum", let table = window?.rootViewController as? TableController
+        else { return false }
+        table.invite(url)
+        return true
+    }
 }

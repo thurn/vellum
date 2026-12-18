@@ -241,6 +241,14 @@ final class TableController: UIViewController {
         _ = text.withCString { vellum_client_text(app, $0) }
     }
 
+    /// A `vellum://j/<code>` link the system opened the app with. The client shows its code in
+    /// the Multiplayer page's Join game field.
+    func invite(_ link: URL) {
+        guard let app else { return }
+        resume()
+        _ = link.absoluteString.withCString { vellum_client_invite(app, $0) }
+    }
+
     /// Return on the keyboard, as the Enter key's press and release.
     private func enter() {
         guard let app else { return }
@@ -365,7 +373,7 @@ final class TableController: UIViewController {
         // let the headless smoke drive the same handlers as UIKit and the Rust request queue.
         private func observeTestNotifications(context: UnsafeMutableRawPointer) {
             let center = CFNotificationCenterGetDarwinNotifyCenter()
-            for name in ["memory-warning", "share", "haptic", "open-url", "three-finger-hold"] {
+            for name in ["memory-warning", "share", "share-text", "haptic", "open-url", "three-finger-hold"] {
                 CFNotificationCenterAddObserver(
                     center, context,
                     { _, observer, name, _, _ in

@@ -29,7 +29,7 @@ pub(super) fn carry_out(
             );
         }
         Request::EndTextEntry => window.set_ime_allowed(false),
-        Request::Copy(text) => clipboard.copy(text),
+        Request::Copy(text) | Request::ShareText(text) => clipboard.copy(text),
         Request::Paste => {
             return clipboard
                 .paste()

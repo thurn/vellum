@@ -21,6 +21,7 @@ fn request(request: &Request) -> HandledBy {
         Request::Copy(_) => Interface("VELLUM_REQUEST_COPY"),
         Request::Paste => Interface("VELLUM_REQUEST_PASTE"),
         Request::Share { .. } => Interface("VELLUM_REQUEST_SHARE"),
+        Request::ShareText(_) => Interface("VELLUM_REQUEST_SHARE_TEXT"),
         Request::Haptic(_) => Interface("VELLUM_REQUEST_HAPTIC"),
         Request::OpenUrl(_) => Interface("VELLUM_REQUEST_OPEN_URL"),
         Request::Quit => Interface("VELLUM_REQUEST_QUIT"),
