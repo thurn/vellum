@@ -252,7 +252,7 @@ def destroy_all(code: Node, build: Build) -> str:
 
 
 def put_counter_all(code: Node, build: Build) -> str:
-    """"Put a +1/+1 counter on each creature you control": `add_counters` over every
+    """ "Put a +1/+1 counter on each creature you control": `add_counters` over every
     permanent the filter matches. Phase's `PutCounterAll` has no target to choose."""
     if build.scope.duration is not None:
         raise unsupported("PutCounterAll")
