@@ -1,0 +1,183 @@
+"""Triggered abilities: turn steps, zone changes, attacks and blocks, read from the Phase
+JSON of real cards, and the neighbouring shapes that are rejected."""
+
+import copy
+import json
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+from vellum_tools import card_store, phase_draft
+from vellum_tools.phase_draft.build import Build
+from vellum_tools.phase_draft.node import Unsupported
+from vellum_tools.phase_draft.triggers import abilities
+
+FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-triggers.json"
+SUBJECT = "vellum_card::Subject"
+EVENT = "vellum_card::TriggerEvent"
+
+
+def trigger(key: str) -> card_store.Json:
+    rows = cast(dict[str, card_store.Json], json.loads(FIXTURE.read_text()))
+    return cast(card_store.Json, copy.deepcopy(rows[key]["trigger"]))
+
+
+def drafted(key: str) -> str:
+    result = abilities(trigger(key), Build())
+    assert len(result) == 1
+    return result[0].expression()
+
+
+def rejected(value: object) -> str:
+    with pytest.raises(Unsupported) as error:
+        abilities(value, Build())
+    return error.value.node_kind
+
+
+@pytest.mark.parametrize(
+    ("key", "head"),
+    [
+        (
+            "abzan beastmaster#0",
+            "Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))",
+        ),
+        (
+            "barbed wire#0",
+            "Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))",
+        ),
+        (
+            "abhorrent oculus#0",
+            "Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachOpponent))",
+        ),
+        (
+            "air nomad student#0",
+            "Ability::triggered(&Trigger::step(TurnStep::End, Players::You))",
+        ),
+        (
+            "beckoning will-o'-wisp#0",
+            "Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You))",
+        ),
+        (
+            "four knocks#0",
+            "Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You))",
+        ),
+    ],
+)
+def test_step_triggers_take_the_player_from_the_constraint(key: str, head: str) -> None:
+    assert drafted(key).startswith(head)
+
+
+def test_step_trigger_with_an_intervening_if_and_an_optional_effect() -> None:
+    assert drafted("nim abomination#0") == (
+        "Ability::triggered(&Trigger::step(TurnStep::End, Players::You))"
+        ".only_if(&Condition::Is(this(), Filter::Not(&Filter::Tapped)))"
+        ".effect(&lose_life(you(), 3))"
+    )
+    assert drafted("ajani's mantra#0") == (
+        "Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))"
+        ".effect(&may(you(), &gain_life(you(), 1)))"
+    )
+
+
+def test_step_trigger_rejects_a_constraint_that_disagrees_with_its_words() -> None:
+    value = trigger("barbed wire#0")
+    assert isinstance(value, dict)
+    value["constraint"] = {"type": "OnlyDuringYourTurn"}
+    assert rejected(value) == "trigger:Phase.wording"
+
+
+def test_step_trigger_rejects_the_players_of_other_wording() -> None:
+    # "the upkeep of enchanted creature's controller" names no player Phase gives.
+    assert rejected(trigger("apathy#0")) == "trigger:Phase.wording"
+    # An effect on "that player" would be read as the ability's controller.
+    assert rejected(trigger("dictate of kruphix#0")) == "trigger:Phase.that-player"
+
+
+@pytest.mark.parametrize(
+    ("key", "head"),
+    [
+        ("aurochs#0", "Ability::triggered(&Trigger::ATTACKS)"),
+        (
+            "patron of the kitsune#0",
+            f"Ability::triggered(&const {{ Trigger::of({EVENT}::Attacks, "
+            f"{SUBJECT}::A(Filter::Types(Types::CREATURE))) }})",
+        ),
+        (
+            "aqueous form#0",
+            f"Ability::triggered(&const {{ Trigger::of({EVENT}::Attacks, "
+            f"{SUBJECT}::AttachedTo) }})",
+        ),
+        (
+            "a-public enemy#0",
+            f"Ability::triggered(&const {{ Trigger::of({EVENT}::Dies, "
+            f"{SUBJECT}::AttachedTo) }})",
+        ),
+        (
+            "a-celebrity fencer#0",
+            f"Ability::triggered(&const {{ Trigger::of({EVENT}::Enters, "
+            f"{SUBJECT}::Another(Filter::Types(Types::CREATURE))) }})",
+        ),
+        (
+            "algae gharial#0",
+            f"Ability::triggered(&const {{ Trigger::of({EVENT}::Dies, "
+            f"{SUBJECT}::Another(Filter::Types(Types::CREATURE))) }})",
+        ),
+        (
+            "extractor demon#0",
+            f"Ability::triggered(&const {{ Trigger::of({EVENT}::Leaves, "
+            f"{SUBJECT}::Another(Filter::Types(Types::CREATURE))) }})",
+        ),
+        ("thalakos seer#0", "Ability::triggered(&Trigger::LEAVES)"),
+        ("chambered nautilus#0", "Ability::triggered(&Trigger::BECOMES_BLOCKED)"),
+        ("brushwagg#0", "Ability::triggered(&Trigger::BLOCKS_OR_BECOMES_BLOCKED)"),
+        (
+            "fearless swashbuckler#0",
+            "Ability::triggered(&Trigger::attack(Players::You))",
+        ),
+    ],
+)
+def test_event_triggers_of_an_object(key: str, head: str) -> None:
+    assert drafted(key).startswith(head)
+
+
+def test_optional_trigger_wraps_its_effect_in_may() -> None:
+    assert drafted("chambered nautilus#0").endswith(".effect(&may(you(), &draw(you(), 1)))")
+
+
+def test_optional_trigger_rejects_a_mismatch_with_its_effect() -> None:
+    value = trigger("chambered nautilus#0")
+    assert isinstance(value, dict)
+    value["optional"] = False
+    assert rejected(value) == "trigger.optional"
+
+
+def test_events_reject_the_words_phase_drops() -> None:
+    # "attacks alone", "blocks a creature" and "blocks or becomes blocked by a creature"
+    # name more than the event, and Phase leaves them out of its node.
+    assert rejected(trigger("a-akki ronin#0")) == "trigger:Attacks.wording"
+    assert rejected(trigger("aether membrane#0")) == "trigger:Blocks.wording"
+    assert (
+        rejected(trigger("aisling leprechaun#0"))
+        == "trigger:BlocksOrBecomesBlocked.wording"
+    )
+
+
+def test_zone_change_rejects_pairs_of_zones_without_an_event() -> None:
+    value = trigger("a-celebrity fencer#0")
+    assert isinstance(value, dict)
+    value["origin"] = "Hand"
+    assert rejected(value).startswith("trigger:ChangesZone.zones")
+
+
+def test_registered_modes_are_the_ones_of_this_family() -> None:
+    for mode in (
+        "Phase",
+        "ChangesZone",
+        "LeavesBattlefield",
+        "Attacks",
+        "Blocks",
+        "BecomesBlocked",
+        "YouAttack",
+    ):
+        assert mode in phase_draft.triggers.TRIGGERS
