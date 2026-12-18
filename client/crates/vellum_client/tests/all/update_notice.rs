@@ -41,6 +41,11 @@ fn the_start_screen_says_updating_while_an_update_is_on_its_way_and_no_sheet_cov
 
     key(&mut client, KeyCode::B, true);
     assert!(client.sheet_open());
+    // The report's first two frames are the picture it saves: the frame on screen at the
+    // press, notice included. The frames after them draw the report over the screen.
+    for tick in 1..=2 {
+        assert!(shows(&mut client, 2 * SEC - 3 + tick, "Updating"), "picture frame {tick}");
+    }
     assert!(!shows(&mut client, 2 * SEC, "Updating"));
     key(&mut client, KeyCode::Escape, false);
     assert!(shows(&mut client, 3 * SEC, "Updating"));

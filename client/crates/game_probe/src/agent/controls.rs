@@ -45,6 +45,55 @@ pub enum Control {
     ViewBrowser,
 }
 
+/// Every control, in declaration order, so that `ALL[control as usize]` is `control`.
+const ALL: [Control; 18] = [
+    Control::Cancel,
+    Control::Close,
+    Control::Concede,
+    Control::Console,
+    Control::Done,
+    Control::Leave,
+    Control::Menu,
+    Control::NewGame,
+    Control::Phase,
+    Control::QuitGame,
+    Control::ReportBug,
+    Control::ReturnToGame,
+    Control::Settings,
+    Control::ShowLog,
+    Control::HideLog,
+    Control::Undo,
+    Control::ViewBattlefield,
+    Control::ViewBrowser,
+];
+
+/// Every control's English names, formatted once. The soft-lock probe asks whether a button
+/// answers a decision on every frame of a game, and formatting the messages there allocated on
+/// every frame, which the allocation tests of a held card and a still board forbid. So the
+/// probe keeps one of these, made with the client.
+#[derive(Debug)]
+pub struct Names([Vec<String>; ALL.len()]);
+
+impl Default for Names {
+    fn default() -> Self {
+        Self(ALL.map(|control| control.names(&english())))
+    }
+}
+
+impl Names {
+    /// Whether `name` is `control`'s name.
+    #[must_use]
+    pub fn is(&self, control: Control, name: &str) -> bool {
+        self.0[control as usize].iter().any(|known| known == name)
+    }
+
+    /// Whether `name` is never pressed by the autoplayer (`NEVER_PRESSED`).
+    #[must_use]
+    pub fn never_pressed(&self, name: &str) -> bool {
+        NEVER_PRESSED.iter().any(|&control| self.is(control, name))
+    }
+}
+
 /// The buttons the autoplayer never presses and the soft-lock probe never counts as answering
 /// a decision: those that end or leave the game, and Report bug.
 pub const NEVER_PRESSED: [Control; 5] = [
@@ -123,35 +172,14 @@ pub fn is_combo(name: &str) -> bool {
 mod tests {
     use super::*;
 
-    /// Every control.
-    const ALL: [Control; 18] = [
-        Control::Cancel,
-        Control::Close,
-        Control::Concede,
-        Control::Console,
-        Control::Done,
-        Control::Leave,
-        Control::Menu,
-        Control::NewGame,
-        Control::Phase,
-        Control::QuitGame,
-        Control::ReportBug,
-        Control::ReturnToGame,
-        Control::Settings,
-        Control::ShowLog,
-        Control::HideLog,
-        Control::Undo,
-        Control::ViewBattlefield,
-        Control::ViewBrowser,
-    ];
-
     /// Every control has a name, and no two controls share one, so a probe that skips one
     /// control never skips another by accident.
     #[test]
     fn each_control_has_its_own_names() {
         let words = english();
         let mut seen = Vec::new();
-        for control in ALL {
+        for (index, control) in ALL.into_iter().enumerate() {
+            assert_eq!(control as usize, index, "ALL is in declaration order");
             let names = control.names(&words);
             assert!(!names.is_empty(), "{control:?}");
             for name in names {

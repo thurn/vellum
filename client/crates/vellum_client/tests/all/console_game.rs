@@ -448,7 +448,10 @@ fn acceptance_6_soft_lock_hint_and_choose() {
     let (mut client, original_id, deadline) = show_recorded_stall(&mut sync);
     let before = client.frame(deadline - 1);
     assert!(
-        !game_probe::agent::soft_lock::has_clickable_answer(before),
+        !game_probe::agent::soft_lock::has_clickable_answer(
+            &game_probe::agent::controls::Names::default(),
+            before
+        ),
         "soft-locked decision should have no clickable answer"
     );
     assert!(
@@ -537,6 +540,7 @@ fn show_recorded_stall(
     assert_eq!(client.screen(), app_screens::screens::Screen::Game);
     assert!(client.settled(), "opening scripts should be settled");
     assert!(game_probe::agent::soft_lock::has_clickable_answer(
+        &game_probe::agent::controls::Names::default(),
         client.last_frame()
     ));
 
