@@ -152,33 +152,37 @@ kinds! {
     }
 }
 
-/// A fact of a player's turn kept as one bit of a byte, where a count would cost the store
-/// room it does not have: whether it happened, not how often. The turn clears it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum TurnFlag {
-    /// A permanent the player controlled left the battlefield this turn, moving from the
-    /// battlefield to another zone (see [CR 603.6c]): "Leaves-the-battlefield abilities
-    /// trigger when a permanent moves from the battlefield to another zone". `vellum_card`'s
-    /// `Condition::PermanentLeftBattlefield` reads it.
-    ///
-    /// [CR 603.6c]: https://yawgatog.com/resources/magic-rules/#R6036c
-    LeftBattlefield,
-    /// The player gained life this turn (see [CR 119.3]): "If an effect causes a player to
-    /// gain life or lose life, that player's life total is adjusted accordingly."
-    ///
-    /// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
-    LifeGained,
-    /// The player cast a noncreature spell this turn, counted as it becomes cast (see
-    /// [CR 601.2i]): "the spell becomes cast."
-    ///
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-    NoncreatureSpellCast,
-    /// The player was dealt damage this turn, as bloodthirst asks (see CR 702.54a). Kept only
-    /// in a game with [`Capability::DealtDamageThisTurn`].
-    DealtDamage,
-    /// The player's speed increased this turn: start your engines raises it at most once
-    /// each turn. Kept only in a game with [`Capability::Speed`].
-    SpeedIncreased,
+vellum_card::bit_kinds! {
+    /// A fact of a player's turn kept as one bit of a byte, where a count would cost the store
+    /// room it does not have: whether it happened, not how often. The turn clears it.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    pub enum TurnFlag {
+        /// A permanent the player controlled left the battlefield this turn, moving from the
+        /// battlefield to another zone (see [CR 603.6c]): "Leaves-the-battlefield abilities
+        /// trigger when a permanent moves from the battlefield to another zone". `vellum_card`'s
+        /// `Condition::PermanentLeftBattlefield` reads it.
+        ///
+        /// [CR 603.6c]: https://yawgatog.com/resources/magic-rules/#R6036c
+        LeftBattlefield,
+        /// The player gained life this turn (see [CR 119.3]): "If an effect causes a player to
+        /// gain life or lose life, that player's life total is adjusted accordingly."
+        ///
+        /// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
+        LifeGained,
+        /// The player cast a noncreature spell this turn, counted as it becomes cast (see
+        /// [CR 601.2i]): "the spell becomes cast."
+        ///
+        /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+        NoncreatureSpellCast,
+        /// The player was dealt damage this turn, as bloodthirst asks (see CR 702.54a). Kept only
+        /// in a game with [`Capability::DealtDamageThisTurn`].
+        DealtDamage,
+        /// The player's speed increased this turn: start your engines raises it at most once
+        /// each turn. Kept only in a game with [`Capability::Speed`].
+        SpeedIncreased,
+    }
+    /// The flag's bit in a player's byte.
+    pub(crate) const fn bit(self) -> u8;
 }
 
 impl TurnFlag {
@@ -192,12 +196,6 @@ impl TurnFlag {
             TurnFlag::DealtDamage => Capability::DealtDamageThisTurn,
             TurnFlag::SpeedIncreased => Capability::Speed,
         }
-    }
-
-    /// The flag's bit in a player's byte.
-    #[inline]
-    pub(crate) const fn bit(self) -> u8 {
-        1 << self as u8
     }
 }
 

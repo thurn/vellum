@@ -29,6 +29,7 @@
 pub mod ability;
 #[cfg(doctest)]
 mod api_compile_fail;
+mod bit_kinds;
 pub mod characteristics;
 pub mod check;
 pub mod continuous;

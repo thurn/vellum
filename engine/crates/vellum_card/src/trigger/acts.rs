@@ -40,63 +40,67 @@ impl Trigger {
     }
 }
 
-/// An act a player or a permanent performs that no zone change, damage or life event says
-/// ([`TriggerEvent::Acts`]): what "whenever you scry", "whenever an opponent searches their
-/// library" and "whenever this creature crews a Vehicle" listen for. The rules raise each one
-/// where it happens, only in a game whose cards listen for acts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(u8)]
-pub enum Act {
-    /// A player scries a number above zero ([CR 701.22b]): "If a player is instructed to scry
-    /// 0, no scry event occurs. Abilities that trigger whenever a player scries won't
-    /// trigger." Flamespeaker Adept's and Elvish Mariner's "whenever you scry".
-    ///
-    /// [CR 701.22b]: https://yawgatog.com/resources/magic-rules/#R70122b
-    Scry,
-    /// A player surveils a number above zero ([CR 701.25c]): "If a player is instructed to
-    /// surveil 0, no surveil event occurs. Abilities that trigger whenever a player surveils
-    /// won't trigger." Dimir Spybug's and Thoughtbound Phantasm's "whenever you surveil".
-    ///
-    /// [CR 701.25c]: https://yawgatog.com/resources/magic-rules/#R70125c
-    Surveil,
-    /// A player searches a library they own ([CR 701.23f]): "Any abilities that trigger on a
-    /// library being searched will trigger." A search of another player's library is none,
-    /// and a search that finds nothing still is one. Archivist of Oghma's and Wan Shi Tong,
-    /// Librarian's "whenever an opponent searches their library".
-    ///
-    /// [CR 701.23f]: https://yawgatog.com/resources/magic-rules/#R70123f
-    SearchOwnLibrary,
-    /// A creature crews a Vehicle ([CR 702.122b]): "A creature 'crews a Vehicle' when it's
-    /// tapped to pay the cost to activate a Vehicle's crew ability." Veteran Motorist's and
-    /// Speedway Fanatic's.
-    ///
-    /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
-    Crews,
-    /// A creature saddles a Mount ([CR 702.171c]): "A creature 'saddles' a permanent as it's
-    /// tapped to pay the cost to activate a permanent's saddle ability." Canyon Vaulter's and
-    /// Reckless Velocitaur's "saddles a Mount or crews a Vehicle".
-    ///
-    /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
-    Saddles,
-    /// A Vehicle becomes crewed ([CR 702.122e]): "'Whenever [this Vehicle] becomes crewed'
-    /// means 'Whenever a crew ability of [this Vehicle] resolves.'" Ghost Ark's and Mobilizer
-    /// Mech's.
-    ///
-    /// [CR 702.122e]: https://yawgatog.com/resources/magic-rules/#R702122e
-    BecomesCrewed,
-    /// A Mount becomes saddled: its saddle ability resolves (see CR 702.171a). Alacrian
-    /// Jaguar's and Bounding Felidar's.
-    BecomesSaddled,
-    /// Day becomes night or night becomes day ([CR 732.1a]): "The phrases 'day becomes night'
-    /// and 'night becomes day' refer to the game losing the first designation and gaining the
-    /// second one." Nobody acts. Firmament Sage's.
-    ///
-    /// [CR 732.1a]: https://yawgatog.com/resources/magic-rules/#R7321a
-    DayNightChanges,
-    /// A player expends N (see CR 700.14), which "whenever you expend N" names with its own
-    /// number, as Bark-Knuckle Boxer's and Junkblade Bruiser's "whenever you expend 4" do;
-    /// never part of an [`Acts`] set.
-    Expend,
+crate::bit_kinds! {
+    /// An act a player or a permanent performs that no zone change, damage or life event says
+    /// ([`TriggerEvent::Acts`]): what "whenever you scry", "whenever an opponent searches their
+    /// library" and "whenever this creature crews a Vehicle" listen for. The rules raise each one
+    /// where it happens, only in a game whose cards listen for acts.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    #[repr(u8)]
+    pub enum Act {
+        /// A player scries a number above zero ([CR 701.22b]): "If a player is instructed to scry
+        /// 0, no scry event occurs. Abilities that trigger whenever a player scries won't
+        /// trigger." Flamespeaker Adept's and Elvish Mariner's "whenever you scry".
+        ///
+        /// [CR 701.22b]: https://yawgatog.com/resources/magic-rules/#R70122b
+        Scry,
+        /// A player surveils a number above zero ([CR 701.25c]): "If a player is instructed to
+        /// surveil 0, no surveil event occurs. Abilities that trigger whenever a player surveils
+        /// won't trigger." Dimir Spybug's and Thoughtbound Phantasm's "whenever you surveil".
+        ///
+        /// [CR 701.25c]: https://yawgatog.com/resources/magic-rules/#R70125c
+        Surveil,
+        /// A player searches a library they own ([CR 701.23f]): "Any abilities that trigger on a
+        /// library being searched will trigger." A search of another player's library is none,
+        /// and a search that finds nothing still is one. Archivist of Oghma's and Wan Shi Tong,
+        /// Librarian's "whenever an opponent searches their library".
+        ///
+        /// [CR 701.23f]: https://yawgatog.com/resources/magic-rules/#R70123f
+        SearchOwnLibrary,
+        /// A creature crews a Vehicle ([CR 702.122b]): "A creature 'crews a Vehicle' when it's
+        /// tapped to pay the cost to activate a Vehicle's crew ability." Veteran Motorist's and
+        /// Speedway Fanatic's.
+        ///
+        /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
+        Crews,
+        /// A creature saddles a Mount ([CR 702.171c]): "A creature 'saddles' a permanent as it's
+        /// tapped to pay the cost to activate a permanent's saddle ability." Canyon Vaulter's and
+        /// Reckless Velocitaur's "saddles a Mount or crews a Vehicle".
+        ///
+        /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
+        Saddles,
+        /// A Vehicle becomes crewed ([CR 702.122e]): "'Whenever [this Vehicle] becomes crewed'
+        /// means 'Whenever a crew ability of [this Vehicle] resolves.'" Ghost Ark's and Mobilizer
+        /// Mech's.
+        ///
+        /// [CR 702.122e]: https://yawgatog.com/resources/magic-rules/#R702122e
+        BecomesCrewed,
+        /// A Mount becomes saddled: its saddle ability resolves (see CR 702.171a). Alacrian
+        /// Jaguar's and Bounding Felidar's.
+        BecomesSaddled,
+        /// Day becomes night or night becomes day ([CR 732.1a]): "The phrases 'day becomes night'
+        /// and 'night becomes day' refer to the game losing the first designation and gaining the
+        /// second one." Nobody acts. Firmament Sage's.
+        ///
+        /// [CR 732.1a]: https://yawgatog.com/resources/magic-rules/#R7321a
+        DayNightChanges,
+        /// A player expends N (see CR 700.14), which "whenever you expend N" names with its own
+        /// number, as Bark-Knuckle Boxer's and Junkblade Bruiser's "whenever you expend 4" do;
+        /// never part of an [`Acts`] set.
+        Expend,
+    }
+    /// The act's bit in an [`Acts`] set.
+    const fn bit(self) -> u16;
 }
 
 /// The acts a [`TriggerEvent::Acts`] trigger listens for, any one of them: "whenever you scry
@@ -120,7 +124,7 @@ impl Acts {
 
     /// The set of one act.
     pub const fn of(act: Act) -> Acts {
-        Acts(1 << act as u8)
+        Acts(act.bit())
     }
 
     /// The acts of either set.

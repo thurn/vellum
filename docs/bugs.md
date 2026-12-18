@@ -4938,3 +4938,9 @@ fixed in the same session. Newest first.
   `a_set_of_the_command_zone_contains_it_and_no_other_zone` in
   `engine/crates/vellum_card/tests/zone_set.rs` and the Commander multiplayer
   tests also cover it.
+  `engine/crates/vellum_card/tests/zone_set.rs`, and the Commander multiplayer
+  tests. For the class, the masks that grow as cards are added (`EventKind`,
+  `ReplacementKind`, `TurnFlag` and `Act`) are declared with `bit_kinds!`
+  (`engine/crates/vellum_card/src/bit_kinds.rs`), which fails to compile once an
+  enum has more variants than its mask has bits. `ZoneSet` keeps its own bits,
+  because the command zone shares `Merged`'s.

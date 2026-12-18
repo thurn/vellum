@@ -51,122 +51,120 @@ pub enum Reason {
     HiddenPick,
 }
 
-/// A kind of event a triggered ability can listen to (§6.4). A card's [`Listens`] has one
-/// bit for each, so there may be up to 64.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(u8)]
-pub enum EventKind {
-    Enters,
-    Attack,
-    Damage,
-    Step,
-    Tokens,
-    Cast,
-    Dies,
-    Discard,
-    Draw,
-    /// A permanent leaving the battlefield for any zone: matched, as "dies" is, before the
-    /// permanents of the event move (see [CR 603.10a]).
-    ///
-    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
-    Leaves,
-    /// No event: a state trigger, matched as state-based actions are checked (see [CR 603.8]):
-    /// "Some triggered abilities trigger when a game state ... is true, rather than triggering
-    /// when an event occurs."
-    ///
-    /// [CR 603.8]: https://yawgatog.com/resources/magic-rules/#R6038
-    State,
-    /// An object becoming the target of a spell or ability ([`crate::event::Event::Targeted`]).
-    Targeted,
-    /// A mutating creature spell merging with a creature ([`crate::event::Event::Mutated`]).
-    Mutated,
-    TurnedFaceUp,
-    /// Lore added to the source of a chapter ability, matched by the lore placement procedure.
-    Chapter,
-    ClassLevel,
-    /// A permanent becoming monstrous ([`crate::event::Event::BecomesMonstrous`]).
-    BecomesMonstrous,
-    Block,
-    /// A player taking a designation ([`crate::event::Event::DesignationTaken`]).
-    DesignationTaken,
-    /// The creatures of one controller dealing combat damage to one player at once
-    /// ([`crate::event::Event::CombatDamageBatch`]).
-    CombatDamageBatch,
-    /// A card put into a graveyard, from any zone (`vellum_card`'s
-    /// `TriggerEvent::PutIntoGraveyard`): matched after the move.
-    PutIntoGraveyard,
-    /// A card leaving a graveyard for any zone (`vellum_card`'s `TriggerEvent::LeavesGraveyard`):
-    /// matched, as "leaves the battlefield" is, before the cards of the event move (see
-    /// [CR 603.10a]): "Some zone-change triggers look back in time. These are ... abilities
-    /// that trigger when a card leaves a graveyard".
-    ///
-    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
-    LeavesGraveyard,
-    /// One blocking pair of a declaration of blockers ([`crate::event::Event::Blocked`]): an
-    /// attacking creature becoming blocked by one creature, and that creature blocking it; or
-    /// an attacking creature no blocker was declared for ([`crate::event::Event::Unblocked`]).
-    /// Raised only in a game whose cards listen to it, after the declaration is complete.
-    Blocked,
-    /// Counters of one kind removed from an object, in any zone
-    /// ([`crate::event::Event::CountersRemoved`]), matched after the removal.
-    CountersRemoved,
-    /// A permanent or player being dealt damage ([`crate::event::Event::Damage`]), from the
-    /// side of what was dealt it. No ability is classified under it yet.
-    DealtDamage,
-    /// A permanent becoming tapped ([`crate::event::Event::Tap`]).
-    Tapped,
-    /// A permanent becoming untapped ([`crate::event::Event::Untap`]).
-    Untapped,
-    /// A player gaining life ([`crate::event::Event::LifeGain`]). No ability is classified
-    /// under it yet.
-    LifeGained,
-    /// A player losing life: to an effect or by paying it ([`crate::event::Event::LifeLoss`]),
-    /// or to damage, which the rules match as such once for each noncombat damage event and
-    /// once for all the combat damage of a step.
-    LifeLost,
-    /// A permanent being sacrificed: a zone change ([`crate::event::Event::ZoneChange`]) for
-    /// [`Reason::Sacrifice`], matched before the permanent moves (see CR 603.10a). An exploit
-    /// trigger is indexed under it too, though no zone change matches one.
-    Sacrificed,
-    /// A player cycling a card, typecycling and landcycling included: an event to be raised
-    /// as such an ability is activated, only in a game whose cards listen to it. No ability
-    /// is classified under it yet.
-    Cycled,
-    /// Counters put on an object ([`crate::event::Event::CountersAdded`]). No ability is
-    /// classified under it yet.
-    CountersPut,
-    /// A player committing a crime: an event to be raised once for each spell or ability
-    /// whose targets include an opponent, a permanent an opponent controls or a card in an
-    /// opponent's graveyard, only in a game whose cards listen to it. No ability is
-    /// classified under it yet.
-    Crime,
-    /// A copy of a spell put on the stack: an event to be raised only in a game whose cards
-    /// listen to it. No ability is classified under it yet.
-    SpellCopied,
-    /// A permanent transforming: an event to be raised only in a game whose cards listen to
-    /// it. No ability is classified under it yet.
-    Transformed,
-    /// The Ring tempting a player: an event to be raised only in a game whose cards listen
-    /// to it. No ability is classified under it yet.
-    RingTempted,
-    /// A player acting (scrying, surveilling, searching their own library, crewing, saddling,
-    /// a permanent becoming crewed or saddled, day and night changing, expending): no
-    /// [`crate::event::Event`] says it, so the rules match it where it happens
-    /// ([`crate::event::MatchedEvent::Acted`]), only in a game whose cards listen to it.
-    Acted,
-    /// A permanent's {T} mana ability resolving and producing mana: an event to be raised
-    /// only in a game whose cards listen to it. No ability is classified under it yet.
-    TappedForMana,
-    /// A player discarding one or more cards, once per player per instruction, cost payment
-    /// or cleanup step: an event to be raised only in a game whose cards listen to it. No
-    /// ability is classified under it yet.
-    DiscardBatch,
-}
-
-impl EventKind {
-    const fn bit(self) -> u64 {
-        1 << self as u8
+vellum_card::bit_kinds! {
+    /// A kind of event a triggered ability can listen to (§6.4). A card's [`Listens`] has one
+    /// bit for each, so there may be up to 64.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    #[repr(u8)]
+    pub enum EventKind {
+        Enters,
+        Attack,
+        Damage,
+        Step,
+        Tokens,
+        Cast,
+        Dies,
+        Discard,
+        Draw,
+        /// A permanent leaving the battlefield for any zone: matched, as "dies" is, before the
+        /// permanents of the event move (see [CR 603.10a]).
+        ///
+        /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+        Leaves,
+        /// No event: a state trigger, matched as state-based actions are checked (see [CR 603.8]):
+        /// "Some triggered abilities trigger when a game state ... is true, rather than triggering
+        /// when an event occurs."
+        ///
+        /// [CR 603.8]: https://yawgatog.com/resources/magic-rules/#R6038
+        State,
+        /// An object becoming the target of a spell or ability ([`crate::event::Event::Targeted`]).
+        Targeted,
+        /// A mutating creature spell merging with a creature ([`crate::event::Event::Mutated`]).
+        Mutated,
+        TurnedFaceUp,
+        /// Lore added to the source of a chapter ability, matched by the lore placement procedure.
+        Chapter,
+        ClassLevel,
+        /// A permanent becoming monstrous ([`crate::event::Event::BecomesMonstrous`]).
+        BecomesMonstrous,
+        Block,
+        /// A player taking a designation ([`crate::event::Event::DesignationTaken`]).
+        DesignationTaken,
+        /// The creatures of one controller dealing combat damage to one player at once
+        /// ([`crate::event::Event::CombatDamageBatch`]).
+        CombatDamageBatch,
+        /// A card put into a graveyard, from any zone (`vellum_card`'s
+        /// `TriggerEvent::PutIntoGraveyard`): matched after the move.
+        PutIntoGraveyard,
+        /// A card leaving a graveyard for any zone (`vellum_card`'s `TriggerEvent::LeavesGraveyard`):
+        /// matched, as "leaves the battlefield" is, before the cards of the event move (see
+        /// [CR 603.10a]): "Some zone-change triggers look back in time. These are ... abilities
+        /// that trigger when a card leaves a graveyard".
+        ///
+        /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+        LeavesGraveyard,
+        /// One blocking pair of a declaration of blockers ([`crate::event::Event::Blocked`]): an
+        /// attacking creature becoming blocked by one creature, and that creature blocking it; or
+        /// an attacking creature no blocker was declared for ([`crate::event::Event::Unblocked`]).
+        /// Raised only in a game whose cards listen to it, after the declaration is complete.
+        Blocked,
+        /// Counters of one kind removed from an object, in any zone
+        /// ([`crate::event::Event::CountersRemoved`]), matched after the removal.
+        CountersRemoved,
+        /// A permanent or player being dealt damage ([`crate::event::Event::Damage`]), from the
+        /// side of what was dealt it. No ability is classified under it yet.
+        DealtDamage,
+        /// A permanent becoming tapped ([`crate::event::Event::Tap`]).
+        Tapped,
+        /// A permanent becoming untapped ([`crate::event::Event::Untap`]).
+        Untapped,
+        /// A player gaining life ([`crate::event::Event::LifeGain`]). No ability is classified
+        /// under it yet.
+        LifeGained,
+        /// A player losing life: to an effect or by paying it ([`crate::event::Event::LifeLoss`]),
+        /// or to damage, which the rules match as such once for each noncombat damage event and
+        /// once for all the combat damage of a step.
+        LifeLost,
+        /// A permanent being sacrificed: a zone change ([`crate::event::Event::ZoneChange`]) for
+        /// [`Reason::Sacrifice`], matched before the permanent moves (see CR 603.10a). An exploit
+        /// trigger is indexed under it too, though no zone change matches one.
+        Sacrificed,
+        /// A player cycling a card, typecycling and landcycling included: an event to be raised
+        /// as such an ability is activated, only in a game whose cards listen to it. No ability
+        /// is classified under it yet.
+        Cycled,
+        /// Counters put on an object ([`crate::event::Event::CountersAdded`]). No ability is
+        /// classified under it yet.
+        CountersPut,
+        /// A player committing a crime: an event to be raised once for each spell or ability
+        /// whose targets include an opponent, a permanent an opponent controls or a card in an
+        /// opponent's graveyard, only in a game whose cards listen to it. No ability is
+        /// classified under it yet.
+        Crime,
+        /// A copy of a spell put on the stack: an event to be raised only in a game whose cards
+        /// listen to it. No ability is classified under it yet.
+        SpellCopied,
+        /// A permanent transforming: an event to be raised only in a game whose cards listen to
+        /// it. No ability is classified under it yet.
+        Transformed,
+        /// The Ring tempting a player: an event to be raised only in a game whose cards listen
+        /// to it. No ability is classified under it yet.
+        RingTempted,
+        /// A player acting (scrying, surveilling, searching their own library, crewing, saddling,
+        /// a permanent becoming crewed or saddled, day and night changing, expending): no
+        /// [`crate::event::Event`] says it, so the rules match it where it happens
+        /// ([`crate::event::MatchedEvent::Acted`]), only in a game whose cards listen to it.
+        Acted,
+        /// A permanent's {T} mana ability resolving and producing mana: an event to be raised
+        /// only in a game whose cards listen to it. No ability is classified under it yet.
+        TappedForMana,
+        /// A player discarding one or more cards, once per player per instruction, cost payment
+        /// or cleanup step: an event to be raised only in a game whose cards listen to it. No
+        /// ability is classified under it yet.
+        DiscardBatch,
     }
+    /// The kind's bit in a [`Listens`] mask.
+    const fn bit(self) -> u64;
 }
 
 /// The [`EventKind`]s that a card's triggered abilities listen to, as one 64-bit mask, at
@@ -249,47 +247,45 @@ impl std::ops::BitOrAssign for Listens {
     }
 }
 
-/// A kind of event that a static ability can replace (see [CR 614.1]): "Some continuous effects
-/// are replacement effects." A card's [`Replaces`] has one bit for each, so there may be up
-/// to 62; the last two bits are [`Replaces::PROTECTION`] and
-/// [`Replaces::PLAYER_RULE_CHANGE`].
-///
-/// [CR 614.1]: https://yawgatog.com/resources/magic-rules/#R6141
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(u8)]
-pub enum ReplacementKind {
-    /// Draws (`vellum_card`'s `Replaced::Draw`).
-    Draw,
-    /// Draws replaced by instructions the rules carry out (`vellum_rules`' `Instead::Instructions`),
-    /// which may ask a player a question in the middle of a step. Each such card also has
-    /// [`ReplacementKind::Draw`].
-    DrawInstructions,
-    /// An object being put into a zone (`vellum_card`'s `Replaced::PutInto`), or entering the
-    /// battlefield (`Replaced::Enters`).
-    Move,
-    /// Damage (`vellum_card`'s `Replaced::Damage` and `Replaced::DamageTo`).
-    Damage,
-    /// A player beginning a turn (`vellum_card`'s `Replaced::BeginTurn`).
-    BeginTurn,
-    /// Token creation (`vellum_card`'s `Replaced::Tokens`).
-    Tokens,
-    /// Counters being put on a permanent (`vellum_card`'s `Replaced::Counters`).
-    Counters,
-    /// The number of cards a player would draw in one instruction (`Replaced::DrawOfAny`).
-    DrawCount,
-    /// A move replacement whose result can differ from another move replacement's of the same
-    /// move, so the affected player may have to choose which applies: one that sends an object
-    /// into exile with a counter, which can compete with one that exiles it without that
-    /// counter, and a card's replacement of its own move into a graveyard by a shuffle into its
-    /// owner's library (`vellum_card`'s `Replaced::ThisPutInto`), which can compete with one
-    /// that exiles it instead. Each such card also has [`ReplacementKind::Move`].
-    MoveChoice,
-}
-
-impl ReplacementKind {
-    const fn bit(self) -> u64 {
-        1 << self as u8
+vellum_card::bit_kinds! {
+    /// A kind of event that a static ability can replace (see [CR 614.1]): "Some continuous effects
+    /// are replacement effects." A card's [`Replaces`] has one bit for each, so there may be up
+    /// to 62; the last two bits are [`Replaces::PROTECTION`] and
+    /// [`Replaces::PLAYER_RULE_CHANGE`].
+    ///
+    /// [CR 614.1]: https://yawgatog.com/resources/magic-rules/#R6141
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    #[repr(u8)]
+    pub enum ReplacementKind {
+        /// Draws (`vellum_card`'s `Replaced::Draw`).
+        Draw,
+        /// Draws replaced by instructions the rules carry out (`vellum_rules`' `Instead::Instructions`),
+        /// which may ask a player a question in the middle of a step. Each such card also has
+        /// [`ReplacementKind::Draw`].
+        DrawInstructions,
+        /// An object being put into a zone (`vellum_card`'s `Replaced::PutInto`), or entering the
+        /// battlefield (`Replaced::Enters`).
+        Move,
+        /// Damage (`vellum_card`'s `Replaced::Damage` and `Replaced::DamageTo`).
+        Damage,
+        /// A player beginning a turn (`vellum_card`'s `Replaced::BeginTurn`).
+        BeginTurn,
+        /// Token creation (`vellum_card`'s `Replaced::Tokens`).
+        Tokens,
+        /// Counters being put on a permanent (`vellum_card`'s `Replaced::Counters`).
+        Counters,
+        /// The number of cards a player would draw in one instruction (`Replaced::DrawOfAny`).
+        DrawCount,
+        /// A move replacement whose result can differ from another move replacement's of the same
+        /// move, so the affected player may have to choose which applies: one that sends an object
+        /// into exile with a counter, which can compete with one that exiles it without that
+        /// counter, and a card's replacement of its own move into a graveyard by a shuffle into its
+        /// owner's library (`vellum_card`'s `Replaced::ThisPutInto`), which can compete with one
+        /// that exiles it instead. Each such card also has [`ReplacementKind::Move`].
+        MoveChoice,
     }
+    /// The kind's bit in a [`Replaces`] mask.
+    const fn bit(self) -> u64;
 }
 
 /// What a card's static abilities do that the layers' pass over the battlefield collects:
