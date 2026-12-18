@@ -1,8 +1,8 @@
 //! Wording for static abilities and their conditions.
 
 use crate::{
-    Ability, Amount, Condition, LayerSpec, Modification, Objects, PlayerDesignation, Players,
-    Types, Zone, ZoneSet,
+    Ability, Amount, Condition, Governed, LayerSpec, Modification, Objects, PlayerDesignation,
+    Players, RuleChange, Types, When, Zone, ZoneSet,
 };
 
 use super::Ctx;
@@ -10,6 +10,34 @@ use super::filters::Kind;
 use super::words::with_article;
 
 impl Ctx {
+    /// Oracle puts the turn after an opponent's restriction ("your opponents can't cast
+    /// spells during your turn"). Other conditions retain the usual "as long as" wording.
+    pub(super) fn rule_condition(
+        &mut self,
+        condition: Option<Condition>,
+        rule: &RuleChange,
+        text: String,
+    ) -> (Option<Condition>, String) {
+        // "This creature can't attack or block unless you control another Giant.": a ban on
+        // attacking or blocking that is lifted while a condition holds.
+        if let Some(Condition::Not(lifted)) = condition
+            && rule.when == When::Never
+            && is_combat_ban(rule.what)
+        {
+            return (None, format!("{text} unless {}", self.condition(*lifted)));
+        }
+        if matches!(condition, Some(Condition::TurnOf(Players::You)))
+            && rule.players == Players::EachOpponent
+            && let Some(what) = text.strip_prefix("each opponent can't ")
+        {
+            return (
+                None,
+                format!("your opponents can't {what} during your turn"),
+            );
+        }
+        (condition, text)
+    }
+
     /// A static ability's clauses: what its continuous effect does, or the rule it changes,
     /// "as long as" its condition holds
     /// ([CR 604.1](https://yawgatog.com/resources/magic-rules/#R6041)).
@@ -25,7 +53,7 @@ impl Ctx {
         } else if let Some(rule) = ability.rule() {
             // A spell's own ability, "This spell costs {1} less to cast for each creature on
             // the battlefield.", which works on the stack (CR 113.6).
-            let text = if let crate::Governed::SpellCosts { change, .. } = rule.what
+            let text = if let Governed::SpellCosts { change, .. } = rule.what
                 && ability.zones().includes(ZoneSet::STACK)
                 && !ability.zones().contains(Zone::Battlefield)
             {
@@ -33,7 +61,7 @@ impl Ctx {
             } else {
                 self.rule_change(rule)
             };
-            Self::rule_condition(ability.condition().copied(), rule, text)
+            self.rule_condition(ability.condition().copied(), rule, text)
         } else if let Some(spells) = ability.graveyard_cast() {
             let noun = self.noun(*spells, Kind::Spell).singular(Kind::Spell);
             (
@@ -102,15 +130,6 @@ impl Ctx {
                     "as long as {} is on the battlefield, it's {rest}",
                     self.this
                 )]
-            }
-            // "This creature can't attack or block unless you control another Giant.": a ban
-            // on attacking or blocking that is lifted while a condition holds.
-            Some(Condition::Not(lifted))
-                if ability.rule().is_some_and(|rule| {
-                    rule.when == crate::When::Never && is_combat_ban(rule.what)
-                }) =>
-            {
-                vec![format!("{text} unless {}", self.condition(*lifted))]
             }
             Some(condition) => {
                 let condition = self.condition(condition);
@@ -197,14 +216,14 @@ fn creature_description(layer: &LayerSpec, words: &crate::Words) -> Option<Strin
     Some(description)
 }
 
-/// Whether `what` bans a creature from attacking or blocking with no condition of its own, so
+/// Whether `what` bans a creature from attacking or blocking with no exception of its own, so
 /// that a negated condition on its ability reads "unless".
-const fn is_combat_ban(what: crate::Governed) -> bool {
+const fn is_combat_ban(what: Governed) -> bool {
     matches!(
         what,
-        crate::Governed::Block(_)
-            | crate::Governed::AttackOrBlock(_)
-            | crate::Governed::Attack {
+        Governed::Block(_)
+            | Governed::AttackOrBlock(_)
+            | Governed::Attack {
                 unless_defender_controls: None,
                 ..
             }

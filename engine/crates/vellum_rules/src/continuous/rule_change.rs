@@ -383,9 +383,11 @@ fn attack_forbidden<L: Layout>(
 ) -> bool {
     let own = object_rules(s, t, slot).common(of_kind);
     own.iter().any(|id| {
-        let Some(unless_defender_controls) = own_attack_ban(t.rule(id).what) else {
+        let what = t.rule(id).what;
+        if !bans_itself(what) {
             return false;
-        };
+        }
+        let unless_defender_controls = defender_condition(what);
         let allowed = unless_defender_controls.is_some_and(|filter| {
             let you = s.controller(slot);
             let words = s.words_of(slot);
@@ -429,7 +431,11 @@ pub(crate) fn attack_refusal<L: Layout>(
     let mut reason = None;
     for defending in s.defending_players().in_seat_order() {
         let against = own.iter().find_map(|id| {
-            let unless_defender_controls = own_attack_ban(t.rule(id).what)?;
+            let what = t.rule(id).what;
+            if !bans_itself(what) {
+                return None;
+            }
+            let unless_defender_controls = defender_condition(what);
             let words = s.words_of(slot);
             let allowed = unless_defender_controls.is_some_and(|filter| {
                 let you = s.controller(slot);
@@ -451,26 +457,34 @@ pub(crate) fn attack_refusal<L: Layout>(
     reason
 }
 
-/// The defending player's permanent that lifts a ban on attacking that the creature's own
-/// static ability makes, if any, for a rule of [`RuleKind::CantAttack`] (see [CR 508.1c]):
-/// "effects that say a creature can't attack, or that it can't attack unless some condition is
-/// met". `None` for a ban an Aura or Equipment makes of the creature it is attached to, which
-/// [`super::combat_rules::attached_ban`] reads of that creature.
+/// Whether a ban on attacking of [`RuleKind::CantAttack`] is about the creature whose static
+/// ability makes it (see [CR 508.1c]): "effects that say a creature can't attack, or that it
+/// can't attack unless some condition is met". A ban an Aura or Equipment makes of the creature
+/// it is attached to is read of that creature ([`super::combat_rules::attached_ban`]).
 ///
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-fn own_attack_ban(what: Governed) -> Option<Option<Filter>> {
-    match what {
+fn bans_itself(what: Governed) -> bool {
+    !matches!(
+        what,
         Governed::Attack {
             attackers: vellum_card::Objects::AttachedTo,
             ..
-        }
-        | Governed::AttackOrBlock(vellum_card::Objects::AttachedTo) => None,
-        Governed::Attack {
-            unless_defender_controls,
-            ..
-        } => Some(unless_defender_controls),
-        Governed::AttackOrBlock(_) => Some(None),
-        _ => unreachable!("a rule change of the kind that forbids attacking"),
+        } | Governed::AttackOrBlock(vellum_card::Objects::AttachedTo)
+    )
+}
+
+/// The permanent the defending player must control for the creature to attack them, as
+/// "This creature can't attack unless defending player controls an Island." says. `None` for
+/// a ban with no such exception, such as "This creature can't attack or block."
+fn defender_condition(what: Governed) -> Option<Filter> {
+    if let Governed::Attack {
+        unless_defender_controls,
+        ..
+    } = what
+    {
+        unless_defender_controls
+    } else {
+        None
     }
 }
 
