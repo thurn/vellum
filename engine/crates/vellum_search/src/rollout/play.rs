@@ -27,7 +27,7 @@ impl RolloutPolicy {
         d: &Decision<L>,
         x: &mut Scratch<L>,
     ) -> bool {
-        !self.shortcuts.is_empty() && crate::shortcut::run(t, s, d, &self.shortcuts, x)
+        !self.shortcuts.is_empty() && crate::shortcut::run(t, s, d, &self.shortcuts, Some(self), x)
     }
 
     /// Adds the engine work the shortcut rule's trials did for this thread's answers since the
@@ -105,16 +105,9 @@ pub fn rollout_to<L: Layout>(
     turn: u16,
 ) -> Option<Outcome> {
     let mut inline = Inline { policy, t };
-    play_out(
-        s,
-        t,
-        x,
-        &mut inline,
-        turn,
-        u64::MAX,
-        policy.shortcuts(),
-        |_, obs, d| policy.choose(t, obs, d),
-    )
+    play_out(s, t, x, &mut inline, turn, u64::MAX, policy, |_, obs, d| {
+        policy.choose(t, obs, d)
+    })
 }
 
 /// [`rollout_to`] with every decision, inline ones too, drawn by `soft`
@@ -150,7 +143,6 @@ pub(crate) fn soft_rollout_capped<L: Layout>(
         record: |_: Observation<'_, L>, _: &Decision<L>, _: Choice| {},
     };
     let limit = x.counts.decision_work().saturating_add(steps);
-    let shortcuts = policy.shortcuts();
     play_out(
         s,
         t,
@@ -158,7 +150,7 @@ pub(crate) fn soft_rollout_capped<L: Layout>(
         &mut inline,
         turn,
         limit,
-        shortcuts,
+        policy,
         SoftInline::choose,
     )
 }
@@ -282,11 +274,11 @@ pub(crate) fn soft_rollout_after_within<L: Layout>(
 /// The rollout loop: `answers` answers inline, `choose` every decision `next` returns. It stops
 /// at the first decision outside a subgame once `turn` turns have started or `x`'s
 /// `decision_work` has reached `limit`. At a priority of its own player's from which a shortcut of
-/// `shortcuts` wins ([`crate::shortcut::run`]), it plays the loop as one move and returns that
+/// `policy`'s shortcuts wins ([`crate::shortcut::run`]), it plays the loop as one move and returns that
 /// player's win.
 #[allow(
     clippy::too_many_arguments,
-    reason = "the rollout's game, scratch, answers, cutoffs, shortcuts and chooser"
+    reason = "the rollout's game, scratch, answers, cutoffs, policy and chooser"
 )]
 fn play_out<A: Answers<L>, L: Layout>(
     s: &mut State<L>,
@@ -295,9 +287,10 @@ fn play_out<A: Answers<L>, L: Layout>(
     answers: &mut A,
     turn: u16,
     limit: u64,
-    shortcuts: &[&'static vellum_engine::card::ShortcutDef],
+    policy: &RolloutPolicy,
     mut choose: impl FnMut(&mut A, Observation<'_, L>, &Decision<L>) -> Choice,
 ) -> Option<Outcome> {
+    let shortcuts = policy.shortcuts();
     if !shortcuts.is_empty() {
         crate::shortcut::forget_work();
     }
@@ -312,7 +305,8 @@ fn play_out<A: Answers<L>, L: Layout>(
                 return None;
             }
             Step::Decide(d)
-                if !shortcuts.is_empty() && crate::shortcut::run(t, s, &d, shortcuts, x) =>
+                if !shortcuts.is_empty()
+                    && crate::shortcut::run(t, s, &d, shortcuts, Some(policy), x) =>
             {
                 return Some(Outcome::Win(d.decider));
             }

@@ -454,7 +454,7 @@ fn winning_at(p: &Position) -> (Live, Decision, Option<Choice>, u64) {
     let (live, d) = decide(p);
     let shortcuts: Vec<&'static ShortcutDef> = live.table().shortcuts().collect();
     let mut x = Scratch::new();
-    let c = shortcut::winning(live.table(), live.state(), &d, &shortcuts, &mut x);
+    let c = shortcut::winning(live.table(), live.state(), &d, &shortcuts, None, &mut x);
     (live, d, c, x.counts.decision_work())
 }
 

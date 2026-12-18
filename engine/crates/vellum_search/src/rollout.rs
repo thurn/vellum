@@ -285,6 +285,21 @@ impl RolloutPolicy {
         Choice(bottom.0 as u16)
     }
 
+    /// The policy's answer to `d` without its shortcut rule, as the opponents block in the
+    /// attack that follows a shortcut's trial run: that rule's own trials would play shortcuts
+    /// within the trial.
+    pub(crate) fn decide_plain<L: Layout>(
+        &self,
+        t: &GameTable,
+        obs: Observation<'_, L>,
+        d: &Decision<L>,
+    ) -> Choice {
+        if d.decider != d.player {
+            return self.worst(t, obs, d, false);
+        }
+        self.decide_rules(t, obs, d, false, &mut Pick::Best)
+    }
+
     /// The policy's answer to `d`, with `expert`, valuing permanents as the expert does.
     pub(crate) fn decide<L: Layout>(
         &self,

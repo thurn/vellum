@@ -5,7 +5,9 @@
 //!
 //! Implements: none. Indexes facts from the card vocabulary for the AI's win prover.
 
-use vellum_card::{AbilityKind, Behavior, CardDef, Effect, Quantities, ShortcutOutcome, Types};
+use vellum_card::{
+    AbilityKind, Behavior, CardDef, Effect, Finish, Quantities, ShortcutOutcome, Types,
+};
 
 use super::GameTable;
 use crate::ids::{CardId, Seat};
@@ -126,17 +128,28 @@ fn mana_abilities(def: &CardDef) -> Quantities {
     }
 }
 
-/// Whether a shortcut entry of `shortcuts` ends in a win.
+/// Whether a shortcut entry of `shortcuts` is a way to win: a loop that runs until the game
+/// ends, or one whose agents' trial ends with an attack with every creature
+/// ([`Finish::AttackWithAll`]), such as a loop that makes hasty tokens.
 pub(super) fn shortcut_wins<'a>(
     mut shortcuts: impl Iterator<Item = &'a vellum_card::ShortcutDef>,
 ) -> bool {
-    shortcuts.any(|shortcut| matches!(shortcut.outcome, ShortcutOutcome::Win))
+    shortcuts.any(|shortcut| {
+        matches!(
+            shortcut.outcome,
+            ShortcutOutcome::Win
+                | ShortcutOutcome::Times {
+                    finish: Finish::AttackWithAll,
+                    ..
+                }
+        )
+    })
 }
 
 impl GameTable {
     /// Whether `player` holds a way to win other than damage: a face of a card in their lists
     /// that can win the game ([`Effect::wins_game`]), even one whose win has no condition, or
-    /// a shortcut entry of the table that wins. A player without one runs the win prover only
+    /// a shortcut entry of the table that wins, by itself or by the attack after it. A player without one runs the win prover only
     /// when an opponent's life is low, and is never checked for a proven win of theirs.
     #[inline]
     pub fn has_win_goal(&self, player: Seat) -> bool {

@@ -13,16 +13,27 @@
 //! A trial's engine work is added to the counts of the asking search's `Scratch`, so a
 //! decision costs the same engine steps however many trials it runs.
 //!
+//! A loop that runs some number of times wins, if at all, by what follows it: a loop of hasty
+//! tokens by the attack after it. Its trial plays its iterations and then that attack
+//! ([`Finish::AttackWithAll`], in `finish`), so the same answers hold for it, and an agent
+//! proposes such a loop with the smallest count that wins ([`propose`]).
+//!
 //! The rollout policy plays the same trials through [`rule`]: it runs a shortcut that wins,
 //! answers an opponent's spell that would hand them one, picks the choice that completes one
 //! of its own, and keeps the pieces when cards go to its hand or back to its library.
 
+mod finish;
 mod rule;
 
+pub use finish::MOST_FINISHED;
+pub(crate) use finish::finishes;
 pub(crate) use rule::{after_run, charge, forget_work, rule};
 
+use crate::RolloutPolicy;
+
+use vellum_engine::Number as _;
 use vellum_engine::card::{
-    Ability, Purpose, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep,
+    Ability, Finish, Purpose, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep,
 };
 use vellum_engine::chance::Chance;
 use vellum_engine::profile::Limits;
@@ -481,11 +492,14 @@ fn ran_out<L: Layout>(s: &State<L>) -> bool {
 }
 
 /// The first answer, for `d`, a decision of its own decider in `s`, of a shortcut of `shortcuts`
-/// that runs until the game ends and whose pieces are placed and trial run wins the game for
-/// them within the step the game is in; none if no shortcut does. The trial plays on a copy with
-/// the decision budgets lifted as a player game's are, since the loop's casts would pass a
-/// search's budget of decisions in a turn. A copy that runs out of the capacity of its layout
-/// counts as not winning. The trials' engine work is added to `x`'s counts.
+/// whose pieces are placed and whose trial run wins the game for them: a loop that runs until
+/// the game ends, within the step the game is in, or, given the rollout policy `finisher`, a
+/// loop with [`Finish::AttackWithAll`] started at their precombat main phase priority, followed
+/// by the attack, for some count of iterations up to [`MOST_FINISHED`]. None if no shortcut
+/// wins. The trial plays on a copy with the decision budgets lifted as a player game's are,
+/// since the loop's casts would pass a search's budget of decisions in a turn. A copy that runs
+/// out of the capacity of its layout counts as not winning. The trials' engine work is added to
+/// `x`'s counts.
 #[cold]
 #[inline(never)]
 pub fn winning<L: Layout>(
@@ -493,9 +507,10 @@ pub fn winning<L: Layout>(
     s: &State<L>,
     d: &Decision<L>,
     shortcuts: &[&'static ShortcutDef],
+    finisher: Option<&RolloutPolicy>,
     x: &mut Scratch<L>,
 ) -> Option<Choice> {
-    winning_counted(t, s, d, shortcuts, &mut x.counts)
+    winning_counted(t, s, d, shortcuts, finisher, &mut x.counts)
 }
 
 /// [`winning`], its trials' engine work added to `counts`.
@@ -504,10 +519,24 @@ fn winning_counted<L: Layout>(
     s: &State<L>,
     d: &Decision<L>,
     shortcuts: &[&'static ShortcutDef],
+    finisher: Option<&RolloutPolicy>,
     counts: &mut Counts,
 ) -> Option<Choice> {
     let me = d.decider;
     shortcuts.iter().find_map(|&shortcut| {
+        if finish::finishes(shortcut) {
+            finish::winning_count(t, s, d, shortcut, finisher?, counts)?;
+            return answer(
+                t,
+                s,
+                d,
+                shortcut,
+                Plan::default(),
+                None,
+                &mut Progress::default(),
+            )
+            .ok();
+        }
         let first = first_answer(t, s, d, shortcut)?;
         let mut copy = s.clone();
         counts.copied();
@@ -521,9 +550,10 @@ fn winning_counted<L: Layout>(
 }
 
 /// At `d`, a priority of its own player's in `s`, plays a shortcut of `shortcuts` whose trial run
-/// wins on `s` itself, leaving it at the game's end with its own profile: the loop as one
-/// move, whose result is the trial's end state. False, with `s` unchanged, where none wins.
-/// The engine's work is added to `x`'s counts.
+/// wins ([`winning`], with `finisher` blocking for the opponents after a loop that wins by
+/// attacking) on `s` itself, leaving it at the game's end with its own profile: the loop as
+/// one move, whose result is the trial's end state. False, with `s` unchanged, where none
+/// wins. The engine's work is added to `x`'s counts.
 #[cold]
 #[inline(never)]
 pub fn run<L: Layout>(
@@ -531,6 +561,7 @@ pub fn run<L: Layout>(
     s: &mut State<L>,
     d: &Decision<L>,
     shortcuts: &[&'static ShortcutDef],
+    finisher: Option<&RolloutPolicy>,
     x: &mut Scratch<L>,
 ) -> bool {
     if d.kind != DecisionKind::Priority || d.decider != d.player {
@@ -538,6 +569,20 @@ pub fn run<L: Layout>(
     }
     let me = d.decider;
     shortcuts.iter().any(|&shortcut| {
+        if finish::finishes(shortcut) {
+            let Some(policy) = finisher else {
+                return false;
+            };
+            let profile = s.profile();
+            let Some((_, mut end)) =
+                finish::winning_count(t, s, d, shortcut, policy, &mut x.counts)
+            else {
+                return false;
+            };
+            end.set_profile(profile);
+            *s = end;
+            return true;
+        }
         if first_answer(t, s, d, shortcut).is_none() {
             return false;
         }
@@ -595,4 +640,93 @@ fn lift_limits<L: Layout>(s: &mut State<L>) {
         limits: Limits::PLAYER,
         ..s.profile()
     });
+}
+
+/// A shortcut an agent proposes: a loop that repeats a specified number of times, or one that
+/// runs until the game ends ([CR 733.2a]): "This sequence may be a non-repetitive series of
+/// choices, a loop that repeats a specified number of times, multiple loops, or nested loops".
+///
+/// [CR 733.2a]: https://yawgatog.com/resources/magic-rules/#R7332a
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Proposal {
+    /// Its place in the shortcuts [`propose`] was given.
+    pub shortcut: usize,
+    /// How many iterations it runs; none for a loop that runs until the game ends.
+    pub count: Option<u32>,
+    /// For each of the shortcut's options, the alternative chosen: each its first, the default.
+    pub picks: Vec<u8>,
+    /// The opponent [`ShortcutPick::Opponent`] names, the one with the least life; none in a
+    /// game of two, where it is the other player.
+    pub opponent: Option<Seat>,
+}
+
+/// The shortcut of `kept` that `seat` proposes at their decision `d` in `s`, if one wins for
+/// them, with the number of times it repeats ([CR 733.2a]). In order of `kept`, the first that
+/// is either
+///
+/// - a loop that runs until the game ends ([`ShortcutOutcome::Win`]) whose trial run wins, or
+/// - a loop with [`Finish::AttackWithAll`], at `seat`'s own precombat main phase priority with
+///   the stack empty, whose trial followed by the attack has them win this turn, with the
+///   smallest such count of 1, 2, 4 and so on, up to its `max` capped at [`MOST_FINISHED`].
+///
+/// Options keep their default alternatives. None at a decision that is not `seat`'s
+/// priority, or where no shortcut wins. A trial whose copy runs out of the capacity of its
+/// layout counts as not winning. The trials' engine work is added to `x`'s counts.
+///
+/// [CR 733.2a]: https://yawgatog.com/resources/magic-rules/#R7332a
+#[cold]
+#[inline(never)]
+pub fn propose<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    seat: Seat,
+    kept: &[&'static ShortcutDef],
+    x: &mut Scratch<L>,
+) -> Option<Proposal> {
+    if d.kind != DecisionKind::Priority || d.decider != seat || d.player != seat {
+        return None;
+    }
+    // The blocks after a loop's attack are the rollout policy's, built only for a game where
+    // such a loop is ready to start.
+    let mut policy = None;
+    kept.iter().enumerate().find_map(|(i, &shortcut)| {
+        let count = match shortcut.outcome {
+            ShortcutOutcome::Win => {
+                first_answer(t, s, d, shortcut)?;
+                let mut copy = s.clone();
+                x.counts.copied();
+                lift_limits(&mut copy);
+                let seen = s.step_position();
+                let plan = (shortcut, Plan::default());
+                let trial = play(t, &mut copy, d, seat, seen, plan, None, &mut x.counts);
+                trial.is_some_and(|trial| trial.reached).then_some(None)?
+            }
+            ShortcutOutcome::Times {
+                finish: Finish::AttackWithAll,
+                ..
+            } => {
+                if !finish::before_combat(s, d) || !ready(t, s, seat, shortcut) {
+                    return None;
+                }
+                let policy = policy.get_or_insert_with(|| RolloutPolicy::new(t));
+                let (count, _) = finish::winning_count(t, s, d, shortcut, policy, &mut x.counts)?;
+                Some(count)
+            }
+            ShortcutOutcome::Times {
+                finish: Finish::None,
+                ..
+            } => return None,
+        };
+        let opponents = s.opponents_of(seat);
+        let opponent = (opponents.count() > 1)
+            .then(|| (opponents.in_seat_order()).min_by_key(|&p| s.player(p).life().to_i64()))
+            .flatten();
+        Some(Proposal {
+            shortcut: i,
+            count,
+            picks: vec![0; shortcut.options.len()],
+            opponent,
+        })
+    })
 }

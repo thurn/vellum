@@ -52,6 +52,8 @@ pub(super) struct Attempt<'a, 't, L: Layout> {
     me: Seat,
     settings: ProveSettings,
     shortcuts: &'a [&'static ShortcutDef],
+    /// The rollout policy that blocks for the opponents after a shortcut that wins by attacking.
+    finisher: Option<&'a crate::RolloutPolicy>,
     x: &'a mut Scratch<L>,
     /// The last turn a line may reach.
     last_turn: u16,
@@ -116,6 +118,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         me: Seat,
         settings: ProveSettings,
         shortcuts: &'a [&'static ShortcutDef],
+        finisher: Option<&'a crate::RolloutPolicy>,
         x: &'a mut Scratch<L>,
     ) -> Self {
         Self {
@@ -123,6 +126,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             me,
             settings,
             shortcuts,
+            finisher,
             x,
             last_turn: 0,
             failed: HashMap::new(),
@@ -240,7 +244,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         if d.kind == DecisionKind::Priority && !self.shortcuts.is_empty() {
             let mut copy = s.clone();
             self.x.counts.copied();
-            if crate::shortcut::run(self.t, &mut copy, d, self.shortcuts, self.x)
+            if crate::shortcut::run(self.t, &mut copy, d, self.shortcuts, self.finisher, self.x)
                 && copy.outcome() == Some(Outcome::Win(self.me))
                 && !self.excluded()
             {

@@ -155,7 +155,7 @@ impl<L: Layout> Agent<L> for ExpertAgent<L> {
         if !self.policy.shortcuts().is_empty() {
             // The shortcut rule comes first, in one world dealt as `LongSearch` deals it.
             let world = obs.determinize(t, &mut at.rng(self.seed));
-            let answer = crate::shortcut::rule(t, &world, d, self.policy.shortcuts(), true);
+            let answer = crate::shortcut::rule(t, &world, d, &self.policy, true);
             self.policy.forget_shortcut_work();
             if let Some(c) = answer {
                 return c;

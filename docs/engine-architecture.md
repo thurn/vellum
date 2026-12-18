@@ -2863,8 +2863,19 @@ engine decision and the oracle harnesses need nothing.
   produce one script segment showing the net change, and the game log gets one
   line for the loop and its count.
 
-Loops that no entry describes are played by hand. The search-side meta-action
-that proposes a loop on its own (§12.3) remains future work.
+Loops that no entry describes are played by hand.
+
+- **The agents' trials.** `vellum_search::shortcut` plays the same entries on a
+  copy of the game. A `Win` entry counts as won where its trial wins. A `Times`
+  entry with `Finish::AttackWithAll`, such as Kiki-Jiki copying Pestermite,
+  starts only at its player's precombat main phase priority with the stack
+  empty. Its trial plays the iterations, then the turn's combat: every creature
+  that can attack does, at the opponent with the least life, and the opponents
+  block as the rollout policy would. `propose` names the smallest count of 1, 2,
+  4 and so on, up to the entry's `max` capped at 256, after which that attack
+  wins (CR 732.2a). The rollout rule, the prover and the rollouts value these
+  loops through the same trial, and `GameTable::has_win_goal` counts such an
+  entry as a way to win.
 
 ### Designed, not built
 

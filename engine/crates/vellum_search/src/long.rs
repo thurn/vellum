@@ -690,7 +690,7 @@ impl<L: Layout> LongSearch<L> {
             return None;
         }
         let world = obs.determinize(&self.table, &mut decision.rng(self.seed));
-        let answer = crate::shortcut::rule(&self.table, &world, d, self.policy.shortcuts(), true);
+        let answer = crate::shortcut::rule(&self.table, &world, d, &self.policy, true);
         // No search asked for these trials, so no search's budget pays for them.
         self.policy.forget_shortcut_work();
         answer

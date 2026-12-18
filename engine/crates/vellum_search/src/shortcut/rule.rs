@@ -7,11 +7,14 @@ use std::cell::Cell;
 use vellum_engine::card::{Place, ShortcutDef};
 use vellum_engine::chance::Chance;
 use vellum_engine::{
-    Choice, Counts, Decision, DecisionKind, GameTable, Layout, Opt, Replay, Scratch, State, Step,
-    StepPosition, apply, next_in_step,
+    Choice, Counts, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Replay, Scratch,
+    State, Step, StepPosition, apply, next_in_step,
 };
 
-use super::{at_decision, at_hand, choices, find, lift_limits, ran_out, ready, winning_counted};
+use super::{
+    at_decision, at_hand, choices, find, finishes, lift_limits, ran_out, ready, winning_counted,
+};
+use crate::RolloutPolicy;
 
 /// The most candidates a choice that is not a priority may have for [`rule`] to try each of
 /// them: each try plays the rest of the step on a copy of the game.
@@ -64,9 +67,11 @@ pub(crate) fn forget_work() {
     UNCHARGED.take();
 }
 
-/// The rollout policy's shortcut rule, for `d`, a decision of its own player's in `s`. In order:
+/// The rollout policy's shortcut rule, for `d`, a decision of its own player's in `s`, with the
+/// shortcuts of `policy`, which also blocks for the opponents in the attack after a loop that
+/// wins by attacking ([`Finish::AttackWithAll`]). In order:
 ///
-/// 1. The first answer of a shortcut of `shortcuts` whose trial run wins from here ([`winning`]),
+/// 1. The first answer of a shortcut whose trial run wins from here ([`winning`]),
 ///    except at a priority where the rollout loop has just found none does ([`after_run`]),
 ///    or a pass where the player's own item is on top of the stack ([`continuing`]).
 /// 2. At a priority with something on the stack, where passing lets an opponent reach a
@@ -84,17 +89,19 @@ pub(crate) fn forget_work() {
 ///    an end of the library, the first that is not, where some candidate is ([`keep_pieces`]).
 ///
 /// None where no step answers. The trials' engine work waits for [`charge`].
+///
+/// [`Finish::AttackWithAll`]: vellum_engine::card::Finish::AttackWithAll
 #[cold]
 #[inline(never)]
 pub(crate) fn rule<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
-    shortcuts: &[&'static ShortcutDef],
+    policy: &RolloutPolicy,
     root: bool,
 ) -> Option<Choice> {
     let mut counts = Counts::default();
-    let answer = rule_with(t, s, d, shortcuts, root, &mut counts);
+    let answer = rule_with(t, s, d, policy, root, &mut counts);
     let mut uncharged = UNCHARGED.get();
     uncharged.add(&counts);
     UNCHARGED.set(uncharged);
@@ -106,16 +113,17 @@ fn rule_with<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
-    shortcuts: &[&'static ShortcutDef],
+    policy: &RolloutPolicy,
     root: bool,
     counts: &mut Counts,
 ) -> Option<Choice> {
+    let shortcuts = policy.shortcuts();
     let tried = d.kind == DecisionKind::Priority && AFTER_RUN.get();
-    if !tried && let Some(c) = winning_counted(t, s, d, shortcuts, counts) {
+    if !tried && let Some(c) = winning_counted(t, s, d, shortcuts, Some(policy), counts) {
         return Some(continuing(s, d).unwrap_or(c));
     }
     if d.kind == DecisionKind::Priority
-        && let Some(c) = defuse(t, s, d, shortcuts, counts)
+        && let Some(c) = defuse(t, s, d, policy, counts)
     {
         return Some(c);
     }
@@ -123,7 +131,7 @@ fn rule_with<L: Layout>(
         && d.len() <= MOST_TRIED
         && (shortcuts.iter())
             .any(|shortcut| at_hand(t, s, d.player, shortcut) && !ready(t, s, d.player, shortcut))
-        && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, shortcuts, counts))
+        && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, policy, counts))
     {
         return Some(c);
     }
@@ -158,16 +166,23 @@ fn ahead<L: Layout>(s: &State<L>, counts: &mut Counts) -> State<L> {
 }
 
 /// Whether, after `c` answers `d`, its player reaches a priority of theirs later in this step
-/// from which a shortcut of `shortcuts` wins, with every other choice finished with nothing more
-/// picked where it can be, else its first candidate, and every priority before it passed.
+/// from which a shortcut of `policy`'s wins, with every other choice finished with nothing more
+/// picked where it can be, else its first candidate ([`finish_toward`]), and every priority
+/// before it passed. Where a shortcut wins by attacking ([`finishes`]), the player's priorities
+/// with something on the stack are passed too, until one with the stack empty: a spell that
+/// places a piece is on the stack at the first priority after it is cast, and such a loop
+/// starts only from an empty stack. A table without one looks no further than the first
+/// priority, which costs its games no more trials.
 fn winning_after<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
     c: Choice,
-    shortcuts: &[&'static ShortcutDef],
+    policy: &RolloutPolicy,
     counts: &mut Counts,
 ) -> bool {
+    let shortcuts = policy.shortcuts();
+    let finishing = shortcuts.iter().any(|shortcut| finishes(shortcut));
     let me = d.player;
     let mut copy = ahead(s, counts);
     let seen = s.step_position();
@@ -181,11 +196,16 @@ fn winning_after<L: Layout>(
         for _ in 0..MOST_AHEAD {
             let next = step_ahead(t, &mut copy, &mut own, c, seen)?;
             if next.decider == me && next.kind == DecisionKind::Priority {
-                return Some(
-                    winning_counted(t, &copy, &next, shortcuts, &mut own.counts).is_some(),
-                );
+                if winning_counted(t, &copy, &next, shortcuts, Some(policy), &mut own.counts)
+                    .is_some()
+                {
+                    return Some(true);
+                }
+                if !finishing || copy.stack().is_empty() {
+                    return Some(false);
+                }
             }
-            c = finish_toward(t, &copy, &next, shortcuts)?;
+            c = finish_toward(t, &copy, &next, policy)?;
         }
         Some(false)
     })();
@@ -193,16 +213,23 @@ fn winning_after<L: Layout>(
     reached == Some(true)
 }
 
-/// [`finish`], except that a choice of objects that is not a priority takes the first
-/// candidate that is a piece of a shortcut of `shortcuts` or a card one needs one of, as when
-/// a spell puts a permanent onto the battlefield from the hand: the look ahead then
-/// follows a cast that places a piece.
+/// [`finish`], except that, where a shortcut of `policy`'s wins by attacking ([`finishes`]), a
+/// target is chosen as `policy` would choose it, and any other choice
+/// of objects that is not a priority takes the first candidate that is a piece of a shortcut of
+/// `policy`'s or a card one needs one of, as when a spell puts a permanent onto the battlefield
+/// from the hand: the look ahead then follows a cast that places a piece. A target is not
+/// picked that way, since an effect aimed at a piece, such as Pestermite's tap, may undo the
+/// loop it was meant to start.
 fn finish_toward<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
-    shortcuts: &[&'static ShortcutDef],
+    policy: &RolloutPolicy,
 ) -> Option<Choice> {
+    let shortcuts = policy.shortcuts();
+    if d.kind == DecisionKind::Target && shortcuts.iter().any(|shortcut| finishes(shortcut)) {
+        return Some(policy.decide_plain(t, Observation::new(s, d.decider), d));
+    }
     if d.kind != DecisionKind::Priority
         && let Some(c) = choices(d).find(|&c| {
             let slot = match d.candidates.option(c) {
@@ -262,9 +289,10 @@ fn defuse<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
-    shortcuts: &[&'static ShortcutDef],
+    policy: &RolloutPolicy,
     counts: &mut Counts,
 ) -> Option<Choice> {
+    let shortcuts = policy.shortcuts();
     if s.stack().is_empty()
         || d.len() > MOST_DEFUSED
         || !(s.opponents_of(d.player))
@@ -273,12 +301,12 @@ fn defuse<L: Layout>(
         return None;
     }
     let pass = find(d, |o| o == Opt::Pass)?;
-    if !opponent_wins_after(t, s, d, pass, shortcuts, counts) {
+    if !opponent_wins_after(t, s, d, pass, policy, counts) {
         return None;
     }
     choices(d)
         .filter(|&c| c != pass)
-        .find(|&c| !opponent_wins_after(t, s, d, c, shortcuts, counts))
+        .find(|&c| !opponent_wins_after(t, s, d, c, policy, counts))
 }
 
 /// Whether, after `c` answers `d`, an opponent of its player reaches a priority later in this
@@ -291,9 +319,10 @@ fn opponent_wins_after<L: Layout>(
     s: &State<L>,
     d: &Decision<L>,
     c: Choice,
-    shortcuts: &[&'static ShortcutDef],
+    policy: &RolloutPolicy,
     counts: &mut Counts,
 ) -> bool {
+    let shortcuts = policy.shortcuts();
     let me = d.player;
     let mut copy = ahead(s, counts);
     let seen = s.step_position();
@@ -308,13 +337,15 @@ fn opponent_wins_after<L: Layout>(
             let next = step_ahead(t, &mut copy, &mut own, c, seen)?;
             let theirs = next.decider != me;
             if theirs && next.kind == DecisionKind::Priority {
-                if winning_counted(t, &copy, &next, shortcuts, &mut own.counts).is_some() {
+                if winning_counted(t, &copy, &next, shortcuts, Some(policy), &mut own.counts)
+                    .is_some()
+                {
                     return Some(true);
                 }
             } else if theirs
                 && next.len() <= MOST_TRIED
                 && let Some(a) = choices(&next)
-                    .find(|&a| winning_after(t, &copy, &next, a, shortcuts, &mut own.counts))
+                    .find(|&a| winning_after(t, &copy, &next, a, policy, &mut own.counts))
             {
                 c = a;
                 continue;

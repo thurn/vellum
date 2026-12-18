@@ -5,7 +5,6 @@ use super::*;
 impl RolloutPolicy {
     /// The rules' answer to `d`, its scores made a choice by `pick`. The policy picks
     /// one answer directly for yes/no decisions and numbers, even in a softmax rollout.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per decision kind.
     pub(super) fn decide_by<L: Layout>(
         &self,
         t: &GameTable,
@@ -21,10 +20,24 @@ impl RolloutPolicy {
         // pick masks, so only a pick that plays answers by it.
         if !self.shortcuts.is_empty()
             && !matches!(pick, Pick::Scores(_))
-            && let Some(c) = crate::shortcut::rule(t, obs.shown(), d, &self.shortcuts, false)
+            && let Some(c) = crate::shortcut::rule(t, obs.shown(), d, self, false)
         {
             return pick.fixed(d, c);
         }
+        self.decide_rules(t, obs, d, expert, pick)
+    }
+
+    /// [`RolloutPolicy::decide_by`] past its shortcut rule: the answer of the policy's other
+    /// rules, for a decision of `d`'s own player.
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per decision kind.
+    pub(super) fn decide_rules<L: Layout>(
+        &self,
+        t: &GameTable,
+        obs: Observation<'_, L>,
+        d: &Decision<L>,
+        expert: bool,
+        pick: &mut Pick<'_, '_>,
+    ) -> Choice {
         let p = self.view(t, obs, d.player, expert);
         if t.can_any([
             vellum_engine::table::Capability::AlternativeCostRule,

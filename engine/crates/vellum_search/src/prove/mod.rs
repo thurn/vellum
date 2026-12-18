@@ -130,6 +130,10 @@ pub struct Prover<'t, L: Layout> {
     settings: ProveSettings,
     /// The table's shortcuts, whose loops a line may run as one move ([`crate::shortcut::run`]).
     shortcuts: Vec<&'static ShortcutDef>,
+    /// The rollout policy that blocks for the opponents in the attack after a shortcut that wins
+    /// by attacking ([`vellum_engine::card::Finish::AttackWithAll`]): built only for a table
+    /// that has one, so no other game pays for it.
+    finisher: Option<crate::RolloutPolicy>,
     /// The engine's scratch for the copies the prover plays, kept between attempts so that
     /// no attempt allocates one. Its counts are moved to the caller's after each attempt.
     own: Scratch<L>,
@@ -143,11 +147,16 @@ impl<'t, L: Layout> Prover<'t, L> {
         // The prover's own chance, so the game's record of what chance produced is left alone.
         own.events
             .set_chance(Some(vellum_engine::chance::Chance::default()));
+        let shortcuts: Vec<&'static ShortcutDef> = t.shortcuts().collect();
+        let finisher = (shortcuts.iter())
+            .any(|shortcut| crate::shortcut::finishes(shortcut))
+            .then(|| crate::RolloutPolicy::new(t));
         Self {
             t,
             me,
             settings,
-            shortcuts: t.shortcuts().collect(),
+            shortcuts,
+            finisher,
             own,
             aborted: false,
         }
@@ -199,6 +208,7 @@ impl<'t, L: Layout> Prover<'t, L> {
             self.me,
             self.settings,
             &self.shortcuts,
+            self.finisher.as_ref(),
             &mut self.own,
         )
         .run(world, d, n);

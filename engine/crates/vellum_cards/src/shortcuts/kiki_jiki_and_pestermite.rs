@@ -1,6 +1,7 @@
 //! Kiki-Jiki, Mirror Breaker copying Pestermite: each hasty copy's enters trigger untaps
 //! Kiki-Jiki, which then copies Pestermite again. Every iteration adds one hasty Pestermite
-//! token (sacrificed at the next end step), so the player chooses how many to make.
+//! token (sacrificed at the next end step), so the player chooses how many to make, and the
+//! tokens win by attacking that turn.
 
 use super::prelude::*;
 
@@ -42,6 +43,6 @@ pub static SHORTCUT: ShortcutDef = ShortcutDef {
     outcome: ShortcutOutcome::Times {
         default: 1000,
         max: 1_000_000,
-        finish: Finish::None,
+        finish: Finish::AttackWithAll,
     },
 };
