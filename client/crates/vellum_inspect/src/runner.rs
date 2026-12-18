@@ -294,7 +294,7 @@ pub fn run(tests: &[Test], mode: Mode) -> Vec<Outcome> {
 #[must_use]
 pub fn run_until(tests: &[Test], mode: Mode, stop: Option<Instant>) -> Vec<Outcome> {
     run_with(tests, stop, |test| {
-        play(test, mode, |mut page| page.check_all(mode))
+        play(test, mode, true, |page| page.check_all_owned(mode))
     })
 }
 
@@ -302,7 +302,7 @@ pub fn run_until(tests: &[Test], mode: Mode, stop: Option<Instant>) -> Vec<Outco
 #[must_use]
 pub fn frame_counts(tests: &[Test]) -> Vec<Outcome> {
     run_with(tests, None, |test| {
-        play(test, Mode::AtCheckTimes, |page| {
+        play(test, Mode::AtCheckTimes, false, |page| {
             let (frames, visibility_only_frames) = page.scheduled_frame_counts();
             Checked {
                 frames,
@@ -340,7 +340,7 @@ fn run_with(
 }
 
 /// Plays one test.
-fn play(test: Test, mode: Mode, check_page: impl FnOnce(Page) -> Checked) -> Outcome {
+fn play(test: Test, mode: Mode, owned: bool, check_page: impl FnOnce(Page) -> Checked) -> Outcome {
     let started = Instant::now();
     let ran = caught(|| {
         if test.recording.starts_with(crate::stories::PREFIX) {
@@ -356,7 +356,12 @@ fn play(test: Test, mode: Mode, check_page: impl FnOnce(Page) -> Checked) -> Out
             )
             .map(|mut scene| scene.check_all(mode))
         } else {
-            test.page().map(check_page)
+            if owned {
+                test.page_for_checks()
+            } else {
+                test.page()
+            }
+            .map(check_page)
         }
     })
     .and_then(|ran| ran);

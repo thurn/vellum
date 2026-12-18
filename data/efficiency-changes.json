@@ -2435,5 +2435,10 @@
     "label": "`client-test` leaves out four `vellum_inspect_tests` sweeps over the whole recording pack (card spec moments, planted faults, recorded scripts, written stories), which the scheduled family `client-test-sweeps` runs every 24 hours, and its export test exports one recording instead of the pack: a full run falls from about 6,838 to 2,880 billion instructions.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "An interface check uses the page the runner opened as its first play-through when nothing has run on it, instead of starting a third copy of the recording. Its output is unchanged on 60 sampled tests.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

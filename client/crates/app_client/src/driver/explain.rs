@@ -12,6 +12,7 @@ pub(super) enum Capture {
 impl Page {
     /// Whether later frames record their elements' looks (`Client::set_looking`), until a restart.
     pub fn set_looking(&mut self, looking: bool) {
+        self.clean = false;
         let was = self.client.last_frame().looking;
         self.client.set_looking(looking);
         if looking && !was {

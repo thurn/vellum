@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
-use app_client::driver::{Duration, Page, RECORDINGS, Recording, TICK};
+use app_client::driver::{Duration, Opening, Page, RECORDINGS, Recording, TICK};
 use game_probe::story::{Body, Source};
 use kit_base::data::Data;
 use kit_base::data::profiles::{ProfileData, Profiles, SizeClass};
@@ -278,8 +278,32 @@ pub(crate) fn page_with_profile(
     profile: Option<&InspectionProfile>,
     locale: Locale,
 ) -> Result<Page, String> {
+    opened_with_profile(
+        name,
+        seat,
+        size,
+        scale,
+        size_class,
+        profile,
+        locale,
+        Opening::default(),
+    )
+}
+
+/// [`page_with_profile`] with `opening` applied before the page's first `begin`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn opened_with_profile(
+    name: &str,
+    seat: Side,
+    size: Size,
+    scale: f32,
+    size_class: Option<SizeClass>,
+    profile: Option<&InspectionProfile>,
+    locale: Locale,
+    opening: Opening,
+) -> Result<Page, String> {
     let (data, window) = scene_window(size, scale, size_class, profile)?;
-    let mut page = page_with_messages(
+    let mut page = opened_with_messages(
         name,
         recording(name, seat)?,
         seat,
@@ -287,6 +311,7 @@ pub(crate) fn page_with_profile(
         window,
         None,
         locale,
+        opening,
     )?;
     if seat == Side::YOU
         && let Some(locator) = client_end_presses()?.get(name)
@@ -371,6 +396,30 @@ pub(crate) fn page_with_messages(
     story_catalog: Option<Arc<[Source]>>,
     locale: Locale,
 ) -> Result<Page, String> {
+    opened_with_messages(
+        name,
+        recording,
+        seat,
+        data,
+        window,
+        story_catalog,
+        locale,
+        Opening::default(),
+    )
+}
+
+/// [`page_with_messages`] with `opening` applied before the page's first `begin`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn opened_with_messages(
+    name: &str,
+    recording: Recording,
+    seat: Side,
+    data: Arc<Data>,
+    window: Window,
+    story_catalog: Option<Arc<[Source]>>,
+    locale: Locale,
+    opening: Opening,
+) -> Result<Page, String> {
     let drive = Board::parse(name).map(Board::drive).unwrap_or_default();
     let delay = drive
         .rest_before_last
@@ -379,13 +428,14 @@ pub(crate) fn page_with_messages(
             Ok::<_, String>((released, Duration(frames as u64 * TICK.0)))
         })
         .transpose()?;
-    let mut page = Page::in_window_with_words_and_font(
+    let mut page = Page::open(
         data,
         recording.into(),
         seat,
         window,
         locale.words(),
         locale.font(),
+        opening,
     )
     .map_err(|error| format!("{name}: {error}"))?
     .named(name);
@@ -571,4 +621,29 @@ pub(crate) fn usual_size(size_class: SizeClass) -> Result<Size, String> {
         .for_size_class(size_class)
         .usual_window()
         .size)
+}
+
+impl crate::runner::Test {
+    /// [`Test::page`], opened to be given to `Page::check_all_owned`: it keeps a record of its
+    /// scripts and has the test's font scale from its first `begin`, so the check can use it
+    /// as one of its two passes instead of starting another copy.
+    ///
+    /// # Errors
+    ///
+    /// When the recording cannot be read or the client cannot open it.
+    pub fn page_for_checks(&self) -> Result<Page, String> {
+        opened_with_profile(
+            &self.recording,
+            self.seat,
+            self.size,
+            self.scale,
+            None,
+            self.profile,
+            self.locale,
+            Opening {
+                records: true,
+                font_scale: self.font_scale,
+            },
+        )
+    }
 }

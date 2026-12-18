@@ -9,7 +9,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{DriverError, Page, StepMoment};
+use super::{Capture, DriverError, Page, StepMoment};
 use game_play::play::record::{Plant, Planted, ScriptRecord};
 use game_probe::agent::schedule;
 use game_probe::agent::steps::{self, Found, Sample, card_of, sample, step_nanoseconds};
@@ -309,10 +309,41 @@ impl Page {
         &mut self,
         mode: Mode,
         scope: Scope,
-        mut observe: impl FnMut(&Frame),
+        observe: impl FnMut(&Frame),
     ) -> Checked {
         let (played, end) = self.played();
-        let schedule = self.check_schedule(&played, end, mode);
+        self.fresh(true)
+            .check_pass(&played, end, mode, scope, observe)
+    }
+
+    /// [`Page::check_all`] for a page the caller has no further use for. A page that nothing has
+    /// run on since `begin` (`Page::clean`) and that keeps a record of its scripts
+    /// (`Opening::records`) equals `fresh(true)`, so it serves as the first play-through in
+    /// place of one more copy. Any other page is checked as `check_all` does.
+    pub fn check_all_owned(mut self, mode: Mode) -> Checked {
+        if !(self.clean && self.capture == Capture::Scripts && self.now == 0) {
+            return self.check_all(mode);
+        }
+        // A fresh copy starts with these empty (they stay unset on an opened page, where a seek
+        // computes them), so give this page the same.
+        self.moments = Some(Vec::new());
+        self.steps = Some(Vec::new());
+        let checked = self.fresh(true);
+        let end = self.play_through().last().map_or(0, |&(_, time)| time);
+        checked.check_pass(&self, end, mode, Scope::Every, |_| {})
+    }
+
+    /// The checks over `self`, a page at its start, with `played` the recording played through
+    /// to `end`.
+    fn check_pass(
+        mut self,
+        played: &Page,
+        end: u64,
+        mode: Mode,
+        scope: Scope,
+        mut observe: impl FnMut(&Frame),
+    ) -> Checked {
+        let schedule = self.check_schedule(played, end, mode);
         let visibility_only_frames = match mode {
             Mode::AtCheckTimes => schedule.visibility_only_frames(self.tick.0, end),
             Mode::EveryTick => 0,
@@ -333,8 +364,7 @@ impl Page {
             steps::count_script(&mut tally, script);
         }
 
-        let mut page = self.fresh(true);
-        page.set_looking(true);
+        self.set_looking(true);
         let mut faults = Vec::new();
         // The arrows of the last frame the frame checks ran on, for "lines hold".
         let mut kept: Vec<KeptArrow> = Vec::new();
@@ -347,18 +377,18 @@ impl Page {
         let mut prev_nav = None;
         let mut prev_reachable: Option<(f32, bool)> = None;
         for &t in &all {
-            page.advance_to(t);
-            let mut context = page.context();
+            self.advance_to(t);
+            let mut context = self.context();
             context.at = t;
-            let size = page.size;
-            page.frame();
-            let frame = page.client.last_frame();
+            let size = self.size;
+            self.frame();
+            let frame = self.client.last_frame();
             if checked.contains(&t) {
                 observe(frame);
                 game_probe::agent::face_check::check_frame(&face_checks, frame, t, &mut faults);
                 life_anchors.check(frame, &context, &mut tally, &mut faults);
                 if scope == Scope::Every {
-                    page.client
+                    self.client
                         .focus_targets_into(&mut nav_targets, &mut nav_listing);
                     let skip_reachable = nav_listing.cache_hit()
                         && prev_reachable == Some((context.checks.target_points, false));
@@ -376,7 +406,7 @@ impl Page {
                             .any(|f| f.rule == Rule::Reachable);
                         prev_reachable = Some((context.checks.target_points, had));
                     }
-                    let judged_nav = page.check_navigation_listed(
+                    let judged_nav = self.check_navigation_listed(
                         &context,
                         &mut faults,
                         &nav_targets,
@@ -401,7 +431,7 @@ impl Page {
                 record_named(&mut named, &found, frame, t);
             }
         }
-        let mut faults = unique(faults.into_iter().chain(page.missing_character_fault()));
+        let mut faults = unique(faults.into_iter().chain(self.missing_character_fault()));
         faults.extend(found.iter().zip(named).map(|(f, e)| fault(f, e)));
         check_shown_steps(&judged, history, audit, &mut tally, &mut faults);
         faults.sort_by_key(|fault| fault.at);
