@@ -18,6 +18,7 @@ use vellum_protocol::prompt::ButtonId;
 use super::feature::{Command, Details, Inputs, ViewKey};
 
 pub use kit_ui::widgets::{captioned, captioned_dock, dock_sized};
+pub use proposal::modal as shortcut_modal;
 pub use title::title;
 pub use view::{OPPONENTS_TURN, draws_phase, turn_action};
 pub(super) use {
@@ -98,7 +99,6 @@ impl Feature for PromptBar {
             stops_right: question::stops_right(inputs.hud.profile),
             log_open: inputs.hud.log_open,
             shortcut: (inputs.hud.prompt).and_then(|prompt| shortcut::label(prompt, &inputs.hud)),
-            proposing: inputs.hud.proposing.cloned(),
         };
         ViewKey::new(inputs, details)
     }
@@ -113,7 +113,6 @@ impl Feature for PromptBar {
                     .children(browser::toggle(prompt, hud))
                     .children(lands::buttons(prompt, hud))
                     .children(graveyards::tabs(prompt, hud))
-                    .children(proposal::modal(hud))
             }
         } else {
             view::waiting(hud).unwrap_or_else(holder)

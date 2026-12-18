@@ -124,6 +124,10 @@ impl Client {
         // opening-hand placement while the header is still drawn.
         let opening = under.is_some() && game_opening;
         let mulligan = Mulligan::of(&input.hud(), opening);
+        // The Propose Shortcut modal stands over the game screen, among its top-level children.
+        let shortcut = (self.features.screen == Screen::Game)
+            .then(|| game_hud::prompts::bar::shortcut_modal(&input.hud()))
+            .flatten();
         let shown = match sheet {
             Some(_) if card => sheet_view,
             // Settings over a game dims the table as the game menu that opened it does.
@@ -132,7 +136,10 @@ impl Client {
             }
             Some(Sheet::Settings | Sheet::GameMenu) => sheet_view,
             Some(_) => Some(bug_report::compose(under, sheet_view)),
-            None => under,
+            None => match (under, shortcut) {
+                (Some(screen), Some(modal)) => Some(screen.child(modal)),
+                (under, _) => under,
+            },
         };
         let shown = self.compose_console(shown);
         self.features.opening.show(opening, mulligan);
