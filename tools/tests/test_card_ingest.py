@@ -430,7 +430,9 @@ def test_build_blames_every_bad_card_however_many_rounds_it_takes(
         path.write_text("")
         return driver.Card(f"{crate} {number}", path, crate, None, {})  # type: ignore[arg-type]
 
-    bad: list[driver.Card] = [make(c, n) for c in ("cards_a", "cards_b") for n in range(12)]
+    bad: list[driver.Card] = [
+        make(c, n) for c in ("cards_a", "cards_b") for n in range(12)
+    ]
     good = [make("cards_a", 100), make("cards_b", 100)]
     commands: list[list[str]] = []
 
