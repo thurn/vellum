@@ -64,10 +64,7 @@ def test_commits_on_one_day_list_one_slice_and_a_week_lists_every_check(
     assert set().union(*slices) == {row.check for row in ROWS}
     # A recording's seats, windows and variants share one slice.
     for name in {recording(row.check) for row in ROWS}:
-        assert (
-            sum(any(recording(c) == name for c in checks) for checks in slices)
-            == 1
-        )
+        assert sum(any(recording(c) == name for c in checks) for checks in slices) == 1
 
 
 def test_the_scheduled_listing_is_a_slice_and_all_lists_the_matrix(
