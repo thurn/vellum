@@ -94,14 +94,14 @@ impl Game {
     /// human is asked. The run starts once all have answered.
     ///
     /// [CR 733.2b]: https://yawgatog.com/resources/magic-rules/#R7332b
-    pub(super) fn put_proposal(&mut self, proposed: Proposed, trial: &Trial) {
-        let proposer = proposed.proposer;
+    pub(super) fn put_proposal(&mut self, proposed: Proposed, trial: Trial) {
+        let from = proposed.proposer;
         let others: Vec<Seat> = on_board!(&self.board, b => (b.state)
-            .players_in_turn_order_from(proposer, b.state.opponents_of(proposer))
+            .players_in_turn_order_from(from, b.state.opponents_of(from))
             .collect());
         let answers = (others.into_iter())
             .map(|seat| {
-                let response = match run::respond(trial, seat) {
+                let response = match run::respond(&trial, seat) {
                     Response::Accept => Some(ShortcutResponse::Accept),
                     Response::RespondAt(_) if self.human_decides(seat) => None,
                     Response::RespondAt(n) => Some(ShortcutResponse::RespondAt(n)),
@@ -204,7 +204,7 @@ impl Game {
     ///
     /// [`SessionError::NotDeciding`] where no proposal of `seat`'s waits on answers.
     pub fn cancel_proposal(&mut self, seat: Seat) -> Result<(), SessionError> {
-        if !(self.shortcuts.pending.as_ref()).is_some_and(|p| p.proposed.proposer == seat) {
+        if (self.shortcuts.pending.as_ref()).is_none_or(|p| p.proposed.proposer != seat) {
             return Err(SessionError::NotDeciding);
         }
         self.withdraw_proposal();
@@ -268,6 +268,18 @@ impl Game {
         })
     }
 
+    /// The view after an agent proposes a shortcut to the humans at its priority, before it
+    /// decides, if it does: the proposal waiting on them, or the run it started played on.
+    pub(super) fn agent_proposal_view(&mut self) -> Option<crate::protocol::PlayerView> {
+        if !matches!(self.at, At::Agent(_)) || self.is_stopped() || !self.agent_proposes() {
+            return None;
+        }
+        if matches!(self.at, At::Playing) {
+            self.play_on(false);
+        }
+        Some(self.view())
+    }
+
     /// Proposes, at the agent's priority where the game stands, the shortcut
     /// [`run::propose`] finds for it, in a game with a human seat ([CR 733.2a]: "the player
     /// with priority may suggest a shortcut by describing a sequence of game choices, for all
@@ -294,19 +306,18 @@ impl Game {
         if self.shortcuts.agent_proposed[me.index()] == Some(turn) {
             return false;
         }
-        let proposal = match &mut self.shortcuts.stub {
-            Some(stub) => stub(me),
-            None => {
-                let kept = self.shortcuts.kept_all();
-                on_board!(&mut self.board, b => run::propose(
-                    &self.table,
-                    &b.state,
-                    &d.relayout(),
-                    me,
-                    kept,
-                    &mut b.scratch,
-                ))
-            }
+        let proposal = if let Some(stub) = &mut self.shortcuts.stub {
+            stub(me)
+        } else {
+            let kept = self.shortcuts.kept_all();
+            on_board!(&mut self.board, b => run::propose(
+                &self.table,
+                &b.state,
+                &d.relayout(),
+                me,
+                kept,
+                &mut b.scratch,
+            ))
         };
         let Some(proposal) = proposal else {
             return false;
@@ -347,7 +358,7 @@ impl Game {
                 count,
                 responses: Vec::new(),
             },
-            &trial,
+            trial,
         );
         true
     }

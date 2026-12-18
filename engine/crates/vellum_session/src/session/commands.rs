@@ -119,8 +119,8 @@ impl GameSession {
         self.respond_shortcut_as(self.local, request)
     }
 
-    /// Answers, for `seat`, the shortcut another player proposed ([`Game::respond_shortcut`]).
-    /// [CR 733.2b]: "Each other player, in turn order starting after the player who suggested
+    /// Answers, for `seat`, the shortcut another player proposed ([`Game::respond_shortcut`]),
+    /// as [CR 733.2b] lets them: "Each other player, in turn order starting after the player who suggested
     /// the shortcut, may either accept the proposed sequence, or shorten it by naming a place
     /// where they will make a game choice that's different than what's been proposed." The
     /// next view, of the next player asked or of the run, arrives through `emit`.

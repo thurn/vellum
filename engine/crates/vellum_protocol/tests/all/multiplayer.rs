@@ -4,8 +4,8 @@ use serde_json::json;
 use vellum_protocol::{
     CandidateIndex, DecisionId, SessionError, SessionId, StopsSetting,
     ipc::{
-        CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest, PassOnRequest,
-        CancelProposalRequest, ProposeRequest, RespondRequest, SetStopsRequest, UndoRequest,
+        CancelProposalRequest, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest,
+        PassOnRequest, ProposeRequest, RespondRequest, SetStopsRequest, UndoRequest,
     },
     multiplayer::{
         Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply, SeatView,
