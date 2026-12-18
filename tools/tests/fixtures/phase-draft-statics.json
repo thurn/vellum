@@ -32,6 +32,58 @@
   "mode": "CantBeCountered",
   "modifications": []
  },
+ "Absolute Grace": {
+  "active_zones": [],
+  "affected": {
+   "controller": null,
+   "properties": [],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "All creatures have protection from black.",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "keyword": {
+     "Protection": {
+      "Color": "Black"
+     }
+    },
+    "type": "AddKeyword"
+   }
+  ]
+ },
+ "Akroma's Blessing": {
+  "active_zones": [],
+  "affected": {
+   "controller": "You",
+   "properties": [],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "gain protection from the chosen color",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "keyword": {
+     "Protection": "ChosenColor"
+    },
+    "type": "AddKeyword"
+   }
+  ]
+ },
  "Akron Legionnaire": {
   "active_zones": [],
   "affected": {
@@ -44,6 +96,28 @@
   "effect_zone": null,
   "mode": "CantAttack",
   "modifications": []
+ },
+ "Alseid of Life's Bounty": {
+  "active_zones": [],
+  "affected": {
+   "type": "ParentTarget"
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "gain protection from the color of your choice",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "keyword": {
+     "Protection": {
+      "CardType": "the color of your choice"
+     }
+    },
+    "type": "AddKeyword"
+   }
+  ]
  },
  "Altar Golem": {
   "active_zones": [],
@@ -59,19 +133,25 @@
   "modifications": []
  },
  "Angelic Destiny": {
-  "mode": "Continuous",
+  "active_zones": [],
   "affected": {
-   "type": "Typed",
-   "type_filters": [
-    "Creature"
-   ],
    "controller": null,
    "properties": [
     {
      "type": "EnchantedBy"
     }
+   ],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
    ]
   },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.",
+  "effect_zone": null,
+  "mode": "Continuous",
   "modifications": [
    {
     "type": "AddPower",
@@ -82,24 +162,40 @@
     "value": 4
    },
    {
-    "type": "AddSubtype",
-    "subtype": "Angel"
+    "subtype": "Angel",
+    "type": "AddSubtype"
    },
    {
-    "type": "AddKeyword",
-    "keyword": "Flying"
+    "keyword": "Flying",
+    "type": "AddKeyword"
    },
    {
-    "type": "AddKeyword",
-    "keyword": "FirstStrike"
+    "keyword": "FirstStrike",
+    "type": "AddKeyword"
    }
-  ],
-  "condition": null,
-  "affected_zone": null,
-  "effect_zone": null,
+  ]
+ },
+ "Angelic Intervention": {
   "active_zones": [],
+  "affected": {
+   "type": "ParentTarget"
+  },
+  "affected_zone": null,
   "characteristic_defining": false,
-  "description": "Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types."
+  "condition": null,
+  "description": "gain protection from colorless or from the color of your choice",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "keyword": {
+     "Protection": {
+      "CardType": "colorless or from the color of your choice"
+     }
+    },
+    "type": "AddKeyword"
+   }
+  ]
  },
  "Apathy": {
   "active_zones": [],
@@ -122,6 +218,28 @@
   "effect_zone": null,
   "mode": "CantUntap",
   "modifications": []
+ },
+ "Apostle's Blessing": {
+  "active_zones": [],
+  "affected": {
+   "type": "ParentTarget"
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "gain protection from artifacts or from the color of your choice",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "keyword": {
+     "Protection": {
+      "CardType": "artifacts or from the color of your choice"
+     }
+    },
+    "type": "AddKeyword"
+   }
+  ]
  },
  "Artful Dodge": {
   "condition": null,
@@ -169,15 +287,34 @@
   "target_prompt": null
  },
  "Azorius Keyrune": {
-  "kind": "Activated",
+  "condition": null,
+  "cost": {
+   "cost": {
+    "generic": 0,
+    "shards": [
+     "White",
+     "Blue"
+    ],
+    "type": "Cost"
+   },
+   "type": "Mana"
+  },
+  "description": "{W}{U}: This artifact becomes a 2/2 white and blue Bird artifact creature with flying until end of turn.",
+  "duration": "UntilEndOfTurn",
   "effect": {
-   "type": "GenericEffect",
+   "duration": "UntilEndOfTurn",
    "static_abilities": [
     {
-     "mode": "Continuous",
+     "active_zones": [],
      "affected": {
       "type": "SelfRef"
      },
+     "affected_zone": null,
+     "characteristic_defining": false,
+     "condition": null,
+     "description": "become a 2/2 white and blue Bird artifact creature with flying",
+     "effect_zone": null,
+     "mode": "Continuous",
      "modifications": [
       {
        "type": "SetPower",
@@ -188,60 +325,41 @@
        "value": 2
       },
       {
-       "type": "SetColor",
        "colors": [
         "White",
         "Blue"
-       ]
+       ],
+       "type": "SetColor"
       },
       {
-       "type": "AddKeyword",
-       "keyword": "Flying"
+       "keyword": "Flying",
+       "type": "AddKeyword"
       },
       {
-       "type": "AddType",
-       "core_type": "Artifact"
+       "core_type": "Artifact",
+       "type": "AddType"
       },
       {
-       "type": "AddType",
-       "core_type": "Creature"
+       "core_type": "Creature",
+       "type": "AddType"
       },
       {
-       "type": "AddSubtype",
-       "subtype": "Bird"
+       "subtype": "Bird",
+       "type": "AddSubtype"
       }
-     ],
-     "condition": null,
-     "affected_zone": null,
-     "effect_zone": null,
-     "active_zones": [],
-     "characteristic_defining": false,
-     "description": "become a 2/2 white and blue Bird artifact creature with flying"
+     ]
     }
    ],
-   "duration": "UntilEndOfTurn",
-   "target": null
+   "target": null,
+   "type": "GenericEffect"
   },
-  "cost": {
-   "type": "Mana",
-   "cost": {
-    "type": "Cost",
-    "shards": [
-     "White",
-     "Blue"
-    ],
-    "generic": 0
-   }
-  },
-  "sub_ability": null,
-  "duration": "UntilEndOfTurn",
-  "description": "{W}{U}: This artifact becomes a 2/2 white and blue Bird artifact creature with flying until end of turn.",
-  "target_prompt": null,
-  "sorcery_speed": false,
-  "condition": null,
-  "optional_targeting": false,
+  "forward_result": false,
+  "kind": "Activated",
   "optional": false,
-  "forward_result": false
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
  },
  "Belt of Giant Strength": {
   "active_zones": [],
@@ -464,6 +582,45 @@
    {
     "type": "AddToughness",
     "value": 1
+   }
+  ]
+ },
+ "Holy Mantle": {
+  "active_zones": [],
+  "affected": {
+   "controller": null,
+   "properties": [
+    {
+     "type": "EnchantedBy"
+    }
+   ],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Enchanted creature gets +2/+2 and has protection from creatures.",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "type": "AddPower",
+    "value": 2
+   },
+   {
+    "type": "AddToughness",
+    "value": 2
+   },
+   {
+    "keyword": {
+     "Protection": {
+      "CardType": "creatures"
+     }
+    },
+    "type": "AddKeyword"
    }
   ]
  },
@@ -745,6 +902,41 @@
      "valid_target": null
     },
     "type": "GrantTrigger"
+   }
+  ]
+ },
+ "Pristine Angel": {
+  "active_zones": [],
+  "affected": {
+   "type": "SelfRef"
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": {
+   "condition": {
+    "type": "SourceIsTapped"
+   },
+   "type": "Not"
+  },
+  "description": "As long as ~ is untapped, it has protection from artifacts and from each color.",
+  "effect_zone": null,
+  "mode": "Continuous",
+  "modifications": [
+   {
+    "keyword": {
+     "Protection": {
+      "CardType": "artifacts"
+     }
+    },
+    "type": "AddKeyword"
+   },
+   {
+    "keyword": {
+     "Protection": {
+      "CardType": "each color"
+     }
+    },
+    "type": "AddKeyword"
    }
   ]
  },

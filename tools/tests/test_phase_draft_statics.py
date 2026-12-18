@@ -5,11 +5,13 @@ its rule-changing static modes and `GenericEffect`, each read from a real card's
 import copy
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from vellum_tools import phase_draft
 from vellum_tools.phase_draft.build import Build
+from vellum_tools.phase_draft.registry import GRANTED_KEYWORDS
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-statics.json"
 CARDS: dict[str, dict[str, object]] = json.loads(FIXTURE.read_text())
@@ -235,3 +237,64 @@ def test_a_color_change_is_read_by_what_the_text_says() -> None:
         with pytest.raises(phase_draft.Unsupported) as error:
             phase_draft.statics.set_color(node, build)
         assert error.value.node_kind == kind
+
+
+def protection(name: str) -> str:
+    return static(name).split("modifications: &[")[1].removesuffix("] })")
+
+
+def test_granted_protection_from_a_color_a_chosen_color_or_a_class_of_source() -> None:
+    from_color = "Modification::AddProtection(Protection::Colors(Colors::BLACK))"
+    chosen = "Modification::AddProtection(Protection::ChosenColor)"
+    assert protection("Absolute Grace") == from_color
+    assert chosen_color("Akroma's Blessing") == chosen
+    assert chosen_color("Alseid of Life's Bounty") == chosen
+    assert protection("Holy Mantle") == (
+        "Modification::ModifyPt(2, 2), Modification::AddProtection("
+        "Protection::From(SourceClass::Creatures))"
+    )
+    artifacts = [
+        {"type": "AddKeyword", "keyword": {"Protection": {"CardType": "artifacts"}}}
+    ]
+    assert protection_of(artifacts) == (
+        "Modification::AddProtection(Protection::From(SourceClass::Artifacts))"
+    )
+
+
+def chosen_color(name: str, description: str = "") -> str:
+    """The modification of a granted protection inside an effect's own static ability,
+    whose `affected` is the effect's target and so is not read here."""
+    card = CARDS[name]
+    build = Build()
+    build.description = description or str(card["description"])
+    keyword = card["modifications"][0]["keyword"]["Protection"]  # type: ignore[index]
+    return GRANTED_KEYWORDS.reader("Protection")(keyword, build)
+
+
+def protection_of(modifications: list[dict[str, Any]]) -> str:
+    return (
+        static("Holy Strength", modifications=modifications)
+        .split("modifications: &[")[1]
+        .removesuffix("] })")
+    )
+
+
+def test_a_protection_that_is_a_phrase_or_a_combination_is_refused() -> None:
+    assert rejected("Pristine Angel") == "AddKeyword:Protection"
+    for phrase in (
+        "colorless or from the color of your choice",
+        "artifacts or from the color of your choice",
+        "each of your opponents",
+    ):
+        modifications = [
+            {"type": "AddKeyword", "keyword": {"Protection": {"CardType": phrase}}}
+        ]
+        assert rejected("Holy Strength", modifications=modifications) == (
+            "AddKeyword:Protection"
+        )
+
+
+def test_the_color_of_your_choice_needs_the_ability_to_say_so() -> None:
+    with pytest.raises(phase_draft.Unsupported) as error:
+        chosen_color("Alseid of Life's Bounty", "gain protection from red")
+    assert error.value.node_kind == "AddKeyword:Protection"

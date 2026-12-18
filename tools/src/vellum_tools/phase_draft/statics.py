@@ -24,6 +24,7 @@ from .registry import (
     CONDITIONS,
     DURATIONS,
     GATES,
+    GRANTED_KEYWORDS,
     MODIFICATION_FOLDS,
     MODIFICATIONS,
     STATIC_MODES,
@@ -329,6 +330,8 @@ def add_keyword(node: Node, build: Build) -> str:
         land = keyword[key]
         if key == "Landwalk" and isinstance(land, str) and land in LANDWALK:
             return f"Modification::AddKeywords(Keywords::{LANDWALK[land]})"
+        if key in GRANTED_KEYWORDS:
+            return GRANTED_KEYWORDS.reader(key)(land, build)
         raise Unsupported(f"AddKeyword: unsupported {keyword!r}", f"AddKeyword:{key}")
     raise Unsupported(f"AddKeyword: unsupported {keyword!r}", "AddKeyword")
 

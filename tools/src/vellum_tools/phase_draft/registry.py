@@ -193,6 +193,11 @@ PRODUCED: Registry[ProducedReader] = Registry("produced", "mana_produced")
 CARD_FIELDS: Registry[CardFieldReader] = Registry("card", bridge_only=True)
 # A `condition` type that Vellum states as an ability modifier (`.if_you_control`,
 # `.at_class_level`), tried before the condition is rejected.
+# The payload of a keyword Phase gives as a map, `{"Protection": ...}`, keyed by its one
+# key: the `Modification` expression it grants.
+GRANTED_KEYWORDS: Registry[Callable[[object, Build], str]] = Registry(
+    "keyword", "AddKeyword", bridge_only=True
+)
 GATES: Registry[Modifier] = Registry("condition", "gate", bridge_only=True)
 TRIGGER_LISTS: Ordered[TriggerList] = Ordered("triggers", bridge_only=True)
 
@@ -224,6 +229,7 @@ ALL: dict[str, Listed] = {
     "KEYWORDS": KEYWORDS,
     "PRODUCED": PRODUCED,
     "CARD_FIELDS": CARD_FIELDS,
+    "GRANTED_KEYWORDS": GRANTED_KEYWORDS,
     "GATES": GATES,
     "TRIGGER_LISTS": TRIGGER_LISTS,
 }
