@@ -8,7 +8,7 @@ use app_client::{Client, Input};
 use kit_frame::frame::{Frame, Role};
 use kit_ui::input::PointerPhase;
 use vellum_protocol::ipc::{CancelProposalRequest, RespondRequest};
-use vellum_protocol::protocol::{ProposalView, SessionId, Side, ShortcutResponse, Status};
+use vellum_protocol::protocol::{ProposalView, SessionId, ShortcutResponse, Side, Status};
 use vellum_protocol::{GameUpdate, testing};
 
 use super::flat_layer::{centre, client, find, pointer};
