@@ -474,6 +474,478 @@
   "static_abilities": [],
   "triggers": []
  },
+ "avarax": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 1,
+      "shards": [
+       "Red"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{1}{R}: This creature gets +1/+0 until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 0
+     },
+     "type": "Pump"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Haste"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "pauper": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Avarax",
+  "non_ability_text": null,
+  "oracle_text": "Haste\nWhen this creature enters, you may search your library for a card named Avarax, reveal it, put it into your hand, then shuffle.\n{1}{R}: This creature gets +1/+0 until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "DMR",
+   "EMA",
+   "ONS",
+   "PLST"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "2e1deb7e-d40d-437e-b817-b66132d2d1d6",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters, you may search your library for a card named Avarax, reveal it, put it into your hand, then shuffle.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "filter": {
+       "controller": null,
+       "properties": [
+        {
+         "name": "avarax",
+         "type": "Named"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      },
+      "reveal": true,
+      "type": "SearchLibrary"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Hand",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": "Library",
+       "owner_library": false,
+       "target": {
+        "type": "Any"
+       },
+       "type": "ChangeZone",
+       "under_your_control": false
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "target": {
+         "type": "Controller"
+        },
+        "type": "Shuffle"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sorcery_speed": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "beseech the queen": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Search your library for a card with mana value less than or equal to the number of lands you control, reveal it, put it into your hand, then shuffle.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "filter": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     "reveal": true,
+     "type": "SearchLibrary"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Hand",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": "Library",
+      "owner_library": false,
+      "target": {
+       "type": "Any"
+      },
+      "type": "ChangeZone",
+      "under_your_control": false
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Shuffle"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "TwoBlack",
+    "TwoBlack",
+    "TwoBlack"
+   ],
+   "type": "Cost"
+  },
+  "name": "Beseech the Queen",
+  "non_ability_text": null,
+  "oracle_text": "({2/B} can be paid with any two mana or with {B}. This card's mana value is 6.)\nSearch your library for a card with mana value less than or equal to the number of lands you control, reveal it, put it into your hand, then shuffle.",
+  "parse_warnings": [
+   "target-fallback: search-filter-suffix unmatched: 'with mana value less than or equal to the number of lands you control, reveal it, put it into your hand'"
+  ],
+  "power": null,
+  "printings": [
+   "HOP",
+   "PLST",
+   "SHM",
+   "SLD",
+   "V16"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2008-05-01",
+    "text": "A card with a monocolored hybrid mana symbol in its mana cost is each of the colors that appears in its mana cost, regardless of what mana was spent to cast it. Thus, Beseech the Queen is black even if you spend six red mana to cast it."
+   },
+   {
+    "date": "2008-05-01",
+    "text": "A card with monocolored hybrid mana symbols in its mana cost has a mana value equal to the highest possible cost it could be cast for. Its mana value never changes. Thus, Beseech the Queen has a mana value of 6, even if you spend {B}{B}{B} to cast it."
+   },
+   {
+    "date": "2008-05-01",
+    "text": "If a cost includes more than one monocolored hybrid mana symbol, you can choose a different way to pay for each symbol. For example, you can pay for Beseech the Queen by spending {B}{B}{B}, {2}{B}{B}, {4}{B}, or {6}."
+   },
+   {
+    "date": "2008-05-01",
+    "text": "If an effect reduces the cost to cast a spell by an amount of generic mana, it applies to a monocolored hybrid spell only if you\u2019ve chosen a method of paying for it that includes generic mana."
+   }
+  ],
+  "scryfall_oracle_id": "cf94cafc-527e-4b27-8a28-7807435aaccf",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "blind seer": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 1,
+      "shards": [
+       "Blue"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{1}{U}: Target spell or permanent becomes the color of your choice until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "choice_type": "Color",
+     "persist": false,
+     "type": "Choose"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "duration": "UntilEndOfTurn",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "the color of your choice",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "type": "AddChosenColor"
+         }
+        ]
+       }
+      ],
+      "target": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Card"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Permanent"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Blind Seer",
+  "non_ability_text": null,
+  "oracle_text": "{1}{U}: Target spell or permanent becomes the color of your choice until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "INV"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "If you change the color of a spell which is to become a permanent, the permanent will retain the color change until the end of the turn."
+   }
+  ],
+  "scryfall_oracle_id": "f905b72d-734a-44e8-b118-c8de889994a9",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": []
+ },
  "bottled cloister": {
   "abilities": [],
   "oracle_text": "At the beginning of each opponent's upkeep, exile all cards from your hand face down.\nAt the beginning of your upkeep, return all cards you own exiled with this artifact to your hand, then draw a card.",
@@ -794,6 +1266,100 @@
   ],
   "oracle_text": "Destroy target artifact or enchantment.",
   "static_abilities": [],
+  "triggers": []
+ },
+ "goblin fireslinger": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "type": "Tap"
+    },
+    "description": "{T}: This creature deals 1 damage to target player or planeswalker.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "filters": [
+       {
+        "type": "Player"
+       },
+       {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Planeswalker"
+        ]
+       }
+      ],
+      "type": "Or"
+     },
+     "type": "DealDamage"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Goblin",
+    "Warrior"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pauper": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Goblin Fireslinger",
+  "non_ability_text": null,
+  "oracle_text": "{T}: This creature deals 1 damage to target player or planeswalker.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "J25",
+   "M12",
+   "MM2",
+   "PLST"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "396564be-3747-49dd-98dc-afb81a375f18",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
   "triggers": []
  },
  "pacifism": {

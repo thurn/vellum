@@ -10,7 +10,7 @@ from typing import cast
 import pytest
 
 from vellum_tools import card_store, phase_draft
-from vellum_tools.phase_draft.targets import target
+from vellum_tools.phase_draft.targets import filter_of, target
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-targets.json"
 Json = dict[str, object]
@@ -206,3 +206,67 @@ def test_its_controller_is_the_controller_of_the_one_target(
     assert kind_of({"type": "ParentTargetController"}, "Its controller discards.") == (
         "target:ParentTargetController"
     )
+
+
+def test_player_or_planeswalker_is_one_target_kind(
+    phase: dict[str, card_store.Json],
+) -> None:
+    value = effect_target(phase["goblin fireslinger"], "DealDamage")
+    assert spec_of(value) == (
+        "TargetSpec::one(TargetKind::PermanentOrPlayer, "
+        "Filter::Types(Types::PLANESWALKER))"
+    )
+    # A neighbouring shape: a player or a creature has no target kind.
+    cast(list[Json], value["filters"])[1]["type_filters"] = ["Creature"]
+    assert kind_of(value) == "target:Or.filters:Player"
+
+
+def test_spell_or_permanent_is_one_target_kind(
+    phase: dict[str, card_store.Json],
+) -> None:
+    seer = cast(
+        Json, cast(list[Json], phase["blind seer"]["abilities"])[0]["sub_ability"]
+    )
+    value = copy.deepcopy(cast(Json, cast(Json, seer["effect"])["target"]))
+    assert spec_of(value) == (
+        "TargetSpec::one(TargetKind::SpellOrPermanent, Filter::Any)"
+    )
+    # A neighbouring shape: a card or a creature is not a spell or permanent.
+    cast(list[Json], value["filters"])[1]["type_filters"] = ["Creature"]
+    assert kind_of(value) == "type_filters:Card"
+
+
+def test_a_bare_card_of_a_search_is_any_filter(
+    phase: dict[str, card_store.Json],
+) -> None:
+    value = effect_target_filter(phase["beseech the queen"])
+    assert filter_of(phase_draft.Node(value, "filter"), phase_draft.Build()) == (
+        "Filter::Any"
+    )
+    # A neighbouring shape: a bare card as a target has no zone to pick from.
+    assert kind_of(copy.deepcopy(value)) == "type_filters:Card"
+
+
+def test_a_named_property_must_be_exactly_a_card_name(
+    phase: dict[str, card_store.Json],
+) -> None:
+    value = effect_target_filter(phase["avarax"])
+    properties = cast(list[Json], value["properties"])
+    assert properties[0]["name"] == "avarax"
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        filter_of(phase_draft.Node(value, "filter"), phase_draft.Build())
+    assert raised.value.node_kind == "target_property:Named"
+    properties[0]["name"] = "Avarax"
+    assert (
+        filter_of(phase_draft.Node(value, "filter"), phase_draft.Build())
+        == 'Filter::Named("Avarax")'
+    )
+
+
+def effect_target_filter(card: card_store.Json) -> Json:
+    """The `filter` of the card's first effect that has one."""
+    for item in abilities(card):
+        body = cast(Json, item["effect"])
+        if "filter" in body:
+            return copy.deepcopy(cast(Json, body["filter"]))
+    raise AssertionError("no filter")

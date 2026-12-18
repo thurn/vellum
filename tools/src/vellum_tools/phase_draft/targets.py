@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import re
+from functools import cache
 
+from .. import card_store
 from .build import Build, Target
 from .node import COLORS, TYPES, Node, Unsupported, items, node_kind
 from .registry import PROPERTIES, TARGETS
@@ -211,13 +214,16 @@ def zone_of(properties: list[object]) -> tuple[str | None, list[object]]:
     return (zones[0] if zones else None), rest
 
 
-def type_filter(entry: object, kind: str, zoned: bool) -> str:
+def type_filter(entry: object, kind: str, zoned: bool, targeted: bool = True) -> str:
     """The filter of one `type_filters` entry, or "" for one the target kind says:
-    "Card" of a spell or a card in a zone, "Permanent" of a permanent."""
+    "Card" of a spell, a card in a zone, or any card an untargeted filter picks (its
+    effect names the zone), "Permanent" of a permanent."""
     if isinstance(entry, str):
         if entry in CARD_TYPES:
             return f"Filter::Types({CARD_TYPES[entry]})"
-        if entry == "Card" and (kind in ("Spell", "GraveyardCard") or zoned):
+        if entry == "Card" and (
+            kind in ("Spell", "GraveyardCard") or zoned or not targeted
+        ):
             return ""
         if entry == "Permanent":
             if kind == "Permanent" and not zoned:
@@ -278,7 +284,7 @@ def typed_filters(
             kind = "Spell"
         else:
             zone_filters.append(f"Filter::InZone(Zone::{zone})")
-    filters = [type_filter(t, kind, zone is not None) for t in types]
+    filters = [type_filter(t, kind, zone is not None, targeted) for t in types]
     filters = [f for f in filters if f]
     if controller == "You":
         filters.append("Filter::Whose(&Players::You)")
@@ -313,6 +319,53 @@ def filter_of(node: Node, build: Build) -> str:
     return filters[0] if filters else "Filter::Any"
 
 
+def bare_typed(member: object) -> str | None:
+    """The one type of a `Typed` member that has no controller and no properties."""
+    if (
+        isinstance(member, dict)
+        and member.get("type") == "Typed"
+        and set(member) == {"type", "type_filters", "controller", "properties"}
+        and member["controller"] is None
+        and member["properties"] == []
+        and isinstance(member["type_filters"], list)
+        and len(member["type_filters"]) == 1
+        and isinstance(member["type_filters"][0], str)
+    ):
+        return member["type_filters"][0]
+    return None
+
+
+def player_or_planeswalker(members: list[object]) -> Target | None:
+    """ "Target player or planeswalker": `Or[Player, Typed Planeswalker]`."""
+    if (
+        len(members) == 2
+        and members[0] == {"type": "Player"}
+        and bare_typed(members[1]) == "Planeswalker"
+    ):
+        return Target(
+            "TargetSpec::one(TargetKind::PermanentOrPlayer, "
+            "Filter::Types(Types::PLANESWALKER))",
+            "target()",
+            kind="PermanentOrPlayer",
+        )
+    return None
+
+
+def spell_or_permanent(members: list[object]) -> Target | None:
+    """ "Target spell or permanent": `Or[Typed Card, Typed Permanent]`."""
+    if (
+        len(members) == 2
+        and bare_typed(members[0]) == "Card"
+        and bare_typed(members[1]) == "Permanent"
+    ):
+        return Target(
+            "TargetSpec::one(TargetKind::SpellOrPermanent, Filter::Any)",
+            "target()",
+            kind="SpellOrPermanent",
+        )
+    return None
+
+
 def or_target(node: Node, build: Build, up_to: int) -> Target:
     """ "Target artifact or enchantment": one target of the members' shared kind, whose filter
     is any of the members' filters."""
@@ -320,7 +373,11 @@ def or_target(node: Node, build: Build, up_to: int) -> Target:
         raise Unsupported("ability.multi_target: expected a typed permanent target")
     kinds: set[str] = set()
     options: list[str] = []
-    for member in items(node.take("filters")):
+    members = items(node.take("filters"))
+    special = player_or_planeswalker(members) or spell_or_permanent(members)
+    if special:
+        return special
+    for member in members:
         part = Node(member, "target")
         tag = part.take("type")
         if tag != "Typed":
@@ -389,6 +446,24 @@ def owned(node: Node, build: Build) -> str:
     return f"Filter::Owned(&{players[str(who)]})"
 
 
+@cache
+def card_names() -> frozenset[str]:
+    with card_store.Store() as store:
+        return frozenset(store.names("card"))
+
+
+def named(node: Node, build: Build) -> str:
+    """A `Named` property. Phase lowercases and truncates it ("avarax", "Ancestral Anger in
+    your graveyard"), so it is read only when it is exactly a card name."""
+    name = node.take("name")
+    if not isinstance(name, str) or name not in card_names():
+        raise Unsupported(
+            f"target property.name: {name!r} is not exactly a card name",
+            "target_property:Named",
+        )
+    return f"Filter::Named({json.dumps(name)})"
+
+
 def not_color(node: Node, build: Build) -> str:
     color = node.take("color")
     if not isinstance(color, str) or color not in COLORS or color == "Colorless":
@@ -413,5 +488,6 @@ for _key, _property in (
     ("Token", token),
     ("Owned", owned),
     ("NotColor", not_color),
+    ("Named", named),
 ):
     PROPERTIES.register(_key, _property)
