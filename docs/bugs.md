@@ -1220,9 +1220,9 @@ fixed in the same session. Newest first.
   the game waited for ever. `arrange_in_place` in
   `vellum_rules/src/zones/library.rs` moves the cards to the bottom of the
   library before it asks their owner to arrange them there, but `Split::open` in
-  `vellum_view/src/prompt/split.rs` read the cards to show from the top of
-  the library down, where they did not lie. A prompt whose two places are both
-  the bottom now reads its cards from the bottom (`Table::laid_at_bottom` in
+  `vellum_view/src/prompt/split.rs` read the cards to show from the top of the
+  library down, where they did not lie. A prompt whose two places are both the
+  bottom now reads its cards from the bottom (`Table::laid_at_bottom` in
   `vellum_view/src/prompt/held.rs`). The guard is
   `splits::cards_put_on_the_bottom_are_arranged_there`, which presses Done on
   the prompt and checks the library, and the `client-completion` check
@@ -4515,10 +4515,10 @@ fixed in the same session. Newest first.
 - **A phased-out Saga panicked the view builder.** In an autoplay game
   (`client-autoplay:21/legacy-lands/0`) pressing "Decline" while a Saga was
   phased out crashed with "derived characteristics of a permanent". The view
-  builder in `vellum_view/src/protocol/build.rs` asked for the Saga's
-  chapters of every permanent whose zone is the battlefield, but a phased-out
-  permanent has no layer results, and `saga_chapters` reads its subtypes from
-  them. The view now asks only for permanents that are phased in. Prevention:
+  builder in `vellum_view/src/protocol/build.rs` asked for the Saga's chapters
+  of every permanent whose zone is the battlefield, but a phased-out permanent
+  has no layer results, and `saga_chapters` reads its subtypes from them. The
+  view now asks only for permanents that are phased in. Prevention:
   `object_states::a_phased_out_saga_still_has_a_view`.
 
 - **Power Artifact didn't reduce a mana ability's cost while paying.** With
@@ -4819,8 +4819,8 @@ fixed in the same session. Newest first.
   first card the engine does not offer. The card already picked is still in the
   hand and comes first, so the list was empty, the first pile took exactly 0
   cards, and Done and every card press did nothing. `Split::open` in
-  `engine/crates/vellum_view/src/prompt/split.rs` now lists every offered
-  card of a hand with `filter`. The session test
+  `engine/crates/vellum_view/src/prompt/split.rs` now lists every offered card
+  of a hand with `filter`. The session test
   `a_put_back_goes_on_after_one_pick_was_made_for_the_player` makes the first
   pick outside the prompt, as "Choose for me" does, and checks that the reopened
   prompt lists the cards still offered and can be finished. The autoplay checks
