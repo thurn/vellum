@@ -127,13 +127,13 @@ impl GameSession {
         self.respond_shortcut_as(self.local, request)
     }
 
-    /// Answers, for `seat`, the shortcut another player proposed. [CR 732.2b]: "each other
+    /// Answers, for `seat`, the shortcut another player proposed. [CR 733.2b]: "each other
     /// player, in turn order starting after the player who suggested the shortcut, may either
-    /// accept the proposed sequence, or shorten it by naming a place where he or she will make
+    /// accept the proposed sequence, or shorten it by naming a place where they will make
     /// a game choice that's different than what's been proposed." No game asks a seat to
     /// answer a proposal yet, so every proposal named is refused.
     ///
-    /// [CR 732.2b]: https://yawgatog.com/resources/magic-rules/#R7322b
+    /// [CR 733.2b]: https://yawgatog.com/resources/magic-rules/#R7332b
     pub(crate) fn respond_shortcut_as(
         &self,
         seat: Seat,

@@ -187,11 +187,11 @@ pub struct DecisionView {
 
 /// A shortcut the viewer may propose at their open priority decision: a loop the session
 /// plays for them as real casts, activations and resolutions, iteration after iteration.
-/// The proposal names the number of iterations, as [CR 732.2a] requires: "a player may
-/// propose a sequence of game choices ... the proposal must include the number of
-/// iterations".
+/// A loop's proposal names how many times it repeats ([CR 733.2a]): "This
+/// sequence may be a non-repetitive series of choices, a loop that repeats a specified
+/// number of times, multiple loops, or nested loops".
 ///
-/// [CR 732.2a]: https://yawgatog.com/resources/magic-rules/#R7322a
+/// [CR 733.2a]: https://yawgatog.com/resources/magic-rules/#R7332a
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShortcutOffer {
@@ -248,12 +248,12 @@ pub struct ProposalView {
     pub picks: Vec<String>,
 }
 
-/// A player's answer to a shortcut another proposed. [CR 732.2b]: "each other player, in turn
+/// A player's answer to a shortcut another proposed. [CR 733.2b]: "each other player, in turn
 /// order starting after the player who suggested the shortcut, may either accept the proposed
-/// sequence, or shorten it by naming a place where he or she will make a game choice that's
+/// sequence, or shorten it by naming a place where they will make a game choice that's
 /// different than what's been proposed."
 ///
-/// [CR 732.2b]: https://yawgatog.com/resources/magic-rules/#R7322b
+/// [CR 733.2b]: https://yawgatog.com/resources/magic-rules/#R7332b
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ShortcutResponse {
