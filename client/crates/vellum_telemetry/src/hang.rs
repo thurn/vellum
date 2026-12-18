@@ -106,7 +106,7 @@ pub fn enter_within(call: &'static Location<'static>, restart_after: Duration) -
         u64::try_from(restart_after.as_millis()).unwrap_or(u64::MAX),
         Ordering::Relaxed,
     );
-    let outer_call = BUSY
+    let site = BUSY
         .call
         .swap(std::ptr::from_ref(call).cast_mut(), Ordering::Relaxed);
     BUSY.generation.fetch_add(1, Ordering::Relaxed);
@@ -115,7 +115,7 @@ pub fn enter_within(call: &'static Location<'static>, restart_after: Duration) -
     let since = BUSY.since_ms.swap(now_ms() + 1, Ordering::Release);
     Call {
         since,
-        outer_call,
+        site,
         restart,
     }
 }
@@ -124,14 +124,14 @@ pub fn enter_within(call: &'static Location<'static>, restart_after: Duration) -
 pub struct Call {
     /// The marks of the call this one interrupted, restored when it drops.
     since: u64,
-    outer_call: *mut Location<'static>,
+    site: *mut Location<'static>,
     restart: u64,
 }
 
 impl Drop for Call {
     fn drop(&mut self) {
         BUSY.since_ms.store(self.since, Ordering::Release);
-        BUSY.call.store(self.outer_call, Ordering::Relaxed);
+        BUSY.call.store(self.site, Ordering::Relaxed);
         BUSY.restart_ms.store(self.restart, Ordering::Relaxed);
         BUSY.generation.fetch_add(1, Ordering::Relaxed);
     }
