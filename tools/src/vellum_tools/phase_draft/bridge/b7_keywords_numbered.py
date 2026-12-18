@@ -225,12 +225,21 @@ def mobilize(value: object, build: Build) -> Ability:
         raise reject("Mobilize", "type")
     count = printed_count("Mobilize", node.take("value"), build, 0, 255)
     node.finish()
+    subtype = "Warrior"
+    # The crate's one `printed::token::` face of the Warrior token is taken from the
+    # printings its cards link, so printings that differ fail the crate's build. A token is
+    # named for its subtypes plus the word "Token" (CR 111.4).
+    if len(build.crate_token_faces(f"{subtype} Token")) > 1:
+        raise Unsupported(
+            "keyword:Mobilize: the cards of this crate link Warrior tokens that differ",
+            "keyword:Mobilize.token",
+        )
     build.drops.append(
         expansion(
             "Mobilize — create Warrior tokens tapped and attacking",
             "Attacks",
             expansion_spell(
-                token_expansion("Warrior", count, ["Red"], attacking=True),
+                token_expansion(subtype, count, ["Red"], attacking=True),
                 duration="UntilEndOfCombat",
             ),
         )

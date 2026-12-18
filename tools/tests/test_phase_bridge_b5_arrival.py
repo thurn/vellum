@@ -210,3 +210,30 @@ def test_a_named_card_makes_its_token_choice_a_line_of_the_file() -> None:
     build = Build(made_tokens=lambda: made(name), card_name=name)
     _, build = read(execute(name)["effect"], description, build)
     assert f"// Token printings as made by: {name}" in build.uses
+
+
+def test_a_token_whose_crate_links_printings_that_differ_is_rejected() -> None:
+    """A crate's build script gives it one `printed::token::` face per token name, from the
+    printings its cards link, and panics when those differ, which fails every card of the
+    crate. So a card is refused when its crate links another printing of its token."""
+    name = "Aatchik, Emerald Radian"
+    description = trigger(name)["description"]
+    assert isinstance(description, str)
+    build = Build(
+        made_tokens=lambda: made(name),
+        crate_token_faces=lambda token: frozenset({token, "another printing"}),
+    )
+    with pytest.raises(Unsupported, match="printings of 'Insect Token' that differ"):
+        read(execute(name)["effect"], description, build)
+
+
+def test_the_crate_of_both_wurm_makers_links_two_wurm_faces() -> None:
+    """Penumbra Wurm's black 6/6 Wurm with trample and Roar of the Wurm's green 6/6 Wurm are
+    both in `cards_2001`, whose build script panicked when drafts of both made a Wurm.
+    """
+    from vellum_tools import draft
+
+    with card_store.Store() as store:
+        record = store.card("Roar of the Wurm")
+    assert record is not None
+    assert len(draft.crate_token_faces(record, "Wurm Token")) == 2
