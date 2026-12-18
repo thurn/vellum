@@ -390,6 +390,103 @@ fn a_scry_pill_clears_its_players_life_total_toward_the_table() {
     }
 }
 
+/// A scry by an opponent who also loses life in the same beat floats "Opponent -2" down from
+/// their orb through the column the scry pill stands in. The autoplay found the pill drawn
+/// over the loss ("Opponent -2" at 623,133 33x45 against "Scry: 0 top, 1 bottom." at
+/// 601,173), so on every frame where both show, the pill must stand clear of the loss.
+#[test]
+fn a_scry_pill_stands_clear_of_the_opponents_life_loss() {
+    use vellum_protocol::script::Tally;
+    let loss = || Act::Count {
+        tally: Tally::Life {
+            player: Side::OPPONENT,
+            life: 18,
+        },
+    };
+    // The loss and the scry in one beat, the loss one beat before the scry, and after it.
+    let orders = [
+        vec![vec![scry(Side::OPPONENT), loss()]],
+        vec![vec![loss()], vec![scry(Side::OPPONENT)]],
+        vec![vec![scry(Side::OPPONENT)], vec![loss()]],
+    ];
+    let mut met = 0;
+    for beats in orders {
+        let count = beats.len();
+        let (mut client, steps) = client(scripted(beats, |after| {
+            after.view.players.at_mut(Side::OPPONENT).life = 18;
+        }));
+        let (from, _) = steps[0];
+        let (_, to) = steps[count - 1];
+        // The autoplay draws a frame every 100 ms or more, so the loss moves by more than the
+        // pill's gap between two frames.
+        for step in 0..=60 {
+            let frame = client.frame(from + (to - from + 2_000 * MS) * step / 60);
+            let (Some(pill), Some(change)) = (
+                text_box(frame, "Scry: 1 top, 1 bottom."),
+                text_box(frame, "Opponent -2"),
+            ) else {
+                continue;
+            };
+            met += 1;
+            let apart = pill.1.x <= change.0.x
+                || change.1.x <= pill.0.x
+                || pill.1.y <= change.0.y
+                || change.1.y <= pill.0.y;
+            assert!(
+                apart,
+                "the pill {pill:?} overlaps the loss {change:?} at step {step} of {count} beats"
+            );
+        }
+    }
+    assert!(
+        met > 0,
+        "the pill and the loss were never on screen together"
+    );
+}
+
+/// An opponent at -2 life, as the autoplay found one, with a scry pill under their total: the
+/// generic overlap check finds nothing on any frame of the notice.
+#[test]
+fn a_scry_pill_does_not_overlap_an_opponent_at_negative_life() {
+    use vellum_protocol::script::Tally;
+    let context = Context {
+        size_class: crate::REGULAR,
+        audit: crate::test_data::data().audit,
+        checks: crate::test_data::data()
+            .profiles
+            .for_size_class(crate::REGULAR)
+            .checks,
+        size: Size {
+            width: WIDTH,
+            height: HEIGHT,
+        },
+        safe_area: Insets::default(),
+        at: 0,
+    };
+    let (mut client, steps) = client(scripted(
+        vec![vec![
+            scry(Side::OPPONENT),
+            Act::Count {
+                tally: Tally::Life {
+                    player: Side::OPPONENT,
+                    life: -2,
+                },
+            },
+        ]],
+        |after| after.view.players.at_mut(Side::OPPONENT).life = -2,
+    ));
+    let (from, to) = steps[0];
+    let mut met = 0;
+    for step in 0..=60 {
+        let frame = client.frame(from + (to - from + 2_000 * MS) * step / 60);
+        if text_box(frame, "Scry: 1 top, 1 bottom.").is_some() {
+            met += 1;
+        }
+        assert_eq!(overlap(frame, &context), Vec::new(), "at step {step}");
+    }
+    assert!(met > 0, "the pill was never on screen");
+}
+
 /// An opponent who names a card shows the name in a pill under their orb, and a creature that
 /// costs them life at the same moment (an Orcish Bowmasters trigger, say) floats "Opponent -2"
 /// down from the orb through the same column. The change was drawn through the name's text on the
