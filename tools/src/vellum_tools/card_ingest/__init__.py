@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import argparse
 
-from . import driver
+# `driver` is imported when the command runs, so that `client.corpus` can import `marker`
+# without loading the drafter and every step.
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -34,4 +35,10 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         "--report",
         help="where to write the JSON report (default $VELLUM_CACHE/phase/ingest-<crates>.json)",
     )
-    p.set_defaults(func=driver.ingest)
+    p.set_defaults(func=run)
+
+
+def run(args: argparse.Namespace) -> int:
+    from . import driver
+
+    return driver.ingest(args)

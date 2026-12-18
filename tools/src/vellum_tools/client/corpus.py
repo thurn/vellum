@@ -1,4 +1,10 @@
-"""Record and check card spec moments one set crate at a time."""
+"""Record and check card spec moments one set crate at a time.
+
+A card file that `just card ingest` wrote and nobody has read (a draft, `card_ingest.marker`) has
+its recordings checked once, by ingest's `ui` step, and never named in `data/client/corpus.txt`:
+at about six recordings a card, adding every draft's would multiply what each rerun of the
+interface checks costs. So `--update` leaves drafts' recordings out, a sweep does not report them
+as missing, and each part sweeps only one draft in eight (`sampled`)."""
 
 from __future__ import annotations
 
@@ -15,6 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import card_files, paths, system
+from ..card_ingest import marker
+from ..ignite.script import slug
 from . import pack
 from . import paths as client_paths
 
@@ -41,7 +49,11 @@ SHARED = (
     "tools/src/vellum_tools/client/corpus.py",
     "tools/src/vellum_tools/client/pack.py",
     "tools/src/vellum_tools/card_files.py",
+    "tools/src/vellum_tools/card_ingest/marker.py",
+    "tools/src/vellum_tools/ignite/script.py",
 )
+# A part sweeps one draft in this many (`sampled`).
+DRAFT_SAMPLE = 8
 
 
 @dataclass(frozen=True)
@@ -70,6 +82,43 @@ class Sweep:
             lines.append(f"{len(self.faults)} interface or recording failure(s):")
             lines.extend(self.faults[:20])
         return "\n".join(lines)
+
+
+def sampled(part: Part, name: str) -> bool:
+    """Whether `part` sweeps the draft `name`. A part's digest changes with any shared input, so
+    each change sweeps a different eighth of the drafts, and the choice needs no clock.
+    """
+    key = f"{part.digest}\0{name}".encode()
+    return int(hashlib.sha256(key).hexdigest(), 16) % DRAFT_SAMPLE == 0
+
+
+def recorded_card(recording: str) -> str:
+    """The card slug a recording's name starts with (`island` for `island/play`)."""
+    return recording.split("/", 1)[0]
+
+
+def without_drafts(result: Sweep, drafted: set[str]) -> Sweep:
+    """`result` without the missing signatures of drafts' recordings, which the corpus never
+    names. Their faults stay: a fault in a sampled draft fails the part."""
+    return Sweep(
+        missing=[m for m in result.missing if recorded_card(m) not in drafted],
+        faults=result.faults,
+        tests=result.tests,
+    )
+
+
+def update_arguments(arguments: list[str], scratch: Path) -> list[str]:
+    """`arguments` of `just client corpus`, with `--without` naming a file in `scratch` of the
+    drafts' slugs when they ask for `--update`, so the corpus names no draft's recording.
+    """
+    if "--update" not in arguments:
+        return arguments
+    listed = scratch / "drafts.txt"
+    listed.write_text(
+        "".join(f"{each}\n" for each in sorted(map(slug, marker.drafts()))),
+        encoding="utf-8",
+    )
+    return [*arguments, f"--without={listed}"]
 
 
 def crates() -> list[str]:
@@ -255,47 +304,69 @@ def _persist_snapshot(source: Path, destination: Path) -> None:
         raise
 
 
-def _baseline(temp: str, inspector: Path, recorder: Path) -> Path:
-    """The signatures of the checked-in corpus, built once and cached by pack and inspector."""
+def baseline(inspector: Path, recorder: Path, temp: Path) -> Path:
+    """The signatures of the recordings `data/client/corpus.txt` names, recorded once and kept in
+    the cache by pack and inspector."""
     corpus_pack = pack.record(recorder)
     cached = _snapshot_cache_path(corpus_pack, inspector)
     if cached.is_file():
         _write_progress("baseline snapshot reused")
         return cached
-    built = Path(temp) / "signatures.bin"
+    built = temp / "signatures.bin"
     output(inspect(inspector, corpus_pack, "--snapshot", str(built)), (0,))
     _persist_snapshot(built, cached)
     _write_progress("baseline snapshot recorded")
     return cached
 
 
-def _cards_by_crate() -> dict[str, list[str]]:
-    cards: dict[str, list[str]] = {}
+@dataclass(frozen=True)
+class Cards:
+    """The implemented cards by crate: those an agent wrote or read (audited), and the drafts
+    nobody has read, with the drafts' slugs."""
+
+    audited: dict[str, list[str]]
+    drafts: dict[str, list[str]]
+    drafted: set[str]
+
+
+def cards_by_crate() -> Cards:
+    found = Cards({}, {}, set())
     for name, path in card_files.implemented().items():
-        cards.setdefault(path.parent.parent.name, []).append(name)
-    return cards
+        crate = path.parent.parent.name
+        if marker.digits(path) is None:
+            found.audited.setdefault(crate, []).append(name)
+        else:
+            found.drafts.setdefault(crate, []).append(name)
+            found.drafted.add(slug(name))
+    return found
 
 
 def sweep(
     pending: Iterable[Part], inspector: Path, recorder: Path
 ) -> Iterable[tuple[Part, Sweep]]:
-    """Yield each completed part, keeping its verdict for a resumed sweep of the same sources."""
+    """Yield each completed part, keeping its verdict for a resumed sweep of the same sources.
+
+    A part records its crate's audited cards and the drafts it samples (`sampled`)."""
     with tempfile.TemporaryDirectory(prefix="client-corpus-") as temp:
-        baseline: Path | None = None
-        cards: dict[str, list[str]] = {}
+        signatures: Path | None = None
+        found: Cards | None = None
         for part in pending:
             kept = client_paths.cache() / f"corpus-{part.digest}.json"
+            if found is None:
+                found = cards_by_crate()
+            drafted = found.drafted
             if kept.is_file():
                 _write_progress(f"{part.crate} (cached)")
-                yield part, Sweep(**json.loads(kept.read_text(encoding="utf-8")))
+                result = Sweep(**json.loads(kept.read_text(encoding="utf-8")))
+                yield part, without_drafts(result, drafted)
                 continue
-            if baseline is None:
-                baseline = _baseline(temp, inspector, recorder)
-                cards = _cards_by_crate()
-            selected = pack.record(
-                recorder, "--cards", *sorted(cards.get(part.crate, []))
-            )
-            done = inspect(inspector, selected, "--against", str(baseline))
+            if signatures is None:
+                signatures = baseline(inspector, recorder, Path(temp))
+            cards = found.audited.get(part.crate, []) + [
+                name for name in found.drafts.get(part.crate, []) if sampled(part, name)
+            ]
+            selected = pack.record(recorder, "--cards", *sorted(cards))
+            done = inspect(inspector, selected, "--against", str(signatures))
             body = output(done, (0, 1))
             result = Sweep(**json.loads(body))
             try:
@@ -304,7 +375,7 @@ def sweep(
                 if not (system.WINDOWS and kept.is_file()):
                     raise
             _write_progress(f"{part.crate}: {result.tests} tests")
-            yield part, result
+            yield part, without_drafts(result, drafted)
 
 
 def coverage(
@@ -313,17 +384,18 @@ def coverage(
     """Yield each crate's recordings whose signatures the corpus lacks.
 
     This is the landing gate's half of the sweep: it computes signatures and never runs the
-    interface replay, so interface faults stay in the daily sweep."""
+    interface replay, so interface faults stay in the daily sweep. It records only audited
+    cards: the corpus never names a draft's recording."""
     with tempfile.TemporaryDirectory(prefix="client-corpus-") as temp:
-        baseline: Path | None = None
+        signatures: Path | None = None
         cards: dict[str, list[str]] = {}
         for crate in crates_to_check:
-            if baseline is None:
-                baseline = _baseline(temp, inspector, recorder)
-                cards = _cards_by_crate()
+            if signatures is None:
+                signatures = baseline(inspector, recorder, Path(temp))
+                cards = cards_by_crate().audited
             selected = pack.record(recorder, "--cards", *sorted(cards.get(crate, [])))
             done = inspect(
-                inspector, selected, "--against", str(baseline), "--signatures"
+                inspector, selected, "--against", str(signatures), "--signatures"
             )
             yield crate, Sweep(**json.loads(output(done, (0, 1))))
 

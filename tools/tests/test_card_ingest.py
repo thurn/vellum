@@ -11,6 +11,8 @@ import pytest
 
 from vellum_tools import card, card_check, card_store, draft, paths
 from vellum_tools.card_ingest import driver, marker
+from vellum_tools.card_ingest.steps import ui
+from vellum_tools.client import corpus
 
 
 def creature(name: str, text: str, layout: str = "normal") -> card_store.Json:
@@ -208,6 +210,20 @@ def commands(
 ) -> Commands:
     fake = Commands(sources.cards, tmp_path / "oracle.json")
     monkeypatch.setattr(card_check, "command", fake)
+    # The `ui` step's own runs: each card has one moment that passes, and no fault
+    # (tools/tests/test_card_ingest_ui.py tests the step).
+    monkeypatch.setattr(ui, "build", lambda: "")
+    monkeypatch.setattr(
+        ui, "listed", lambda slugs: [f"script:{s}/cast/yours" for s in slugs]
+    )
+    monkeypatch.setattr(
+        ui, "ran", lambda checks: {c: ui.Result("pass") for c in checks}
+    )
+    monkeypatch.setattr(
+        ui,
+        "swept",
+        lambda names: ui.Layout(corpus.Sweep([], [], len(names)), len(names)),
+    )
     return fake
 
 

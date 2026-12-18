@@ -16,6 +16,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -350,11 +351,15 @@ def run_shared_client(command: str) -> Callable[[argparse.Namespace], int]:
             if built:
                 return built
             return corpus.run(args.arguments, program("client"), program("record"))
-        return launch_program(
-            "client",
-            [command, *args.arguments],
-            shared=True,
-        ).returncode
+        if command != "corpus":
+            return launch_program(
+                "client", [command, *args.arguments], shared=True
+            ).returncode
+        with tempfile.TemporaryDirectory(prefix="client-corpus-") as scratch:
+            arguments = corpus.update_arguments(args.arguments, Path(scratch))
+            return launch_program(
+                "client", [command, *arguments], shared=True
+            ).returncode
 
     return run
 

@@ -1,23 +1,282 @@
 """Step 7 of the landing rule: the card's spec moments play from both seats, and its
 recordings pass the interface rules in one desktop and one phone window.
 
-Not built yet: it passes every card and says so."""
+A draft's recordings are checked here, once, and never added to `data/client/corpus.txt`
+(`client/corpus.py`): the `client-interface` family tests each corpus recording from each seat
+in each window, so adding every draft's recordings would multiply what a change to shared client
+code reruns.
+
+1. `script`: the `script` checks of the cards, listed and run with the functions behind
+   `python -m vellum_tools.ignite.script list script <card...>` and `run script <checks>`. They
+   play each generated spec moment from both seats in a debug `vellum_cli` under the replay
+   check and the rule invariants. A card with a failing check is rejected (bucket
+   `script:<the failure, without the card's name>`), and so is one with no moment at all
+   (`script:no-moments`).
+2. `layout`: one pack of the remaining cards is recorded and inspected against the corpus's
+   signatures, as `just client corpus --sweep` does, but only in the narrowest desktop window
+   and the phone window (`WINDOWS`), where space is tightest. A card whose recording has a fault
+   is rejected (bucket `layout:<rule>`). Signatures missing from the corpus are ignored, since
+   the corpus never names a draft.
+3. The report's notes hold, under `ui`, the moments played, the recordings and interface tests
+   run, and the CPU-seconds the step's checks spent, its builds left out.
+
+In a `--measure` run every card goes to `layout`, whatever `script` found.
+"""
 
 from __future__ import annotations
 
+import json
+import os
+import re
+import subprocess
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
+
+from ... import card_check, paths
+from ...client import corpus, pack
+from ...client import cli as client_cli
+from ...ignite import script
 
 if TYPE_CHECKING:
     from ..driver import Card
     from ..report import Report
+
+# The narrowest desktop window and the phone window. All windows would cost about eight times
+# as much.
+WINDOWS = "1440x900,375x647"
+
+# The debug `vellum_cli` that `script` checks run, built as the `engine-bins` product builds it
+# (ignite/checks/rust.toml).
+BUILD_CLI: list[str] = [
+    "cargo",
+    "build",
+    "--locked",
+    "--quiet",
+    "--profile",
+    "test",
+    "-p",
+    "vellum_cli_main",
+    "-p",
+    "vellum_cards",
+    "-p",
+    "vellum_workspace_hack",
+    "-p",
+    "vellum_card_build",
+    "--lib",
+    "--bin",
+    "vellum_cli",
+    "--bin",
+    "vellum_scenario",
+]
+
+# The rule of the first excess fault the inspector reports for a test.
+RULE: re.Pattern[str] = re.compile(r"fault\(s\), first (\S+) at ")
+
+
+@dataclass(frozen=True)
+class Result:
+    outcome: str
+    message: str = ""
+
+
+@dataclass(frozen=True)
+class Layout:
+    sweep: corpus.Sweep
+    recordings: int
+
+
+@contextmanager
+def target() -> Iterator[None]:
+    """`script` finds `vellum_cli` in `CARGO_TARGET_DIR`: the run target `card_check.command`
+    builds into."""
+    wanted = paths.run_target_vars()
+    saved = {key: os.environ.get(key) for key in wanted}
+    os.environ.update(wanted)
+    try:
+        yield
+    finally:
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+def build() -> str:
+    """Builds the debug `vellum_cli`, and the client's recorder and inspector. What went wrong,
+    or `""`."""
+    done = card_check.command(BUILD_CLI)
+    if done.returncode:
+        return card_check.first_error(done.stdout + done.stderr)
+    if client_cli.shared_build():
+        return "the client's recorder and inspector did not build"
+    return ""
+
+
+def listed(slugs: list[str]) -> list[str]:
+    """The `script` checks of the cards with these slugs."""
+    with target():
+        return [str(c["check"]) for c in script.script_checks(paths.REPO, slugs)]
+
+
+def ran(checks: list[str]) -> dict[str, Result]:
+    """The result of each check that reached a verdict."""
+    with tempfile.TemporaryDirectory(prefix="ingest-ui-") as scratch:
+        results = Path(scratch) / "results.jsonl"
+        results.touch()
+        with target():
+            script.run_script(checks, paths.REPO, results)
+        found: dict[str, Result] = {}
+        for text in results.read_text().splitlines():
+            line = json.loads(text)
+            found[line["check"]] = Result(line["outcome"], line.get("message", ""))
+        return found
+
+
+def swept(names: list[str]) -> Layout:
+    """The interface sweep of one pack of the named cards in `WINDOWS`."""
+    inspector = client_cli.program("client")
+    recorder = client_cli.program("record")
+    with tempfile.TemporaryDirectory(prefix="ingest-ui-") as temp:
+        signatures = corpus.baseline(inspector, recorder, Path(temp))
+        selected = pack.record(recorder, "--cards", *sorted(names))
+        recordings = len({e.name for e in pack.read(selected.read_bytes())})
+        done = corpus.inspect(
+            inspector,
+            selected,
+            "--against",
+            str(signatures),
+            "--windows",
+            WINDOWS,
+        )
+        body = corpus.output(done, (0, 1))
+        return Layout(corpus.Sweep(**json.loads(body)), recordings)
+
+
+def owner(check: str) -> str:
+    """The card slug a check or test is named for: `script:island/play/yours` and
+    `client:island/play/yours/1440x900: ...` are Island's."""
+    name = check.split(":", 1)[1] if check.startswith(("script:", "client:")) else check
+    return name.split("/", 1)[0]
+
+
+def script_bucket(message: str, card: Card) -> str:
+    """`script:` and the failure's first line, without the card's name or slug, so cards
+    failing in the same way share a bucket."""
+    first = (message.strip().splitlines() or ["failed"])[0]
+    for spelled in (card.name, script.slug(card.name)):
+        first = first.replace(spelled, "<card>")
+    return f"script:{first.strip()}"
+
+
+def layout_rule(fault: str) -> str:
+    """The rule a fault line names, `error` for a test that could not run."""
+    found = RULE.search(fault)
+    return found.group(1) if found else "error"
+
+
+def cpu_seconds() -> float:
+    """The CPU time this process and the children it has waited for have spent."""
+    t = os.times()
+    return t.user + t.system + t.children_user + t.children_system
 
 
 class Ui:
     name = "ui"
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
-        print(f"{self.name}: not built yet", flush=True)
-        return cards
+        if not cards:
+            return []
+        error = build()
+        if error:
+            for card in cards:
+                report.reject(card, "ui", error, "ui:build")
+            return []
+        started = cpu_seconds()
+        failed: set[str] = set()
+        moments = self.scripted(cards, report, failed)
+        rest = cards if measure else [c for c in cards if c.name not in failed]
+        layout = self.layout(rest, report, failed) if rest else None
+        report.note(
+            "ui",
+            {
+                "moments": moments,
+                "recordings": layout.recordings if layout else 0,
+                "tests": layout.sweep.tests if layout else 0,
+                "cpu_seconds": round(cpu_seconds() - started, 1),
+            },
+        )
+        return [c for c in cards if c.name not in failed]
+
+    @staticmethod
+    def scripted(cards: list[Card], report: Report, failed: set[str]) -> int:
+        """Runs the cards' `script` checks, rejecting each card that fails one or has none.
+        Returns the number of checks run."""
+        by_slug = {script.slug(c.name): c for c in cards}
+        try:
+            checks = listed(list(by_slug))
+        except (RuntimeError, ValueError) as error:
+            for card in cards:
+                report.reject(card, "ui", str(error), "script:listing")
+                failed.add(card.name)
+            return 0
+        results = ran(checks) if checks else {}
+        found: dict[str, dict[str, list[str]]] = {slug: {} for slug in by_slug}
+        for check in checks:
+            result = results.get(check, Result("incomplete", "no verdict"))
+            if result.outcome == "pass":
+                continue
+            card = by_slug.get(owner(check))
+            if card is None:
+                continue
+            bucket = (
+                script_bucket(result.message, card)
+                if result.outcome == "fail"
+                else "script:incomplete"
+            )
+            found[script.slug(card.name)].setdefault(bucket, []).append(
+                f"{check}: {result.message}"
+            )
+        listed_slugs = {owner(check) for check in checks}
+        for slug, card in by_slug.items():
+            if slug not in listed_slugs:
+                report.reject(card, "ui", "no spec moment", "script:no-moments")
+                failed.add(card.name)
+            for bucket, lines in found[slug].items():
+                report.reject(card, "ui", "\n".join(lines), bucket)
+                failed.add(card.name)
+        return len(checks)
+
+    @staticmethod
+    def layout(cards: list[Card], report: Report, failed: set[str]) -> Layout | None:
+        """Records and inspects the cards' recordings, rejecting each card with a fault.
+        A fault no card can be found for rejects them all."""
+        by_slug = {script.slug(c.name): c for c in cards}
+        try:
+            result = swept([c.name for c in cards])
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            for card in cards:
+                report.reject(card, "ui", str(error), "layout:sweep")
+                failed.add(card.name)
+            return None
+        found: dict[str, dict[str, list[str]]] = {}
+        for fault in result.sweep.faults:
+            slug = owner(fault)
+            named = [slug] if slug in by_slug else list(by_slug)
+            bucket = (
+                f"layout:{layout_rule(fault)}" if slug in by_slug else "layout:unowned"
+            )
+            for each in named:
+                found.setdefault(each, {}).setdefault(bucket, []).append(fault)
+        for slug, buckets in found.items():
+            for bucket, lines in buckets.items():
+                report.reject(by_slug[slug], "ui", "\n".join(lines[:20]), bucket)
+                failed.add(by_slug[slug].name)
+        return result
 
 
 STEP = Ui()

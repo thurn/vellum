@@ -1,0 +1,248 @@
+"""The `ui` step of `card ingest`, with its builds, `script` checks and interface sweep faked,
+and the interface corpus's handling of drafts: left out of `--update`, not reported missing, and
+sampled one in eight by the nightly sweep."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from vellum_tools import draft
+from vellum_tools.card_ingest import driver
+from vellum_tools.card_ingest.report import Report
+from vellum_tools.card_ingest.steps import ui
+from vellum_tools.client import corpus
+
+PASSING = "Kept Bear"
+SCRIPTED = "Panicking Bear"
+UNMOVED = "Still Bear"
+CRAMPED = "Cramped Bear"
+
+
+class Fakes:
+    """Stands in for the step's builds and runs. Each card's checks and recordings do what its
+    name says."""
+
+    def __init__(self) -> None:
+        self.recorded: list[list[str]] = []
+
+    @staticmethod
+    def listed(slugs: list[str]) -> list[str]:
+        return [
+            f"script:{slug}/cast/{seat}"
+            for slug in slugs
+            if slug != "still-bear"
+            for seat in ("yours", "theirs")
+        ]
+
+    @staticmethod
+    def ran(checks: list[str]) -> dict[str, ui.Result]:
+        return {
+            check: (
+                ui.Result("fail", "panicking-bear: Panicking Bear left the stack twice")
+                if check.startswith("script:panicking-bear/")
+                else ui.Result("pass")
+            )
+            for check in checks
+        }
+
+    def swept(self, names: list[str]) -> ui.Layout:
+        self.recorded.append(sorted(names))
+        faults = (
+            [
+                "client:cramped-bear/cast/yours/375x647: 2 fault(s), first overlap at 120 ms: "
+                "the hand covers the stack"
+            ]
+            if CRAMPED in names
+            else []
+        )
+        missing = [f"{ui.script.slug(n)}/cast" for n in names]
+        return ui.Layout(corpus.Sweep(missing, faults, 4 * len(names)), 2 * len(names))
+
+
+@pytest.fixture
+def fakes(monkeypatch: pytest.MonkeyPatch) -> Fakes:
+    fake = Fakes()
+    monkeypatch.setattr(ui, "build", lambda: "")
+    monkeypatch.setattr(ui, "listed", fake.listed)
+    monkeypatch.setattr(ui, "ran", fake.ran)
+    monkeypatch.setattr(ui, "swept", fake.swept)
+    return fake
+
+
+def card(tmp_path: Path, name: str) -> driver.Card:
+    path = tmp_path / f"{name.lower().replace(' ', '_')}.rs"
+    path.write_text("")
+    return driver.Card(name, path, "cards_1993", draft.Draft("x"), {"name": name})
+
+
+def failures(report: Report) -> dict[str, list[str]]:
+    return {
+        name: [str(f["bucket"]) for f in found]
+        for name, found in report.failures.items()
+        if found
+    }
+
+
+def test_the_step_rejects_failing_moments_missing_moments_and_faults(
+    tmp_path: Path, fakes: Fakes
+) -> None:
+    cards = [card(tmp_path, n) for n in (PASSING, SCRIPTED, UNMOVED, CRAMPED)]
+    report = Report(["cards_1993"])
+    passed = ui.STEP.run(cards, report, measure=False)
+    assert [c.name for c in passed] == [PASSING]
+    assert failures(report) == {
+        SCRIPTED: ["script:<card>: <card> left the stack twice"],
+        UNMOVED: ["script:no-moments"],
+        CRAMPED: ["layout:overlap"],
+    }
+    # Only the cards whose moments passed are recorded, and missing signatures are ignored.
+    assert fakes.recorded == [sorted([PASSING, CRAMPED])]
+    assert report.notes["ui"] == {
+        "moments": 6,
+        "recordings": 4,
+        "tests": 8,
+        "cpu_seconds": pytest.approx(0.0, abs=5.0),
+    }
+
+
+def test_measure_records_every_card(tmp_path: Path, fakes: Fakes) -> None:
+    cards = [card(tmp_path, n) for n in (PASSING, SCRIPTED, CRAMPED)]
+    report = Report(["cards_1993"], measure=True)
+    ui.STEP.run(cards, report, measure=True)
+    assert fakes.recorded == [sorted([PASSING, SCRIPTED, CRAMPED])]
+
+
+def test_a_fault_no_card_owns_rejects_them_all(
+    tmp_path: Path, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        ui,
+        "swept",
+        lambda names: ui.Layout(corpus.Sweep([], ["client:other/x: broke"], 2), 1),
+    )
+    report = Report(["cards_1993"])
+    assert ui.STEP.run([card(tmp_path, PASSING)], report, measure=False) == []
+    assert failures(report) == {PASSING: ["layout:unowned"]}
+
+
+def test_a_failed_build_rejects_every_card(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ui, "build", lambda: "error[E0425]: cannot find value")
+    report = Report(["cards_1993"])
+    assert ui.STEP.run([card(tmp_path, PASSING)], report, measure=False) == []
+    assert failures(report) == {PASSING: ["ui:build"]}
+
+
+def test_drafts_are_sampled_one_in_eight() -> None:
+    names = [f"Bear {i}" for i in range(4000)]
+    first = corpus.Part("cards_1993", "a" * 64)
+    second = corpus.Part("cards_1993", "b" * 64)
+    chosen = {n for n in names if corpus.sampled(first, n)}
+    assert 400 < len(chosen) < 600
+    # Another digest samples another eighth.
+    assert chosen != {n for n in names if corpus.sampled(second, n)}
+
+
+def test_missing_signatures_of_drafts_are_dropped_but_faults_kept() -> None:
+    found = corpus.Sweep(
+        ["island/play", "kept-bear/cast"], ["client:kept-bear/cast/yours/1x1: broke"], 3
+    )
+    assert corpus.without_drafts(found, {"kept-bear"}) == corpus.Sweep(
+        ["island/play"], ["client:kept-bear/cast/yours/1x1: broke"], 3
+    )
+
+
+def test_update_names_the_drafts_to_leave_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        corpus.marker,
+        "drafts",
+        lambda: {"Kept Bear": Path("x"), "Æther Bear": Path("y")},
+    )
+    assert corpus.update_arguments(["island/"], tmp_path) == ["island/"]
+    arguments = corpus.update_arguments(["--update"], tmp_path)
+    assert arguments == ["--update", f"--without={tmp_path / 'drafts.txt'}"]
+    assert (tmp_path / "drafts.txt").read_text() == "kept-bear\nther-bear\n"
+
+
+def test_the_sweep_records_audited_cards_and_sampled_drafts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lea = tmp_path / "cards_1993" / "lea"
+    lea.mkdir(parents=True)
+    files: dict[str, Path] = {}
+    for name in ["Audited Bear", *(f"Draft Bear {i}" for i in range(40))]:
+        files[name] = lea / f"{name.lower().replace(' ', '_')}.rs"
+        files[name].write_text("")
+    monkeypatch.setattr(corpus.card_files, "implemented", lambda: files)
+    monkeypatch.setattr(
+        corpus.marker,
+        "digits",
+        lambda path: None if path.name == "audited_bear.rs" else "0" * 12,
+    )
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    monkeypatch.setattr(corpus, "baseline", lambda *_: tmp_path / "signatures.bin")
+    recorded: list[tuple[str, ...]] = []
+
+    def record(_: Path, *selection: str) -> Path:
+        recorded.append(selection)
+        return tmp_path / "pack"
+
+    monkeypatch.setattr(corpus.pack, "record", record)
+    body = {
+        "missing": ["draft-bear-1/cast", "audited-bear/cast"],
+        "faults": [],
+        "tests": 2,
+    }
+    monkeypatch.setattr(
+        corpus,
+        "inspect",
+        lambda *_: subprocess.CompletedProcess([], 1, json.dumps(body), ""),
+    )
+    part = corpus.Part("cards_1993", "c" * 64)
+    [(_, result)] = list(corpus.sweep([part], tmp_path, tmp_path))
+    sampled = sorted(
+        n for n in files if n != "Audited Bear" and corpus.sampled(part, n)
+    )
+    assert sampled
+    assert recorded == [("--cards", *sorted(["Audited Bear", *sampled]))]
+    assert result.missing == ["audited-bear/cast"]
+
+
+def test_the_landing_gate_records_only_audited_cards(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lea = tmp_path / "cards_1993" / "lea"
+    lea.mkdir(parents=True)
+    files = {
+        n: lea / f"{n.lower().replace(' ', '_')}.rs"
+        for n in ("Audited Bear", "Draft Bear")
+    }
+    monkeypatch.setattr(corpus.card_files, "implemented", lambda: files)
+    monkeypatch.setattr(
+        corpus.marker,
+        "digits",
+        lambda path: None if path.name == "audited_bear.rs" else "0" * 12,
+    )
+    monkeypatch.setattr(corpus, "baseline", lambda *_: tmp_path / "signatures.bin")
+    recorded: list[tuple[str, ...]] = []
+
+    def record(_: Path, *selection: str) -> Path:
+        recorded.append(selection)
+        return tmp_path / "pack"
+
+    monkeypatch.setattr(corpus.pack, "record", record)
+    body = {"missing": [], "faults": [], "tests": 0}
+    monkeypatch.setattr(
+        corpus,
+        "inspect",
+        lambda *_: subprocess.CompletedProcess([], 0, json.dumps(body), ""),
+    )
+    list(corpus.coverage(["cards_1993"], tmp_path, tmp_path))
+    assert recorded == [("--cards", "Audited Bear")]

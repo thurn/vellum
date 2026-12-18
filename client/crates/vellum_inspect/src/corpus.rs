@@ -93,11 +93,16 @@ pub(crate) fn matches_prefix(name: &str, prefix: &str) -> bool {
     }
 }
 
-pub(crate) fn shapes() -> Result<Vec<Measured>, String> {
-    shapes_for(&[])
+/// Whether `name` is a recording of a card whose slug `without` holds: its name's first part.
+fn left_out(name: &str, without: &BTreeSet<String>) -> bool {
+    without.contains(name.split('/').next().unwrap_or(name))
 }
 
-fn shapes_for(prefixes: &[String]) -> Result<Vec<Measured>, String> {
+pub(crate) fn shapes() -> Result<Vec<Measured>, String> {
+    shapes_for(&[], &BTreeSet::new())
+}
+
+fn shapes_for(prefixes: &[String], without: &BTreeSet<String>) -> Result<Vec<Measured>, String> {
     let windows = Windows::All.windows();
     let mut measure = Measure::new(crate::data::checkout_ref()?, &windows);
     Ok(recordings::entries()?
@@ -108,6 +113,7 @@ fn shapes_for(prefixes: &[String]) -> Result<Vec<Measured>, String> {
                     .iter()
                     .any(|prefix| matches_prefix(entries[0].name, prefix))
         })
+        .filter(|entries| !left_out(entries[0].name, without))
         .map(|entries| {
             let shape = entries.iter().map(|entry| {
                 pack::messages(entry)
@@ -121,13 +127,14 @@ fn shapes_for(prefixes: &[String]) -> Result<Vec<Measured>, String> {
 }
 
 /// Groups matching recordings in the selected pack by signature. When `prefixes` is empty, every
-/// recording is included. The pack is sorted by name and seat, so insertion chooses the first
-/// name in each group.
+/// recording is included, except those of the card slugs in `without`. The pack is sorted by name
+/// and seat, so insertion chooses the first name in each group.
 pub(crate) fn representatives_for(
     prefixes: &[String],
+    without: &BTreeSet<String>,
 ) -> Result<Vec<Representative<'static>>, String> {
     let mut groups = HashMap::<Shape, Representative<'_>>::new();
-    for (name, shape) in shapes_for(prefixes)? {
+    for (name, shape) in shapes_for(prefixes, without)? {
         let representative = groups
             .entry(shape?)
             .or_insert(Representative { name, count: 0 });
@@ -164,10 +171,12 @@ pub(crate) fn merge_for(
 }
 
 /// Writes the representatives and fixtures in name order, scoped to `prefixes` when non-empty so
-/// unrelated cards in `data/client/corpus.txt` stay untouched.
+/// unrelated cards in `data/client/corpus.txt` stay untouched. No recording of a card slug in
+/// `without` is kept.
 pub(crate) fn update_for(
     prefixes: &[String],
     groups: &[Representative<'_>],
+    without: &BTreeSet<String>,
 ) -> Result<usize, String> {
     let existing = if prefixes.is_empty() {
         BTreeSet::new()
@@ -176,7 +185,8 @@ pub(crate) fn update_for(
     };
     let fixture_names = fixtures()?;
     let group_names: Vec<&str> = groups.iter().map(|group| group.name).collect();
-    let updated = merge_for(&existing, &fixture_names, prefixes, &group_names);
+    let mut updated = merge_for(&existing, &fixture_names, prefixes, &group_names);
+    updated.retain(|name| !left_out(name, without));
     let mut contents = updated.iter().cloned().collect::<Vec<_>>().join("\n");
     contents.push('\n');
     let path = path();

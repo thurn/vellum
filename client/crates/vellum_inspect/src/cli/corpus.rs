@@ -1,6 +1,6 @@
 //! Lists the distinct recording shapes and optionally replaces the test corpus.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
@@ -18,6 +18,13 @@ pub(super) const AGAINST: &str = "--against";
 /// With [`AGAINST`], reports only the signatures missing from the baseline and skips the
 /// interface replay, so the landing gate can check a crate's recordings cheaply.
 pub(super) const SIGNATURES: &str = "--signatures";
+/// With `--against`, the windows to test, as `1440x900,375x647`. Without it, every window of
+/// the test matrix.
+pub(super) const WINDOWS: &str = "--windows";
+/// A file of card slugs, one a line, whose recordings the listing and `--update` leave out. `just
+/// client corpus` passes the cards whose files are drafts nobody has read, so the corpus never
+/// names one.
+pub(super) const WITHOUT: &str = "--without";
 
 pub(super) fn corpus(options: &Options) -> Result<Printed, Usage> {
     if let Some(path) = options.value(SNAPSHOT) {
@@ -30,9 +37,18 @@ pub(super) fn corpus(options: &Options) -> Result<Printed, Usage> {
         if !options.rest.is_empty() {
             return Err(Usage("corpus --against takes no prefix".to_owned()));
         }
-        return sweep(Path::new(path), options.switch(SIGNATURES)).map_err(Usage);
+        return sweep(
+            Path::new(path),
+            options.switch(SIGNATURES),
+            options.value(WINDOWS),
+        )
+        .map_err(Usage);
     }
-    let groups = corpus::representatives_for(&options.rest).map_err(Usage)?;
+    let without = match options.value(WITHOUT) {
+        Some(path) => left_out(Path::new(path)).map_err(Usage)?,
+        None => BTreeSet::new(),
+    };
+    let groups = corpus::representatives_for(&options.rest, &without).map_err(Usage)?;
     let recordings: usize = groups.iter().map(|group| group.count).sum();
     let mut out = String::new();
     for group in &groups {
@@ -44,10 +60,48 @@ pub(super) fn corpus(options: &Options) -> Result<Printed, Usage> {
         groups.len()
     );
     if options.switch(test::UPDATE) {
-        let names = corpus::update_for(&options.rest, &groups).map_err(Usage)?;
+        let names = corpus::update_for(&options.rest, &groups, &without).map_err(Usage)?;
         let _ = writeln!(out, "Wrote {names} names to data/client/corpus.txt");
     }
     Ok(Printed::text(out))
+}
+
+/// The card slugs a `--without` file names.
+fn left_out(path: &Path) -> Result<BTreeSet<String>, String> {
+    let text = fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))?;
+    Ok(text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_owned)
+        .collect())
+}
+
+/// The windows of the test matrix that `wanted` (`1440x900,375x647`) names, or all of them.
+fn windows(wanted: Option<&str>) -> Result<Vec<kit_base::geometry::Window>, String> {
+    let all = pages::Windows::All.windows();
+    let Some(wanted) = wanted else {
+        return Ok(all);
+    };
+    let mut out = Vec::new();
+    for size in wanted.split(',') {
+        let (width, height) = size
+            .split_once('x')
+            .and_then(|(w, h)| Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?)))
+            .ok_or_else(|| format!("{WINDOWS} takes sizes as 1440x900,375x647, not {size:?}"))?;
+        let found: Vec<_> = all
+            .iter()
+            .filter(|window| {
+                (window.size.width - width).abs() < 0.5 && (window.size.height - height).abs() < 0.5
+            })
+            .copied()
+            .collect();
+        if found.is_empty() {
+            return Err(format!("no window of the test matrix is {size}"));
+        }
+        out.extend(found);
+    }
+    Ok(out)
 }
 
 /// Writes the corpus signatures once for all the parts of a sweep.
@@ -63,7 +117,7 @@ fn snapshot(path: &Path) -> Result<Printed, String> {
     Ok(Printed::text(String::new()))
 }
 
-fn sweep(path: &Path, signatures_only: bool) -> Result<Printed, String> {
+fn sweep(path: &Path, signatures_only: bool, wanted: Option<&str>) -> Result<Printed, String> {
     let compressed = fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let bytes = miniz_oxide::inflate::decompress_to_vec(&compressed)
         .map_err(|error| format!("{}: {error}", path.display()))?;
@@ -86,7 +140,7 @@ fn sweep(path: &Path, signatures_only: bool) -> Result<Printed, String> {
         );
         return Ok(Printed { text, fault });
     }
-    let windows = pages::Windows::All.windows();
+    let windows = windows(wanted)?;
     let tests: Vec<_> = recordings::entries()?
         .iter()
         .flat_map(|entry| {

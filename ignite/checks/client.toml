@@ -1749,8 +1749,9 @@ inputs = [
 # `data/client/corpus.txt`. A card recording used to land without a representative, and only the
 # daily sweep noticed, by which time newer cards had landed and no master passed all 44 crates.
 # It computes signatures only (`client corpus --against --signatures`) and never runs the
-# interface replay, so interface faults stay in the daily sweep. Portable for the same reason as
-# `client-corpus`.
+# interface replay, so interface faults stay in the daily sweep. It records only audited cards:
+# a draft that `just card ingest` wrote (`card_ingest/marker.py`) never has a corpus entry.
+# Portable for the same reason as `client-corpus`.
 [family.client-corpus-coverage]
 stage = "gate"
 cpu_minutes = 0.5
@@ -1804,6 +1805,10 @@ inputs = [
   "tools/src/vellum_tools/client/crate_levels.py",
   "tools/src/vellum_tools/client/purity.py",
   "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_header.py",
+  "tools/src/vellum_tools/card_ingest/__init__.py",
+  "tools/src/vellum_tools/card_ingest/marker.py",
+  "tools/src/vellum_tools/ignite/script.py",
   "tools/src/vellum_tools/card_store.py",
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/workspace.py",
@@ -1813,6 +1818,10 @@ inputs = [
 
 
 # Sweep all card recordings and report interface faults or signatures missing from the corpus.
+# A card file that `just card ingest` wrote and nobody has read is a draft (`card_ingest/marker.py`):
+# its recordings were checked when it was ingested and the corpus never names them, so each
+# crate's part records its audited cards and one draft in eight, chosen by the part's digest, and
+# reports no draft's signature as missing. A fault in a sampled draft still fails the part.
 # Portable, as `client-interface` is: the sweep records and inspects on the CPU. It failed none
 # of 219 runs on Linux hosts and 365 on the Macs from 2026-11-30 to 2026-12-15.
 [family.client-corpus]
@@ -1875,6 +1884,10 @@ inputs = [
   "tools/src/vellum_tools/client/crate_levels.py",
   "tools/src/vellum_tools/client/purity.py",
   "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_header.py",
+  "tools/src/vellum_tools/card_ingest/__init__.py",
+  "tools/src/vellum_tools/card_ingest/marker.py",
+  "tools/src/vellum_tools/ignite/script.py",
   "tools/src/vellum_tools/card_store.py",
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/workspace.py",
