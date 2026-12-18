@@ -49,9 +49,21 @@ where
 
 /// Runs a command and returns its output whatever its exit status.
 pub(crate) fn output(command: &mut Command) -> Result<Output> {
-    command
+    let started = std::time::Instant::now();
+    let out = command
         .output()
-        .map_err(|error| Error::Io(format!("cannot run git: {error}")))
+        .map_err(|error| Error::Io(format!("cannot run git: {error}")));
+    // The first argument after the `-c` options is the subcommand; `git(...)` puts them first.
+    let subcommand = command
+        .get_args()
+        .map(OsStr::to_string_lossy)
+        .find(|arg| !arg.starts_with('-') && !arg.contains('='))
+        .map_or_else(String::new, std::borrow::Cow::into_owned);
+    ignite_core::own_work::record(
+        &format!("git {subcommand}"),
+        started.elapsed().as_secs_f64(),
+    );
+    out
 }
 
 /// Runs `git <args>` in `dir` and returns its standard output, failing on a non-zero exit.

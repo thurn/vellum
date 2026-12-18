@@ -170,6 +170,7 @@ impl Meter {
     /// Starts counting now, and returns the meter with the context the round runs with.
     pub(super) fn start(ctx: &Context, clocks: Option<Clocks>) -> (Arc<Meter>, Context) {
         let start = ctx.clock.now();
+        ignite_core::own_work::clear();
         let time = RoundTime::start(clocks.unwrap_or_else(|| Clocks {
             awake: ctx.clock.clone(),
             continuous: ctx.clock.clone(),
@@ -384,6 +385,11 @@ fn after_master(spans: Vec<FamilySpan>, master_s: Option<f64>) -> Vec<FamilySpan
 /// the record is logged and never changes the round's outcome.
 pub(super) fn send(ctx: &Context, round: &TipRound) {
     eprintln!("ignite: tip {} round: {}", round.commit, round.summary());
+    eprintln!(
+        "ignite: tip {} round: longest hub and git calls: {}",
+        round.commit,
+        ignite_core::own_work::summary(8)
+    );
     match ctx.hub.tip_round(round) {
         Ok(filed) => {
             if let (Some(ticket), true) = (filed.ticket, filed.created) {

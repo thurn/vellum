@@ -4074,7 +4074,12 @@ single listing and the families run at once above, prevent it:
   moved. A build that no single family asked for is charged to its product.
   Intervals of one family and phase less than a second apart are merged, and a
   family keeps at most 64. The hub keeps them for 30 days, so the dashboard can
-  draw a round over time.
+  draw a round over time. The time left over, shown as "other", does not say
+  where it went, so the round's log line also names the eight hub requests and
+  `git` commands that took longest since the round began
+  (`ignite_core::own_work`). The tally covers the whole daemon, so a landing
+  running at the same time adds its calls: read it as an upper bound. When a
+  later slow-round ticket arrives, read that line in the daemon log first.
 
 How these work:
 

@@ -23,6 +23,22 @@ fn timeout(path: &str, elapsed: Duration) -> std::result::Result<Duration, ureq:
     }
 }
 
+/// Adds the time from its creation to its drop to Ignite's own-work tally (see
+/// `ignite_core::own_work`).
+struct Tallied(String, Instant);
+
+impl Tallied {
+    fn new(label: String) -> Self {
+        Self(label, Instant::now())
+    }
+}
+
+impl Drop for Tallied {
+    fn drop(&mut self) {
+        ignite_core::own_work::record(&self.0, self.1.elapsed().as_secs_f64());
+    }
+}
+
 impl HubClient {
     pub(super) fn get_with_limit<R: DeserializeOwned>(
         &self,
@@ -32,6 +48,7 @@ impl HubClient {
     ) -> Result<R> {
         let url = format!("{}{path}", self.base);
         let started = Instant::now();
+        let _tally = Tallied::new(format!("GET {path}"));
         let answer = self.with_retries(path, limit, || {
             let mut request = self.authorized(self.agent.get(&url));
             for (key, value) in query {
@@ -65,6 +82,7 @@ impl HubClient {
         }
         let url = format!("{}{path}", self.base);
         let started = Instant::now();
+        let _tally = Tallied::new(format!("POST {path}"));
         self.with_retries(path, success_body_limit, || {
             self.authorized(self.agent.post(&url))
                 .header("Content-Type", "application/json")
