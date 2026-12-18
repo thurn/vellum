@@ -1,0 +1,14 @@
+Vellum
+
+Many of Vellum's card definitions were drafted by translating the card parse
+that Phase publishes (https://github.com/phase-rs/phase). No Phase code or data
+is built into Vellum.
+
+Phase
+Copyright 2024-2026 phase.rs contributors
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Phase's parse is made from card data from the following source:
+
+MTGJSON (https://mtgjson.com/)
+Licensed under the MIT License

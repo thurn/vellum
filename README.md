@@ -97,4 +97,9 @@ The step icons beside each life total are from
 [Phosphor Icons](https://phosphoricons.com), Copyright (c) 2023 Phosphor Icons,
 under the MIT License.
 
+Many of Vellum's card definitions were drafted by translating the card parse
+that [Phase](https://github.com/phase-rs/phase) publishes, Copyright 2024-2026
+phase.rs contributors, under the Apache License 2.0, which is made from card
+data from [MTGJSON](https://mtgjson.com) under the MIT License; see `NOTICE`.
+
 [tickets]: https://jarvis.tail4b0774.ts.net/
