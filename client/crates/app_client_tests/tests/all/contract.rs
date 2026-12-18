@@ -254,6 +254,7 @@ mod milestone_three {
             badges: game_table::table::PerSide::filled(2, 0),
             pager: None,
             prompt,
+            proposing: None,
             browser_hidden: false,
             full_control: settings.full_control,
             full_control_held: false,
