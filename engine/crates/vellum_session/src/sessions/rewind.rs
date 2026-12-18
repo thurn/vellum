@@ -195,8 +195,14 @@ impl Sessions {
     /// Replays `file` inside `catch_unwind` to verify it is playable before writing it to disk.
     fn verify_replay(&self, file: &ReplayFile) -> Result<(), SessionError> {
         contained(|| {
-            Game::from_replay_with_combos(self.cards, file, SessionId(0), self.budget, self.combos)
-                .map(|_| ())
+            Game::from_replay_with_shortcuts(
+                self.cards,
+                file,
+                SessionId(0),
+                self.budget,
+                self.shortcuts,
+            )
+            .map(|_| ())
         })
         .map_err(|unusable| match unusable {
             Unusable::Skip(e) => e,

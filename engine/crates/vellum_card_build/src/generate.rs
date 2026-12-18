@@ -695,8 +695,8 @@ pub fn shared() {
     write_out("printed.rs", source);
 }
 
-/// The registry's whole build script: writes `OUT_DIR/tables.rs`, and `OUT_DIR/combos.rs` from
-/// the crate's `src/combos/` ([`combos_source`](crate::combos::combos_source)), and runs again
+/// The registry's whole build script: writes `OUT_DIR/tables.rs`, and `OUT_DIR/shortcuts.rs` from
+/// the crate's `src/shortcuts/` ([`shortcuts_source`](crate::shortcuts::shortcuts_source)), and runs again
 /// when a set crate is added or the crate's own sources change. No edit to a card file reruns it.
 ///
 /// # Panics
@@ -722,13 +722,14 @@ pub fn registry() {
         );
     }
     write_out("tables.rs", Ok(registry_source(&cards_dir)));
-    // Cargo scans a watched directory for any change. Watching `src` rather than `src/combos`
+    // Cargo scans a watched directory for any change. Watching `src` rather than `src/shortcuts`
     // costs nothing, since any change there recompiles the crate anyway, and works before the
-    // first combo file makes the directory exist.
+    // first shortcut file makes the directory exist.
     println!("cargo:rerun-if-changed=src");
     let out_dir = env_path("OUT_DIR");
-    let combos = crate::combos::combos_source(&manifest_dir.join("src/combos"), &out_dir);
-    write_out("combos.rs", combos);
+    let shortcuts =
+        crate::shortcuts::shortcuts_source(&manifest_dir.join("src/shortcuts"), &out_dir);
+    write_out("shortcuts.rs", shortcuts);
 }
 
 /// `vellum_card_names`' whole build script: writes `OUT_DIR/names.rs` ([`names_source`]) and

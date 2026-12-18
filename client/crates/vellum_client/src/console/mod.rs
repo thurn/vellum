@@ -222,7 +222,7 @@ impl ConsoleContext {
                 &vellum_cards::CARDS,
                 &path,
                 crate::sync::BUDGET,
-                vellum_cards::COMBOS,
+                vellum_cards::SHORTCUTS,
             )
             .map_err(Reply::err)?,
         );

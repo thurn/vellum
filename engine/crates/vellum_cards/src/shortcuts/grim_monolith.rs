@@ -4,7 +4,7 @@
 
 use super::prelude::*;
 
-pub static COMBO: ComboDef = ComboDef {
+pub static SHORTCUT: ShortcutDef = ShortcutDef {
     card: Card::GrimMonolith,
     pieces: &[
         (Card::GrimMonolith, Zone::Battlefield),
@@ -13,20 +13,20 @@ pub static COMBO: ComboDef = ComboDef {
     needs_one: &[],
     iteration: &[
         // The mana ability, which uses no stack, then the untap ability, which does.
-        ComboStep::TapForMana {
+        ShortcutStep::TapForMana {
             card: Card::GrimMonolith,
         },
-        ComboStep::Activate {
+        ShortcutStep::Activate {
             card: Card::GrimMonolith,
             ability: ObjectAbility::own(2),
         },
-        ComboStep::Pass,
+        ShortcutStep::Pass,
     ],
-    answers: &[ComboAnswer {
+    answers: &[ShortcutAnswer {
         purpose: Purpose::Mana,
-        pick: ComboPick::Default,
+        pick: ShortcutPick::Default,
     }],
-    outcome: ComboOutcome::Times {
+    outcome: ShortcutOutcome::Times {
         default: 100,
         max: 1_000_000,
     },

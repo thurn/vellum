@@ -82,7 +82,7 @@ pub(super) fn deciding(
             undo_depth: 0,
             refused: Vec::new(),
             acting_for: None,
-            combos: Vec::new(),
+            shortcuts: Vec::new(),
         },
     };
     Input::Update(Box::new(GameUpdate {
@@ -1721,7 +1721,7 @@ fn unheld_payment_plan_offers_candidate_and_cancel_controls() {
             undo_depth: 0,
             refused: Vec::new(),
             acting_for: None,
-            combos: Vec::new(),
+            shortcuts: Vec::new(),
         },
     };
     client.handle(Input::Update(Box::new(GameUpdate {

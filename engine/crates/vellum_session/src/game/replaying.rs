@@ -75,25 +75,24 @@ impl Game {
         session: SessionId,
         budget: Budget,
     ) -> Result<(Game, PlayerView), SessionError> {
-        Self::from_replay_with_combos(cards, file, session, budget, &[])
+        Self::from_replay_with_shortcuts(cards, file, session, budget, &[])
     }
 
-    /// Resumes a game with the search budget chosen by its caller, offering the combo
-    /// shortcuts of `combos` ([`Game::keep_combos`]): a record with a combo's run replays only
-    /// where the game knows the combo.
-    pub fn from_replay_with_combos(
+    /// Resumes a game with the search budget chosen by its caller, offering the shortcuts of `shortcuts` ([`Game::keep_shortcuts`]): a record with a shortcut's run replays only
+    /// where the game knows the shortcut.
+    pub fn from_replay_with_shortcuts(
         cards: &'static CardTable,
         file: &ReplayFile,
         session: SessionId,
         budget: Budget,
-        combos: &'static [&'static vellum_card::ComboDef],
+        shortcuts: &'static [&'static vellum_card::ShortcutDef],
     ) -> Result<(Game, PlayerView), SessionError> {
         Self::from_replay_keeping(cards, file, session, budget, |game| {
-            game.keep_combos(combos);
+            game.keep_shortcuts(shortcuts);
         })
     }
 
-    /// [`Game::from_replay_with_combos`], with `keep` choosing the combo shortcuts of each game
+    /// [`Game::from_replay_with_shortcuts`], with `keep` choosing the shortcuts of each game
     /// it sets up before that game replays.
     pub(super) fn from_replay_keeping(
         cards: &'static CardTable,
@@ -129,18 +128,18 @@ impl Game {
         file: &ReplayFile,
         session: SessionId,
     ) -> Result<(Game, PlayerView), SessionError> {
-        Self::replay_exactly_with_combos(cards, file, session, &[])
+        Self::replay_exactly_with_shortcuts(cards, file, session, &[])
     }
 
-    /// [`Game::replay_exactly`] of a game offering the combo shortcuts of `combos`.
-    pub fn replay_exactly_with_combos(
+    /// [`Game::replay_exactly`] of a game offering the shortcuts of `shortcuts`.
+    pub fn replay_exactly_with_shortcuts(
         cards: &'static CardTable,
         file: &ReplayFile,
         session: SessionId,
-        combos: &'static [&'static vellum_card::ComboDef],
+        shortcuts: &'static [&'static vellum_card::ShortcutDef],
     ) -> Result<(Game, PlayerView), SessionError> {
         let mut game = Game::begin(cards, file, session, Budget::DEFAULT)?;
-        game.keep_combos(combos);
+        game.keep_shortcuts(shortcuts);
         let mut checks = Checks::new(file);
         game.replay_log(file, &mut checks, false)?;
         if let Some(turn) = checks
@@ -516,10 +515,10 @@ impl Game {
                     return Err(self.parted("a pass on where there is none"));
                 }
             }
-            (At::Human(_, Open::Decision(d)), Entry::Combo(run))
+            (At::Human(_, Open::Decision(d)), Entry::Shortcut(run))
                 if d.kind == DecisionKind::Priority =>
             {
-                self.replay_combo(run)?;
+                self.replay_shortcut(run)?;
             }
             (At::Human(_, Open::Halt), Entry::Halt) => self.answer_first(),
             (At::Human(_, open), &Entry::Undo { seat }) if self.open_seat(&open).get() == seat => {

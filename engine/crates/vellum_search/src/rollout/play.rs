@@ -10,42 +10,42 @@ use crate::mcts::smart;
 
 use super::{RolloutPolicy, Softmax};
 
-/// The policy's combo entries, as the rollout loops and the turn search read them.
+/// The policy's shortcut entries, as the rollout loops and the turn search read them.
 impl RolloutPolicy {
-    /// The combo entries the game's decklists can run.
-    pub(crate) fn combos(&self) -> &[&'static vellum_engine::card::ComboDef] {
-        &self.combos
+    /// The shortcut entries the game's decklists can run.
+    pub(crate) fn shortcuts(&self) -> &[&'static vellum_engine::card::ShortcutDef] {
+        &self.shortcuts
     }
 
-    /// Whether a combo of the game's wins from `d`, a priority of its own player's, played on `s`
-    /// itself ([`crate::combo::run`]): a simulated line then ends as that player's win.
+    /// Whether a shortcut of the game's wins from `d`, a priority of its own player's, played on `s`
+    /// itself ([`crate::shortcut::run`]): a simulated line then ends as that player's win.
     #[inline]
-    pub(crate) fn runs_combo<L: Layout>(
+    pub(crate) fn runs_shortcut<L: Layout>(
         &self,
         t: &GameTable,
         s: &mut State<L>,
         d: &Decision<L>,
         x: &mut Scratch<L>,
     ) -> bool {
-        !self.combos.is_empty() && crate::combo::run(t, s, d, &self.combos, x)
+        !self.shortcuts.is_empty() && crate::shortcut::run(t, s, d, &self.shortcuts, x)
     }
 
-    /// Adds the engine work the combo rule's trials did for this thread's answers since the
+    /// Adds the engine work the shortcut rule's trials did for this thread's answers since the
     /// last charge to `x`'s counts: the policy answers without a scratch, so a search charges
-    /// it after asking ([`crate::combo::charge`]).
+    /// it after asking ([`crate::shortcut::charge`]).
     #[inline]
-    pub(crate) fn charge_combos<L: Layout>(&self, x: &mut Scratch<L>) {
-        if !self.combos.is_empty() {
-            crate::combo::charge(x);
+    pub(crate) fn charge_shortcuts<L: Layout>(&self, x: &mut Scratch<L>) {
+        if !self.shortcuts.is_empty() {
+            crate::shortcut::charge(x);
         }
     }
 
-    /// Forgets the combo rule's work that nobody charged, such as an answer given outside a
-    /// search, so a rollout starting now pays only for its own ([`crate::combo::forget_work`]).
+    /// Forgets the shortcut rule's work that nobody charged, such as an answer given outside a
+    /// search, so a rollout starting now pays only for its own ([`crate::shortcut::forget_work`]).
     #[inline]
-    pub(crate) fn forget_combo_work(&self) {
-        if !self.combos.is_empty() {
-            crate::combo::forget_work();
+    pub(crate) fn forget_shortcut_work(&self) {
+        if !self.shortcuts.is_empty() {
+            crate::shortcut::forget_work();
         }
     }
 }
@@ -112,7 +112,7 @@ pub fn rollout_to<L: Layout>(
         &mut inline,
         turn,
         u64::MAX,
-        policy.combos(),
+        policy.shortcuts(),
         |_, obs, d| policy.choose(t, obs, d),
     )
 }
@@ -150,7 +150,7 @@ pub(crate) fn soft_rollout_capped<L: Layout>(
         record: |_: Observation<'_, L>, _: &Decision<L>, _: Choice| {},
     };
     let limit = x.counts.decision_work().saturating_add(steps);
-    let combos = policy.combos();
+    let shortcuts = policy.shortcuts();
     play_out(
         s,
         t,
@@ -158,7 +158,7 @@ pub(crate) fn soft_rollout_capped<L: Layout>(
         &mut inline,
         turn,
         limit,
-        combos,
+        shortcuts,
         SoftInline::choose,
     )
 }
@@ -207,7 +207,7 @@ fn play_within<L: Layout>(
     turn: u16,
     work_limit: u64,
 ) -> Option<RolloutEnd> {
-    inline.policy.forget_combo_work();
+    inline.policy.forget_shortcut_work();
     // A playthrough's turn count can saturate even when its current game is young.
     // An unbounded turn horizon still leaves the rollout's work limit in force.
     loop {
@@ -216,18 +216,18 @@ fn play_within<L: Layout>(
             Step::Decide(_) if turn != u16::MAX && s.elapsed_turns() >= turn && !s.in_subgame() => {
                 return Some(RolloutEnd::Cutoff);
             }
-            Step::Decide(d) if inline.policy.runs_combo(t, s, &d, x) => {
+            Step::Decide(d) if inline.policy.runs_shortcut(t, s, &d, x) => {
                 return Some(RolloutEnd::Outcome(Outcome::Win(d.decider)));
             }
             Step::Decide(d) => {
-                let c = if inline.policy.combos().is_empty() {
+                let c = if inline.policy.shortcuts().is_empty() {
                     inline.choose(Observation::new(s, d.decider), &d)
                 } else {
-                    crate::combo::after_run(|| inline.choose(Observation::new(s, d.decider), &d))
+                    crate::shortcut::after_run(|| inline.choose(Observation::new(s, d.decider), &d))
                 };
                 // An inline answer does not need a transactional copy.
                 apply_decided(s, t, x, inline, &d, c);
-                inline.policy.charge_combos(x);
+                inline.policy.charge_shortcuts(x);
             }
         }
     }
@@ -281,12 +281,12 @@ pub(crate) fn soft_rollout_after_within<L: Layout>(
 
 /// The rollout loop: `answers` answers inline, `choose` every decision `next` returns. It stops
 /// at the first decision outside a subgame once `turn` turns have started or `x`'s
-/// `decision_work` has reached `limit`. At a priority of its own player's from which a combo of
-/// `combos` wins ([`crate::combo::run`]), it plays the loop as one move and returns that
+/// `decision_work` has reached `limit`. At a priority of its own player's from which a shortcut of
+/// `shortcuts` wins ([`crate::shortcut::run`]), it plays the loop as one move and returns that
 /// player's win.
 #[allow(
     clippy::too_many_arguments,
-    reason = "the rollout's game, scratch, answers, cutoffs, combos and chooser"
+    reason = "the rollout's game, scratch, answers, cutoffs, shortcuts and chooser"
 )]
 fn play_out<A: Answers<L>, L: Layout>(
     s: &mut State<L>,
@@ -295,11 +295,11 @@ fn play_out<A: Answers<L>, L: Layout>(
     answers: &mut A,
     turn: u16,
     limit: u64,
-    combos: &[&'static vellum_engine::card::ComboDef],
+    shortcuts: &[&'static vellum_engine::card::ShortcutDef],
     mut choose: impl FnMut(&mut A, Observation<'_, L>, &Decision<L>) -> Choice,
 ) -> Option<Outcome> {
-    if !combos.is_empty() {
-        crate::combo::forget_work();
+    if !shortcuts.is_empty() {
+        crate::shortcut::forget_work();
     }
     loop {
         match next(s, t, x, answers) {
@@ -311,18 +311,18 @@ fn play_out<A: Answers<L>, L: Layout>(
             {
                 return None;
             }
-            Step::Decide(d) if !combos.is_empty() && crate::combo::run(t, s, &d, combos, x) => {
+            Step::Decide(d) if !shortcuts.is_empty() && crate::shortcut::run(t, s, &d, shortcuts, x) => {
                 return Some(Outcome::Win(d.decider));
             }
             Step::Decide(d) => {
-                let c = if combos.is_empty() {
+                let c = if shortcuts.is_empty() {
                     choose(answers, Observation::new(s, d.decider), &d)
                 } else {
-                    crate::combo::after_run(|| choose(answers, Observation::new(s, d.decider), &d))
+                    crate::shortcut::after_run(|| choose(answers, Observation::new(s, d.decider), &d))
                 };
                 apply_decided(s, t, x, answers, &d, c);
-                if !combos.is_empty() {
-                    crate::combo::charge(x);
+                if !shortcuts.is_empty() {
+                    crate::shortcut::charge(x);
                 }
             }
         }

@@ -4,8 +4,8 @@ use serde_json::json;
 use vellum_protocol::{
     CandidateIndex, DecisionId, SessionError, SessionId, StopsSetting,
     ipc::{
-        CancelRequest, ChooseRequest, ComboRequest, ConcedeRequest, DelegateRequest, PassOnRequest,
-        SetStopsRequest, UndoRequest,
+        CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest, PassOnRequest,
+        ProposeRequest, SetStopsRequest, UndoRequest,
     },
     multiplayer::{
         Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply, SeatView,
@@ -80,7 +80,7 @@ fn commands() -> Vec<SeatCommand> {
         SeatCommand::Concede(ConcedeRequest {
             session: SessionId(4),
         }),
-        SeatCommand::Combo(ComboRequest {
+        SeatCommand::Shortcut(ProposeRequest {
             decision: DECISION,
             offer: 1,
             count: 20,

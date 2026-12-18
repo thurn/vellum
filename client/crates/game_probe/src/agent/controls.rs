@@ -108,9 +108,9 @@ pub fn never_pressed(name: &str) -> bool {
     NEVER_PRESSED.iter().any(|control| control.is(name))
 }
 
-/// Whether a button's name is a combo shortcut ("Combo: <card>", `Msg::hud_combo`).
+/// Whether a button's name is a shortcut ("Combo: <card>", `Msg::hud_combo`).
 #[must_use]
-pub fn is_combo(name: &str) -> bool {
+pub fn is_shortcut(name: &str) -> bool {
     const CARD: &str = "\u{1}";
     let label = english().format(&Msg::hud_combo(CARD));
     let Some((before, after)) = label.split_once(CARD) else {
@@ -171,6 +171,6 @@ mod tests {
         assert!(!Control::Undo.is_button("button \"Undo all\" #12"));
         assert!(!Control::Undo.is_button("text \"Undo\" #12"));
         assert!(never_pressed("Quit Game") && never_pressed("Leave"));
-        assert!(is_combo("Combo: Acererak the Archlich") && !is_combo("Combo"));
+        assert!(is_shortcut("Combo: Acererak the Archlich") && !is_shortcut("Shortcut"));
     }
 }

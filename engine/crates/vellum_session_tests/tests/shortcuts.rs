@@ -1,5 +1,5 @@
-//! Combo shortcuts: what the human is offered at their priority, and what a run does, saves
-//! and takes back. One function per combo of `vellum_cards::COMBOS` plays it to its outcome.
+//! Shortcuts: what the human is offered at their priority, and what a run does, saves
+//! and takes back. One function per shortcut of `vellum_cards::SHORTCUTS` plays it to its outcome.
 
 use std::collections::BTreeMap;
 
@@ -8,7 +8,7 @@ use vellum_cards::names::{
     ISLAND, KIKI_JIKI_MIRROR_BREAKER, MEMNITE, NATURALIZE, OMNISCIENCE, PESTERMITE, PLAINS,
     POWER_ARTIFACT, SANGUINE_BOND, SOUL_WARDEN, WALKING_BALLISTA,
 };
-use vellum_cards::{CARDS, COMBOS};
+use vellum_cards::{CARDS, SHORTCUTS};
 use vellum_engine::card::Purpose;
 use vellum_engine::state::CounterKind;
 use vellum_engine::{Seat, TurnStep};
@@ -16,7 +16,7 @@ use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_search::{Budget, GameAgent};
 use vellum_session::checkpoint::Checkpoint;
 use vellum_session::protocol::{
-    Candidate, ComboOffer, ComboRun, DecisionView, Kind, OutcomeView, Side, ZoneName,
+    Candidate, DecisionView, Kind, OutcomeView, ShortcutOffer, ShortcutRun, Side, ZoneName,
 };
 use vellum_session::replay::Entry;
 use vellum_session::{
@@ -41,12 +41,12 @@ fn acererak(enabler: &'static str, library: usize) -> Scenario {
 }
 
 /// `scenario` as a recorded game rebuilt from its position, which a save replays, played to
-/// the human's priority in their main phase, with the combos of `COMBOS` offered. The
+/// the human's priority in their main phase, with the shortcuts of `SHORTCUTS` offered. The
 /// opponent is the random agent, whose only candidate in these positions is to pass.
 fn recorded(scenario: &Scenario) -> (Game, PlayerView) {
     recorded_until(scenario, |view| {
         let d = decision(view);
-        !d.combos.is_empty()
+        !d.shortcuts.is_empty()
             || d.candidates
                 .iter()
                 .any(|c| matches!(c.option, Candidate::Cast { .. }))
@@ -98,9 +98,10 @@ fn recorded_with(
         ended: false,
     };
     let (mut game, mut view) =
-        Game::from_replay_with_combos(&CARDS, &file, SESSION, Budget::DEFAULT, COMBOS).unwrap();
+        Game::from_replay_with_shortcuts(&CARDS, &file, SESSION, Budget::DEFAULT, SHORTCUTS)
+            .unwrap();
     view = to_human_or(&mut game, view);
-    // On from the turn's beginning to the human's priority where the combo can be started,
+    // On from the turn's beginning to the human's priority where the shortcut can be started,
     // each other human seat passing.
     loop {
         let open = game.open().expect("a human decides");
@@ -113,7 +114,7 @@ fn recorded_with(
 }
 
 /// `scenario`'s position played from the human's first decision, against `opponent`, with the
-/// combos of `COMBOS` offered.
+/// shortcuts of `SHORTCUTS` offered.
 fn prepared(scenario: &Scenario, opponent: Box<dyn GameAgent + Send>) -> (Game, PlayerView) {
     let (table, state) = vellum_scenario::position(&CARDS, scenario).unwrap();
     let random = vellum_search::agent("random").unwrap();
@@ -131,7 +132,7 @@ fn prepared(scenario: &Scenario, opponent: Box<dyn GameAgent + Send>) -> (Game, 
         },
         SESSION,
     );
-    game.keep_combos(COMBOS);
+    game.keep_shortcuts(SHORTCUTS);
     let view = to_human(&mut game);
     (game, view)
 }
@@ -152,21 +153,21 @@ fn decision(view: &PlayerView) -> &DecisionView {
     }
 }
 
-/// The offer of the Acererak combo in `view`, if it has one.
-fn offer(view: &PlayerView) -> Option<&ComboOffer> {
+/// The offer of the Acererak shortcut in `view`, if it has one.
+fn offer(view: &PlayerView) -> Option<&ShortcutOffer> {
     offer_of(view, ACERERAK_THE_ARCHLICH)
 }
 
-/// The offer in `view` of the combo that repeats `card`, if it has one.
-fn offer_of<'a>(view: &'a PlayerView, card: &str) -> Option<&'a ComboOffer> {
-    (decision(view).combos.iter()).find(|o| o.card == card)
+/// The offer in `view` of the shortcut that repeats `card`, if it has one.
+fn offer_of<'a>(view: &'a PlayerView, card: &str) -> Option<&'a ShortcutOffer> {
+    (decision(view).shortcuts.iter()).find(|o| o.card == card)
 }
 
 /// Starts the offer of `view` and plays the run on to where the human decides again or the
 /// game ends.
 fn start(game: &mut Game, view: &PlayerView) -> PlayerView {
-    let offer = offer(view).expect("the combo is offered").offer;
-    game.combo(offer, 0).unwrap();
+    let offer = offer(view).expect("the shortcut is offered").offer;
+    game.shortcut(offer, 0).unwrap();
     to_human_or(game, view.clone())
 }
 
@@ -174,10 +175,10 @@ fn life(view: &PlayerView, side: Side) -> i64 {
     view.players.at(side).life
 }
 
-fn combo_entries(game: &Game) -> Vec<&vellum_session::save::ComboEntry> {
+fn shortcut_entries(game: &Game) -> Vec<&vellum_session::save::ShortcutEntry> {
     (game.replay().log.iter())
         .filter_map(|e| match e {
-            Entry::Combo(run) => Some(run),
+            Entry::Shortcut(run) => Some(run),
             _ => None,
         })
         .collect()
@@ -190,9 +191,9 @@ fn acererak_with_aluren_is_offered_and_wins() {
     let (mut game, view) = recorded(&acererak(ALUREN, 30));
     assert_eq!(
         offer(&view).map(|o| o.outcome),
-        Some(ComboRun::Win),
+        Some(ShortcutRun::Win),
         "{:?}",
-        decision(&view).combos
+        decision(&view).shortcuts
     );
     let logged = game.replay().log.len();
     let end = start(&mut game, &view);
@@ -206,11 +207,11 @@ fn acererak_with_aluren_is_offered_and_wins() {
     assert!(life(&end, Side::OPPONENT) <= 0);
     // The run is one entry, the rest of the log after it only what chance produced and the
     // opponent's answers in the first iteration.
-    let runs = combo_entries(&game);
+    let runs = shortcut_entries(&game);
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].count, None);
     assert!(runs[0].ran >= 19, "{:?}", runs[0]);
-    assert!(matches!(game.replay().log[logged], Entry::Combo(_)));
+    assert!(matches!(game.replay().log[logged], Entry::Shortcut(_)));
     let human_answers = game.replay().log[logged..]
         .iter()
         .filter(|e| matches!(e, Entry::Choice(c) if c.what.as_ref().is_some_and(|w| w.player == 0)))
@@ -228,33 +229,33 @@ fn acererak_with_aluren_is_offered_and_wins() {
         vellum_session::migrate::to_current(serde_json::from_slice(&bytes).unwrap(), &CARDS)
             .unwrap();
     let (again, reloaded) =
-        Game::replay_exactly_with_combos(&CARDS, &file, SESSION, COMBOS).unwrap();
+        Game::replay_exactly_with_shortcuts(&CARDS, &file, SESSION, SHORTCUTS).unwrap();
     assert_eq!(reloaded.status, end.status);
     assert_eq!(reloaded.players, end.players);
     assert_eq!(again.state_hash(), game.state_hash());
 }
 
-/// Omniscience casts Acererak for free as Aluren does, so the combo needs no named enabler.
+/// Omniscience casts Acererak for free as Aluren does, so the shortcut needs no named enabler.
 #[test]
 fn acererak_with_omniscience_is_offered() {
     let (_, view) = recorded(&acererak(OMNISCIENCE, 30));
-    assert_eq!(offer(&view).map(|o| o.outcome), Some(ComboRun::Win));
+    assert_eq!(offer(&view).map(|o| o.outcome), Some(ShortcutRun::Win));
 }
 
 /// With ten cards in the library, the Temple of Dumathoin draws run out before the drains
 /// finish the opponent, so the trial run loses and nothing is offered.
-/// A combo's run passes for the opponents, so a game of two human seats offers it to
+/// A shortcut's run passes for the opponents, so a game of two human seats offers it to
 /// neither: where a game of one human against the AI offers Acererak with Aluren, the same
 /// priority offers nothing when the opponent is a human.
 #[test]
-fn no_combo_is_offered_with_two_human_seats() {
+fn no_shortcut_is_offered_with_two_human_seats() {
     let casts = |view: &PlayerView| {
         (decision(view).candidates.iter()).any(|c| matches!(c.option, Candidate::Cast { .. }))
     };
     let (_, alone) = recorded_with(&acererak(ALUREN, 30), &[0], casts);
-    assert!(offer(&alone).is_some(), "one human is offered the combo");
+    assert!(offer(&alone).is_some(), "one human is offered the shortcut");
     let (_, two) = recorded_with(&acererak(ALUREN, 30), &[0, 1], casts);
-    assert!(casts(&two) && decision(&two).combos.is_empty());
+    assert!(casts(&two) && decision(&two).shortcuts.is_empty());
 }
 
 #[test]
@@ -266,7 +267,7 @@ fn acererak_with_a_short_library_is_not_offered() {
 
 /// An opponent who answers the first iteration with a spell of their own stops the run there,
 /// and the human makes the rest of its decisions themselves. One Undo takes the whole run back
-/// to the priority it began at, where the combo is offered again.
+/// to the priority it began at, where the shortcut is offered again.
 #[test]
 fn an_opponent_who_acts_in_the_first_iteration_stops_the_run() {
     let scenario = acererak(ALUREN, 30)
@@ -285,7 +286,7 @@ fn an_opponent_who_acts_in_the_first_iteration_stops_the_run() {
     // The human answers the rest of the iteration under way themselves.
     assert_eq!(decision(&stopped).prompt.purpose, Purpose::Dungeon);
     assert!(offer(&stopped).is_none());
-    let runs = combo_entries(&game);
+    let runs = shortcut_entries(&game);
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].ran, 0);
 
@@ -346,17 +347,17 @@ fn monolith_with_power_artifact() -> (Game, PlayerView) {
 fn grim_monolith_with_power_artifact_nets_one_mana_each_time() {
     let (mut game, view) = monolith_with_power_artifact();
     let found = offer_of(&view, GRIM_MONOLITH)
-        .unwrap_or_else(|| panic!("the combo is offered: {:#?}", decision(&view).candidates));
+        .unwrap_or_else(|| panic!("the shortcut is offered: {:#?}", decision(&view).candidates));
     assert_eq!(
         found.outcome,
-        ComboRun::Times {
+        ShortcutRun::Times {
             default: 100,
             max: 1_000_000
         }
     );
     let pool = |v: &PlayerView| v.players.at(Side::YOU).mana.colorless;
     let before = pool(&view);
-    game.combo(found.offer, 10).unwrap();
+    game.shortcut(found.offer, 10).unwrap();
     let end = to_human_or(&mut game, view.clone());
     // Ten iterations leave the pool 10 larger, and the hand holds priority: the 11 colorless
     // mana is the ten the run netted and the one the last tap left over.
@@ -367,7 +368,7 @@ fn grim_monolith_with_power_artifact_nets_one_mana_each_time() {
         end.players.at(Side::YOU).mana
     );
     assert!(matches!(end.status, Status::Deciding { .. }));
-    let runs = combo_entries(&game);
+    let runs = shortcut_entries(&game);
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].count, Some(10));
     assert_eq!(runs[0].ran, 10);
@@ -377,7 +378,7 @@ fn grim_monolith_with_power_artifact_nets_one_mana_each_time() {
         vellum_session::migrate::to_current(serde_json::from_slice(&bytes).unwrap(), &CARDS)
             .unwrap();
     let (again, reloaded) =
-        Game::replay_exactly_with_combos(&CARDS, &file, SESSION, COMBOS).unwrap();
+        Game::replay_exactly_with_shortcuts(&CARDS, &file, SESSION, SHORTCUTS).unwrap();
     assert_eq!(reloaded.players, end.players);
     assert_eq!(again.state_hash(), game.state_hash());
 }
@@ -388,16 +389,16 @@ fn grim_monolith_with_power_artifact_nets_one_mana_each_time() {
 fn grim_monolith_with_power_artifact_outgrows_a_small_pool() {
     let (mut game, view) = monolith_with_power_artifact();
     let offer = offer_of(&view, GRIM_MONOLITH)
-        .expect("the combo is offered")
+        .expect("the shortcut is offered")
         .offer;
     let before = view.players.at(Side::YOU).mana.colorless;
-    game.combo(offer, 300).unwrap();
+    game.shortcut(offer, 300).unwrap();
     let end = to_human_or(&mut game, view);
     assert_eq!(end.players.at(Side::YOU).mana.colorless - before, 300);
-    assert_eq!(combo_entries(&game)[0].ran, 300);
+    assert_eq!(shortcut_entries(&game)[0].ran, 300);
 }
 
-/// A version 17 save reads unchanged but for its version: no older file has a combo's run.
+/// A version 17 save reads unchanged but for its version: no older file has a shortcut's run.
 #[test]
 fn a_version_17_save_reads_as_version_18() {
     let v17 = serde_json::json!({ "formatVersion": 17, "seed": 1, "log": ["halt"] });
@@ -417,24 +418,24 @@ fn kiki_jiki_and_pestermite_make_the_chosen_number_of_copies() {
         .at(3, P0, TurnStep::Upkeep)
         .battlefield(P0, &[KIKI_JIKI_MIRROR_BREAKER, PESTERMITE])
         // The pieces are also in the library so that they are in the decklist, which keeps
-        // the combo for the game.
+        // the shortcut for the game.
         .library(
             P0,
             &[KIKI_JIKI_MIRROR_BREAKER, PESTERMITE, ISLAND, ISLAND, ISLAND],
         )
         .library(P1, &[ISLAND; 5]);
     let (mut game, view) = recorded(&scenario);
-    let found = (decision(&view).combos.iter())
+    let found = (decision(&view).shortcuts.iter())
         .find(|o| o.card == KIKI_JIKI_MIRROR_BREAKER)
-        .expect("the combo is offered");
+        .expect("the shortcut is offered");
     assert_eq!(
         found.outcome,
-        ComboRun::Times {
+        ShortcutRun::Times {
             default: 1000,
             max: 1_000_000
         }
     );
-    game.combo(found.offer, 5).unwrap();
+    game.shortcut(found.offer, 5).unwrap();
     let end = to_human_or(&mut game, view);
     let named = |name: &str| {
         (end.objects.iter())
@@ -447,14 +448,14 @@ fn kiki_jiki_and_pestermite_make_the_chosen_number_of_copies() {
     let mites = named(PESTERMITE);
     assert_eq!(mites.len(), 6);
     assert_eq!(mites.iter().filter(|o| !o.summoning_sick).count(), 6);
-    assert_eq!(combo_entries(&game).len(), 1);
+    assert_eq!(shortcut_entries(&game).len(), 1);
 
     let bytes = game.replay().to_bytes().unwrap();
     let file: ReplayFile =
         vellum_session::migrate::to_current(serde_json::from_slice(&bytes).unwrap(), &CARDS)
             .unwrap();
     let (again, reloaded) =
-        Game::replay_exactly_with_combos(&CARDS, &file, SESSION, COMBOS).unwrap();
+        Game::replay_exactly_with_shortcuts(&CARDS, &file, SESSION, SHORTCUTS).unwrap();
     assert_eq!(reloaded.players, end.players);
     assert_eq!(again.state_hash(), game.state_hash());
 }
@@ -482,7 +483,7 @@ fn pass_once(game: &mut Game, view: &PlayerView) -> PlayerView {
     to_human_or(game, view.clone())
 }
 
-/// With nothing on the stack, passing only changes the step, so the combo is not offered.
+/// With nothing on the stack, passing only changes the step, so the shortcut is not offered.
 /// Once the human gains 1 life, with Sanguine Bond's trigger on the stack, it is offered, wins
 /// the game, and a save of the game replays to the same end.
 #[test]
@@ -508,11 +509,11 @@ fn exquisite_blood_with_sanguine_bond_is_offered_on_a_life_gain_and_wins() {
     assert!(!view.stack.is_empty());
     assert_eq!(
         offer_of(&view, EXQUISITE_BLOOD).map(|o| o.outcome),
-        Some(ComboRun::Win)
+        Some(ShortcutRun::Win)
     );
 
     let offer = offer_of(&view, EXQUISITE_BLOOD).unwrap().offer;
-    game.combo(offer, 0).unwrap();
+    game.shortcut(offer, 0).unwrap();
     let end = to_human_or(&mut game, view);
     let Status::Over {
         outcome: OutcomeView::Win { winner, .. },
@@ -528,7 +529,7 @@ fn exquisite_blood_with_sanguine_bond_is_offered_on_a_life_gain_and_wins() {
         vellum_session::migrate::to_current(serde_json::from_slice(&bytes).unwrap(), &CARDS)
             .unwrap();
     let (again, reloaded) =
-        Game::replay_exactly_with_combos(&CARDS, &file, SESSION, COMBOS).unwrap();
+        Game::replay_exactly_with_shortcuts(&CARDS, &file, SESSION, SHORTCUTS).unwrap();
     assert_eq!(reloaded.status, end.status);
     assert_eq!(reloaded.players, end.players);
     assert_eq!(again.state_hash(), game.state_hash());
@@ -546,7 +547,7 @@ fn ballista(counters: u8) -> Scenario {
     Scenario::new("Heliod and Walking Ballista")
         .at(3, P0, TurnStep::Upkeep)
         .permanents(P0, permanents)
-        // A combo's pieces must be in a decklist, which the battlefield alone does not put them
+        // A shortcut's pieces must be in a decklist, which the battlefield alone does not put them
         // in.
         .library(
             P0,
@@ -602,16 +603,21 @@ fn give_lifelink(game: &mut Game, mut view: PlayerView) -> PlayerView {
 }
 
 /// With lifelink on Ballista, which holds two counters (one counter would die as the cost of
-/// the first ping, with nothing left for Heliod's trigger to target), the combo is offered and drains the
+/// the first ping, with nothing left for Heliod's trigger to target), the shortcut is offered and drains the
 /// opponent from 20 life, and a save of the game replays the run to the same end.
 #[test]
 fn heliod_and_ballista_with_lifelink_is_offered_and_wins() {
     let (mut game, view) = recorded_until(&ballista(2), main_priority);
     let view = give_lifelink(&mut game, view);
     let offered = offer_of(&view, WALKING_BALLISTA).map(|o| o.outcome);
-    assert_eq!(offered, Some(ComboRun::Win), "{:?}", decision(&view).combos);
+    assert_eq!(
+        offered,
+        Some(ShortcutRun::Win),
+        "{:?}",
+        decision(&view).shortcuts
+    );
     let offer = offer_of(&view, WALKING_BALLISTA).unwrap().offer;
-    game.combo(offer, 0).unwrap();
+    game.shortcut(offer, 0).unwrap();
     let end = to_human_or(&mut game, view);
     let Status::Over {
         outcome: OutcomeView::Win { winner, .. },
@@ -627,7 +633,7 @@ fn heliod_and_ballista_with_lifelink_is_offered_and_wins() {
         vellum_session::migrate::to_current(serde_json::from_slice(&bytes).unwrap(), &CARDS)
             .unwrap();
     let (again, reloaded) =
-        Game::replay_exactly_with_combos(&CARDS, &file, SESSION, COMBOS).unwrap();
+        Game::replay_exactly_with_shortcuts(&CARDS, &file, SESSION, SHORTCUTS).unwrap();
     assert_eq!(reloaded.status, end.status);
     assert_eq!(again.state_hash(), game.state_hash());
 }

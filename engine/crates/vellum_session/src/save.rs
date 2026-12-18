@@ -18,17 +18,17 @@ use vellum_engine::{
 use crate::perturb;
 
 mod ability;
-mod combo;
 mod edit;
 mod kind;
 mod obj;
+mod shortcut;
 
 pub use ability::AbilityRef;
-pub use combo::ComboEntry;
 pub use edit::{EditAction, EditEntry, EditObject, LibraryPosition};
 use kind::KindFile;
 pub use kind::{Kind, KindBeforeV10};
 pub use obj::{Obj, ZoneName};
+pub use shortcut::ShortcutEntry;
 
 /// One answer in the choice log: what it does, and where it stood among the candidates.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

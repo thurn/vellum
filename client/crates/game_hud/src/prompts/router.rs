@@ -18,8 +18,8 @@ use vellum_protocol::script::{Arrow, OwnStep, OwnTimings, Subject, Verb};
 
 use crate::prompts;
 
-mod combo;
-pub use combo::Counted;
+mod shortcut;
+pub use shortcut::Counted;
 
 /// The session's current decision input, the replies still expected for it or
 /// earlier decisions, and the local presentation of its marks and tray.
@@ -67,9 +67,9 @@ pub struct Router {
     /// the middle and end of each transition of the flat layer's screen, in nanoseconds since
     /// the client started.
     times: Vec<u64>,
-    /// The count a combo shortcut asks for, while its number prompt stands in the open
+    /// The count a shortcut asks for, while its number prompt stands in the open
     /// priority's place.
-    counting: Option<combo::Counting>,
+    counting: Option<shortcut::Counting>,
 }
 
 #[derive(Default)]

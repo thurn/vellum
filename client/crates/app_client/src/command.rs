@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 pub use vellum_protocol::SessionError;
-use vellum_protocol::ipc::{ChooseRequest, ComboRequest};
+use vellum_protocol::ipc::{ChooseRequest, ProposeRequest};
 use vellum_protocol::prompt::{ClickReply, ClickRequest};
 use vellum_protocol::protocol::Side;
 use vellum_protocol::{DecisionId, SessionId, StartRequest, StopsSetting};
@@ -26,8 +26,8 @@ pub enum SessionCommand {
     Click(ClickRequest),
     Cancel(DecisionId),
     Undo(DecisionId),
-    /// Start a combo shortcut the open decision offers (`Sessions::combo`).
-    Combo(ComboRequest),
+    /// Start a shortcut the open decision offers (`Sessions::shortcut`).
+    Shortcut(ProposeRequest),
     PassOn(DecisionId),
     SetStops(SessionId, StopsSetting),
     Concede(SessionId),

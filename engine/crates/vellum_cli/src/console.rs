@@ -98,12 +98,12 @@ pub fn run_save(
 ) -> Result<ConsoleOutcome, String> {
     let file = ReplayFile::load(save_path, catalog.cards)
         .map_err(|err| format!("could not load {}: {err}", save_path.display()))?;
-    let (game, _) = Game::from_replay_with_combos(
+    let (game, _) = Game::from_replay_with_shortcuts(
         catalog.cards,
         &file,
         SessionId(0),
         OFFLINE_BUDGET,
-        catalog.combos,
+        catalog.shortcuts,
     )
     .map_err(|err| format!("could not replay {}: {err}", save_path.display()))?;
 
@@ -220,12 +220,12 @@ impl ConsoleGameHost for OfflineConsoleContext {
             Ok(rewound) => rewound,
             Err(err) => return Reply::err(format!("rewind failed: {err}")),
         };
-        let (game, _) = match Game::from_replay_with_combos(
+        let (game, _) = match Game::from_replay_with_shortcuts(
             self.catalog.cards,
             &rewound,
             SessionId(0),
             OFFLINE_BUDGET,
-            self.catalog.combos,
+            self.catalog.shortcuts,
         ) {
             Ok(pair) => pair,
             Err(err) => return Reply::err(format!("rewound save failed to replay: {err}")),
@@ -301,7 +301,7 @@ fn save_verified(
 
     let reloaded = ReplayFile::load(staged.path(), catalog.cards)
         .map_err(|err| format!("could not reload the staged save: {err}"))?;
-    Game::replay_exactly_with_combos(catalog.cards, &reloaded, SessionId(1), catalog.combos)
+    Game::replay_exactly_with_shortcuts(catalog.cards, &reloaded, SessionId(1), catalog.shortcuts)
         .map_err(|err| format!("edited save failed replay check: {err}"))?;
 
     let stem = original.file_stem().unwrap_or_default();

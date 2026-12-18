@@ -51,7 +51,7 @@ fn deciding_view(session: SessionId, seq: u32, purpose: Purpose) -> Input {
         undo_depth: 0,
         refused: Vec::new(),
         acting_for: None,
-        combos: Vec::new(),
+        shortcuts: Vec::new(),
     };
     view_update(session, Status::Deciding { decision })
 }

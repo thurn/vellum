@@ -299,7 +299,7 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         SessionCommand::Click(request) => SeatCommand::Click(*request),
         &SessionCommand::Cancel(decision) => SeatCommand::Cancel(CancelRequest { decision }),
         &SessionCommand::Undo(decision) => SeatCommand::Undo(UndoRequest { decision }),
-        SessionCommand::Combo(request) => SeatCommand::Combo(*request),
+        SessionCommand::Shortcut(request) => SeatCommand::Shortcut(*request),
         &SessionCommand::PassOn(decision) => SeatCommand::PassOn(PassOnRequest { decision }),
         &SessionCommand::SetStops(session, stops) => {
             SeatCommand::SetStops(SetStopsRequest { session, stops })
@@ -322,7 +322,7 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
     match command {
         SessionCommand::Click(_) => Reply::Click(Err(error)),
         SessionCommand::Choose(request) => decided(request.decision, error),
-        SessionCommand::Combo(request) => decided(request.decision, error),
+        SessionCommand::Shortcut(request) => decided(request.decision, error),
         &SessionCommand::Cancel(decision) | &SessionCommand::Undo(decision) => {
             decided(decision, error)
         }

@@ -31,7 +31,6 @@ mod bug_report;
 mod catalog_scroll;
 mod checks;
 mod collapsed_row;
-mod combo;
 #[path = "../common/mod.rs"]
 mod common;
 mod compile_in_parts;
@@ -98,6 +97,7 @@ mod seen_cards;
 mod settings_in_game;
 mod settings_menu;
 mod shadows;
+mod shortcut;
 mod shortcuts;
 mod stack_aura;
 mod start_effort;

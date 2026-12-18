@@ -242,8 +242,12 @@ impl Sessions {
     fn verify_completion(&self, path: &Path) -> Option<bool> {
         match contained(|| {
             let file = ReplayFile::load(path, self.cards)?;
-            let (_, view) =
-                Game::replay_exactly_with_combos(self.cards, &file, SessionId(0), self.combos)?;
+            let (_, view) = Game::replay_exactly_with_shortcuts(
+                self.cards,
+                &file,
+                SessionId(0),
+                self.shortcuts,
+            )?;
             Ok(matches!(view.status, Status::Over { outcome }
                 if !matches!(outcome, OutcomeView::Stalled { .. })))
         }) {
@@ -282,12 +286,12 @@ impl Sessions {
                 return Ok(None);
             }
             // Check whether it ended before starting a session that could rewrite it.
-            let (game, view) = Game::from_replay_with_combos(
+            let (game, view) = Game::from_replay_with_shortcuts(
                 self.cards,
                 &file,
                 SessionId(0),
                 self.budget,
-                self.combos,
+                self.shortcuts,
             )?;
             // A game every human has left goes on without them in a game of more than two, but
             // it is over for them: resuming it would only show them the others playing, and

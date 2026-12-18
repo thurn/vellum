@@ -121,7 +121,7 @@ impl ReplayFile {
 
     /// Whether `entry` is one the human made at a decision of theirs: an answer (a follow-up
     /// joined to the answer before it counts with that one), going on from a halt, passing
-    /// on, a combo, an undo, a concession or an edit. In a game with no human, every answer
+    /// on, a shortcut, an undo, a concession or an edit. In a game with no human, every answer
     /// counts.
     fn answered_by_human(&self, entry: &Entry) -> bool {
         match entry {
@@ -133,7 +133,7 @@ impl ReplayFile {
             }
             Entry::Halt
             | Entry::PassOn { .. }
-            | Entry::Combo(_)
+            | Entry::Shortcut(_)
             | Entry::Undo { .. }
             | Entry::Concede { .. }
             | Entry::Edit(_) => true,
@@ -218,7 +218,7 @@ impl Game {
         session: SessionId,
     ) -> Result<(Game, PlayerView), SessionError> {
         let file = self.replay.rewound(rewind)?;
-        let kept = self.combos();
+        let kept = self.shortcuts();
         Game::from_replay_keeping(self.table.cards(), &file, session, self.budget, |game| {
             game.keep_kept(kept);
         })

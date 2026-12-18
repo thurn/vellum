@@ -56,12 +56,12 @@ pub(super) fn read_offline_save<R>(
 ) -> Result<R, Reply> {
     let file = ReplayFile::load(path, &vellum_cards::CARDS)
         .map_err(|err| Reply::err(format!("could not load {}: {err}", path.display())))?;
-    let (mut game, _view) = Game::from_replay_with_combos(
+    let (mut game, _view) = Game::from_replay_with_shortcuts(
         &vellum_cards::CARDS,
         &file,
         SessionId(0),
         crate::sync::BUDGET,
-        vellum_cards::COMBOS,
+        vellum_cards::SHORTCUTS,
     )
     .map_err(|err| Reply::err(format!("could not replay {}: {err}", path.display())))?;
     Ok(f(&mut game))
@@ -75,12 +75,12 @@ pub(super) fn run_on_offline_save<R>(
 ) -> Result<R, Reply> {
     let file = ReplayFile::load(path, &vellum_cards::CARDS)
         .map_err(|err| Reply::err(format!("could not load {}: {err}", path.display())))?;
-    let (mut game, _view) = Game::from_replay_with_combos(
+    let (mut game, _view) = Game::from_replay_with_shortcuts(
         &vellum_cards::CARDS,
         &file,
         SessionId(0),
         crate::sync::BUDGET,
-        vellum_cards::COMBOS,
+        vellum_cards::SHORTCUTS,
     )
     .map_err(|err| Reply::err(format!("could not replay {}: {err}", path.display())))?;
     let result = f(&mut game);

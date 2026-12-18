@@ -21,7 +21,6 @@ use crate::prompt::{ClickReply, ClickRequest};
 use crate::protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, StopsSetting};
 use crate::replay::ReplayFile;
 use crate::session::{GameSession, Retired};
-mod combos;
 mod control;
 mod deck_choice;
 pub(crate) mod inspect;
@@ -29,6 +28,7 @@ mod resume;
 mod rewind;
 mod saves;
 mod seats;
+mod shortcuts;
 mod status;
 
 pub use control::{AbandonOutcome, PauseError, PauseGuard};
@@ -130,8 +130,8 @@ pub struct Sessions {
     /// Each game plays on the thread that sends its commands rather than on its own
     /// ([`Sessions::on_calling_thread`]).
     inline: bool,
-    /// The combo shortcuts games may offer ([`Sessions::with_combos`]).
-    combos: &'static [&'static vellum_card::ComboDef],
+    /// The shortcuts games may offer ([`Sessions::with_shortcuts`]).
+    shortcuts: &'static [&'static vellum_card::ShortcutDef],
 }
 
 /// The replay file path of the game most recently launched, read without waiting by a panic hook.
@@ -217,7 +217,7 @@ impl Sessions {
             status: Arc::default(),
             budget: Budget::DEFAULT,
             inline: false,
-            combos: &[],
+            shortcuts: &[],
         }
     }
 
@@ -465,9 +465,9 @@ impl Sessions {
         });
         self.launch(
             |session| {
-                let (cards, budget, combos) = (self.cards, self.budget, self.combos);
+                let (cards, budget, shortcuts) = (self.cards, self.budget, self.shortcuts);
                 let (game, view) =
-                    Game::from_replay_with_combos(cards, file, session, budget, combos)?;
+                    Game::from_replay_with_shortcuts(cards, file, session, budget, shortcuts)?;
                 Ok((game, Some(view)))
             },
             None,
@@ -501,8 +501,8 @@ impl Sessions {
         let session = self.ids.allocate();
         about["session"] = json!(session.0);
         let started = game(session).and_then(|(mut game, first)| {
-            game.keep_combos(self.combos);
-            about["combos"] = json!(game.combos().len());
+            game.keep_shortcuts(self.shortcuts);
+            about["shortcuts"] = json!(game.shortcuts().len());
             self.watch_seats(&mut game, session);
             if let Some(name) = stand_in {
                 game.set_stand_in_with_budget(name, self.budget)?;

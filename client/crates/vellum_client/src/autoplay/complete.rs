@@ -588,7 +588,7 @@ mod tests {
                 pass_on: None,
                 source: None,
                 acting_for: None,
-                combos: Vec::new(),
+                shortcuts: Vec::new(),
                 halt: false,
                 cancellable: false,
                 undo: 0,

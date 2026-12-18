@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
-mod combos;
 mod complete;
 mod families;
+mod shortcuts;
 
 use crate::complete::Group;
 use crate::files::{card_files, set_crates};

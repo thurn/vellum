@@ -185,7 +185,7 @@ fn show_and_tell_puts_in_atraxa_or_unlocks_free_spells() {
 }
 
 #[test]
-fn veil_of_summer_protects_combo_spells_against_both_forces() {
+fn veil_of_summer_protects_shortcut_spells_against_both_forces() {
     const SCENARIOS: [Scenario; 2] = [
         Scenario::new("Veil draws after Force of Will and saves Show and Tell")
             .battlefield(P0, &[ISLAND, ISLAND, ISLAND, FOREST])

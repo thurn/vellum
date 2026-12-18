@@ -98,23 +98,28 @@ impl GameSession {
         self.send(Command::Undo)
     }
 
-    /// [`GameSession::combo_as`] the local human.
-    pub(crate) fn combo(&self, id: DecisionId, offer: u16, count: u32) -> Result<(), SessionError> {
-        self.combo_as(self.local, id, offer, count)
+    /// [`GameSession::shortcut_as`] the local human.
+    pub(crate) fn shortcut(
+        &self,
+        id: DecisionId,
+        offer: u16,
+        count: u32,
+    ) -> Result<(), SessionError> {
+        self.shortcut_as(self.local, id, offer, count)
     }
 
-    /// Starts the combo shortcut `offer` of `seat`'s open decision `id`, for `count`
-    /// iterations where the offer lets the human choose ([`Game::combo`]). The views of the
+    /// Starts the shortcut `offer` of `seat`'s open decision `id`, for `count`
+    /// iterations where the offer lets the human choose ([`Game::shortcut`]). The views of the
     /// run arrive through `emit`.
-    pub(crate) fn combo_as(
+    pub(crate) fn shortcut_as(
         &self,
         seat: Seat,
         id: DecisionId,
         offer: u16,
         count: u32,
     ) -> Result<(), SessionError> {
-        self.close_for(seat, |open| open.combo(id, offer))?;
-        self.send(Command::Combo(offer, count))
+        self.close_for(seat, |open| open.shortcut(id, offer))?;
+        self.send(Command::Shortcut(offer, count))
     }
 
     /// [`GameSession::pass_on_as`] the local human.

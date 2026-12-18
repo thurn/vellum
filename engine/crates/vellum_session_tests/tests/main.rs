@@ -35,7 +35,6 @@ mod chosen_values;
 mod class_levels;
 mod clicks;
 mod closing;
-mod combos;
 mod commander_start;
 mod controlled;
 mod copy_saves;
@@ -88,6 +87,7 @@ mod rewind;
 mod saves;
 mod script;
 mod script_build;
+mod shortcuts;
 mod spree_and_special_actions;
 mod write_failures;
 

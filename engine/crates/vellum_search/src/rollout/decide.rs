@@ -17,11 +17,11 @@ impl RolloutPolicy {
         if d.decider != d.player && !matches!(pick, Pick::Scores(_)) {
             return self.worst(t, obs, d, expert);
         }
-        // The combo rule plays trial runs on the state the observation shows, which a scoring
+        // The shortcut rule plays trial runs on the state the observation shows, which a scoring
         // pick masks, so only a pick that plays answers by it.
-        if !self.combos.is_empty()
+        if !self.shortcuts.is_empty()
             && !matches!(pick, Pick::Scores(_))
-            && let Some(c) = crate::combo::rule(t, obs.shown(), d, &self.combos, false)
+            && let Some(c) = crate::shortcut::rule(t, obs.shown(), d, &self.shortcuts, false)
         {
             return pick.fixed(d, c);
         }

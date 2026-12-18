@@ -8,8 +8,8 @@
 //! - **Leaves.** A win for the prover's player proves the line. Any other end of the game, a
 //!   turn past the settings' `turns`, or a line that learns part of the player's library fails
 //!   it. A world that runs out of its layout's capacity, or a budget of steps spent, ends the
-//!   whole attempt unproven. At each own priority, a combo of the table that wins from there
-//!   ([`crate::combo::run`]) is a proven leaf, so a loop of many casts costs no depth.
+//!   whole attempt unproven. At each own priority, a shortcut of the table that wins from there
+//!   ([`crate::shortcut::run`]) is a proven leaf, so a loop of many casts costs no depth.
 //! - **Knowledge.** Before each transition the search takes the player's library cards they
 //!   don't know. If some but not all of them are known after it, the line learned part of the
 //!   library's order, which the player's real game does not say, and it is cut.
@@ -37,7 +37,7 @@ use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use vellum_engine::card::{ComboDef, Purpose, Types};
+use vellum_engine::card::{ShortcutDef, Purpose, Types};
 use vellum_engine::profile::Limits;
 use vellum_engine::{
     Bitboard, Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Opt, Outcome, Profile,
@@ -51,7 +51,7 @@ pub(super) struct Attempt<'a, 't, L: Layout> {
     t: &'t GameTable,
     me: Seat,
     settings: ProveSettings,
-    combos: &'a [&'static ComboDef],
+    shortcuts: &'a [&'static ShortcutDef],
     x: &'a mut Scratch<L>,
     /// The last turn a line may reach.
     last_turn: u16,
@@ -115,14 +115,14 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         t: &'t GameTable,
         me: Seat,
         settings: ProveSettings,
-        combos: &'a [&'static ComboDef],
+        shortcuts: &'a [&'static ShortcutDef],
         x: &'a mut Scratch<L>,
     ) -> Self {
         Self {
             t,
             me,
             settings,
-            combos,
+            shortcuts,
             x,
             last_turn: 0,
             failed: HashMap::new(),
@@ -237,10 +237,10 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         if self.failed.get(&key).is_some_and(|&had| had >= depth) {
             return Found::No;
         }
-        if d.kind == DecisionKind::Priority && !self.combos.is_empty() {
+        if d.kind == DecisionKind::Priority && !self.shortcuts.is_empty() {
             let mut copy = s.clone();
             self.x.counts.copied();
-            if crate::combo::run(self.t, &mut copy, d, self.combos, self.x)
+            if crate::shortcut::run(self.t, &mut copy, d, self.shortcuts, self.x)
                 && copy.outcome() == Some(Outcome::Win(self.me))
                 && !self.excluded()
             {

@@ -532,8 +532,8 @@ impl GameTable {
             batches: true,
             goals: goals::Goals::default(),
         };
-        let combo_wins = goals::combo_wins(table.combos());
-        table.goals = goals::Goals::new(&table.defs, &held, combo_wins);
+        let shortcut_wins = goals::shortcut_wins(table.shortcuts());
+        table.goals = goals::Goals::new(&table.defs, &held, shortcut_wins);
         Ok(table)
     }
 
@@ -694,11 +694,11 @@ impl GameTable {
         }
     }
 
-    /// The combo entries of the card table whose every piece is a card of this game: the
-    /// loops its players could run. A game whose decklists hold no combo's pieces yields none.
-    pub fn combos(&self) -> impl Iterator<Item = &'static vellum_card::ComboDef> + '_ {
-        (self.cards.combos().iter().copied()).filter(|combo| {
-            (combo.pieces.iter()).all(|&(card, _)| self.defs.iter().any(|d| d.name == card))
+    /// The shortcut entries of the card table whose every piece is a card of this game: the
+    /// loops its players could run. A game whose decklists hold no shortcut's pieces yields none.
+    pub fn shortcuts(&self) -> impl Iterator<Item = &'static vellum_card::ShortcutDef> + '_ {
+        (self.cards.shortcuts().iter().copied()).filter(|shortcut| {
+            (shortcut.pieces.iter()).all(|&(card, _)| self.defs.iter().any(|d| d.name == card))
         })
     }
 

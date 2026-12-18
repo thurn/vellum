@@ -21,9 +21,9 @@ pub struct CardTable {
     /// Each name's first card, built on first use by [`CardTable::get`]. Never iterated: the order
     /// the engine sees is [`CardTable::cards`]'s.
     by_name: std::sync::OnceLock<std::collections::HashMap<&'static str, &'static CardDef>>,
-    /// The combo entries written for these cards ([`vellum_card::ComboDef`]): the loops the
+    /// The shortcut entries written for these cards ([`vellum_card::ShortcutDef`]): the loops the
     /// session runs as shortcuts and the agents run in their trial runs.
-    combos: &'static [&'static vellum_card::ComboDef],
+    shortcuts: &'static [&'static vellum_card::ShortcutDef],
 }
 
 /// One of a [`CardTable`]'s two lists of cards: one slice, or the slices of several crates
@@ -83,14 +83,14 @@ impl CardTable {
         )
     }
 
-    /// [`CardTable::of_parts`] with the combo entries written for its cards, `combos`.
-    pub const fn of_parts_with_combos(
+    /// [`CardTable::of_parts`] with the shortcut entries written for its cards, `shortcuts`.
+    pub const fn of_parts_with_shortcuts(
         cards: &'static [&'static [&'static CardDef]],
         from_store: &'static [&'static [&'static CardDef]],
-        combos: &'static [&'static vellum_card::ComboDef],
+        shortcuts: &'static [&'static vellum_card::ShortcutDef],
     ) -> Self {
         let mut table = Self::of_parts(cards, from_store);
-        table.combos = combos;
+        table.shortcuts = shortcuts;
         table
     }
 
@@ -100,16 +100,16 @@ impl CardTable {
             from_store,
             base: None,
             by_name: std::sync::OnceLock::new(),
-            combos: &[],
+            shortcuts: &[],
         }
     }
 
-    /// The combo entries written for these cards: for a table [`CardTable::overriding`]
+    /// The shortcut entries written for these cards: for a table [`CardTable::overriding`]
     /// another, its base's.
-    pub fn combos(&self) -> &'static [&'static vellum_card::ComboDef] {
+    pub fn shortcuts(&self) -> &'static [&'static vellum_card::ShortcutDef] {
         match self.base {
-            Some(base) => base.combos(),
-            None => self.combos,
+            Some(base) => base.shortcuts(),
+            None => self.shortcuts,
         }
     }
 

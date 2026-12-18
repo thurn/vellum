@@ -4,7 +4,7 @@
 use glam::Vec2;
 use kit_base::data::profiles::SlotName;
 use vellum_protocol::DecisionId;
-use vellum_protocol::protocol::{ComboRun, Status};
+use vellum_protocol::protocol::{ShortcutRun, Status};
 
 use super::Client;
 use super::features::{Features, Placement, ViewInputs};
@@ -686,26 +686,31 @@ impl Client {
         }
     }
 
-    /// Starts the open decision's combo shortcut numbered `offer`: at once for one that runs
+    /// Starts the open decision's shortcut numbered `offer`: at once for one that runs
     /// until the game is won, or by asking how many times for one that runs a chosen number of
     /// times. Returns whether the prompt changed.
-    pub(super) fn combo(&mut self, offer: u16) -> bool {
+    pub(super) fn shortcut(&mut self, offer: u16) -> bool {
         let Some(run) = (self.open_decision())
-            .and_then(|decision| decision.combos.iter().find(|combo| combo.offer == offer))
-            .map(|combo| combo.outcome)
+            .and_then(|decision| {
+                decision
+                    .shortcuts
+                    .iter()
+                    .find(|shortcut| shortcut.offer == offer)
+            })
+            .map(|shortcut| shortcut.outcome)
         else {
             return false;
         };
         match run {
-            ComboRun::Win => {
-                if let Some(request) = self.features.prompts.run_combo(offer) {
-                    self.commands.push_back(SessionCommand::Combo(request));
+            ShortcutRun::Win => {
+                if let Some(request) = self.features.prompts.run_shortcut(offer) {
+                    self.commands.push_back(SessionCommand::Shortcut(request));
                 }
                 false
             }
-            ComboRun::Times { default, max } => {
+            ShortcutRun::Times { default, max } => {
                 let views = self.views;
-                (self.features.prompts).ask_combo_count(offer, (default, max), views, &self.show)
+                (self.features.prompts).ask_shortcut_count(offer, (default, max), views, &self.show)
             }
         }
     }

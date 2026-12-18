@@ -23,9 +23,9 @@ pub const SET_STOPS: &str = "set_stops";
 pub const CANCEL: &str = "cancel";
 /// Takes back the human's latest answer ([`crate::protocol::DecisionView::undo`]).
 pub const UNDO: &str = "undo";
-/// Starts one of the combo shortcuts the human's open decision offers
-/// ([`crate::protocol::DecisionView::combos`], [`ComboRequest`]).
-pub const COMBO: &str = "combo";
+/// Starts one of the shortcuts the human's open decision offers
+/// ([`crate::protocol::DecisionView::shortcuts`], [`ProposeRequest`]).
+pub const PROPOSE_SHORTCUT: &str = "propose_shortcut";
 /// Passes the human's priority on to their next stop
 /// ([`crate::protocol::DecisionView::pass_on`]).
 pub const PASS_ON: &str = "pass_on";
@@ -103,15 +103,15 @@ pub struct UndoRequest {
     pub decision: DecisionId,
 }
 
-/// The [`COMBO`] command's request.
+/// The [`PROPOSE_SHORTCUT`] command's request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ComboRequest {
+pub struct ProposeRequest {
     /// The open decision the UI received.
     pub decision: DecisionId,
-    /// The offer's [`crate::protocol::ComboOffer::offer`].
+    /// The offer's [`crate::protocol::ShortcutOffer::offer`].
     pub offer: u16,
-    /// For an offer of [`crate::protocol::ComboRun::Times`], how many iterations to run;
+    /// For an offer of [`crate::protocol::ShortcutRun::Times`], how many iterations to run;
     /// ignored for one that runs until the game ends.
     pub count: u32,
 }

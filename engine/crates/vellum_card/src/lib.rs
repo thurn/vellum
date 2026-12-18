@@ -31,7 +31,6 @@ pub mod ability;
 mod api_compile_fail;
 pub mod characteristics;
 pub mod check;
-pub mod combo;
 pub mod continuous;
 pub mod cost;
 pub mod counter;
@@ -49,6 +48,7 @@ pub mod phrases;
 pub mod player_designation;
 pub mod prompt;
 pub mod render;
+pub mod shortcut;
 pub mod target;
 pub mod trigger;
 mod walk;
@@ -64,7 +64,6 @@ pub use characteristics::{
     BasicLandTypes, Colors, DistinctTypes, Keywords, Subtype, Subtypes, Supertypes, Types,
 };
 pub use check::Malformed;
-pub use combo::{ComboAnswer, ComboDef, ComboOutcome, ComboPick, ComboStep};
 pub use continuous::SourceBound;
 pub use continuous::{
     AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, Assigns, BlockedBy, ChosenKind,
@@ -101,6 +100,7 @@ pub use mana::{
 pub use phrases::{Army, not_creature_below_devotion, your_commander_in_command_zone};
 pub use player_designation::PlayerDesignation;
 pub use prompt::{Part, Place, Prompt, Purpose, Shape};
+pub use shortcut::{ShortcutAnswer, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep};
 pub use target::{Abilities, Takes, TargetKind, TargetSpec};
 pub use trigger::{
     Act, Acts, CastNumber, DamageTaker, Dealing, DealtTo, Declared, Room, Subject, Trigger,
@@ -141,19 +141,19 @@ pub mod prelude {
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, Added, Amount,
         Army, Arrival, Assigns, Attacking, BasicLandTypes, BlockedBy, CardDef, CastFace,
         CastNumber, CastTerms, CastingKind, CastingOption, Castings, Choose, Chosen, ChosenKind,
-        Colors, ComboAnswer, ComboDef, ComboOutcome, ComboPick, ComboStep, CommanderKeyword,
-        Comparison, Condition, CopyChange, CopyException, Cost, CostAction, CostPart, CounterKind,
-        DamageMatch, DeckCondition, Declared, DieResult, Duration, EMBALMED, ETERNALIZED, Effect,
-        ExceptIx, ExileMatch, ExtraModes, Face, FaceIx, Filter, FlavorWord, Found, Governed,
-        GrantIx, HandSize, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom,
-        LibraryOrder, LibraryPosition, LibraryRest, ManaChange, ManaColor, ManaCost,
-        ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named, Objects,
-        OpeningHand, OptionKind, Place, PlayerDesignation, PlayerRules, Players, PreventSide,
-        Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Quality, Recipients,
-        Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP,
-        SizedTokens, SourceClass, Span, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype,
-        Subtypes, Supertypes, Taken, Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term,
-        TextWord, TextWords, TimeOfDay, Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep,
-        Types, When, Zone, ZoneSet, card, card_with_shape, mana,
+        Colors, CommanderKeyword, Comparison, Condition, CopyChange, CopyException, Cost,
+        CostAction, CostPart, CounterKind, DamageMatch, DeckCondition, Declared, DieResult,
+        Duration, EMBALMED, ETERNALIZED, Effect, ExceptIx, ExileMatch, ExtraModes, Face, FaceIx,
+        Filter, FlavorWord, Found, Governed, GrantIx, HandSize, KeywordEffect, Keywords, Kinds,
+        LayerSpec, Lends, Lent, LentFrom, LibraryOrder, LibraryPosition, LibraryRest, ManaChange,
+        ManaColor, ManaCost, ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount,
+        Modification, Named, Objects, OpeningHand, OptionKind, Place, PlayerDesignation,
+        PlayerRules, Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose,
+        PutOnto, PutTo, Quality, Recipients, Replacement, Revealed, Rewrite, Room, RuleChange,
+        SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAnswer, ShortcutDef, ShortcutOutcome, ShortcutPick,
+        ShortcutStep, SizedTokens, SourceClass, Span, SpellCost, StackEffect, Stat, StatValue,
+        Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped, TargetChange, TargetKind,
+        TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger, TriggerEvent, TurnPhase,
+        TurnPoint, TurnStep, Types, When, Zone, ZoneSet, card, card_with_shape, mana,
     };
 }

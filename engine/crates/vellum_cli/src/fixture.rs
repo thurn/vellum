@@ -406,7 +406,7 @@ fn listen(catalog: &'static Catalog, stop: &Arc<Stop>, across: bool) -> Listenin
         let other = other.lock().unwrap_or_else(PoisonError::into_inner).take();
         let _ = sent.send(Ok((update, other)));
     })
-    .with_combos(catalog.combos);
+    .with_shortcuts(catalog.shortcuts);
     let sessions = if across {
         sessions.with_across(move |update| {
             *drawn.lock().unwrap_or_else(PoisonError::into_inner) = Some(update);
