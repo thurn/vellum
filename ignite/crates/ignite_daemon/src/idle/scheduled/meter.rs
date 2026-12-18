@@ -68,6 +68,26 @@ impl Meter {
         self.parallel.store(workers.max(1), Ordering::Relaxed);
     }
 
+    /// Runs a product's build command as a batch's own commands would run it, bounded only by
+    /// the night's expiry and charged as build time, like a product build.
+    pub(super) fn build(&self, spec: &CommandSpec) -> RunResult {
+        let mut spec = spec.clone();
+        let until = self.expires.map(|at| at.seconds_since(self.clock.now()));
+        if until.is_some_and(|s| s < 1.) {
+            return RunResult {
+                exit: None,
+                output: std::path::PathBuf::new(),
+                usage: ignite_core::protocol::Usage::default(),
+                hung: false,
+            };
+        }
+        spec.hang_limit_s = until.map(|s| s.floor() as u64);
+        spec.class = ignite_core::protocol::Class::Batch;
+        let run = self.launcher.run(&spec);
+        self.charge_build(run.usage.cpu_s);
+        run
+    }
+
     pub(super) fn seconds(&self) -> f64 {
         let spent = self.spent.lock().unwrap_or_else(PoisonError::into_inner);
         spent.build_s + spent.run_s

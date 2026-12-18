@@ -433,3 +433,58 @@ fn a_check_a_finished_run_skips_is_a_failure_and_is_not_played_again() {
     assert_eq!(played, ["seeds:s1", "seeds:s2"], "{runs:?}");
     assert_restored(&lease);
 }
+
+/// Passes every command to the fake checks and keeps what it was asked to run.
+struct Recorded {
+    seeds: Arc<dyn Launcher>,
+    specs: Mutex<Vec<CommandSpec>>,
+}
+
+impl Launcher for Recorded {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        self.specs.lock().unwrap().push(spec.clone());
+        self.seeds.run(spec)
+    }
+}
+
+/// On 2026-12-17 every nightly `exhaust` command spent its 450-second share of the batch
+/// compiling the cards test binary, which the build manager had counted as current, so no check
+/// reported. The product's own build command now runs first, without that share.
+#[test]
+fn a_nightly_batch_builds_its_products_before_its_checks_without_the_command_share() {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 2);
+    let (verb, lease, pin) = nightly(&f, &trees);
+    let text = super::super::EXPLORE.replace(
+        "inputs = [\"src/**\"]",
+        "inputs = [\"src/**\"]\nneeds = [\"seed-build\"]\n\n[product.seed-build]\nbuild = \"seeds build\"\ninputs = [\"src/**\"]\noutputs = [\"target\"]",
+    );
+    let manifest =
+        ignite_core::manifest::Manifest::from_files(&[(PathBuf::from("checks/seeds.toml"), text)])
+            .unwrap();
+    let mut idle = Arc::into_inner(verb.idle).unwrap();
+    idle.settings.manifest = manifest.into();
+    let verb = AuditVerb {
+        idle: Arc::new(idle),
+    };
+    script_nightly_jobs(&f.hub, &pin, f.clock.now(), 1..=1);
+    *f.seeds.next.lock().unwrap() =
+        vec![r#"{"check": "seeds:s1", "inputs": ["src/**"]}"#.to_owned()];
+    let launcher = Arc::new(Recorded {
+        seeds: f.seeds.clone(),
+        specs: Mutex::default(),
+    });
+    let mut ctx = f.ctx.clone();
+    ctx.tree = Some(lease.tree.clone());
+    ctx.launcher = launcher.clone();
+    let reply = verb.run(&ctx, &request("audit", &["--nightly", "T.1"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+
+    let specs = launcher.specs.lock().unwrap();
+    let verbs: Vec<_> = specs.iter().map(|s| s.args[1].as_str()).collect();
+    assert_eq!(verbs, ["build", "next", "run"], "{specs:?}");
+    let (build, run) = (&specs[0], &specs[2]);
+    assert!(build.hang_limit_s.is_none_or(|s| s > 1800), "{build:?}");
+    assert!(run.hang_limit_s.is_some_and(|s| s <= 1800), "{run:?}");
+    assert_restored(&lease);
+}

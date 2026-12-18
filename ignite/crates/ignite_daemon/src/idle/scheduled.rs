@@ -17,6 +17,7 @@ use crate::checks::{RunOptions, adapters};
 use crate::cloud_trees::{CloudLandTrees, NightlyCheckout};
 use crate::server::Context;
 
+mod fresh;
 mod meter;
 
 /// How long the idle loop waits to ask for another scheduled audit after one found no free
@@ -444,6 +445,9 @@ impl Idle {
         let name = &job.family;
         let family = &self.audit_family(ctx, path, name)?;
         self.rerun.prepare_audit(ctx, tree, name, &family.needs)?;
+        if let Some(why) = self.freshen(ctx, family, tree, path, meter)? {
+            return Ok(Some(why));
+        }
         let key = format!("audit:{}:{name}", job.commit);
         // A batch saved at an earlier commit is not played: the hub moves a night's batches
         // to the newest promoted commit, and the checks are drawn afresh there.

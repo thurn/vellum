@@ -5541,6 +5541,12 @@ work.
 - A `run` command that exits 0 has finished, so each check it was given and did
   not report is a failure of the family's adapter. It is reported once as a find
   and is not offered again, rather than coming back in every nightly batch.
+- Before a nightly exploration batch runs its checks, the build command of each
+  product the family needs runs once more in the batch's checkout, charged as
+  build time and bounded only by the night's expiry. Cargo does nothing when the
+  product is current. When the build manager counted it current and Cargo does
+  not, the compile happens there and not inside the checks' commands, each of
+  which has only its share of the batch's 1800 CPU seconds.
 - A nightly JSONL family with a finite inventory can also declare
   `native_tier = "scheduled"` and `schedule_hours = 24`. With family shares
   enabled, the first eligible canonical verifier in platform order runs the full
