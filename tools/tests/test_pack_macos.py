@@ -451,6 +451,8 @@ def test_adhoc_package_passes_real_codesign_verify_on_macos(tmp_path: Path) -> N
         assert background.is_file()
         with DSStore.open(str(volume / ".DS_Store"), "r") as layout:
             assert layout["."]["icvl"] == (b"type", b"icnv")
+            # A large y opens the window at the top of the screen, not the bottom.
+            assert layout["."]["bwsp"]["WindowBounds"] == "{{200, 100000}, {640, 324}}"
             view = layout["."]["icvp"]
             alias = Alias.from_bytes(view.pop("backgroundImageAlias"))
             # Finder discards an incomplete icon view record even when it can

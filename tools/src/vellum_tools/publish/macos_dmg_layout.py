@@ -23,8 +23,12 @@ def write_layout(volume: Path, app_name: str) -> None:
         root = layout["."]
         root["vSrn"] = ("long", 1)
         root["icvl"] = (b"type", b"icnv")
+        # Finder reads WindowBounds in Cocoa screen coordinates, whose origin is
+        # the bottom-left corner of the screen, so a small y opens the window at
+        # the bottom. Finder moves an off-screen window back onto the display, so
+        # a very large y places it just below the menu bar on any screen size.
         root["bwsp"] = {
-            "WindowBounds": "{{120, 120}, {640, 324}}",
+            "WindowBounds": "{{200, 100000}, {640, 324}}",
             "ContainerShowSidebar": False,
             "ShowSidebar": False,
             "ShowToolbar": False,
