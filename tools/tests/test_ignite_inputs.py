@@ -199,7 +199,7 @@ def test_every_oracle_harness_file_belongs_to_one_engine() -> None:
 
 def test_every_in_scope_family_can_run_on_cygnus() -> None:
     _, gaps = cygnus_inventory(REPO)
-    assert gaps == []
+    assert gaps == [], f"families with no cygnus enrollment: {gaps}"
 
 
 def test_legacy_scenario_edits_require_recording_references_on_linux() -> None:
@@ -651,4 +651,5 @@ def test_boundary_enrollment_becomes_required_at_activation(tmp_path: Path) -> N
         '"client-boundary", "client-clippy", "client-validation"',
     )
     config.write_text(text)
-    assert not cygnus_inventory(tmp_path)[1]
+    gaps = cygnus_inventory(tmp_path)[1]
+    assert not gaps, f"enrolling client-boundary left gaps: {gaps}"
