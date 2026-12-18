@@ -183,3 +183,55 @@ def test_an_effect_that_stops_a_target_from_blocking() -> None:
         ".effect(&change_rule(&RuleChange { players: Players::You, "
         "what: Governed::Block(target()), when: When::Never }, Duration::EndOfTurn))"
     )
+
+
+def test_a_subtype_in_addition_is_added_and_a_becoming_sets_it() -> None:
+    assert static("Angelic Destiny") == layer(
+        "Objects::AttachedTo",
+        "Modification::ModifyPt(4, 4), Modification::AddSubtype(Subtype::Angel), "
+        "Modification::AddKeywords(Keywords::FLYING.union(Keywords::FIRST_STRIKE))",
+    )
+    # A neighbouring shape: the text says neither, so the reader refuses.
+    assert (
+        rejected("Angelic Destiny", description="Enchanted creature is an Angel.")
+        == "AddSubtype@text"
+    )
+    modifications = [{"type": "AddSubtype", "subtype": "Swamp"}]
+    assert (
+        rejected("Angelic Destiny", modifications=modifications)
+        == "AddSubtype:land-type"
+    )
+
+
+def test_a_manland_sets_its_colors_and_creature_type() -> None:
+    expression = phase_draft.ability(
+        copy.deepcopy(CARDS["Azorius Keyrune"])
+    ).expression()
+    assert "Modification::SetColors(Colors::WHITE.union(Colors::BLUE))" in expression
+    assert "Modification::SetSubtype(Subtype::Bird)" in expression
+
+
+def test_a_color_change_is_read_by_what_the_text_says() -> None:
+    for text, colors, want in (
+        ("becomes green", ["Green"], "Modification::SetColors(Colors::GREEN)"),
+        (
+            "is green in addition to its other colors",
+            ["Green"],
+            "Modification::AddColors(Colors::GREEN)",
+        ),
+        ("becomes colorless", [], "Modification::SetColors(Colors::NONE)"),
+    ):
+        build = Build()
+        build.description = text
+        node = phase_draft.statics.Node({"colors": colors}, "modification")
+        assert phase_draft.statics.set_color(node, build) == want
+    for text, colors, kind in (
+        ("has green", ["Green"], "SetColor@text"),
+        ("becomes green", [], "SetColor@empty"),
+    ):
+        build = Build()
+        build.description = text
+        node = phase_draft.statics.Node({"colors": colors}, "modification")
+        with pytest.raises(phase_draft.Unsupported) as error:
+            phase_draft.statics.set_color(node, build)
+        assert error.value.node_kind == kind

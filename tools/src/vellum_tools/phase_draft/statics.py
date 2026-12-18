@@ -19,7 +19,7 @@ from .amounts import condition as read_condition
 from .build import Ability, Build
 from .compose import ability as read_ability
 from .compose import gate, gated
-from .node import TYPES, Node, Unsupported, items, node_kind, number, tag
+from .node import COLORS, TYPES, Node, Unsupported, items, node_kind, number, tag
 from .registry import (
     CONDITIONS,
     DURATIONS,
@@ -340,6 +340,68 @@ def add_type(node: Node, build: Build) -> str:
     return f"Modification::AddTypes({TYPES[core]})"
 
 
+ADDITION: re.Pattern[str] = re.compile(r"\bin addition to\b", re.IGNORECASE)
+BECOMES: re.Pattern[str] = re.compile(r"\bbecomes?\b", re.IGNORECASE)
+COLORLESS: re.Pattern[str] = re.compile(r"\bcolorless\b", re.IGNORECASE)
+
+
+@cache
+def catalog_names(category: str) -> frozenset[str]:
+    entries = catalogs.load()["catalogs"]
+    return frozenset(
+        name for name in items(entries.get(category, [])) if isinstance(name, str)  # type: ignore[union-attr]
+    )
+
+
+def add_subtype(node: Node, build: Build) -> str:
+    """`AddSubtype`: Phase uses it both for "is a Dragon in addition to its other types"
+    (an addition, CR 205.1b) and for "becomes a Dragon" (which replaces the creature types
+    when the effect also sets the creature type, CR 205.1a). The effect's text says which;
+    when it says neither, the reader refuses. A basic land type replaces the land types and
+    the abilities they give (CR 305.7), which no modification here says."""
+    name = node.take("subtype")
+    variant = subtype_variants().get(name) if isinstance(name, str) else None
+    if variant is None:
+        raise Unsupported(f"AddSubtype: unsupported {name!r}", "AddSubtype:subtype")
+    if name in catalog_names("land-types"):
+        raise Unsupported(f"AddSubtype: land type {name!r}", "AddSubtype:land-type")
+    if ADDITION.search(build.description):
+        return f"Modification::AddSubtype(Subtype::{variant})"
+    if BECOMES.search(build.description) and name in catalog_names("creature-types"):
+        return f"Modification::SetSubtype(Subtype::{variant})"
+    raise Unsupported(
+        f"AddSubtype: the text says neither an addition nor a becoming: "
+        f"{build.description!r}",
+        "AddSubtype@text",
+    )
+
+
+def set_color(node: Node, build: Build) -> str:
+    """`SetColor`: the colors an effect makes the permanent, or adds to its own when the
+    text says "in addition to its other colors" (CR 105.3). An empty list is colorless
+    only when the text says so; Phase writes it for nothing else here."""
+    colors = node.take("colors")
+    if not isinstance(colors, list) or any(
+        not isinstance(c, str) or c not in COLORS or c == "Colorless" for c in colors
+    ):
+        raise Unsupported(f"SetColor: unsupported {colors!r}", "SetColor.colors")
+    addition = bool(ADDITION.search(build.description))
+    if not colors:
+        if addition or not COLORLESS.search(build.description):
+            raise Unsupported(
+                "SetColor: no colors the text calls colorless", "SetColor@empty"
+            )
+        return "Modification::SetColors(Colors::NONE)"
+    if not addition and not BECOMES.search(build.description):
+        raise Unsupported(
+            f"SetColor: the text says neither an addition nor a becoming: "
+            f"{build.description!r}",
+            "SetColor@text",
+        )
+    flags = union([f"Colors::{c.upper()}" for c in colors])
+    return f"Modification::{'AddColors' if addition else 'SetColors'}({flags})"
+
+
 def hoisted(build: Build, read: object) -> str:
     """`Modification::grant(n)` of the ability `read` builds, hoisted into the face's
     `.grants(..)`. The granted ability is read on its own: the targets and wording of the
@@ -517,6 +579,8 @@ for _kind, _reader in (
     ("SetToughness", set_side("Toughness")),
     ("AddKeyword", add_keyword),
     ("AddType", add_type),
+    ("AddSubtype", add_subtype),
+    ("SetColor", set_color),
     ("GrantAbility", grant_ability),
     ("GrantTrigger", grant_trigger),
 ):
