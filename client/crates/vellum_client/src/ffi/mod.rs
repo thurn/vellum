@@ -17,6 +17,8 @@ mod android;
 mod exports;
 mod new;
 mod request_kinds;
+#[cfg(test)]
+mod request_tests;
 mod services;
 mod staging;
 mod text_input;
