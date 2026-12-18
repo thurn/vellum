@@ -2465,5 +2465,10 @@
     "label": "An exploration finding at a commit where a worker already holds a ticket of the same family files no new ticket, whatever its fault, so workers no longer replay one commit's findings a second time and close the ticket with nothing to land.",
     "metric": "ignite.dispatch-dollars",
     "expect": "down"
+  },
+  {
+    "label": "An exploration finding at a commit that master has moved 100 or more landed commits past files no new ticket once its family has one, so workers no longer replay a fault that later commits already fixed and close the ticket with nothing to land.",
+    "metric": "ignite.dispatch-dollars",
+    "expect": "down"
   }
 ]
