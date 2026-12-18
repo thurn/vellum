@@ -278,6 +278,52 @@ fn an_arrow_lasts_across_scripts_until_the_script_that_ends_it() {
     assert_eq!(arrows(&played.last_frame()).len(), 0, "the arrow is gone");
 }
 
+/// Another player's shortcut proposal opens the responder modal over a backdrop that covers the
+/// table. A line from an ability to its source that was open when the proposal arrived was drawn
+/// across the modal's "Respond at" button, so it is not drawn while the proposal is open.
+#[test]
+fn no_arrow_is_drawn_over_the_responder_modal() {
+    let (mut played, start, cards) = Played::new();
+    let line = point(
+        Span::Begin,
+        Arrow::Source,
+        card(cards.angel),
+        card(cards.island),
+    );
+    let begun = played.play(
+        pointed(&start, vec![(line, point_timing("source line"))]),
+        |_, _| {},
+    );
+    assert_eq!(arrows(&played.last_frame()).len(), 1, "the line is shown");
+    let mut view = begun.view.clone();
+    view.script = None;
+    view.status = vellum_protocol::protocol::Status::Proposed {
+        proposal: vellum_protocol::protocol::ProposalView {
+            proposal: 9,
+            proposer: Side::OPPONENT,
+            card: "Kiki-Jiki, Mirror Breaker".to_owned(),
+            summary: String::new(),
+            count: Some(5),
+            picks: Vec::new(),
+        },
+    };
+    played.play(
+        (
+            GameUpdate {
+                session: begun.session,
+                view,
+            },
+            Vec::new(),
+        ),
+        |_, _| {},
+    );
+    assert_eq!(
+        arrows(&played.last_frame()).len(),
+        0,
+        "no arrow over the modal"
+    );
+}
+
 #[test]
 fn an_arrows_ends_stay_on_its_cards_edges_while_one_flies() {
     let (mut played, start, cards) = Played::new();

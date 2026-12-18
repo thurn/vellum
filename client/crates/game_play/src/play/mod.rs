@@ -650,8 +650,14 @@ impl Show {
         let prompt = self.settled()
             && matches!(&shown.status, Status::Deciding { decision }
                 if decision.kind != Kind::Priority);
-        // The result of a finished game dims the table under a scrim, so no arrow is drawn then.
-        let over = matches!(&shown.status, Status::Over { .. });
+        // The result of a finished game dims the table under a scrim, and another player's
+        // shortcut proposal opens the responder modal over a backdrop that covers the table, so
+        // no arrow is drawn then: one drawn over the modal would cross its "Respond at" button.
+        // The modal opens from the latest view, which a script still playing has not yet shown.
+        let over = matches!(&shown.status, Status::Over { .. })
+            || self
+                .latest()
+                .is_some_and(|latest| matches!(latest.view.status, Status::Proposed { .. }));
         self.write_light_and_effects(now, prompt, over, builder);
     }
 

@@ -1696,6 +1696,59 @@ fn plan_candidate(index: u16, label: &str) -> CandidateView {
     }
 }
 
+/// A payment with three ways to pay stands five rows tall. Its dock rose over the viewer's back
+/// row of permanents into the stack's column and covered the spell on the stack, which then
+/// had no area to press (the interface check "reachable").
+#[test]
+fn payment_plan_dock_leaves_the_spell_on_the_stack_reachable() {
+    let mut client = client();
+    let mut view = ViewBuilder::new();
+    view.card(ZoneName::Stack, Side::OPPONENT, "Thought-Knot Seer");
+    let mut view = view.build();
+    let mut unheld = prompt(
+        Purpose::Mana,
+        "Pay {1}{C}.",
+        Vec::new(),
+        ShapeBody::Candidates,
+    );
+    unheld.words.cancel = Msg::literal("Cancel");
+    view.status = Status::Deciding {
+        decision: DecisionView {
+            id: decision(),
+            kind: Kind::PaymentPlan,
+            candidates: (0..3)
+                .map(|index| plan_candidate(index, &format!("Payment {}", index + 1)))
+                .collect(),
+            resolving: None,
+            prompt: Box::new(unheld),
+            pass_to: None,
+            pass_on: None,
+            source: None,
+            halt: false,
+            cancellable: true,
+            undo: 0,
+            undo_depth: 0,
+            refused: Vec::new(),
+            acting_for: None,
+            shortcuts: Vec::new(),
+        },
+    };
+    client.handle(Input::Update(Box::new(GameUpdate {
+        session: SessionId(1),
+        view,
+    })));
+    let frame = client.frame(5_000 * MS);
+    let faults = kit_probe::agent::reachable::reachable(frame, &super::flat_layer::context());
+    assert!(
+        faults.is_empty(),
+        "{:?}",
+        faults
+            .iter()
+            .map(|fault| &fault.message)
+            .collect::<Vec<_>>()
+    );
+}
+
 #[test]
 fn unheld_payment_plan_offers_candidate_and_cancel_controls() {
     let mut client = client();

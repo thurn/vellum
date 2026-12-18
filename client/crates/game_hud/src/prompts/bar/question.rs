@@ -146,6 +146,15 @@ pub(super) fn scale_short_dock_clear(
     } else {
         0.0
     };
+    // A dock raised that far over the stack's column, which stands at the table's right edge,
+    // covered the spell on the stack, so a payment with several ways to pay left the spell no
+    // area to press. It rises only to stand just below the column.
+    let lift = match profile.layout().stack_reservation(&camera) {
+        Some((low, high)) if bounds.x + bounds.width > low.x && foot - height < high.y => {
+            lift.min((foot - height - (high.y + space::S)).max(0.0))
+        }
+        _ => lift,
+    };
     if window.size.height >= size::SHORT_WINDOW_HEIGHT {
         // A full-height window keeps the dock in the root's layout, offset from its corner.
         dock.style.inset[0] = dock.style.inset[0].map(|top| top - lift);
