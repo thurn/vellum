@@ -59,6 +59,8 @@ pub struct Pointer {
     /// The card let go last, falling back to where it rests.
     fall: Option<Fall>,
     reduce_motion: bool,
+    /// The time of the last frame `advance` was given, and the tuning's fall length then.
+    clock: (u64, f32),
 }
 
 /// One card easing from `from` to `to` (0 at rest, 1 raised) since the time `since`.
@@ -144,6 +146,7 @@ impl Pointer {
         heft: Heft::FLAT,
         fall: None,
         reduce_motion: false,
+        clock: (0, 0.0),
     };
 
     /// Records the pointer for hover and inspector motion.
@@ -193,22 +196,9 @@ impl Pointer {
             from: held.pose(camera, &self.heft, tuning),
             since: None,
             awaiting_play: false,
+            spot: None,
         });
         Some(held.slot)
-    }
-
-    /// Holds a just released card in place while its play is with the session.
-    pub(crate) fn await_play(&mut self, slot: usize) {
-        if let Some(fall) = self.fall.as_mut().filter(|fall| fall.slot == slot) {
-            fall.awaiting_play = true;
-        }
-    }
-
-    /// Starts the return to the fan if the session did not play the released card.
-    pub(crate) fn resume_fall(&mut self, slot: usize) {
-        if let Some(fall) = self.fall.as_mut().filter(|fall| fall.slot == slot) {
-            fall.awaiting_play = false;
-        }
     }
 
     /// Moves the pointer's poses to the slots that will draw them after two cards trade places.
@@ -233,8 +223,9 @@ impl Pointer {
         self.held.map(|held| held.slot)
     }
 
-    /// The slot of the card let go that waits where it was dropped while its play is with the
-    /// session (`await_play`). It is drawn as moving, though nothing moves until the play ends.
+    /// The slot of the card the player is playing, which waits where it was let go while its play
+    /// is with the session (`await_play`), and at its spot while a prompt about playing it is open
+    /// (`wait_at`). It is drawn as moving, though nothing moves once it is there.
     #[must_use]
     pub fn awaiting_play(&self) -> Option<usize> {
         self.fall
@@ -275,14 +266,20 @@ impl Pointer {
     /// last frame and forgets one that is over. The client calls this before it builds each
     /// frame.
     pub fn advance(&mut self, now: u64, tuning: &PointerTuning) {
+        self.clock = (now, tuning.fall_ms);
         if self.reduce_motion {
             if self.fall.is_some_and(|fall| !fall.awaiting_play) {
                 self.fall = None;
             }
+            if let Some(fall) = &mut self.fall
+                && let Some(spot) = fall.spot
+            {
+                fall.from = spot;
+            }
             return;
         }
         if let Some(fall) = &mut self.fall
-            && !fall.awaiting_play
+            && (!fall.awaiting_play || fall.spot.is_some())
         {
             fall.since.get_or_insert(now);
         }
