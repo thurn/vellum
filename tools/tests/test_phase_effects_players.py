@@ -19,7 +19,9 @@ CREATURES = "Filter::Types(Types::CREATURE)"
 def read(name: str, index: int = 0) -> tuple[str, Build]:
     card = CARDS[name]
     raw = cast(list[Json], card["abilities"])[index:][:1]
-    raw = raw[0] if raw else cast(Json, cast(list[Json], card["triggers"])[0]["execute"])
+    raw = (
+        raw[0] if raw else cast(Json, cast(list[Json], card["triggers"])[0]["execute"])
+    )
     build = Build()
     build.description = str(raw.get("description") or "")
     result = effect(Node(raw["effect"], "effect"), build, raw.get("duration"))
