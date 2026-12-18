@@ -277,7 +277,7 @@ const COMMANDS: &[Command] = &[
         spec: Spec {
             recording: false,
             values: &[corpus::SNAPSHOT, corpus::AGAINST],
-            switches: &[test::UPDATE],
+            switches: &[test::UPDATE, corpus::SIGNATURES],
         },
         own: &[
             (

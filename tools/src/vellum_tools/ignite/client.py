@@ -76,6 +76,7 @@ RECORDING_FAMILIES: tuple[str, ...] = (
     INTERFACE_FAMILY,
     FRAME_LIMITS_FAMILY,
     "client-corpus",
+    "client-corpus-coverage",
     "client-gate",
     "client-frame-counts",
     "client-frame-trend",
@@ -709,7 +710,7 @@ def dispatch(args: list[str]) -> int:
     if lists_recordings or (
         args[1:2] == ["run"]
         and args[0] in RECORDING_FAMILIES
-        and args[0] != "client-corpus"
+        and args[0] not in ("client-corpus", "client-corpus-coverage")
     ):
         if lists_recordings and not exe(DEBUG / "record").is_file():
             built = build(to_stderr=True, headless=True)
@@ -737,6 +738,10 @@ def dispatch(args: list[str]) -> int:
             for entry in client_frame_trend.next_checks():
                 print(json.dumps(entry), flush=True)
             return 0
+        case ["client-corpus-coverage", *rest]:
+            from .client_corpus import coverage_main
+
+            return coverage_main(rest, DEBUG)
         case ["client-corpus", *rest]:
             from .client_corpus import main as corpus_main
 

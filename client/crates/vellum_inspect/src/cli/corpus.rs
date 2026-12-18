@@ -15,6 +15,9 @@ use crate::{corpus, pages, recordings, runner};
 
 pub(super) const SNAPSHOT: &str = "--snapshot";
 pub(super) const AGAINST: &str = "--against";
+/// With [`AGAINST`], reports only the signatures missing from the baseline and skips the
+/// interface replay, so the landing gate can check a crate's recordings cheaply.
+pub(super) const SIGNATURES: &str = "--signatures";
 
 pub(super) fn corpus(options: &Options) -> Result<Printed, Usage> {
     if let Some(path) = options.value(SNAPSHOT) {
@@ -27,7 +30,7 @@ pub(super) fn corpus(options: &Options) -> Result<Printed, Usage> {
         if !options.rest.is_empty() {
             return Err(Usage("corpus --against takes no prefix".to_owned()));
         }
-        return sweep(Path::new(path)).map_err(Usage);
+        return sweep(Path::new(path), options.switch(SIGNATURES)).map_err(Usage);
     }
     let groups = corpus::representatives_for(&options.rest).map_err(Usage)?;
     let recordings: usize = groups.iter().map(|group| group.count).sum();
@@ -60,7 +63,7 @@ fn snapshot(path: &Path) -> Result<Printed, String> {
     Ok(Printed::text(String::new()))
 }
 
-fn sweep(path: &Path) -> Result<Printed, String> {
+fn sweep(path: &Path, signatures_only: bool) -> Result<Printed, String> {
     let compressed = fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let bytes = miniz_oxide::inflate::decompress_to_vec(&compressed)
         .map_err(|error| format!("{}: {error}", path.display()))?;
@@ -74,6 +77,14 @@ fn sweep(path: &Path) -> Result<Printed, String> {
             Ok(_) => {}
             Err(error) => faults.push(error),
         }
+    }
+    if signatures_only {
+        let fault = !missing.is_empty() || !faults.is_empty();
+        let text = format!(
+            "{}\n",
+            json!({ "missing": missing, "faults": faults, "tests": 0 })
+        );
+        return Ok(Printed { text, fault });
     }
     let windows = pages::Windows::All.windows();
     let tests: Vec<_> = recordings::entries()?

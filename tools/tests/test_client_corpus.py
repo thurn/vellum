@@ -9,7 +9,7 @@ import pytest
 
 from vellum_tools.client import corpus, pack
 from vellum_tools.ignite import client as adapter
-from vellum_tools.ignite import recording_references
+from vellum_tools.ignite import client_corpus, recording_references
 from .test_client_pack import encode
 
 
@@ -333,3 +333,51 @@ def test_parts_ignores_unrelated_crates_tests_and_docs(
 
     (tmp_path / "client/crates/app_client/src/lib.rs").write_text("// changed\n")
     assert corpus.parts(["cards_a"])[0].digest != before
+
+
+def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(corpus, "crates", lambda: ["cards_a", "cards_b"])
+    assert client_corpus.coverage_list() == [
+        client_corpus.Listed("client-corpus-coverage:cards_a", ["engine/cards/cards_a/**"]),
+        client_corpus.Listed("client-corpus-coverage:cards_b", ["engine/cards/cards_b/**"]),
+    ]
+
+    baseline_pack = tmp_path / "baseline.bin"
+    baseline_pack.write_bytes(encode([("opening", 0, "[]")]))
+    card_pack = tmp_path / "part.bin"
+    card_pack.write_bytes(encode([("spell/respond", 0, "[1]")]))
+    calls: list[tuple[str, ...]] = []
+
+    def inspect(
+        _binary: Path, selected: Path, *arguments: str
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append(arguments)
+        if arguments[0] == "--snapshot":
+            Path(arguments[1]).write_text("baseline")
+            return subprocess.CompletedProcess[str]([], 0, "", "")
+        names = [entry.name for entry in pack.read(selected.read_bytes())]
+        return subprocess.CompletedProcess[str](
+            [], 1, json.dumps({"missing": names, "faults": [], "tests": 0}), ""
+        )
+
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    monkeypatch.setattr(corpus.card_files, "implemented", lambda: {})
+    monkeypatch.setattr(corpus, "inspect", inspect)
+    monkeypatch.setattr(
+        pack,
+        "record",
+        lambda _binary, *selection: card_pack if selection else baseline_pack,
+    )
+    monkeypatch.setenv("IGNITE_RESULTS", str(tmp_path / "results.jsonl"))
+    check = "client-corpus-coverage:cards_a"
+    assert client_corpus.coverage_main(["run", check], Path("debug")) == 1
+    result = json.loads((tmp_path / "results.jsonl").read_text())
+    assert result["check"] == check
+    assert result["outcome"] == "fail"
+    assert "spell/respond" in result["message"]
+    assert "just client corpus --update" in result["message"]
+    # The check asks for signatures only, and a crate nobody touched is never recorded.
+    assert calls[-1][-1] == "--signatures"
+    assert len(calls) == 2

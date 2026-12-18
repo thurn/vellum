@@ -255,6 +255,27 @@ def _persist_snapshot(source: Path, destination: Path) -> None:
         raise
 
 
+def _baseline(temp: str, inspector: Path, recorder: Path) -> Path:
+    """The signatures of the checked-in corpus, built once and cached by pack and inspector."""
+    corpus_pack = pack.record(recorder)
+    cached = _snapshot_cache_path(corpus_pack, inspector)
+    if cached.is_file():
+        _write_progress("baseline snapshot reused")
+        return cached
+    built = Path(temp) / "signatures.bin"
+    output(inspect(inspector, corpus_pack, "--snapshot", str(built)), (0,))
+    _persist_snapshot(built, cached)
+    _write_progress("baseline snapshot recorded")
+    return cached
+
+
+def _cards_by_crate() -> dict[str, list[str]]:
+    cards: dict[str, list[str]] = {}
+    for name, path in card_files.implemented().items():
+        cards.setdefault(path.parent.parent.name, []).append(name)
+    return cards
+
+
 def sweep(
     pending: Iterable[Part], inspector: Path, recorder: Path
 ) -> Iterable[tuple[Part, Sweep]]:
@@ -269,21 +290,8 @@ def sweep(
                 yield part, Sweep(**json.loads(kept.read_text(encoding="utf-8")))
                 continue
             if baseline is None:
-                corpus_pack = pack.record(recorder)
-                cached = _snapshot_cache_path(corpus_pack, inspector)
-                if cached.is_file():
-                    baseline = cached
-                    _write_progress("baseline snapshot reused")
-                else:
-                    built = Path(temp) / "signatures.bin"
-                    output(
-                        inspect(inspector, corpus_pack, "--snapshot", str(built)), (0,)
-                    )
-                    _persist_snapshot(built, cached)
-                    baseline = cached
-                    _write_progress("baseline snapshot recorded")
-                for name, path in card_files.implemented().items():
-                    cards.setdefault(path.parent.parent.name, []).append(name)
+                baseline = _baseline(temp, inspector, recorder)
+                cards = _cards_by_crate()
             selected = pack.record(
                 recorder, "--cards", *sorted(cards.get(part.crate, []))
             )
@@ -297,6 +305,27 @@ def sweep(
                     raise
             _write_progress(f"{part.crate}: {result.tests} tests")
             yield part, result
+
+
+def coverage(
+    crates_to_check: Iterable[str], inspector: Path, recorder: Path
+) -> Iterable[tuple[str, Sweep]]:
+    """Yield each crate's recordings whose signatures the corpus lacks.
+
+    This is the landing gate's half of the sweep: it computes signatures and never runs the
+    interface replay, so interface faults stay in the daily sweep."""
+    with tempfile.TemporaryDirectory(prefix="client-corpus-") as temp:
+        baseline: Path | None = None
+        cards: dict[str, list[str]] = {}
+        for crate in crates_to_check:
+            if baseline is None:
+                baseline = _baseline(temp, inspector, recorder)
+                cards = _cards_by_crate()
+            selected = pack.record(recorder, "--cards", *sorted(cards.get(crate, [])))
+            done = inspect(
+                inspector, selected, "--against", str(baseline), "--signatures"
+            )
+            yield crate, Sweep(**json.loads(output(done, (0, 1))))
 
 
 def run(arguments: list[str], inspector: Path, recorder: Path) -> int:

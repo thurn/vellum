@@ -1737,6 +1737,74 @@ inputs = [
   "tools/src/vellum_tools/xmage_classes.py",
 ]
 
+# The landing gate's half of `client-corpus`: for each card crate a change edits, records that
+# crate's spec moments and fails when a recording's signature is missing from
+# `data/client/corpus.txt`. A card recording used to land without a representative, and only the
+# daily sweep noticed, by which time newer cards had landed and no master passed all 44 crates.
+# It computes signatures only (`client corpus --against --signatures`) and never runs the
+# interface replay, so interface faults stay in the daily sweep. Portable for the same reason as
+# `client-corpus`.
+[family.client-corpus-coverage]
+stage = "gate"
+cpu_minutes = 0.5
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["python-env", "client-headless"]
+list_needs = ["python-env"]
+# Listing reads the crate directories only.
+list_inputs = [
+  "tools/src/vellum_tools/ignite/client_corpus.py",
+  "tools/src/vellum_tools/client/corpus.py",
+]
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-corpus-coverage list"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-corpus-coverage run {checks}"
+# A card's recording is compared with the whole checked-in corpus, so a corpus edit and a change
+# to the shared recording inputs both matter, as for `client-corpus`.
+inputs = [
+  "engine/cards/*/Cargo.toml",
+  "engine/cards/*/build.rs",
+  "engine/cards/*/lib.rs",
+  "Cargo.toml",
+  "data/client/*.json",
+  "data/client/conventions/**",
+  "data/client/corpus.txt",
+  "data/client/effects/**",
+  "data/client/profiles/**",
+  "data/client/test-faults/**",
+  "data/design-tokens.json",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/set-groups.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/words/**",
+  "data/audio/manifest.json",
+  "data/audio/loops.json",
+  "docs/sample-decks/**",
+  "tools/src/vellum_tools/cache_prune.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
+  "tools/src/vellum_tools/ignite/client_corpus.py",
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/client/__init__.py",
+  "tools/src/vellum_tools/client/corpus.py",
+  "tools/src/vellum_tools/client/gate.py",
+  "tools/src/vellum_tools/client/pack.py",
+  "tools/src/vellum_tools/client/paths.py",
+  "tools/src/vellum_tools/client/crate_levels.py",
+  "tools/src/vellum_tools/client/purity.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/system.py",
+]
+
+
 # Sweep all card recordings and report interface faults or signatures missing from the corpus.
 # Portable, as `client-interface` is: the sweep records and inspects on the CPU. It failed none
 # of 219 runs on Linux hosts and 365 on the Macs from 2026-11-30 to 2026-12-15.

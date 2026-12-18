@@ -54,3 +54,47 @@ def main(arguments: list[str], debug: Path) -> int:
         case _:
             print(f"usage: {FAMILY} list | next | run <check>...", file=sys.stderr)
             return 1
+
+
+COVERAGE_FAMILY = "client-corpus-coverage"
+
+
+def coverage_list() -> list[Listed]:
+    """One landing-gate check per card crate, run only when a file of that crate changes."""
+    return [
+        Listed(f"{COVERAGE_FAMILY}:{crate}", [f"engine/cards/{crate}/**"])
+        for crate in corpus.crates()
+    ]
+
+
+def coverage_main(arguments: list[str], debug: Path) -> int:
+    match arguments:
+        case ["list"]:
+            listed(coverage_list())
+            return 0
+        case ["run", *checks]:
+            failed = False
+            try:
+                for crate, sweep in corpus.coverage(
+                    [c.removeprefix(f"{COVERAGE_FAMILY}:") for c in checks],
+                    exe(debug / "client"),
+                    exe(debug / "record"),
+                ):
+                    message = sweep.message()
+                    report(
+                        [
+                            Result(
+                                f"{COVERAGE_FAMILY}:{crate}",
+                                "fail" if message else "pass",
+                                message,
+                            )
+                        ]
+                    )
+                    failed |= bool(message)
+            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                print(f"{COVERAGE_FAMILY}: {error}", file=sys.stderr)
+                return 1
+            return int(failed)
+        case _:
+            print(f"usage: {COVERAGE_FAMILY} list | run <check>...", file=sys.stderr)
+            return 1
