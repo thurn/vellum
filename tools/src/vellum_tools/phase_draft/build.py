@@ -59,6 +59,10 @@ class Build:
     # sub-ability without one. Readers that decide from wording read this, never the
     # whole card's Oracle text. A keyword reader sets it to the line it read.
     description: str = ""
+    # Whether the ability being read is marked optional, and whether its effect reader
+    # already says "you may" itself (a hidden choice), so compose adds no `may(..)`.
+    optional: bool = False
+    chose_itself: bool = False
     # The face's "Cast this spell only …" line and its Condition expression.
     cast_condition: tuple[str, str] | None = None
     # `CastingOption` expressions for the face's `.casting(&[..])`.

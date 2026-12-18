@@ -14,7 +14,7 @@ from .build import Build
 from .effects import affected, targeted
 from .node import Node, Unsupported, fixed, items, node_kind, number
 from .registry import EFFECTS, Reader
-from .targets import STACK, filter_of
+from .targets import STACK, filter_of, typed_filters
 
 # The "this Equipment" an attach effect moves is not a field of the Phase node, so the
 # reader accepts only the wordings that name it.
@@ -122,6 +122,78 @@ def sacrifice(code: Node, build: Build) -> str:
         )
     players = "each_player()" if scope.all_players else "you()"
     return f"sacrifice_chosen({players}, {filter_of(chosen, build)}, {count})"
+
+
+HAND_CHOICE: re.Pattern[str] = re.compile(
+    r"\bput an? [^.]*? card from your hand onto the battlefield", re.IGNORECASE
+)
+# What `typed_filters` adds for "from your hand"; `cards_in` says both itself.
+HAND_FILTERS = ("Filter::Whose(&Players::You)", "Filter::InZone(Zone::Hand)")
+
+
+def from_hand(code: Node, build: Build) -> str:
+    """ "You may put a [type] card from your hand onto the battlefield". Phase writes the
+    chosen card as a `Typed` target in `Hand`, but the text names no target (CR 115.1), so
+    it is a choice made on resolution, not a target. The tapped and attacking flags are read
+    only where the text says "tapped" and "tapped and attacking"."""
+    text = build.description
+    if re.search(r"\btarget\b", text, re.IGNORECASE):
+        raise Unsupported(
+            "effect.target: a targeted move from the hand", code.field_kind("target")
+        )
+    scope = build.scope
+    if scope.duration is not None or scope.all_players or scope.up_to:
+        raise Unsupported(
+            "ability.duration: unsupported on a move from the hand",
+            "effect:ChangeZone.hand_scope",
+        )
+    if not build.optional or not HAND_CHOICE.search(text):
+        raise Unsupported(
+            "effect.optional: only an optional choice of one card from the hand",
+            code.field_kind("optional"),
+        )
+    code.expect("origin", "Hand", required=True)
+    code.expect("destination", "Battlefield", required=True)
+    for flag in ("owner_library", "enter_transformed", "under_your_control"):
+        code.expect(flag, False)
+    tapped = bool(code.take("enter_tapped", False))
+    attacking = bool(code.take("enters_attacking", False))
+    if attacking and "tapped and attacking" not in text:
+        raise Unsupported(
+            "effect.enters_attacking: the text does not say tapped and attacking",
+            code.field_kind("enters_attacking"),
+        )
+    if tapped != bool(re.search(r"\btapped\b", text)):
+        raise Unsupported(
+            "effect.enter_tapped: the text and the flag disagree",
+            code.field_kind("enter_tapped"),
+        )
+    chosen = Node(code.take("target"), "target")
+    chosen.expect("type", "Typed", required=True)
+    if chosen.fields.get("controller") != "You":
+        raise Unsupported(
+            "target.controller: expected your hand", "effect:ChangeZone.controller"
+        )
+    _, filters = typed_filters(chosen, build)
+    chosen.finish()
+    filters = [f for f in filters if f not in HAND_FILTERS]
+    filter_ = (
+        f"Filter::All(&[{', '.join(filters)}])"
+        if len(filters) > 1
+        else (filters[0] if filters else "Filter::Any")
+    )
+    entering = (
+        "Some(Attacking::Players(Defenders::EachOpponent))" if attacking else "None"
+    )
+    build.chose_itself = True
+    return (
+        "sequence(&[may_choose_hidden(you(), "
+        f"cards_in(Zone::Hand, &you(), {filter_}), "
+        "Prompt::new(Purpose::Look).most(1).places(Place::Battlefield, Place::None)), "
+        "put_onto_battlefield(&PutOnto { objects: those(), under: None, "
+        f"tapped: {str(tapped).lower()}, linked: false, attacking: {entering}, "
+        "counters: None })])"
+    )
 
 
 def object_action(kind: str) -> Reader:

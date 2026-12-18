@@ -285,6 +285,7 @@ def ability(
             )
         drafted = Ability(builder, (folded_expression,), tuple(build.targets))
     else:
+        build.optional, build.chose_itself = optional, False
         expression = effect(
             body,
             build,
@@ -306,7 +307,9 @@ def ability(
             )
         if parent and targets_before and len(build.targets) > targets_before:
             expression = later_target(raw, expression, targets_before, build)
-        if optional:
+        if optional and build.chose_itself:
+            says_you_may(build)
+        elif optional:
             says_you_may(build)
             if (
                 child is not None

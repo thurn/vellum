@@ -234,6 +234,44 @@
   "sub_ability": null,
   "target_prompt": null
  },
+ "hand_to_battlefield": {
+  "condition": null,
+  "cost": {
+   "type": "Tap"
+  },
+  "description": "{T}: You may put a land card from your hand onto the battlefield.",
+  "duration": null,
+  "effect": {
+   "destination": "Battlefield",
+   "enter_tapped": false,
+   "enter_transformed": false,
+   "enters_attacking": false,
+   "origin": "Hand",
+   "owner_library": false,
+   "target": {
+    "controller": "You",
+    "properties": [
+     {
+      "type": "InZone",
+      "zone": "Hand"
+     }
+    ],
+    "type": "Typed",
+    "type_filters": [
+     "Land"
+    ]
+   },
+   "type": "ChangeZone",
+   "under_your_control": false
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": true,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
  "mill": {
   "condition": null,
   "cost": {

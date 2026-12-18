@@ -138,3 +138,20 @@ def test_translates_a_move_to_hand_and_rejects_one_from_the_graveyard() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         phase_draft.ability(ability)
     assert raised.value.node_kind == "effect.origin"
+
+
+def test_translates_a_hand_to_battlefield_choice_and_rejects_a_targeted_one() -> None:
+    ability = node("hand_to_battlefield")
+    assert phase_draft.ability(ability).expression() == (
+        "Ability::activated(Cost::TAP).effect(&sequence(&[may_choose_hidden(you(), "
+        "cards_in(Zone::Hand, &you(), Filter::Types(Types::LAND)), Prompt::new(Purpose::Look)"
+        ".most(1).places(Place::Battlefield, Place::None)), put_onto_battlefield(&PutOnto { "
+        "objects: those(), under: None, tapped: false, linked: false, attacking: None, "
+        "counters: None })]))"
+    )
+    ability["description"] = (
+        "{T}: Put target land card from your hand onto the battlefield."
+    )
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(ability)
+    assert raised.value.node_kind == "effect.target"

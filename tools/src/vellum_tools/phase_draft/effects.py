@@ -240,6 +240,11 @@ def put_counter(code: Node, build: Build) -> str:
 
 
 def change_zone(code: Node, build: Build) -> str:
+    if code.fields.get("origin") == "Hand":
+        # Imported here because `effects_zones` imports this module.
+        from .effects_zones import from_hand
+
+        return from_hand(code, build)
     subject = affected(code, build, "ChangeZone")
     if not subject.objects:
         raise unsupported("ChangeZone")
