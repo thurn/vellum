@@ -195,6 +195,19 @@ fn stack_height(camera: &Camera, middle: f32, (width, row_y, target): (f32, f32,
         .max(least)
 }
 
+/// Where the viewer's library stands in their strip, in logical points: the first of the piles
+/// that `piles` places, centred on the strip's middle and as tall as a card of its width.
+pub(super) fn your_library(window: Window, bands: &TableBands, data: Banded, card: Card) -> Rect {
+    let width = data.piles.you.width;
+    let height = width / ratio(card);
+    Rect {
+        x: window.safe_area.left + data.piles.you.x.x - width / 2.0,
+        y: bands.your_strip.middle() - height / 2.0,
+        width,
+        height,
+    }
+}
+
 /// Where each pile lies and how large its cards are, by side, the viewer's first: in each
 /// player's strip from its left, the library first, as the web's `pileSpot` puts them, the
 /// opponent's clear of the top safe inset.

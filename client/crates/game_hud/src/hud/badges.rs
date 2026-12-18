@@ -45,7 +45,6 @@
 //! never changes hands, so each holder has a badge named as theirs that does not glide.
 
 use glam::Vec2;
-use kit_base::data::profiles::SlotName;
 use kit_base::geometry::Rect;
 use kit_base::pose::Curve;
 use kit_base::tokens::{badge as badge_tokens, color, size, space, type_style};
@@ -61,6 +60,9 @@ use vellum_protocol::protocol::{DayNight, DungeonView, PlayerDesignation, Player
 
 use super::HudIn;
 use game_table::table::PerSide;
+use place::badge_area;
+
+mod place;
 
 /// The designations that have a badge. Protection from everything is drawn on the life orb
 /// instead (`avatar_glow::protection`). The initiative's badge stands where the monarch's does,
@@ -319,133 +321,6 @@ enum Shows<'a> {
     Dungeon(&'a DungeonView),
 }
 
-/// Where the prompt bar's buttons can stand: the corner the dock grows from
-/// (`prompts::bar::heading`) and as far left and up as the widest bar reaches, whatever the
-/// profile's slot for the bar measures.
-fn prompt_bar(input: &HudIn<'_>) -> Rect {
-    let window = input.window;
-    let (mut right, mut bottom) = (
-        window.size.width - window.safe_area.right - kit_ui::layout::DOCK_RIGHT,
-        window.size.height - window.safe_area.bottom - kit_ui::layout::DOCK_BOTTOM,
-    );
-    if let Some(slot) = input.profile.slot(SlotName::PromptBar) {
-        right = right.max(slot.rect.x + slot.rect.width);
-        bottom = bottom.max(slot.rect.y + slot.rect.height);
-        // A window shorter than `SHORT_WINDOW_HEIGHT` scales the dock down into its corner
-        // and tightens its bottom margin, so the buttons stand lower than the slot
-        // (`scale_short_dock` in `prompts::bar::question`).
-        let scale = (window.size.height / size::SHORT_WINDOW_HEIGHT).min(1.0);
-        if scale < 1.0 {
-            let t = ((size::SHORT_WINDOW_HEIGHT - window.size.height)
-                / (size::SHORT_WINDOW_HEIGHT - size::MIN_WINDOW_HEIGHT))
-                .clamp(0.0, 1.0);
-            let inset = kit_ui::layout::DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN;
-            bottom = slot.rect.y + slot.rect.height + kit_ui::layout::DOCK_BOTTOM - inset;
-        }
-    }
-    // The bar is as wide as its slot, or half the window where the profile places none.
-    let width =
-        (input.profile.slot(SlotName::PromptBar)).map_or(window.size.width / 2.0, |s| s.rect.width);
-    let height = size::ICON_BUTTON;
-    Rect {
-        x: right - width,
-        y: bottom - height,
-        width,
-        height,
-    }
-}
-
-/// The badge's place in the row and whether it shares its place with the browser toggle, so that
-/// it moves clear of it while that is up.
-fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<(Rect, bool)> {
-    let mut area = input.profile.designation(side)?;
-    let step = (area.width + space::S) * along as f32;
-    let compact = input.profile.data().hud.floating_prompt.is_some();
-    // The phone's browser toggle occupies the opponent's usual badge slot. While the toggle
-    // is present, start on the other side of their life total and continue away from it.
-    let shares_browser_spot = compact
-        && side != Side::YOU
-        && input
-            .profile
-            .slot(SlotName::PromptBrowser)
-            .is_some_and(|slot| kit_scene::hit::intersection(area, slot.rect).is_some());
-    let beside_browser =
-        shares_browser_spot && input.prompt.is_some_and(crate::prompts::has_browser);
-    if beside_browser {
-        let life = super::players::face_centre(side, input.profile);
-        area.x = life.x - size::ICON_BUTTON / 2.0 - space::M - area.width - step;
-        // The pile button for revealed cards stands on that side of the life total, so while
-        // cards are revealed the row goes under the strip instead of over the button.
-        if let Some(pile) = input
-            .profile
-            .slot(SlotName::RevealedPile)
-            .filter(|slot| kit_scene::hit::intersection(area, slot.rect).is_some())
-        {
-            area.y = pile.rect.y + pile.rect.height + space::S;
-        }
-    } else if area.x + area.width / 2.0 < input.window.size.width / 2.0 {
-        area.x += step;
-    } else {
-        area.x -= step;
-    }
-    if compact && side == Side::YOU && input.prompt.is_some() {
-        // The prompt dock stands at the right end of the same strip and grows leftwards with
-        // the font scale, so a badge on the right of the life total would be drawn under the
-        // dock's buttons. While a prompt is up, the row starts on the left of the life total
-        // and continues away from it, the way the opponent's row does beside the browser. It
-        // stands flush with the column under the life orb, where life loss drifts: on the
-        // narrowest phone (375 points) any gap there puts the badge over your graveyard.
-        let life = super::players::face_centre(side, input.profile);
-        if along == 0 {
-            area.x = life.x - size::ICON_BUTTON / 2.0 - area.width;
-        } else {
-            // Only the first badge fits on the left: a second one would stand over the
-            // viewer's graveyard, which ends where the first badge begins. The others
-            // continue on the right of the life total, clear of the graveyard and still
-            // short of the dock's buttons.
-            area.x = life.x
-                + size::ICON_BUTTON / 2.0
-                + space::S
-                + (along - 1) as f32 * (area.width + space::S);
-        }
-    } else if compact && side == Side::YOU && along == 0 {
-        // Life loss can drift below the life orb into the strip where the first badge sits.
-        let life = super::players::face_centre(side, input.profile);
-        area.x = area.x.max(life.x + size::ICON_BUTTON / 2.0 + space::S);
-    }
-    // A region too narrow for its back row beside its step stops stands them above its life
-    // total (`Profile::stops_raise`), where the badge row's usual place is. A plate is opaque to
-    // presses, so the row starts at the stops' right end instead and continues away from it.
-    if input.profile.stops_raise(side) > 0.0
-        && let Some(stops) = super::steps::bounds(side, input.profile)
-    {
-        let first = Rect {
-            x: area.x - step,
-            ..area
-        };
-        if kit_scene::hit::intersection(first, stops).is_some() {
-            area.x = stops.x + stops.width + space::S + step;
-        }
-    }
-    if side != Side::YOU && kit_scene::hit::intersection(area, prompt_bar(input)).is_some() {
-        let bar = prompt_bar(input);
-        // On the desktop grid, the opponents who sit along the bottom edge have their row
-        // under their life total, which can stand where the prompt bar's buttons (such as
-        // "To Combat") are. A plate is opaque to presses, so it would sit over a button. The
-        // row goes under the bar instead, or when the window has no room there, ends where the
-        // bar's slot begins.
-        let below = bar.y + bar.height + space::S;
-        if below + area.height <= input.window.size.height {
-            area.y = below;
-        } else {
-            area.x = area.x.min(bar.x - space::S - area.width);
-        }
-    }
-    // The badge crosses the life total when the toggle appears or goes, so it never glides on
-    // a layout where it can: a glide would carry it over the opponent's portrait.
-    Some((area, shares_browser_spot))
-}
-
 /// `plate` with the mark that tells `shows` apart, `mark` tall, in a plate of `area`.
 fn with_mark(
     input: &HudIn<'_>,
@@ -527,31 +402,8 @@ fn commander_name(input: &HudIn<'_>, hit: Hit<'_>, title: &str, side: Side) -> S
 /// The badge of what `shows`, which `side` holds, and the tip that shows its card.
 fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Option<[Element; 2]> {
     let (mut area, snaps) = badge_area(input, side, along)?;
-    let compact = input.profile.data().hud.floating_prompt.is_some();
-    if matches!(shows, Shows::Speed(speed) if speed >= MAX_SPEED)
-        && compact
-        && side == Side::YOU
-        && input.prompt.is_some()
-    {
-        // While a prompt is up, the viewer's row starts on the left of the life total and runs
-        // leftwards (see `badge_area`). The two-slot plate extends right from its slot, so it
-        // would reach over the life total and the prompt dock's buttons: it takes the slot
-        // beside its own, so that it ends where a one-slot badge would.
-        area.x -= area.width + space::S;
-    } else if matches!(shows, Shows::Speed(speed) if speed >= MAX_SPEED)
-        && area.x + area.width / 2.0 >= input.window.size.width / 2.0
-    {
-        // The max-speed plate is two slots wide. A row that runs leftwards from the right edge
-        // gives it the slot beside this one, so that it never reaches the corner's menu button.
-        area.x -= area.width + space::S;
-        if input.profile.data().hud.floating_prompt.is_some() {
-            // On a phone the life total stands to its left: stay clear of its number, which is
-            // narrower than the portrait, so that the plate also clears the menu button.
-            let life = super::players::face_centre(side, input.profile);
-            area.x = area
-                .x
-                .max(life.x + size::ICON_BUTTON / 2.0 / 2.0 + space::S);
-        }
+    if matches!(shows, Shows::Speed(speed) if speed >= MAX_SPEED) {
+        area = place::two_slots(input, area, side, along);
     }
     let tuning = input.data.flat.badge;
     let commander = &input.words.format(&Msg::hud_badge_commander());

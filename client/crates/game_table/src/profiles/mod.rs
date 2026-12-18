@@ -495,6 +495,19 @@ impl<'a> Profile<'a> {
         Some(self.player_slot(PlayerSlot::Companion, side)?.rect)
     }
 
+    /// Where the viewer's library stands on a banded layout (the phone's), in logical points.
+    #[must_use]
+    pub fn your_library(self) -> Option<Rect> {
+        let table = &self.data.table;
+        let banded = table.banded?;
+        Some(phone::your_library(
+            self.window,
+            &self.bands()?,
+            banded,
+            table.camera.card,
+        ))
+    }
+
     /// The badge of a designation `side` holds, such as the monarch's, in logical points.
     #[must_use]
     pub fn designation(self, side: Side) -> Option<Rect> {
