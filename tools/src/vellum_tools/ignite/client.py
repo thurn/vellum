@@ -25,8 +25,6 @@ WORKSPACE: Path = client_paths.WORKSPACE
 # The `test` profile builds into target/debug, as `dev` does.
 DEBUG: Path = WORKSPACE / "target" / "debug"
 
-# Keep Clippy out of the shared build directory (`CLIENT_CLIPPY` in `rust.py`).
-
 # The crates that build `record`, `client` and `gate`.
 RECORDING_CRATES: tuple[str, ...] = ("vellum_inspect", "vellum_record")
 CARDS: Path = paths.REPO / "engine" / "cards"
