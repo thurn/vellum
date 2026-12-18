@@ -15,7 +15,11 @@ ANOTHER = {"type": "Another"}
 ZONES = ("Library", "Hand", "Battlefield", "Graveyard", "Exile", "Stack")
 # The zone a targeted `InZone` property turns into a target kind. Vellum has no target kind
 # for a card in a hand, a library or exile.
-ZONE_KINDS = {"Stack": "Spell", "Graveyard": "GraveyardCard", "Battlefield": "Permanent"}
+ZONE_KINDS = {
+    "Stack": "Spell",
+    "Graveyard": "GraveyardCard",
+    "Battlefield": "Permanent",
+}
 CARD_TYPES: dict[str, str] = {
     **TYPES,
     "Instant": "Types::INSTANT",
@@ -94,10 +98,16 @@ def permanent_ability(build: Build) -> bool:
     return bool(text) and (TRIGGER_OPENING.match(text) is not None or ":" in text)
 
 
-def attached(node: Node, build: Build, up_to: int, properties: list[object]) -> Target | None:
-    """"Enchanted creature" and "equipped creature" as a target: the permanent the source is
+def attached(
+    node: Node, build: Build, up_to: int, properties: list[object]
+) -> Target | None:
+    """ "Enchanted creature" and "equipped creature" as a target: the permanent the source is
     attached to, which nothing targets."""
-    kinds = [p["type"] for p in properties if isinstance(p, dict) and p.get("type") in ATTACHMENTS]
+    kinds = [
+        p["type"]
+        for p in properties
+        if isinstance(p, dict) and p.get("type") in ATTACHMENTS
+    ]
     if not kinds:
         return None
     word = ATTACHMENTS[str(kinds[0])]
@@ -214,7 +224,7 @@ def type_filter(entry: object, kind: str, zoned: bool) -> str:
                 return ""
             return "Filter::Types(Types::PERMANENT)"
     elif isinstance(entry, dict) and len(entry) == 1:
-        (key, value), = entry.items()
+        ((key, value),) = entry.items()
         if key == "Non":
             inner = type_filter(value, "Permanent", True)
             if inner and value not in ("Card", "Permanent"):
@@ -223,7 +233,9 @@ def type_filter(entry: object, kind: str, zoned: bool) -> str:
             return subtype_filter(value)
     raise Unsupported(
         f"target.type_filters: unsupported type {entry!r}",
-        node_kind("type_filters", next(iter(entry)) if isinstance(entry, dict) else entry),
+        node_kind(
+            "type_filters", next(iter(entry)) if isinstance(entry, dict) else entry
+        ),
     )
 
 
@@ -302,7 +314,7 @@ def filter_of(node: Node, build: Build) -> str:
 
 
 def or_target(node: Node, build: Build, up_to: int) -> Target:
-    """"Target artifact or enchantment": one target of the members' shared kind, whose filter
+    """ "Target artifact or enchantment": one target of the members' shared kind, whose filter
     is any of the members' filters."""
     if up_to:
         raise Unsupported("ability.multi_target: expected a typed permanent target")
@@ -321,7 +333,9 @@ def or_target(node: Node, build: Build, up_to: int) -> Target:
             raise Unsupported("target:Or member with no type", "target:Or.filters")
         kinds.add(kind)
         options.append(
-            f"Filter::All(&[{', '.join(filters)}])" if len(filters) > 1 else (filters or ["Filter::Any"])[0]
+            f"Filter::All(&[{', '.join(filters)}])"
+            if len(filters) > 1
+            else (filters or ["Filter::Any"])[0]
         )
     if len(kinds) != 1 or len(options) < 2:
         raise Unsupported("target:Or of different kinds", "target:Or.kinds")
@@ -333,19 +347,23 @@ def or_target(node: Node, build: Build, up_to: int) -> Target:
 
 
 def controller_of_parent(node: Node, build: Build, up_to: int) -> Target:
-    """"Its controller", of the one object the ability targeted."""
+    """ "Its controller", of the one object the ability targeted."""
     first = build.targets[0] if build.targets else ""
     if (
         len(build.targets) != 1
         or "controller" not in build.description.lower()
-        or not first.startswith(("TargetSpec::creature", "TargetSpec::one(TargetKind::Permanent"))
+        or not first.startswith(
+            ("TargetSpec::creature", "TargetSpec::one(TargetKind::Permanent")
+        )
     ):
         raise Unsupported(
             "target: ParentTargetController without exactly one permanent target",
             "target:ParentTargetController",
         )
     spec = build.parent_target()
-    return Target(players=f"controller_of({'target()' if spec == 0 else f'nth_target({spec})'})")
+    return Target(
+        players=f"controller_of({'target()' if spec == 0 else f'nth_target({spec})'})"
+    )
 
 
 def tapped(node: Node, build: Build) -> str:

@@ -123,7 +123,9 @@ def test_enchanted_and_equipped_creatures_are_what_the_source_is_attached_to(
         built = target(
             effect_target(phase[card], effect_type), phase_draft.Build(description=text)
         )
-        assert built == phase_draft.Target(objects="Objects::AttachedTo", kind="Permanent")
+        assert built == phase_draft.Target(
+            objects="Objects::AttachedTo", kind="Permanent"
+        )
 
 
 def test_enchanted_creatures_you_control_is_rejected(
@@ -146,9 +148,9 @@ def test_another_target_of_a_permanents_ability_excludes_its_source(
         "Types::CREATURE), Filter::Whose(&Players::You)])).other()"
     )
     # A spell's "another target" belongs to an earlier target Phase dropped.
-    assert kind_of(value, "Return another target creature you control to its owner's hand.") == (
-        "target_property:Another@first"
-    )
+    assert kind_of(
+        value, "Return another target creature you control to its owner's hand."
+    ) == ("target_property:Another@first")
 
 
 def test_untapped_and_owned_are_filters(phase: dict[str, card_store.Json]) -> None:
@@ -168,7 +170,8 @@ def test_untapped_and_owned_are_filters(phase: dict[str, card_store.Json]) -> No
 
 def test_an_attacking_creature_is_a_filter(phase: dict[str, card_store.Json]) -> None:
     assert spec_of(
-        effect_target(phase["chastise"], "Destroy"), "Destroy target attacking creature."
+        effect_target(phase["chastise"], "Destroy"),
+        "Destroy target attacking creature.",
     ) == (
         "TargetSpec::one(TargetKind::Permanent, Filter::All(&["
         "Filter::Types(Types::CREATURE), Filter::Attacking]))"
