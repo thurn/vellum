@@ -7,6 +7,7 @@
 //! id changes, as it does when an Undo returns to an earlier decision. The navigation policy
 //! hands over the same way, since both policies take their actions in the same loop.
 
+use game_probe::agent::controls::Names;
 use game_probe::agent::soft_lock::answers_element;
 use kit_frame::frame::Role;
 use vellum_protocol::protocol::{DecisionId, Status};
@@ -37,6 +38,7 @@ pub const SOFT_LOCK: &str = "soft lock";
 pub struct SoftLock {
     stuck: u32,
     waiting: u32,
+    names: Names,
 }
 
 impl Verdict for SoftLock {
@@ -57,7 +59,7 @@ impl Verdict for SoftLock {
             Some(Status::Deciding { .. }) => (!tick
                 .pressable
                 .iter()
-                .any(|target| answers_element(tick.frame, target.index)))
+                .any(|target| answers_element(&self.names, tick.frame, target.index)))
             .then_some("a decision is pending and nothing on screen answers it"),
             Some(Status::Thinking) => None,
             _ => Some("no decision is pending and the opponent is not deciding"),

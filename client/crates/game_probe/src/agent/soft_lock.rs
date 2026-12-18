@@ -4,7 +4,7 @@ use kit_frame::frame::{Frame, Role, StateBits};
 use kit_probe::agent::{press_point, pressable};
 use vellum_protocol::protocol::DecisionId;
 
-use super::controls::{Control, never_pressed};
+use super::controls::{Control, Names};
 
 /// How long the live client waits before showing the console hint, in nanoseconds.
 const SOFT_LOCK_HINT_AFTER: u64 = 5_000_000_000;
@@ -16,10 +16,10 @@ pub const FAILURE_NOTICE: &str = "failure notice";
 
 /// Whether a reachable element at `index` can answer an open decision.
 #[must_use]
-pub fn answers_element(frame: &Frame, index: u32) -> bool {
+pub fn answers_element(names: &Names, frame: &Frame, index: u32) -> bool {
     let element = &frame.resolved[index as usize];
     let name = frame.name(element.name);
-    if element.state.has(StateBits::DISABLED) || never_pressed(name) {
+    if element.state.has(StateBits::DISABLED) || names.never_pressed(name) {
         return false;
     }
     match element.role {
@@ -39,7 +39,7 @@ pub fn answers_element(frame: &Frame, index: u32) -> bool {
                     Control::Console,
                 ]
                 .iter()
-                .any(|control| control.is(name))
+                .any(|&control| names.is(control, name))
         }
     }
 }
@@ -47,9 +47,9 @@ pub fn answers_element(frame: &Frame, index: u32) -> bool {
 /// Whether `frame` contains at least one enabled, clickable element that can answer an open
 /// human decision.
 #[must_use]
-pub fn has_clickable_answer(frame: &Frame) -> bool {
+pub fn has_clickable_answer(names: &Names, frame: &Frame) -> bool {
     pressable(frame)
-        .any(|index| answers_element(frame, index) && press_point(frame, index).is_some())
+        .any(|index| answers_element(names, frame, index) && press_point(frame, index).is_some())
 }
 
 /// Tracks how long the live client has had an open human decision with nothing clickable to
@@ -58,6 +58,7 @@ pub fn has_clickable_answer(frame: &Frame) -> bool {
 pub struct RuntimeProbe {
     since: Option<(DecisionId, u64)>,
     reported: Option<DecisionId>,
+    names: Names,
 }
 
 impl RuntimeProbe {
@@ -72,7 +73,7 @@ impl RuntimeProbe {
         if self.reported == Some(decision) {
             return false;
         }
-        if has_clickable_answer(frame) {
+        if has_clickable_answer(&self.names, frame) {
             self.since = None;
             return false;
         }
@@ -105,6 +106,7 @@ impl RuntimeProbe {
 
     /// Clears all tracked state, such as when leaving a game.
     pub fn reset(&mut self) {
-        *self = Self::default();
+        self.since = None;
+        self.reported = None;
     }
 }

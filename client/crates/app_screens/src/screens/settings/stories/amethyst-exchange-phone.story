@@ -1,7 +1,7 @@
 story table 780x360 phone
 // Open Settings from the main menu and close it again, stopping in the middle of each
 // exchange so the motion check sees the contents cross-fade inside a panel that stays still.
-message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
+message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action nav down
 action nav down
