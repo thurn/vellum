@@ -21,9 +21,15 @@ URL = "https://data.phase-rs.dev/card-data.json"
 def read(pin: Path = PIN) -> dict[str, card_store.Json] | str:
     """Return the data or a short reason why the pinned release is unavailable."""
     try:
-        return load(pin, paths.cache_root() / "phase" / "card-data.json")
+        release = cast(dict[str, str], json.loads(pin.read_text()))
+        return load(pin, cache_path("card-data", release["card_data_hash"]))
     except (OSError, ValueError, KeyError) as error:
         return f"Phase data unavailable: {error}"
+
+
+def cache_path(kind: str, card_data_hash: str) -> Path:
+    """Where the release's `kind` JSON is cached; each release has its own file."""
+    return paths.cache_root() / "phase" / f"{kind}-{card_data_hash}.json"
 
 
 @cache
@@ -43,7 +49,7 @@ def read_gaps(pin: Path = PIN) -> set[str] | str:
         archive = pin.with_name(f"phase-coverage-{card_data_hash}.json.gz")
         coverage = pinned_json(
             archive,
-            paths.cache_root() / "phase" / "coverage-data.json",
+            cache_path("coverage-data", card_data_hash),
             release["coverage_sha256"],
             card_data_hash,
         )
@@ -78,6 +84,11 @@ def pinned_json(
     data = cast(card_store.Json, json.loads(raw))
     if not cached:
         destination.parent.mkdir(parents=True, exist_ok=True)
+        # Files of other releases are stale once a pinned one is written.
+        prefix = destination.name.rsplit("-", 1)[0] + "-"
+        for other in destination.parent.glob(f"{prefix}*.json"):
+            if other != destination:
+                other.unlink(missing_ok=True)
         with tempfile.NamedTemporaryFile(
             dir=destination.parent, delete=False
         ) as output:

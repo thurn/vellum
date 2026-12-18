@@ -392,11 +392,13 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         card_new,
         card_recall,
         phase_coverage,
+        phase_pin,
         render_diff,
     )
 
     card_new.register(commands)
     phase_coverage.register(commands)
+    phase_pin.register(commands)
     card_check.register(commands)
     card_diverge.register(commands)
     render_diff.register(commands)

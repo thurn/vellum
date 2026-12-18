@@ -571,14 +571,14 @@
     "tools/tests/test_phase_draft_targets.py": [
       "tools/tests/fixtures/phase-draft-targets.json"
     ],
-    "tools/tests/test_phase_effects_players.py": [
-      "tools/tests/fixtures/phase-effects-players.json"
-    ],
     "tools/tests/test_phase_draft_triggers.py": [
       "tools/tests/fixtures/phase-triggers.json"
     ],
     "tools/tests/test_phase_draft_zones.py": [
       "tools/tests/fixtures/phase-draft-zones.json"
+    ],
+    "tools/tests/test_phase_effects_players.py": [
+      "tools/tests/fixtures/phase-effects-players.json"
     ],
     "tools/tests/test_phase_keywords_params.py": [
       "tools/tests/fixtures/phase-keywords-params.json"
@@ -597,6 +597,9 @@
     "tools/tests/test_release_build.py": [
       "client/crates/vellum_client/macos/icon.icns",
       "tools/src/vellum_tools/client/release_images.json"
+    ],
+    "tools/tests/test_set_plan.py": [
+      "data/phase-data.json"
     ],
     "tools/tests/test_shared_units.py": [
       "client",

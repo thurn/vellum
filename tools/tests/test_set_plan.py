@@ -215,9 +215,10 @@ def test_bundled_coverage_seeds_an_empty_cache(
     gaps = phase_data.read_gaps()
 
     assert isinstance(gaps, set)
-    assert "anger of the gods" in gaps
-    assert "nykthos, shrine to nyx" not in gaps
-    assert (tmp_path / "phase" / "coverage-data.json").is_file()
+    assert "mine security" in gaps
+    assert "nykthos paragon" not in gaps
+    release = json.loads(phase_data.PIN.read_text())["card_data_hash"]
+    assert (tmp_path / "phase" / f"coverage-data-{release}.json").is_file()
 
 
 def test_coverage_flags_gaps_in_the_pinned_release(
@@ -226,7 +227,7 @@ def test_coverage_flags_gaps_in_the_pinned_release(
     monkeypatch.setattr(paths, "cache_root", lambda: tmp_path)
     folder = tmp_path / "phase"
     folder.mkdir()
-    coverage = folder / "coverage-data.json"
+    coverage = folder / "coverage-data-release.json"
     coverage.write_text(
         json.dumps(
             {
@@ -250,3 +251,17 @@ def test_coverage_flags_gaps_in_the_pinned_release(
     assert phase_data.read_gaps(pin) == {"unparsed"}
     coverage.write_text("{}")
     assert "differs from pinned Phase release" in str(phase_data.read_gaps(pin))
+
+
+def test_an_older_release_cache_is_replaced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(paths, "cache_root", lambda: tmp_path)
+    folder = tmp_path / "phase"
+    folder.mkdir()
+    old = folder / "coverage-data-old.json"
+    old.write_text("{}")
+
+    assert isinstance(phase_data.read_gaps(), set)
+
+    assert not old.exists()
