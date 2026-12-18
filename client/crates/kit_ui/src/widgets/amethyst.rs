@@ -114,6 +114,21 @@ impl Card {
         button
     }
 
+    /// The answer a prompt expects: a [`Card::button`] of the same size in the violet, lavender
+    /// rimmed style of [`super::primary`], as the mulligan's Keep and the game's New Game use.
+    #[must_use]
+    pub fn primary_button(self, label: &str) -> Element {
+        let mut button = self
+            .button(label)
+            .background([0; 4])
+            .border((color::PRIMARY_RIM, size::AMETHYST_HAIRLINE))
+            .color(color::PRIMARY_INK);
+        button.primary = true;
+        button.style.box_shadow = shadow::PRIMARY.to_vec();
+        button.style.background_image = vec![gradient::PRIMARY];
+        button
+    }
+
     /// The main menu: the wordmark and divider above a list of actions, all
     /// inside the card's fixed outer size. The list keeps a margin of
     /// `AMETHYST_LIST_MARGIN` gaps above and below it. The wordmark takes what
