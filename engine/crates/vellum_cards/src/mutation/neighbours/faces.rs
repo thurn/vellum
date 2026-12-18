@@ -92,6 +92,13 @@ pub(super) fn neighbours(face: &Face, prefix: &str) -> Vec<(String, Kind, String
             }
         }
     }
+    out.extend(keywords(face, prefix));
+    out
+}
+
+/// Each keyword of `face` dropped.
+fn keywords(face: &Face, prefix: &str) -> Vec<(String, Kind, String, Face)> {
+    let mut out = Vec::new();
     for &(bit, name) in Keywords::NAMED {
         if face.keywords.contains(bit) {
             record(
@@ -105,7 +112,7 @@ pub(super) fn neighbours(face: &Face, prefix: &str) -> Vec<(String, Kind, String
                 format!("drop {name}"),
                 Face {
                     keywords: face.keywords.minus(bit),
-                    ..copy()
+                    ..with(face, face.abilities, face.grants)
                 },
             ));
         }

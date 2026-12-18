@@ -12,12 +12,7 @@ pub(super) fn effect_neighbours(
     at: &str,
     out: &mut Vec<(String, Kind, String, Effect)>,
 ) {
-    let found = at_node(at, || {
-        let found = local(effect);
-        record(effect, found.len());
-        found
-    });
-    for (kind, neighbour, changed) in found {
+    for (kind, neighbour, changed) in recorded(effect, at) {
         out.push((at.to_owned(), kind, neighbour, changed));
     }
     // A neighbour of a child, with the child replaced in this node.
@@ -116,6 +111,15 @@ pub(super) fn effect_neighbours(
         }
         _ => {}
     }
+}
+
+/// The neighbours of the node `effect` itself, at `at`, with its sites recorded.
+fn recorded(effect: &'static Effect, at: &str) -> Vec<(Kind, String, Effect)> {
+    at_node(at, || {
+        let found = local(effect);
+        record(effect, found.len());
+        found
+    })
 }
 
 /// Records the sites of the instruction `effect`, which has `found` neighbours of its own: the
