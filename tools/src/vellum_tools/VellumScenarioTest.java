@@ -604,7 +604,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     Assert.fail("Cast cost " + wanted + " is missing from " + choice.getKeyChoices().values());
                 }
             }
-            return super.choose(outcome, choice, game);
+            // An optional choice left from an earlier question that XMage did not ask (a reorder
+            // of identical cards) waits outside the queue unless this question can take it.
+            return withOptional(
+                    name -> choice.isKeyChoice()
+                            ? choice.getKeyChoices().containsKey(name) || choice.getKeyChoices().containsValue(name)
+                            : choice.getChoices().contains(name),
+                    () -> super.choose(outcome, choice, game));
         }
 
         /**
