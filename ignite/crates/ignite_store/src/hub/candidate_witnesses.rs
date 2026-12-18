@@ -40,7 +40,15 @@ pub fn accept_catches(
         && state.pin_history.contains(commit)
     {
         if let Some(pin) = &state.train_pin {
-            crate::hub::train::invalidate(conn, pin, now)?;
+            let cause = format!(
+                "the landing {commit} reported displaced catches the train must pass: {}",
+                checks
+                    .iter()
+                    .map(CheckName::as_str)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+            crate::hub::train::invalidate(conn, pin, &cause, now)?;
             conn.execute("DELETE FROM meta WHERE key=?1", [KEY])?;
             return Ok(());
         }

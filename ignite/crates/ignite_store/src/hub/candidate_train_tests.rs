@@ -12,6 +12,8 @@ const NOW: Timestamp = Timestamp::EPOCH;
 
 #[path = "train/evidence_tests.rs"]
 mod evidence_tests;
+#[path = "train/generations_tests.rs"]
+mod generations_tests;
 #[path = "train/portable_tests.rs"]
 mod portable;
 #[path = "train/slices_tests.rs"]

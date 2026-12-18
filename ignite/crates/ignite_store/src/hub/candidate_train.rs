@@ -80,7 +80,7 @@ pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy, now: Timestamp) -> 
     if let Some(active) = &status.active {
         if policy.train.is_none() {
             if status.rollback.is_none() {
-                train::change_policy(tx, &active.pin, true, now)?;
+                train::change_policy(tx, &active.pin, true, "", now)?;
             }
             return Ok(false);
         }
@@ -94,7 +94,17 @@ pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy, now: Timestamp) -> 
                 train::policy_hash::keep(tx, prior)?;
             }
             _ => {
-                train::change_policy(tx, &active.pin, false, now)?;
+                let cause = match prior.as_ref() {
+                    _ if status.rollback.is_some() => {
+                        "a policy was published while the train was rolling back".to_owned()
+                    }
+                    Some(prior) => format!(
+                        "the published policy changed {}",
+                        prior.train_evidence_changes(policy).join(", ")
+                    ),
+                    None => "a policy was published with no earlier policy".to_owned(),
+                };
+                train::change_policy(tx, &active.pin, false, &cause, now)?;
                 tx.execute("DELETE FROM meta WHERE key=?1", [KEY])?;
                 train::policy_hash::reset(tx)?;
             }
@@ -328,6 +338,7 @@ fn response_for(policy: &Policy) -> Response {
         remedies: Vec::new(),
         evidence_parts: Vec::new(),
         refused: Vec::new(),
+        generations: Vec::new(),
         portable: None,
     }
 }

@@ -10,7 +10,7 @@ use rusqlite::{Connection, OptionalExtension};
 
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    BranchDisposition, Effect, Operation, Phase, RemedyEntry, RoundOutcome, TrainId,
+    BranchDisposition, Effect, Operation, Phase, Pin, RemedyEntry, RoundOutcome, TrainId,
 };
 use ignite_store::hub::train::repairs::Cause;
 use ignite_store::hub::train::{self, timeline};
@@ -438,6 +438,18 @@ fn operation_text(operation: &Operation) -> String {
     }
 }
 
+/// Each generation the train started after its cut, with its cause.
+fn generations(conn: &Connection, pin: &Pin) -> Result<Vec<(Timestamp, String)>, ReadError> {
+    Ok(train::generations::entries(conn, pin)?
+        .into_iter()
+        .map(|generation| {
+            let cause = c::muted(&esc(&format!("because {}", generation.cause)));
+            let line = format!("Generation {} began {cause}", generation.pin.generation);
+            (generation.at, line)
+        })
+        .collect())
+}
+
 /// One journal line for each check switched off for the train, by upkeep or by hand.
 fn switch_offs(
     conn: &Connection,
@@ -465,8 +477,8 @@ fn switch_offs(
         .collect())
 }
 
-/// Phase changes, Git effects, operator remedies, checks switched off and repair tickets,
-/// oldest first.
+/// Phase changes, Git effects, operator remedies, new generations with their causes, checks
+/// switched off and repair tickets, oldest first.
 fn journal(
     conn: &Connection,
     root: &str,
@@ -540,6 +552,7 @@ fn journal(
             ),
         ));
     }
+    entries.extend(generations(conn, &summary.record.pin)?);
     entries.extend(switch_offs(conn, summary.record.pin.train)?);
     for (ticket, repair) in train::repairs::owners(conn, summary.record.pin.train)? {
         let filed: Option<String> = conn

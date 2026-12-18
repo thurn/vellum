@@ -51,6 +51,8 @@ crate::tables! {
     TrainRemedy = "train_remedies" {
         seq: i64, train: i64, generation: i64, remedy_json: String,
     }
+    /// One generation a train started after its cut, and why (see `train::generations`).
+    TrainGeneration = "train_generations" { train: i64, generation: i64, at: String, cause: String, }
     /// One check switched off at the end of a train's repair window (see `train::switch_offs`).
     TrainSwitchOff = "train_switch_offs" {
         seq: i64, train: i64, generation: i64, entry_json: String,

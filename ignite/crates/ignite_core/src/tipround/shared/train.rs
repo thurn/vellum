@@ -280,6 +280,17 @@ pub struct RemedyEntry {
     pub at: Timestamp,
 }
 
+/// One new generation in the train's journal: the pin it started and why. The hub writes one
+/// for every generation after the cut, whatever started it, so that a train that verifies the
+/// same head twice always says why (release train 7 restarted its verification on an unchanged
+/// head after 1 hour 27 minutes, and nothing recorded the cause).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GenerationEntry {
+    pub pin: Pin,
+    pub cause: String,
+    pub at: Timestamp,
+}
+
 /// Exact obligations and progress for one canonical host. An incomplete
 /// listing cannot prove that every required check passed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -636,6 +647,10 @@ pub struct Response {
     /// the rest of the evidence instead of refusing all of it (see the hub's `validate`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refused: Vec<String>,
+    /// For [`Action::Show`]: each generation the latest train started after its cut, with its
+    /// cause, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub generations: Vec<GenerationEntry>,
     /// For the portable actions: the lease granted and the batches still open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub portable: Option<portable::Reply>,
@@ -664,6 +679,26 @@ impl super::Policy {
     /// verdicts are, so changing one must not restart a train's verification.
     pub fn same_train_evidence(&self, other: &Self) -> bool {
         self.without_schedule() == other.without_schedule()
+    }
+
+    /// The top-level fields of the policy whose change from `self` to `other` restarts a
+    /// train's verification, by their names in the published JSON, for the train's journal.
+    /// Empty when [`Self::same_train_evidence`] holds.
+    pub fn train_evidence_changes(&self, other: &Self) -> Vec<String> {
+        let fields = |policy: &Self| match serde_json::to_value(policy.without_schedule()) {
+            Ok(serde_json::Value::Object(map)) => map,
+            _ => serde_json::Map::new(),
+        };
+        let (before, after) = (fields(self), fields(other));
+        let mut names: Vec<String> = before
+            .keys()
+            .chain(after.keys())
+            .filter(|key| before.get(*key) != after.get(*key))
+            .cloned()
+            .collect();
+        names.sort();
+        names.dedup();
+        names
     }
 
     fn without_schedule(&self) -> Self {

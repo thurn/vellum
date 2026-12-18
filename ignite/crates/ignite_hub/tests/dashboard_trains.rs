@@ -340,3 +340,21 @@ fn a_train_page_shows_its_elapsed_time_against_its_deadline() {
     );
     assert!(!without.contains("past it by"));
 }
+
+#[test]
+fn a_train_journal_says_why_each_generation_began() {
+    let mut conn = seeded();
+    let pin = train::status(&conn).unwrap().active.unwrap().pin;
+    write(&mut conn, |tx| {
+        let writer = "m-1".parse().unwrap();
+        train::switch_offs::recut(tx, &pin, &writer, "every failure was switched off", at(95.))
+            .map(|_| ())
+    });
+    let body = page(&conn, "/trains/1");
+    let journal = body.split("Journal").nth(1).unwrap();
+    assert!(journal.contains("Generation 2 began"), "{journal}");
+    assert!(
+        journal.contains("every failure was switched off"),
+        "the cause is given: {journal}"
+    );
+}

@@ -582,3 +582,66 @@ fn a_train_selects_correctness_checks_first_and_then_the_windows_that_catch_most
     assert_eq!(wide.count(), fits, "{budget}");
     assert_eq!(evidence.deferred.len(), 160 - fits);
 }
+
+/// The hub starts the train's next generation on the same head between two rounds. The new
+/// generation is no nearer its deadline for having restarted, so its first round is charged the
+/// first round's wall time (about 8 minutes, four times its estimate). At four times its
+/// 13.5-minute estimate, `later` and `mid` (54 and 2 minutes) would fit a fresh 60-minute budget
+/// but do not fit the 52 minutes left, so `later` is deferred. Release train 7's generation 2
+/// began on an unchanged head after 74 minutes of verification, and its first round selected as
+/// if no time had passed ("0 used by earlier rounds").
+#[test]
+fn a_new_generation_on_the_same_head_is_charged_the_earlier_rounds() {
+    let (fleet, [cheap, _, edited]) = fleet(60);
+    let memory = ignite_core::test_files::temp_dir()
+        .join(format!("train-spent-recut-{}.db", std::process::id()));
+    let _ = std::fs::remove_file(&memory);
+    let minute = 60.0 * DEFAULT_TIP_RATE / BILLIONS_PER_CPU_SECOND;
+    let (mid, later) = (check("mid", 'd'), check("later", 'e'));
+    let mut scoring = fleet.world.work.scoring.lock().unwrap().clone().unwrap();
+    scoring.checks.push(scored(&mid, 1.0, 0.5 * minute));
+    scoring.checks.push(scored(&later, 0.5, 13.5 * minute));
+    *fleet.world.work.scoring.lock().unwrap() = Some(scoring);
+    let cut = commit(CUT);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![cheap.clone(), mid.clone(), edited.clone()]);
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &edited.check, Outcome::Incomplete);
+    let estimated = (1.0 + 0.5 * minute + 200.0) * BILLIONS_PER_CPU_SECOND / DEFAULT_TIP_RATE;
+    let clock = fleet.world.clock.clone();
+    during_the_next_round(&fleet, move || clock.advance(4.0 * estimated));
+    assert_eq!(verify_remembering(&fleet, &memory), Exit::Success);
+
+    let pin = fleet.active().pin;
+    {
+        let mut conn = fleet.db.lock().unwrap();
+        let tx = conn.transaction().unwrap();
+        ignite_store::hub::train::switch_offs::recut(
+            &tx,
+            &pin,
+            &fleet.linux.machine,
+            "a recut",
+            ignite_core::traits::Clock::now(fleet.world.clock.as_ref()),
+        )
+        .unwrap();
+        tx.commit().unwrap();
+    }
+    assert_eq!(fleet.active().pin.generation, pin.generation + 1);
+    assert_eq!(fleet.active().pin.head, pin.head);
+
+    fleet.world.work.set_checks(
+        &cut,
+        vec![cheap.clone(), mid.clone(), later.clone(), edited.clone()],
+    );
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &edited.check, Outcome::Pass);
+    assert_eq!(verify_remembering(&fleet, &memory), Exit::Success);
+    assert_eq!(evidence(&fleet).deferred, [later.key]);
+    let _ = std::fs::remove_file(&memory);
+}

@@ -48,7 +48,8 @@ pub fn apply(
         Remedy::Recut => {
             // A new generation invalidates every lease and starts every platform's evidence
             // empty. The head, the cut and the repair window stay as they were.
-            train.pin.generation += 1;
+            let cause = format!("{machine} recut the train: {reason}");
+            super::generations::advance(tx, &mut train, &cause, now)?;
             transition(tx, &mut train, Phase::Verifying, now)?;
         }
     }
@@ -112,6 +113,7 @@ pub fn show(
     if let Some(last) = latest(conn)? {
         response.evidence_counts = progress::evidence_counts(conn, &last.record.pin)?;
         (response.journal, response.remedies) = journal::entries(conn, last.record.pin.train)?;
+        response.generations = super::generations::entries(conn, &last.record.pin)?;
     }
     Ok(())
 }

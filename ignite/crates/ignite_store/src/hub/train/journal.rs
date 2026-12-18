@@ -254,7 +254,12 @@ pub fn observe(
     match operation {
         Operation::Cut => transition(tx, &mut train, Phase::Verifying, now)?,
         Operation::Repair(_) | Operation::RevertTrain(_) | Operation::Exclude(_) => {
-            train.pin.generation += 1;
+            let cause = format!(
+                "{} moved the train's head to {}",
+                operation_name(&operation),
+                entry.intent.target
+            );
+            super::generations::advance(tx, &mut train, &cause, now)?;
             train.pin.head = entry.intent.target;
             if let Some(repair) = entry.repair.as_deref() {
                 super::repairs::enqueue(tx, &train.pin, repair)?;
@@ -272,4 +277,14 @@ pub fn observe(
         }
     }
     Ok(Completion::Finalized)
+}
+
+/// How a generation that moved the head is named in its journal entry.
+fn operation_name(operation: &Operation) -> &'static str {
+    match operation {
+        Operation::Repair(_) => "a repair",
+        Operation::RevertTrain(_) => "a revert",
+        Operation::Exclude(_) => "an exclusion",
+        _ => "an operation",
+    }
 }

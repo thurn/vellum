@@ -132,7 +132,7 @@ fn answer(value: serde_json::Value, text: String) -> Reply {
 }
 
 /// `ignite fleet`'s train block, then the rest of the record, each platform's evidence counts
-/// and the journal of Git effects and operator remedies, oldest first.
+/// and the journal of Git effects, operator remedies and new generations, oldest first.
 pub fn render(shown: &Response) -> String {
     let mut text = String::new();
     let Some(report) = &shown.report else {
@@ -174,6 +174,12 @@ pub fn render(shown: &Response) -> String {
                 .iter()
                 .map(|entry| (entry.at, remedy_line(entry))),
         )
+        .chain(shown.generations.iter().map(|entry| {
+            (
+                entry.at,
+                format!("Generation {}: {}.", entry.pin.generation, entry.cause),
+            )
+        }))
         .collect();
     journal.sort_by_key(|(at, _)| *at);
     if !journal.is_empty() {

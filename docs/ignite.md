@@ -4686,7 +4686,13 @@ policy, except one to the train's schedule alone (`interval_hours`,
 `deadline_minutes` or `helpers`), which decides when trains are cut, when a
 repair starts, what happens when a repair window ends or the deadline passes,
 and which machines run portable batches, but not what a train must pass: the
-train keeps its generation, its evidence and any round in progress.
+train keeps its generation, its evidence and any round in progress. A hub
+restart publishes the same policy again, which also keeps the generation. Every
+new generation after the cut is written to the train's journal with its cause:
+the operation that moved the head, the operator's or upkeep's recut and reason,
+the policy fields that changed, or the landing whose displaced catches the train
+must now pass. Release train 7 began generation 2 on an unchanged head at 2:56
+PM on December 17, 2026, and nothing recorded why.
 
 ### The deadline
 
@@ -4737,10 +4743,11 @@ best-valued other checks that fit in what the round's budget leaves after the
 kept ones, converted to billions of instructions at the day's `tip`-class rate
 as `[tip] billions` is. The budget is `[train] verify_minutes` of the roster's
 wall time, or the minutes left before the train's deadline if fewer, less what
-the generation's earlier rounds on the platform spent: the larger of their
-measured wall time and the estimated cost of the kept checks that already have a
+the earlier rounds on the platform spent at the same head, in this generation or
+an earlier one (a new generation on an unchanged head is no nearer its
+deadline): the larger of their measured wall time and the estimated cost of the kept checks that already have a
 verdict. Each verifier remembers its rounds' wall time and the estimated cost of
-the checks they ran, and later rounds of the generation multiply every estimate
+the checks they ran, and later rounds at that head multiply every estimate
 by the ratio of the two (at least 1, at most 8), so an underestimate shrinks the
 later selections instead of overrunning. On train 5, 162,453 checks were
 selected "within 60 minutes", and 77,801 of them took 1 hour 36 minutes. The
@@ -5092,8 +5099,8 @@ which is true while later trains still apply it.
 `master`, start, escalation, repair window and broken build), each platform's
 evidence for the current generation (listing complete or not, and how many
 checks are required, passed, failed, without a verdict and deferred), and the
-journal: every Git effect of the train and every operator remedy below, oldest
-first, with who asked and why.
+journal: every Git effect of the train, every operator remedy below and every
+new generation with its cause, oldest first, with who asked and why.
 
 The dashboard's Trains page (`/trains`) lists every train the hub has kept, with
 its state, cut time, time to ship, landings, tickets, generations, failed

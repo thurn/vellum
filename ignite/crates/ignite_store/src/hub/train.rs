@@ -20,6 +20,7 @@ use crate::{Result, StoreError};
 
 pub mod deadline;
 pub(super) mod deferral;
+pub mod generations;
 pub(super) mod history;
 mod journal;
 pub mod partial;
@@ -548,10 +549,12 @@ pub fn set_rollback(
 
 /// Publication runs under the same write lock as a claim. Retire outstanding
 /// writers immediately, even when disabling a train with a push in flight.
+/// `cause` says what changed, for the journal of the generation an enabled policy starts.
 pub(super) fn change_policy(
     tx: &Transaction<'_>,
     pin: &Pin,
     disable: bool,
+    cause: &str,
     now: Timestamp,
 ) -> Result<()> {
     let mut record = current(tx, pin)?;
@@ -573,7 +576,7 @@ pub(super) fn change_policy(
             },
         )
     } else {
-        invalidate(tx, pin, now)?;
+        invalidate(tx, pin, cause, now)?;
         None
     };
     tx.execute(
@@ -587,8 +590,9 @@ pub(super) fn change_policy(
 }
 
 /// Called in the publication or landing transaction when the required checks
-/// change. A writer that already received permission to push must report first.
-pub(super) fn invalidate(tx: &Connection, pin: &Pin, now: Timestamp) -> Result<()> {
+/// change. A writer that already received permission to push must report first. A verifying or
+/// promoting train starts a new generation, journaled with `cause`.
+pub(super) fn invalidate(tx: &Connection, pin: &Pin, cause: &str, now: Timestamp) -> Result<()> {
     let mut record = current(tx, pin)?;
     if unfinished(tx, pin.train)?.is_some() {
         return Err(reject(
@@ -601,7 +605,7 @@ pub(super) fn invalidate(tx: &Connection, pin: &Pin, now: Timestamp) -> Result<(
         tx.execute("DELETE FROM train_dispositions WHERE train=?1 AND json_extract(disposition_json,'$.verified_replacement') IS NOT NULL", [sql_id(pin.train.0)?])?;
     }
     if matches!(record.phase, Phase::Verifying | Phase::Promoting) {
-        record.pin.generation += 1;
+        generations::advance(tx, &mut record, cause, now)?;
         record.phase = Phase::Verifying;
         clear_verification_blocks(&mut record);
         save(tx, &record)?;

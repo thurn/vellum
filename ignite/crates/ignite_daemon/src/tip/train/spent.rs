@@ -20,6 +20,13 @@
 //! macOS checks "within 60 minutes" when their checks took three to eight times their estimates.
 //! The hub keeps a selected check required for the rest of the generation, so those first
 //! generations ran 2 to 6.6 hours instead of the hour the budget allowed.
+//!
+//! A new generation on the same head (an operator's recut, or a publication that changed what a
+//! train needs) keeps the whole record, wall time included: the train is no nearer its deadline
+//! for having restarted, so the new generation's rounds are charged what the earlier ones spent.
+//! Release train 7's generation 2 began on an unchanged head after 74 minutes of verification,
+//! and its first round selected as if no time had passed ("0 used by earlier rounds"). A repair
+//! that moves the head starts a new record.
 
 use ignite_core::config::Os;
 use ignite_core::time::Timestamp;
@@ -141,17 +148,22 @@ fn window_seconds(
     (window.min(left) - charged).max(0.0)
 }
 
+/// Whether `a` and `b` verify the same head of the same train, in any generation.
+fn same_head(a: &Pin, b: &Pin) -> bool {
+    a.train == b.train && a.head == b.head
+}
+
 impl TipVerifier {
-    /// What the earlier rounds of `pin`'s generation spent on `platform`. A generation with no
-    /// round yet has spent nothing, and scales its estimates by the ratio last measured on the
-    /// platform.
+    /// What the earlier rounds at `pin`'s head spent on `platform`, in its generation or an
+    /// earlier one. A head with no round yet has spent nothing, and scales its estimates by the
+    /// ratio last measured on the platform.
     pub(in crate::tip) fn earlier_rounds(&self, pin: &Pin, platform: Os) -> Earlier {
         match self
             .train_spent
             .as_ref()
             .filter(|spent| spent.platform == platform)
         {
-            Some(spent) if spent.pin == *pin => Earlier {
+            Some(spent) if same_head(&spent.pin, pin) => Earlier {
                 wall_seconds: spent.wall_seconds,
                 ratio: spent.ratio(),
             },
@@ -166,9 +178,9 @@ impl TipVerifier {
         }
     }
 
-    /// Adds the round that started at `started_at` to its generation's record, and saves it. A
-    /// round on another generation or platform starts a new record, which keeps the ratio the
-    /// previous one measured on the same platform as its prior.
+    /// Adds the round that started at `started_at` to its head's record, and saves it. A round
+    /// on another head or platform starts a new record, which keeps the ratio the previous one
+    /// measured on the same platform as its prior.
     pub(in crate::tip) fn note_train_spent(
         &mut self,
         ctx: &Context,
@@ -188,8 +200,9 @@ impl TipVerifier {
         if let Some(spent) = self
             .train_spent
             .as_mut()
-            .filter(|spent| spent.pin == *pin && spent.platform == platform)
+            .filter(|spent| same_head(&spent.pin, pin) && spent.platform == platform)
         {
+            spent.pin = pin.clone();
             spent.wall_seconds += wall;
             spent.estimated_seconds += estimated;
         } else {

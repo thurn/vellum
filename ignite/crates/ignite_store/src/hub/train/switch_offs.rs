@@ -88,7 +88,8 @@ pub fn recut(
     if journal::unfinished(tx, train.pin.train)?.is_some() {
         return Err(reject("another train operation needs a remote observation"));
     }
-    train.pin.generation += 1;
+    let cause = format!("{machine} recut the train after switching off its failures: {reason}");
+    super::generations::advance(tx, &mut train, &cause, now)?;
     transition(tx, &mut train, Phase::Verifying, now)?;
     journal::remedy(
         tx,
