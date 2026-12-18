@@ -505,6 +505,7 @@ impl Game {
             });
         self.board.apply(&self.table, c, &mut self.chance);
         self.after_apply(d);
+        self.shortcut_answered(d, c);
     }
 
     /// What follows each answer the engine applies to `d`: the human's stops are put back

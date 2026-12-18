@@ -207,10 +207,11 @@ pub struct ShortcutOffer {
     /// answers them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<OptionView>,
-    /// The opponents the proposer may choose among, where the shortcut picks an opponent
-    /// and the game has more than one; empty in a game of two.
+    /// The opponents the proposer may choose among, as the proposer sees them, in turn order
+    /// after the proposer, the first the default: where the shortcut picks an opponent and
+    /// the proposer has more than one; empty otherwise.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub opponents: Vec<SeatView>,
+    pub opponents: Vec<Side>,
 }
 
 /// A choice of a [`ShortcutOffer`]: its alternatives, the first the default.

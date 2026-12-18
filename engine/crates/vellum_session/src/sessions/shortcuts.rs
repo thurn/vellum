@@ -1,5 +1,5 @@
 //! The shortcuts the sessions' games may offer ([`Sessions::with_shortcuts`]), the command
-//! that proposes one ([`Sessions::shortcut`]), and the commands that answer a proposal
+//! that proposes one ([`Sessions::propose`]), and the commands that answer a proposal
 //! ([`Sessions::respond_shortcut`]) or take one back ([`Sessions::cancel_proposal`]).
 
 use serde_json::json;
@@ -8,8 +8,7 @@ use vellum_engine::Seat;
 
 use super::Sessions;
 use crate::SessionError;
-use crate::ipc::{CancelProposalRequest, RespondRequest};
-use crate::protocol::DecisionId;
+use crate::ipc::{CancelProposalRequest, ProposeRequest, RespondRequest};
 use crate::session::GameSession;
 
 impl Sessions {
@@ -22,22 +21,18 @@ impl Sessions {
         self
     }
 
-    /// Starts the shortcut `offer` of the human's open decision `decision`
-    /// ([`crate::protocol::ShortcutOffer::offer`]), for `count` iterations if the offer lets the
-    /// human choose how many.
+    /// Proposes the shortcut `request` names at the human's open decision
+    /// ([`crate::protocol::ShortcutOffer::offer`]), with its picks, its opponent and, if the
+    /// offer lets the human choose, its number of iterations ([`crate::Game::propose`]).
     ///
     /// # Errors
     ///
-    /// [`SessionError::NoShortcut`] when the open decision offers no such shortcut.
-    pub fn shortcut(
-        &self,
-        decision: DecisionId,
-        offer: u16,
-        count: u32,
-    ) -> Result<(), SessionError> {
-        let data = json!({ "decision": decision.seq, "offer": offer, "count": count });
-        self.with("shortcut", data, decision.session, |game| {
-            game.shortcut(decision, offer, count)
+    /// [`SessionError::NoShortcut`] when the open decision offers no such shortcut. A proposal
+    /// the game then refuses (a pick that does not work) draws the decision again.
+    pub fn propose(&self, request: ProposeRequest) -> Result<(), SessionError> {
+        let data = proposal_data(&request);
+        self.with("propose", data, request.decision.session, |game| {
+            game.propose(request)
         })
     }
 
@@ -114,4 +109,15 @@ impl Sessions {
         };
         self.with(command, json!({ "proposal": proposal }), session, f)
     }
+}
+
+/// What the journal records of a proposal `request`.
+pub(super) fn proposal_data(request: &ProposeRequest) -> serde_json::Value {
+    json!({
+        "decision": request.decision.seq,
+        "offer": request.offer,
+        "count": request.count,
+        "picks": request.picks,
+        "opponent": request.opponent,
+    })
 }

@@ -1,16 +1,19 @@
-//! A shortcut's run as the choice log records it ([`ShortcutEntry`]): the human started a
-//! loop of their cards that the session repeated for them (`vellum_card::ShortcutDef`).
+//! A shortcut's run as the choice log records it ([`ShortcutEntry`]): a human proposed a
+//! loop of their cards, the other players answered, and the session repeated it for them
+//! (`vellum_card::ShortcutDef`).
 
 use serde::{Deserialize, Serialize};
 use vellum_card::ShortcutDef;
 
 use super::ZoneName;
+use crate::protocol::ShortcutResponse;
 
 /// One run of a shortcut, one entry of the choice log for the whole loop. Replay finds
 /// the shortcut again by its card and pieces among those the game offers, and runs it again from
-/// the same position with the same seed. The answers the session gave the human in the loop
-/// are not recorded: they follow from the shortcut's definition. The agent's answers in the
-/// loop's first iteration are recorded after this entry as ordinary entries.
+/// the same position with the same seed. The answers the session gave the proposer in the loop
+/// are not recorded: they follow from the shortcut's definition and its picks. The other
+/// players' answers in the iteration they decide in are recorded after this entry as ordinary
+/// entries.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShortcutEntry {
@@ -25,6 +28,26 @@ pub struct ShortcutEntry {
     pub count: Option<u32>,
     /// How many whole iterations ran before the run stopped.
     pub ran: u32,
+    /// The alternative the proposer chose for each of the shortcut's options, since version
+    /// 21; none is each option's default.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub picks: Vec<u8>,
+    /// The seat of the opponent the proposer chose, since version 21; none where they chose
+    /// none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opponent: Option<u8>,
+    /// Each other player's answer to the proposal, in turn order after the proposer, since
+    /// version 21.
+    #[serde(default)]
+    pub responses: Vec<Responded>,
+}
+
+/// One player's answer to a shortcut's proposal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Responded {
+    pub seat: u8,
+    pub response: ShortcutResponse,
 }
 
 impl ShortcutEntry {
@@ -39,16 +62,15 @@ impl ShortcutEntry {
                 .collect(),
             count,
             ran: 0,
+            picks: Vec::new(),
+            opponent: None,
+            responses: Vec::new(),
         }
     }
 
-    /// Whether this entry records a run of `shortcut`.
+    /// Whether this entry records a run of `shortcut`: its card and pieces.
     pub fn is_of(&self, shortcut: &ShortcutDef) -> bool {
-        *self
-            == ShortcutEntry {
-                ran: self.ran,
-                count: self.count,
-                ..ShortcutEntry::new(self.seat, shortcut, None)
-            }
+        let of = ShortcutEntry::new(self.seat, shortcut, None);
+        self.card == of.card && self.pieces == of.pieces
     }
 }

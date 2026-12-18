@@ -49,6 +49,53 @@ pub struct Progress {
     top: Option<StackEntry<Large>>,
 }
 
+/// The choices a proposal makes for its whole run ([CR 733.2a]: "the player with priority may
+/// suggest a shortcut by describing a sequence of game choices, for all players"): one alternative index for each of [`ShortcutDef::options`] in
+/// order (a missing or unknown index is the option's first alternative, its default), and the
+/// player [`ShortcutPick::Opponent`] answers with, if the proposer chose one.
+///
+/// [CR 733.2a]: https://yawgatog.com/resources/magic-rules/#R7332a
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Plan<'a> {
+    pub picks: &'a [u8],
+    pub opponent: Option<Seat>,
+}
+
+/// What a trial run found ([`trial`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Trial {
+    /// Whether the run reached its outcome.
+    pub reached: bool,
+    /// For each seat, whether it had a candidate other than passing and mana abilities at one
+    /// of its priorities in the run's first iteration.
+    could_act: [bool; Seat::MAX],
+}
+
+/// A player's answer to a shortcut another proposed ([CR 733.2b]): "Each other player, in turn
+/// order starting after the player who suggested the shortcut, may either accept the proposed
+/// sequence, or shorten it by naming a place where they will make a game choice that's
+/// different than what's been proposed."
+///
+/// [CR 733.2b]: https://yawgatog.com/resources/magic-rules/#R7332b
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Response {
+    Accept,
+    /// The player will choose differently in this iteration, counted from 1.
+    RespondAt(u32),
+}
+
+/// The answer of `seat` to a proposal whose trial run is `trial`: it accepts where it could
+/// only pass or activate mana abilities at each of its priorities in the first iteration, and
+/// otherwise keeps the first iteration to decide in itself.
+#[must_use]
+pub fn respond(trial: &Trial, seat: Seat) -> Response {
+    if trial.could_act[seat.index()] {
+        Response::RespondAt(1)
+    } else {
+        Response::Accept
+    }
+}
+
 /// Why a run stopped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stop {
@@ -67,9 +114,10 @@ pub enum Stop {
 /// until the entry on top of the stack when it began has left the stack, and with the stack
 /// empty there is nothing to wait for. Once the last step is taken, the next priority begins
 /// the next iteration, or ends the run with `count` done. Any other decision is answered by
-/// the first answer for its purpose that names a candidate: those of the alternatives `picks`
-/// chose, one index for each of [`ShortcutDef::options`] in order (a missing or unknown index
-/// is the option's first alternative, its default), then [`ShortcutDef::answers`].
+/// the first answer for its purpose that names a candidate: those of the alternatives `plan`
+/// chose ([`Plan::picks`]), then [`ShortcutDef::answers`]. [`ShortcutPick::Opponent`] answers
+/// with [`Plan::opponent`] where it names one still in the game, and otherwise with the first
+/// opponent offered.
 ///
 /// # Errors
 ///
@@ -80,13 +128,13 @@ pub fn answer<L: Layout>(
     s: &State<L>,
     d: &Decision<L>,
     shortcut: &ShortcutDef,
-    picks: &[u8],
+    plan: Plan<'_>,
     count: Option<u32>,
     progress: &mut Progress,
 ) -> Result<Choice, Stop> {
     if d.kind != DecisionKind::Priority {
         let chosen = shortcut.options.iter().enumerate().flat_map(|(i, option)| {
-            let pick = picks.get(i).map_or(0, |&p| usize::from(p));
+            let pick = plan.picks.get(i).map_or(0, |&p| usize::from(p));
             (option
                 .alternatives
                 .get(pick)
@@ -95,7 +143,7 @@ pub fn answer<L: Layout>(
         });
         return (chosen.chain(shortcut.answers))
             .filter(|a| a.purpose == d.prompt.purpose)
-            .find_map(|a| pick(t, s, d, a.pick))
+            .find_map(|a| pick(t, s, d, a.pick, plan.opponent))
             .ok_or(Stop::Failed);
     }
     let pass = || find(d, |o| o == Opt::Pass).ok_or(Stop::Failed);
@@ -171,12 +219,14 @@ fn find<L: Layout>(d: &Decision<L>, wanted: impl Fn(Opt<L>) -> bool) -> Option<C
     })
 }
 
-/// The candidate of `d` that `pick` names, if one is offered.
+/// The candidate of `d` that `pick` names, if one is offered, with `opponent` the player
+/// [`ShortcutPick::Opponent`] names, if the proposer chose one.
 fn pick<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
     pick: ShortcutPick,
+    opponent: Option<Seat>,
 ) -> Option<Choice> {
     let player = d.player;
     match pick {
@@ -194,10 +244,18 @@ fn pick<L: Layout>(
                     .is_some_and(|slot| s.name(t, slot) == name)
             })
         }),
-        ShortcutPick::Opponent => find(d, |o| {
-            matches!(o, Opt::Player(p) | Opt::AttackPlayer(p) if p != player)
-                || (o == Opt::Defender(None))
-        }),
+        // Once the chosen opponent has left the game, a loop that goes on until it wins
+        // turns to the opponents left.
+        ShortcutPick::Opponent => match opponent.filter(|&p| s.players().contains(p)) {
+            Some(chosen) => find(
+                d,
+                |o| matches!(o, Opt::Player(p) | Opt::AttackPlayer(p) if p == chosen),
+            ),
+            None => find(d, |o| {
+                matches!(o, Opt::Player(p) | Opt::AttackPlayer(p) if p != player)
+                    || (o == Opt::Defender(None))
+            }),
+        },
         ShortcutPick::You => find(d, |o| matches!(o, Opt::Player(p) if p == player)),
         ShortcutPick::Yes => find(d, |o| o == Opt::Yes),
         ShortcutPick::No => find(d, |o| o == Opt::No),
@@ -270,15 +328,16 @@ fn has<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, (card, zone): (&str
     })
 }
 
-/// Whether `shortcut`, started by `me` at their decision `d` in `s`, reaches its outcome when
-/// played on a copy of the game with the opponents passing at every priority: the game ends
-/// with `me` winning for a shortcut with no `count`, or `count` iterations complete. `seen` is
-/// the step the game is in: a run that goes past it fails. None if the copy runs out of the
-/// capacity of its layout, where the caller may try again in [`Large`]. The trial's engine
-/// work is added to `x`'s counts.
+/// Whether `shortcut`, started by `me` at their decision `d` in `s` with the choices of `plan`,
+/// reaches its outcome when played on a copy of the game with the opponents passing at every
+/// priority: the game ends with `me` winning for a shortcut with no `count`, or `count`
+/// iterations complete. The trial also records which other seats could do more than pass in
+/// the first iteration, which [`respond`] answers from. `seen` is the step the game is in: a
+/// run that goes past it fails. None if the copy runs out of the capacity of its layout, where
+/// the caller may try again in [`Large`]. The trial's engine work is added to `x`'s counts.
 #[allow(
     clippy::too_many_arguments,
-    reason = "the trial's game, its decision, player, step, shortcut and count, and the asker's counts"
+    reason = "the trial's game, its decision, player, step, shortcut, plan and count, and the asker's counts"
 )]
 pub fn trial<L: Layout>(
     t: &GameTable,
@@ -286,20 +345,20 @@ pub fn trial<L: Layout>(
     d: &Decision<L>,
     me: Seat,
     seen: StepPosition,
-    shortcut: &ShortcutDef,
+    (shortcut, plan): (&ShortcutDef, Plan<'_>),
     count: Option<u32>,
     x: &mut Scratch<L>,
-) -> Option<bool> {
+) -> Option<Trial> {
     let mut copy = s.clone();
     x.counts.copied();
-    play(t, &mut copy, d, me, seen, shortcut, count, &mut x.counts)
+    play(t, &mut copy, d, me, seen, (shortcut, plan), count, &mut x.counts)
 }
 
 /// Plays `shortcut`'s iterations on `s` from `d`, the decision of `me`, with the opponents
 /// passing, as [`trial`] says, and adds the engine's work to `counts`.
 #[allow(
     clippy::too_many_arguments,
-    reason = "the trial's game, its decision, player, step, shortcut and count, and the asker's counts"
+    reason = "the trial's game, its decision, player, step, shortcut, plan and count, and the asker's counts"
 )]
 fn play<L: Layout>(
     t: &GameTable,
@@ -307,10 +366,10 @@ fn play<L: Layout>(
     d: &Decision<L>,
     me: Seat,
     seen: StepPosition,
-    shortcut: &ShortcutDef,
+    shortcut: (&ShortcutDef, Plan<'_>),
     count: Option<u32>,
     counts: &mut Counts,
-) -> Option<bool> {
+) -> Option<Trial> {
     let mut own = Scratch::new();
     // The trial's own chance, so the game's record of what chance produced is left alone.
     own.events.set_chance(Some(Chance::default()));
@@ -322,7 +381,7 @@ fn play<L: Layout>(
 /// [`play`] with the trial's own scratch, `x`.
 #[allow(
     clippy::too_many_arguments,
-    reason = "the trial's game, its decision, player, step, shortcut and count, and its scratch"
+    reason = "the trial's game, its decision, player, step, shortcut, plan and count, and its scratch"
 )]
 fn play_on<L: Layout>(
     t: &GameTable,
@@ -330,22 +389,33 @@ fn play_on<L: Layout>(
     d: &Decision<L>,
     me: Seat,
     seen: StepPosition,
-    shortcut: &ShortcutDef,
+    (shortcut, plan): (&ShortcutDef, Plan<'_>),
     count: Option<u32>,
     x: &mut Scratch<L>,
-) -> Option<bool> {
+) -> Option<Trial> {
+    let mut trial = Trial {
+        reached: false,
+        could_act: [false; Seat::MAX],
+    };
     if !at_decision(t, s, x, d, seen)? {
-        return Some(false);
+        return Some(trial);
     }
     let mut d = d.clone();
     let mut progress = Progress::default();
     loop {
+        if d.decider != me && d.kind == DecisionKind::Priority && progress.ran == 0 {
+            let acts = |c| !matches!(d.candidates.option(c), Some(Opt::Pass | Opt::Mana { .. }));
+            trial.could_act[d.decider.index()] |= choices(&d).any(acts);
+        }
         let c = if d.len() == 1 {
             Choice(0)
         } else if d.decider == me {
-            match answer(t, s, &d, shortcut, &[], count, &mut progress) {
+            match answer(t, s, &d, shortcut, plan, count, &mut progress) {
                 Ok(c) => c,
-                Err(stop) => return Some(stop == Stop::Done),
+                Err(stop) => {
+                    trial.reached = stop == Stop::Done;
+                    return Some(trial);
+                }
             }
         } else if d.kind == DecisionKind::Priority {
             find(&d, |o| o == Opt::Pass)?
@@ -362,9 +432,10 @@ fn play_on<L: Layout>(
         d = match step {
             Some(Step::Decide(next)) => next,
             Some(Step::Over(Outcome::Win(winner))) => {
-                return Some(winner == me && count.is_none());
+                trial.reached = winner == me && count.is_none();
+                return Some(trial);
             }
-            Some(Step::Over(_)) | None => return Some(false),
+            Some(Step::Over(_)) | None => return Some(trial),
         };
     }
 }
@@ -433,7 +504,9 @@ fn winning_counted<L: Layout>(
         counts.copied();
         lift_limits(&mut copy);
         let seen = s.step_position();
-        let won = play(t, &mut copy, d, me, seen, shortcut, None, counts) == Some(true);
+        let plan = Plan::default();
+        let won = play(t, &mut copy, d, me, seen, (shortcut, plan), None, counts)
+            .is_some_and(|trial| trial.reached);
         won.then_some(first)
     })
 }
@@ -464,7 +537,9 @@ pub fn run<L: Layout>(
         let profile = copy.profile();
         lift_limits(&mut copy);
         let seen = s.step_position();
-        if play(t, &mut copy, d, me, seen, shortcut, None, &mut x.counts) != Some(true) {
+        let plan = Plan::default();
+        let trial = play(t, &mut copy, d, me, seen, (shortcut, plan), None, &mut x.counts);
+        if !trial.is_some_and(|trial| trial.reached) {
             return false;
         }
         copy.set_profile(profile);
@@ -484,7 +559,7 @@ fn first_answer<L: Layout>(
     if shortcut.outcome != ShortcutOutcome::Win || !ready(t, s, d.decider, shortcut) {
         return None;
     }
-    answer(t, s, d, shortcut, &[], None, &mut Progress::default()).ok()
+    answer(t, s, d, shortcut, Plan::default(), None, &mut Progress::default()).ok()
 }
 
 /// Lifts the decision budgets of `s` as a player game's are.
