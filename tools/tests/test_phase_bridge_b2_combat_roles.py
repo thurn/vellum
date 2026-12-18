@@ -71,16 +71,18 @@ def test_attacking_and_blocking_without_or_is_rejected(
     assert raised.value.node_kind == "properties:Attacking+Blocking"
 
 
-def test_a_lone_attacking_property_stays_unsupported() -> None:
+def test_a_lone_attacking_property_is_a_filter() -> None:
     node = {
         "type": "Typed",
         "type_filters": ["Creature"],
         "controller": None,
         "properties": [{"type": "Attacking"}],
     }
-    with pytest.raises(phase_draft.Unsupported) as raised:
-        target(node, Build(description="Destroy target attacking creature."))
-    assert raised.value.node_kind == "target_property:Attacking"
+    built = target(node, Build(description="Destroy target attacking creature."))
+    assert built.spec == (
+        "TargetSpec::one(TargetKind::Permanent, "
+        "Filter::All(&[Filter::Types(Types::CREATURE), Filter::Attacking]))"
+    )
 
 
 def test_unblocked_is_a_filter() -> None:

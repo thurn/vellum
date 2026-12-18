@@ -2,11 +2,40 @@
 
 from __future__ import annotations
 
+import re
+
 from .build import Build, Target
 from .node import COLORS, TYPES, Node, Unsupported, items, node_kind
 from .registry import PROPERTIES, TARGETS
+from .subtypes import subtype_variants
 
 STACK = {"type": "InZone", "zone": "Stack"}
+ANOTHER = {"type": "Another"}
+# The zones `Zone` names that a Phase `InZone` property may carry.
+ZONES = ("Library", "Hand", "Battlefield", "Graveyard", "Exile", "Stack")
+# The zone a targeted `InZone` property turns into a target kind. Vellum has no target kind
+# for a card in a hand, a library or exile.
+ZONE_KINDS = {"Stack": "Spell", "Graveyard": "GraveyardCard", "Battlefield": "Permanent"}
+CARD_TYPES: dict[str, str] = {
+    **TYPES,
+    "Instant": "Types::INSTANT",
+    "Sorcery": "Types::SORCERY",
+}
+# "Enchanted creature" or "equipped permanent", singular: Phase's `EnchantedBy` and
+# `EquippedBy` properties also stand for the plural "enchanted creatures you control", which
+# `Objects::AttachedTo` does not say.
+ATTACHED_WORDS: dict[str, re.Pattern[str]] = {
+    word: re.compile(
+        rf"\b{word} (?:creature|permanent|land|artifact|enchantment|planeswalker|battle)\b",
+        re.IGNORECASE,
+    )
+    for word in ("enchanted", "equipped")
+}
+ATTACHMENTS = {"EnchantedBy": "enchanted", "EquippedBy": "equipped"}
+# A triggered ability's Oracle text, after an ability word if it has one.
+TRIGGER_OPENING: re.Pattern[str] = re.compile(
+    r"^(?:[A-Z][^.—]*? — )?(?:When|Whenever|At)\b"
+)
 
 
 def target(value: object, build: Build, up_to: int = 0) -> Target:
@@ -58,10 +87,48 @@ def this(node: Node, build: Build, up_to: int) -> Target:
     return Target(objects="this()")
 
 
+def permanent_ability(build: Build) -> bool:
+    """Whether the ability being read is a triggered or activated one, from its Oracle text:
+    "another target" there means a target other than its own source."""
+    text = build.description
+    return bool(text) and (TRIGGER_OPENING.match(text) is not None or ":" in text)
+
+
+def attached(node: Node, build: Build, up_to: int, properties: list[object]) -> Target | None:
+    """"Enchanted creature" and "equipped creature" as a target: the permanent the source is
+    attached to, which nothing targets."""
+    kinds = [p["type"] for p in properties if isinstance(p, dict) and p.get("type") in ATTACHMENTS]
+    if not kinds:
+        return None
+    word = ATTACHMENTS[str(kinds[0])]
+    if (
+        len(properties) != 1
+        or up_to
+        or node.fields.get("controller") is not None
+        or not ATTACHED_WORDS[word].search(build.description)
+    ):
+        raise Unsupported(
+            f"target property: {kinds[0]} outside a singular {word} permanent",
+            node_kind("target_property", kinds[0]),
+        )
+    types = items(node.take("type_filters"))
+    if not types or any(t not in TYPES for t in types):
+        raise Unsupported(
+            f"target.type_filters: unsupported {types!r} beside {kinds[0]}",
+            node_kind("target_property", kinds[0]),
+        )
+    node.take("properties")
+    node.take("controller")
+    return Target(objects="Objects::AttachedTo", kind="Permanent")
+
+
 def typed_target(node: Node, build: Build, up_to: int) -> Target:
     types = items(node.fields.get("type_filters"))
     properties = items(node.fields.get("properties", []))
     controller = node.fields.get("controller")
+    result = attached(node, build, up_to, properties)
+    if result is not None:
+        return result
     if not up_to and not types and not properties and controller == "Opponent":
         for key in ("type_filters", "properties", "controller"):
             node.take(key)
@@ -72,45 +139,139 @@ def typed_target(node: Node, build: Build, up_to: int) -> Target:
         for key in ("type_filters", "properties", "controller"):
             node.take(key)
         return Target("TargetSpec::creature()", "target()", kind="Permanent")
-    kind, filters = typed_filters(node, build)
-    filter_code = ", ".join(filters)
-    if len(filters) > 1:
-        filter_code = f"Filter::All(&[{filter_code}])"
-    if kind == "Permanent" and not types:
-        raise Unsupported("target.type_filters: no permanent type")
-    filter_code = filter_code or "Filter::Any"
-    if up_to:
-        if kind != "Permanent":
-            raise Unsupported("ability.multi_target: expected a permanent target")
-        spec = f"TargetSpec::up_to({up_to}, TargetKind::Permanent, {filter_code})"
-    elif kind == "Spell" and not filters:
-        spec = "TargetSpec::spell()"
-    else:
-        spec = f"TargetSpec::one(TargetKind::{kind}, {filter_code})"
+    other = False
+    # "Another target creature" of the ability's first target: its source can't be chosen.
+    if ANOTHER in properties and permanent_ability(build) and not build.targets:
+        node.fields["properties"] = [p for p in properties if p != ANOTHER]
+        other = True
+    kind, filters, typed = read_typed(node, build, targeted=True)
+    if not typed and kind in ("Permanent", "GraveyardCard"):
+        raise Unsupported(f"target.type_filters: no {kind} type")
+    spec = target_spec(kind, filters, up_to)
+    if other:
+        spec += ".other()"
     return Target(spec, "target()", kind=kind)
 
 
-def typed_filters(node: Node, build: Build) -> tuple[str, list[str]]:
-    """The target kind (`Spell` or `Permanent`) and the filters of a `Typed` node's
-    `type_filters`, `controller` and `properties`."""
+def target_spec(kind: str, filters: list[str], up_to: int) -> str:
+    """The `TargetSpec` of a target kind and its filters."""
+    filter_code = ", ".join(filters)
+    if len(filters) > 1:
+        filter_code = f"Filter::All(&[{filter_code}])"
+    filter_code = filter_code or "Filter::Any"
+    if up_to:
+        if kind not in ("Permanent", "GraveyardCard"):
+            raise Unsupported("ability.multi_target: expected a permanent target")
+        if up_to == 1:
+            return f"TargetSpec::up_to_one(TargetKind::{kind}, {filter_code})"
+        return f"TargetSpec::up_to({up_to}, TargetKind::{kind}, {filter_code})"
+    if kind == "Spell" and filter_code == "Filter::Any":
+        return "TargetSpec::spell()"
+    return f"TargetSpec::one(TargetKind::{kind}, {filter_code})"
+
+
+def read_typed(node: Node, build: Build, targeted: bool) -> tuple[str, list[str], bool]:
+    """The target kind, the filters, and whether a card type narrowed them, of a `Typed`
+    node's `type_filters`, `controller` and `properties`."""
+    typed = bool(items(node.fields.get("type_filters")))
+    kind, filters = typed_filters(node, build, targeted)
+    return kind, filters, typed
+
+
+def zone_of(properties: list[object]) -> tuple[str | None, list[object]]:
+    """The zone of a `Typed` filter's `InZone` property, and its other properties."""
+    zones: list[str] = []
+    rest: list[object] = []
+    for prop in properties:
+        if isinstance(prop, dict) and prop.get("type") == "InZone":
+            property_node = Node(prop, "target property")
+            property_node.take("type")
+            zone = property_node.take("zone")
+            property_node.finish()
+            if zone not in ZONES:
+                raise Unsupported(
+                    f"target property.zone: unsupported value {zone!r}",
+                    "target_property:InZone",
+                )
+            zones.append(str(zone))
+        else:
+            rest.append(prop)
+    if len(zones) > 1:
+        raise Unsupported("target property: several zones", "target_property:InZone")
+    return (zones[0] if zones else None), rest
+
+
+def type_filter(entry: object, kind: str, zoned: bool) -> str:
+    """The filter of one `type_filters` entry, or "" for one the target kind says:
+    "Card" of a spell or a card in a zone, "Permanent" of a permanent."""
+    if isinstance(entry, str):
+        if entry in CARD_TYPES:
+            return f"Filter::Types({CARD_TYPES[entry]})"
+        if entry == "Card" and (kind in ("Spell", "GraveyardCard") or zoned):
+            return ""
+        if entry == "Permanent":
+            if kind == "Permanent" and not zoned:
+                return ""
+            return "Filter::Types(Types::PERMANENT)"
+    elif isinstance(entry, dict) and len(entry) == 1:
+        (key, value), = entry.items()
+        if key == "Non":
+            inner = type_filter(value, "Permanent", True)
+            if inner and value not in ("Card", "Permanent"):
+                return f"Filter::Not(&{inner})"
+        if key == "Subtype" and isinstance(value, str):
+            return subtype_filter(value)
+    raise Unsupported(
+        f"target.type_filters: unsupported type {entry!r}",
+        node_kind("type_filters", next(iter(entry)) if isinstance(entry, dict) else entry),
+    )
+
+
+def subtype_filter(name: str) -> str:
+    """A `Subtype` entry. Phase also writes "Token" there, and "All Sliver" for every
+    Sliver; any other word that is not a subtype is refused."""
+    if name == "Token":
+        return "Filter::Token"
+    name = re.sub(r"^(?:All|Each) ", "", name)
+    variants = subtype_variants()
+    if name not in variants:
+        raise Unsupported(
+            f"target.type_filters: {name!r} is not a subtype", "type_filters:Subtype"
+        )
+    return f"Filter::Subtype(Subtype::{variants[name]})"
+
+
+def typed_filters(
+    node: Node, build: Build, targeted: bool = False
+) -> tuple[str, list[str]]:
+    """The target kind (`Spell`, `GraveyardCard` or `Permanent`) and the filters of a `Typed`
+    node's `type_filters`, `controller` and `properties`. A targeted `InZone` property
+    chooses the kind; an untargeted one is `Filter::InZone`."""
     types = items(node.take("type_filters"))
-    properties = items(node.take("properties", []))
+    zone, properties = zone_of(items(node.take("properties", [])))
     controller = node.take("controller")
-    filters: list[str] = []
-    kind = "Spell" if STACK in properties else "Permanent"
-    for card_type in types:
-        if isinstance(card_type, str) and card_type in TYPES:
-            filters.append(f"Filter::Types({TYPES[card_type]})")
-        elif card_type == {"Non": "Land"}:
-            filters.append("Filter::Not(&Filter::Types(Types::LAND))")
-        elif (kind, card_type) not in (("Spell", "Card"), ("Permanent", "Permanent")):
-            raise Unsupported(f"target.type_filters: unsupported type {card_type!r}")
+    kind = "Permanent"
+    zone_filters: list[str] = []
+    if zone is not None:
+        if targeted and zone not in ZONE_KINDS:
+            raise Unsupported(
+                f"target property: a target in {zone}", f"target_property:InZone@{zone}"
+            )
+        if targeted:
+            kind = ZONE_KINDS[zone]
+        elif zone == "Stack":
+            kind = "Spell"
+        else:
+            zone_filters.append(f"Filter::InZone(Zone::{zone})")
+    filters = [type_filter(t, kind, zone is not None) for t in types]
+    filters = [f for f in filters if f]
     if controller == "You":
         filters.append("Filter::Whose(&Players::You)")
     elif controller == "Opponent":
         filters.append("Filter::Whose(&Players::EachOpponent)")
     elif controller is not None:
         raise Unsupported(f"target.controller: unsupported value {controller!r}")
+    filters.extend(zone_filters)
     for prop in properties:
         property_node = Node(prop, "target property")
         key = property_node.take("type")
@@ -135,22 +296,74 @@ def filter_of(node: Node, build: Build) -> str:
     return filters[0] if filters else "Filter::Any"
 
 
+def or_target(node: Node, build: Build, up_to: int) -> Target:
+    """"Target artifact or enchantment": one target of the members' shared kind, whose filter
+    is any of the members' filters."""
+    if up_to:
+        raise Unsupported("ability.multi_target: expected a typed permanent target")
+    kinds: set[str] = set()
+    options: list[str] = []
+    for member in items(node.take("filters")):
+        part = Node(member, "target")
+        tag = part.take("type")
+        if tag != "Typed":
+            raise Unsupported(
+                f"target:Or member {tag!r}", node_kind("target:Or.filters", tag)
+            )
+        kind, filters, typed = read_typed(part, build, targeted=True)
+        part.finish()
+        if not typed and kind != "Spell":
+            raise Unsupported("target:Or member with no type", "target:Or.filters")
+        kinds.add(kind)
+        options.append(
+            f"Filter::All(&[{', '.join(filters)}])" if len(filters) > 1 else (filters or ["Filter::Any"])[0]
+        )
+    if len(kinds) != 1 or len(options) < 2:
+        raise Unsupported("target:Or of different kinds", "target:Or.kinds")
+    (kind,) = kinds
+    filter_code = f"Filter::AnyOf(&[{', '.join(options)}])"
+    return Target(
+        f"TargetSpec::one(TargetKind::{kind}, {filter_code})", "target()", kind=kind
+    )
+
+
+def controller_of_parent(node: Node, build: Build, up_to: int) -> Target:
+    """"Its controller", of the one object the ability targeted."""
+    first = build.targets[0] if build.targets else ""
+    if (
+        len(build.targets) != 1
+        or "controller" not in build.description.lower()
+        or not first.startswith(("TargetSpec::creature", "TargetSpec::one(TargetKind::Permanent"))
+    ):
+        raise Unsupported(
+            "target: ParentTargetController without exactly one permanent target",
+            "target:ParentTargetController",
+        )
+    spec = build.parent_target()
+    return Target(players=f"controller_of({'target()' if spec == 0 else f'nth_target({spec})'})")
+
+
 def tapped(node: Node, build: Build) -> str:
     return "Filter::Tapped"
+
+
+def untapped(node: Node, build: Build) -> str:
+    return "Filter::Not(&Filter::Tapped)"
 
 
 def token(node: Node, build: Build) -> str:
     return "Filter::Token"
 
 
-def in_zone(node: Node, build: Build) -> str:
-    """A spell on the stack, which `typed_filters` reads as the target kind."""
-    if node.take("zone") != "Stack":
+def owned(node: Node, build: Build) -> str:
+    players = {"You": "Players::You", "Opponent": "Players::EachOpponent"}
+    who = node.take("controller")
+    if who not in players:
         raise Unsupported(
-            "target property.type: unsupported value 'InZone'",
-            node_kind("target_property", "InZone"),
+            f"target property.controller: unsupported value {who!r}",
+            "target_property:Owned",
         )
-    return ""
+    return f"Filter::Owned(&{players[str(who)]})"
 
 
 def not_color(node: Node, build: Build) -> str:
@@ -167,12 +380,15 @@ for _key, _reader in (
     ("Any", any_target),
     ("SelfRef", this),
     ("Typed", typed_target),
+    ("Or", or_target),
+    ("ParentTargetController", controller_of_parent),
 ):
     TARGETS.register(_key, _reader)
 for _key, _property in (
     ("Tapped", tapped),
+    ("Untapped", untapped),
     ("Token", token),
-    ("InZone", in_zone),
+    ("Owned", owned),
     ("NotColor", not_color),
 ):
     PROPERTIES.register(_key, _property)

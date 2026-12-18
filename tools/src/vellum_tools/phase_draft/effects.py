@@ -49,7 +49,7 @@ def effect(
             f"ability.distribute: unsupported on {kind}", f"distribute:{kind}"
         )
     reader = EFFECTS.reader(kind)
-    if up_to and kind != "Pump":
+    if up_to > 1 and kind != "Pump":
         raise Unsupported(f"ability.multi_target: unsupported on {kind}")
     build.scope = Scope(duration, up_to, keyword, all_players, distribute, multi_target)
     result = reader(code, build)
