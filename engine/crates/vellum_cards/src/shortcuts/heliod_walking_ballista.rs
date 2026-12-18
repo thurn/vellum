@@ -24,16 +24,28 @@ pub static SHORTCUT: ShortcutDef = ShortcutDef {
         ShortcutStep::Pass,
         ShortcutStep::Pass,
     ],
-    answers: &[
-        ShortcutAnswer {
-            purpose: Purpose::Target,
-            pick: ShortcutPick::Opponent,
-        },
-        ShortcutAnswer {
-            purpose: Purpose::Target,
-            pick: ShortcutPick::Named(Card::WalkingBallista),
-        },
-    ],
-    options: &[],
+    answers: &[ShortcutAnswer {
+        purpose: Purpose::Target,
+        pick: ShortcutPick::Named(Card::WalkingBallista),
+    }],
+    options: &[ShortcutOption {
+        label: "Target",
+        alternatives: &[
+            ShortcutAlternative {
+                label: "Opponent",
+                answers: &[ShortcutAnswer {
+                    purpose: Purpose::Target,
+                    pick: ShortcutPick::Opponent,
+                }],
+            },
+            ShortcutAlternative {
+                label: "Yourself",
+                answers: &[ShortcutAnswer {
+                    purpose: Purpose::Target,
+                    pick: ShortcutPick::You,
+                }],
+            },
+        ],
+    }],
     outcome: ShortcutOutcome::Win,
 };

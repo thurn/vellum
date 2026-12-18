@@ -56,6 +56,7 @@ mod sacrifice;
 mod search_zones;
 mod shared;
 mod shrink;
+mod splinter_twin;
 mod turn;
 mod waste;
 mod x_cycling;

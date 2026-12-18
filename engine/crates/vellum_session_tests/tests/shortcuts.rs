@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 
 use vellum_cards::names::{
     ACERERAK_THE_ARCHLICH, ALUREN, EXQUISITE_BLOOD, FOREST, GRIM_MONOLITH, HELIOD_SUN_CROWNED,
-    ISLAND, KIKI_JIKI_MIRROR_BREAKER, MEMNITE, NATURALIZE, OMNISCIENCE, PESTERMITE, PLAINS,
-    POWER_ARTIFACT, SANGUINE_BOND, SOUL_WARDEN, WALKING_BALLISTA,
+    ISLAND, KIKI_JIKI_MIRROR_BREAKER, MEMNITE, MOUNTAIN, NATURALIZE, OMNISCIENCE, PESTERMITE,
+    PLAINS, POWER_ARTIFACT, SANGUINE_BOND, SOUL_WARDEN, SPLINTER_TWIN, WALKING_BALLISTA,
 };
 use vellum_cards::{CARDS, SHORTCUTS};
 use vellum_engine::card::{Purpose, ShortcutDef};
@@ -524,6 +524,54 @@ fn kiki_jiki_and_pestermite_make_the_chosen_number_of_copies() {
         Game::replay_exactly_with_shortcuts(&CARDS, &file, SESSION, SHORTCUTS).unwrap();
     assert_eq!(reloaded.players, end.players);
     assert_eq!(again.state_hash(), game.state_hash());
+}
+
+/// Splinter Twin cast by hand on Pestermite offers its shortcut, and a run of four iterations
+/// leaves the original Pestermite untapped with four hasty tokens beside it.
+#[test]
+fn splinter_twin_and_pestermite_make_the_chosen_number_of_tokens() {
+    let scenario = Scenario::new("Splinter Twin on Pestermite")
+        .at(3, P0, TurnStep::Upkeep)
+        .battlefield(P0, &[PESTERMITE, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[SPLINTER_TWIN])
+        // The pieces are also in the library so that they are in the decklist, which keeps
+        // the shortcut for the game.
+        .library(P0, &[SPLINTER_TWIN, PESTERMITE, ISLAND, ISLAND, ISLAND])
+        .library(P1, &[ISLAND; 5]);
+    let (mut game, mut view) = recorded(&scenario);
+    assert_eq!(
+        offer_of(&view, SPLINTER_TWIN),
+        None,
+        "Twin is not in play yet"
+    );
+    // Cast Twin as a player would: the cast, its target and payment, then passing until it
+    // resolves.
+    view = answer_with(&mut game, view, |c| matches!(c, Candidate::Cast { .. }));
+    while decision(&view).kind != Kind::Priority
+        || decision(&view).prompt.purpose != Purpose::Priority
+    {
+        view = answer_with(&mut game, view, |_| true);
+    }
+    while !view.stack.is_empty() {
+        view = answer_with(&mut game, view, |c| matches!(c, Candidate::Pass));
+    }
+    let found = offer_of(&view, SPLINTER_TWIN).expect("the shortcut is offered");
+    assert_eq!(
+        found.outcome,
+        ShortcutRun::Times {
+            default: 1000,
+            max: 1_000_000
+        }
+    );
+    propose(&mut game, &view, found.offer, 4);
+    let end = to_human_or(&mut game, view);
+    let mites: Vec<_> = (end.objects.iter())
+        .filter(|o| o.zone == ZoneName::Battlefield && o.name.as_deref() == Some(PESTERMITE))
+        .collect();
+    assert_eq!(mites.len(), 5);
+    assert_eq!(mites.iter().filter(|o| !o.tapped).count(), 5);
+    assert_eq!(mites.iter().filter(|o| !o.summoning_sick).count(), 5);
+    assert_eq!(shortcut_entries(&game).len(), 1);
 }
 
 /// The human controls Exquisite Blood, Sanguine Bond and Soul Warden, with Memnite in hand,
