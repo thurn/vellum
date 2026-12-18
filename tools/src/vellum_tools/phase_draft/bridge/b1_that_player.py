@@ -15,6 +15,9 @@ correctly but means another player is a failure no check catches.
 - A draw (`Drawn`): `Players::ThatPlayer`, the player who drew, once for each card.
 - A player attacking (`Attacks` or `YouAttack` with a player as the subject):
   `Players::ThatPlayer`, the attacking player.
+- A source dealing damage to a player (`DamageDone` with a player recipient): "that player" is
+  the player dealt the damage, `Players::ThatPlayer` (`DealtTo::Player` says the trigger's
+  player is "the player dealt the damage").
 - An object an opponent controls dying, entering or being sacrificed (`ChangesZone`,
   `Sacrificed`): `Players::ControllerOf(Objects::TriggeredOn)`.
 - A creature attacking (`Attacks` of a creature): rejected as
@@ -51,6 +54,9 @@ PLAYER_ATTACKS: re.Pattern[str] = re.compile(
     r"Whenever (?:a player|an opponent|another player) attacks"
     r"(?: you| you or a planeswalker you control)?(?: while you're the monarch)?, "
 )
+DAMAGE_TO_PLAYER: re.Pattern[str] = re.compile(
+    r"Whenever [^,]*? deals (?:combat |noncombat )?damage to (?:a player|an opponent), "
+)
 CREATURE_ATTACKS: re.Pattern[str] = re.compile(
     r"Whenever (?:a|another|this|[A-Z][^,]*?)\b.*\battacks\b"
 )
@@ -73,6 +79,7 @@ def triggering_player(node: Node, build: Build, up_to: int) -> Target:
         (STEP, THAT_PLAYER),
         (DRAW, THAT_PLAYER),
         (PLAYER_ATTACKS, THAT_PLAYER),
+        (DAMAGE_TO_PLAYER, THAT_PLAYER),
         (CONTROLLED, CONTROLLER),
     ):
         found = opening.match(text)

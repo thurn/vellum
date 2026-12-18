@@ -2070,5 +2070,297 @@
    }
   ],
   "triggers": []
+ },
+ "bloodforged battle-axe": {
+  "oracle_text": "Equipped creature gets +2/+0.\nWhenever equipped creature deals combat damage to a player, create a token that's a copy of this Equipment.\nEquip {2}",
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "CopyTokenOf",
+      "target": {
+       "type": "SelfRef"
+      },
+      "enters_attacking": false,
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "AttachedTo"
+    },
+    "description": "Whenever equipped creature deals combat damage to a player, create a token that's a copy of this Equipment.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "armadillo cloak": {
+  "oracle_text": "Enchant creature\nEnchanted creature gets +2/+2 and has trample.\nWhenever enchanted creature deals damage, you gain that much life.",
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "player": "controller"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": {
+     "type": "AttachedTo"
+    },
+    "description": "Whenever enchanted creature deals damage, you gain that much life.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "boggart mob": {
+  "oracle_text": "Champion a Goblin (When this enters, sacrifice it unless you exile another Goblin you control. When this leaves the battlefield, that card returns to the battlefield.)\nWhenever a Goblin you control deals combat damage to a player, you may create a 1/1 black Goblin Rogue creature token.",
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Goblin Rogue",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Creature",
+       "Goblin",
+       "Rogue"
+      ],
+      "colors": [
+       "Black"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Goblin"
+      }
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "description": "Whenever a Goblin you control deals combat damage to a player, you may create a 1/1 black Goblin Rogue creature token.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "greatbow doyen": {
+  "oracle_text": "Other Archer creatures you control get +1/+1.\nWhenever an Archer you control deals damage to a creature, that Archer deals that much damage to that creature's controller.",
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "EventContextAmount"
+       }
+      },
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Archer"
+      }
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "description": "Whenever an Archer you control deals damage to a creature, that Archer deals that much damage to that creature's controller.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "larceny": {
+  "oracle_text": "Whenever a creature you control deals combat damage to a player, that player discards a card.",
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Discard",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "TriggeringPlayer"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "description": "Whenever a creature you control deals combat damage to a player, that player discards a card.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
  }
 }

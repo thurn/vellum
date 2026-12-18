@@ -4,7 +4,11 @@ opponent", read as `TriggerEvent::DealsDamage { dealing, to }`.
 
 - `damage_kind`: `Any` is `Dealing::Any`, `CombatOnly` `Dealing::Combat` and
   `NoncombatOnly` `Dealing::Noncombat`.
-- `valid_source`: only `SelfRef`, the permanent with the ability (`Subject::This`).
+- `valid_source`: read by `trigger_events.subject`: `SelfRef` is `Subject::This`, `AttachedTo`
+  ("equipped creature", "enchanted creature") `Subject::AttachedTo`, and a `Typed` filter
+  ("a creature you control", "a source you control") `Subject::A`. The kernel rejects
+  `Subject::A` with a recipient other than a player (`DealtTo::Anything` or
+  `DealtTo::Permanent`), so those are rejected as `DamageDone.valid_source:Typed`.
 - `valid_target`: `Player` is `DealtTo::Player` for each player, a `Typed` opponent with no
   types `DealtTo::Player` for each opponent, and a `Typed` creature with no controller or
   properties `DealtTo::Permanent(creature)`.
@@ -29,6 +33,7 @@ from ..build import Ability, Build, Target
 from ..compose import ability
 from ..node import Node, Unsupported, tag
 from ..registry import TARGETS, TRIGGERS
+from ..trigger_events import subject
 
 DEALING: dict[str, tuple[str, str]] = {
     # Phase's damage kind: the `Dealing` variant, and the words of the Oracle text.
@@ -49,8 +54,12 @@ CONSTANTS: dict[tuple[str, str, str], str] = {
     ("Any", "DealtTo::Player", "Players::EachOpponent"): "DEALS_DAMAGE_TO_AN_OPPONENT",
 }
 
-# The subject of a `SelfRef` trigger: "this creature", or the card's name.
-SUBJECT = r"Whenever (?:this creature|[A-Z][^,]*?) deals "
+# The subject of a trigger: "this creature", the card's name, "equipped creature", "enchanted
+# creature", or a filter's words ("a creature you control", "a Goblin you control").
+SUBJECT = (
+    r"Whenever (?:this creature|equipped creature|enchanted creature"
+    r"|an? [^,]*?|[A-Z][^,]*?) deals "
+)
 
 # The opening of a creature-recipient trigger, which a `ParentTarget` may name.
 TO_A_CREATURE: re.Pattern[str] = re.compile(
@@ -119,11 +128,12 @@ def damage_done(node: Node, build: Build) -> list[Ability]:
     node.expect("secondary", False)
     node.expect("batched", False)
     source = node.take("valid_source")
-    if source != {"type": "SelfRef"}:
+    if tag(source) not in ("SelfRef", "AttachedTo", "Typed"):
         raise Unsupported(
-            "trigger.DamageDone: a source other than this permanent",
+            "trigger.DamageDone: a source the reader cannot say",
             f"DamageDone.valid_source:{tag(source) or 'null'}",
         )
+    who = subject(source, build)
     damage_kind = node.take("damage_kind")
     if damage_kind not in DEALING:
         raise Unsupported(
@@ -132,12 +142,22 @@ def damage_done(node: Node, build: Build) -> list[Ability]:
         )
     dealing, words = DEALING[str(damage_kind)]
     to, whose = recipient(node, build, words)
+    if who.startswith("vellum_card::Subject::A(") and to in (
+        "DealtTo::Anything",
+        CREATURE,
+    ):
+        # The kernel's listener refuses a filtered source with these recipients.
+        raise Unsupported(
+            "trigger.DamageDone: a filtered source with a recipient that is not a player",
+            "DamageDone.valid_source:Typed",
+        )
+    who = who.removeprefix("vellum_card::")
     constant = CONSTANTS.get((dealing, to, whose))
-    if constant is not None:
+    if constant is not None and who == "Subject::This":
         head = f"Ability::triggered(&Trigger::{constant})"
     else:
         build.uses.add("use vellum_card::{Dealing, DealtTo, Subject};")
-        trigger = f"Trigger::deals_damage(Subject::This, Dealing::{dealing}, {to})"
+        trigger = f"Trigger::deals_damage({who}, Dealing::{dealing}, {to})"
         if whose:
             trigger = f"{trigger}.whose({whose})"
         head = f"Ability::triggered(&{trigger})"
