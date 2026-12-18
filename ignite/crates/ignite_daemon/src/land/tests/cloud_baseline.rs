@@ -93,9 +93,8 @@ fn a_cloud_landing_sends_a_failure_the_fleet_passes_at_the_tip_to_the_fleet() {
         refused.text
     );
     assert!(
-        refused
-            .text
-            .contains("unit:both fails at staging") && refused.text.contains("in this container too"),
+        refused.text.contains("unit:both fails at staging")
+            && refused.text.contains("in this container too"),
         "{}",
         refused.text
     );
