@@ -151,7 +151,8 @@ def test_optional_trigger_wraps_its_effect_in_may() -> None:
 def test_face_down_subject_of_a_leaving_trigger_is_rejected() -> None:
     value = trigger("algae gharial#0")
     assert isinstance(value, dict)
-    value["valid_card"]["properties"].append({"type": "FaceDown"})
+    subject = cast(dict[str, list[object]], value["valid_card"])
+    subject["properties"].append({"type": "FaceDown"})
     assert rejected(value) == "properties:FaceDown.leaves"
 
 
