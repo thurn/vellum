@@ -68,6 +68,12 @@ pub mod scenarios {
         Scenario::new(
             "Mox Diamond pays the green of a spell beside a Plateau and a Reflecting Pool",
         )
+        .interaction(&[
+            Card::ChroniclerOfHeroes,
+            Card::Plateau,
+            Card::ReflectingPool,
+            Card::TheSurgicalBay,
+        ])
         .battlefield(
             P0,
             &[
