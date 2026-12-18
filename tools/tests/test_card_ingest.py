@@ -499,6 +499,37 @@ def test_build_blames_the_cards_that_use_a_token_whose_printings_differ(
 
     monkeypatch.setattr(card_check, "command", fake)
     rejected: list[tuple[str, str]] = []
+def test_build_script_failure_rejects_only_the_card_that_breaks_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A crate's build script fails for every card when one file is wrong and its message
+    names no file. The step bisects the crate, so only the bad card is rejected, with the
+    script's message as the detail, and every file is back where it was."""
+    from vellum_tools.card_ingest.steps import build
+
+    def make(number: int) -> driver.Card:
+        path = tmp_path / "cards_a" / "lea" / f"card_{number}.rs"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+        return driver.Card(f"Card {number}", path, "cards_a", None, {})  # type: ignore[arg-type]
+
+    cards = [make(n) for n in range(7)]
+    bad = cards[5]
+
+    def fake(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        if bad.path.is_file():
+            err = (
+                "error: failed to run custom build command for `cards_a v0.1.0 (/x)`\n\n"
+                "Caused by:\n  process didn't exit successfully\n  --- stderr\n"
+                "  thread 'main' panicked at build.rs:3:5:\n"
+                "  the engine has no word zorp\n"
+                "  note: run with `RUST_BACKTRACE=1`\n"
+            )
+            return subprocess.CompletedProcess[str](args, 101, "", err)
+        return subprocess.CompletedProcess[str](args, 0, "", "")
+
+    monkeypatch.setattr(card_check, "command", fake)
+    rejected: list[tuple[str, str, str]] = []
 
     class Rejects:
         def reject(
@@ -512,3 +543,10 @@ def test_build_blames_the_cards_that_use_a_token_whose_printings_differ(
         ("card 1", "build:token-printings"),
         ("card 2", "build:token-printings"),
     ]
+            rejected.append((card.name, detail, bucket))
+
+    passed = build.Build().run(cards, Rejects(), False)  # type: ignore[arg-type]
+    assert rejected == [("Card 5", "error: the engine has no word zorp", "build:script")]
+    assert passed == [c for c in cards if c is not bad]
+    assert all(c.path.is_file() for c in passed)
+    assert not list(tmp_path.rglob("*.hidden"))

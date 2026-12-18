@@ -201,6 +201,7 @@ def deal_dynamic(subject: Target, count: object, build: Build) -> str:
     size = amount(count, build)
     if subject.kind in ("Any", "PermanentOrPlayer"):
         recipients = "Recipients::target(SpecIx::new(0))"
+        build.uses.add("use vellum_card::SpecIx;")
     elif subject.players:
         recipients = f"Recipients::Players({subject.players})"
     elif subject.kind in ("Permanent", "Parent"):

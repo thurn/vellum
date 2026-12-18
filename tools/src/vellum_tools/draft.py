@@ -340,6 +340,10 @@ def face_expression(
         [ability.expression(index) for index, ability in enumerate(abilities)],
         build.delayed,
     )
+    # Flanking is a keyword bit and a triggered ability, and the definition check refuses the
+    # bit without the ability (`KEYWORD_ABILITIES` in `vellum_card_build`).
+    if "Keywords::FLANKING" in flags:
+        listed = [*listed, "Ability::flanking()"]
     if listed:
         lines = "\n".join(f"    {ability}," for ability in listed)
         expression += f".abilities(&[\n{lines}\n])"

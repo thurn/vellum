@@ -144,6 +144,9 @@ def suspend(value: object, build: Build) -> Ability:
     match = printed("Suspend", build, rf"Suspend ([0-9]+)—({MANA})")
     if type(count) is not int or not 1 <= count <= 10 or str(count) != match[1]:
         raise reject("Suspend", "count")
+    # Suspend is the keyword ability plus the two special actions that exile the card and
+    # cast it from exile, which the definition check requires beside it.
+    build.following.extend(["SUSPEND_UPKEEP", "SUSPEND_CAST"])
     return Ability(
         f"Ability::suspend({count}, {checked_cost('Suspend', cost, match[2])})"
     )
