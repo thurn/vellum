@@ -281,22 +281,15 @@ impl Game {
             (view, heard)
         });
         if let Status::Deciding { decision } = &mut view.status {
-            decision.undo = if self.undoable() {
-                u16::try_from(self.undo.len()).unwrap_or(u16::MAX)
-            } else {
-                0
-            };
+            let undo = if self.undoable() { self.undo.len() } else { 0 };
+            decision.undo = u16::try_from(undo).unwrap_or(u16::MAX);
             decision.undo_depth = u32::try_from(self.undo_depth()).unwrap_or(u32::MAX);
             // Any human seat deciding at its priority is offered the shortcuts it may propose.
             decision.shortcuts = self.shortcut_offers(decision.id);
         }
-        // A seat asked to answer a shortcut proposal, and its proposer, see it.
-        if let Some(status) = self.proposal_status(viewer) {
-            view.status = status;
-        }
+        self.show_shortcuts(viewer, &mut view);
         self.printings.show(&mut view);
         view.script = Some(self.screens[viewer.index()].script(&view, &heard));
-        self.tell_shortcuts(viewer, &mut view);
         view
     }
 }

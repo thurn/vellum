@@ -568,16 +568,8 @@ impl Game {
     /// the end was shown. With the stop flag set, the agent's next decision is not made: the
     /// game shows that it stopped.
     pub fn next_view(&mut self) -> Option<PlayerView> {
-        // An agent may propose a shortcut to the humans before it decides: the view shows
-        // the proposal waiting on them, or the run it started.
-        if matches!(self.at, At::Agent(_))
-            && !self.stop.load(Ordering::Relaxed)
-            && self.agent_proposes()
-        {
-            if matches!(self.at, At::Playing) {
-                self.play_on(false);
-            }
-            return Some(self.view());
+        if let Some(view) = self.agent_proposal_view() {
+            return Some(view);
         }
         match &self.at {
             At::Human(..) | At::Over { .. } | At::Stopped => return None,

@@ -429,7 +429,7 @@ impl Game {
                 count,
                 responses: Vec::new(),
             },
-            &trial,
+            trial,
         );
         Ok(())
     }
@@ -474,13 +474,15 @@ impl Game {
             self.keep_undo_point(false);
         }
         // Each player who named an iteration is told so in the game log.
-        self.shortcuts.told.extend(responses.iter().filter_map(|r| match r.response {
-            ShortcutResponse::RespondAt(n) => Some(Told::RespondAt {
-                seat: Seat::try_new(r.seat)?,
-                n,
-            }),
-            ShortcutResponse::Accept => None,
-        }));
+        self.shortcuts
+            .told
+            .extend(responses.iter().filter_map(|r| match r.response {
+                ShortcutResponse::RespondAt(n) => Some(Told::RespondAt {
+                    seat: Seat::try_new(r.seat)?,
+                    n,
+                }),
+                ShortcutResponse::Accept => None,
+            }));
         let live = (responses.iter())
             .filter_map(|r| match r.response {
                 ShortcutResponse::Accept => None,
@@ -513,8 +515,8 @@ impl Game {
             "shortcut started",
             json!({ "session": self.session.0, "card": shortcut.card, "count": count, "live": live }),
         );
-        let c = (self.shortcut_choice(d))
-            .expect("a shortcut starts where its first step can be taken");
+        let c =
+            (self.shortcut_choice(d)).expect("a shortcut starts where its first step can be taken");
         self.apply_unrecorded(d, c);
         self.at = At::Playing;
     }
@@ -619,38 +621,40 @@ impl Game {
         );
     }
 
-    /// Adds to `view`, drawn for `viewer`, the game log's lines about shortcuts since the view
-    /// before: each player who named an iteration to answer a proposal, and the run that
-    /// ended, before the line of a player losing or winning, which the run brought about.
-    pub(super) fn tell_shortcuts(&self, viewer: Seat, view: &mut crate::protocol::PlayerView) {
+    /// Adds to `view`, drawn for `viewer`, what it shows of shortcuts: the proposal waiting on
+    /// answers, to the seat it asks and to its proposer ([`Game::proposal_status`]), and the
+    /// game log's lines since the view before. Those are each player who named an iteration
+    /// to answer a proposal, and the run that ended, before the line of a player losing or
+    /// winning, which the run brought about.
+    pub(super) fn show_shortcuts(&self, viewer: Seat, view: &mut crate::protocol::PlayerView) {
         use crate::protocol::GameEvent;
+        if let Some(status) = self.proposal_status(viewer) {
+            view.status = status;
+        }
         if self.shortcuts.shown.is_empty() {
             return;
         }
         let side = |seat: Seat| on_board!(&self.board, b => crate::protocol::side_in(&b.state, viewer, seat));
+        let told = (self.shortcuts.shown.iter()).map(|told| match *told {
+            Told::RespondAt { seat, n } => GameEvent::RespondAt {
+                player: side(seat),
+                iteration: u64::from(n),
+            },
+            Told::Loop {
+                proposer,
+                card,
+                ran,
+            } => GameEvent::Loop {
+                player: side(proposer),
+                card: card.to_owned(),
+                count: u64::from(ran),
+            },
+        });
         let ends = |e: &GameEvent| matches!(e, GameEvent::Lose { .. } | GameEvent::Win { .. });
-        let mut at = (view.events.iter())
+        let at = (view.events.iter())
             .position(ends)
             .unwrap_or(view.events.len());
-        for told in &self.shortcuts.shown {
-            let event = match *told {
-                Told::RespondAt { seat, n } => GameEvent::RespondAt {
-                    player: side(seat),
-                    iteration: u64::from(n),
-                },
-                Told::Loop {
-                    proposer,
-                    card,
-                    ran,
-                } => GameEvent::Loop {
-                    player: side(proposer),
-                    card: card.to_owned(),
-                    count: u64::from(ran),
-                },
-            };
-            view.events.insert(at, event);
-            at += 1;
-        }
+        view.events.splice(at..at, told.collect::<Vec<_>>());
     }
 
     /// Starts again, in a replay, the run its record has at its proposer's priority `d`, a
