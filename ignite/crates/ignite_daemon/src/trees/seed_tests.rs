@@ -394,3 +394,29 @@ fn remove_retries_transient_directory_not_empty_with_backoff() {
         vec![Duration::from_millis(50), Duration::from_millis(100)]
     );
 }
+
+/// A deletion that fails because the filesystem is damaged is not retried by later sweeps,
+/// and `doctor` can list it, while an ordinary failure such as a denied permission is swept
+/// again.
+#[test]
+fn a_deletion_the_filesystem_refuses_as_damaged_is_not_swept_again() {
+    // Neither directory exists: the damaged one is never touched, and deleting the missing
+    // denied one succeeds at once.
+    let root = Path::new("/nonexistent/ignite-damage-test");
+    let damaged = root.join(".discarded.tree-06.seeding-1");
+    let denied = root.join(".discarded.tree-07.seeding-1");
+    let code = if cfg!(target_os = "linux") {
+        117
+    } else if cfg!(windows) {
+        1392
+    } else {
+        5
+    };
+    swap::note_failed_delete(&damaged, &io::Error::from_raw_os_error(code));
+    swap::note_failed_delete(&denied, &io::Error::from(io::ErrorKind::PermissionDenied));
+
+    assert!(swap::spawn_delete(damaged.clone()).is_none());
+    assert!(swap::damaged_deletions().contains(&damaged));
+    assert!(!swap::damaged_deletions().contains(&denied));
+    swap::spawn_delete(denied).unwrap().join().unwrap();
+}

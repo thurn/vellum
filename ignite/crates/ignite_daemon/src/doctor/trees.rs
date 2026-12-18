@@ -373,6 +373,26 @@ pub(super) fn findings(input: &DoctorInput, landing_trees: u32, findings: &mut V
     findings.push(disk_finding(disk, &settings, input.build_slots));
 }
 
+/// A problem when the daemon could not delete a directory because the filesystem under it is
+/// damaged (see `DAMAGED` in `trees/seed_swap.rs`). Only a person can repair it: the repair
+/// needs root and, for the root filesystem, a boot from other media.
+pub(super) fn damage_finding(paths: &[PathBuf]) -> Option<Finding> {
+    let first = paths.first()?;
+    let more = match paths.len() {
+        1 => String::new(),
+        n => format!(" and {} other directories", n - 1),
+    };
+    Some(Finding::problem(
+        "filesystem",
+        format!(
+            "{}{more} could not be deleted because the filesystem reported damage.",
+            first.display()
+        ),
+        "check the kernel log for filesystem errors, repair the filesystem (xfs_repair, fsck or \
+         chkdsk) and restart the daemon",
+    ))
+}
+
 fn volume_findings(trees: &dyn TreeSource, dir: &Path, findings: &mut Vec<Finding>) {
     if trees.shared_volume() {
         findings.push(Finding::warning(

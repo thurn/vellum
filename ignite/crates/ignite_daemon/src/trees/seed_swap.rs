@@ -172,6 +172,56 @@ impl Drop for DeletingGuard {
     }
 }
 
+/// Directories whose deletion failed because the filesystem reported damage, which no retry
+/// can get past until a person repairs the filesystem. On 2026-12-15 an XFS inode under a
+/// discarded seed on one machine was corrupt, and the periodic sweep tried to delete it every
+/// minute for two days. Each try failed with "Structure needs cleaning" (os error 117) and logged the
+/// corruption to the kernel log again, and nothing told anyone until a worker happened to read
+/// the daemon's log. A directory listed here is not swept again while this daemon runs, and
+/// `doctor` reports it as a problem ([`damaged_deletions`]).
+static DAMAGED: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+
+fn damaged() -> MutexGuard<'static, BTreeSet<PathBuf>> {
+    DAMAGED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The directories whose deletion failed because the filesystem is damaged, for `doctor`.
+pub(crate) fn damaged_deletions() -> Vec<PathBuf> {
+    damaged().iter().cloned().collect()
+}
+
+/// The OS error codes that mean the filesystem or the disk under it is damaged: `EIO` (5) on
+/// Unix, `EUCLEAN` (117, "Structure needs cleaning") from XFS and ext4 on Linux, and
+/// `ERROR_FILE_CORRUPT` (1392) and `ERROR_DISK_CORRUPT` (1393) on Windows.
+const DAMAGE_ERRORS: &[i32] = if cfg!(target_os = "linux") {
+    &[5, 117]
+} else if cfg!(windows) {
+    &[1392, 1393]
+} else {
+    &[5]
+};
+
+/// Whether a deletion error means the filesystem is damaged rather than busy or forbidden.
+fn is_damage_error(error: &io::Error) -> bool {
+    error
+        .raw_os_error()
+        .is_some_and(|code| DAMAGE_ERRORS.contains(&code))
+}
+
+/// Logs a failed background deletion of `dir`, and records it in [`DAMAGED`] when the
+/// filesystem is damaged, so that the sweep leaves it alone.
+pub(super) fn note_failed_delete(dir: &Path, error: &io::Error) {
+    eprintln!("ignite: {} not deleted: {error}", dir.display());
+    if is_damage_error(error) {
+        eprintln!(
+            "ignite: the filesystem under {} is damaged; not trying to delete it again until a \
+             repair and a daemon restart",
+            dir.display()
+        );
+        damaged().insert(dir.to_path_buf());
+    }
+}
+
 /// Whether a `remove_dir_all` error is transient and worth retrying. On macOS APFS, unlinking
 /// entries while `readdir` walks a large directory can skip an entry and fail `rmdir` with
 /// `DirectoryNotEmpty` (os error 66); a retry deletes what was left and succeeds.
@@ -227,15 +277,15 @@ pub(super) fn delete(dir: PathBuf) {
 }
 
 /// Starts a background thread to delete `dir`, returning its handle, or `None` if another
-/// thread is already deleting `dir`.
+/// thread is already deleting `dir` or an earlier deletion found its filesystem damaged.
 pub(super) fn spawn_delete(dir: PathBuf) -> Option<JoinHandle<()>> {
-    if !deleting().insert(dir.clone()) {
+    if damaged().contains(&dir) || !deleting().insert(dir.clone()) {
         return None;
     }
     Some(std::thread::spawn(move || {
         let _guard = DeletingGuard(dir.clone());
         if let Err(error) = remove(&dir) {
-            eprintln!("ignite: {} not deleted: {error}", dir.display());
+            note_failed_delete(&dir, &error);
         }
     }))
 }

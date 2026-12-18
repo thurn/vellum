@@ -768,3 +768,22 @@ fn state_disk_is_measured_independently_of_the_tree_disk() {
         "{state:?}"
     );
 }
+
+/// A directory the daemon could not delete because the filesystem is damaged is a problem that
+/// names it and says how to repair it; with none, there is no finding.
+#[test]
+fn a_directory_on_a_damaged_filesystem_is_a_problem() {
+    assert_eq!(trees::damage_finding(&[]), None);
+    let paths = [
+        PathBuf::from("/w/.discarded.tree-06.seeding-1"),
+        PathBuf::from("/w/.discarded.tree-07.seeding-1"),
+    ];
+    let finding = trees::damage_finding(&paths).unwrap();
+    assert!(!finding.ok);
+    assert!(
+        finding
+            .text
+            .contains(".discarded.tree-06.seeding-1 and 1 other directories")
+    );
+    assert!(finding.fix.unwrap().contains("xfs_repair"));
+}

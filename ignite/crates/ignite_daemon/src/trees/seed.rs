@@ -779,6 +779,7 @@ mod portable;
 mod resume;
 #[path = "seed_swap.rs"]
 mod swap;
+pub(crate) use swap::damaged_deletions;
 #[cfg(test)]
 #[path = "seed_tests.rs"]
 mod tests;
