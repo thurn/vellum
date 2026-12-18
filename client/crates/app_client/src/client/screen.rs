@@ -60,6 +60,18 @@ impl Client {
         (card, over, under_visible)
     }
 
+    /// The game screen `under` with the Propose Shortcut modal over it while the modal is open:
+    /// a modal takes every press only among the screen's top-level children.
+    fn over_shortcut(&self, under: Option<Element>, input: &ScreenIn<'_>) -> Option<Element> {
+        let modal = (self.features.screen == Screen::Game)
+            .then(|| game_hud::prompts::bar::shortcut_modal(&input.hud()))
+            .flatten();
+        match (under, modal) {
+            (Some(screen), Some(modal)) => Some(screen.child(modal)),
+            (under, _) => under,
+        }
+    }
+
     /// Rebuilds the flat layer's screen, or the sheet open over it, from what the client holds
     /// now, and asks the host for the music it calls for if that has changed.
     pub(super) fn show_screen(&mut self) {
@@ -124,10 +136,6 @@ impl Client {
         // opening-hand placement while the header is still drawn.
         let opening = under.is_some() && game_opening;
         let mulligan = Mulligan::of(&input.hud(), opening);
-        // The Propose Shortcut modal stands over the game screen, among its top-level children.
-        let shortcut = (self.features.screen == Screen::Game)
-            .then(|| game_hud::prompts::bar::shortcut_modal(&input.hud()))
-            .flatten();
         let shown = match sheet {
             Some(_) if card => sheet_view,
             // Settings over a game dims the table as the game menu that opened it does.
@@ -136,10 +144,7 @@ impl Client {
             }
             Some(Sheet::Settings | Sheet::GameMenu) => sheet_view,
             Some(_) => Some(bug_report::compose(under, sheet_view)),
-            None => match (under, shortcut) {
-                (Some(screen), Some(modal)) => Some(screen.child(modal)),
-                (under, _) => under,
-            },
+            None => self.over_shortcut(under, &input),
         };
         let shown = self.compose_console(shown);
         self.features.opening.show(opening, mulligan);
