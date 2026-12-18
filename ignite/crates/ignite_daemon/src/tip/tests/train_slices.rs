@@ -368,9 +368,6 @@ fn a_round_ends_after_the_slice_in_which_the_deadline_passes() {
         !ran.contains(&checks[2].check),
         "the round ran a slice after the deadline: {ran:?}, {outcome:?}"
     );
-    assert!(
-        matches!(outcome, TipOutcome::Waiting { .. }),
-        "{outcome:?}"
-    );
+    assert!(matches!(outcome, TipOutcome::Waiting { .. }), "{outcome:?}");
     assert_eq!(fleet.active().phase, Phase::Verifying);
 }
