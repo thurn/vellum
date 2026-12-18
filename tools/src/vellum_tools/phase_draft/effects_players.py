@@ -7,7 +7,8 @@ effects that act on every permanent or every player:
 - `Draw`, `GainLife` and `LoseLife` take any amount `amounts.amount` can read.
 - `DealDamage` takes any amount, and a target that is a player, a permanent or either.
 - `PutCounter` takes every kind of counter that `CounterKind` names.
-- `DamageAll`, `DamageEachPlayer`, `PumpAll`, `DestroyAll` and `GainControl`.
+- `DamageAll`, `DamageEachPlayer`, `PumpAll`, `DestroyAll`, `PutCounterAll`,
+  `ChangeZoneAll` and `GainControl`.
 - `Mana`, an effect that adds mana outside a mana ability ("Add {R}{R}." on a spell).
 
 Each reader consumes every field it is given. A shape it does not read raises
@@ -256,6 +257,68 @@ def destroy_all(code: Node, build: Build) -> str:
     return f"{builder}({objects})"
 
 
+def put_counter_all(code: Node, build: Build) -> str:
+    """"Put a +1/+1 counter on each creature you control": `add_counters` over every
+    permanent the filter matches. Phase's `PutCounterAll` has no target to choose."""
+    if build.scope.duration is not None:
+        raise unsupported("PutCounterAll")
+    spec, objects = permanents_of(code, build, "PutCounterAll")
+    if spec:
+        raise reject("PutCounterAll", "target", "a targeted object")
+    kind = counter_name(code.take("counter_type"))
+    count = code.take("count")
+    if is_fixed(count):
+        return f"add_counters({objects}, {kind}, {fixed(count)})"
+    return (
+        f"Effect::AddCounters {{ objects: {objects}, kind: {kind}, "
+        f"count: {amount(count, build)} }}"
+    )
+
+
+# The only `target` of an "exile all graveyards" move: every card in every graveyard.
+EVERY_GRAVEYARD_CARD: dict[str, object] = {
+    "type": "Typed",
+    "type_filters": ["Card"],
+    "controller": None,
+    "properties": [{"type": "InZone", "zone": "Graveyard"}],
+}
+# Battlefield destinations of "[verb] all [permanents]", as their builders.
+BATTLEFIELD_MOVES: dict[str, str] = {
+    "Hand": "return_to_hand",
+    "Graveyard": "put_into_graveyard",
+}
+
+
+def change_zone_all(code: Node, build: Build) -> str:
+    """`ChangeZoneAll` from the battlefield to exile, hand or graveyard ("Exile all
+    creatures"), until the source leaves ("until it leaves the battlefield"), and "Exile
+    all graveyards". Moves out of other zones, and of a tracked set or what the source
+    exiled, are left to the readers that know those sets."""
+    origin = code.take("origin")
+    destination = code.take("destination")
+    duration = build.scope.duration
+    if origin == "Graveyard":
+        if destination != "Exile" or duration is not None or build.scope.all_players:
+            raise reject("ChangeZoneAll", "destination", f"{origin}->{destination}")
+        if code.take("target") != EVERY_GRAVEYARD_CARD:
+            raise reject("ChangeZoneAll", "target", "not every graveyard")
+        return "exile(Objects::All { zone: Zone::Graveyard, filter: Filter::Any })"
+    if origin not in (None, "Battlefield"):
+        raise reject("ChangeZoneAll", "origin", f"unsupported value {origin!r}")
+    spec, objects = permanents_of(code, build, "ChangeZoneAll")
+    if spec:
+        raise reject("ChangeZoneAll", "target", "a targeted object")
+    if destination == "Exile" and duration is None:
+        return f"exile({objects})"
+    if destination == "Exile" and duration == "UntilHostLeavesPlay":
+        return f"exile_until_this_leaves({objects})"
+    if duration is None and destination in BATTLEFIELD_MOVES:
+        return f"{BATTLEFIELD_MOVES[destination]}({objects})"
+    raise reject(
+        "ChangeZoneAll", "destination", f"{destination!r} with duration {duration!r}"
+    )
+
+
 def gain_control(code: Node, build: Build) -> str:
     """`Modification::Control` makes the ability's controller control the objects, so
     this is the only player that can gain control."""
@@ -324,6 +387,8 @@ for _kind, _reader in (
     ("DamageEachPlayer", damage_each_player),
     ("PumpAll", pump_all),
     ("DestroyAll", destroy_all),
+    ("PutCounterAll", put_counter_all),
+    ("ChangeZoneAll", change_zone_all),
     ("GainControl", gain_control),
     ("Mana", mana),
 ):
