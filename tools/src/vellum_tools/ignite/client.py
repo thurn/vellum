@@ -16,7 +16,7 @@ from ..client import paths as client_paths
 from ..system import WINDOWS, exe, write_atomic_text
 from . import Listed, Result, listed, report
 from .client_build import SHARED_BUILD as SHARED_BUILD
-from .client_build import build, nextest, recordings
+from .client_build import build, nextest, recordings, run_out
 from .rust import CLIENT_CLIPPY as CLIPPY
 from .rust import asked, clippy_command, parse_packages, unformatted
 from .rust import clippy_run as run_clippy
@@ -50,24 +50,6 @@ BUDGET_SUITES: dict[str, str] = {
     FRAME_LIMITS_FAMILY: FRAME_LIMITS,
     "client-gate": "client-gate:boards",
 }
-
-
-def run_out(
-    command: list[str],
-    cwd: Path = WORKSPACE,
-    input: str | None = None,
-    stderr: int | None = subprocess.PIPE,
-) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        command,
-        cwd=cwd,
-        input=input,
-        stdout=subprocess.PIPE,
-        stderr=stderr,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
 
 
 # What a recording reads.

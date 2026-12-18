@@ -92,3 +92,21 @@ def nextest(debug: Path, command: list[str]) -> int:
     if not selected or selected & PACK_READERS:
         recordings(debug)
     return subprocess.run(command, check=False).returncode
+
+
+def run_out(
+    command: list[str],
+    cwd: Path = paths.WORKSPACE,
+    input: str | None = None,
+    stderr: int | None = subprocess.PIPE,
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        command,
+        cwd=cwd,
+        input=input,
+        stdout=subprocess.PIPE,
+        stderr=stderr,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
