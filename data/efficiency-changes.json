@@ -2485,5 +2485,10 @@
     "label": "The landing gate's fast pre-pass (source rules, commit rules, formatting and other families that build nothing) runs every family to its end after a failure, so one refusal names every cheap failure and the agent does not find the next one with another `ignite land`.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A tip round keeps the hub's check records it read on disk for an hour, so the next round, a separate process, no longer spends minutes reading them again; train 9's recut round spent 8.3 of its 10.4 minutes on that read and ran nothing.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]

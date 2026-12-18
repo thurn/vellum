@@ -480,6 +480,12 @@ impl Checks {
         let _ = self.hits.set(sink);
     }
 
+    /// Keeps the family records tip verification reads in `folder`, so that the next round,
+    /// in a verb process of its own, need not read them from the hub again (see [`tip_stats`]).
+    pub fn keep_tip_records_in(&self, folder: std::path::PathBuf) {
+        self.tip_stats.keep_in(folder);
+    }
+
     pub fn cache(&self) -> &ResultCache {
         &self.cache
     }

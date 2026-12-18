@@ -330,6 +330,7 @@ pub fn checking_with(
             }),
         },
     ));
+    checks.keep_tip_records_in(base.home("tip-records"));
     let landing = Arc::new(Landing {
         trees: landing_trees,
         gate: Arc::new(ChecksGate {
