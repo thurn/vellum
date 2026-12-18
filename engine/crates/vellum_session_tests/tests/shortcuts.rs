@@ -1,8 +1,10 @@
 //! Shortcuts: what the human is offered at their priority, and what a run does, saves
 //! and takes back. One function per shortcut of `vellum_cards::SHORTCUTS` plays it to its outcome.
-//! How the other players answer a proposal, and what it chooses, is in `proposals`.
+//! How the other players answer a proposal, and what it chooses, is in `proposals`, and how
+//! human seats answer one, withdraw one and see an agent's, in `responses`.
 
 mod proposals;
+mod responses;
 
 use std::collections::BTreeMap;
 

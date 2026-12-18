@@ -36,6 +36,7 @@ mod inspect;
 mod passing;
 mod playing;
 mod prompts;
+mod proposals;
 mod replaying;
 mod rewind;
 mod seats;
@@ -69,6 +70,8 @@ pub struct OpenDecision {
     /// The shortcuts the human may propose, one bit for each offer's number below 64
     /// ([`Game::propose`]).
     shortcuts: u64,
+    /// The shortcut proposal waiting on answers, if one is ([`Game::respond_shortcut`]).
+    proposal: Option<proposals::OpenProposal>,
 }
 
 impl OpenDecision {
@@ -76,11 +79,13 @@ impl OpenDecision {
         OpenDecision {
             passes_on: false,
             shortcuts: 0,
+            proposal: None,
             decider: None,
             id,
             candidates: match open {
                 Open::Decision(d) => d.len(),
                 Open::Halt => 1,
+                Open::Proposal(_) => 0,
             },
             cancellable,
             undoable,
@@ -216,6 +221,9 @@ enum Open {
     /// A halt ([`Game::halts`]): the session stops the human where the engine passes their
     /// priority for them, and they go on with its one candidate.
     Halt,
+    /// Another player's shortcut proposal, which this human seat answers
+    /// ([`Game::respond_shortcut`]). It has no candidates: no answer by index takes it.
+    Proposal(Seat),
 }
 
 /// Where a game stands between views.
@@ -560,6 +568,17 @@ impl Game {
     /// the end was shown. With the stop flag set, the agent's next decision is not made: the
     /// game shows that it stopped.
     pub fn next_view(&mut self) -> Option<PlayerView> {
+        // An agent may propose a shortcut to the humans before it decides: the view shows
+        // the proposal waiting on them, or the run it started.
+        if matches!(self.at, At::Agent(_))
+            && !self.stop.load(Ordering::Relaxed)
+            && self.agent_proposes()
+        {
+            if matches!(self.at, At::Playing) {
+                self.play_on(false);
+            }
+            return Some(self.view());
+        }
         match &self.at {
             At::Human(..) | At::Over { .. } | At::Stopped => return None,
             At::Agent(_) | At::Playing if self.stop.load(Ordering::Relaxed) => {
@@ -608,6 +627,7 @@ impl Game {
                 decider: (!self.reviewing()).then(|| self.open_seat(open)),
                 passes_on: self.passes_on.is_some(),
                 shortcuts: self.shortcuts.offered(*id),
+                proposal: self.shortcuts.open_proposal(),
                 ..OpenDecision::new(*id, open, self.cancellable(), self.undoable())
             }),
             _ => None,
@@ -664,6 +684,7 @@ impl Game {
                 }
             }
             Open::Halt => self.replay.log.push(Entry::Halt),
+            Open::Proposal(_) => unreachable!("a proposal has no candidate to answer it with"),
         }
         self.answered = Some(self.board.stack());
         self.at = At::Playing;
@@ -680,6 +701,13 @@ impl Game {
         let At::Human(id, open) = self.at.clone() else {
             return false;
         };
+        if self.stand_in.is_none() {
+            return false;
+        }
+        if let Open::Proposal(seat) = open {
+            self.agent_responds(seat);
+            return true;
+        }
         let Some(mut stand_in) = self.stand_in.take() else {
             return false;
         };

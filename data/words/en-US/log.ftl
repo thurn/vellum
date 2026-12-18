@@ -98,6 +98,9 @@ log-lost-game-concede = { $who } lost the game by conceding
 log-won-game = { $who } won the game
 # A combo shortcut's run: the card whose loop the session repeated, and how many times.
 log-loop = { $card } loop: { $count } times
+# Composed: Arena has no shortcuts. A player answered another's shortcut by naming the
+# iteration in which they will choose differently; `$who` is "You" or "Opponent".
+log-respond-at = { $who } will respond at iteration { $n }
 
 # Composed: one kind of token created, with how many of it.
 log-token =

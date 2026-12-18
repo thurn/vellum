@@ -14,11 +14,11 @@ use vellum_client::multiplayer::{Guest, Last, Remote, Timing};
 use vellum_client::session::Session;
 use vellum_host::Inbox;
 use vellum_link::{Connection, Invite, Link, LinkError, memory};
-use vellum_protocol::ipc::ChooseRequest;
+use vellum_protocol::ipc::{CancelProposalRequest, ChooseRequest, RespondRequest};
 use vellum_protocol::multiplayer::{
     Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply, SeatView,
 };
-use vellum_protocol::protocol::{CandidateIndex, DecisionId, SessionId};
+use vellum_protocol::protocol::{CandidateIndex, DecisionId, SessionId, ShortcutResponse};
 use vellum_protocol::testing::ViewBuilder;
 use vellum_protocol::{GameUpdate, StartRequest};
 
@@ -208,6 +208,49 @@ fn commands_go_to_the_host_and_its_replies_come_back() {
         Reply::Started(Err(SessionError::NotHost)),
         "only the host's app starts a game"
     );
+    remote.end();
+}
+
+/// A guest asked to answer a shortcut proposal sends its answer as `Respond`, and a withdrawal
+/// as `CancelProposal`, and the host's reply to each comes back.
+#[test]
+fn a_shortcut_answer_and_withdrawal_go_to_the_host() {
+    let (mut remote, inputs, host, _data) = guest(WAIT);
+    let mut connection = joined(&mut remote, &inputs, &host);
+    let respond = RespondRequest {
+        proposal: 2,
+        response: ShortcutResponse::RespondAt(3),
+    };
+    let cancel = CancelProposalRequest { proposal: 2 };
+    let answering = std::thread::spawn(move || {
+        for (expected, result) in [
+            (SeatCommand::Respond(respond), Ok(())),
+            (
+                SeatCommand::CancelProposal(cancel),
+                Err(SessionError::NoProposal { proposal: 2 }),
+            ),
+        ] {
+            let Message::Command { n, command } = connection.receive().unwrap() else {
+                panic!("the guest sends a command");
+            };
+            assert_eq!(command, expected);
+            let reply = SeatReply::Done(result);
+            connection
+                .outbox()
+                .send(&Message::Reply { n, reply })
+                .unwrap();
+        }
+        connection
+    });
+    assert_eq!(
+        remote.run(SessionCommand::RespondShortcut(respond)),
+        Reply::Done(Ok(()))
+    );
+    assert_eq!(
+        remote.run(SessionCommand::CancelProposal(cancel)),
+        Reply::Done(Err(SessionError::NoProposal { proposal: 2 }))
+    );
+    let _connection = answering.join().unwrap();
     remote.end();
 }
 

@@ -34,7 +34,9 @@ impl Game {
             At::Human(id, Open::Halt) => (SnapshotPhase::Halted(*id), None),
             At::Over { outcome, .. } => (SnapshotPhase::Over(*outcome), None),
             At::Stopped => (SnapshotPhase::Stopped, None),
-            At::Agent(_) | At::Playing => (SnapshotPhase::Playing, None),
+            At::Human(_, Open::Proposal(_)) | At::Agent(_) | At::Playing => {
+                (SnapshotPhase::Playing, None)
+            }
         };
         let state = match &self.board {
             Boards::Small(b) => {

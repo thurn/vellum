@@ -42,7 +42,7 @@ impl Sessions {
     /// # Errors
     ///
     /// [`SessionError::NoProposal`] when no proposal of that number waits for the human's
-    /// answer, as none does until games hold proposals open.
+    /// answer.
     pub fn respond_shortcut(&self, request: RespondRequest) -> Result<(), SessionError> {
         self.on_proposal("respond_shortcut", request.proposal, |game| {
             game.respond_shortcut(request)
@@ -70,8 +70,7 @@ impl Sessions {
     ///
     /// # Errors
     ///
-    /// [`SessionError::NoProposal`] when the human has no such proposal waiting, as none does
-    /// until games hold proposals open.
+    /// [`SessionError::NoProposal`] when the human has no such proposal waiting.
     pub fn cancel_proposal(&self, request: CancelProposalRequest) -> Result<(), SessionError> {
         self.on_proposal("cancel_proposal", request.proposal, |game| {
             game.cancel_proposal(request)

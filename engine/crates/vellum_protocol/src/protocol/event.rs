@@ -262,4 +262,13 @@ pub enum GameEvent {
         card: String,
         count: u64,
     },
+    /// `player` answered another player's shortcut by naming the iteration in which they will
+    /// choose differently ([CR 733.2b]: "shorten it by naming a place where they will make a
+    /// game choice that's different than what's been proposed").
+    ///
+    /// [CR 733.2b]: https://yawgatog.com/resources/magic-rules/#R7332b
+    RespondAt {
+        player: Side,
+        iteration: u64,
+    },
 }

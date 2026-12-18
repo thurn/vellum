@@ -2846,7 +2846,19 @@ engine decision and the oracle harnesses need nothing.
   after the proposer: `Accept`, or `RespondAt(n)` to decide for themselves in
   iteration `n`. A player who had nothing but passes and mana abilities at their
   priorities in the trial's first iteration accepts; one who had more responds
-  at iteration 1 (`vellum_search::shortcut::respond`).
+  at iteration 1 (`vellum_search::shortcut::respond`). An agent answers so, and
+  so does a human who could only pass. Each other human is asked in turn
+  (`vellum_session/src/game/proposals.rs`): they see `Status::Proposed` and
+  answer with the `respond_shortcut` command, while the proposer sees
+  `Status::AwaitingResponses` and may withdraw the proposal with
+  `cancel_proposal`, which gives them back the same priority. A guest's answer
+  and withdrawal travel as `SeatCommand::Respond` and
+  `SeatCommand::CancelProposal`. The game log says which iteration each player
+  named.
+- **Agent proposals.** In a game with a human seat, at an agent's priority, the
+  session asks `vellum_search::shortcut::propose` before the agent decides, at
+  most once a turn for each agent. A proposal it returns goes to the other
+  players as a human's does.
 - **The live iteration.** With `n` the earliest `RespondAt`, the iterations
   before `n` and after it run with the session passing for the other players and
   no search. In iteration `n` they choose at each of their priorities. If one

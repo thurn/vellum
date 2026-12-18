@@ -515,10 +515,10 @@ impl Game {
                     return Err(self.parted("a pass on where there is none"));
                 }
             }
-            (At::Human(_, Open::Decision(d)), Entry::Shortcut(run))
+            (At::Human(_, Open::Decision(d)) | At::Agent(d), Entry::Shortcut(run))
                 if d.kind == DecisionKind::Priority =>
             {
-                self.replay_shortcut(run)?;
+                self.replay_shortcut(&d, run)?;
             }
             (At::Human(_, Open::Halt), Entry::Halt) => self.answer_first(),
             (At::Human(_, open), &Entry::Undo { seat }) if self.open_seat(&open).get() == seat => {

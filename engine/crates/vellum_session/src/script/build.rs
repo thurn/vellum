@@ -489,7 +489,8 @@ impl<'a> Builder<'a> {
             | GameEvent::Lose { .. }
             | GameEvent::CommanderDamage { .. }
             | GameEvent::Win { .. }
-            | GameEvent::Loop { .. } => {}
+            | GameEvent::Loop { .. }
+            | GameEvent::RespondAt { .. } => {}
         }
     }
 

@@ -175,9 +175,8 @@ impl Game {
 
     /// The human's view now, with the events of the latest view.
     pub(super) fn draw(&mut self) -> PlayerView {
-        let mut view = self.draw_for(self.viewer);
+        let view = self.draw_for(self.viewer);
         self.passes_on = self.pass_on_target();
-        self.tell_loop(&mut view);
         view
     }
 
@@ -291,8 +290,13 @@ impl Game {
             // Any human seat deciding at its priority is offered the shortcuts it may propose.
             decision.shortcuts = self.shortcut_offers(decision.id);
         }
+        // A seat asked to answer a shortcut proposal, and its proposer, see it.
+        if let Some(status) = self.proposal_status(viewer) {
+            view.status = status;
+        }
         self.printings.show(&mut view);
         view.script = Some(self.screens[viewer.index()].script(&view, &heard));
+        self.tell_shortcuts(viewer, &mut view);
         view
     }
 }

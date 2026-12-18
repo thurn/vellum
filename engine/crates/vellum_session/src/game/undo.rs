@@ -131,7 +131,8 @@ impl Game {
     /// back another's answer. In a review game, where either seat answers, any answer may be
     /// taken back.
     pub(super) fn undoable(&self) -> bool {
-        let At::Human(_, open) = &self.at else {
+        // A proposal waiting on answers is withdrawn by its proposer, not taken back.
+        let At::Human(_, open @ (Open::Decision(_) | Open::Halt)) = &self.at else {
             return false;
         };
         let seat = self.open_seat(open);
