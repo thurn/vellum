@@ -6,7 +6,12 @@ use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use super::leak;
-use crate::{names::*, props::Prop, tokens::DETECTIVE_TOKEN};
+use crate::names::{
+    BOROMIR_WARDEN_OF_THE_TOWER, BRUTAL_CATHAR, FOREST, GURMAG_ANGLER, HIDDEN_DRAGONSLAYER, ISLAND,
+    KARMIC_GUIDE, MASTERY_OF_THE_UNSEEN, NETTLECYST, PLAINS, SIX, SNUFF_OUT, SOUL_WARDEN, SWAMP,
+    TENACIOUS_UNDERDOG, UNYIELDING_GATEKEEPER,
+};
+use crate::{props::Prop, tokens::DETECTIVE_TOKEN};
 
 pub(super) fn for_card(card: &'static str) -> Vec<Scenario> {
     match card {
@@ -202,7 +207,7 @@ fn witnesses_play_the_same_in_both_layouts_and_every_slot_order() {
     for def in crate::CARDS.cards() {
         let name = def.name;
         for case in for_card(name) {
-            if let Some(error) = crate::tests::plays_alike_in_every_slot_order(name, &case) {
+            if let Some(error) = crate::card_check::plays_alike_in_every_slot_order(name, &case) {
                 failures.push(error);
             } else if let Err(error) =
                 vellum_scenario::plays_alike_in_both_layouts(&crate::CARDS, &case)

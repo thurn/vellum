@@ -76,7 +76,8 @@ pub fn custom() -> Vec<&'static str> {
         .collect()
 }
 
-fn has_custom_body(def: &CardDef) -> bool {
+/// Whether `def` is one of [`custom`]: a Rust body on one of its faces or its tokens.
+pub fn has_custom_body(def: &CardDef) -> bool {
     std::iter::once(def)
         .chain(def.tokens.iter().copied())
         .flat_map(|d| d.faces)

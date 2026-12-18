@@ -177,7 +177,7 @@ fn every_entry_a_card_says_is_carried_out_by_a_hand_written_scenario() {
         .chain(crate::library::by_card())
     {
         for scenario in scenarios {
-            // `every_card_has_scenarios_and_they_pass` reports failures.
+            // Each card's check (`crate::card_check`) reports failures.
             let _ = vellum_scenario::run(&CARDS, scenario);
         }
     }

@@ -171,8 +171,9 @@ Keep the card out of staging until the check passes.
   scenario and the definition against Oracle text and rulings.
 - `generated` lists surviving mutants. Use the node named in the output to
   choose what the scenario must observe. This line still describes generated
-  coverage alone after you add hand-written scenarios. The full mutation test
-  `every_mutant_of_a_card_is_killed_by_its_scenarios` checks all sources.
+  coverage alone after you add hand-written scenarios. The card's
+  `card-scenarios` check (`ignite test card-scenarios:<crate>/<set>/<card>`)
+  plays its mutants against all sources.
 - `oracles` fails in one engine while the other passes the same scenario.
   If the pinned rules establish an oracle fault, run
   `just card diverge "<name>" "<scenario>" <xmage|forge> --cr <rule> --reason "<text>"`

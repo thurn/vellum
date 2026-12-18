@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from vellum_tools import ignite
-from vellum_tools.ignite import rust
+from vellum_tools.ignite import card_scenarios, rust
 from vellum_tools.render_diff import Diff
 
 FORBIDDEN: list[str] = str(
@@ -308,3 +308,91 @@ def test_clippy_build_and_run_scope_to_requested_packages(
             "engine/crates/vellum_rules/src/lib.rs:4",
         ),
     ]
+
+
+# Card scenarios.
+
+BOLT = "engine/cards/cards_1993/lea/lightning_bolt.rs"
+BEND = "engine/cards/cards_2019_h1/war/bolt_bend.rs"
+ROD = "engine/cards/cards_1993/lea/crystal_rod.rs"
+CARD_FILES: dict[str, str] = {
+    "Lightning Bolt": BOLT,
+    "Bolt Bend": BEND,
+    "Crystal Rod": ROD,
+}
+
+
+def sources(bend_generated: list[object]) -> list[dict[str, object]]:
+    return [
+        {"card": "Lightning Bolt", "interaction": [], "generated": [{"name": "bolt"}]},
+        {
+            "card": "Bolt Bend",
+            "interaction": ["Lightning Bolt", "Not A File"],
+            "generated": bend_generated,
+        },
+        {"card": "Crystal Rod", "interaction": [], "generated": []},
+    ]
+
+
+def test_card_scenarios_lists_each_card_file_with_its_own_inputs() -> None:
+    named: dict[str, str | None] = {
+        BOLT: "Lightning Bolt",
+        BEND: "Bolt Bend",
+        ROD: None,
+    }
+    listed = card_scenarios.listing(named, sources([{"name": "bend"}]), CARD_FILES)
+    assert [(entry.check, entry.inputs) for entry in listed] == [
+        ("card-scenarios:cards_1993/lea/lightning_bolt", [BOLT]),
+        # The cards its scenarios list as `interaction` that have files.
+        ("card-scenarios:cards_2019_h1/war/bolt_bend", [BEND, BOLT]),
+        # A file whose card the store lacks has no digest, and fails when it runs.
+        ("card-scenarios:cards_1993/lea/crystal_rod", [ROD]),
+    ]
+    assert all(entry.digest for entry in listed[:2])
+    assert not listed[2].digest
+
+
+def test_a_change_to_one_cards_generated_scenarios_changes_only_its_digest() -> None:
+    named: dict[str, str | None] = {BOLT: "Lightning Bolt", BEND: "Bolt Bend"}
+    before = card_scenarios.listing(named, sources([{"name": "bend"}]), CARD_FILES)
+    after = card_scenarios.listing(named, sources([{"name": "bend again"}]), CARD_FILES)
+    assert before[0].digest == after[0].digest
+    assert before[1].digest != after[1].digest
+
+
+def test_a_double_faced_card_is_found_by_its_front_face() -> None:
+    assert card_scenarios.built_name("Front // Back", ["Front"]) == "Front"
+    assert card_scenarios.built_name("Fire // Ice", ["Fire // Ice"]) == "Fire // Ice"
+    assert card_scenarios.built_name("Gone", ["Front"]) is None
+
+
+def test_card_scenarios_reports_each_cards_line() -> None:
+    output = "\n".join(
+        [
+            json.dumps({"card": "Lightning Bolt", "outcome": "pass", "failures": []}),
+            json.dumps(
+                {
+                    "card": "Bolt Bend",
+                    "outcome": "fail",
+                    "failures": ["Bolt Bend: a mutant survives every scenario: x"],
+                }
+            ),
+        ]
+    )
+    asked: dict[str, str | None] = {
+        "card-scenarios:a/b/bolt": "Lightning Bolt",
+        "card-scenarios:a/b/bend": "Bolt Bend",
+        "card-scenarios:a/b/missing": "Missing",
+        "card-scenarios:a/b/unknown": None,
+        card_scenarios.LIBRARY_CHECK: card_scenarios.LIBRARY,
+    }
+    results = card_scenarios.results(list(asked), asked, output)
+    assert {r.check: r.outcome for r in results} == {
+        "card-scenarios:a/b/bolt": "pass",
+        "card-scenarios:a/b/bend": "fail",
+        "card-scenarios:a/b/missing": "fail",
+        "card-scenarios:a/b/unknown": "fail",
+        # The binary printed no line for the rules library's check.
+        card_scenarios.LIBRARY_CHECK: "fail",
+    }
+    assert "survives every scenario" in results[1].message

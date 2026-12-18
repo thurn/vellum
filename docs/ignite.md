@@ -2247,7 +2247,11 @@ The fields:
   what its play produced, and an engine edit reruns only the moments it changed.
   Its `digest_inputs` name the crates of `engine-bins`, so an edit to a
   benchmark crate or to an engine crate's tests does not replay every moment to
-  relist it.
+  relist it. Vellum's `card-scenarios` family names only the card files as
+  `digest_inputs`: each card's check lists its own card file and the files of
+  the cards its scenarios name as its own inputs, and hashes its generated
+  scenarios into its `digest`, so an edit to one card file reruns only the
+  checks that read it.
 - `check_inputs` names every input a `jsonl` family's checks may print of their
   own, each exactly as a list line writes it. A landing whose tree has no kept
   listing of the family then judges it by these and its declared inputs, as it

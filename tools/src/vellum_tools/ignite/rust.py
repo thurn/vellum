@@ -1,12 +1,13 @@
 """The adapter for the Rust families of `ignite/checks/rust.toml` that cargo-nextest does not
-run: clippy, formatting, doctests, the `allocations` binaries and the card-text check.
+run: clippy, formatting, doctests, the `allocations` binaries, the card-text check and the
+card-scenarios check (`card_scenarios.py`).
 
 `python -m vellum_tools.ignite.rust <family> list` prints the family's checks, and
 `python -m vellum_tools.ignite.rust <family> run <check>...` runs those named and reports one
 result per check (`vellum_tools.ignite.report`). `clippy build` makes the `clippy` build product
 with the same flags as the clippy run, so the run compiles nothing the product built.
 
-Every family but card-text has one check per workspace package, `<family>:<package>`, whose
+Every family but card-text and card-scenarios has one check per workspace package, `<family>:<package>`, whose
 own input is `crate:<package>` (or, for formatting, the package's directory). The package with
 a family of its own, `vellum_link_iroh`, is in none of them: its iroh dependency's cold build
 alone outlasts a check.
@@ -635,6 +636,22 @@ def card_text_run(checks: list[str]) -> list[Result]:
     return card_text_results(named, diffs, allowlist, escalations, wanted)
 
 
+# Card scenarios, whose module is imported when the family is listed or run, as card-text's
+# modules are.
+
+
+def card_scenarios_list() -> list[Listed]:
+    from . import card_scenarios
+
+    return card_scenarios.card_scenarios_list()
+
+
+def card_scenarios_run(checks: list[str]) -> list[Result]:
+    from . import card_scenarios
+
+    return card_scenarios.card_scenarios_run(checks)
+
+
 # The command line.
 
 
@@ -648,6 +665,7 @@ LISTS: dict[str, Callable[[], list[Listed]]] = {
         ALLOCATIONS, filter(has_allocations, packages()), named=True
     ),
     "card-text": card_text_list,
+    "card-scenarios": card_scenarios_list,
 }
 
 RUNS: dict[str, Callable[[list[str]], list[Result]]] = {
@@ -656,6 +674,7 @@ RUNS: dict[str, Callable[[list[str]], list[Result]]] = {
     "doctests": doctests_run,
     ALLOCATIONS: allocations_run,
     "card-text": card_text_run,
+    "card-scenarios": card_scenarios_run,
 }
 
 

@@ -4,7 +4,7 @@ use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
-use crate::tokens::HUMAN_TOKEN;
+use crate::tokens::{HUMAN_TOKEN, TREASURE_TOKEN};
 use crate::{names, props};
 
 const ADELINE: &str = names::ADELINE_RESPLENDENT_CATHAR;
@@ -267,9 +267,25 @@ pub const DOUBLED: &[Scenario] = &[
         ]),
 ];
 
+/// A Treasure's mana ability: "{T}, Sacrifice this token: Add one mana of any color." Many cards
+/// create Treasures, and this exercises the ability in each such card's check, which plays no
+/// other card's scenarios. A token is in a game only through a card that creates it, here the
+/// Hullbreacher in the opponent's hand.
+pub const TREASURE: &[Scenario] = &[Scenario::new("A Treasure is sacrificed to pay for a spell")
+    .permanents(P0, &[Permanent::token(TREASURE_TOKEN)])
+    .hand(P0, &[props::EQUIPMENT.card])
+    .hand(P1, &[names::HULLBREACHER])
+    .actions(&[
+        ME.casts(props::EQUIPMENT.card),
+        Resolve,
+        ME.controls(TREASURE_TOKEN, 0),
+        ME.controls(props::EQUIPMENT.card, 1),
+    ])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (TREASURE_TOKEN, TREASURE),
     (names::ADELINE_RESPLENDENT_CATHAR, ATTACKING),
     (names::DALKOVAN_PACKBEASTS, MOBILIZE),
     (names::FLAMERUSH_RIDER, ARRIVING_COPIES),

@@ -203,118 +203,25 @@ fn a_game_of_the_three_lands_runs_to_decking() {
     assert_eq!(s.battlefield().len(), 67);
 }
 
-/// Every card's scenarios pass, under each numbering of the decks' slots, and play out the
-/// same under each. Written, rules-library and generated scenarios also compare the state
-/// and decisions in both layouts. Debug builds check the engine's invariants at every position.
+/// Each card file has one entry of hand-written scenarios, and every list of exceptions to a
+/// card's check (`crate::card_check`) names a card file, whose check alone reads it.
 #[test]
-fn every_card_has_scenarios_and_they_pass() {
+fn every_card_has_one_scenarios_entry_and_its_exceptions_name_card_files() {
     let mut cards: Vec<_> = crate::scenarios().iter().map(|&(name, _)| name).collect();
     cards.sort_unstable();
     let mut table: Vec<_> = CARDS.cards().iter().map(|c| c.name).collect();
     table.sort_unstable();
     assert_eq!(cards, table, "one SCENARIOS entry per card");
-    let mut failures = Vec::new();
-    // A card's own, then the rules library's entries' (`crate::library`).
-    for (card, scenarios) in crate::scenarios()
+    let listed = crate::mutation::EQUIVALENT
         .iter()
-        .copied()
-        .chain(crate::library::by_card())
-    {
-        for scenario in scenarios {
-            failures.extend(plays_alike_in_every_slot_order(card, scenario));
-            failures.extend(layout_failure(card, scenario));
-        }
+        .map(|e| e.0)
+        .chain(crate::mutation::ORACLE_BLIND.iter().map(|e| e.0));
+    for card in listed {
+        assert!(
+            table.binary_search(&card).is_ok(),
+            "{card} has no card file"
+        );
     }
-    // The derive tests replay generated scenarios under every slot order. Here they
-    // also compare layouts and demonstrate every mutation for cards without written scenarios.
-    let generated: std::collections::BTreeMap<_, _> =
-        crate::derive::all().iter().copied().collect();
-    for (&card, &scenarios) in &generated {
-        for scenario in scenarios {
-            failures.extend(layout_failure(card, scenario));
-        }
-    }
-    let mut blind = Vec::new();
-    for (&def, &(_, written)) in CARDS.cards().iter().zip(crate::scenarios()) {
-        if !written.is_empty() {
-            continue;
-        }
-        let has_library = crate::library::by_card()
-            .any(|(card, scenarios)| card == def.name && !scenarios.is_empty());
-        let cases = generated.get(def.name).copied().unwrap_or_default();
-        if cases.is_empty() {
-            if !has_library {
-                failures.push(format!("{} has no scenario", def.name));
-            }
-            continue;
-        }
-        let report = crate::mutation::generated(def, cases);
-        if !has_library {
-            for survivor in report.survivors {
-                failures.push(format!("{}: generated scenarios miss {survivor}", def.name));
-            }
-        }
-        blind.extend(report.blind.into_iter().map(|mutant| (def.name, mutant)));
-    }
-    for &(card, mutant, _) in crate::mutation::ORACLE_BLIND {
-        if !blind.iter().any(|(c, m)| *c == card && m == mutant) {
-            failures.push(format!(
-                "{card}: {mutant} is no longer oracle-blind, so drop it from `ORACLE_BLIND`"
-            ));
-        }
-    }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-/// Reports layout failures alongside the other scenarios, even if an engine invariant panics.
-fn layout_failure(card: &str, scenario: &vellum_scenario::Scenario) -> Option<String> {
-    use std::panic::{AssertUnwindSafe, catch_unwind};
-
-    match catch_unwind(AssertUnwindSafe(|| {
-        vellum_scenario::plays_alike_in_both_layouts(&CARDS, scenario)
-    })) {
-        Ok(Ok(())) => None,
-        Ok(Err(error)) => Some(format!("{card} (both layouts): {error}")),
-        Err(_) => Some(format!("{card} (both layouts): {} panicked", scenario.name)),
-    }
-}
-
-/// Why `scenario` of `card` fails in the strict runner under some slot order, or plays out
-/// otherwise under one than under the dealt slots, if it does
-/// (`every_card_has_scenarios_and_they_pass`).
-pub(crate) fn plays_alike_in_every_slot_order(
-    card: &str,
-    scenario: &vellum_scenario::Scenario,
-) -> Option<String> {
-    use std::panic::{AssertUnwindSafe, catch_unwind};
-    use vellum_scenario::Slots;
-
-    let mut dealt = None;
-    for slots in Slots::ALL {
-        // An invariant violation panics; report it with the rest.
-        let run = catch_unwind(AssertUnwindSafe(|| {
-            vellum_scenario::trace_with(&CARDS, scenario, slots)
-        }));
-        let positions = match run {
-            Ok(Ok(positions)) => format!("{positions:?}"),
-            Ok(Err(e)) => return Some(format!("{card} ({slots:?} slots): {e}")),
-            Err(_) => {
-                let name = scenario.name;
-                return Some(format!("{card} ({slots:?} slots): {name} panicked"));
-            }
-        };
-        match &dealt {
-            None => dealt = Some(positions),
-            Some(d) if *d != positions => {
-                return Some(format!(
-                    "{card} ({slots:?} slots): {} plays out otherwise than with the dealt slots",
-                    scenario.name
-                ));
-            }
-            Some(_) => {}
-        }
-    }
-    None
 }
 
 /// The lands one effect untaps untap together
@@ -371,51 +278,6 @@ fn lands_untapped_by_one_effect_untap_in_battlefield_order() {
         .unwrap_or_else(|e| panic!("{slots:?} slots: {e}"));
         assert_eq!(untapped, LANDS, "{slots:?} slots");
     }
-}
-
-/// The bar for a supported card (architecture §17.3): "every one of its abilities is exercised
-/// by at least one scenario", and so is every way to cast it. Any card's scenarios may
-/// exercise another's: the basic lands' mana abilities pay for everything.
-#[test]
-fn every_ability_and_casting_option_is_exercised_by_a_scenario() {
-    use vellum_engine::coverage;
-
-    coverage::start();
-    for (_, scenarios) in crate::scenarios()
-        .iter()
-        .copied()
-        .chain(crate::library::by_card())
-        .chain(crate::derive::all().iter().copied())
-    {
-        for scenario in scenarios {
-            // `every_card_has_scenarios_and_they_pass` reports failures.
-            let _ = vellum_scenario::run(&CARDS, scenario);
-        }
-    }
-    let hits = coverage::take();
-    // What no scenario can exercise yet, and why. An entry a scenario exercises fails too, so
-    // the list stays current.
-    let unreachable: [(&str, &str); 0] = [];
-    let mut missed = Vec::new();
-    let mut reached = Vec::new();
-    for (what, address) in crate::parts() {
-        let known = unreachable.iter().any(|&(u, _)| u == what);
-        match (hits.contains(&address), known) {
-            (false, false) => missed.push(what),
-            (true, true) => reached.push(what),
-            _ => {}
-        }
-    }
-    assert!(
-        missed.is_empty(),
-        "no scenario exercises:\n{}",
-        missed.join("\n")
-    );
-    assert!(
-        reached.is_empty(),
-        "a scenario now exercises, so drop it from `unreachable`:\n{}",
-        reached.join("\n")
-    );
 }
 
 #[test]

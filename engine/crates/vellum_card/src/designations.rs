@@ -98,7 +98,7 @@ pub static SPEED: CardDef = card_with_shape(
     ],
 );
 /// The emblem's name (see CR 701.54c).
-const RING_NAME: &str = "The Ring";
+pub const RING_NAME: &str = "The Ring";
 
 /// "Your Ring-bearer": the creature its holder chose as the Ring last tempted them (see
 /// CR 701.54e).

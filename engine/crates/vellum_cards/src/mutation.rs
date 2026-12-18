@@ -3,7 +3,8 @@
 //!
 //! A definition can say a clause while no scenario shows that the clause does anything: Damn
 //! once said "can't be regenerated" with no regeneration shield anywhere in its scenarios, so a
-//! plain destroy would have passed every check. This test builds each mutant of each card file
+//! plain destroy would have passed every check. Each card file's check
+//! ([`crate::card_check`]) builds each mutant of the card
 //! ([`neighbours`]), plays the card's scenarios with the mutant in place of the card (those in
 //! its file, the rules library's for it and its generated ones) in Vellum alone, and calls the
 //! mutant killed when a scenario fails or gameplay differs at a scripted position. A mutant that
@@ -14,9 +15,6 @@
 //! card implemented for it if the pool has none, or write a scenario for a card-specific
 //! interaction. If both definitions always play the same way, list the mutant in
 //! `EQUIVALENT` with the reason.
-
-#[cfg(test)]
-use std::collections::BTreeSet;
 
 use std::cell::RefCell;
 use vellum_engine::card::{CardDef, Types};
@@ -33,16 +31,14 @@ use crate::CARDS;
 #[cfg(test)]
 mod coverage;
 mod neighbours;
-#[cfg(test)]
 mod witnesses;
 
 use neighbours::mutants;
 
 /// The mutants no scenario can tell from their card, because the two definitions do the same
 /// thing in every game: the card, the node and the neighbour as the failure names them, and
-/// why. An entry a scenario kills fails too, so the list stays current.
-#[cfg(test)]
-const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
+/// why. An entry a scenario kills fails its card's check too, so the list stays current.
+pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
         "Bolt Bend",
         "ability 0, rule",
@@ -397,7 +393,7 @@ const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
 /// neighbour" as [`generated`] reports them, and why no oracle-visible fact tells them apart.
 /// A definition with one of these neighbours in place of the real value passes every oracle
 /// check too. The list may only shrink: a scenario or snapshot fact the oracles compare removes
-/// an entry, and `every_card_has_scenarios_and_they_pass` fails for one no longer needed.
+/// an entry, and its card's check ([`crate::card_check`]) fails for one no longer needed.
 pub const ORACLE_BLIND: &[(&str, &str, &str)] = &[
     (
         "Jace, the Mind Sculptor",
@@ -544,8 +540,8 @@ pub fn generated(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
 
 /// Each scenario that passes with the real card, with its result.
 fn expected(scenarios: Vec<&Scenario>) -> Vec<(&Scenario, ScenarioResult)> {
-    // A scenario that fails with the real card is `every_card_has_scenarios_and_they_pass`'s to
-    // report; it tells no mutant apart.
+    // A scenario that fails with the real card is reported by the card's check
+    // (`crate::card_check`); it tells no mutant apart.
     scenarios
         .into_iter()
         .filter_map(|s| result(&CARDS, s).ok().map(|result| (s, result)))
@@ -556,7 +552,6 @@ fn expected(scenarios: Vec<&Scenario>) -> Vec<(&Scenario, ScenarioResult)> {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Seen {
     /// Any difference Vellum can observe, at a scripted position or in the final snapshot.
-    #[cfg(test)]
     ByVellum,
     /// Only a failed scenario or a different final snapshot, which the oracles compare.
     ByOracles,
@@ -577,7 +572,6 @@ fn killed_as(
     expected.iter().any(|(s, r)| {
         std::panic::catch_unwind(|| result(table, s)).map_or(true, |mutated| {
             mutated.map_or(true, |result| match seen {
-                #[cfg(test)]
                 Seen::ByVellum => result != *r,
                 Seen::ByOracles => result.snapshot != r.snapshot,
             })
@@ -607,24 +601,21 @@ fn cards_with_mutant(mutant: &'static CardDef) -> &'static CardTable {
     )))
 }
 
-/// Plays every mutant of `def` against its scenarios.
-#[cfg(test)]
-fn check(def: &'static CardDef) -> Report {
+/// Plays every mutant of `def` against its scenarios: those of its file, its `generated`
+/// ones and the rules library's for it.
+pub fn check(def: &'static CardDef, generated: &[Scenario]) -> Report {
     let witnesses = witnesses::for_card(def);
     let written = crate::written_scenarios_for(def.name);
-    let shared = crate::library::by_card();
-    let generated = crate::derive::all().iter().copied();
     // A shared scenario for a created card can exercise its creator's copy of the
     // definition. The scenario must name the creator as part of the interaction.
-    let scenarios = shared
-        .chain(generated)
+    let scenarios = crate::library::by_card()
         .filter(|&(card, _)| card == def.name || def.tokens.iter().any(|token| token.name == card))
         .flat_map(|(card, cases)| {
             cases
                 .iter()
                 .filter(move |case| card == def.name || case.interaction.contains(&def.name))
         });
-    let mut expected = expected(written.iter().chain(scenarios).collect());
+    let mut expected = expected(written.iter().chain(generated).chain(scenarios).collect());
     expected.extend(witnesses.iter().map(|scenario| {
         let result = result(&CARDS, scenario)
             .unwrap_or_else(|error| panic!("{}: invalid witness: {error}", def.name));
@@ -633,7 +624,6 @@ fn check(def: &'static CardDef) -> Report {
     report(def, &expected)
 }
 
-#[cfg(test)]
 fn report(def: &'static CardDef, expected: &[(&Scenario, ScenarioResult)]) -> Report {
     report_with(def, expected, Seen::ByVellum)
 }
@@ -664,67 +654,6 @@ fn report_with(
         blind: Vec::new(),
         kinds: survived.into_iter().collect(),
     }
-}
-
-/// Every card file's report, the cards shared among threads.
-#[cfg(test)]
-fn reports() -> Vec<Report> {
-    let defs: &'static [&'static CardDef] = CARDS.cards();
-    let threads = std::thread::available_parallelism().map_or(4, usize::from);
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let mut reports: Vec<Report> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..threads)
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut out = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        let Some(&def) = defs.get(i) else { break };
-                        out.push(check(def));
-                    }
-                    out
-                })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .flat_map(|h| h.join().expect("the mutation check panicked"))
-            .collect()
-    });
-    reports.sort_by_key(|r| r.card);
-    reports
-}
-
-#[test]
-fn every_mutant_of_a_card_is_killed_by_its_scenarios() {
-    let mut missed = Vec::new();
-    let mut killed_but_listed: BTreeSet<String> = EQUIVALENT
-        .iter()
-        .map(|&(card, node, neighbour, _)| format!("{card}: {node}: {neighbour}"))
-        .collect();
-    let mut total = 0;
-    for report in reports() {
-        total += report.mutants;
-        for survivor in report.survivors {
-            let named = format!("{}: {survivor}", report.card);
-            if !killed_but_listed.remove(&named) {
-                missed.push(named);
-            }
-        }
-    }
-    assert!(
-        missed.is_empty(),
-        "{} of {total} mutants survive every scenario of their card:\n{}\nAdd a witness that \
-         tells each from its card (engine/crates/vellum_cards/src/derive/witness.rs), or list it \
-         in `EQUIVALENT` with why the two definitions always do the same.",
-        missed.len(),
-        missed.join("\n")
-    );
-    assert!(
-        killed_but_listed.is_empty(),
-        "a scenario now kills, so drop it from `EQUIVALENT`:\n{}",
-        killed_but_listed.into_iter().collect::<Vec<_>>().join("\n")
-    );
 }
 
 /// A Damn whose destruction lets creatures regenerate, the clause it once shipped without,

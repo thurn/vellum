@@ -190,8 +190,9 @@ Each of these checks explains itself when it fails.
   add a family, add its file and change nothing else.
 - Two checks hold a definition to its card. The `card-text` step of the rust
   lane renders every card file and fails on any difference from its Oracle text
-  that `data/card-text-allowlist.json` doesn't pin exactly. The mutation check
-  `every_mutant_of_a_card_is_killed_by_its_scenarios` (in `vellum_cards`) builds
+  that `data/card-text-allowlist.json` doesn't pin exactly. Each card file's
+  `card-scenarios` check (`vellum_cards::card_check`, run by
+  `vellum_scenario check --card <name>`) plays the card's scenarios, and builds
   each mutant of a card, its definition with one node changed to a neighbouring
   value, and fails on any mutant that none of the card's scenarios (its file's,
   the rules library's and its generated ones) tells from the card, unless

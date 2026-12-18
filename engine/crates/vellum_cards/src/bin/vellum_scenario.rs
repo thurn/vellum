@@ -21,6 +21,21 @@
 //! generated run could not be played or a scenario names a card it may not
 //! ([`vellum_cards::scenario_names`]), and 2 when no card has that name.
 //!
+//! `vellum_scenario check [--card NAME]...`: runs each named card's check
+//! ([`vellum_cards::card_check`]), or that of each card named on a line of standard input when
+//! no `--card` names one, the cards shared among threads, and prints one JSON object per
+//! card and line, `{"card": NAME, "outcome": "pass" | "fail", "failures": [..]}`, in the order
+//! named, for the `card-scenarios` check family (`tools/src/vellum_tools/ignite/rust.py`). The
+//! name [`vellum_cards::card_check::LIBRARY`] runs the check of the rules library's scenarios
+//! that no card's check plays. A name no built card has, or a check that panics, is a failure of
+//! that card. It exits 1 when any card fails.
+//!
+//! `vellum_scenario sources`: prints one JSON object per card file and line, `{"card": NAME,
+//! "interaction": [..], "generated": [..]}`, in the order of the card files: the cards the
+//! scenarios its check plays list as `interaction`, and its generated scenarios as the dump
+//! writes their setup and actions. The `card-scenarios` family hashes them into each check's
+//! digest, so an edit to one card file reruns only the checks whose sources it changed.
+//!
 //! `vellum_scenario inventory` lists the runtime card definitions and their face names,
 //! including definitions generated from the store.
 //!
@@ -45,7 +60,8 @@ use vellum_scenario::Scenario;
 const SEED: u64 = 1;
 
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... \
-                     | run --card NAME | generated --card NAME... | same FILE | render [--json] [NAME]... | inventory";
+                     | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
+                     | same FILE | render [--json] [NAME]... | inventory";
 
 fn usage() -> ExitCode {
     eprintln!("{USAGE}");
@@ -88,7 +104,17 @@ fn main() -> ExitCode {
     }
     match (args.as_slice(), named.as_slice()) {
         ([command], []) if command == "inventory" => inventory(),
+        ([command], []) if command == "sources" => sources(),
         ([run], [card]) if run == "run" => run_card(card),
+        ([check], []) if check == "check" => {
+            let listed: Vec<String> = std::io::stdin()
+                .lines()
+                .map_while(Result::ok)
+                .filter(|line| !line.trim().is_empty())
+                .collect();
+            check_cards(&listed)
+        }
+        ([check], _) if check == "check" => check_cards(&named),
         ([generated], [_, ..]) if generated == "generated" => generated_cards(&named),
         ([dump], _) if dump == "dump" => {
             println!("{}", dump_json(generated, seed, &named));
@@ -202,6 +228,129 @@ fn run_card(name: &str) -> ExitCode {
     } else {
         ExitCode::FAILURE
     }
+}
+
+/// Each named card's check, the cards shared among threads, one JSON line per card.
+fn check_cards(names: &[String]) -> ExitCode {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let threads = std::thread::available_parallelism().map_or(4, usize::from);
+    let next = AtomicUsize::new(0);
+    let mut lines: Vec<(usize, serde_json::Value, bool)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads.min(names.len()))
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut out = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(name) = names.get(i) else { break };
+                        let failures = check_card(name);
+                        let line = serde_json::json!({
+                            "card": name,
+                            "outcome": if failures.is_empty() { "pass" } else { "fail" },
+                            "failures": failures,
+                        });
+                        out.push((i, line, failures.is_empty()));
+                    }
+                    out
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().expect("a card check's thread panicked"))
+            .collect()
+    });
+    lines.sort_by_key(|&(i, ..)| i);
+    let mut passed = true;
+    for (_, line, pass) in lines {
+        println!("{line}");
+        passed &= pass;
+    }
+    if passed {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// Each card file's `sources` line, the cards shared among threads.
+fn sources() -> ExitCode {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let defs = vellum_cards::CARDS.cards();
+    let threads = std::thread::available_parallelism().map_or(4, usize::from);
+    let next = AtomicUsize::new(0);
+    let mut lines: Vec<(usize, String)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut out = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(&def) = defs.get(i) else { break };
+                        out.push((i, sources_of(def).to_string()));
+                    }
+                    out
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().expect("a thread of `sources` panicked"))
+            .collect()
+    });
+    lines.sort_by_key(|&(i, _)| i);
+    for (_, line) in lines {
+        println!("{line}");
+    }
+    ExitCode::SUCCESS
+}
+
+/// The `sources` line of `def`: the cards named as `interaction` by the scenarios its check
+/// plays, the rules library's among them, and its generated scenarios.
+fn sources_of(def: &'static vellum_card::CardDef) -> serde_json::Value {
+    let generated = derive_card(def).map(|d| d.scenarios).unwrap_or_default();
+    let library = vellum_cards::library::by_card()
+        .filter(|&(card, _)| card == def.name || def.tokens.iter().any(|t| t.name == card))
+        .flat_map(|(_, scenarios)| scenarios);
+    let mut interaction: Vec<&str> = vellum_cards::written_scenarios_for(def.name)
+        .iter()
+        .chain(library)
+        .chain(&generated)
+        .flat_map(|s| s.interaction.iter().copied())
+        .filter(|&card| card != def.name)
+        .collect();
+    interaction.sort_unstable();
+    interaction.dedup();
+    let generated: Vec<_> = generated.iter().map(vellum_scenario::Json).collect();
+    serde_json::json!({
+        "card": def.name,
+        "interaction": interaction,
+        "generated": generated,
+    })
+}
+
+/// What the check of the card called `name` found, a panic among it.
+fn check_card(name: &str) -> Vec<String> {
+    use vellum_cards::card_check;
+
+    let check: Box<dyn Fn() -> Vec<String> + std::panic::UnwindSafe> =
+        if name == card_check::LIBRARY {
+            Box::new(card_check::library)
+        } else if let Some(def) = find(name) {
+            Box::new(move || card_check::check(def))
+        } else {
+            return vec![format!("no card named {name} is built")];
+        };
+    std::panic::catch_unwind(check).unwrap_or_else(|panic| {
+        let why = panic
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| panic.downcast_ref::<&str>().copied())
+            .unwrap_or("no message");
+        vec![format!("{name}: the check panicked: {why}")]
+    })
 }
 
 /// A Rust body cannot be read by the scenario generator.

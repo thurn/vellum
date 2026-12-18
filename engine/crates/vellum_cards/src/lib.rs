@@ -11,6 +11,8 @@
 //! from its decklists (`GameTable`), and everything else looks a card up by name.
 
 pub mod agree;
+#[cfg(feature = "scenarios")]
+pub mod card_check;
 pub mod decks;
 #[cfg(feature = "scenarios")]
 pub mod derive;
@@ -82,8 +84,6 @@ mod tests;
 /// named for a report and with the address `vellum_engine::coverage` records it by: what a
 /// game can exercise (architecture §17.3).
 pub fn parts() -> Vec<(String, usize)> {
-    use vellum_engine::coverage::address;
-
     let mut defs: Vec<&'static CardDef> = Vec::new();
     for &def in CARDS.cards() {
         for &d in std::iter::once(&def).chain(def.tokens) {
@@ -92,27 +92,32 @@ pub fn parts() -> Vec<(String, usize)> {
             }
         }
     }
+    defs.into_iter().flat_map(parts_of).collect()
+}
+
+/// The parts of [`parts`] that `def` itself has, without its tokens'.
+pub fn parts_of(def: &'static CardDef) -> Vec<(String, usize)> {
+    use vellum_engine::coverage::address;
+
     let mut parts = Vec::new();
-    for def in defs {
-        for (f, face) in def.faces.iter().enumerate() {
-            let name = if f == 0 { def.name } else { face.name };
-            for (i, a) in face.abilities.iter().enumerate() {
-                // A keyword that lets a card be one of two commanders works before a Commander
-                // game begins and in no zone of a game of two (see CR 702.124a), so no game
-                // can exercise it: the render tests cover what it says.
-                if a.commander_keyword_of().is_some() {
-                    continue;
-                }
-                parts.push((format!("{name}: ability {i} ({:?})", a.kind()), address(a)));
+    for (f, face) in def.faces.iter().enumerate() {
+        let name = if f == 0 { def.name } else { face.name };
+        for (i, a) in face.abilities.iter().enumerate() {
+            // A keyword that lets a card be one of two commanders works before a Commander
+            // game begins and in no zone of a game of two (see CR 702.124a), so no game
+            // can exercise it: the render tests cover what it says.
+            if a.commander_keyword_of().is_some() {
+                continue;
             }
-            for (i, a) in face.grants.iter().enumerate() {
-                let what = format!("{name}: granted ability {i} ({:?})", a.kind());
-                parts.push((what, address(a)));
-            }
-            for (i, option) in face.casting.iter().enumerate() {
-                let what = format!("{name}: casting option {i} ({option:?})");
-                parts.push((what, address(option)));
-            }
+            parts.push((format!("{name}: ability {i} ({:?})", a.kind()), address(a)));
+        }
+        for (i, a) in face.grants.iter().enumerate() {
+            let what = format!("{name}: granted ability {i} ({:?})", a.kind());
+            parts.push((what, address(a)));
+        }
+        for (i, option) in face.casting.iter().enumerate() {
+            let what = format!("{name}: casting option {i} ({option:?})");
+            parts.push((what, address(option)));
         }
     }
     parts

@@ -61,10 +61,11 @@ preserve_prefixes = ["vellum_cards::", "vellum_cards:"]
 stage = "gate"
 # A gate family's share also limits it in the candidate, so a test past the share waits for
 # Nightly. In the 30 days to 2026-12-13 the family caught 57 product defects, more than any
-# family but `client-interface`. Its share at 0.9 minutes left out
-# `vellum_cards::tests::derive::every_ability_of_a_generated_card_is_exercised_by_its_generated_scenarios`
-# (35 s a run, six product catches): ranked by value, the tests up to and including it cost
-# 2.71 CPU-minutes. Three minutes holds it with about ten percent to spare.
+# family but `client-interface`. Its share at 0.9 minutes left out a 35-second test of every
+# card's generated scenarios (six product catches): ranked by value, the tests up to and
+# including it cost 2.71 CPU-minutes, and three minutes held it with about ten percent to
+# spare. That test and the other tests that looped over every card's scenarios are now the
+# `card-scenarios` family below, so the share has room to spare until it is measured again.
 cpu_minutes = 3.0
 kind = "regression"
 adapter = "nextest"
@@ -279,6 +280,53 @@ inputs = [
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/vocabulary.py",
   "tools/src/vellum_tools/xmage_classes.py",
+]
+
+# One check per card file, `card-scenarios:<crate>/<set>/<card>`, which plays the card's
+# scenarios and its mutants (engine/crates/vellum_cards/src/card_check.rs says what it asserts)
+# through `vellum_scenario check`. These were four tests that looped over every card, about
+# 0.1 CPU-seconds a card, and reran whenever any card changed. The adapter is
+# tools/src/vellum_tools/ignite/card_scenarios.py.
+#
+# Each check's own inputs are its card file and the files of the cards its scenarios list as
+# `interaction`, and its `digest` hashes its generated scenarios as `vellum_scenario sources`
+# prints them, which an edit to another card's definition can change. The card files are the
+# family's `digest_inputs`, so a check does not inherit them from `engine-bins`, and an edit to
+# one card file reruns only the checks whose own inputs or digest it changed. Every other input
+# of `engine-bins`, the engine crates and the data they embed, is hashed into every check, so an
+# edit there reruns them all. Listing builds `engine-bins` and generates every card's scenarios
+# (4.5 s on an 18-core Mac on 2026-12-18).
+[family.card-scenarios]
+# A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
+# a release train ranks checks by value within `[train] verify_minutes`.
+severity = 10
+# A card's check may be the only test of its behavior, so upkeep never retires one.
+preserve_prefixes = [""]
+stage = "gate"
+# All 824 checks spent 103 CPU-seconds in one command on an 18-core Mac on 2026-12-18. A landing
+# usually reruns only the checks of the cards it edits.
+cpu_minutes = 2.0
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["python-env", "engine-bins"]
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios list"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios run {checks}"
+# The listing comes from what a built program prints, which comments cannot change, so a change
+# that edits only comments keeps the listing and builds nothing to list.
+listing_ignores_comments = true
+digest_inputs = ["engine/cards/*/*/*.rs"]
+inputs = [
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/ignite/card_scenarios.py",
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/system.py",
+  "tools/src/vellum_tools/workspace.py",
 ]
 
 # The test binaries of the packages named, in the `test` profile. With no packages named, as

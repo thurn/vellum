@@ -1,0 +1,213 @@
+"""The `card-scenarios` family of `ignite/checks/rust.toml`: one check per card file,
+`card-scenarios:<crate>/<set>/<card>`, which runs that card's check
+(`engine/crates/vellum_cards/src/card_check.rs`) through `vellum_scenario check`. `rust.py`
+lists and runs it beside card-text.
+
+The check of a card plays its hand-written scenarios, the rules library's for it and for what
+it creates, and its generated scenarios, and plays every mutant of its definition against them.
+So that an edit to one card file reruns only that card's check, each check's own inputs are
+its card file and the files of the cards its scenarios list as `interaction`, and its `digest`
+hashes its generated scenarios, which `vellum_scenario sources` prints. The generator reads
+every card's definition, so the generated scenarios are what another card's edit can change.
+The family's `inputs` are the engine crates other than the card files, whose edit reruns every
+check.
+
+One more check, `card-scenarios:library`, plays the rules library's scenarios that no card's
+check plays: those listed under a card with no file that no card file creates, such as a prop
+complete from the card store. They are in `vellum_cards`, so its only inputs are the family's.
+
+The modules this one imports are imported inside its functions, as card-text's are, so that
+they are inputs of this family alone (`rust.py` says why).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from .. import paths
+from . import Listed, Result
+
+if TYPE_CHECKING:
+    from .. import card_store
+
+FAMILY = "card-scenarios"
+# Part of every digest, so that a change to what a digest covers changes them all.
+DIGEST_VERSION = "card-scenarios-v1"
+SCENARIO_BINARY: Path = Path("target") / "debug" / "vellum_scenario"
+# The check of the rules library's scenarios no card's check plays, and the name
+# `vellum_scenario check` runs it under (`card_check::LIBRARY`).
+LIBRARY_CHECK = f"{FAMILY}:library"
+LIBRARY = "(rules library)"
+
+
+def binary() -> Path:
+    """The `vellum_scenario` binary the `engine-bins` product builds."""
+    from .. import system
+
+    return system.exe(paths.ENGINE / SCENARIO_BINARY)
+
+
+def check_name(path: Path) -> str:
+    """A card file's check: `card-scenarios:<crate>/<set>/<card>`, its path under engine/cards."""
+    from .. import card_files
+
+    return f"{FAMILY}:" + path.relative_to(card_files.CARDS).with_suffix("").as_posix()
+
+
+def built_name(name: str, built: Iterable[str]) -> str | None:
+    """The name Vellum builds the card the store calls `name` under: the store's, or, for a
+    card with two faces, the front face's, the name a double-faced card has (CR 712.6a).
+    """
+    known = set(built)
+    front = name.split(" // ")[0]
+    return name if name in known else front if front in known else None
+
+
+def files_by_name(store: card_store.Store) -> dict[str, str]:
+    """Each card file, as a path from the repository's root, by the card's store name and by
+    its front face's name."""
+    from .. import card_files
+
+    found: dict[str, str] = {}
+    for path in card_files.files():
+        name = card_files.name_of(path, store)
+        if name is not None:
+            rel = path.relative_to(paths.REPO).as_posix()
+            found[name] = rel
+            found.setdefault(name.split(" // ")[0], rel)
+    return found
+
+
+def digest(source: Mapping[str, object]) -> str:
+    """A check's own input beyond its files: a hash of its card's generated scenarios."""
+    parts: list[object] = [DIGEST_VERSION, source.get("generated", [])]
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+
+def listing(
+    named: Mapping[str, str | None],
+    sources: Iterable[Mapping[str, object]],
+    files: Mapping[str, str],
+) -> list[Listed]:
+    """One check for each card file, where `named` maps each card file's path from the
+    repository's root to its card's store name (None if the store has none), `sources` holds
+    each built card file's `vellum_scenario sources` line, and `files` maps card names to card
+    files. A file the binary did not build is listed with no digest, and fails when it runs.
+    """
+    by_card = {str(source["card"]): source for source in sources}
+    out: list[Listed] = []
+    for rel, name in named.items():
+        check = check_name(paths.REPO / rel)
+        card = built_name(name, by_card) if name is not None else None
+        if card is None:
+            out.append(Listed(check, [rel]))
+            continue
+        source = by_card[card]
+        interaction = source.get("interaction", [])
+        assert isinstance(interaction, list)
+        others = {files[str(other)] for other in interaction if str(other) in files}
+        out.append(Listed(check, [rel, *sorted(others - {rel})], digest=digest(source)))
+    return out
+
+
+def sources() -> list[dict[str, object]]:
+    """Each built card file's `vellum_scenario sources` line."""
+    done = subprocess.run(
+        [str(binary()), "sources"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    return [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
+
+
+def card_names() -> dict[str, str | None]:
+    """Each card file's path from the repository's root, with its card's store name."""
+    from .. import card_files, card_store
+
+    with card_store.Store(card_store.STORE) as store:
+        return {
+            path.relative_to(paths.REPO).as_posix(): card_files.name_of(path, store)
+            for path in card_files.files()
+        }
+
+
+def card_scenarios_list() -> list[Listed]:
+    from .. import card_store
+
+    with card_store.Store(card_store.STORE) as store:
+        files = files_by_name(store)
+    return [*listing(card_names(), sources(), files), Listed(LIBRARY_CHECK)]
+
+
+def results(
+    wanted: list[str], named: Mapping[str, str | None], output: str
+) -> list[Result]:
+    """Each wanted check's result from the lines `vellum_scenario check` printed, where `named`
+    maps each wanted check to the card name it was run under. A check whose card the store
+    lacks, or which the binary printed no line for, fails."""
+    lines: dict[str, Mapping[str, object]] = {}
+    for line in output.splitlines():
+        if line.startswith("{"):
+            entry = json.loads(line)
+            lines[str(entry["card"])] = entry
+    out: list[Result] = []
+    for check in wanted:
+        name = named.get(check)
+        if name is None:
+            out.append(
+                Result(
+                    check, "fail", f"{check}: the card store has no card for this file"
+                )
+            )
+            continue
+        entry = lines.get(name)
+        if entry is None:
+            out.append(
+                Result(
+                    check, "fail", f"vellum_scenario check printed nothing for {name}"
+                )
+            )
+            continue
+        failures = entry.get("failures", [])
+        assert isinstance(failures, list)
+        passed = entry.get("outcome") == "pass"
+        out.append(
+            Result(check, "pass" if passed else "fail", "\n".join(map(str, failures)))
+        )
+    return out
+
+
+def card_scenarios_run(checks: list[str]) -> list[Result]:
+    wanted = [c for c in checks if c.startswith(f"{FAMILY}:")]
+    if not wanted:
+        return []
+    named = {check_name(paths.REPO / rel): name for rel, name in card_names().items()}
+    named[LIBRARY_CHECK] = LIBRARY
+    asked = {c: named.get(c) for c in wanted}
+    # The names go on standard input: a batch of thousands overflows a command line on Windows.
+    cards = [name for name in dict.fromkeys(asked.values()) if name]
+    output = ""
+    if cards:
+        done = subprocess.run(
+            [str(binary()), "check"],
+            input="".join(f"{name}\n" for name in cards),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        if done.returncode not in (0, 1):
+            print(
+                f"{FAMILY}: vellum_scenario check failed:\n{done.stderr}",
+                file=sys.stderr,
+            )
+            return []
+        output = done.stdout
+    return results(wanted, asked, output)

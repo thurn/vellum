@@ -2515,5 +2515,10 @@
     "label": "The XMage and Forge oracle runs start from per-side class-data sharing archives, XMage reuses compiled test classes keyed by source hash, and Forge loads card scripts lazily, so each oracle command pays less JVM start-up CPU.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The three vellum_cards tests that played every card's scenarios and mutants, about 0.1 CPU-seconds a card, are now one `card-scenarios` check per card file, so an edit to one card reruns only the checks whose card file, interaction cards or generated scenarios it changed: a Lightning Bolt edit reran 146 of 824 checks, a Crystal Rod edit one.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

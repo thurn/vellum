@@ -1,11 +1,11 @@
 //! The generated scenarios of the cards built from library effects: they pass where the hand-written ones do, and they are the same each time.
-//! Every ability is exercised by some scenario: `every_ability_and_casting_option_is_exercised_by_a_scenario`.
+//! Every ability is exercised by some scenario: each card's check (`crate::card_check`).
 
 use vellum_engine::card::CardDef;
 use vellum_engine::coverage::{self, address};
 use vellum_scenario::{Json, Scenario};
 
-use super::plays_alike_in_every_slot_order;
+use crate::card_check::plays_alike_in_every_slot_order;
 use crate::{CARDS, derive};
 
 #[path = "../../tests/fixtures/optional_payment.rs"]
