@@ -26,6 +26,30 @@ impl Show {
         in_hand
     }
 
+    /// Moves a card the player is playing from the hand, once a prompt about playing it opens, to
+    /// the place where the table shows the card being cast, at the right of the screen, and keeps
+    /// it there until the play is made or cancelled. Every prompt met while playing it (how to
+    /// play it, targets, modes, X, costs, or a choice it makes as it enters, rule 614.12) is
+    /// answered with the card there, not in the hand (UI Conventions, "The card being played
+    /// waits at the right").
+    pub fn wait_for_prompt(&mut self, slot: ObjectId) {
+        let below = self.shown().map_or(0, |update| update.view.stack.len());
+        let waiting = self.table.play_spot(below);
+        let from = self.table.rest(usize::from(slot.0));
+        self.pointer.wait_at(usize::from(slot.0), waiting, from);
+    }
+
+    /// Whether the card in `slot` is still in the player's hand in `view`, as it is while they
+    /// answer a prompt about playing it that comes before it moves.
+    #[must_use]
+    pub fn still_in_hand(view: &PlayerView, slot: ObjectId) -> bool {
+        view.objects.iter().any(|object| {
+            object.slot == slot
+                && (object.zone == ZoneName::Hand && object.owner == Side::YOU
+                    || game_table::table::in_hand_fan(object))
+        })
+    }
+
     /// Lets a dropped card return to the hand when its click was refused or cancelled, or opened
     /// a prompt other than the choice among the card's ways instead of playing it at once.
     pub fn cancel_hand_play(&mut self, slot: ObjectId) {

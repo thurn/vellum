@@ -293,12 +293,13 @@ impl Router {
         let next = match reply {
             ClickReply::Open { prompt } => {
                 // Choose One among the card's ways opened instead of playing it at once. A card
-                // dropped out of the hand stays where it was let go, under the chooser, as Arena
-                // keeps it out of the hand fan, and the hand play is kept, since picking a way
-                // may still play that card. Any other prompt, such as the priority that Cancel
+                // dropped out of the hand waits at its spot at the right of the screen, and the
+                // hand play is kept, since picking a way may still play that card. Any other prompt, such as the priority that Cancel
                 // reopens, lets the card return to the hand.
                 if !prompt.is(Purpose::Act) {
                     self.cancel_hand_play(show);
+                } else if let Some((_, slot)) = self.hand_play {
+                    show.wait_for_prompt(slot);
                 }
                 open.map(|decision| (decision, *prompt))
             }
@@ -456,7 +457,19 @@ impl Router {
             && next != Some(decision)
         {
             self.hand_play = None;
-            if update.session == decision.session {
+            // A prompt about playing the card that comes before the card leaves the hand (its
+            // targets or costs, or a choice it makes as it enters, such as a creature type a
+            // land names under rule 614.12) keeps it at its spot until that prompt is answered
+            // too. A priority prompt means the play was made or cancelled.
+            let playing = update.session == decision.session
+                && prompt
+                    .as_ref()
+                    .is_some_and(|(_, prompt)| !prompt.is(Purpose::Priority))
+                && Show::still_in_hand(&update.view, slot);
+            if let (true, Some(next)) = (playing, next) {
+                self.hand_play = Some((next, slot));
+                show.wait_for_prompt(slot);
+            } else if update.session == decision.session {
                 show.finish_hand_play(slot, &update.view);
             } else {
                 show.cancel_hand_play(slot);

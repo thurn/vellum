@@ -108,6 +108,17 @@ or removes an entry; nothing else does.
     as "(Cabal Therapy) Choose a card name.", "(Marsh Flats) Search for a Plains
     or Swamp card." and "(Arcbound Ravager) Put +1/+1 counters on target
     creature?" (1y3mXeCC8tw 17:47.0, fCpA9w_6hI0 3:40.5).
+15. **The card being played waits at the right.** A card played from the hand,
+    dropped or clicked, moves to the right side of the screen, where the stack
+    shows a card being cast or resolved, and waits there while its player
+    answers every prompt about playing it: a choice among its ways to play it,
+    its targets, modes, X and costs, and a choice it makes as it enters, such as
+    the creature type a land names. It never returns to the hand meanwhile. Once
+    the prompts are answered it goes on to the stack or the battlefield; it
+    returns to the hand only if the play is cancelled. On a phone it waits where
+    that layout's stack shows a card being cast (BCVH7). Arena leaves a dropped
+    card where it was let go, out of the hand's fan, while Choose One among its
+    ways to play it is open.
 
 ## Settled as Arena
 

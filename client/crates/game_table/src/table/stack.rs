@@ -129,10 +129,6 @@ pub(super) fn place_stack(
             press_points: layout.target,
         });
     }
-    let (depth, step_depth) = match layout.stack {
-        StackPlacement::Anchored(data) => (data.depth, data.step_depth),
-        StackPlacement::Centred(data) => (data.depth, data.step_depth),
-    };
     let before = count - arranged.window.first - arranged.window.shown;
     placement.rows.stack = RowWindow::new(
         before,
@@ -140,33 +136,7 @@ pub(super) fn place_stack(
         count - arranged.window.shown,
         (before, arranged.window.first),
     );
-    let window = camera.window.size;
-    let step_depth = step_depth.min(depth / (2.0 * count.max(1) as f32));
-    let screen_pose = |index| {
-        let (centre, visible) = arranged.item(count - 1 - index);
-        let (ndc, height) = match units {
-            ProjectedUnits::Points => (
-                Vec2::new(
-                    centre.x / window.width * 2.0 - 1.0,
-                    1.0 - centre.y / window.height * 2.0,
-                ),
-                arranged.size.y / window.height,
-            ),
-            ProjectedUnits::HalfWindowHeight => (
-                Vec2::new(centre.x * window.height / window.width, centre.y),
-                arranged.size.y / 2.0,
-            ),
-        };
-        (
-            camera.screen_pose(
-                ndc,
-                depth - index as f32 * step_depth,
-                Quat::IDENTITY,
-                height,
-            ),
-            visible,
-        )
-    };
+    let screen_pose = |index| item_pose((arranged, &units), (layout, camera), (count, index));
     placement.abilities.clear();
     // `spells` lists the spells of `stack` in its order, leaving out any whose card the table
     // does not hold.
@@ -201,6 +171,44 @@ pub(super) fn place_stack(
         }
     }
     placement.abilities.sort_unstable_by_key(|(id, _)| *id);
+}
+
+/// Where the item `index` (bottom first) of a stack of `count` items arranged as `arranged`
+/// stands, facing the camera, and whether it shows.
+fn item_pose(
+    (arranged, units): (CascadeLayout, &ProjectedUnits),
+    (layout, camera): (&Layout, &Camera),
+    (count, index): (usize, usize),
+) -> (Pose, bool) {
+    let (depth, step_depth) = match layout.stack {
+        StackPlacement::Anchored(data) => (data.depth, data.step_depth),
+        StackPlacement::Centred(data) => (data.depth, data.step_depth),
+    };
+    let window = camera.window.size;
+    let step_depth = step_depth.min(depth / (2.0 * count.max(1) as f32));
+    let (centre, visible) = arranged.item(count - 1 - index);
+    let (ndc, height) = match units {
+        ProjectedUnits::Points => (
+            Vec2::new(
+                centre.x / window.width * 2.0 - 1.0,
+                1.0 - centre.y / window.height * 2.0,
+            ),
+            arranged.size.y / window.height,
+        ),
+        ProjectedUnits::HalfWindowHeight => (
+            Vec2::new(centre.x * window.height / window.width, centre.y),
+            arranged.size.y / 2.0,
+        ),
+    };
+    (
+        camera.screen_pose(
+            ndc,
+            depth - index as f32 * step_depth,
+            Quat::IDENTITY,
+            height,
+        ),
+        visible,
+    )
 }
 
 pub(super) enum ProjectedUnits {
@@ -309,6 +317,23 @@ pub(super) fn card_bounds(camera: &Camera, pose: Pose) -> Rect {
 }
 
 impl Table {
+    /// Where a card its player is playing from the hand waits while they answer the prompts
+    /// about playing it (how to play it, its targets, modes, costs or a choice it makes as it
+    /// enters): the place the next item on the stack, above the `below` items there, would take
+    /// at the right of the screen, where the table shows the card being cast or resolved.
+    #[must_use]
+    pub fn play_spot(&self, below: usize) -> Pose {
+        let count = below + 1;
+        let (arranged, units) =
+            arrange(self.layout(), self.camera(), (count, 0), std::iter::empty());
+        item_pose(
+            (arranged, &units),
+            (self.layout(), self.camera()),
+            (count, count - 1),
+        )
+        .0
+    }
+
     /// The box of the stack's visible window, in logical points from the screen's top left.
     #[must_use]
     pub fn stack_bounds(&self, count: usize) -> Option<(Vec2, Vec2)> {

@@ -599,37 +599,44 @@ fn a_card_dragged_out_to_cast_never_heads_back_toward_its_hand_slot() {
     }
 }
 
-/// A card dragged out of the hand and dropped where it opens Choose One among its ways (Remote
-/// Isle's land play and cycling, as for a kicker spell's two casts) stays out of the hand, where
-/// it was let go, while the choice is open: Arena keeps it out of the hand fan then.
+/// A card played from the hand, dragged and dropped or clicked, where it opens Choose One among
+/// its ways (Remote Isle's land play and cycling, as for a kicker spell's two casts) moves to the
+/// right of the screen, where the stack shows a card being cast, and waits there while the
+/// choice is open (UI Conventions, "The card being played waits at the right").
 #[test]
-fn dropping_a_card_that_opens_choose_one_keeps_it_out_of_the_hand() {
+fn playing_a_card_that_opens_choose_one_moves_it_to_the_right() {
     for (width, height, layout, drop_at) in [
         (1600.0, 900.0, SizeClass::Regular, Vec2::new(1246.0, 387.0)),
         (393.0, 759.0, SizeClass::Compact, Vec2::new(260.0, 300.0)),
     ] {
-        let mut page = page("shape-cycle", Side::YOU, layout, Size { width, height })
-            .expect("shape-cycle recording");
-        page.seek(&"prompt:1".parse().expect("prompt moment"))
-            .expect("priority to play or cycle Remote Isle");
-        page.still();
-        let rest = page.find("card \"Remote Isle\" #5").rect;
-        page.run(&format!(
-            "drag card \"Remote Isle\" #5 to {},{}\nstill",
-            drop_at.x, drop_at.y
-        ));
-        let card = page.find("card \"Remote Isle\" #5");
-        let centre = Vec2::new(
-            card.rect.x + card.rect.width / 2.0,
-            card.rect.y + card.rect.height / 2.0,
-        );
-        assert!(
-            centre.distance(drop_at) < 40.0,
-            "{width}x{height}: Remote Isle should wait where it was dropped at {drop_at} while \
-             Choose One is open, but is at {:?} (its hand slot is {:?})",
-            card.rect,
-            rest
-        );
+        for gesture in [
+            format!(
+                "drag card \"Remote Isle\" #5 to {},{}",
+                drop_at.x, drop_at.y
+            ),
+            "press card \"Remote Isle\" #5".to_owned(),
+        ] {
+            let mut page = page("shape-cycle", Side::YOU, layout, Size { width, height })
+                .expect("shape-cycle recording");
+            page.seek(&"prompt:1".parse().expect("prompt moment"))
+                .expect("priority to play or cycle Remote Isle");
+            page.still();
+            let rest = page.find("card \"Remote Isle\" #5").rect;
+            page.run(&format!("{gesture}\nstill"));
+            let card = page.find("card \"Remote Isle\" #5");
+            let centre = Vec2::new(
+                card.rect.x + card.rect.width / 2.0,
+                card.rect.y + card.rect.height / 2.0,
+            );
+            assert!(
+                centre.x > width * 0.6
+                    && card.rect.y + card.rect.height < rest.y + rest.height / 2.0,
+                "{width}x{height}, {gesture}: Remote Isle should wait at the right of the screen \
+                 while Choose One is open, but is at {:?} (its hand slot is {:?})",
+                card.rect,
+                rest
+            );
+        }
     }
 }
 

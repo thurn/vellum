@@ -18,21 +18,27 @@ use kit_base::pose::{Curve, Pose};
 const MILLISECOND: f32 = 1_000_000.0;
 const SECOND: f32 = 1_000_000_000.0;
 
-/// A card let go, easing from where it was held to where it rests over `FALL_MS`.
+/// A card let go, easing from where it was held to where it rests over `FALL_MS`. While its
+/// play is with the session (`awaiting_play`), it eases to `spot` instead and waits there.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Fall {
     pub slot: usize,
     pub from: Pose,
     pub since: Option<u64>,
     pub awaiting_play: bool,
+    pub spot: Option<Pose>,
 }
 
 impl Fall {
-    /// Where the card is at `now`, falling toward `rest`.
+    /// Where the card is at `now`, falling toward `rest`, or toward its spot while its play waits.
     pub fn at(&self, rest: &Pose, now: u64, fall_ms: f32) -> Pose {
+        let to = match self.spot {
+            Some(spot) if self.awaiting_play => spot,
+            _ => *rest,
+        };
         between(
             &self.from,
-            rest,
+            &to,
             Curve::EASE_OUT.ease(self.share(now, fall_ms)),
         )
     }
@@ -43,8 +49,60 @@ impl Fall {
         (elapsed as f32 / (fall_ms * MILLISECOND)).min(1.0)
     }
 
+    /// Whether the fall has reached the card's rest. A card whose play waits is never done.
     pub fn done(&self, now: u64, fall_ms: f32) -> bool {
-        self.share(now, fall_ms) >= 1.0
+        !self.awaiting_play && self.share(now, fall_ms) >= 1.0
+    }
+}
+
+impl super::Pointer {
+    /// Holds a just released card in place while its play is with the session.
+    pub(crate) fn await_play(&mut self, slot: usize) {
+        if let Some(fall) = self.fall.as_mut().filter(|fall| fall.slot == slot) {
+            fall.awaiting_play = true;
+        }
+    }
+
+    /// Moves a card the player is playing from the hand to `waiting`, where it waits while they
+    /// answer the prompts about playing it. A card dropped goes from where it waits; one clicked,
+    /// which the pointer does not have, from `from`, where it rests in the hand. A card still
+    /// held stays with the pointer, and one already at its spot stays there.
+    pub(crate) fn wait_at(&mut self, slot: usize, waiting: Pose, from: Option<Pose>) {
+        if self.held() == Some(slot) {
+            return;
+        }
+        if let Some(fall) = self.fall.as_mut().filter(|fall| fall.slot == slot) {
+            if fall.spot.is_none() {
+                fall.since = None;
+                fall.awaiting_play = true;
+                fall.spot = Some(waiting);
+            }
+        } else if let Some(from) = from {
+            self.lifts.retain(|lift| lift.slot != slot);
+            self.fall = Some(Fall {
+                slot,
+                from,
+                since: None,
+                awaiting_play: true,
+                spot: Some(waiting),
+            });
+        }
+    }
+
+    /// Starts the return to the fan, from wherever the card is, if the session did not play it
+    /// or the play was cancelled.
+    pub(crate) fn resume_fall(&mut self, slot: usize) {
+        let (now, fall_ms) = self.clock;
+        if let Some(fall) = self.fall.as_mut().filter(|fall| fall.slot == slot)
+            && fall.awaiting_play
+        {
+            if let Some(spot) = fall.spot {
+                fall.from = fall.at(&spot, now, fall_ms);
+                fall.since = None;
+            }
+            fall.awaiting_play = false;
+            fall.spot = None;
+        }
     }
 }
 
