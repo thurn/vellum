@@ -2455,5 +2455,10 @@
     "label": "A release train round looks up the results helpers stored and reruns their failures and unrun batches before it reports, so a generation needs one round; and a family named in `[rules] protected` no longer forces all its checks outside the train's budget.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Before the landing gate builds a product only to list a family afresh, it keys the family's newest listing at the tree; when that listing's sources still match and every one of its checks has a passing cached result, the gate takes the checks from it and neither builds nor lists.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

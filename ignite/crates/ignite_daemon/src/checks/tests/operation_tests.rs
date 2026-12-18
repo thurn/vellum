@@ -255,3 +255,81 @@ fn a_build_record_without_a_reason_is_rejected() {
         Vec::new(),
     );
 }
+
+/// A landing whose every check already passed at its inputs builds nothing to list them. The
+/// listing reads a product of its own (`list_needs`), whose inputs the change moved after the
+/// family was last listed, so the family's listing is not kept and listing it afresh would
+/// build that product first. The family's newest listing still holds, and every check in it is
+/// a cache hit, so the gate takes the checks from it and neither builds nor lists.
+#[test]
+fn a_landing_whose_checks_are_all_cached_builds_nothing_to_list_them() {
+    let manifest = r#"
+[product.deps]
+build = "make deps"
+inputs = ["src"]
+outputs = ["out"]
+
+[product.lister]
+build = "make lister"
+inputs = ["tools"]
+outputs = ["bin"]
+
+[family.unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+needs = ["deps"]
+list_needs = ["lister"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+    let world = world(manifest, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\": \"unit:a\"}\n{\"check\": \"unit:b\"}\n".to_owned();
+    world
+        .git
+        .set_object("tools", Oid::new("b".repeat(40)).unwrap());
+    let tree = TreeId::new("tree-01").unwrap();
+    let first = world
+        .checks
+        .gate(&world.ctx, &tree, &ticket_options("land"));
+    assert!(first.run.passed(), "{first:?}");
+    assert_eq!(first.run.outcomes.len(), 2, "{first:?}");
+    // The listing's own product changes, and is no longer current in the tree.
+    world
+        .git
+        .set_object("tools", Oid::new("c".repeat(40)).unwrap());
+    world.builds.script(
+        &tree,
+        "lister",
+        BuildResult::Built {
+            usage: Usage::default(),
+            units: vec![],
+        },
+    );
+    let builds = world.builds.requests().len();
+    let launched = world.launcher.runs.lock().unwrap().len();
+    let recorded = world.hub.stored_records().len();
+    let second = world
+        .checks
+        .gate(&world.ctx, &tree, &ticket_options("land"));
+    assert!(second.run.passed(), "{second:?}");
+    assert_eq!(second.run.outcomes.len(), 2, "{second:?}");
+    assert_eq!(
+        world.builds.requests()[builds..],
+        [],
+        "no product was built for checks the cache answers"
+    );
+    assert_eq!(
+        world.launcher.runs.lock().unwrap().len(),
+        launched,
+        "the family was neither listed nor run again"
+    );
+    assert!(
+        !world.hub.stored_records()[recorded..]
+            .iter()
+            .any(|r| r.verb == "build")
+    );
+}

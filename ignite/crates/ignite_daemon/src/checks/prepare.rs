@@ -4,6 +4,7 @@
 //! ([`on_threads`]); the landing gate lists in two rounds, so a fault found without building
 //! anything stops it before the families that need a product are listed.
 
+mod probe;
 pub(super) mod retirement;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::panic::resume_unwind;
@@ -149,6 +150,10 @@ impl Checks {
     /// so such a fault refuses the landing before any other family is listed or any check runs.
     /// The families not listed are named in `run.unlisted`.
     ///
+    /// A family whose listing would need a build, and whose newest listing shows every check
+    /// already passed at the tree's inputs, is answered from that listing without building or
+    /// listing (see `prepare/probe.rs`).
+    ///
     /// A family for which `cold` holds (its listing needs a product the tree has never built)
     /// and of which no listing is kept is not listed, and is named in `run.cold_families`.
     pub(crate) fn prepare_gate(
@@ -242,6 +247,13 @@ impl Checks {
             .collect();
         run.slow(ctx, "comparing newest listings by package", reusing);
         let mut among = among.to_vec();
+        let answered = if gate.is_some() {
+            self.answer_by_newest_listings(ctx, tree, &mut among, options, run, |name| {
+                kept.contains_key(name) || reuse.contains_key(name) || scopes.contains_key(name)
+            })
+        } else {
+            Vec::new()
+        };
         if let Some(gate) = gate {
             among.retain(|&(name, family)| {
                 let whole = matches!(reuse.get(name), Some(Reuse::Whole(_)));
@@ -298,7 +310,8 @@ impl Checks {
                 }
             }
         }
-        let mut prepared = self.list_while_building(ctx, tree, free, &products, options, run);
+        let mut prepared = answered;
+        prepared.extend(self.list_while_building(ctx, tree, free, &products, options, run));
         // A product the gate would not build is no fault: the families that need it to be
         // listed meet the same refusal below, and are left to tip verification.
         defer(run);

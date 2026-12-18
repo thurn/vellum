@@ -2207,6 +2207,15 @@ The fields:
   the tree's inputs. A package gets no tests from another package's code here,
   since the repository has no procedural macros and no exported macro writes a
   test; a workspace where one did could not use this.
+- In the landing gate, a family that misses its kept listing and needs a product
+  that is not current in order to be listed is first answered from its newest
+  listing on the machine, without building. The gate keys that listing's checks
+  at the tree and uses them only when the listing's sources hash still matches
+  and every check has a passing cached result; otherwise it builds and lists the
+  family as usual. A family listed per stage, a gate listing of the changed
+  paths alone, and a `machine_relative` family are always listed afresh, because
+  their newest listing may hold fewer checks. The listing used this way is not
+  kept for the tree's inputs, so the candidate still lists the family afresh.
 - `listing_uses_compile_inputs = true` lets a nextest family compare package
   listings using package sources, Cargo and nextest configuration, and observed
   compile reads. Use it when the family's declared inputs and package inputs
