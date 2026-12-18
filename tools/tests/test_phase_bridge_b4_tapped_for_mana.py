@@ -70,7 +70,7 @@ def test_mana_flare_reads_as_type_produced_mana_change() -> None:
     (drafted,) = triggers.abilities(node, build)
     assert drafted.builder == (
         "Ability::mana_change(&ManaChange::Adds "
-        "{ tapped: Tapped::A(Filter::LAND), added: Added::TypeProduced })"
+        "{ tapped: Tapped::A(land()), added: Added::TypeProduced })"
     )
     assert drafted.effects == ()
 

@@ -415,3 +415,47 @@ def test_dry_run_writes_no_card_file(
     }
     assert lea(sources) == ["written_bear.rs"]
     assert commands.ran == []
+
+
+def test_build_blames_every_bad_card_however_many_rounds_it_takes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each fake build names one bad file per crate, so blaming twenty-four cards takes
+    twelve rounds, more than the old limit of ten. Only the named cards are rejected."""
+    from vellum_tools.card_ingest.steps import build
+
+    def make(crate: str, number: int) -> driver.Card:
+        path = tmp_path / crate / "lea" / f"card_{number}.rs"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+        return driver.Card(f"{crate} {number}", path, crate, None, {})  # type: ignore[arg-type]
+
+    bad = [make(c, n) for c in ("cards_a", "cards_b") for n in range(12)]
+    good = [make("cards_a", 100), make("cards_b", 100)]
+    commands: list[list[str]] = []
+
+    def fake(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        commands.append(args)
+        failing = [c for c in bad if c.path.is_file()]
+        if not failing:
+            return subprocess.CompletedProcess(args, 0, "", "")
+        err = "".join(
+            f"error[E0425]: cannot find value\n  --> {c.path.parent.parent.name}/"
+            f"{c.path.parent.name}/{c.path.name}:1:1\n"
+            for c in {c.crate: c for c in failing}.values()
+        )
+        return subprocess.CompletedProcess(args, 101, "", err)
+
+    monkeypatch.setattr(card_check, "command", fake)
+    rejected: list[tuple[str, str]] = []
+
+    class Rejects:
+        def reject(self, card: driver.Card, outcome: str, detail: str, bucket: str) -> None:
+            rejected.append((card.name, bucket))
+
+    passed = build.Build().run(bad + good, Rejects(), False)  # type: ignore[arg-type]
+    assert passed == good
+    assert sorted(n for n, _ in rejected) == sorted(c.name for c in bad)
+    assert {b for _, b in rejected} == {"build:E0425"}
+    assert len(commands) == 13
+    assert all("--keep-going" in c for c in commands)

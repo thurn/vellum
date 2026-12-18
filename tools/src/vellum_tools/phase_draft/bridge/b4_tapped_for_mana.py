@@ -30,12 +30,12 @@ YOU_TARGET: dict[str, object] = {"type": "Controller"}
 # Exact Oracle descriptions for `Unimplemented` nodes that add one mana of any type the tapped
 # permanent produced (`Added::TypeProduced`).
 TYPE_PRODUCED_DESCRIPTIONS: dict[str, str] = {
-    "Whenever a player taps a land for mana, that player adds one mana of any type that land produced.": "Tapped::A(Filter::LAND)",
-    "Whenever a player taps a basic land for mana, that player adds one mana of any type that land produced.": "Tapped::A(Filter::all(&[Filter::BASIC, Filter::LAND]))",
-    "Whenever a player taps a Forest for mana, that player adds one mana of any type that Forest produced.": "Tapped::A(Filter::FOREST)",
+    "Whenever a player taps a land for mana, that player adds one mana of any type that land produced.": "Tapped::A(land())",
+    "Whenever a player taps a basic land for mana, that player adds one mana of any type that land produced.": "Tapped::A(Filter::All(&[Filter::Supertypes(Supertypes::BASIC), land()]))",
+    "Whenever a player taps a Forest for mana, that player adds one mana of any type that Forest produced.": "Tapped::A(Filter::Subtype(Subtype::FOREST))",
     "Whenever a player taps a permanent for mana, that player adds one mana of any type that permanent produced.": "Tapped::A(Filter::Any)",
-    "Whenever you tap a land for mana, add one mana of any type that land produced.": "Tapped::Your(Filter::LAND)",
-    "Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.": "Tapped::Your(Filter::NONLAND)",
+    "Whenever you tap a land for mana, add one mana of any type that land produced.": "Tapped::Your(land())",
+    "Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.": "Tapped::Your(nonland())",
 }
 
 

@@ -2,8 +2,10 @@
 
 It builds `vellum_scenario` with the `scenarios` feature once, as the later steps run it. A
 compile error names its file: the card of that file is rejected, its file deleted and the binary
-built again, for at most `ROUNDS` rounds. A build that still fails after them, or fails with an
-error that names no written file, rejects every card left, since no later step can run.
+built again. The build runs with `--keep-going`, so one round reports the errors of every card
+crate, not just the first crate that fails. The loop has no round limit: each round that blames a
+card deletes its file, so the files run out. A build that fails with an error naming no file of a
+selected card rejects every card left as `build:unattributed`, since no later step can run.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ if TYPE_CHECKING:
 COMMAND: list[str] = [
     "cargo",
     "build",
+    "--keep-going",
     "--quiet",
     "-p",
     "vellum_cards",
@@ -28,8 +31,6 @@ COMMAND: list[str] = [
     "--bin",
     "vellum_scenario",
 ]
-
-ROUNDS = 10
 
 # Where rustc says an error is: `  --> cards/cards_1993/lea/bad_card.rs:4:9`.
 LOCATION: re.Pattern[str] = re.compile(r"^\s*--> (\S+?\.rs):\d+")
@@ -68,7 +69,7 @@ class Build:
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         alive = list(cards)
         output = ""
-        for _ in range(ROUNDS + 1):
+        while True:
             if not alive:
                 return []
             result = card_check.command(COMMAND)
