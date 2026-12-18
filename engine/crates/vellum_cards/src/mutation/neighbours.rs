@@ -15,6 +15,14 @@
 //! A mutant that the definition check ([`CardDef::check`]) refuses makes no mutant either: no
 //! card could be written that way, and the engine may assume what the check guarantees, such
 //! as a fateseal of exactly one card.
+//!
+//! A node the code makes no mutant for lands unchecked, so [`unmutated`] lists each one: every
+//! place that asks for the neighbours of one node passes them through [`site`], and a walk of
+//! the definition ([`CardDef::walk`]) counts the nodes the code never reached.
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::fmt::Debug;
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Effect, Face, KeywordEffect, Modal, Mode, Node,
@@ -30,6 +38,8 @@ mod modified;
 mod operands;
 mod roles;
 mod targets;
+#[cfg(test)]
+mod tests;
 
 use abilities::{ability_neighbours, preserve};
 
@@ -41,6 +51,172 @@ pub(super) struct Mutant {
     pub neighbour: String,
     pub kind: Kind,
     pub def: &'static CardDef,
+}
+
+/// One node whose neighbours the mutation code asked for.
+struct Site {
+    /// Where the node is, as a [`Mutant::node`] says it.
+    node: String,
+    /// The node's vocabulary type and variant ([`what`]).
+    what: String,
+    /// How many neighbours it got.
+    found: usize,
+}
+
+thread_local! {
+    /// The sites recorded while [`unmutated`] runs [`mutants`], or `None` when nothing records.
+    static SITES: RefCell<Option<Vec<Site>>> = const { RefCell::new(None) };
+    /// What each recorded node starts with: a token's name, while its own mutants are made.
+    static PREFIX: RefCell<String> = const { RefCell::new(String::new()) };
+    /// The node being looked at, for a helper such as `operands::players` that is given a
+    /// value but not where it is ([`here`]).
+    static HERE: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+fn recording() -> bool {
+    SITES.with_borrow(Option::is_some)
+}
+
+/// Records that the mutation code asked for the neighbours of one node, and how many it got.
+pub(super) fn site<T>(node: &str, what: &str, found: Neighbours<T>) -> Neighbours<T> {
+    record(node, || what.to_owned(), found.len());
+    found
+}
+
+fn record(node: &str, what: impl FnOnce() -> String, found: usize) {
+    SITES.with_borrow_mut(|sites| {
+        if let Some(sites) = sites {
+            let node = PREFIX.with_borrow(|prefix| format!("{prefix}{node}"));
+            sites.push(Site {
+                node,
+                what: what(),
+                found,
+            });
+        }
+    });
+}
+
+/// A value's `what`: its type's name `ty`, `::`, and its `Debug` text up to its first `(`,
+/// `{` or space, as `Players::ThatPlayer`. A struct is named by its type alone.
+fn what<V: Debug>(ty: &str, value: &V) -> String {
+    let text = format!("{value:?}");
+    let head = text.split(['(', '{', ' ']).next().unwrap_or_default();
+    if head == ty {
+        ty.to_owned()
+    } else {
+        format!("{ty}::{head}")
+    }
+}
+
+/// [`site`] for `value`, of the vocabulary type `ty`, at the node [`at`] names.
+pub(super) fn here<T, V: Debug>(ty: &str, value: &V, found: Neighbours<T>) -> Neighbours<T> {
+    if !recording() {
+        return found;
+    }
+    let node = HERE.with_borrow(Clone::clone);
+    site(&node, &what(ty, value), found)
+}
+
+/// Records `value`, of the vocabulary type `ty`, at the node [`at`] names, with `found`
+/// neighbours.
+pub(super) fn noted<V: Debug>(ty: &str, value: &V, found: usize) {
+    if recording() {
+        HERE.with_borrow(|node| record(node, || what(ty, value), found));
+    }
+}
+
+/// Runs `f` with `node` as the node [`here`] records at.
+pub(super) fn at<R>(node: &str, f: impl FnOnce() -> R) -> R {
+    if !recording() {
+        return f();
+    }
+    let outer = HERE.replace(node.to_owned());
+    let out = f();
+    HERE.set(outer);
+    out
+}
+
+/// Runs `f` with each node it records starting with `prefix`.
+fn within<R>(prefix: &str, f: impl FnOnce() -> R) -> R {
+    if !recording() {
+        return f();
+    }
+    let outer = PREFIX.replace(prefix.to_owned());
+    let out = f();
+    PREFIX.set(outer);
+    out
+}
+
+/// Each `what` that has no neighbour any two-player game can tell from the card, with the
+/// reason, as [`super::EQUIVALENT`] gives its reasons. [`unmutated`] leaves these out.
+pub(super) const NO_NEIGHBOUR: &[(&str, &str)] = &[];
+
+/// The kinds of node a walk meets ([`Node`]), each with the type name its sites record.
+const WALKED: [(&str, &str); 6] = [
+    ("Filter", "Filter"),
+    ("Amount", "Amount"),
+    ("Condition", "Condition"),
+    ("Objects", "Objects"),
+    ("Players", "Players"),
+    ("PlacedCounter", "CounterKind"),
+];
+
+/// Each node of `def` that no mutant changes: `"<node>: <what>"` for each site that got no
+/// neighbour and is not in [`NO_NEIGHBOUR`], then `"unvisited: <kind> x<n>"` for each kind of
+/// which the walk of `def` and its tokens meets `n` more nodes than the mutation code recorded.
+pub(super) fn unmutated(def: &'static CardDef) -> Vec<String> {
+    unmutated_except(def, NO_NEIGHBOUR)
+}
+
+/// [`unmutated`], leaving out each `what` that `no_neighbour` lists.
+fn unmutated_except(def: &'static CardDef, no_neighbour: &[(&str, &str)]) -> Vec<String> {
+    struct Stop;
+    impl Drop for Stop {
+        fn drop(&mut self) {
+            SITES.set(None);
+        }
+    }
+    SITES.set(Some(Vec::new()));
+    let stop = Stop;
+    mutants(def);
+    let sites = SITES.take().unwrap_or_default();
+    drop(stop);
+    let mut out: Vec<String> = Vec::new();
+    for site in &sites {
+        let line = format!("{}: {}", site.node, site.what);
+        if site.found == 0
+            && !no_neighbour.iter().any(|&(what, _)| what == site.what)
+            && !out.contains(&line)
+        {
+            out.push(line);
+        }
+    }
+    let mut walked: BTreeMap<&str, usize> = BTreeMap::new();
+    for made in std::iter::once(def).chain(def.tokens.iter().copied()) {
+        made.walk(&mut |node| {
+            let kind = match node {
+                Node::Filter(_) => "Filter",
+                Node::Amount(_) => "Amount",
+                Node::Condition(_) => "Condition",
+                Node::Objects(_) => "Objects",
+                Node::Players(_) => "Players",
+                Node::PlacedCounter(_) => "PlacedCounter",
+            };
+            *walked.entry(kind).or_default() += 1;
+        });
+    }
+    for (kind, ty) in WALKED {
+        let met = walked.get(kind).copied().unwrap_or_default();
+        let prefix = format!("{ty}::");
+        let recorded = sites
+            .iter()
+            .filter(|site| site.what == ty || site.what.starts_with(&prefix))
+            .count();
+        if met > recorded {
+            out.push(format!("unvisited: {kind} x{}", met - recorded));
+        }
+    }
+    out
 }
 
 fn leak<T>(value: T) -> &'static T {
@@ -58,7 +234,8 @@ type Neighbours<T> = Vec<(String, T)>;
 pub(super) fn mutants(def: &'static CardDef) -> Vec<Mutant> {
     let mut out = own_mutants(def);
     for (k, &token) in def.tokens.iter().enumerate() {
-        for mutant in own_mutants(token) {
+        let made = within(&format!("{}: ", token.name), || own_mutants(token));
+        for mutant in made {
             out.push(Mutant {
                 node: format!("{}: {}", token.name, mutant.node),
                 neighbour: mutant.neighbour,
@@ -266,7 +443,7 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
         } else {
             format!("{}: ", face.name)
         };
-        for (node, kind, neighbour, changed) in faces::neighbours(face) {
+        for (node, kind, neighbour, changed) in faces::neighbours(face, &face_name) {
             out.push(Mutant {
                 node: format!("{face_name}{node}"),
                 neighbour,

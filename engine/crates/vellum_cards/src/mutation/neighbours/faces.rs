@@ -2,9 +2,10 @@
 
 use vellum_card::{CastingOption, Cost, Face, Keywords};
 
-use super::{Kind, costs, leak_slice, with};
+use super::{Kind, at, costs, leak_slice, record, with};
 
-pub(super) fn neighbours(face: &Face) -> Vec<(String, Kind, String, Face)> {
+/// Each neighbour of `face`'s own parts, its nodes recorded as starting with `prefix`.
+pub(super) fn neighbours(face: &Face, prefix: &str) -> Vec<(String, Kind, String, Face)> {
     let copy = || with(face, face.abilities, face.grants);
     let mut out = Vec::new();
     for (index, option) in face.casting.iter().enumerate() {
@@ -44,7 +45,8 @@ pub(super) fn neighbours(face: &Face) -> Vec<(String, Kind, String, Face)> {
             }),
             _ => continue,
         };
-        for (name, changed) in costs::parts(parts) {
+        let found = at(&format!("{prefix}{node}"), || costs::parts(parts));
+        for (name, changed) in found {
             let mut casting = face.casting.to_vec();
             let condition = match option {
                 CastingOption::Alternative { condition, .. } => *condition,
@@ -72,7 +74,10 @@ pub(super) fn neighbours(face: &Face) -> Vec<(String, Kind, String, Face)> {
                 ..copy()
             },
         ));
-        for (name, parts) in costs::parts(face.additional_cost) {
+        let found = at(&format!("{prefix}additional cost"), || {
+            costs::parts(face.additional_cost)
+        });
+        for (name, parts) in found {
             // Dropping the sole part is the same as dropping the entire additional cost.
             if !parts.is_empty() {
                 out.push((
@@ -89,6 +94,11 @@ pub(super) fn neighbours(face: &Face) -> Vec<(String, Kind, String, Face)> {
     }
     for &(bit, name) in Keywords::NAMED {
         if face.keywords.contains(bit) {
+            record(
+                &format!("{prefix}keyword"),
+                || format!("Keyword::{name}"),
+                1,
+            );
             out.push((
                 "keyword".to_owned(),
                 Kind::Keyword,

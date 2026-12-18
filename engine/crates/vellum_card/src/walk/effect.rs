@@ -166,7 +166,7 @@ impl Effect {
     /// The kind of counter this instruction itself places on an object or player, if any.
     /// Exhaustive so every new [`Effect`] variant must be classified.
     #[allow(clippy::too_many_lines)]
-    fn placed_counter(&self) -> Option<CounterKind> {
+    pub fn placed_counter(&self) -> Option<CounterKind> {
         match self {
             Effect::Keyword(keyword) => keyword.placed_counter(),
             Effect::AddCounters { kind, .. } | Effect::AddPlayerCounters { kind, .. } => {

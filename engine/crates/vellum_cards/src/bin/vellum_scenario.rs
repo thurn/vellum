@@ -453,6 +453,7 @@ fn generated_card(def: &'static vellum_card::CardDef) -> bool {
             "survivors": report.survivors,
             "blind": report.blind,
             "kinds": report.kinds,
+            "unmutated": report.unmutated,
             "cut": cut,
         })
     );

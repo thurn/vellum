@@ -11,11 +11,15 @@ The process prints each card's line as it finishes, so when it crashes (a panic 
 engine on a draft) the first card without a line is the one that crashed it. That card is
 rejected as `generated:crashed` and its file deleted, since the oracle dump would crash on it
 too, and the rest run again in a new process.
+
+The `unmutated` step, which comes first, reads the same lines: `results` runs the process once
+for both.
 """
 
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 from ... import card_check, card_store
@@ -63,26 +67,53 @@ def lines(stdout: str) -> dict[str, Json]:
     return found
 
 
+@dataclass
+class Run:
+    """What `vellum_scenario generated` printed for some cards."""
+
+    cards: list[Card]
+    # Each card's line, by card name.
+    found: dict[str, Json]
+    # What each card that crashed the process said. Its file is deleted.
+    crashed: dict[Card, str]
+    # The first error of the last process.
+    error: str
+
+
+# The last run, which a later step reuses when it covered every card that step is given.
+_last: list[Run] = []
+
+
+def results(cards: list[Card]) -> Run:
+    """The lines of `cards`, from the last run when that run covered them all."""
+    if _last and all(any(c is d for d in _last[0].cards) for c in cards):
+        return _last[0]
+    found: dict[str, Json] = {}
+    crashed: dict[Card, str] = {}
+    error = ""
+    remaining = list(cards)
+    while remaining:
+        result = card_check.command(command([c.name for c in remaining]))
+        found.update(lines(result.stdout))
+        error = card_check.first_error(result.stdout + result.stderr)
+        missing = [c for c in remaining if c.name not in found]
+        if not missing or result.returncode == 0:
+            break
+        crashed[missing[0]] = crash(result.stdout + result.stderr)
+        missing[0].remove()
+        remaining = missing[1:]
+    _last[:] = [Run(list(cards), found, crashed, error)]
+    return _last[0]
+
+
 class Generated:
     name = "generated"
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         if not cards:
             return []
-        found: dict[str, Json] = {}
-        crashed: dict[Card, str] = {}
-        error = ""
-        remaining = list(cards)
-        while remaining:
-            result = card_check.command(command([c.name for c in remaining]))
-            found.update(lines(result.stdout))
-            error = card_check.first_error(result.stdout + result.stderr)
-            missing = [c for c in remaining if c.name not in found]
-            if not missing or result.returncode == 0:
-                break
-            crashed[missing[0]] = crash(result.stdout + result.stderr)
-            missing[0].remove()
-            remaining = missing[1:]
+        done = results(cards)
+        found, crashed, error = done.found, done.crashed, done.error
         passed: list[Card] = []
         for card in cards:
             entry = found.get(card.name)
