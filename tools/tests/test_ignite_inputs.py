@@ -198,7 +198,9 @@ def test_every_oracle_harness_file_belongs_to_one_engine() -> None:
 
 
 def test_every_in_scope_family_can_run_on_cygnus() -> None:
-    _, gaps = cygnus_inventory(REPO)
+    inventory, gaps = cygnus_inventory(REPO)
+    # An empty inventory has no gaps either, so require that families were found.
+    assert inventory, "the cygnus inventory lists no families"
     assert gaps == [], f"families with no cygnus enrollment: {gaps}"
 
 
@@ -646,10 +648,13 @@ def test_boundary_enrollment_becomes_required_at_activation(tmp_path: Path) -> N
     config.write_text(text)
     _, gaps = cygnus_inventory(tmp_path)
     assert gaps == ["client-boundary: missing linux enrollment"]
-    text = text.replace(
+    enrolled = text.replace(
         '"client-clippy", "client-validation"',
         '"client-boundary", "client-clippy", "client-validation"',
     )
-    config.write_text(text)
+    # A replace that matches nothing would leave the text unchanged and make
+    # the check below pass for the wrong reason.
+    assert enrolled != text, "the cygnus enrollment list no longer has this shape"
+    config.write_text(enrolled)
     gaps = cygnus_inventory(tmp_path)[1]
     assert not gaps, f"enrolling client-boundary left gaps: {gaps}"

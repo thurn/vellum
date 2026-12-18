@@ -56,7 +56,7 @@ def test_the_manifest_declares_the_families_and_products() -> None:
         "ignite-platform-tests",
     }
     for name, family in declared["family"].items():
-        assert family["inputs"], name
+        assert family["inputs"], f"family {name} declares no inputs"
         if family["adapter"] == "jsonl":
             assert f"rest list {name}" in str(family["list"])
             assert "{checks}" in str(family["run"])
