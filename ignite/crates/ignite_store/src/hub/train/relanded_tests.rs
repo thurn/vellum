@@ -23,7 +23,11 @@ fn a_cut_keeps_the_commits_of_a_ticket_that_landed_again() {
     let first = json!({"commits": ["bbba", "bbbb"]});
     let second = json!({"commits": ["cccc"]});
     for (seq, when, change) in [
-        (1, NOW, json!({"landed": [null, first], "landed_at": [null, NOW.to_string()]})),
+        (
+            1,
+            NOW,
+            json!({"landed": [null, first], "landed_at": [null, NOW.to_string()]}),
+        ),
         (
             2,
             again,

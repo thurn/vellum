@@ -230,8 +230,7 @@ fn groups(
                 if by_ticket.insert(id.clone(), members.len()) == Some(members.len()) {
                     continue;
                 }
-                let acceptance: Option<String> =
-                    ticket.query_row([id.as_str()], |r| r.get(0))?;
+                let acceptance: Option<String> = ticket.query_row([id.as_str()], |r| r.get(0))?;
                 if commit != sha && *at != receipt.accepted_at.to_string() {
                     return Err(reject("an earlier landing has no matching receipt"));
                 }

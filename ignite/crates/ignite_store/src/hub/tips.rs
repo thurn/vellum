@@ -9,17 +9,17 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use ignite_core::config::Os;
 use ignite_core::ids::{Commit, MachineId, TicketId};
 use ignite_core::protocol::hub::{
-    RegressionReport, TipCheckFailures, TipClaim, TipClaimReply, TipState,
-    TipUnclaimed, TipUnclaimedReply, TipVerified,
+    RegressionReport, TipCheckFailures, TipClaim, TipClaimReply, TipState, TipUnclaimed,
+    TipUnclaimedReply, TipVerified,
 };
 use ignite_core::time::Timestamp;
 
 use crate::hub::{meta, results::parse};
 use crate::{Result, StoreError};
 
-use super::tip_candidate::{CANDIDATE_KEY, see_candidate};
 pub use super::landed::landed_commits;
 pub(crate) use super::landed::landings;
+use super::tip_candidate::{CANDIDATE_KEY, see_candidate};
 pub use super::tip_candidate::{
     allow_newer_candidate, candidate, return_to_switched_off, update_candidate,
     update_legacy_candidate,

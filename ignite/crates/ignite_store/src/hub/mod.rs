@@ -30,6 +30,7 @@ pub mod flaky_triage;
 pub mod fleet;
 pub mod fleet_settings;
 pub mod incidents;
+mod landed;
 #[cfg(test)]
 mod landing_recovery_tests;
 pub mod leases;
@@ -62,7 +63,6 @@ pub mod startups;
 pub mod ticket_operations;
 pub mod ticket_spend;
 pub mod tickets;
-mod landed;
 mod tip_candidate;
 pub mod tip_coverage;
 pub mod tip_misses;
