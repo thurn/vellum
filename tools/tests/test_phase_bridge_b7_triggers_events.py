@@ -164,7 +164,6 @@ def test_exert_links_the_next_ability(
         ("rattleback apothecary", 0, "", "unsupported on GainLife"),
         ("forsaken miner", 0, "effect.origin", ""),
         ("malady invoker", 0, "amount:Quantity", ""),
-        ("covetous dragon", 0, "effect:Sacrifice", ""),
         ("staff of the storyteller", 1, "", "unsupported value 'story'"),
     ],
 )

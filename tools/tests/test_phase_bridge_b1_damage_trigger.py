@@ -45,8 +45,11 @@ def test_voracious_cobra_destroys_the_creature_it_dealt_combat_damage_to() -> No
     assert drafted.effects == ("destroy(that_card())",)
 
 
-def test_kashi_tribe_warriors_reads_its_trigger_and_only_the_tap_is_missing() -> None:
-    assert rejection("kashi-tribe warriors") == "effect:Tap"
+def test_kashi_tribe_warriors_reads_its_trigger_and_tap_but_not_the_stay_tapped() -> (
+    None
+):
+    # The tap is read; the generic effect that keeps the creature tapped is not.
+    assert rejection("kashi-tribe warriors") == ""
 
 
 def test_a_null_recipient_is_read_from_the_exact_wording() -> None:
