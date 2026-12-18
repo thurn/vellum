@@ -1303,6 +1303,7 @@ inputs = [
   "data/client/fixtures.json",
   "data/client/flat.json",
   "data/client/frame-calibration.json",
+  "data/client/frame-limit-sample.json",
   "data/client/frame-rate.json",
   "data/client/gates.json",
   "data/client/hud.json",
