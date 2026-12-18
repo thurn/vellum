@@ -77,6 +77,14 @@ def test_effects_on_every_permanent_or_player(name: str, expected: str) -> None:
     assert build.targets == []
 
 
+def test_damage_to_each_creature_that_is_not_a_subtype() -> None:
+    assert read("breath weapon")[0] == (
+        "Effect::DealDamage { to: Recipients::Permanents(permanents(Filter::All(&["
+        f"{CREATURES}, Filter::Not(&Filter::Subtype(Subtype::Dragon))]))), "
+        "amount: Amount::Fixed(2) }"
+    )
+
+
 def test_gain_control_is_the_controllers_for_the_duration() -> None:
     result, build = read("act of aggression")
     assert result == "modify(target(), &[Modification::Control], Duration::EndOfTurn)"
@@ -151,7 +159,6 @@ def test_mana_effects(name: str, index: int, expected: str) -> None:
     [
         ("channel the suns", 0, "effect:Mana.produced.colors"),
         ("arms of hadar", 0, "target.controller"),
-        ("breath weapon", 0, "target.type_filters"),
         ("drill too deep", 0, "target.type_filters"),
     ],
 )
