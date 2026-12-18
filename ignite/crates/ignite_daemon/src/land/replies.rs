@@ -45,6 +45,8 @@ fn refused_next(gated: &GateRun) -> String {
              ticket to the pool when {blocker} closes, and landing again then runs only what \
              the commits landed meanwhile touch"
         )
+    } else if !gated.fleet_only.is_empty() && gated.passes_at_base.is_empty() {
+        fleet_only_next()
     } else if !gated.unfiled_regressions.is_empty() {
         let retry = retry_regression_filing(gated.unfiled_regressions.values());
         if gated.passes_at_base.is_empty() {
@@ -70,6 +72,18 @@ fn refused_next(gated: &GateRun) -> String {
     }
 }
 
+/// The `next` line of a cloud landing refused only by checks that fail in its container at
+/// the tip as well, which a fleet machine passed there. Fixing them in the container is
+/// impossible and landing without them would leave them unjudged, so the ticket goes to the
+/// fleet, whose gate runs them.
+pub(super) fn fleet_only_next() -> String {
+    format!(
+        "ignite release --needs {} -m \"<note>\"; the checks above fail in this container even \
+         without your change and pass on the fleet, so a fleet machine must land it",
+        ignite_core::hub_commands::HUB_CAPABILITY
+    )
+}
+
 /// Whether a build could not start because the machine failed.
 fn not_started(gated: &GateRun) -> bool {
     gated.run.build_failures.iter().any(|(_, output)| {
@@ -93,6 +107,7 @@ pub(super) fn failure_is_yours(gated: &GateRun) -> bool {
     !not_started(gated)
         && only_verification(gated).is_none()
         && gated.unfiled_regressions.is_empty()
+        && gated.fleet_only.is_empty()
         && !tip_unknown(gated)
 }
 

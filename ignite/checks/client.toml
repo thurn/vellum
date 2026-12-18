@@ -1133,11 +1133,11 @@ vellum_inspect_tests = [
 # - Windows: the same packages' Windows branches (`LOCALAPPDATA`, the Control key, Win32 windows).
 #   No fleet machine runs Windows, so it is deferred; `client-windows-test` runs the Windows test
 #   binaries of `vellum_client` and `vellum_host` under Wine meanwhile.
-# - Linux: it ships no desktop client, but it is the system of cygnus and the cloud containers,
-#   whose landing gates are the only run these packages get before `staging` when a Linux
-#   machine lands a change to them. It runs the packages' Linux branches (`XDG_CACHE_HOME`,
-#   Vulkan) and their portable tests, and is deferred in tip verification like cygnus's other
-#   Linux families.
+# - Linux: it ships no desktop client, but it is the system of cygnus, whose landing gate is the
+#   only run these packages get before `staging` when cygnus lands a change to them. It runs the
+#   packages' Linux branches (`XDG_CACHE_HOME`, Vulkan) and their portable tests, and is deferred
+#   in tip verification like cygnus's other Linux families. A cloud container skips it
+#   (`[pool.cloud] skips` in `ignite.toml` says why).
 #
 # These packages held about 870 of the client's 2,300 test functions on 2026-12-16.
 [family.client-platform-test]

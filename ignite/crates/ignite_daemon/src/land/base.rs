@@ -464,6 +464,12 @@ fn own_failing_at_base(
 }
 
 /// Records what the baseline check found for each failure that still refuses the landing.
+///
+/// A check that the hub's cloud baseline answers `Passed` for failed at the tip in a cloud
+/// container, and a fleet machine passed it at the same tip with the same inputs. Until
+/// 2026-12-18 it was listed with the checks that pass at the base, as "the failure is this
+/// change's", so a cloud session was told to fix five client tests that failed only in its
+/// container. It goes in `fleet_only` instead.
 fn describe_unresolved(
     gated: &mut GateRun,
     failed: &[CheckName],
@@ -483,7 +489,7 @@ fn describe_unresolved(
                 unresolved.push(format!("{check} fails at the older base too"));
             }
             Some(Outcome::Fail) => match gated.unfiled_regressions.get(check) {
-                Some(UnfiledRegression::Passed) => gated.passes_at_base.push(check.clone()),
+                Some(UnfiledRegression::Passed) => gated.fleet_only.push(check.clone()),
                 Some(problem) => {
                     unresolved.push(format!("{check} fails at {staging} {base} too. {problem}"));
                 }
@@ -509,6 +515,15 @@ fn describe_unresolved(
                 passing.join(", ")
             ),
         );
+    }
+    if !gated.fleet_only.is_empty() {
+        let names: Vec<&str> = gated.fleet_only.iter().map(CheckName::as_str).collect();
+        unresolved.push(format!(
+            "{} fails at {staging} {base} in this container too, but a fleet machine passed it \
+             there, so the failure is the container's and only the fleet can tell whether this \
+             change breaks it",
+            names.join(", ")
+        ));
     }
     gated.base = (!unresolved.is_empty()).then(|| unresolved.join(". "));
 }

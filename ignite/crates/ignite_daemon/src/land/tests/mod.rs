@@ -2,6 +2,7 @@
 
 mod base;
 mod cloud;
+mod cloud_baseline;
 mod express;
 pub(super) mod fakes;
 mod format;

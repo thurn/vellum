@@ -13,7 +13,7 @@ use super::super::base::NO_FREE_TREE;
 use super::super::base::{ConfirmError, file_confirmed_failures};
 use super::super::both_sides::Sides;
 use super::super::env::{CheckVerdict, GateTree};
-use super::super::replies::retry_regression_filing;
+use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::{Landing, Rebased, Stop, line, short, stopped};
 use crate::checks::verbs::render;
 use crate::checks::{Excused, RunOptions, UnfiledRegression};
@@ -319,6 +319,7 @@ fn report_recheck(
     let mut lines = Vec::new();
     let mut failures = Vec::new();
     let mut needs_rebase = false;
+    let mut fleet_only = false;
     for check in checks {
         let result = replay.iter().find(|result| result.check == *check);
         let outcome = verdict(replay, check).unwrap_or(Outcome::Incomplete);
@@ -363,9 +364,15 @@ fn report_recheck(
                         "the landing must pass this check to resolve its regression".to_owned()
                     }
                     None => match regressions.unfiled.get(check) {
+                        // The check fails at the tip in this container too and passes there
+                        // on the fleet: the failure is the container's, not the change's.
                         Some(UnfiledRegression::Passed) => {
-                            needs_rebase = true;
-                            UnfiledRegression::Passed.to_string()
+                            fleet_only = true;
+                            format!(
+                                "fails on staging {} in this container too. {}",
+                                short(&candidate.onto),
+                                UnfiledRegression::Passed
+                            )
                         }
                         Some(problem) => format!("the check already fails on staging. {problem}"),
                         None => "the staging regression could not be filed".to_owned(),
@@ -398,6 +405,7 @@ fn report_recheck(
         .any(|problem| *problem != UnfiledRegression::Passed);
     let retry = retry_regression_filing(regressions.unfiled.values());
     let next = match (needs_rebase, !unresolved) {
+        (false, true) if fleet_only => fleet_only_next(),
         (true, true) => {
             "test and fix the check with the staging changes, then run ignite land again".to_owned()
         }

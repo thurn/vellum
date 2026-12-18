@@ -670,6 +670,17 @@ outside_reclaim.count-gate = { family = "counts", home = "targets/count-gate", l
 # The three frame families also build the client. On 2026-12-05 two containers landing a
 # Python-only change were OOM-killed in that build (about 13 GB of a 15 GB container), so the
 # landing could not list them.
+# `client-platform-test` holds the tests of the packages whose behavior depends on the system:
+# the desktop host, the renderer, telemetry and the updater. Linux ships no desktop client, so a
+# container's run of them stands for no system a player uses. On 2026-12-18 five of them failed in
+# a cloud landing's container at its change and at the staging tip alike, while the fleet passed
+# them at that tip: two seeded games played by controller and by keyboard navigation, a seeded
+# agent game with "no frame was drawn", the enhanced-renderer picture test, and the read-only
+# data folder test. A container runs as root, which can write into a read-only folder, so that
+# last test cannot make its writes fail there. The run left no output of the other four. The
+# landing was told to fix failures it could not cause. The macOS fleet runs the family in tip
+# verification, and the cloud is not offered a regression ticket of a family it skips.
+skips.client-platform-test = "its Linux results are deferred, and five of its tests that the fleet passed failed at the staging tip in a container, which runs as root on llvmpipe"
 skips.client-interface-frame-limits = "its Linux results are deferred, and building the client for it was OOM-killed in a 15 GB container"
 skips.client-frame-counts = "its Linux results are deferred, and building the client for it was OOM-killed in a 15 GB container"
 skips.client-startup-counts = "its Linux results are deferred, and a container has no calibrated vellum3d-bench guest or room to build the client"
