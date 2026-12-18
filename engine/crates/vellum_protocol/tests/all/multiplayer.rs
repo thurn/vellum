@@ -85,7 +85,7 @@ fn commands() -> Vec<SeatCommand> {
             offer: 1,
             count: 20,
             picks: vec![1],
-            opponent: Some(2),
+            opponent: Some(vellum_protocol::protocol::Side::new(2)),
         }),
     ]
 }
