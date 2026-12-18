@@ -526,7 +526,7 @@ mod tests {
 
     #[test]
     #[expect(unsafe_code, reason = "reading a request as the library gives it")]
-    fn sharing_text_on_a_desktop_copies_it() {
+    fn sharing_text_copies_it_to_the_clipboard() {
         let link = CString::new("vellum://j/abc123").unwrap();
         let raw = VellumRequest {
             kind: VELLUM_REQUEST_SHARE_TEXT,
