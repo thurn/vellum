@@ -10,7 +10,6 @@
 
 pub mod calibrate;
 mod combat;
-pub mod shortcut;
 pub mod decking;
 mod estimate;
 mod eval;
@@ -24,6 +23,7 @@ pub mod pace;
 mod portable;
 pub mod prove;
 mod rollout;
+pub mod shortcut;
 mod simple;
 pub mod stop;
 pub mod threads;

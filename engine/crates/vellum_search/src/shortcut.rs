@@ -21,7 +21,9 @@ mod rule;
 
 pub(crate) use rule::{after_run, charge, forget_work, rule};
 
-use vellum_engine::card::{Ability, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep, Purpose};
+use vellum_engine::card::{
+    Ability, Purpose, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep,
+};
 use vellum_engine::chance::Chance;
 use vellum_engine::profile::Limits;
 use vellum_engine::state::{Pending, StackEntry};
@@ -190,7 +192,9 @@ fn pick<L: Layout>(
         ShortcutPick::No => find(d, |o| o == Opt::No),
         // A choice of objects is finished with none picked (a scry keeps its cards on top);
         // anything else takes what the engine offers first, as its proposed payment.
-        ShortcutPick::Default => find(d, |o| o == Opt::Done).or((!d.is_empty()).then_some(Choice(0))),
+        ShortcutPick::Default => {
+            find(d, |o| o == Opt::Done).or((!d.is_empty()).then_some(Choice(0)))
+        }
     }
 }
 
@@ -216,7 +220,12 @@ fn value_name<L: Layout>(
 
 /// Whether `shortcut`'s pieces are where it says, for `player`: in their zone, and on the
 /// battlefield under their control.
-pub fn placed<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, shortcut: &ShortcutDef) -> bool {
+pub fn placed<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    player: Seat,
+    shortcut: &ShortcutDef,
+) -> bool {
     (shortcut.pieces.iter()).all(|&piece| has(t, s, player, piece))
 }
 

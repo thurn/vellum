@@ -37,7 +37,7 @@ use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use vellum_engine::card::{ShortcutDef, Purpose, Types};
+use vellum_engine::card::{Purpose, ShortcutDef, Types};
 use vellum_engine::profile::Limits;
 use vellum_engine::{
     Bitboard, Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Opt, Outcome, Profile,
