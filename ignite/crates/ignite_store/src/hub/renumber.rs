@@ -59,6 +59,7 @@ pub const ID_COLUMNS: &[(&str, &str)] = &[
     ("check_state_changes", "ticket"),
     ("rejected_commands", "ticket"),
     ("flaky", "filed"),
+    ("flaky", "ticket"),
     ("ticket_spend", "ticket"),
     ("tip_misses", "ticket"),
     ("attachments", "ticket"),
@@ -134,8 +135,8 @@ pub fn apply(conn: &Connection, renames: &[(String, String)]) -> Result<()> {
         )?;
     }
     for &(table, column) in ID_COLUMNS {
-        // Early migrations also move tickets. Later tables do not exist yet.
-        if !conn.table_exists(None, table)? {
+        // Early migrations also move tickets. Later tables and columns do not exist yet.
+        if !conn.column_exists(None, table, column)? {
             continue;
         }
         conn.execute(
@@ -193,8 +194,8 @@ pub fn violations(conn: &Connection) -> Result<Vec<(String, Option<String>)>> {
 /// under the current ID, such as an image attached again after the move, keeps the old ID.
 pub fn follow_aliases(transaction: &Transaction<'_>) -> Result<()> {
     for &(table, column) in ID_COLUMNS {
-        // Only tables present at this migration can hold old aliases.
-        if table == "aliases" || !transaction.table_exists(None, table)? {
+        // Only tables and columns present at this migration can hold old aliases.
+        if table == "aliases" || !transaction.column_exists(None, table, column)? {
             continue;
         }
         transaction.execute(
