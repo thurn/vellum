@@ -32,7 +32,7 @@ use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use ignite_core::actions::{
     ACTION_COMMIT_ENV, ACTION_ENV, ACTION_REF_ENV, Action, ActionClass, ActionOrder,
@@ -69,6 +69,14 @@ const KEPT_LOGS: usize = 20;
 /// The start of the local branch each action's worktree is created on, followed by the action's
 /// ID. Later runs detach `HEAD` from it.
 const BRANCH_PREFIX: &str = "ignite-actions-";
+
+/// An action worktree not used for this long is removed, so a build directory that nothing
+/// rebuilds does not hold disk for weeks.
+const UNUSED_LIMIT: Duration = Duration::from_hours(14 * 24);
+
+/// The file in an action's folder (beside `tree`) whose modification time is when a run last
+/// checked out its worktree.
+const USED_MARKER: &str = "last-used";
 
 /// Runs actions for this machine.
 #[derive(Clone)]
@@ -221,7 +229,56 @@ impl ActionRunner {
             .ok_or_else(|| Error::NotFound(format!("{commit} has no ignite.toml")))?;
         let config = Config::parse("ignite.toml", &text)
             .map_err(|error| Error::Invalid(error.to_string()))?;
+        self.prune_trees(&config.actions, SystemTime::now());
         Ok((commit, config.actions))
+    }
+
+    /// Removes the worktrees under the actions folder that `actions` no longer lists, and the
+    /// listed ones that no run has used for [`UNUSED_LIMIT`], each with its local branch.
+    /// The `logs` folder and the worktree of an action with a run going on are never touched.
+    ///
+    /// Each worktree keeps its build directories on purpose, so a removed or idle action
+    /// would otherwise leave gigabytes behind. A failure is skipped: the next load tries again.
+    fn prune_trees(&self, actions: &Actions, now: SystemTime) {
+        let Ok(entries) = fs::read_dir(&self.dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let id = entry.file_name().to_string_lossy().into_owned();
+            let folder = entry.path();
+            if id == "logs" || !folder.is_dir() {
+                continue;
+            }
+            // Hold the checkout lock so a run cannot start using the tree between the checks
+            // and the removal.
+            let _held = lock(&self.checkouts);
+            if lock(&self.running).contains(&id) {
+                continue;
+            }
+            if actions.find(&id).is_some() {
+                let used = fs::metadata(folder.join(USED_MARKER))
+                    .or_else(|_| fs::metadata(folder.join("tree")))
+                    .and_then(|meta| meta.modified());
+                let idle = used
+                    .ok()
+                    .and_then(|at| now.duration_since(at).ok())
+                    .is_some_and(|idle| idle >= UNUSED_LIMIT);
+                if !idle {
+                    continue;
+                }
+            }
+            // An older layout kept the worktree directly in `actions/<id>`.
+            let tree = if folder.join("tree").exists() {
+                folder.join("tree")
+            } else {
+                folder.clone()
+            };
+            if tree.join(".git").exists() && worktree::remove(&self.git.repo, &tree).is_err() {
+                continue;
+            }
+            let _ = worktree::delete_branch(&self.git.repo, &format!("{BRANCH_PREFIX}{id}"));
+            let _ = fs::remove_dir_all(&folder);
+        }
     }
 
     /// Runs `action` as run `run`, and returns the final report.
@@ -327,6 +384,9 @@ impl ActionRunner {
             fs::create_dir_all(parent).map_err(|e| Error::Io(e.to_string()))?;
             let local = format!("{BRANCH_PREFIX}{}", action.id);
             worktree::add(&self.git.repo, &tree, &local, &tip)?;
+        }
+        if let Some(parent) = tree.parent() {
+            let _ = fs::write(parent.join(USED_MARKER), "");
         }
         Ok(tip)
     }

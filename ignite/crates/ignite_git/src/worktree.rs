@@ -157,3 +157,17 @@ pub fn remove(repo: &Path, path: &Path) -> Result<()> {
     cmd::checked(&mut command)?;
     Ok(())
 }
+
+/// Deletes the local `branch`, whether or not it is merged. A branch that does not exist is
+/// not an error.
+pub fn delete_branch(repo: &Path, branch: &str) -> Result<()> {
+    let exists = cmd::run(
+        repo,
+        ["branch", "--list", "--format=%(refname:short)", branch],
+    )?;
+    if exists.trim().is_empty() {
+        return Ok(());
+    }
+    cmd::run(repo, ["branch", "-D", branch])?;
+    Ok(())
+}

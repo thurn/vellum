@@ -495,3 +495,96 @@ command = ["sh", "script.sh"]
     assert_eq!(reports.last().unwrap().state, RunState::Succeeded);
     assert!(rig.runner.tree("app").join("ran").is_file());
 }
+
+/// Adds a worktree for action `id` the way a run would, at `layout` (`id/tree` or `id`).
+fn add_tree(rig: &Rig, relative: &str, id: &str) -> PathBuf {
+    let path = rig.runner.dir.join(relative);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    git(
+        &rig.root.join("repo"),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            &format!("ignite-actions-{id}"),
+            path.to_str().unwrap(),
+            "origin/staging",
+        ],
+    );
+    fs::write(path.join("big-build-output"), "x").unwrap();
+    path
+}
+
+#[test]
+fn loading_actions_removes_trees_of_unlisted_and_idle_actions_only() {
+    let rig = Rig::new("true\n", 60.0);
+    let repo = rig.root.join("repo");
+    let old = add_tree(&rig, "old/tree", "old");
+    let legacy = add_tree(&rig, "tree", "tree");
+    let idle = add_tree(&rig, "idle/tree", "idle");
+    let fresh = add_tree(&rig, "app/tree", "app");
+    fs::create_dir_all(rig.runner.dir.join("logs")).unwrap();
+    fs::write(rig.runner.dir.join("logs/run-1.log"), "x").unwrap();
+
+    // `idle` and `busy` are listed; only `idle` has gone unused for over 14 days.
+    let config = format!(
+        "{}{}",
+        config_text(""),
+        r#"
+[[actions.run]]
+id = "idle"
+label = "Idle"
+machine = "m1"
+command = ["true"]
+steps = ["Running"]
+limit_minutes = 1.0
+
+[[actions.run]]
+id = "busy"
+label = "Busy"
+machine = "m1"
+command = ["true"]
+steps = ["Running"]
+limit_minutes = 1.0
+"#
+    );
+    let actions = Config::parse("ignite.toml", &config).unwrap().actions;
+    let busy = add_tree(&rig, "busy/tree", "busy");
+    let marker = fs::File::create(rig.runner.dir.join("idle/last-used")).unwrap();
+    let now = SystemTime::now();
+    marker
+        .set_modified(now - Duration::from_hours(360))
+        .unwrap();
+    let marker = fs::File::create(rig.runner.dir.join("busy/last-used")).unwrap();
+    marker
+        .set_modified(now - Duration::from_hours(360))
+        .unwrap();
+    // The `app` tree is unlisted in this config, but a run of it is going on.
+    lock(&rig.runner.running).insert("app".to_owned());
+    // `busy` is idle too, but also running.
+    lock(&rig.runner.running).insert("busy".to_owned());
+
+    rig.runner.prune_trees(&actions, now);
+
+    assert!(!old.exists() && !rig.runner.dir.join("old").exists());
+    assert!(!legacy.exists());
+    assert!(!idle.exists());
+    assert!(fresh.join("big-build-output").is_file());
+    assert!(busy.join("big-build-output").is_file());
+    assert!(rig.runner.dir.join("logs/run-1.log").is_file());
+    let branches = git(&repo, &["branch", "--list", "ignite-actions-*"]);
+    assert!(
+        !branches.contains("old") && !branches.contains("idle"),
+        "{branches}"
+    );
+    assert!(branches.contains("ignite-actions-app"), "{branches}");
+
+    // A listed tree that was used recently stays once its run ends.
+    lock(&rig.runner.running).clear();
+    fs::File::create(rig.runner.dir.join("busy/last-used")).unwrap();
+    rig.runner.prune_trees(&actions, now);
+    assert!(busy.exists());
+    // With the run over, the unlisted `app` tree goes.
+    assert!(!fresh.exists());
+}
