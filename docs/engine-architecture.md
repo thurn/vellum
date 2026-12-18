@@ -2812,45 +2812,56 @@ and an `Undo` entry, so a replay goes back too. The engine is untouched.
 ### Known-combo shortcuts (built)
 
 A loop that a human repeats by hand, such as casting Acererak the Archlich again
-and again for free, can be played as one action. The shortcut lives in the
-session (`vellum_session/src/game/combo.rs`), like Undo and pass-on, so it adds
-no engine decision and the oracle harnesses need nothing.
+and again for free, can be proposed as one action, following the shortcut rules
+(CR 733.2a and 733.2b). The shortcut lives in the session
+(`vellum_session/src/game/shortcut.rs`), like Undo and pass-on, so it adds no
+engine decision and the oracle harnesses need nothing.
 
-- **Where entries live.** A combo is data: one file per combo in
-  `vellum_cards/src/combos/`, holding `pub static COMBO: ComboDef`. It names the
-  pieces and their zones, one iteration of casts, activations and passes, fixed
-  answers to the decisions the loop raises, and its outcome (`Win`, or a `Times`
-  count the player chooses). Card names appear only in these files. At game
-  start the session keeps the entries whose every piece card is in some
+- **Where entries live.** A shortcut is data: one file per shortcut in
+  `vellum_cards/src/shortcuts/`, holding `pub static SHORTCUT: ShortcutDef`. It
+  names the pieces and their zones, one iteration of casts, activations and
+  passes, fixed answers to the decisions the loop raises, options whose
+  alternatives the proposer picks for the whole run, and its outcome (`Win`, or
+  a `Times` count the player chooses). Card names appear only in these files. At
+  game start the session keeps the entries whose every piece card is in some
   decklist, main or sideboard, and a game with none pays nothing.
-- **The trial run.** At each of the human's priority decisions, for each kept
-  entry whose pieces are in place and whose first step is a current candidate,
-  the session runs the combo on a copy of the state with the opponent passing. A
-  `Win` entry is offered if the human wins within 10,000 iterations, and a
-  `Times` entry if two iterations complete. A mismatch, a step that is not a
-  candidate, the turn step changing or the human losing ends the trial with no
-  offer. Offers reach the client in `DecisionView::combos`, and the client
-  starts one with the `combo` command.
-- **Real rules.** Running a combo plays real casts, activations, triggers and
+- **The trial run.** At each human seat's priority decisions, for each kept
+  entry whose pieces are in place, the session runs the shortcut on a copy of
+  the state with every option at its default and the other players passing. A
+  `Win` entry is offered if the proposer wins within 10,000 iterations, and a
+  `Times` entry if two iterations complete. Each other alternative is tried
+  alone, which sets whether the offer shows it as working. Where the shortcut
+  targets an opponent and the proposer has more than one, the offer lists them
+  in turn order, the next one the default; once the chosen one has left the
+  game, the loop turns to the others. Offers reach the client in
+  `DecisionView::shortcuts`, and the client proposes one with the
+  `propose_shortcut` command.
+- **Real rules.** Running a shortcut plays real casts, activations, triggers and
   resolutions, so Platinum Angel or a completed Tomb of Annihilation changes the
   result as it would by hand. If an iteration fails, the run stops after the
-  last whole iteration, the human gets the decision the game is at, and nothing
-  is undone.
-- **The opponent's first iteration.** The first iteration plays as a real game,
-  with the AI choosing at each of its priorities. If it takes any action other
-  than passing, the combo stops there and the human has control. If it passes
-  throughout, the remaining iterations run with the session passing for it and
-  no search. The AI therefore responds during the first iteration or never. A
-  per-iteration choice is later work.
-- **The save entry.** A run is one `ComboEntry`
-  (`vellum_session/src/save/combo.rs`) in the choice log: the combo's card and
-  pieces, the count, and how many iterations ran. The first iteration's AI
-  answers follow it as ordinary entries. Replay finds the combo again among the
-  offered ones and re-runs it from the same state with the same seed, and one
-  Undo takes back the whole run.
+  last whole iteration, the proposer gets the decision the game is at, and
+  nothing is undone.
+- **Answers.** A proposal is tried again with its own picks and opponent, and
+  refused if that trial fails. Each other player then answers it in turn order
+  after the proposer: `Accept`, or `RespondAt(n)` to decide for themselves in
+  iteration `n`. A player who had nothing but passes and mana abilities at their
+  priorities in the trial's first iteration accepts; one who had more responds
+  at iteration 1 (`vellum_search::shortcut::respond`).
+- **The live iteration.** With `n` the earliest `RespondAt`, the iterations
+  before `n` and after it run with the session passing for the other players and
+  no search. In iteration `n` they choose at each of their priorities. If one
+  takes any action other than passing, the run stops there and the game goes on
+  normally. If every player accepts, no iteration is live.
+- **The save entry.** A run is one `ShortcutEntry`
+  (`vellum_session/src/save/shortcut.rs`) in the choice log: the proposer's
+  seat, the shortcut's card and pieces, the count, the picks, the opponent,
+  each other player's answer and how many iterations ran. The live iteration's
+  answers follow it as ordinary entries. Replay finds the shortcut again among
+  the kept ones and re-runs it from the same state with the same seed and the
+  recorded answers, and one Undo takes back the whole run.
 - **Script and log.** The first iteration animates as normal. The later ones
   produce one script segment showing the net change, and the game log gets one
-  line, `{ $card } loop: { $count } times`.
+  line for the loop and its count.
 
 Loops that no entry describes are played by hand. The search-side meta-action
 that proposes a loop on its own (§12.3) remains future work.

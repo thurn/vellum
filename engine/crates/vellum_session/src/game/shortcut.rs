@@ -319,7 +319,7 @@ impl Game {
 
     /// Proposes the shortcut `request` names from the human's open priority, with its picks
     /// and opponent, for `request.count` iterations if the offer lets them choose how many,
-    /// from 1 to its most ([CR 733.2a]: "the proposal must include the number of iterations").
+    /// from 1 to its most ([CR 733.2a]: "a loop that repeats a specified number of times").
     /// The proposal is tried on a copy of the game with its own choices, and each other player
     /// answers it ([`Game::responses`]). [`Game::next_view`] plays the run on, and the human
     /// decides again where it ends: the game won, the iterations done, or where the run could
