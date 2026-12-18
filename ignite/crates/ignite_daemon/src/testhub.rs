@@ -151,9 +151,17 @@ impl Hub for SpyHub {
         self.gate("flaky")?;
         self.inner.flaky(report)
     }
+    /// With a candidate store, the store decides, as the hub's `/tips/claim` does: its refusals
+    /// of train batches reach the verifier. The fake still records the ask.
     fn tip_claim(&self, claim: &TipClaim) -> Result<TipClaimReply> {
         self.gate("tip_claim")?;
-        self.inner.tip_claim(claim)
+        let Some(store) = &self.candidate_store else {
+            return self.inner.tip_claim(claim);
+        };
+        let reply = ignite_store::hub::tips::claim(&store.lock().unwrap(), claim, self.now())
+            .map_err(|e| Error::Conflict(e.to_string()))?;
+        self.inner.tip_claim(claim)?;
+        Ok(reply)
     }
     fn tip_unclaimed(&self, ask: &TipUnclaimed) -> Result<TipUnclaimedReply> {
         self.gate("tip_unclaimed")?;

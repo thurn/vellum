@@ -227,6 +227,7 @@ pub fn verdict(
         rounds_route::CATEGORY => Ok(quick_rounds(&world.rounds, sighted)),
         super::attachments::CATEGORY => super::attachments::verdict(conn, ticket),
         super::action_schedule::CATEGORY => super::action_schedule::verdict(conn, subject, sighted),
+        super::verdict_bound::CATEGORY => super::verdict_bound::verdict(conn, subject),
         _ => Ok(Verdict::Unwatched),
     }
 }
@@ -319,7 +320,8 @@ pub fn settles(fault: &Fault, metadata: &BTreeMap<String, Value>) -> bool {
         | BUILD_FAILED_CATEGORY
         | trains::CATEGORY
         | super::train_finished::CATEGORY
-        | super::train_stalls::CATEGORY => true,
+        | super::train_stalls::CATEGORY
+        | super::verdict_bound::CATEGORY => true,
         category
             if category == super::silent::CATEGORY
                 || category == rounds_route::CATEGORY

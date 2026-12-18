@@ -230,9 +230,16 @@ pub fn latest_failure(
 /// machine. Both macOS verifiers
 /// used to build the client at most tip commits, each for the batches the other had not claimed
 /// yet, although one of them would have run every batch within the tip budget.
+///
+/// With a release train, a batch at the head of a train that is still being verified is granted
+/// only through the train's verifier lease (`Action::Batch`), so this refuses it. A claim at any
+/// other commit is granted as before: the sweep of deferred checks at the shipped `master` claims
+/// its batches here. Until December 17 every claim was refused while the train policy was on, so
+/// each sweep listed and built for most of an hour and then ran no check at all, and the `script`
+/// family went 55 hours without a verdict at `master`.
 pub fn claim(conn: &Connection, claim: &TipClaim, now: Timestamp) -> Result<TipClaimReply> {
     let tx = rusqlite::Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
-    if super::candidate_round::policy(&tx)?.is_some_and(|p| p.train.is_some()) {
+    if super::candidate_round::train_enabled(&tx)? && verifying_train_head(&tx, &claim.commit)? {
         return Err(StoreError::Rejected(
             "train batches require a verifier lease".into(),
         ));
@@ -240,6 +247,20 @@ pub fn claim(conn: &Connection, claim: &TipClaim, now: Timestamp) -> Result<TipC
     let reply = claim_batch(&tx, claim, now)?;
     tx.commit()?;
     Ok(reply)
+}
+
+/// Whether `commit` is the head of the active train while a generation is being prepared,
+/// verified or repaired. From promotion on, the head is (or is about to be) `master`, which the
+/// deferred sweep claims batches of.
+fn verifying_train_head(conn: &Connection, commit: &Commit) -> Result<bool> {
+    use ignite_core::tipround::shared::train::Phase;
+    Ok(super::train::status(conn)?.active.is_some_and(|train| {
+        train.pin.head == *commit
+            && matches!(
+                train.phase,
+                Phase::Preparing | Phase::Verifying | Phase::Repairing
+            )
+    }))
 }
 
 pub(super) fn claim_batch(

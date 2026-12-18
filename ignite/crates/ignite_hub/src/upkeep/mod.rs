@@ -115,6 +115,7 @@ pub mod stuck;
 mod tip_round_ends;
 mod unproven_holds;
 pub mod verifications;
+mod verdict_bound;
 
 #[cfg(test)]
 mod action_schedule_tests;
@@ -516,6 +517,10 @@ impl Upkeep {
         steps.keep(
             "train_stalls::file",
             train_stalls::file(conn, now).map(|filed| note(report, filed)),
+        );
+        steps.keep(
+            "verdict_bound::file",
+            verdict_bound::file(conn, now).map(|filed| note(report, filed)),
         );
     }
 

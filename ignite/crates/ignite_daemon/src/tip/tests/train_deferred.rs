@@ -273,3 +273,58 @@ fn a_sweep_yields_to_a_train_cut_while_it_lists() {
     assert!(ran_at(&fleet, CUT, before).is_empty());
     assert_eq!(fleet.active().phase, Phase::Preparing);
 }
+
+/// A day of trains cut back to back, as on December 17: each is cut as soon as the one before
+/// it ships, so the canonical host verifies trains all day and never sweeps. The helper sweeps
+/// each shipped `master` while the next train verifies, so every check a train deferred has a
+/// verdict at the `master` it shipped in before the next train ships, well within the 24-hour
+/// bound. Until then the hub refused every batch claim outside a train's lease, so the helper
+/// listed and built at each `master` and ran nothing.
+#[test]
+fn a_helper_sweeps_every_master_through_a_day_of_back_to_back_trains() {
+    let (fleet, expensive, old) = promoting_with(name_helper);
+    let helper = helper(&fleet);
+    let mut owner = fleet.local();
+    let mut helping = TipVerifier::new(fleet.world.work.clone(), "test").with_host(HELPER);
+    let heads = [CUT, "cccc006", "cccc007", "cccc008"];
+    for ((shipped, next), hash) in heads.iter().zip(heads.iter().skip(1)).zip(['1', '2', '3']) {
+        // The train ships, and the next is cut at once and verified to its promotion.
+        assert_eq!(round(&fleet, &mut owner), TipOutcome::Verified);
+        assert_eq!(fleet.world.master(), commit(shipped));
+        assert_eq!(round(&fleet, &mut owner), TipOutcome::Recovered);
+        assert!(journal::status(&fleet.db.lock().unwrap()).unwrap().active.is_none());
+        fleet.land(next, false);
+        fleet.history(shipped, next, &[next]);
+        // Each train changes every check's inputs, so no earlier result answers for it.
+        let mut listed = fleet.world.work.listed(&commit(shipped));
+        for check in &mut listed {
+            check.key.hash = InputHash::new(hash.to_string().repeat(64)).unwrap();
+        }
+        fleet.world.work.set_checks(&commit(next), listed);
+        fleet.world.clock.advance(6. * 3600.);
+        let before = fleet.world.work.runs().len();
+        assert_eq!(verify(&fleet), Exit::Success);
+        assert_eq!(fleet.active().cut, commit(next));
+        assert_eq!(fleet.active().phase, Phase::Promoting);
+        assert!(!ran_at(&fleet, next, before).contains(&expensive.check));
+
+        // While it waits to promote, the helper sweeps the shipped `master`.
+        let selected = helping.next_candidate(&helper).unwrap().unwrap();
+        assert_eq!(selected.commit, commit(shipped));
+        let (_, outcome) = helping.round(&helper, 0).unwrap().unwrap();
+        assert_eq!(
+            outcome,
+            TipOutcome::Swept {
+                ran: 2,
+                failed: vec![]
+            },
+            "at {shipped}"
+        );
+        let swept: Vec<CheckName> = fleet.world.work.runs()[before..]
+            .iter()
+            .filter(|run| run.0.as_str() == "m-3" && run.1 == commit(shipped))
+            .flat_map(|run| run.2.clone())
+            .collect();
+        assert_eq!(swept, [old.check.clone(), expensive.check.clone()]);
+    }
+}

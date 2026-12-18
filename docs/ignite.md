@@ -4892,6 +4892,12 @@ round that moves `green` to the newest `staging` tip goes first when one is due
   from the hub before it runs it, so the canonical host and the helpers split a
   sweep without running a batch twice. A helper runs the families its `families`
   list names, and files failures as the canonical host does.
+- A sweep claims its batches with `/tips/claim`, outside any train lease. The
+  hub refuses such a claim only at the head of a train that is being prepared,
+  verified or repaired, whose batches go through the verifier lease. Until
+  December 17 it refused every claim while the train policy was on, so each
+  sweep listed and built at `master` for most of an hour and then ran no check:
+  the `script` family went 55 hours without a verdict at `master`.
 - The scheduled native families, nightly matrices, fuzzing and audits keep their
   own schedules.
 
@@ -4904,7 +4910,9 @@ newest result at any input hash. A check whose cached results were all pruned is
 not counted. For each family the figure names the check with the oldest verdict.
 `GET /fleet` carries it as `train.verdict_ages`, `ignite fleet` and
 `ignite train show` print the families past 24 hours (or the oldest family when
-none is), and the Trains page lists every family with its state. Before December
+none is), and the Trains page lists every family with its state. Upkeep files
+one P1 ticket for each family past 24 hours, naming its oldest check, and closes
+it once the family's oldest verdict is within the bound again. Before December
 17 the figure counted every check that was on. That included names `master` no
 longer lists, such as renamed tests, nightly families that no train lists, and
 checks whose results `master` reused from days earlier. As a result it showed 17

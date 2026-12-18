@@ -203,3 +203,29 @@ fn take_fails(conn: &mut Connection, machine: &MachineId) -> bool {
     )
     .is_err()
 }
+
+/// While a train verifies, a machine without its lease cannot claim a batch at the train's head,
+/// but a deferred sweep's claim at the shipped `master` is granted, to a helper as to a
+/// canonical host. Until December 17 the hub refused every claim while the train policy was on,
+/// so no sweep ever ran a check.
+#[test]
+fn a_sweep_claims_master_batches_while_a_train_verifies() {
+    let mut conn = open_in_memory().unwrap();
+    let pin = helped(&mut conn, &["c"]);
+    let at = |commit: &Commit, machine: MachineId| TipClaim {
+        commit: commit.clone(),
+        family: "rust".into(),
+        batch: 0,
+        machine,
+        sole: false,
+    };
+    let refused = tips::claim(&conn, &at(&pin.head, helper()), NOW);
+    assert!(
+        matches!(&refused, Err(StoreError::Rejected(reason)) if reason.contains("verifier lease")),
+        "{refused:?}"
+    );
+    let master = sha("aaaa");
+    assert!(tips::claim(&conn, &at(&master, helper()), NOW).unwrap().granted);
+    // The batch is the helper's, so the canonical host leaves it.
+    assert!(!tips::claim(&conn, &at(&master, mac()), NOW).unwrap().granted);
+}
