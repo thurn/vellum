@@ -6,8 +6,9 @@
 //!
 //! `vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]...`: writes every card's
 //! scenarios as JSON, to PATH or to standard output, for the oracle exporters (architecture
-//! §17.2), with the scenarios generated for each card built from library effects
-//! ([`vellum_cards::derive`]), followed by the generated scenarios ([`vellum_cards::generate`]) of
+//! §17.2), with those of the scenarios generated for each card built from library effects
+//! ([`vellum_cards::derive`]) that are exported to the oracles
+//! ([`vellum_cards::mutation::witnesses_among`]), followed by the generated scenarios ([`vellum_cards::generate`]) of
 //! the N seeds from S on (S is 1 by default; N is 0, so none, by default). A seed whose script
 //! the runner refuses gives no scenario. A card
 //! complete from the card store, which has no file, gets its generated scenarios only when a
@@ -40,7 +41,8 @@
 //! including definitions generated from the store.
 //!
 //! `vellum_scenario generated --card NAME...` reports which definition mutations survive each
-//! named card's generated scenarios, one line of JSON per card with its name under `"card"`, for
+//! named card's generated scenarios, one line of JSON per card with its name under `"card"` and
+//! how many of its generated scenarios the dump exports under `"exported"`, for
 //! `just card check` and `just card ingest`. A card whose generated runs could not be played gets
 //! a line with `"failures"` instead, and the command then exits 1.
 //!
@@ -131,8 +133,8 @@ fn main() -> ExitCode {
     }
 }
 
-/// The dump: every card's scenarios, the generated ones of the cards built from library
-/// effects and of the `named` cards complete from the store, then the random ones of the
+/// The dump: every card's hand-written scenarios, the witnesses among the generated ones of the
+/// cards built from library effects and of the `named` cards complete from the store, then the random ones of the
 /// `generated` seeds from `seed` on.
 fn dump_json(generated: usize, seed: u64, named: &[String]) -> String {
     let scenarios = generate::scenarios(generated, seed);
@@ -141,19 +143,62 @@ fn dump_json(generated: usize, seed: u64, named: &[String]) -> String {
     for (card, of_entry) in vellum_cards::library::by_card() {
         cards.push((card, of_entry));
     }
-    // The generated scenarios of the cards built from library effects, each as its
-    // card's.
-    cards.extend_from_slice(derive::all());
-    // The named cards complete from the store, each with its generated scenarios.
-    let from_store: Vec<_> = vellum_cards::CARDS
-        .from_store()
+    // The generated scenarios of the cards built from library effects, and of the named
+    // cards complete from the store, each as its card's.
+    let mut derived: Vec<(&'static vellum_card::CardDef, &[Scenario])> = derive::all()
         .iter()
-        .filter(|def| named.iter().any(|n| n == def.name))
-        .map(|&def| (def.name, &*derive::for_card(def).scenarios.leak()))
+        .map(|&(card, generated)| (find(card).expect("a derived card is built"), generated))
         .collect();
-    cards.extend_from_slice(&from_store);
+    for &def in vellum_cards::CARDS.from_store() {
+        if named.iter().any(|n| n == def.name) {
+            derived.push((def, derive::for_card(def).scenarios.leak()));
+        }
+    }
+    let witnesses = witnesses_of(&derived);
+    cards.extend(witnesses.iter().map(|(card, s)| (*card, s.as_slice())));
     cards.push((generate::CARD, scenarios.as_slice()));
     vellum_scenario::to_json(&vellum_cards::CARDS, &cards)
+}
+
+/// Each card's generated scenarios that are exported to the oracles
+/// ([`vellum_cards::mutation::witnesses_among`]), in the order of `derived`, the cards shared
+/// among threads.
+fn witnesses_of(
+    derived: &[(&'static vellum_card::CardDef, &[Scenario])],
+) -> Vec<(&'static str, Vec<Scenario>)> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let threads = std::thread::available_parallelism().map_or(4, usize::from);
+    let next = AtomicUsize::new(0);
+    let mut chosen: Vec<(usize, (&'static str, Vec<Scenario>))> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads.min(derived.len()))
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut out = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(&(def, generated)) = derived.get(i) else {
+                            break;
+                        };
+                        let names = vellum_cards::mutation::witnesses_among(def, generated);
+                        let kept = generated
+                            .iter()
+                            .filter(|s| names.contains(&s.name))
+                            .copied()
+                            .collect();
+                        out.push((i, (def.name, kept)));
+                    }
+                    out
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().expect("choosing a card's witnesses panicked"))
+            .collect()
+    });
+    chosen.sort_by_key(|&(i, _)| i);
+    chosen.into_iter().map(|(_, entry)| entry).collect()
 }
 
 /// The card called `name`: by Vellum's name, or by the card store's, which names a double-faced
@@ -396,12 +441,14 @@ fn generated_card(def: &'static vellum_card::CardDef) -> bool {
         (&[][..], 0)
     };
     let report = vellum_cards::mutation::generated(def, scenarios);
+    let exported = vellum_cards::mutation::witnesses_among(def, scenarios).len();
     println!(
         "{}",
         serde_json::json!({
             "card": def.name,
             "written": written,
             "generated": scenarios.len(),
+            "exported": exported,
             "mutants": report.mutants,
             "survivors": report.survivors,
             "blind": report.blind,

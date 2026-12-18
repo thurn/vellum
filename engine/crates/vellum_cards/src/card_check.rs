@@ -106,12 +106,7 @@ pub fn check_with(
         failures.extend(layout_failure(card, scenario));
     }
     let hits = coverage::take();
-    // A created card with a file of its own, such as a dungeon, is exercised in its own check.
-    let own = |made: &&'static CardDef| !CARDS.cards().iter().any(|file| file.name == made.name);
-    for (what, address) in std::iter::once(def)
-        .chain(def.tokens.iter().copied().filter(own))
-        .flat_map(crate::parts_of)
-    {
+    for (what, address) in parts(def) {
         if !hits.contains(&address) {
             failures.push(format!("{card}: no scenario exercises {what}"));
         }
@@ -148,6 +143,18 @@ pub fn check_with(
         ));
     }
     failures
+}
+
+/// The parts of `def` its scenarios must exercise, each described and with its coverage
+/// address: its abilities, granted abilities and casting options, and those of what it creates
+/// that has no card file. A created card with a file of its own, such as a dungeon, is
+/// exercised in its own check.
+pub(crate) fn parts(def: &'static CardDef) -> Vec<(String, usize)> {
+    let own = |made: &&'static CardDef| !CARDS.cards().iter().any(|file| file.name == made.name);
+    std::iter::once(def)
+        .chain(def.tokens.iter().copied().filter(own))
+        .flat_map(crate::parts_of)
+        .collect()
 }
 
 /// What a card with no hand-written scenario needs of its generated ones: that it has some

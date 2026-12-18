@@ -30,8 +30,11 @@ use crate::CARDS;
 
 #[cfg(test)]
 mod coverage;
+mod exported;
 mod neighbours;
 mod witnesses;
+
+pub use exported::{witnesses, witnesses_among};
 
 use neighbours::mutants;
 
@@ -557,6 +560,21 @@ enum Seen {
     ByOracles,
 }
 
+/// Whether `scenario` fails or plays differently from `expected` with the cards of `table`.
+fn differs(
+    table: &'static CardTable,
+    scenario: &Scenario,
+    expected: &ScenarioResult,
+    seen: Seen,
+) -> bool {
+    std::panic::catch_unwind(|| result(table, scenario)).map_or(true, |mutated| {
+        mutated.map_or(true, |result| match seen {
+            Seen::ByVellum => result != *expected,
+            Seen::ByOracles => result.snapshot != expected.snapshot,
+        })
+    })
+}
+
 /// Whether some scenario fails or plays differently with `mutant` in place of its card.
 #[cfg(test)]
 fn killed(mutant: &'static CardDef, expected: &[(&Scenario, ScenarioResult)]) -> bool {
@@ -569,14 +587,7 @@ fn killed_as(
     seen: Seen,
 ) -> bool {
     let table = cards_with_mutant(mutant);
-    expected.iter().any(|(s, r)| {
-        std::panic::catch_unwind(|| result(table, s)).map_or(true, |mutated| {
-            mutated.map_or(true, |result| match seen {
-                Seen::ByVellum => result != *r,
-                Seen::ByOracles => result.snapshot != r.snapshot,
-            })
-        })
-    })
+    expected.iter().any(|(s, r)| differs(table, s, r, seen))
 }
 
 /// A dungeon usually reaches the game through the card that brings it in.

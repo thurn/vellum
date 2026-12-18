@@ -176,6 +176,7 @@ class Commands:
         self.mutations: dict[str, object] = {
             "written": 1,
             "generated": 2,
+            "exported": 1,
             "mutants": 2,
             "survivors": ["ability 0: drop step 1"],
             "cut": 3,
@@ -244,7 +245,8 @@ def test_check_runs_each_step_in_order_on_the_cards_crate(
         "build: pass: cargo check -p cards_1993",
         "tests: pass: 2 passed",
         "vellum: pass: 1 hand-written, 2 generated, 0 failed",
-        "generated: pass: 1/2 mutants killed, 3 answers cut, needs hand-written scenarios; "
+        "generated: pass: 1/2 mutants killed, 1 of 2 generated scenarios exported, "
+        "3 answers cut, needs hand-written scenarios; "
         "survivors: ability 0: drop step 1",
         "oracles: pass: xmage: 2 pass, 1 unsupported (no exporter for X); forge: 3 pass; "
         "generated scenarios passed 1 oracle check",
@@ -358,7 +360,10 @@ def test_a_card_without_its_own_scenarios_needs_a_generated_oracle_pass(
         not generated_pass
     )
     output = capsys.readouterr().out
-    assert "generated: pass: 2/2 mutants killed, 3 answers cut" in output
+    assert (
+        "generated: pass: 2/2 mutants killed, 1 of 2 generated scenarios exported"
+        in output
+    )
     if generated_pass:
         assert "card check: Counterspell passed" in output
     else:

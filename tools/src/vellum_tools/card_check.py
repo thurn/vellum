@@ -176,8 +176,12 @@ def generated(target: Card) -> tuple[Outcome, bool]:
         decision = "needs hand-written scenarios"
     else:
         decision = "eligible for generated-only coverage pending oracle checks"
+    # The generated scenarios `vellum_scenario dump` exports to the oracles: the hand-written
+    # ones and these together kill every mutant the generated ones kill.
+    exported = cast(int, report["exported"])
     said = (
-        f"{mutants - len(survivors)}/{mutants} mutants killed, {report['cut']} answers cut, "
+        f"{mutants - len(survivors)}/{mutants} mutants killed, "
+        f"{exported} of {count} generated scenarios exported, {report['cut']} answers cut, "
         f"{decision}"
     )
     if survivors:

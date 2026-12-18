@@ -2520,5 +2520,10 @@
     "label": "The three vellum_cards tests that played every card's scenarios and mutants, about 0.1 CPU-seconds a card, are now one `card-scenarios` check per card file, so an edit to one card reruns only the checks whose card file, interaction cards or generated scenarios it changed: a Lightning Bolt edit reran 146 of 824 checks, a Crystal Rod edit one.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`vellum_scenario dump` exports only each card's witness scenarios: the generated scenarios that kill a mutant, or exercise an ability, that no other exported scenario does. The `oracle` family, which plays each exported scenario in XMage and Forge, now lists fewer checks per card.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
