@@ -27,6 +27,11 @@ inputs = [
 # They read the machine's cache and download the text into it when it is missing, so a fresh
 # machine or Linux container can run them; they report incomplete only if that download fails.
 # The rulings check likewise downloads the Scryfall rulings when its cache file is missing.
+# The phase-drafts check holds each card file `just card ingest` wrote, and nobody has read, to
+# what the current translator drafts. A tree with no such file passes at once. Otherwise it
+# needs the pinned Phase JSON (downloaded into the cache when missing) and, for the abilities
+# the drafter borrows, a build that renders cards, as card-text does; without them it reports
+# incomplete, never failed.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.source]
 stage = "gate"

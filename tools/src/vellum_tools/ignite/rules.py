@@ -274,6 +274,26 @@ def rulings_check(root: Path) -> list[str]:
         return [str(error)]
 
 
+def phase_drafts_check(root: Path) -> list[str]:
+    """Every card file `just card ingest` wrote and nobody has read is what the current
+    translator and Phase pin draft (`card_recall.problems`). A tree with no such file passes
+    without drafting anything. A machine without the pinned Phase JSON, or one that cannot
+    render the cards the drafter borrows from, has no verdict."""
+    # Imported here: drafting pulls in the translator, which no other check of the family
+    # needs on every run.
+    from .. import card, card_recall
+
+    sources = card.Sources(
+        store=root / "data" / "card-store.tsv",
+        cards=root / "engine" / "cards",
+        escalations=root / "data" / "card-escalations.json",
+    )
+    try:
+        return card_recall.problems(sources)
+    except card_recall.Unavailable as reason:
+        raise Incomplete(f"machine fault, not the change's: {reason}") from reason
+
+
 def card_names_check(root: Path) -> list[str]:
     allowlist = root / "data" / "card-names-allowlist.json"
     return card_names.check(root, allowlist, card_names.current_index())
@@ -496,6 +516,23 @@ CHECKS: tuple[Check, ...] = (
             "data/set-groups.json",
             "engine/crates/vellum_card/src/**",
             module("rulings"),
+        ),
+    ),
+    Check(
+        "phase-drafts",
+        "source",
+        phase_drafts_check,
+        (
+            "engine/cards/**",
+            "data/card-store.tsv",
+            "data/set-groups.json",
+            "data/phase-data.json",
+            "engine/crates/vellum_card/src/**",
+            "engine/crates/vellum_cards/src/**",
+            "tools/src/vellum_tools/phase_draft/**",
+            "tools/src/vellum_tools/card_ingest/**",
+            module("card_recall"),
+            module("draft"),
         ),
     ),
     Check(

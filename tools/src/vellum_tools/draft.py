@@ -707,7 +707,20 @@ class Drafter:
 
     @cached_property
     def files(self) -> dict[str, Path]:
-        return card_files.implemented(self.sources.cards, self.sources.store)
+        """The audited card files, whose abilities a draft may borrow. A file `just card
+        ingest` wrote and nobody has read (it carries the Phase draft line) is left out: a
+        draft never rests on another draft, and `just card recall` never finds a card's own
+        old draft when it drafts the card again."""
+        # Imported here: the ingest package imports this module.
+        from .card_ingest import marker
+
+        return {
+            name: path
+            for name, path in card_files.implemented(
+                self.sources.cards, self.sources.store
+            ).items()
+            if marker.digits(path) is None
+        }
 
     @cached_property
     def fallback(self) -> tuple[Candidate, ...]:
