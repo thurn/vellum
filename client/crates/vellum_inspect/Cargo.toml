@@ -20,7 +20,7 @@ name = "client"
 path = "src/main.rs"
 test = false
 
-# Allocation gate binary run by the CLI process tests.
+# Allocation gate binary, run by `just client gate` (`tools/src/vellum_tools/client/gate.py`).
 [[bin]]
 name = "gate"
 path = "src/bin/gate.rs"

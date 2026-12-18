@@ -339,6 +339,7 @@ fn doomsdays_order_holds_up_its_five_cards_between_bottom_and_top() {
 /// arrow was drawn across the report's Submit button. The overlap check missed it in a story
 /// because the story's arrow ends before a sheet finishes opening, so open the sheet while the
 /// arrow is still shown and require that the table built under it draws no arrow.
+/// The recording is replayed on a fixed clock, so the result does not depend on machine load.
 #[test]
 fn an_open_sheet_hides_the_tables_target_arrow() {
     use kit_frame::frame::Role;
