@@ -257,11 +257,7 @@ impl Motion {
             builder.animate_ambient();
         }
         if let Some((rect, opacity, seed)) = panel {
-            let light = if home {
-                Dust::Actions
-            } else {
-                Dust::Header
-            };
+            let light = if home { Dust::Actions } else { Dust::Header };
             dust(builder, plane, rect, opacity, seed, self.elapsed, light);
         }
     }
