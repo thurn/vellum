@@ -340,9 +340,10 @@ def test_a_push_with_a_newer_interface_needs_the_notary_profile(
     installed = push(make_release(tmp_path), store, installer=True)
     with pytest.raises(release.Stop, match="apple_notary_profile"):
         push(make_release(tmp_path, head=SHA_2, minor=6), store)
-    assert manifest.parse(
-        store.objects[manifest.channel_key("public", MAC, 2)][0]
-    ) == installed
+    assert (
+        manifest.parse(store.objects[manifest.channel_key("public", MAC, 2)][0])
+        == installed
+    )
 
 
 def test_a_push_before_any_installer_has_no_host(tmp_path: Path) -> None:
