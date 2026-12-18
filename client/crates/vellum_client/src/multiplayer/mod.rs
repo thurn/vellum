@@ -242,10 +242,19 @@ impl Live {
             .filter(|room| !room.over)
             .ok_or(SessionError::Ended)?;
         let save = room.save.clone().ok_or(SessionError::Ended)?;
+        // A guest that reconnects before the game resumes may not change the seats.
+        let mut room = room;
+        room.starting = true;
         self.host_room(room, &data)?;
         self.forget_quit();
         let resumed = self.sessions().resume_save(&save);
-        let session = resumed?.session.ok_or(SessionError::Ended)?;
+        let session = match resumed.and_then(|resumed| resumed.session.ok_or(SessionError::Ended)) {
+            Ok(session) => session,
+            Err(error) => {
+                self.hosting.hosting()?.start_failed();
+                return Err(error);
+            }
+        };
         self.hosting.hosting()?.started(session, None);
         self.give_cards();
         Ok(())
@@ -291,7 +300,13 @@ impl Live {
             .start(crate::session::clock_seed())?;
         self.forget_quit();
         let sessions = self.sessions();
-        let session = sessions.start_game(&start, None)?;
+        let session = match sessions.start_game(&start, None) {
+            Ok(session) => session,
+            Err(error) => {
+                self.hosting.hosting()?.start_failed();
+                return Err(error);
+            }
+        };
         let save = (sessions.status().replay)
             .as_deref()
             .and_then(Path::file_stem)

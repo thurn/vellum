@@ -94,6 +94,15 @@ pub(crate) struct Room {
     pub over: bool,
     #[serde(skip)]
     pub session: Option<SessionId>,
+    /// Whether the game is being started or resumed: `Hosting::start` or a resumed room has
+    /// returned and `Hosting::started` has not yet. Guests see the room as gathering, but
+    /// nothing about its seats may change, because the game is dealt from them.
+    #[serde(skip)]
+    pub starting: bool,
+    /// The seats that `start` turned from open to the AI's, so that a failed start can open
+    /// them again.
+    #[serde(skip)]
+    pub converted: Vec<u8>,
 }
 
 impl Room {
@@ -150,6 +159,8 @@ impl Room {
             save: None,
             over: false,
             session: None,
+            starting: false,
+            converted: Vec::new(),
         })
     }
 
@@ -190,8 +201,9 @@ impl Room {
         }
     }
 
+    /// Whether the seats may still change: no game is playing, over or being started.
     pub fn gathering(&self) -> bool {
-        self.state() == RoomState::Gathering
+        self.state() == RoomState::Gathering && !self.starting
     }
 
     /// The room as the player in seat `you` sees it, with no invite: `Hosting` fills it in.
@@ -330,12 +342,16 @@ impl Room {
         if !guests_ready {
             return None;
         }
-        for place in &mut self.seats {
+        self.converted.clear();
+        for (at, place) in self.seats.iter_mut().enumerate() {
             if place.player == Player::Open {
                 place.player = Player::Agent;
                 place.connected = true;
+                self.converted
+                    .push(u8::try_from(at).expect("a room has at most six seats"));
             }
         }
+        self.starting = true;
         let humans: Vec<Seat> = (self.seats.iter().enumerate())
             .filter(|(_, place)| matches!(place.player, Player::Host { .. } | Player::Guest { .. }))
             .map(|(at, _)| Seat::ALL[at])
@@ -343,7 +359,10 @@ impl Room {
         let count = u8::try_from(self.seats.len()).expect("a room has at most six seats");
         let agents = StartGame::others(count, &humans, vellum_search::CHAMPION);
         let host_deck = self.seats[0].deck.clone().unwrap_or_default();
-        let (decks, sideboards) = self.decklists(&host_deck)?;
+        let Some((decks, sideboards)) = self.decklists(&host_deck) else {
+            self.unstart();
+            return None;
+        };
         Some(StartGame {
             seed,
             format: engine_format(&self.format),
@@ -401,6 +420,26 @@ impl Room {
         Some((decks, sideboards))
     }
 
+    /// The game did not start: the room gathers again, and the seats that `start` gave to the
+    /// AI are open again.
+    pub fn unstart(&mut self) {
+        for at in std::mem::take(&mut self.converted) {
+            if let Some(place) = self.seats.get_mut(usize::from(at))
+                && place.player == Player::Agent
+            {
+                place.player = Player::Open;
+                place.connected = false;
+            }
+        }
+        self.starting = false;
+    }
+
+    /// The game started: the room's seats are settled.
+    pub fn begun(&mut self) {
+        self.starting = false;
+        self.converted.clear();
+    }
+
     /// The room's game ended: the room is over until the host plays again.
     pub fn finish(&mut self) {
         self.over = true;
@@ -449,3 +488,6 @@ fn deck_suits(format: &str, deck: &str) -> bool {
             }
     })
 }
+
+#[cfg(test)]
+mod room_test;

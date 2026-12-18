@@ -266,10 +266,19 @@ impl Hosting {
     pub(crate) fn started(&self, session: SessionId, save: Option<String>) {
         let mut state = self.shared.lock();
         state.room.session = Some(session);
+        state.room.begun();
         state.room.over = false;
         if save.is_some() {
             state.room.save = save;
         }
+        state.broadcast(&self.shared, None);
+    }
+
+    /// The game did not start or resume: the room gathers again, and the seats `start` gave to
+    /// the AI are open again.
+    pub(crate) fn start_failed(&self) {
+        let mut state = self.shared.lock();
+        state.room.unstart();
         state.broadcast(&self.shared, None);
     }
 
