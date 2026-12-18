@@ -6,7 +6,7 @@ use kit_base::data::Data;
 use kit_frame::frame::OBJECTS;
 use vellum_protocol::protocol::{PlayerView, Side};
 
-use super::{Fights, Objects, Placed, RowFits, Scroll, Shown, Table, TrayMotion, scroll};
+use super::{Fights, Loads, Objects, Placed, RowFits, Scroll, Shown, Table, TrayMotion, scroll};
 use crate::profiles::{Profile, Seat};
 use crate::table::scry_glow::ScryGlow;
 use crate::table::{Camera, Focus, Layout, RegionFit, Window};
@@ -41,6 +41,7 @@ impl Table {
             placed: Placed::default(),
             revealed: Vec::new(),
             fights: Fights::with_capacity(OBJECTS),
+            loads: Loads::with_capacity(OBJECTS),
             held: None,
             scry_glow: ScryGlow::default(),
             tray: TrayMotion::new(),

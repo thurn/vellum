@@ -1,6 +1,7 @@
 //! Checks that visible, named game cards have their own faces, and that a pile that holds cards
 //! shows a card on top.
 
+use game_table::table::labels::LOADING;
 use kit_frame::frame::{Frame, Role, StateBits};
 use kit_probe::agent::{Context, Fault, Rule, Subject, tree::locator_of};
 use kit_scene::hit::{bounds, visible_bounds};
@@ -59,8 +60,12 @@ pub fn blank_cards(frame: &Frame, context: &Context) -> Vec<Fault> {
             message,
         }
     };
+    // A card whose scan is still loading says so with its shimmer (`table::loading`).
     let faceless = face_up(frame)
-        .filter(|&index| frame.resolved[index as usize].face.is_none())
+        .filter(|&index| {
+            let card = &frame.resolved[index as usize];
+            card.face.is_none() && !card.state.has(LOADING)
+        })
         .map(|index| fault(index, "is drawn face up with no face of its own"));
     let bare = piles(frame)
         .filter(|&index| !shows_a_top_card(frame, index))

@@ -507,6 +507,11 @@ impl Page {
             }
             Action::Step(duration) => self.step(*duration),
             Action::Still => self.still(),
+            Action::Scans(delay) => {
+                self.client.hold_scans(delay.0);
+                self.render_state = RenderState::Dirty;
+                self.render();
+            }
         }
     }
 

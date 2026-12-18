@@ -335,9 +335,13 @@ pub const PARTICLES: usize = 2000;
 /// have one, and a line is too long to fit in every card's share.
 pub const TEXT_RECORDS: usize = 2048;
 /// The most records a frame holds, so that ordering the largest board allocates nothing.
-/// This reserves an additional record per object for the summoning-sickness effect.
-pub const DRAWS: usize =
-    (OBJECTS + ABILITIES) * RECORDS_PER_OBJECT + OBJECTS + LAYER_RECORDS + PARTICLES + TEXT_RECORDS;
+/// This reserves two more records per object: the summoning-sickness effect, and the shimmer
+/// of a card whose scan is still loading.
+pub const DRAWS: usize = (OBJECTS + ABILITIES) * RECORDS_PER_OBJECT
+    + 2 * OBJECTS
+    + LAYER_RECORDS
+    + PARTICLES
+    + TEXT_RECORDS;
 /// How many bands there are (`Band`).
 pub const BANDS: usize = Band::Foreground as usize + 1;
 /// The most elements of the flat layer a frame holds.

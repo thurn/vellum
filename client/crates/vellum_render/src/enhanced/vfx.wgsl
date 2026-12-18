@@ -274,6 +274,9 @@ fn dispatch_vfx(in: VfxOut) -> vec4<f32> {
         case VFX_WARP: {
             return shade_warp(uv, time_s, seed, aspect, tint);
         }
+        case VFX_ART_LOADING: {
+            return shade_art_loading(uv, time_s, aspect, tint);
+        }
         default: {
             return vec4<f32>(0.0);
         }

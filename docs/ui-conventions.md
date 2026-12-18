@@ -1506,6 +1506,14 @@ recordings do not show them.
   seen leaving (by-5hcb, by-thod). Killed, Arena's face-down card dissolves as a
   card back and a "Revealed Cards" panel then shows its face at the top left
   (I3Te0m1bBFw 29:42.9).
+- **A card whose art is still loading.** Arena downloads its art before a match,
+  so its recordings never show a card waiting for it. Until a card's scan
+  arrives, the card shows the card back's picture with a slow pale light
+  sweeping across its art box every two seconds, built from the procedural
+  effects Vellum already draws; the Baseline tier shows a soft glow there that
+  breathes. The light fades out over 0.35 s as the scan appears. A card whose
+  scan is already there shows none. With Reduce Motion the light stands still. A
+  substitute card is never drawn in its place.
 - **A condition that allows an extra mode.** Flame of Anor uses the modal card
   chooser. With a Wizard, the first pick adds a thumbnail of the chosen mode and
   makes Done available. Done advances to targeting with that mode. Picking a

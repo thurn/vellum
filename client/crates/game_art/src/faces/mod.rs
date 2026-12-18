@@ -7,6 +7,7 @@
 mod adventure;
 mod cost;
 mod dynamic;
+mod held;
 mod plates;
 mod rooms;
 
@@ -572,6 +573,9 @@ pub struct Faces {
     /// How many lists came before this one (`replace`), so that a host can tell a new list from
     /// an equal one given again, whose faces have no layers again either.
     number: u64,
+    /// Since when, and for how long, board-size faces are turned away (`hold_scans`), both in
+    /// nanoseconds since the client started.
+    held: Option<(u64, u64)>,
 }
 
 impl Faces {
@@ -589,6 +593,7 @@ impl Faces {
             asked: vec![false; count],
             shown_full: Vec::with_capacity(2 * (READ_WHOLE + 1)),
             number: 0,
+            held: None,
         }
     }
 

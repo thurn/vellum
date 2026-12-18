@@ -13,6 +13,9 @@ pub const PICKED: u32 = 1 << 11;
 /// overlap at their least size. A card on its way along a script's track wears it too, since
 /// its row does not lay it out until the track settles.
 pub const OVERLAPPED: u32 = 1 << 21;
+/// A card the viewer can see whose scan has not arrived yet: it is drawn from layer 0 and wears
+/// the shimmer that says its art is loading (`table::loading`).
+pub const LOADING: u32 = 1 << 23;
 
 pub const COPY_NOTE: usize = 0;
 pub const FACE_NOTE: usize = 1;

@@ -156,6 +156,8 @@ vfx_kinds! {
     Warp = 56,
     /// A brief spiral of light over a pile.
     Cycle = 57,
+    /// A slow pale shimmer over a card's art box while its scan is still loading.
+    ArtLoading = 58,
 }
 
 /// Visual palette and shimmer style for outline highlight VFX (`Vfx::HighlightShimmer` and

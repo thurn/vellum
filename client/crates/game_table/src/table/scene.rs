@@ -9,6 +9,7 @@ use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, Side, ZoneName
 
 use glam::{Affine3A, Quat, Vec2, Vec3};
 
+use super::loading::Loads;
 use super::look::Dress;
 use super::own::Fights;
 use super::pile::{PILE_SLOTS, PileShown, PilesNow, uncovered};
@@ -139,6 +140,8 @@ pub struct Table {
     pub(super) revealed: Vec<Option<ObjectView>>,
     /// When each permanent's combat marks began, by slot.
     fights: Fights,
+    /// Which cards were drawn without their scans, and when each scan arrived, by slot.
+    loads: Loads,
     /// The cards a prompt holds up in its tray, and how they lie and move (`table::tray`).
     pub(super) held: Option<Held>,
     /// The glow over each library while its owner scries (`table::scry_glow`).

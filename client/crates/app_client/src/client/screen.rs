@@ -18,7 +18,7 @@ use game_hud::hud::placement_scene::PlacementScene;
 use game_hud::screens::game::Furniture;
 use game_table::faces::{FaceList, Faces};
 use kit_ui::element::{Action, Element, floats};
-use kit_ui::input::AssetReady;
+use kit_ui::input::{AssetReady, FaceSize};
 use kit_ui::layout::FloatLook;
 
 /// The screen, sheet and menu location the client shows (`Features::shown`).
@@ -602,6 +602,13 @@ impl Client {
         self.layer.glyphs().missing()
     }
 
+    /// Makes every card's scan arrive late: each board-size face the client holds is forgotten,
+    /// and comes back up to `delay` nanoseconds from now (`Faces::hold_scans`).
+    pub fn hold_scans(&mut self, delay: u64) {
+        self.wake = kit_frame::frame::Wake::Now;
+        self.show.faces_mut().hold_scans(self.now, delay);
+    }
+
     /// The host rebuilt the face arrays. Full-size faces need uploading again.
     pub fn face_arrays_made(&mut self) {
         self.wake = kit_frame::frame::Wake::Now;
@@ -623,7 +630,10 @@ impl Client {
                 self.stories.give(asset);
             }
             AssetReady::Face { face, size, layer } => {
-                self.show.faces_mut().arrived(face, size, layer);
+                let faces = self.show.faces_mut();
+                if size == FaceSize::Full || !faces.held(face, self.now) {
+                    faces.arrived(face, size, layer);
+                }
             }
             AssetReady::Glyphs { page, glyphs } => {
                 self.layer.glyphs_mut().add(page, &glyphs);

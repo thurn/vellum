@@ -5,7 +5,8 @@ use app_client::Input;
 use app_client::{Client, Config};
 use game_probe::agent::blank_cards;
 use game_table::faces::{CARD_BACK, FaceList};
-use kit_frame::frame::{Frame, Material, Role, TextureArray};
+use game_table::table::labels::LOADING;
+use kit_frame::frame::{Frame, Material, Role, StateBits, TextureArray, Vfx, sprites};
 use kit_probe::agent::{Context, Rule};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{AssetReady, FaceId, FaceSize, Insets, Lifecycle, Size, Tier};
@@ -13,6 +14,8 @@ use vellum_card_records::{CardRecords, TokenMakers, card_records_among};
 use vellum_protocol::protocol::{Side, StackItem, ZoneName};
 use vellum_protocol::script::Reset;
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder, script};
+
+const MS: u64 = 1_000_000;
 
 const SIZE: Size = Size {
     width: 1440.0,
@@ -91,27 +94,114 @@ fn blank(frame: &Frame) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn a_face_that_has_not_arrived_leaves_its_cards_on_layer_zero_and_blank() {
-    let mut client = client(|_| Vec::new());
-    let frame = client.frame(0);
-    let (faces, _) = layers(frame, "Island", 0);
-    assert!(faces.iter().all(Option::is_none));
+/// The cards `frame` draws face up whose scans are loading, and how many shimmers it draws over
+/// art boxes: `Vfx::ArtLoading` in the Enhanced tier, a soft disc of light in the Baseline tier.
+fn loading(frame: &Frame) -> (usize, usize) {
     let cards = frame
         .resolved
         .iter()
-        .filter(|r| r.role == Role::Card)
+        .filter(|r| r.role == Role::Card && r.state.has(LOADING))
         .count();
-    assert_eq!(
-        layers(frame, "Island", 0).1,
-        cards,
-        "every card is drawn from layer 0"
-    );
-    assert!(
-        blank(frame)
+    let shimmers = frame
+        .draws
+        .iter()
+        .filter(|d| {
+            (d.is_vfx() && d.uv[0] == Vfx::ArtLoading as u16)
+                || (d.material == Material::Glow as u8 && d.uv == sprites::DISC.rect)
+        })
+        .count();
+    (cards, shimmers)
+}
+
+#[test]
+fn a_face_that_has_not_arrived_leaves_its_cards_on_layer_zero_loading() {
+    for tier in [Tier::Baseline, Tier::Enhanced] {
+        let mut client = client(|_| Vec::new());
+        client.handle(Input::Device(DeviceInput::Tier(tier)));
+        let frame = client.frame(0);
+        let (faces, _) = layers(frame, "Island", 0);
+        assert!(faces.iter().all(Option::is_none));
+        let cards = frame
+            .resolved
             .iter()
-            .any(|locator| locator.contains("Island"))
+            .filter(|r| r.role == Role::Card)
+            .count();
+        assert_eq!(
+            layers(frame, "Island", 0).1,
+            cards,
+            "every card is drawn from layer 0"
+        );
+        let face_up = frame
+            .resolved
+            .iter()
+            .filter(|r| {
+                r.role == Role::Card
+                    && !r.state.has(StateBits::FACE_DOWN)
+                    && !frame.name(r.name).is_empty()
+            })
+            .count();
+        assert!(face_up > 0);
+        assert_eq!(loading(frame), (face_up, face_up), "{tier:?}");
+        assert_eq!(
+            blank(frame),
+            Vec::<String>::new(),
+            "a loading card is not blank"
+        );
+        assert!(frame.ambient_motion, "the shimmer moves");
+    }
+}
+
+#[test]
+fn a_scan_arriving_fades_its_shimmer_and_a_cached_scan_shows_none() {
+    let mut client = client(|_| Vec::new());
+    client.handle(Input::Device(DeviceInput::Tier(Tier::Enhanced)));
+    let (before, _) = loading(client.frame(0));
+    for ready in client.faces().all_ready().collect::<Vec<_>>() {
+        client.handle(Input::Device(DeviceInput::Assets(ready)));
+    }
+    let fading = client.frame(16 * MS);
+    let (cards, shimmers) = loading(fading);
+    assert_eq!(cards, 0, "no card is loading once its scan is there");
+    assert_eq!(shimmers, before, "each shimmer fades out where it was");
+    let fade = |frame: &Frame| {
+        (frame.draws.iter())
+            .find(|d| d.is_vfx() && d.uv[0] == Vfx::ArtLoading as u16)
+            .map(|d| d.params[1])
+    };
+    let half = fade(client.frame(16 * MS + 175 * MS)).expect("still fading");
+    assert!((0.4..0.6).contains(&half), "{half}");
+    assert_eq!(loading(client.frame(MS * 1000)), (0, 0), "faded out");
+
+    let mut cached = self::client(|list| list.all_ready().collect());
+    cached.handle(Input::Device(DeviceInput::Tier(Tier::Enhanced)));
+    assert_eq!(loading(cached.frame(0)), (0, 0));
+}
+
+#[test]
+fn held_scans_load_in_four_waves() {
+    let mut client = client(|list| list.all_ready().collect());
+    assert_eq!(loading(client.frame(0)).0, 0);
+    client.hold_scans(400 * MS);
+    let all = loading(client.frame(0)).0;
+    assert!(all > 1, "every card the seat sees loads again");
+    let deliver = |client: &mut Client| {
+        for ready in client.faces().all_ready().collect::<Vec<_>>() {
+            client.handle(Input::Device(DeviceInput::Assets(ready)));
+        }
+    };
+    deliver(&mut client);
+    assert_eq!(
+        loading(client.frame(MS)).0,
+        all,
+        "the host's scans are turned away"
     );
+    client.frame(250 * MS);
+    deliver(&mut client);
+    let later = loading(client.frame(251 * MS)).0;
+    assert!(0 < later && later < all, "{later} of {all}");
+    client.frame(400 * MS);
+    deliver(&mut client);
+    assert_eq!(loading(client.frame(401 * MS)).0, 0);
 }
 
 #[test]
@@ -121,11 +211,10 @@ fn a_face_arriving_gives_its_cards_that_layer() {
     let (faces, draws) = layers(frame, "Island", 7);
     assert!(faces.iter().all(|&face| face == Some(7)), "{faces:?}");
     assert_eq!(draws, faces.len(), "each Island is drawn from layer 7");
-    let blank = blank(frame);
-    assert!(!blank.iter().any(|locator| locator.contains("Island")));
+    assert!(blank(frame).is_empty());
     assert!(
-        !blank.is_empty(),
-        "the faces that have not arrived are still blank"
+        loading(frame).0 > 0,
+        "the faces that have not arrived are still loading"
     );
 }
 

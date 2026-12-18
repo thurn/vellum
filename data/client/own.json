@@ -8,6 +8,14 @@
     "baseline_fade": 0.2,
     "period_s": 5
   },
+  "art_loading": {
+    "at": [0, 0.17],
+    "size": [0.86, 0.46],
+    "tint": [235, 240, 255, 120],
+    "fade_ms": 350,
+    "baseline_period_ms": 1800,
+    "baseline_opacity": [0.2, 0.5]
+  },
   "away": {
     "reach": 0.92,
     "inner": 1.0,

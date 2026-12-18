@@ -251,6 +251,8 @@ fn sweep(kind: Vfx) -> Option<Sweep> {
             let pad = 2.0 * vfx::SICKNESS_SMOKE_PAD * 63.0;
             Sweep::looped(1, (88.0 + pad) / (63.0 + pad))
         }
+        // The art box of a card whose scan is loading, as `own.json`'s `art_loading` sizes it.
+        Vfx::ArtLoading => Sweep::looped(1, 0.75),
         // The life orb's glows, on the quads `data/client/hud.json` gives them; the turn glow's
         // style 1 heats the rim for combat.
         Vfx::TurnFrame => Sweep::looped(2, 0.5),

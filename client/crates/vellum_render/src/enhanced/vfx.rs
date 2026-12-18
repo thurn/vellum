@@ -55,6 +55,7 @@ pub const SHADER: &str = concat!(
     include_str!("fx/player_protection.wgsl"),
     include_str!("fx/amass.wgsl"),
     include_str!("fx/warp.wgsl"),
+    include_str!("fx/art_loading.wgsl"),
 );
 
 /// Pipelines for `Material::Vfx` records, all built once at startup.

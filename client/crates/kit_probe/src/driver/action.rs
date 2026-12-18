@@ -46,6 +46,11 @@ pub enum Action {
     Step(Duration),
     /// `still`
     Still,
+    /// `scans <duration>`: every card's scan arrives late. The client forgets the board-size
+    /// scans it holds and takes each back only once its wave of `<duration>` has passed, so
+    /// that a picture shows cards whose scans are still loading. Drivers without a host's
+    /// scans refuse it.
+    Scans(Duration),
 }
 
 /// A key with the modifiers held while it is pressed, as a `key` action names them. `Cmd` is
@@ -126,7 +131,8 @@ impl Action {
             | Self::Pad(_)
             | Self::Move(_)
             | Self::Step(_)
-            | Self::Still => Vec::new(),
+            | Self::Still
+            | Self::Scans(_) => Vec::new(),
         }
     }
 }
@@ -138,7 +144,7 @@ impl std::str::FromStr for Action {
         let line = line.trim();
         let actions = "The actions are press <locator>, hover <locator>, menu <locator>, drag <locator> to \
                        <locator>, hold <locator> over <locator>, type <locator> \"<text>\", key \
-                       <name>, nav <action>, pad <button> down|up, touch <down|move|up|cancel> <locator>, move <x>,<y>, wheel <locator> <x>,<y>, step <duration> and still. A \
+                       <name>, nav <action>, pad <button> down|up, touch <down|move|up|cancel> <locator>, move <x>,<y>, wheel <locator> <x>,<y>, step <duration>, still and scans <duration>. A \
                        point <x>,<y> may stand in place of a locator";
         let expected =
             |why: &str| ParseError(format!("'{line}' is not an action: {why}. {actions}"));
@@ -218,6 +224,10 @@ impl std::str::FromStr for Action {
                 .map_err(|ParseError(why)| expected(&why)),
             "still" if rest.is_empty() => Ok(Self::Still),
             "still" => Err(expected("still takes nothing after it")),
+            "scans" => rest
+                .parse()
+                .map(Self::Scans)
+                .map_err(|ParseError(why)| expected(&why)),
             _ => Err(ParseError(format!(
                 "'{line}' is not an action: it does not start with one. {actions}"
             ))),

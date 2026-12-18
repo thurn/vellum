@@ -294,6 +294,11 @@ impl Drive {
             }
             Action::Step(duration) => self.cursor = at + duration.nanos(),
             Action::Still => self.waiting_still = true,
+            // The running app uploads each scan once and never announces it again, so a scan
+            // turned away would never land.
+            Action::Scans(_) => {
+                return Err("scans is for headless pictures, not the running app".to_owned());
+            }
         }
         Ok(())
     }

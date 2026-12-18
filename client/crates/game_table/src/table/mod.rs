@@ -18,6 +18,7 @@ mod hud_anchors;
 pub use hud_anchors::HudAnchor;
 pub mod labels;
 pub mod lifted;
+mod loading;
 mod location;
 mod look;
 mod own;

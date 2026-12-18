@@ -98,11 +98,11 @@
     },
     "vfx_dashed_line_ribbon": {
       "samples": 0,
-      "expressions": 573
+      "expressions": 574
     },
     "vfx_double_chevron_head": {
       "samples": 0,
-      "expressions": 302
+      "expressions": 303
     },
     "vfx_probe": {
       "samples": 0,
@@ -235,6 +235,10 @@
     "vfx_warp": {
       "samples": 0,
       "expressions": 420
+    },
+    "vfx_art_loading": {
+      "samples": 0,
+      "expressions": 170
     },
     "vfx_life_loss": {
       "samples": 0,

@@ -13,9 +13,9 @@ use vellum_protocol::script::Subject;
 use super::face::{face_of, kept_face};
 use super::{SceneObject, Table};
 use crate::faces::Faces;
-use crate::table::labels::{COPY_NOTE, FACE_NOTE, OVERLAPPED, PHASED_OUT, PICKED, TAPPED};
+use crate::table::labels::{COPY_NOTE, FACE_NOTE, LOADING, OVERLAPPED, PHASED_OUT, PICKED, TAPPED};
 use crate::table::look::{Dress, Look};
-use crate::table::{Place, badges, hands, own};
+use crate::table::{Place, badges, hands, loading, own};
 
 /// A card to write: its object, its current record, whether it is under way with its state
 /// bits, and the pose of a box that holds it with whether it rests in its slot.
@@ -78,6 +78,9 @@ impl Table {
         let (listed, face) =
             faces.listed_board_of(face_record, face_record.name.as_deref().unwrap_or(""));
         state |= card_flags(object, shown);
+        // A card the seat can see whose scan has not arrived is drawn from layer 0.
+        let loading = face.is_none() && listed.is_some() && state & StateBits::FACE_DOWN == 0;
+        state |= u32::from(loading) * LOADING;
         // The desktop hand and stack show the full frame. The phone uses the board frame
         // (`scanOrFrame` in `ui/src/mobile/faces.tsx`).
         let full = (matches!(face_record.zone, ZoneName::Hand | ZoneName::Stack)
@@ -148,6 +151,7 @@ impl Table {
         effects::card::write(effects, dress.effects, target, dress.now, &held, builder);
         self.write_shadow((Some(slot), object.place), &look.pose, under_way, builder);
         let band = builder.node_band(at);
+        self.write_loading((slot, loading), &look.pose, (dress.now, band), builder);
         let mythic = self.mythic(name, listed, left_stack, faces);
         own::write_any(
             (slot, shown, landed, mythic),
@@ -173,6 +177,29 @@ impl Table {
             self.write_public_top(shown, object.pose, (face, back), builder);
         }
         builder.clear_owner();
+    }
+
+    /// Writes the shimmer of the card in `slot`, posed at `pose`, while its scan is `loading` or
+    /// has just arrived (`table::loading`). Marks on a card in a hand, on the stack or in flight
+    /// lie in the band of raised marks, as `write_look` places the card itself.
+    fn write_loading(
+        &self,
+        (slot, loading): (usize, bool),
+        pose: &Pose,
+        (now, band): (u64, PaintBand),
+        builder: &mut FrameBuilder,
+    ) {
+        let marks = if pose.position.z < self.data.light.on_table_below {
+            Band::TableMarks
+        } else {
+            Band::RaisedMarks
+        };
+        loading::write(
+            (&self.loads, slot, loading),
+            (pose, &self.data.own),
+            (now, band.records(marks)),
+            builder,
+        );
     }
 
     /// The badges share the card's paint band, matching `own::write`.

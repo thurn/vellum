@@ -242,6 +242,7 @@ pub struct Own {
     #[serde(deserialize_with = "positive")]
     pub fade_ms: f32,
     pub sickness_smoke: SicknessSmoke,
+    pub art_loading: ArtLoading,
     pub coin: OwnIcon,
     pub away: AwayHalo,
     /// How far the purple outline (`color::AWAY_OUTLINE`) round a card shown away from its
@@ -424,6 +425,30 @@ pub struct SicknessSmoke {
     /// Seconds per breath of the Baseline halos.
     #[serde(deserialize_with = "positive")]
     pub period_s: f32,
+}
+
+/// The shimmer over the art box of a card whose scan has not arrived yet (`own.json`'s
+/// `art_loading`), and how it fades once the scan is there.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ArtLoading {
+    /// The art box's centre as shares of the card's width and height, from the card's centre.
+    #[serde(deserialize_with = "vector")]
+    pub at: Vec2,
+    /// The art box's width and height as shares of the card's width and height.
+    #[serde(deserialize_with = "vector")]
+    pub size: Vec2,
+    /// The shimmer's color, with its strongest opacity.
+    pub tint: [u8; 4],
+    /// How long the shimmer takes to fade out once the scan has arrived.
+    #[serde(deserialize_with = "positive")]
+    pub fade_ms: f32,
+    /// How long one breath of the Baseline tier's still glow takes.
+    #[serde(deserialize_with = "positive")]
+    pub baseline_period_ms: f32,
+    /// The Baseline glow's opacity at the top and the bottom of its breath.
+    #[serde(deserialize_with = "vector")]
+    pub baseline_opacity: Vec2,
 }
 
 /// A token coin's size and middle, in card widths and heights.
