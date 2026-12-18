@@ -1,0 +1,1249 @@
+{
+  "abandoned outpost": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": {
+          "type": "Tap"
+        },
+        "description": "{T}: Add {W}.",
+        "duration": null,
+        "effect": {
+          "produced": {
+            "colors": [
+              "White"
+            ],
+            "type": "Fixed"
+          },
+          "type": "Mana"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      },
+      {
+        "condition": null,
+        "cost": {
+          "costs": [
+            {
+              "type": "Tap"
+            },
+            {
+              "count": 1,
+              "target": {
+                "type": "SelfRef"
+              },
+              "type": "Sacrifice"
+            }
+          ],
+          "type": "Composite"
+        },
+        "description": "{T}, Sacrifice this land: Add one mana of any color.",
+        "duration": null,
+        "effect": {
+          "produced": {
+            "color_options": [
+              "White",
+              "Blue",
+              "Black",
+              "Red",
+              "Green"
+            ],
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "type": "AnyOneColor"
+          },
+          "type": "Mana"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Abandoned Outpost",
+    "oracle_text": "This land enters tapped.\n{T}: Add {W}.\n{T}, Sacrifice this land: Add one mana of any color.",
+    "triggers": []
+  },
+  "abstergo entertainment": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": {
+          "type": "Tap"
+        },
+        "description": "{T}: Add {C}.",
+        "duration": null,
+        "effect": {
+          "produced": {
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "type": "Colorless"
+          },
+          "type": "Mana"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      },
+      {
+        "condition": null,
+        "cost": {
+          "costs": [
+            {
+              "cost": {
+                "generic": 1,
+                "shards": [],
+                "type": "Cost"
+              },
+              "type": "Mana"
+            },
+            {
+              "type": "Tap"
+            }
+          ],
+          "type": "Composite"
+        },
+        "description": "{1}, {T}: Add one mana of any color.",
+        "duration": null,
+        "effect": {
+          "produced": {
+            "color_options": [
+              "White",
+              "Blue",
+              "Black",
+              "Red",
+              "Green"
+            ],
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "type": "AnyOneColor"
+          },
+          "type": "Mana"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      },
+      {
+        "condition": null,
+        "cost": {
+          "costs": [
+            {
+              "cost": {
+                "generic": 3,
+                "shards": [],
+                "type": "Cost"
+              },
+              "type": "Mana"
+            },
+            {
+              "type": "Tap"
+            },
+            {
+              "count": 1,
+              "filter": {
+                "type": "SelfRef"
+              },
+              "type": "Exile",
+              "zone": null
+            }
+          ],
+          "type": "Composite"
+        },
+        "description": "{3}, {T}, Exile Abstergo Entertainment: Return up to one target historic card from your graveyard to your hand, then exile all graveyards.",
+        "duration": null,
+        "effect": {
+          "destination": null,
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": []
+          },
+          "type": "Bounce"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "multi_target": {
+          "max": 1,
+          "min": 0
+        },
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "destination": "Exile",
+            "origin": "Graveyard",
+            "target": {
+              "controller": null,
+              "properties": [
+                {
+                  "type": "InZone",
+                  "zone": "Graveyard"
+                }
+              ],
+              "type": "Typed",
+              "type_filters": [
+                "Card"
+              ]
+            },
+            "type": "ChangeZoneAll"
+          },
+          "forward_result": false,
+          "kind": "Activated",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "name": "Abstergo Entertainment",
+    "oracle_text": "{T}: Add {C}.\n{1}, {T}: Add one mana of any color.\n{3}, {T}, Exile Abstergo Entertainment: Return up to one target historic card from your graveyard to your hand, then exile all graveyards. (Artifacts, legendaries, and Sagas are historic.)",
+    "triggers": []
+  },
+  "act of aggression": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.",
+        "duration": "UntilEndOfTurn",
+        "effect": {
+          "target": {
+            "controller": "Opponent",
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "GainControl"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "target": {
+              "type": "ParentTarget"
+            },
+            "type": "Untap"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": "UntilEndOfTurn",
+            "effect": {
+              "duration": "UntilEndOfTurn",
+              "static_abilities": [
+                {
+                  "active_zones": [],
+                  "affected": {
+                    "type": "SelfRef"
+                  },
+                  "affected_zone": null,
+                  "characteristic_defining": false,
+                  "condition": null,
+                  "description": "gain haste",
+                  "effect_zone": null,
+                  "mode": "Continuous",
+                  "modifications": [
+                    {
+                      "keyword": "Haste",
+                      "type": "AddKeyword"
+                    }
+                  ]
+                }
+              ],
+              "target": null,
+              "type": "GenericEffect"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "sorcery_speed": false,
+            "sub_ability": null,
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "name": "Act of Aggression",
+    "oracle_text": "({R/P} can be paid with either {R} or 2 life.)\nGain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.",
+    "triggers": []
+  },
+  "akroan phalanx": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": {
+          "cost": {
+            "generic": 2,
+            "shards": [
+              "Red"
+            ],
+            "type": "Cost"
+          },
+          "type": "Mana"
+        },
+        "description": "{2}{R}: Creatures you control get +1/+0 until end of turn.",
+        "duration": "UntilEndOfTurn",
+        "effect": {
+          "power": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "controller": "You",
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "toughness": {
+            "type": "Fixed",
+            "value": 0
+          },
+          "type": "PumpAll"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Akroan Phalanx",
+    "oracle_text": "Vigilance\n{2}{R}: Creatures you control get +1/+0 until end of turn.",
+    "triggers": []
+  },
+  "arms of hadar": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Creatures target player controls get -2/-2 until end of turn.",
+        "duration": "UntilEndOfTurn",
+        "effect": {
+          "power": {
+            "type": "Fixed",
+            "value": -2
+          },
+          "target": {
+            "controller": "TargetPlayer",
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "toughness": {
+            "type": "Fixed",
+            "value": -2
+          },
+          "type": "PumpAll"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Arms of Hadar",
+    "oracle_text": "Creatures target player controls get -2/-2 until end of turn.",
+    "triggers": []
+  },
+  "blasphemous act": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Blasphemous Act deals 13 damage to each creature.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "type": "Fixed",
+            "value": 13
+          },
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "DamageAll"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Blasphemous Act",
+    "oracle_text": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.",
+    "triggers": []
+  },
+  "boon of safety": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Put a shield counter on target creature.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "counter_type": "shield",
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "PutCounter"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      },
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Scry 1.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "type": "Scry"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Boon of Safety",
+    "oracle_text": "Put a shield counter on target creature. (If it would be dealt damage or destroyed, remove a shield counter from it instead.)\nScry 1.",
+    "triggers": []
+  },
+  "breath weapon": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Breath Weapon deals 2 damage to each non-Dragon creature.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature",
+              {
+                "Non": {
+                  "Subtype": "Dragon"
+                }
+              }
+            ]
+          },
+          "type": "DamageAll"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Breath Weapon",
+    "oracle_text": "Breath Weapon deals 2 damage to each non-Dragon creature.",
+    "triggers": []
+  },
+  "channel the suns": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Add {W}{U}{B}{R}{G}.",
+        "duration": null,
+        "effect": {
+          "produced": {
+            "colors": [
+              "White",
+              "Blue",
+              "Black",
+              "Red",
+              "Green"
+            ],
+            "type": "Fixed"
+          },
+          "type": "Mana"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Channel the Suns",
+    "oracle_text": "Add {W}{U}{B}{R}{G}.",
+    "triggers": []
+  },
+  "citywide bust": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Destroy all creatures with toughness 4 or greater.",
+        "duration": null,
+        "effect": {
+          "cant_regenerate": false,
+          "target": {
+            "controller": null,
+            "properties": [
+              {
+                "type": "ToughnessGE",
+                "value": {
+                  "type": "Fixed",
+                  "value": 4
+                }
+              }
+            ],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "DestroyAll"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Citywide Bust",
+    "oracle_text": "Destroy all creatures with toughness 4 or greater.",
+    "triggers": []
+  },
+  "consume the meek": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Destroy each creature with mana value 3 or less. They can't be regenerated.",
+        "duration": null,
+        "effect": {
+          "cant_regenerate": true,
+          "target": {
+            "controller": null,
+            "properties": [
+              {
+                "type": "CmcLE",
+                "value": {
+                  "type": "Fixed",
+                  "value": 3
+                }
+              }
+            ],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "DestroyAll"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Consume the Meek",
+    "oracle_text": "Destroy each creature with mana value 3 or less. They can't be regenerated.",
+    "triggers": []
+  },
+  "contagion": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Distribute two -2/-1 counters among one or two target creatures.",
+        "distribute": {
+          "data": "-2/-1",
+          "type": "Counters"
+        },
+        "duration": null,
+        "effect": {
+          "count": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "counter_type": "-2/-1",
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "PutCounter"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Contagion",
+    "oracle_text": "You may pay 1 life and exile a black card from your hand rather than pay this spell's mana cost.\nDistribute two -2/-1 counters among one or two target creatures.",
+    "triggers": []
+  },
+  "damnation": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Destroy all creatures. They can't be regenerated.",
+        "duration": null,
+        "effect": {
+          "cant_regenerate": true,
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "DestroyAll"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Damnation",
+    "oracle_text": "Destroy all creatures. They can't be regenerated.",
+    "triggers": []
+  },
+  "dark ritual": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Add {B}{B}{B}.",
+        "duration": null,
+        "effect": {
+          "produced": {
+            "colors": [
+              "Black",
+              "Black",
+              "Black"
+            ],
+            "type": "Fixed"
+          },
+          "type": "Mana"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Dark Ritual",
+    "oracle_text": "Add {B}{B}{B}.",
+    "triggers": []
+  },
+  "delayed blast fireball": {
+    "abilities": [
+      {
+        "condition": {
+          "type": "CastFromZone",
+          "zone": "Exile"
+        },
+        "cost": null,
+        "description": "Delayed Blast Fireball deals 2 damage to each opponent and each creature they control. If this spell was cast from exile, it deals 5 damage to each opponent and each creature they control instead.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "type": "Fixed",
+            "value": 5
+          },
+          "player_filter": {
+            "type": "Opponent"
+          },
+          "target": {
+            "controller": "Opponent",
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "DamageAll"
+        },
+        "else_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "amount": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "player_filter": {
+              "type": "Opponent"
+            },
+            "target": {
+              "controller": "Opponent",
+              "properties": [],
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ]
+            },
+            "type": "DamageAll"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Delayed Blast Fireball",
+    "oracle_text": "Delayed Blast Fireball deals 2 damage to each opponent and each creature they control. If this spell was cast from exile, it deals 5 damage to each opponent and each creature they control instead.\nForetell {4}{R}{R} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
+    "triggers": []
+  },
+  "drill too deep": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": null,
+        "duration": null,
+        "effect": {
+          "count": {
+            "type": "Fixed",
+            "value": 5
+          },
+          "counter_type": "charge",
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": []
+          },
+          "type": "PutCounter"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      },
+      {
+        "condition": null,
+        "cost": null,
+        "description": null,
+        "duration": null,
+        "effect": {
+          "cant_regenerate": false,
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ]
+          },
+          "type": "Destroy"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Drill Too Deep",
+    "oracle_text": "Choose one \u2014\n\u2022 Put five charge counters on target Spacecraft or Planet you control.\n\u2022 Destroy target artifact.",
+    "triggers": []
+  },
+  "essence harvest": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Target player loses X life and you gain X life, where X is the greatest power among creatures you control.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "qty": {
+              "filter": {
+                "controller": "You",
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ]
+              },
+              "function": "Max",
+              "property": "Power",
+              "type": "Aggregate"
+            },
+            "type": "Ref"
+          },
+          "target": {
+            "type": "Player"
+          },
+          "type": "LoseLife"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "amount": {
+              "qty": {
+                "filter": {
+                  "controller": "You",
+                  "properties": [],
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ]
+                },
+                "function": "Max",
+                "property": "Power",
+                "type": "Aggregate"
+              },
+              "type": "Ref"
+            },
+            "player": "controller",
+            "type": "GainLife"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "name": "Essence Harvest",
+    "oracle_text": "Target player loses X life and you gain X life, where X is the greatest power among creatures you control.",
+    "triggers": []
+  },
+  "flame rift": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Flame Rift deals 4 damage to each player.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "type": "Fixed",
+            "value": 4
+          },
+          "player_filter": {
+            "type": "All"
+          },
+          "type": "DamageEachPlayer"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Flame Rift",
+    "oracle_text": "Flame Rift deals 4 damage to each player.",
+    "triggers": []
+  },
+  "lifestream's blessing": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Draw X cards, where X is the greatest power among creatures you controlled as you cast this spell. If this spell was cast from exile, you gain twice X life.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "qty": {
+              "filter": {
+                "controller": "You",
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ]
+              },
+              "function": "Max",
+              "property": "Power",
+              "type": "Aggregate"
+            },
+            "type": "Ref"
+          },
+          "type": "Draw"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": {
+            "type": "CastFromZone",
+            "zone": "Exile"
+          },
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "amount": {
+              "factor": 2,
+              "inner": {
+                "qty": {
+                  "name": "X",
+                  "type": "Variable"
+                },
+                "type": "Ref"
+              },
+              "type": "Multiply"
+            },
+            "player": "controller",
+            "type": "GainLife"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "name": "Lifestream's Blessing",
+    "oracle_text": "Draw X cards, where X is the greatest power among creatures you controlled as you cast this spell. If this spell was cast from exile, you gain twice X life.\nForetell {4}{G} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
+    "triggers": []
+  },
+  "momentum breaker": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": {
+          "costs": [
+            {
+              "cost": {
+                "generic": 2,
+                "shards": [],
+                "type": "Cost"
+              },
+              "type": "Mana"
+            },
+            {
+              "count": 1,
+              "target": {
+                "type": "SelfRef"
+              },
+              "type": "Sacrifice"
+            }
+          ],
+          "type": "Composite"
+        },
+        "description": "{2}, Sacrifice this enchantment: You gain life equal to your speed.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "qty": {
+              "type": "Speed"
+            },
+            "type": "Ref"
+          },
+          "player": "controller",
+          "type": "GainLife"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Momentum Breaker",
+    "oracle_text": "Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\nWhen this enchantment enters, each opponent sacrifices a creature or Vehicle of their choice. Each opponent who can't discards a card.\n{2}, Sacrifice this enchantment: You gain life equal to your speed.",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When this enchantment enters, each opponent sacrifices a creature or Vehicle of their choice. Each opponent who can't discards a card.",
+        "destination": "Battlefield",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "filters": [
+                {
+                  "controller": null,
+                  "properties": [],
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ]
+                },
+                {
+                  "controller": null,
+                  "properties": [],
+                  "type": "Typed",
+                  "type_filters": [
+                    {
+                      "Subtype": "Vehicle"
+                    }
+                  ]
+                }
+              ],
+              "type": "Or"
+            },
+            "type": "Sacrifice"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "Opponent"
+          },
+          "sorcery_speed": false,
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": null,
+            "effect": {
+              "description": "who can't discards a card",
+              "name": "who",
+              "type": "Unimplemented"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "player_scope": {
+              "type": "Opponent"
+            },
+            "sorcery_speed": false,
+            "sub_ability": null,
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  },
+  "nylea's disciple": {
+    "abilities": [],
+    "name": "Nylea's Disciple",
+    "oracle_text": "When this creature enters, you gain life equal to your devotion to green. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When this creature enters, you gain life equal to your devotion to green.",
+        "destination": "Battlefield",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "amount": {
+              "qty": {
+                "colors": [
+                  "Green"
+                ],
+                "type": "Devotion"
+              },
+              "type": "Ref"
+            },
+            "player": "controller",
+            "type": "GainLife"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  }
+}
