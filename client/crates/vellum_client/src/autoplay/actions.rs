@@ -191,7 +191,8 @@ pub(super) fn next_action(
 
 /// One action from the seed. The primary button, when there is one, is pressed often enough
 /// that games end; the rest share what is left. When `hurry` is set, because the turn has gone
-/// on for `TURN_PATIENCE` ticks, the primary button takes nine in ten of the choices instead.
+/// on for `TURN_PATIENCE` ticks, the primary button, when there is one, takes nine in ten of the
+/// choices instead.
 pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
     let primary: Vec<Target> = targets.iter().filter(|t| t.primary).cloned().collect();
     let cards: Vec<Target> = targets
@@ -228,10 +229,13 @@ pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
         if let Some(close) = targets.iter().find(|t| is_sheet_close(&t.locator)) {
             return Action::Press(close.clone());
         }
-        return rng
-            .pick(&primary)
-            .cloned()
-            .map_or(Action::Wait, Action::Press);
+        // With no primary button on screen, as when the game log covers the prompt, the
+        // usual choice below goes on. Waiting instead left only the rolls of 90 and up, whose
+        // one press is a double press, so in one game the log's Hide log button closed and
+        // reopened the log for the rest of the run.
+        if let Some(primary) = rng.pick(&primary) {
+            return Action::Press(primary.clone());
+        }
     }
     let chosen = match roll {
         0..40 => rng.pick(&primary).cloned().map(Action::Press),
