@@ -758,8 +758,10 @@ bloodstained-mire/finds-shadowy-backstreet-as-a-swamp
 bloodstained-mire/finds-shadowy-backstreet-as-a-swamp-0
 bloodthirsty-conqueror/generated-1-cast-from-hand
 bloodthirsty-conqueror/generated-2-deal-damage-to-a-player-on-the-battlefield
+bogslithers-embrace/beside-phyrexian-altar-blights-without-sacrificing
 bogslithers-embrace/blights-a-22-which-survives-as-a-11
 bogslithers-embrace/blights-a-22-which-survives-as-a-11-0
+bogslithers-embrace/cant-sacrifice-the-creature-it-would-blight-for-mana
 bogslithers-embrace/costs-3-more-without-a-creature-to-blight
 bogslithers-embrace/generated-1-cast-from-hand
 bogslithers-embrace/generated-2-cast-from-hand
@@ -3208,6 +3210,7 @@ kaito-bane-of-nightmares/bounced
 kaito-bane-of-nightmares/is-a-34-ninja-creature-only-during-his-controllers-turn
 kaito-bane-of-nightmares/is-hexproof-on-his-controllers-turn
 kaito-bane-of-nightmares/ninjutsu-attacks-the-planeswalker-the-returned-creature-attacked
+kaito-bane-of-nightmares/ninjutsu-is-paid-with-the-mana-of-the-attacker-it-returns
 kaito-bane-of-nightmares/ninjutsu-offers-the-two-unblocked-attackers-and-not-the-blocked-one
 kaito-bane-of-nightmares/ninjutsu-offers-the-two-unblocked-attackers-and-not-the-blocked-one-6
 kaito-bane-of-nightmares/ninjutsu-offers-the-two-unblocked-attackers-and-not-the-blocked-one-pass
@@ -4006,6 +4009,7 @@ mox-diamond/declining-the-discard-puts-mox-diamond-into-the-graveyard-yes-1
 mox-diamond/discarding-a-land-puts-mox-diamond-onto-the-battlefield
 mox-diamond/discarding-a-land-puts-mox-diamond-onto-the-battlefield-0
 mox-diamond/discarding-a-land-puts-mox-diamond-onto-the-battlefield-no-1
+mox-diamond/pays-the-green-of-a-spell-beside-a-plateau-and-a-reflecting-pool
 mox-diamond/put-onto-the-battlefield-by-show-and-tell-asks-for-the-discard
 mox-diamond/taps-for-white-mana
 mox-diamond/with-no-land-card-in-hand-mox-diamond-is-put-into-the-graveyard
@@ -5232,6 +5236,7 @@ speedway-fanatic/another-creature-crewing-doesnt-trigger-speedway-fanatic
 speedway-fanatic/crews-smugglers-copter-which-attacks-the-turn-it-entered
 speedway-fanatic/smugglers-copter-gains-haste-after-speedway-fanatic-dies
 speedway-fanatic/the-vehicles-haste-from-speedway-fanatic-ends-with-the-turn
+spell-snare/generated-3-respond-to-an-expensive-spell-from-hand
 spellseeker/generated-1-cast-from-hand
 spellseeker/generated-1-cast-from-hand-0
 spellseeker/generated-1-cast-from-hand-no-1
@@ -5254,6 +5259,8 @@ spider-man-web-slinger/a-tapped-token-returned-for-web-slinging-ceases-to-exist
 spider-man-web-slinger/cast-for-w-returning-a-tapped-creature-to-hand
 spider-man-web-slinger/cast-for-w-returning-a-tapped-creature-to-hand-ways-0
 spider-man-web-slinger/with-no-tapped-creature-web-slinging-is-not-offered
+splinter-twin/s-token-has-haste-and-is-exiled-at-end-of-turn
+splinter-twin/s-token-has-haste-and-is-exiled-at-end-of-turn-0
 springheart-nantuko/bestowed-springheart-nantuko-buffs-the-enchanted-creature-and-becomes-a-creature-when-it-dies
 springheart-nantuko/bestowed-springheart-nantuko-copies-the-enchanted-creature-on-landfall
 springheart-nantuko/bestowed-springheart-nantuko-copies-the-enchanted-creature-on-landfall-0
@@ -5272,6 +5279,7 @@ springleaf-drum/the-drum-and-a-creature-tap-for-mana
 springleaf-drum/the-drum-and-a-creature-tap-for-mana-0
 springleaf-drum/the-drum-and-a-creature-tap-for-mana-bounced-0
 springleaf-drum/the-drum-taps-a-creature-that-entered-this-turn
+springleaf-drum/the-drum-taps-pili-pala-which-untaps-for-more-mana
 stack-bounce
 stack-copy
 stack-counter
