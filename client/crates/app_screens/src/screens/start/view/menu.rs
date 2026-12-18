@@ -342,11 +342,13 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
         .enabled(!state.multiplayer.invite.trim().is_empty())
         .grow(1.0)
         .basis(0.0)
+        .min_width(0.0)
         .on_press(Message::Join);
     let paste = card
         .button(&words.format(&Msg::screen_paste()))
         .grow(1.0)
         .basis(0.0)
+        .min_width(0.0)
         .on_press(Message::Paste);
     let invite = field(
         input,
