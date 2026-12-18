@@ -150,6 +150,10 @@ fn analytics_precedes_the_opening_hand_and_saves_either_answer() {
             assert!(shown(restarted.frame(1)).is_none());
             restarted.frame(16_000_000);
             assert_opening(restarted.frame(500_000_000));
+            assert!(
+                saved(&mut restarted).is_empty(),
+                "a saved answer is not saved again on the next launch"
+            );
         }
     }
 }
@@ -219,6 +223,10 @@ fn the_menu_waits_for_an_explicit_answer_before_showing_the_hand() {
         assert!(saves[0].analytics_answered);
         client.frame(600_000_000);
         assert_opening(client.frame(1_100_000_000));
+        assert!(
+            saved(&mut client).is_empty(),
+            "the answer is saved once, not again when the hand appears"
+        );
     }
 }
 
