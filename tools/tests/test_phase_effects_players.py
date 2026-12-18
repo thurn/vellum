@@ -164,3 +164,44 @@ def test_mana_effects(name: str, index: int, expected: str) -> None:
 )
 def test_neighbouring_shapes_are_rejected(name: str, index: int, kind: str) -> None:
     assert kind in rejected(name, index)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        (
+            "abandoned air temple",
+            f"add_counters(permanents(Filter::All(&[{CREATURES}, "
+            "Filter::Whose(&Players::You)])), CounterKind::PlusOne, 1)",
+        ),
+        ("apocalypse", "exile(permanents(Filter::Any))"),
+        (
+            "calamity's wake",
+            "exile(Objects::All { zone: Zone::Graveyard, filter: Filter::Any })",
+        ),
+        (
+            "aligned hedron network",
+            f"exile_until_this_leaves(permanents(Filter::All(&[{CREATURES}, "
+            "power_at_least(5)])))",
+        ),
+    ],
+)
+def test_counters_on_and_moves_of_each_permanent(name: str, expected: str) -> None:
+    result, build = read(name)
+    assert result == expected
+    assert build.targets == []
+
+
+def test_counters_on_each_other_creature_are_rejected() -> None:
+    assert "target_property:Another" in rejected("arcbound shikari")
+
+
+@pytest.mark.parametrize(
+    ("name", "kind"),
+    [
+        ("bottled cloister", "effect:ChangeZoneAll.origin"),
+        ("emrakul, the aeons torn", "effect:ChangeZoneAll.destination"),
+    ],
+)
+def test_moves_of_other_zones_are_rejected(name: str, kind: str) -> None:
+    assert kind in rejected(name)

@@ -1,4 +1,55 @@
 {
+  "abandoned air temple": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": {
+          "costs": [
+            {
+              "cost": {
+                "generic": 3,
+                "shards": [
+                  "White"
+                ],
+                "type": "Cost"
+              },
+              "type": "Mana"
+            },
+            {
+              "type": "Tap"
+            }
+          ],
+          "type": "Composite"
+        },
+        "description": "{3}{W}, {T}: Put a +1/+1 counter on each creature you control.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "counter_type": "P1P1",
+          "target": {
+            "controller": "You",
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "PutCounterAll"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "triggers": []
+  },
   "abandoned outpost": {
     "abilities": [
       {
@@ -365,6 +416,181 @@
     "oracle_text": "Vigilance\n{2}{R}: Creatures you control get +1/+0 until end of turn.",
     "triggers": []
   },
+  "aligned hedron network": {
+    "abilities": [],
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When this artifact enters, exile all creatures with power 5 or greater until this artifact leaves the battlefield.",
+        "destination": "Battlefield",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": "UntilHostLeavesPlay",
+          "effect": {
+            "destination": "Exile",
+            "origin": null,
+            "target": {
+              "controller": null,
+              "properties": [
+                {
+                  "type": "PowerGE",
+                  "value": {
+                    "type": "Fixed",
+                    "value": 5
+                  }
+                }
+              ],
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ]
+            },
+            "type": "ChangeZoneAll"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  },
+  "apocalypse": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Exile all permanents. You discard your hand.",
+        "duration": null,
+        "effect": {
+          "destination": "Exile",
+          "origin": null,
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Permanent"
+            ]
+          },
+          "type": "ChangeZoneAll"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "qty": {
+                "type": "HandSize"
+              },
+              "type": "Ref"
+            },
+            "target": {
+              "type": "Controller"
+            },
+            "type": "Discard"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "triggers": []
+  },
+  "arcbound shikari": {
+    "abilities": [],
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When this creature enters, put a +1/+1 counter on each other artifact creature you control.",
+        "destination": "Battlefield",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "counter_type": "P1P1",
+            "target": {
+              "controller": "You",
+              "properties": [
+                {
+                  "type": "Another"
+                }
+              ],
+              "type": "Typed",
+              "type_filters": [
+                "Artifact",
+                "Creature"
+              ]
+            },
+            "type": "PutCounterAll"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  },
   "arms of hadar": {
     "abilities": [
       {
@@ -495,6 +721,63 @@
     "oracle_text": "Put a shield counter on target creature. (If it would be dealt damage or destroyed, remove a shield counter from it instead.)\nScry 1.",
     "triggers": []
   },
+  "bottled cloister": {
+    "abilities": [],
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": {
+          "type": "OnlyDuringOpponentsTurn"
+        },
+        "damage_kind": "Any",
+        "description": "At the beginning of each opponent's upkeep, exile all cards from your hand face down.",
+        "destination": null,
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "destination": "Exile",
+            "origin": "Hand",
+            "target": {
+              "controller": "You",
+              "properties": [
+                {
+                  "type": "InZone",
+                  "zone": "Hand"
+                }
+              ],
+              "type": "Typed",
+              "type_filters": [
+                "Card"
+              ]
+            },
+            "type": "ChangeZoneAll"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "Phase",
+        "optional": false,
+        "origin": null,
+        "phase": "Upkeep",
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": null,
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  },
   "breath weapon": {
     "abilities": [
       {
@@ -533,6 +816,84 @@
     ],
     "name": "Breath Weapon",
     "oracle_text": "Breath Weapon deals 2 damage to each non-Dragon creature.",
+    "triggers": []
+  },
+  "calamity's wake": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Exile all graveyards. Players can't cast noncreature spells this turn. Exile Calamity's Wake.",
+        "duration": null,
+        "effect": {
+          "destination": "Exile",
+          "origin": "Graveyard",
+          "target": {
+            "controller": null,
+            "properties": [
+              {
+                "type": "InZone",
+                "zone": "Graveyard"
+              }
+            ],
+            "type": "Typed",
+            "type_filters": [
+              "Card"
+            ]
+          },
+          "type": "ChangeZoneAll"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": "UntilEndOfTurn",
+          "effect": {
+            "description": "Players can't cast noncreature spells",
+            "name": "players",
+            "type": "Unimplemented"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": null,
+            "effect": {
+              "destination": "Exile",
+              "enter_tapped": false,
+              "enter_transformed": false,
+              "enters_attacking": false,
+              "origin": null,
+              "owner_library": false,
+              "target": {
+                "type": "SelfRef"
+              },
+              "type": "ChangeZone",
+              "under_your_control": false
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "sorcery_speed": false,
+            "sub_ability": null,
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
     "triggers": []
   },
   "channel the suns": {
@@ -881,6 +1242,71 @@
     "name": "Drill Too Deep",
     "oracle_text": "Choose one \u2014\n\u2022 Put five charge counters on target Spacecraft or Planet you control.\n\u2022 Destroy target artifact.",
     "triggers": []
+  },
+  "emrakul, the aeons torn": {
+    "abilities": [],
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When Emrakul is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
+        "destination": "Graveyard",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "destination": "Library",
+            "origin": "Graveyard",
+            "target": {
+              "type": "Any"
+            },
+            "type": "ChangeZoneAll"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": null,
+            "effect": {
+              "target": {
+                "type": "Controller"
+              },
+              "type": "Shuffle"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "sorcery_speed": false,
+            "sub_ability": null,
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Graveyard"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
   },
   "essence harvest": {
     "abilities": [
