@@ -463,3 +463,52 @@ def test_build_blames_every_bad_card_however_many_rounds_it_takes(
     assert {b for _, b in rejected} == {"build:E0425"}
     assert len(commands) == 13
     assert all("--keep-going" in c for c in commands)
+
+
+def test_build_blames_the_cards_that_use_a_token_whose_printings_differ(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The build script's panic names a token constant and no file. Only the cards whose file
+    uses that constant are rejected, and the others are built."""
+    from vellum_tools.card_ingest.steps import build
+
+    def make(number: int, body: str) -> driver.Card:
+        path = tmp_path / "cards_a" / "lea" / f"card_{number}.rs"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
+        return driver.Card(f"card {number}", path, "cards_a", None, {})  # type: ignore[arg-type]
+
+    spirit = make(1, "let t = printed::token::SPIRIT_TOKEN;")
+    wolf = make(2, "let t = Token::WolfToken;")
+    plain = make(3, "")
+
+    def fake(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        err = ""
+        if spirit.path.is_file():
+            err += (
+                "thread 'main' panicked at generate.rs:597:\nprinted::token::SPIRIT_TOKEN: "
+                "the store's printings of Spirit Token differ; a card of this crate must "
+                "make it to choose one\n"
+            )
+        if wolf.path.is_file():
+            err += (
+                "printed::token::WOLF_TOKEN: the store's printings of Wolf Token differ; "
+                "a card of this crate must make it to choose one\n"
+            )
+        return subprocess.CompletedProcess[str](args, 101 if err else 0, "", err)
+
+    monkeypatch.setattr(card_check, "command", fake)
+    rejected: list[tuple[str, str]] = []
+
+    class Rejects:
+        def reject(
+            self, card: driver.Card, outcome: str, detail: str, bucket: str
+        ) -> None:
+            rejected.append((card.name, bucket))
+
+    passed = build.Build().run([spirit, wolf, plain], Rejects(), False)  # type: ignore[arg-type]
+    assert passed == [plain]
+    assert sorted(rejected) == [
+        ("card 1", "build:token-printings"),
+        ("card 2", "build:token-printings"),
+    ]
