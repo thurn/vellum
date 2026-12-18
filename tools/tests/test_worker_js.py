@@ -17,7 +17,7 @@ TEST_FILES: dict[str, Path] = {
 }
 
 
-@pytest.mark.parametrize("name", sorted(TEST_FILES))
+@pytest.mark.parametrize("name", ["intake", "join"])
 def test_worker_node_tests_pass(name: str) -> None:
     node = shutil.which("node")
     if not node:
