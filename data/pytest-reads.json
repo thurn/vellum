@@ -363,8 +363,14 @@
     "tools/tests/test_phase_bridge_b1_damage_trigger.py": [
       "tools/tests/fixtures/phase-bridge-b1-damage-trigger.json"
     ],
+    "tools/tests/test_phase_bridge_b1_distinct_targets.py": [
+      "tools/tests/fixtures/phase-bridge-b1-distinct-targets.json"
+    ],
     "tools/tests/test_phase_bridge_b1_library_put.py": [
       "tools/tests/fixtures/phase-bridge-b1_library_put.json"
+    ],
+    "tools/tests/test_phase_bridge_b1_mode_range.py": [
+      "tools/tests/fixtures/phase-bridge-b1-mode-range.json"
     ],
     "tools/tests/test_phase_bridge_b1_signed_pt.py": [
       "tools/tests/fixtures/phase-bridge-b1-signed-pt.json"
@@ -372,17 +378,8 @@
     "tools/tests/test_phase_bridge_b1_stat_filter.py": [
       "tools/tests/fixtures/phase-bridge-b1-stat-filter.json"
     ],
-    "tools/tests/test_phase_bridge_b1_distinct_targets.py": [
-      "tools/tests/fixtures/phase-bridge-b1-distinct-targets.json"
-    ],
     "tools/tests/test_phase_bridge_b1_that_player.py": [
       "tools/tests/fixtures/phase-bridge-b1-that-player.json"
-    ],
-    "tools/tests/test_phase_bridge_b1_mode_range.py": [
-      "tools/tests/fixtures/phase-bridge-b1-mode-range.json"
-    ],
-    "tools/tests/test_phase_bridge_b2_chosen.py": [
-      "tools/tests/fixtures/phase-bridge-b2_chosen.json"
     ],
     "tools/tests/test_phase_bridge_b2_aggregates.py": [
       "tools/tests/fixtures/phase-bridge-b2-aggregates.json"
@@ -390,14 +387,17 @@
     "tools/tests/test_phase_bridge_b2_attackers_count.py": [
       "tools/tests/fixtures/phase-bridge-b2-attackers-count.json"
     ],
-    "tools/tests/test_phase_bridge_b2_tallies.py": [
-      "tools/tests/fixtures/phase-bridge-b2-tallies.json"
+    "tools/tests/test_phase_bridge_b2_chosen.py": [
+      "tools/tests/fixtures/phase-bridge-b2_chosen.json"
     ],
     "tools/tests/test_phase_bridge_b2_combat_roles.py": [
       "tools/tests/fixtures/phase-bridge-b2_combat_roles.json"
     ],
     "tools/tests/test_phase_bridge_b2_modified.py": [
       "tools/tests/fixtures/phase-bridge-b2_modified.json"
+    ],
+    "tools/tests/test_phase_bridge_b2_tallies.py": [
+      "tools/tests/fixtures/phase-bridge-b2-tallies.json"
     ],
     "tools/tests/test_phase_bridge_b2_targets_filter.py": [
       "tools/tests/fixtures/phase-bridge-b2_targets_filter.json"
@@ -417,8 +417,23 @@
     "tools/tests/test_phase_bridge_b3_define_pt.py": [
       "tools/tests/fixtures/phase-bridge-b3_define_pt.json"
     ],
+    "tools/tests/test_phase_bridge_b3_durations.py": [
+      "tools/tests/fixtures/phase-bridge-b3_durations.json"
+    ],
+    "tools/tests/test_phase_bridge_b3_durations_copy.py": [
+      "tools/tests/fixtures/phase-bridge-b3_durations_copy.json"
+    ],
+    "tools/tests/test_phase_bridge_b3_keep_tapped.py": [
+      "tools/tests/fixtures/phase-bridge-b3_keep_tapped.json"
+    ],
     "tools/tests/test_phase_bridge_b3_lose_keywords.py": [
       "tools/tests/fixtures/phase-bridge-b3_lose_keywords.json"
+    ],
+    "tools/tests/test_phase_bridge_b3_player_rules.py": [
+      "tools/tests/fixtures/phase-bridge-b3-player-rules.json"
+    ],
+    "tools/tests/test_phase_bridge_b3_player_rules_game.py": [
+      "tools/tests/fixtures/phase-bridge-b3_player_rules_game.json"
     ],
     "tools/tests/test_phase_bridge_b4_act_triggers.py": [
       "tools/tests/fixtures/phase-bridge-b4_act_triggers.json"
@@ -426,32 +441,26 @@
     "tools/tests/test_phase_bridge_b4_act_triggers_crew.py": [
       "tools/tests/fixtures/phase-bridge-b4_act_triggers_crew.json"
     ],
-    "tools/tests/test_phase_bridge_b3_durations.py": [
-      "tools/tests/fixtures/phase-bridge-b3_durations.json"
-    ],
-    "tools/tests/test_phase_bridge_b3_durations_copy.py": [
-      "tools/tests/fixtures/phase-bridge-b3_durations_copy.json"
-    ],
-    "tools/tests/test_phase_bridge_b3_player_rules_game.py": [
-      "tools/tests/fixtures/phase-bridge-b3_player_rules_game.json"
-    ],
-    "tools/tests/test_phase_bridge_b3_player_rules.py": [
-      "tools/tests/fixtures/phase-bridge-b3-player-rules.json"
+    "tools/tests/test_phase_bridge_b4_act_triggers_expend.py": [
+      "tools/tests/fixtures/phase-bridge-b4_act_triggers_expend.json"
     ],
     "tools/tests/test_phase_bridge_b4_paired_triggers.py": [
       "tools/tests/fixtures/phase-bridge-b4_paired_triggers.json"
     ],
+    "tools/tests/test_phase_bridge_b4_tapped_for_mana.py": [
+      "tools/tests/fixtures/phase-bridge-b4_tapped_for_mana.json"
+    ],
     "tools/tests/test_phase_bridge_b4_trigger_limits.py": [
       "tools/tests/fixtures/phase-bridge-b4_trigger_limits.json"
-    ],
-    "tools/tests/test_phase_bridge_b4_act_triggers_expend.py": [
-      "tools/tests/fixtures/phase-bridge-b4_act_triggers_expend.json"
     ],
     "tools/tests/test_phase_bridge_b4_trigger_limits_discards.py": [
       "tools/tests/fixtures/phase-bridge-b4_trigger_limits_discards.json"
     ],
     "tools/tests/test_phase_bridge_b4_trigger_limits_do_once.py": [
       "tools/tests/fixtures/phase-bridge-b4_trigger_limits_do_once.json"
+    ],
+    "tools/tests/test_phase_bridge_b5_arrival.py": [
+      "tools/tests/fixtures/phase-bridge-b5-arrival.json"
     ],
     "tools/tests/test_phase_bridge_b5_divide.py": [
       "tools/tests/fixtures/phase-bridge-b5-divide.json"
@@ -462,9 +471,6 @@
     "tools/tests/test_phase_bridge_b5_new_costs.py": [
       "tools/tests/fixtures/phase-bridge-b5-new-costs.json"
     ],
-    "tools/tests/test_phase_bridge_b5_arrival.py": [
-      "tools/tests/fixtures/phase-bridge-b5-arrival.json"
-    ],
     "tools/tests/test_phase_bridge_b5_new_costs_evidence.py": [
       "tools/tests/fixtures/phase-bridge-b5-new-costs-evidence.json"
     ],
@@ -473,6 +479,36 @@
     ],
     "tools/tests/test_phase_bridge_b5_turn_points_spells.py": [
       "tools/tests/fixtures/phase-bridge-b5-turn-points-spells.json"
+    ],
+    "tools/tests/test_phase_bridge_b6_combat_requirements.py": [
+      "tools/tests/fixtures/phase-bridge-b6_combat_requirements.json"
+    ],
+    "tools/tests/test_phase_bridge_b6_combat_triggers.py": [
+      "tools/tests/fixtures/phase-bridge-b6_combat_triggers.json"
+    ],
+    "tools/tests/test_phase_bridge_b6_conspire_demonstrate.py": [
+      "tools/tests/fixtures/phase-bridge-b6-conspire-demonstrate.json"
+    ],
+    "tools/tests/test_phase_bridge_b6_decayed_enlist.py": [
+      "tools/tests/fixtures/phase-bridge-b6_decayed_enlist.json"
+    ],
+    "tools/tests/test_phase_bridge_b6_entry_counters.py": [
+      "tools/tests/fixtures/phase-bridge-b6-entry-counters.json"
+    ],
+    "tools/tests/test_phase_bridge_b6_extort_squad.py": [
+      "tools/tests/fixtures/phase-bridge-b6-extort-squad.json"
+    ],
+    "tools/tests/test_phase_bridge_b6_keyed_costs_cleave.py": [
+      "tools/tests/fixtures/phase-bridge-b6-keyed-costs-cleave.json"
+    ],
+    "tools/tests/test_phase_bridge_b6_keyed_costs_harmonize.py": [
+      "tools/tests/fixtures/phase-bridge-b6-keyed-costs-harmonize.json"
+    ],
+    "tools/tests/test_phase_bridge_b6_keyed_costs_table.py": [
+      "tools/tests/fixtures/phase-bridge-b6-keyed-costs-table.json"
+    ],
+    "tools/tests/test_phase_bridge_b6_tribute_amplify.py": [
+      "tools/tests/fixtures/phase-bridge-b6-tribute-amplify.json"
     ],
     "tools/tests/test_phase_bridge_b7_amounts_refs.py": [
       "tools/tests/fixtures/phase-bridge-b7-amounts-refs.json"
@@ -511,35 +547,23 @@
     "tools/tests/test_phase_bridge_b7_triggers_events.py": [
       "tools/tests/fixtures/phase-bridge-b7-triggers-events.json"
     ],
-    "tools/tests/test_phase_bridge_b6_combat_requirements.py": [
-      "tools/tests/fixtures/phase-bridge-b6_combat_requirements.json"
+    "tools/tests/test_phase_draft.py": [
+      "tools/tests/fixtures/phase-draft.json"
     ],
-    "tools/tests/test_phase_bridge_b6_combat_triggers.py": [
-      "tools/tests/fixtures/phase-bridge-b6_combat_triggers.json"
+    "tools/tests/test_phase_draft_amounts.py": [
+      "tools/tests/fixtures/phase-amounts.json"
     ],
-    "tools/tests/test_phase_bridge_b6_conspire_demonstrate.py": [
-      "tools/tests/fixtures/phase-bridge-b6-conspire-demonstrate.json"
-    ],
-    "tools/tests/test_phase_bridge_b6_entry_counters.py": [
-      "tools/tests/fixtures/phase-bridge-b6-entry-counters.json"
-    ],
-    "tools/tests/test_phase_bridge_b6_tribute_amplify.py": [
-      "tools/tests/fixtures/phase-bridge-b6-tribute-amplify.json"
-    ],
-    "tools/tests/test_phase_bridge_b6_extort_squad.py": [
-      "tools/tests/fixtures/phase-bridge-b6-extort-squad.json"
-    ],
-    "tools/tests/test_phase_bridge_b6_keyed_costs_harmonize.py": [
-      "tools/tests/fixtures/phase-bridge-b6-keyed-costs-harmonize.json"
-    ],
-    "tools/tests/test_phase_bridge_b6_keyed_costs_table.py": [
-      "tools/tests/fixtures/phase-bridge-b6-keyed-costs-table.json"
+    "tools/tests/test_phase_draft_card.py": [
+      "tools/tests/fixtures/phase-draft-card.json"
     ],
     "tools/tests/test_phase_draft_costs.py": [
       "tools/tests/fixtures/phase-draft-costs.json"
     ],
-    "tools/tests/test_phase_draft.py": [
-      "tools/tests/fixtures/phase-draft.json"
+    "tools/tests/test_phase_draft_statics.py": [
+      "tools/tests/fixtures/phase-draft-statics.json"
+    ],
+    "tools/tests/test_phase_draft_targets.py": [
+      "tools/tests/fixtures/phase-draft-targets.json"
     ],
     "tools/tests/test_phase_draft_triggers.py": [
       "tools/tests/fixtures/phase-triggers.json"
@@ -549,9 +573,6 @@
     ],
     "tools/tests/test_phase_keywords_params.py": [
       "tools/tests/fixtures/phase-keywords-params.json"
-    ],
-    "tools/tests/test_phase_draft_targets.py": [
-      "tools/tests/fixtures/phase-draft-targets.json"
     ],
     "tools/tests/test_phase_registries.py": [
       "tools/src/vellum_tools/phase_draft/bridge",
@@ -587,24 +608,6 @@
       "tools/tests/fixtures/scenario-xmage-ability-target.json",
       "tools/tests/fixtures/scenario-xmage-paid-onto-stack.json",
       "tools/tests/fixtures/scenarios-xmage.json"
-    ],
-    "tools/tests/test_phase_bridge_b3_keep_tapped.py": [
-      "tools/tests/fixtures/phase-bridge-b3_keep_tapped.json"
-    ],
-    "tools/tests/test_phase_bridge_b4_tapped_for_mana.py": [
-      "tools/tests/fixtures/phase-bridge-b4_tapped_for_mana.json"
-    ],
-    "tools/tests/test_phase_bridge_b6_keyed_costs_cleave.py": [
-      "tools/tests/fixtures/phase-bridge-b6-keyed-costs-cleave.json"
-    ],
-    "tools/tests/test_phase_bridge_b6_decayed_enlist.py": [
-      "tools/tests/fixtures/phase-bridge-b6_decayed_enlist.json"
-    ],
-    "tools/tests/test_phase_draft_card.py": [
-      "tools/tests/fixtures/phase-draft-card.json"
-    ],
-    "tools/tests/test_phase_draft_statics.py": [
-      "tools/tests/fixtures/phase-draft-statics.json"
     ]
   }
 }
