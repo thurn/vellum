@@ -131,13 +131,15 @@ fn menu_dust_uses_display_ticks_and_freezes_across_suspension() {
         assert_eq!(page.client_mut().display_wake(), Wake::Now);
         let first = dust(page.frame());
         let expected = if tier == Tier::Enhanced {
-            12..=80
+            // The home page draws 22 motes in Enhanced and skips those near a control or a
+            // line of text. The Amethyst buttons are larger, so about a third survive.
+            5..=80
         } else {
             1..=8
         };
         assert!(
             expected.contains(&first.len()),
-            "found {} motes",
+            "found {} motes in {tier:?}",
             first.len()
         );
         page.step(Duration::from_millis(4_000));
