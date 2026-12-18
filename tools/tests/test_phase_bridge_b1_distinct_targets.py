@@ -64,8 +64,8 @@ def test_bond_of_passions_damage_goes_to_any_other_target() -> None:
     assert "use vellum_card::SpecIx;" in build.uses
 
 
-def test_bond_of_passion_stops_at_gaining_control() -> None:
-    assert rejected(spell("Bond of Passion")) == "effect:GainControl"
+def test_bond_of_passion_stops_at_gaining_control_of_the_second_target() -> None:
+    assert rejected(spell("Bond of Passion")) == "target:ParentTarget@SecondTarget"
 
 
 def test_another_on_a_spells_first_target_is_rejected() -> None:
