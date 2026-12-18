@@ -2854,8 +2854,8 @@ engine decision and the oracle harnesses need nothing.
   normally. If every player accepts, no iteration is live.
 - **The save entry.** A run is one `ShortcutEntry`
   (`vellum_session/src/save/shortcut.rs`) in the choice log: the proposer's
-  seat, the shortcut's card and pieces, the count, the picks, the opponent,
-  each other player's answer and how many iterations ran. The live iteration's
+  seat, the shortcut's card and pieces, the count, the picks, the opponent, each
+  other player's answer and how many iterations ran. The live iteration's
   answers follow it as ordinary entries. Replay finds the shortcut again among
   the kept ones and re-runs it from the same state with the same seed and the
   recorded answers, and one Undo takes back the whole run.

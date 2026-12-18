@@ -461,7 +461,8 @@ fn a_version_20_save_reads_as_version_21() {
     let chain = &vellum_session::migrate::CHAIN;
     let v21 = vellum_session::migrate::upgrade(v20, &CARDS, &chain[..20]).unwrap();
     assert_eq!(v21["formatVersion"], 21);
-    let respond_at_1 = |seat: u8| serde_json::json!({ "seat": seat, "response": { "respondAt": 1 } });
+    let respond_at_1 =
+        |seat: u8| serde_json::json!({ "seat": seat, "response": { "respondAt": 1 } });
     assert_eq!(
         v21["log"][1]["shortcut"]["responses"],
         serde_json::json!([respond_at_1(2), respond_at_1(0)])

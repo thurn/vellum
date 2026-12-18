@@ -284,7 +284,11 @@ impl Game {
         let opponents: Vec<Seat> = on_board!(&self.board, b => (b.state)
             .players_in_turn_order_from(me, b.state.opponents_of(me))
             .collect());
-        if opponents.len() > 1 { opponents } else { Vec::new() }
+        if opponents.len() > 1 {
+            opponents
+        } else {
+            Vec::new()
+        }
     }
 
     /// The trial of kept shortcut `index` with the choices of `plan`, for `count` iterations,
@@ -675,7 +679,11 @@ fn trial_count(shortcut: &ShortcutDef) -> Option<u32> {
 
 /// The seat at `side` as `viewer` sees the game `s`: the position `side` after them in turn
 /// order among every seated player, as [`crate::protocol::side_in`] counts.
-fn seat_at<L: vellum_engine::Layout>(s: &vellum_engine::State<L>, viewer: Seat, side: Side) -> Seat {
+fn seat_at<L: vellum_engine::Layout>(
+    s: &vellum_engine::State<L>,
+    viewer: Seat,
+    side: Side,
+) -> Seat {
     (s.players_in_turn_order_from(viewer, s.seated()))
         .nth(side.index())
         .unwrap_or(viewer)

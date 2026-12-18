@@ -52,7 +52,9 @@ fn kiki_jiki() -> Scenario {
 /// The answers the agent at `seat` made after the choice log's first `logged` entries.
 fn answers_of(game: &Game, logged: usize, seat: u8) -> usize {
     (game.replay().log[logged..].iter())
-        .filter(|e| matches!(e, Entry::Choice(c) if c.what.as_ref().is_some_and(|w| w.player == seat)))
+        .filter(
+            |e| matches!(e, Entry::Choice(c) if c.what.as_ref().is_some_and(|w| w.player == seat)),
+        )
         .count()
 }
 
@@ -243,7 +245,10 @@ fn both_human_seats_are_offered_their_shortcuts() {
             .any(|c| matches!(c.option, vellum_session::protocol::Candidate::Cast { .. }))
     };
     let (mut game, view) = recorded_with(&scenario, &[0, 1], casts);
-    assert!(offer(&view).is_some(), "the first human is offered Acererak");
+    assert!(
+        offer(&view).is_some(),
+        "the first human is offered Acererak"
+    );
     let mut steps = 0;
     loop {
         steps += 1;

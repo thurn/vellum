@@ -7,10 +7,10 @@ use std::sync::{Arc, PoisonError};
 use serde_json::json;
 use vellum_engine::Seat;
 
+use super::shortcuts::proposal_data;
 use super::{Current, SeatEmit, Sessions};
 use crate::game::Game;
 use crate::ipc::{ChooseRequest, ProposeRequest};
-use super::shortcuts::proposal_data;
 use crate::prompt::{ClickReply, ClickRequest};
 use crate::protocol::{DecisionId, SessionId, StopsSetting};
 use crate::session::GameSession;

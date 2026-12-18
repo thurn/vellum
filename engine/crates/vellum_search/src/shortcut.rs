@@ -351,7 +351,16 @@ pub fn trial<L: Layout>(
 ) -> Option<Trial> {
     let mut copy = s.clone();
     x.counts.copied();
-    play(t, &mut copy, d, me, seen, (shortcut, plan), count, &mut x.counts)
+    play(
+        t,
+        &mut copy,
+        d,
+        me,
+        seen,
+        (shortcut, plan),
+        count,
+        &mut x.counts,
+    )
 }
 
 /// Plays `shortcut`'s iterations on `s` from `d`, the decision of `me`, with the opponents
@@ -538,7 +547,16 @@ pub fn run<L: Layout>(
         lift_limits(&mut copy);
         let seen = s.step_position();
         let plan = Plan::default();
-        let trial = play(t, &mut copy, d, me, seen, (shortcut, plan), None, &mut x.counts);
+        let trial = play(
+            t,
+            &mut copy,
+            d,
+            me,
+            seen,
+            (shortcut, plan),
+            None,
+            &mut x.counts,
+        );
         if !trial.is_some_and(|trial| trial.reached) {
             return false;
         }
@@ -559,7 +577,16 @@ fn first_answer<L: Layout>(
     if shortcut.outcome != ShortcutOutcome::Win || !ready(t, s, d.decider, shortcut) {
         return None;
     }
-    answer(t, s, d, shortcut, Plan::default(), None, &mut Progress::default()).ok()
+    answer(
+        t,
+        s,
+        d,
+        shortcut,
+        Plan::default(),
+        None,
+        &mut Progress::default(),
+    )
+    .ok()
 }
 
 /// Lifts the decision budgets of `s` as a player game's are.
