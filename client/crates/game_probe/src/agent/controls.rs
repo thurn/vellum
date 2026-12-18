@@ -157,15 +157,11 @@ pub fn never_pressed(name: &str) -> bool {
     NEVER_PRESSED.iter().any(|control| control.is(name))
 }
 
-/// Whether a button's name is a shortcut ("Combo: <card>", `Msg::hud_combo`).
+/// Whether a button's name is the prompt bar's "Shortcut" button (`Msg::hud_shortcut`),
+/// which opens the Propose Shortcut modal.
 #[must_use]
 pub fn is_shortcut(name: &str) -> bool {
-    const CARD: &str = "\u{1}";
-    let label = english().format(&Msg::hud_combo(CARD));
-    let Some((before, after)) = label.split_once(CARD) else {
-        return false;
-    };
-    name.len() > before.len() + after.len() && name.starts_with(before) && name.ends_with(after)
+    name == english().format(&Msg::hud_shortcut())
 }
 
 #[cfg(test)]
@@ -199,6 +195,6 @@ mod tests {
         assert!(!Control::Undo.is_button("button \"Undo all\" #12"));
         assert!(!Control::Undo.is_button("text \"Undo\" #12"));
         assert!(never_pressed("Quit Game") && never_pressed("Leave"));
-        assert!(is_shortcut("Combo: Acererak the Archlich") && !is_shortcut("Shortcut"));
+        assert!(is_shortcut("Shortcut") && !is_shortcut("Shortcuts"));
     }
 }

@@ -165,7 +165,7 @@ fn action_dock(
     } else {
         (None, controls)
     };
-    let shortcuts = super::shortcut::offers(prompt, input);
+    let shortcut = super::shortcut::label(prompt, input);
     let dock = bar_column(input.profile)
         .children(title)
         .children(subtitle)
@@ -173,7 +173,7 @@ fn action_dock(
         .children(above.map(|controls| controls.element))
         .children(others)
         .children(below.map(|controls| controls.element))
-        .children(shortcuts.iter().map(super::shortcut::docked))
+        .children(shortcut.iter().map(|label| super::shortcut::docked(label)))
         .children(forward.map(|forward| super::heading::dock_forward(forward, pass_on, input)));
     if fitted_dock && input.profile.fitted_stage().is_some() {
         return widgets::fit_dock_to_stage(dock, input.profile.fitted_stage());
@@ -270,7 +270,7 @@ fn floating_bar(
         )
     });
     let controls_size = controls.as_ref().map(|controls| controls.size);
-    let shortcuts = super::shortcut::offers(prompt, input);
+    let shortcut = super::shortcut::label(prompt, input);
     let more = column()
         .name("more")
         .gap(gap)
@@ -282,7 +282,7 @@ fn floating_bar(
                 .clone()
                 .map(|b| slots.sized(super::heading::candidate_button(b, false))),
         )
-        .children(slots.shortcut_buttons(&shortcuts));
+        .children(slots.shortcut_buttons(shortcut.as_slice()));
     let strip_over = if slots.opening {
         dock_bottom - height - gap
     } else if beside_right > 0.0 {
@@ -302,7 +302,7 @@ fn floating_bar(
         let size = others
             .map(|b| (slots.label_width(b), height))
             .chain(other_candidates.map(|b| (slots.button_width(&b.label), height)))
-            .chain(slots.shortcut_sizes(&shortcuts))
+            .chain(slots.shortcut_sizes(shortcut.as_slice()))
             .chain(controls_size)
             .fold(
                 (slots.metrics.button_min_width, -gap),

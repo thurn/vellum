@@ -1,8 +1,9 @@
-//! The shortcut buttons: one for each loop of the viewer's cards that the open priority
-//! offers to repeat for them (`DecisionView::shortcuts`), beside the button that passes. Arena has
-//! no shortcut, so the buttons are the bar's ordinary buttons ("Shortcut" under "Not
-//! seen in Arena" in `docs/ui-conventions.md`). A player who wants none presses nothing, and the
-//! buttons come back at the next priority that offers the shortcut.
+//! The "Shortcut" button: at a priority that offers loops of the viewer's cards to repeat for
+//! them (`DecisionView::shortcuts`), one button beside the button that passes opens the
+//! Propose Shortcut modal (`proposal`), which lists every offer. Arena has no shortcut, so the
+//! button is one of the bar's ordinary buttons ("Shortcut" under "Not seen in Arena" in
+//! `docs/ui-conventions.md`). A player who wants none presses nothing, and the button comes
+//! back at the next priority that offers a shortcut.
 
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{PromptView, Purpose};
@@ -10,38 +11,31 @@ use vellum_protocol::protocol::Status;
 
 use super::Message;
 use crate::hud::HudIn;
+use crate::prompts::router::ShortcutMessage;
 use kit_base::tokens::size;
 use kit_ui::element::Element;
 use kit_ui::widgets::{button, dock_sized};
 
-/// Each shortcut the open decision offers, by its offer number, with its button's words ("Shortcut:
-/// <card>"). None unless `prompt` is the decision's own priority: the count a `Times` offer asks
-/// for stands in the priority's place while it is open, and offers no shortcut itself.
-pub(in crate::prompts) fn offers(prompt: &PromptView, input: &HudIn) -> Vec<(u16, String)> {
+/// The words of the "Shortcut" button, if `prompt` is the open decision's priority and it
+/// offers a shortcut.
+pub(in crate::prompts) fn label(prompt: &PromptView, input: &HudIn) -> Option<String> {
     let Some(Status::Deciding { decision }) = input.view.map(|view| &view.status) else {
-        return Vec::new();
+        return None;
     };
-    if !prompt.is(Purpose::Priority) {
-        return Vec::new();
-    }
-    (decision.shortcuts.iter())
-        .map(|offer| {
-            let label = input.words.format(&Msg::hud_combo(offer.card.as_str()));
-            (offer.offer, label)
-        })
-        .collect()
+    (prompt.is(Purpose::Priority) && !decision.shortcuts.is_empty())
+        .then(|| input.words.format(&Msg::hud_shortcut()))
 }
 
-/// The button that starts the shortcut numbered `offer`.
-pub(super) fn button_for((offer, label): &(u16, String)) -> Element {
-    button(label).on_press(Message::Shortcut(*offer))
+/// The button that opens the Propose Shortcut modal.
+pub(super) fn button_for(label: &str) -> Element {
+    button(label).on_press(Message::Shortcut(ShortcutMessage::Open))
 }
 
-/// The button that starts the shortcut numbered `offer`, sized as the desktop dock's buttons are.
-/// Its words name a card, which can be long, so the button keeps the dock's standard width and
-/// shrinks its words to fit (`Style::fit`) instead of widening the dock. The dock grows to the
-/// left, and a wider dock once stood over the right end of the hand, whose cards the priority
-/// lets the player play.
-pub(super) fn docked(offer: &(u16, String)) -> Element {
-    dock_sized(button_for(offer)).max_width(size::BUTTON_WIDTH)
+/// The button that opens the Propose Shortcut modal, sized as the desktop dock's buttons are.
+/// It keeps the dock's standard width and shrinks its words to fit (`Style::fit`) in a
+/// language whose word is long, instead of widening the dock: the dock grows to the left, and
+/// a wider dock once stood over the right end of the hand, whose cards the priority lets the
+/// player play.
+pub(super) fn docked(label: &str) -> Element {
+    dock_sized(button_for(label)).max_width(size::BUTTON_WIDTH)
 }

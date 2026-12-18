@@ -6,6 +6,7 @@ mod heading;
 mod lands;
 pub(crate) use lands::stands_in_toggle_slot;
 mod question;
+mod proposal;
 mod shortcut;
 mod title;
 mod view;
@@ -35,8 +36,8 @@ pub enum Message {
     Button(ButtonId),
     Undo,
     ToggleBrowser,
-    /// Starts the shortcut the open decision offers under this number.
-    Shortcut(u16),
+    /// A press on the "Shortcut" button or in the Propose Shortcut modal it opens.
+    Shortcut(super::router::ShortcutMessage),
     /// Opens the viewer of this side's lands row, where the phone's lands can be pressed.
     ViewLands(vellum_protocol::protocol::Side),
 }
@@ -96,9 +97,8 @@ impl Feature for PromptBar {
             cancellable,
             stops_right: question::stops_right(inputs.hud.profile),
             log_open: inputs.hud.log_open,
-            shortcuts: (inputs.hud.prompt)
-                .map(|prompt| shortcut::offers(prompt, &inputs.hud))
-                .unwrap_or_default(),
+            shortcut: (inputs.hud.prompt).and_then(|prompt| shortcut::label(prompt, &inputs.hud)),
+            proposing: inputs.hud.proposing.cloned(),
         };
         ViewKey::new(inputs, details)
     }
@@ -113,6 +113,7 @@ impl Feature for PromptBar {
                     .children(browser::toggle(prompt, hud))
                     .children(lands::buttons(prompt, hud))
                     .children(graveyards::tabs(prompt, hud))
+                    .children(proposal::modal(hud))
             }
         } else {
             view::waiting(hud).unwrap_or_else(holder)
