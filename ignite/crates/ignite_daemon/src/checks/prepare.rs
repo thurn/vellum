@@ -196,7 +196,7 @@ impl Checks {
     /// fault, it lists the other families at once, whose products are by then current. A
     /// fault in the first round leaves the other families unlisted, but the gate still waits
     /// for the builds already started; their products are current for the next attempt.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
     pub(super) fn prepare_families(
         &self,
         ctx: &Context,
@@ -247,9 +247,12 @@ impl Checks {
             .collect();
         run.slow(ctx, "comparing newest listings by package", reusing);
         let mut among = among.to_vec();
-        let answered = if gate.is_some() {
-            self.answer_by_newest_listings(ctx, tree, &mut among, options, run, |name| {
-                kept.contains_key(name) || reuse.contains_key(name) || scopes.contains_key(name)
+        // `ignite test` (`only`) may also answer a family it scopes to the named checks' packages.
+        let answered = if gate.is_some() || only.is_some() {
+            self.answer_by_newest_listings(ctx, tree, &mut among, options, run, only, |name| {
+                kept.contains_key(name)
+                    || reuse.contains_key(name)
+                    || only.is_none() && scopes.contains_key(name)
             })
         } else {
             Vec::new()
@@ -279,7 +282,8 @@ impl Checks {
             })
             .collect();
         let Some(defer) = defer else {
-            let prepared = self.prepare_at_once(ctx, tree, work, options, run, only);
+            let mut prepared = answered;
+            prepared.extend(self.prepare_at_once(ctx, tree, work, options, run, only));
             if options.class == Class::Tip {
                 self.share_platform_listings(
                     &prepared,

@@ -2475,5 +2475,10 @@
     "label": "The views, prompts, animation scripts and previews moved from `vellum_session` into `vellum_view`, about half of the session's source, so an edit to the session's threads, saves or replays no longer compiles them again.",
     "metric": "slow-crate core-hours a week for vellum_session",
     "expect": "down"
+  },
+  {
+    "label": "`ignite test` answers a family from its newest listing, without building to list it, when every check it names is in that listing with a passing cached result; each build left out by this or by the gate's same rule is recorded as `build-skipped` and counted in the build report.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

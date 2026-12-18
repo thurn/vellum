@@ -16,6 +16,12 @@ pub struct BuildReport {
     pub builds_with_units: u32,
     pub crates: Vec<CrateCost>,
     pub truncated: bool,
+    /// Builds that a check command did not make because the result cache already answered
+    /// every check that would have used the product (records of verb `build-skipped`), by the
+    /// reason the build would have had. `cpu_s` is an estimate: each skip is priced at the
+    /// mean CPU of the product's builds for the same reason in the window, or zero when it has
+    /// none.
+    pub skipped: Vec<BuildCost>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]

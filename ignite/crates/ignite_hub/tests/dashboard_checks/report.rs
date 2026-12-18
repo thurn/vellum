@@ -190,3 +190,41 @@ fn fleet_separates_both_kinds_of_repair_from_other_outcomes_and_includes_older_b
     assert!(html.contains("unattributed") && html.contains("3.50"));
     assert!(!text(&conn, path, &[("days", "1")]).contains("tip-candidate"));
 }
+
+/// A build a check command left out because the result cache answered its checks is reported
+/// beside the builds made, by the reason it would have had, and priced at the mean CPU of the
+/// same product's builds for that reason. A skip of a product with no such build costs zero,
+/// and a skip never counts as a build.
+#[test]
+fn skipped_builds_are_counted_and_priced_at_the_products_mean_build() {
+    let mut conn = hub::open_in_memory().unwrap();
+    for (verb, product, reason, cpu_s) in [
+        ("build", "desktop", "downstream-check", 10.0),
+        ("build", "desktop", "downstream-check", 30.0),
+        ("build", "desktop", "edited-package", 100.0),
+        ("build-skipped", "desktop", "downstream-check", 0.0),
+        ("build-skipped", "desktop", "downstream-check", 0.0),
+        ("build-skipped", "desktop", "recheck", 0.0),
+    ] {
+        let id = seed_record(&conn, verb, "land", Some(product), cpu_s, 1.0);
+        conn.execute(
+            "UPDATE records SET commit_sha='a',build_reason=?1 WHERE id=?2",
+            rusqlite::params![reason, id],
+        )
+        .unwrap();
+    }
+    let response = report(&mut conn, &[("product", "desktop"), ("until", NOW)]);
+    assert_eq!(response.status, 200);
+    let report: BuildReport = serde_json::from_slice(&response.body).unwrap();
+    let builds: u32 = report.reasons.iter().map(|r| r.builds).sum();
+    assert_eq!(builds, 3);
+    let skipped: Vec<_> = report
+        .skipped
+        .iter()
+        .map(|s| (s.reason.as_str(), s.builds, s.cpu_s))
+        .collect();
+    assert_eq!(
+        skipped,
+        [("downstream-check", 2, 40.0), ("recheck", 1, 0.0)]
+    );
+}

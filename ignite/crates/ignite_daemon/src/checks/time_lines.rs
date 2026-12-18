@@ -88,8 +88,11 @@ impl Checks {
             .cache
             .operation_id(ticket.as_ref(), options.session.as_ref());
         // A listing may be repeated on every poll. Only a check
-        // command or a real build is progress on the candidate.
-        let commit = if matches!(verb, "build" | "test") || (verb == "tip" && ran_checks) {
+        // command or a real build is progress on the candidate. A skipped build carries the
+        // commit too, so the build report can count it among a landing's builds.
+        let commit = if matches!(verb, "build" | "build-skipped" | "test")
+            || (verb == "tip" && ran_checks)
+        {
             crate::trees::head::commit_at(&tree.path).or_else(|| self.trees.head(&tree.path).ok())
         } else {
             None

@@ -333,3 +333,150 @@ inputs = ["src"]
             .any(|r| r.verb == "build")
     );
 }
+
+/// The manifest of the tests below: family `unit` is listed by a product of its own
+/// (`lister`), whose inputs a test moves so that listing the family afresh would build it.
+const LISTED_BY_A_PRODUCT: &str = r#"
+[product.deps]
+build = "make deps"
+inputs = ["src"]
+outputs = ["out"]
+
+[product.lister]
+build = "make lister"
+inputs = ["tools"]
+outputs = ["bin"]
+
+[family.unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+needs = ["deps"]
+list_needs = ["lister"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+
+/// A world whose family `unit` lists `unit:a` and `unit:b`, both already passed by an agent's
+/// `ignite check`, after which the listing's own product moved so that it is no longer current.
+fn passed_then_lister_moved() -> (World, TreeId) {
+    let world = world(LISTED_BY_A_PRODUCT, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\": \"unit:a\"}\n{\"check\": \"unit:b\"}\n".to_owned();
+    world
+        .git
+        .set_object("tools", Oid::new("b".repeat(40)).unwrap());
+    let tree = TreeId::new("tree-01").unwrap();
+    let first = world
+        .checks
+        .gate(&world.ctx, &tree, &ticket_options("check"));
+    assert!(first.run.passed(), "{first:?}");
+    assert_eq!(first.run.outcomes.len(), 2, "{first:?}");
+    world
+        .git
+        .set_object("tools", Oid::new("c".repeat(40)).unwrap());
+    world.builds.script(
+        &tree,
+        "lister",
+        BuildResult::Built {
+            usage: Usage::default(),
+            units: vec![],
+        },
+    );
+    (world, tree)
+}
+
+/// What a command did after the setup: the products it asked to build, how many commands it
+/// launched, and the records it sent.
+fn after(
+    world: &World,
+    run: impl FnOnce(),
+) -> (Vec<String>, usize, Vec<ignite_core::protocol::hub::Record>) {
+    let builds = world.builds.requests().len();
+    let launched = world.launcher.runs.lock().unwrap().len();
+    let recorded = world.hub.stored_records().len();
+    run();
+    let built = world.builds.requests()[builds..]
+        .iter()
+        .map(|(_, product, _)| product.clone())
+        .collect();
+    let launched = world.launcher.runs.lock().unwrap().len() - launched;
+    (
+        built,
+        launched,
+        world.hub.stored_records()[recorded..].to_vec(),
+    )
+}
+
+/// An agent's `ignite check` whose every check already passed at its inputs builds nothing to
+/// list them, as the landing gate does, and records the build it left out as `build-skipped`
+/// with the reason it would have had, so the build report can count the saving.
+#[test]
+fn an_agent_check_whose_checks_are_all_cached_builds_nothing_to_list_them() {
+    let (world, tree) = passed_then_lister_moved();
+    let (built, launched, records) = after(&world, || {
+        let second = world
+            .checks
+            .gate(&world.ctx, &tree, &ticket_options("check"));
+        assert!(second.run.passed(), "{second:?}");
+        assert_eq!(second.run.outcomes.len(), 2, "{second:?}");
+    });
+    assert_eq!(built, Vec::<String>::new(), "nothing was built");
+    assert_eq!(launched, 0, "the family was neither listed nor run");
+    assert!(!records.iter().any(|r| r.verb == "build"));
+    let skipped: Vec<_> = records
+        .iter()
+        .filter(|r| r.verb == "build-skipped")
+        .map(|r| {
+            (
+                r.family.as_deref(),
+                r.build_reason.as_deref(),
+                r.build_for.as_deref(),
+                r.class,
+            )
+        })
+        .collect();
+    assert_eq!(
+        skipped,
+        [(
+            Some("lister"),
+            Some("downstream-check"),
+            Some("unit"),
+            Class::Agent
+        )]
+    );
+}
+
+/// `ignite test` of checks that all passed at their inputs takes them from the family's newest
+/// listing and builds nothing. A named check that listing lacks may be new, so naming one lists
+/// the family afresh, building what the listing needs.
+#[test]
+fn ignite_test_of_cached_checks_builds_nothing_unless_one_may_be_new() {
+    let (world, tree) = passed_then_lister_moved();
+    let a = name("unit:a");
+    let (built, launched, records) = after(&world, || {
+        let run = world.checks.run(
+            &world.ctx,
+            &tree,
+            std::slice::from_ref(&a),
+            &ticket_options("test"),
+        );
+        assert!(run.passed(), "{run:?}");
+        assert_eq!(run.outcomes.len(), 1, "{run:?}");
+    });
+    assert_eq!(built, Vec::<String>::new(), "nothing was built");
+    assert_eq!(launched, 0, "the family was neither listed nor run");
+    assert_eq!(
+        records.iter().filter(|r| r.verb == "build-skipped").count(),
+        1
+    );
+    let new = [a, name("unit:c")];
+    let (built, _, _) = after(&world, || {
+        world
+            .checks
+            .run(&world.ctx, &tree, &new, &ticket_options("test"));
+    });
+    assert!(built.contains(&"lister".to_owned()), "{built:?}");
+}

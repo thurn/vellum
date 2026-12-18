@@ -229,6 +229,51 @@ impl Checks {
         Ok(())
     }
 
+    /// Sends the hub a record of verb `build-skipped`, with no usage, for each of `products`
+    /// that is not current in the tree: a build that `family` would have made to be listed,
+    /// and did not make because the result cache already answered every check it was asked
+    /// for. The record carries the reason the build would have had, so the build report can
+    /// set the builds skipped beside those made (`ignite_store`'s `build_report`). Another
+    /// family may still build the product later in the same command, and that build is
+    /// recorded as usual.
+    pub(super) fn record_skipped_builds(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        family: &str,
+        products: &[String],
+        options: &RunOptions,
+    ) {
+        let request = build_for(options, Some(family));
+        for product in products {
+            if ctx.builds.current(&tree.id, product, &[]) {
+                continue;
+            }
+            let reason = self.build_reason(ctx, tree, product, &[], &request);
+            let record = RunOptions {
+                verb: "build-skipped".to_owned(),
+                class: request.who.class,
+                stage: crate::checks::stage_of(request.who.class),
+                rerun: false,
+                ticket: request.who.ticket.clone(),
+                session: request.who.session.clone(),
+                reserve: None,
+            };
+            self.record(
+                ctx,
+                tree,
+                product,
+                &record,
+                &Usage::default(),
+                "build-skipped",
+                false,
+                Some((reason, Some(family))),
+                None,
+                Vec::new(),
+            );
+        }
+    }
+
     /// Sends the hub a record of one product's build, verb `build` and the product as its
     /// family, holding the build's compile units.
     #[allow(clippy::too_many_arguments)]
