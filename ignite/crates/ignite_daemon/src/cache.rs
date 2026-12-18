@@ -213,6 +213,17 @@ impl ResultCache {
     /// Sends a command's record to the hub, or queues it when the hub cannot take it. Returns
     /// the ID the hub gave it, or `None` when it was queued.
     pub fn record(&self, record: &Record) -> Option<RecordId> {
+        // Every build record says why the build ran, so the cost of builds can be attributed
+        // (`ignite_store`'s build report counts one without a reason as `unattributed`).
+        debug_assert!(
+            record.verb != "build"
+                || record
+                    .build_reason
+                    .as_deref()
+                    .is_some_and(|reason| !reason.trim().is_empty()),
+            "build record for {:?} has no build_reason",
+            record.family
+        );
         if let Ok(ids) = self.hub.numbered_records(std::slice::from_ref(record)) {
             return ids.first().copied();
         }

@@ -137,6 +137,7 @@ fn the_planner_records_each_cause_of_a_build() {
         let last = records.last().unwrap();
         assert_eq!(last.verb, "build");
         assert_eq!(last.build_reason.as_deref(), Some(reason));
+        assert!(!reason.is_empty());
         assert_eq!(last.build_for.as_deref(), Some("unit"));
         if !matches!(verb, "audit" | "tip") {
             assert!(last.operation_id.is_some());
@@ -232,4 +233,25 @@ fn candidate_recovery_counts_actual_tip_runs_and_builds_but_no_cached_replay() {
         );
         conn.execute("DELETE FROM records", []).unwrap();
     }
+}
+
+#[test]
+#[should_panic(expected = "has no build_reason")]
+fn a_build_record_without_a_reason_is_rejected() {
+    let world = world(MANIFEST, &["src/main.rs"], FakeHistory::default());
+    let id = TreeId::new("tree-01").unwrap();
+    let tree = world.checks.open(&world.ctx, &id).unwrap().1;
+    let options = ticket_options("check");
+    world.checks.record(
+        &world.ctx,
+        &tree,
+        "deps",
+        &options,
+        &Usage::default(),
+        "build",
+        false,
+        None,
+        None,
+        Vec::new(),
+    );
 }
