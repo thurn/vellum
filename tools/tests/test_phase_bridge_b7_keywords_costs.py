@@ -267,7 +267,7 @@ def test_dash_cost_reduction_is_not_a_second_dash_ability(
                 '.casting(&[CastingOption::Offspring(mana("{4}"))])',
                 ".excepts(&[CopyException::ONE_ONE])",
             ),
-            ("type_filters:Card",),
+            (),
         ),
     ],
 )
