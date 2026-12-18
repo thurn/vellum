@@ -762,9 +762,12 @@ def dispatch(args: list[str]) -> int:
             if stage == "legacy" and family == INTERFACE_FAMILY:
                 return dispatch([family, verb, *names])
             if verb == "list":
-                from .interface_matrix import emit
+                from .interface_matrix import commit_day, daily_slice, emit
 
-                emit(interface_list(stage, family))
+                rows = interface_list(stage, family)
+                if family == NIGHTLY_INTERFACE and names != ["--all"]:
+                    rows = daily_slice(rows, commit_day(paths.REPO), recording_of)
+                emit(rows)
                 return 0
             if verb != "run":
                 return 1

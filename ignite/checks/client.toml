@@ -2274,12 +2274,18 @@ inputs = [
   "tools/src/vellum_tools/xmage_classes.py",
 ]
 
-# The full matrix runs once a day on the promoted commit. It shares all
-# verdict inputs with the smaller gate and candidate lists. Portable for the same reason as
-# `client-interface`, whose checks these are.
+# A seventh of the full matrix runs once a day on the promoted commit, so the
+# whole matrix runs every week. `list` keeps the recordings whose SHA-256 falls
+# in the slice of the listed commit's committer date (days since the epoch), so
+# every listing of one commit picks the same slice. The full matrix at 1,100 CPU
+# minutes a day never finished: in December 2026 cygnus gave this family about
+# half an hour of sweep time in two days. `cpu_minutes` is one slice's share.
+# `list --stage nightly --all` lists the whole matrix for a run by hand. It
+# shares all verdict inputs with the smaller gate and candidate lists. Portable
+# for the same reason as `client-interface`, whose checks these are.
 [family.client-interface-nightly]
 stage = "nightly"
-cpu_minutes = 1100.0
+cpu_minutes = 160.0
 family_shares_only = true
 native_tier = "scheduled"
 schedule_hours = 24

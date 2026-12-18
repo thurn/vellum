@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import subprocess
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import cache
@@ -155,3 +157,41 @@ def select(
     # A required variant that does not fit blocks the candidate. The gate keeps its
     # ordinary, rotatable selection.
     return ((name, stage == "candidate") for name in names if include(name))
+
+
+# The scheduled nightly sweep lists one seventh of the matrix, chosen by the listed commit's
+# day, so each slice finishes within the day the sweep gets and seven days cover every check.
+SLICES = 7
+
+
+def slice_of(group: str) -> int:
+    """The slice a check group falls in. SHA-256, unlike Python's `hash`, gives every process
+    and machine the same answer."""
+    return int.from_bytes(hashlib.sha256(group.encode()).digest()[:8], "big") % SLICES
+
+
+def daily_slice(
+    rows: Iterable[Listed], day: int, group: Callable[[str], str]
+) -> list[Listed]:
+    """The rows whose group falls in `day`'s slice. Each check is grouped by `group` of its
+    name after the family prefix (its recording), so the seats, windows and variants that
+    replay one recording stay in the same slice and still share its decoding in one client
+    process."""
+    return [
+        row
+        for row in rows
+        if slice_of(group(row.check.partition(":")[2])) == day % SLICES
+    ]
+
+
+def commit_day(root: Path) -> int:
+    """The committer date of `root`'s checked-out commit, in whole days since the Unix epoch
+    (UTC), so every listing of one commit picks the same slice."""
+    stamp = subprocess.run(
+        ["git", "log", "-1", "--format=%ct", "HEAD"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    return int(stamp) // 86400
