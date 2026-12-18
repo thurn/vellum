@@ -14,7 +14,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
-use ignite_core::protocol::hub::{CachedResult, ResultKey};
+use ignite_core::protocol::hub::ResultKey;
 use ignite_core::score::BILLIONS_PER_CPU_SECOND;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::Evidence;
@@ -153,11 +153,10 @@ fn family_costs(scores: &Scores) -> HashMap<&str, FamilyCosts> {
     families
 }
 
-/// The listed checks a generation requires, with their cached results, the keys it defers, and
-/// the estimated cost in billions of each required check, before scaling by measured rounds.
+/// The listed checks a generation requires, the keys it defers, and the estimated cost in
+/// billions of each required check, before scaling by measured rounds.
 struct Selected {
     checks: Vec<TipCheck>,
-    cached: Vec<Option<CachedResult>>,
     deferred: Vec<ResultKey>,
     estimates: HashMap<CheckName, f64>,
 }
@@ -177,23 +176,22 @@ pub(in crate::tip) fn past_deadline(deadline: Option<Timestamp>, now: Timestamp)
 }
 
 impl TipVerifier {
-    /// Returns the generation's obligations, with their cached results, and records the other
-    /// listed keys in `evidence.deferred`. With `verify_minutes = 0`, or without scores, every
-    /// listed check is an obligation.
+    /// Returns the generation's obligations and records the other listed keys in
+    /// `evidence.deferred`. With `verify_minutes = 0`, or without scores, every listed check is
+    /// an obligation.
     pub(in crate::tip) fn select_train(
         &mut self,
         ctx: &Context,
         base: &Commit,
         evidence: &mut Evidence,
         checks: Vec<TipCheck>,
-        cached: Vec<Option<CachedResult>>,
-    ) -> (Vec<TipCheck>, Vec<Option<CachedResult>>) {
-        let selected = self.split_train(ctx, base, evidence, checks, cached);
+    ) -> Vec<TipCheck> {
+        let selected = self.split_train(ctx, base, evidence, checks);
         evidence.deferred = selected.deferred;
         if let Some(attempt) = self.train.as_mut() {
             attempt.estimates = selected.estimates;
         }
-        (selected.checks, selected.cached)
+        selected.checks
     }
 
     fn split_train(
@@ -202,17 +200,15 @@ impl TipVerifier {
         base: &Commit,
         evidence: &Evidence,
         checks: Vec<TipCheck>,
-        cached: Vec<Option<CachedResult>>,
     ) -> Selected {
-        let all = |checks, cached| Selected {
+        let all = |checks| Selected {
             checks,
-            cached,
             deferred: Vec::new(),
             estimates: HashMap::new(),
         };
         let minutes = ctx.config.train.verify_minutes;
         let Some(attempt) = self.train.as_ref().filter(|_| minutes > 0) else {
-            return all(checks, cached);
+            return all(checks);
         };
         let tip = &evidence.pin.head;
         let refs: Vec<&TipCheck> = checks.iter().collect();
@@ -221,7 +217,7 @@ impl TipVerifier {
                 "ignite: train {} generation {}: no check scores, so every listed check is required",
                 evidence.pin.train.0, evidence.pin.generation
             );
-            return all(checks, cached);
+            return all(checks);
         };
         let now = ctx.clock.now();
         let past = past_deadline(attempt.deadline, now);
@@ -284,14 +280,12 @@ impl TipVerifier {
         drop(candidates);
         let mut selected = Selected {
             checks: Vec::new(),
-            cached: Vec::new(),
             deferred: Vec::new(),
             estimates,
         };
-        for ((check, cached), keep) in checks.into_iter().zip(cached).zip(keep) {
+        for (check, keep) in checks.into_iter().zip(keep) {
             if keep {
                 selected.checks.push(check);
-                selected.cached.push(cached);
             } else {
                 selected.deferred.push(check.key);
             }

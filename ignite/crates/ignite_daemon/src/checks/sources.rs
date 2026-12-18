@@ -131,6 +131,9 @@ pub trait CheckHistory: Send + Sync {
 pub(crate) struct TipView<'a> {
     /// Days since the Unix epoch: the records as they stood at the start of that day.
     pub day: i64,
+    /// When the round reads them, which says whether a copy read earlier is still used (see
+    /// `tip_stats`).
+    pub now: ignite_core::time::Timestamp,
     /// The platform of each family's checks in the round, whose newest results the hub adds.
     /// A family that is not here is read as portable.
     pub platforms: &'a HashMap<String, Option<Os>>,
@@ -145,7 +148,12 @@ pub(super) fn scoring_stats<'a>(
     catches: &[ProductCatch],
     tip: Option<TipView<'_>>,
 ) -> BTreeMap<String, CheckStatsReply> {
-    let mut stats = stats_of(checks.history.as_ref(), families, areas, tip);
+    let mut stats = match tip {
+        Some(tip) => checks
+            .tip_stats
+            .read(checks.history.as_ref(), families, areas, tip),
+        None => stats_of(checks.history.as_ref(), families, areas, None),
+    };
     for reply in stats.values_mut() {
         score::use_product_catches(reply, catches, areas);
     }

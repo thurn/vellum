@@ -177,19 +177,29 @@ impl<'a> Scope<'a> {
         unlisted: Vec<Unlisted>,
         defer_platforms: &BTreeMap<String, Vec<Os>>,
     ) -> Result<Required> {
-        self.required_except(ctx, checks, unlisted, defer_platforms, &HashSet::new())
+        let (checks, unlisted) = self.this_round(ctx, checks, unlisted, defer_platforms);
+        let cached = super::cache::lookup_except(ctx, &checks, &HashSet::new())?;
+        if ctx.config.effective_train().is_some() {
+            return Ok(Required {
+                checks,
+                cached,
+                unlisted,
+                deferred: Deferrals::new(),
+            });
+        }
+        Ok(self.defer(ctx, checks, cached, unlisted, defer_platforms))
     }
 
-    /// [`Scope::required`] without looking up the keys in `settled`, whose cached result is then
-    /// `None`. A train round already holds a verdict for them in its generation's evidence.
-    pub fn required_except(
+    /// The listed checks and unlisted families that this round's scope covers, with each check
+    /// marked runnable only when this machine verifies it, before any cache lookup. A train round
+    /// selects its obligations from these first and looks up only those (see `train`).
+    pub fn this_round(
         &self,
         ctx: &Context,
         checks: Vec<TipCheck>,
         unlisted: Vec<Unlisted>,
         defer_platforms: &BTreeMap<String, Vec<Os>>,
-        settled: &HashSet<ResultKey>,
-    ) -> Result<Required> {
+    ) -> (Vec<TipCheck>, Vec<Unlisted>) {
         let train = ctx.config.effective_train().is_some();
         let (mut checks, mut unlisted) = self.select(checks, unlisted);
         if train {
@@ -236,16 +246,7 @@ impl<'a> Scope<'a> {
                 check.runnable &= owner.is_some() && owner == self.local;
             }
         }
-        let cached = super::cache::lookup_except(ctx, &checks, settled)?;
-        if train {
-            return Ok(Required {
-                checks,
-                cached,
-                unlisted,
-                deferred: Deferrals::new(),
-            });
-        }
-        Ok(self.defer(ctx, checks, cached, unlisted, defer_platforms))
+        (checks, unlisted)
     }
 
     fn select(

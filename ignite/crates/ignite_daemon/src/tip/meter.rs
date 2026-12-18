@@ -71,6 +71,8 @@ pub(super) struct Tally {
     /// For each family in `deferred`, the platforms whose checks were dropped.
     pub deferred_on:
         std::collections::BTreeMap<String, std::collections::BTreeSet<ignite_core::config::Os>>,
+    /// The wall time of each phase of a train round (see `phases`).
+    pub phases: super::phases::Phases,
 }
 
 /// Which of the round's commands and builds are running, for timing listing alone.

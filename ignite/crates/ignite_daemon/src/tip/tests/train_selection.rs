@@ -346,6 +346,42 @@ fn a_round_past_the_deadline_forces_only_the_mandatory_set() {
     assert_eq!(fleet.active().phase, Phase::Promoting);
 }
 
+/// A round after the train's deadline whose obligations all have verdicts asks the result cache
+/// nothing. It used to look up every listed key before choosing the obligations, so on release
+/// train 7 (December 17) a macOS round with nothing to run looked up the 313,866 checks it then
+/// deferred, and took 11 minutes. Here `mid` is deferred past the deadline, and `cheap` and
+/// `edited` passed in the first round.
+#[test]
+fn a_round_with_every_obligation_settled_looks_up_no_key() {
+    let (mut fleet, [cheap, _, edited]) = fleet(60);
+    fleet.linux.config.train.deadline_minutes = 30;
+    republish(&fleet);
+    let mid = check("mid", 'd');
+    let mut scoring = fleet.world.work.scoring.lock().unwrap().clone().unwrap();
+    scoring.checks.push(scored(&mid, 1.0, 1.0));
+    *fleet.world.work.scoring.lock().unwrap() = Some(scoring);
+    let cut = commit(CUT);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![cheap.clone(), mid.clone(), edited.clone()]);
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &mid.check, Outcome::Incomplete);
+    assert_eq!(verify(&fleet), Exit::Success);
+
+    fleet.world.clock.advance(31.0 * 60.0);
+    fleet.world.work.runs.lock().unwrap().clear();
+    let before = fleet.world.hub.looked_up().len();
+    assert_eq!(verify(&fleet), Exit::Success);
+    let evidence = evidence(&fleet);
+    assert_eq!(evidence.deferred, [mid.key]);
+    assert_eq!(fleet.world.hub.looked_up()[before..], []);
+    assert_eq!(ran(&fleet), Vec::<CheckName>::new());
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+}
+
 /// The first round takes four times as long as its checks were estimated to. The second round
 /// of the same generation lists `later`, which fits in what is left of the budget at its
 /// estimated cost, but not at four times that, so it is deferred.

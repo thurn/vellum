@@ -67,11 +67,14 @@ impl TipVerifier {
                 .iter()
                 .zip(std::mem::take(&mut cached))
                 .filter(|(c, _)| !settled.contains(&c.key));
+            let planning = ctx.clock.now();
             let mut verdicts = HashMap::new();
             let mut plan = self.plan_runs(ctx, tip, pending, &mut verdicts);
             if first {
                 tally.cached = count(settled.len() + verdicts.len());
+                let posting = ctx.clock.now();
                 self.report_cached(ctx, evidence, &verdicts);
+                tally.phases.since(ctx, "posting", posting);
             }
             let (mut budget, shortfall) = self.admit(ctx, base, tip, &mut plan)?;
             // The generation's measured pace compares the round's wall time with the estimate
@@ -86,8 +89,12 @@ impl TipVerifier {
             if let Some(attempt) = self.train.as_mut() {
                 attempt.estimate_run(rate, estimated.iter());
             }
+            tally.phases.since(ctx, "planning", planning);
+            let running = ctx.clock.now();
             self.run_slice(ctx, tip, &plan, &mut verdicts, &mut ran, tally)?;
             drop(plan);
+            tally.phases.since(ctx, "running", running);
+            let recording = ctx.clock.now();
             self.restore_builds(ctx, tip, checks, repairs, &verdicts)?;
             self.note_incomplete(ctx, tip, checks, &verdicts, true);
             let pending: Vec<&TipCheck> = checks
@@ -97,11 +104,15 @@ impl TipVerifier {
             let mut waiting = unlisted.clone();
             incomplete::record(evidence, pending, &verdicts, &mut waiting, budget.as_mut());
             tally.budget = budget;
+            tally.phases.since(ctx, "recording", recording);
             let added = evidence.passed.len() + evidence.failed.len() > settled.len();
             if shortfall.is_none() || !added || self.broke_build(evidence) {
                 return Ok(waiting);
             }
-            if let Err(error) = self.report_slice(ctx, evidence) {
+            let posting = ctx.clock.now();
+            let reported = self.report_slice(ctx, evidence);
+            tally.phases.since(ctx, "posting", posting);
+            if let Err(error) = reported {
                 eprintln!(
                     "ignite: train {} generation {}: the evidence of a slice was not taken, so \
                      the round ends: {error}",
@@ -113,7 +124,9 @@ impl TipVerifier {
             let settled = settled_keys(evidence);
             // Other machines may have stored results meanwhile, such as helpers running the
             // train's portable batches. Only the keys still without a verdict are looked up.
+            let looking = ctx.clock.now();
             cached = cache::lookup_except(ctx, checks, &settled)?;
+            tally.phases.since(ctx, "cache lookups", looking);
         }
     }
 
@@ -190,7 +203,7 @@ impl TipVerifier {
 }
 
 /// The keys the generation's evidence already holds a verdict for.
-fn settled_keys(evidence: &Evidence) -> HashSet<ResultKey> {
+pub(super) fn settled_keys(evidence: &Evidence) -> HashSet<ResultKey> {
     evidence
         .passed
         .iter()

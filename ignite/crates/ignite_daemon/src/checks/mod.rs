@@ -72,6 +72,7 @@ mod spent;
 mod split;
 mod test_limit;
 mod time_lines;
+mod tip_stats;
 pub(crate) use time_lines::Stopwatch;
 mod units;
 mod unmeasured;
@@ -419,6 +420,8 @@ pub struct Shared {
     /// to key the checks other machines run, so a listing that already failed (or succeeded) for
     /// the same inputs is not tried again.
     foreign_listings: Mutex<HashMap<String, (InputHash, Foreign)>>,
+    /// The family records tip verification read lately (see [`tip_stats`]).
+    tip_stats: tip_stats::TipStats,
     next_file: AtomicU64,
     hits: OnceLock<Arc<dyn HitSink>>,
     before_family: OnceLock<BeforeFamily>,
@@ -461,6 +464,7 @@ impl Checks {
                 own_measured: Mutex::new(HashMap::new()),
                 listed_before: Mutex::new(HashSet::new()),
                 foreign_listings: Mutex::new(HashMap::new()),
+                tip_stats: tip_stats::TipStats::default(),
                 next_file: AtomicU64::new(0),
                 hits: OnceLock::new(),
                 before_family: OnceLock::new(),

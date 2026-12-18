@@ -16,9 +16,9 @@ use ignite_core::traits::{Error, Push, Result};
 use serde::{Deserialize, Serialize};
 
 use super::candidate::{self, Selected};
-use super::coverage::{Required, Scope};
+use super::coverage::Scope;
 use super::round::require_running;
-use super::{ListingPhase, TipCheck, TipOutcome, TipVerifier, meter};
+use super::{ListingPhase, TipCheck, TipOutcome, TipVerifier, cache, meter};
 use crate::server::Context;
 
 mod after;
@@ -610,6 +610,7 @@ impl TipVerifier {
             }
             error
         };
+        let posting = ctx.clock.now();
         if let Some(build) = build {
             claim.with_lease(ctx, |lease| {
                 send(
@@ -622,6 +623,7 @@ impl TipVerifier {
                 )
                 .map_err(refusal)
             })?;
+            tally.phases.since(ctx, "posting", posting);
             tally.train_verdicts = verdicts;
             return Ok(TipOutcome::Failed {
                 checks: failed,
@@ -631,6 +633,7 @@ impl TipVerifier {
         let relisted = self.train.as_ref().is_some_and(|attempt| attempt.relisted);
         let upload = upload::Upload { evidence, relisted };
         let response = upload::deliver(ctx, &claim, &upload).map_err(refusal)?;
+        tally.phases.since(ctx, "posting", posting);
         if !response.refused.is_empty() {
             eprintln!(
                 "ignite: the hub kept the train evidence without some checks: {}",
@@ -671,6 +674,7 @@ impl TipVerifier {
         tally: &mut meter::Tally,
     ) -> Result<Vec<CheckName>> {
         let tip = &evidence.pin.head.clone();
+        let started = ctx.clock.now();
         let mut listing = self.candidate_checks(ctx, tip, ListingPhase::All)?;
         require_running()?;
         listing.train_platform(ctx, evidence.platform);
@@ -682,23 +686,13 @@ impl TipVerifier {
         listing.checks = distinct_keys(std::mem::take(&mut listing.checks));
         self.record_preflight(ctx, &listing);
         self.record_listing(&listing);
-        let Required {
-            checks,
-            cached,
-            unlisted,
-            ..
-        } = scope.required_except(
+        let (checks, unlisted) = scope.this_round(
             ctx,
             listing.checks,
             listing.unlisted,
             &listing.defer_platforms,
-            &evidence
-                .passed
-                .iter()
-                .chain(&evidence.failed)
-                .cloned()
-                .collect(),
-        )?;
+        );
+        tally.phases.since(ctx, "listing", started);
         let waiting: Vec<_> = unlisted.iter().map(|u| u.name.clone()).collect();
         if checks.iter().any(|c| !c.runnable || c.check != c.key.check) {
             return Err(Error::Conflict(
@@ -708,13 +702,21 @@ impl TipVerifier {
         self.report_unlisted(ctx, tip, &unlisted);
         self.report_still_unlisted(ctx, tip, &unlisted, waited);
         evidence.listing_complete = waiting.is_empty();
-        let (checks, cached) = self.select_train(ctx, base, evidence, checks, cached);
-        let (checks, cached) = relist(
+        let selecting = ctx.clock.now();
+        let checks = self.select_train(ctx, base, evidence, checks);
+        let checks = relist(
             evidence,
             checks,
-            cached,
             self.train.as_mut().expect("claimed train"),
         );
+        tally.phases.since(ctx, "selecting", selecting);
+        // Only the obligations are looked up, after the selection: past its deadline a train
+        // defers more than nine in ten listed checks (313,866 of 339,183 on train 7), and their
+        // cached results would never be read. Neither are those of obligations that already have
+        // a verdict in the generation's evidence.
+        let looking = ctx.clock.now();
+        let cached = cache::lookup_except(ctx, &checks, &slices::settled_keys(evidence))?;
+        tally.phases.since(ctx, "cache lookups", looking);
         self.verify_slices(
             ctx,
             slices::Slices {

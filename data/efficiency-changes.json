@@ -2440,5 +2440,10 @@
     "label": "An interface check uses the page the runner opened as its first play-through when nothing has run on it, instead of starting a third copy of the recording. Its output is unchanged on 60 sampled tests.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train round looks up in the result cache only the obligations it chose that still lack a verdict, instead of every listed check (339,183 on train 7, of which 313,866 were deferred), and it reads each family's check records from the hub once per 20 minutes instead of again for every slice's admission. Train 8's first macOS round spent minutes in that second read after choosing its obligations.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

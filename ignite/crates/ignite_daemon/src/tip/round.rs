@@ -805,7 +805,11 @@ impl TipVerifier {
         self.save(ctx);
         let budgets = self.work.family_budgets();
         meter.waited_for_tree(self.work.take_tree_wait_s());
-        meter::send(ctx, &meter.finish(ctx, tip, tally, &budgets));
+        let round = meter.finish(ctx, tip, tally, &budgets);
+        if let Some(phases) = tally.phases.summary(round.wall_s) {
+            eprintln!("ignite: tip {tip} round phases in minutes: {phases}");
+        }
+        meter::send(ctx, &round);
         let outcome = outcome?;
         if let Some(descendant) = failed_descendant
             && matches!(

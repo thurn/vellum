@@ -2,7 +2,6 @@
 
 use std::collections::HashSet;
 
-use ignite_core::protocol::hub::CachedResult;
 use ignite_core::tipround::shared::train::Evidence;
 
 use super::super::TipCheck;
@@ -28,9 +27,8 @@ pub(in crate::tip) fn distinct_keys(checks: Vec<TipCheck>) -> Vec<TipCheck> {
 pub(super) fn relist(
     evidence: &mut Evidence,
     checks: Vec<TipCheck>,
-    cached: Vec<Option<CachedResult>>,
     attempt: &mut Attempt,
-) -> (Vec<TipCheck>, Vec<Option<CachedResult>>) {
+) -> Vec<TipCheck> {
     let listed: HashSet<_> = checks.iter().map(|c| &c.key).collect();
     let missing: Vec<_> = evidence
         .required
@@ -39,7 +37,7 @@ pub(super) fn relist(
         .collect();
     if missing.is_empty() {
         evidence.required = checks.iter().map(|c| c.key.clone()).collect();
-        return (checks, cached);
+        return checks;
     }
     let examples: Vec<_> = missing
         .iter()
@@ -72,12 +70,11 @@ pub(super) fn relist(
         .iter()
         .map(|key| (key.check.clone(), key.platform))
         .collect();
-    let (checks, cached): (Vec<_>, Vec<_>) = checks
+    let checks: Vec<_> = checks
         .into_iter()
-        .zip(cached)
-        .filter(|(c, _)| !held.contains(&(c.key.check.clone(), c.key.platform)))
-        .unzip();
+        .filter(|c| !held.contains(&(c.key.check.clone(), c.key.platform)))
+        .collect();
     evidence.required = checks.iter().map(|c| c.key.clone()).collect();
     evidence.required.extend(unlisted_failures);
-    (checks, cached)
+    checks
 }

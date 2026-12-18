@@ -413,8 +413,10 @@ impl super::Checks {
         // that the same tip gets the same selection however many rounds ran since. Each check's
         // newest result is read as it is now (see `ignite_core::tipround::STALE_S`).
         let platforms = checks.iter().map(|(_, f, os)| (f.clone(), *os)).collect();
+        let now = ctx.clock.now();
         let tip = TipView {
-            day: ctx.clock.now().days(),
+            day: now.days(),
+            now,
             platforms: &platforms,
         };
         let stats = scoring_stats(self, families, &areas, &catches, Some(tip));

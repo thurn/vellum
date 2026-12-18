@@ -66,6 +66,8 @@ pub struct FakeHub {
     results: Mutex<HashMap<ResultKey, CachedResult>>,
     /// Every result sent to `store`, in order.
     stored: Mutex<Vec<NewResult>>,
+    /// Every key asked of `lookup`, in order.
+    looked_up: Mutex<Vec<ResultKey>>,
     reservations: Mutex<VecDeque<Reservation>>,
     refused: Mutex<Vec<Reservation>>,
     briefs: Mutex<HashMap<TicketId, TicketBrief>>,
@@ -194,6 +196,11 @@ impl FakeHub {
         lock(&self.stored).clone()
     }
 
+    /// Every key the daemon asked the result cache about, in order.
+    pub fn looked_up(&self) -> Vec<ResultKey> {
+        lock(&self.looked_up).clone()
+    }
+
     pub fn stored_records(&self) -> Vec<Record> {
         lock(&self.records).clone()
     }
@@ -316,6 +323,7 @@ impl FakeHub {
 impl Hub for FakeHub {
     fn lookup(&self, keys: &[ResultKey]) -> Result<Vec<Option<CachedResult>>> {
         self.reachable()?;
+        lock(&self.looked_up).extend_from_slice(keys);
         let results = lock(&self.results);
         Ok(keys.iter().map(|key| results.get(key).cloned()).collect())
     }
