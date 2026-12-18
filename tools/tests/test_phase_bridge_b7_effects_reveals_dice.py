@@ -233,7 +233,7 @@ def test_rejected_effect(
             "effect:RevealHand.exile_duration",
         ),
         ("sin collector", "triggers.0.execute", "effect:RevealHand.card_filter:Or"),
-        ("bucknard's everfull purse", "abilities.0", "effect:GainControl"),
+        ("bucknard's everfull purse", "abilities.0", "effect:GainControl.player"),
         ("ancient bronze dragon", "triggers.0.execute", "effect:RollDie.when_you_do"),
     ),
 )

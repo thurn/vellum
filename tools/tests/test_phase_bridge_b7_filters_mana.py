@@ -239,7 +239,7 @@ def test_filter_land_mana_drafts_all_three_combinations(
     ("name", "index", "kind"),
     [
         ("axebane guardian", 0, "produced:AnyCombination.count"),
-        ("manamorphose", 0, "effect:Mana"),
+        ("manamorphose", 0, "effect:Mana.produced:AnyCombination"),
         ("altar of the lost", 0, "effect.restrictions"),
         ("omen hawker", 0, "effect.restrictions"),
         ("exotic orchard", 0, "mana_produced:OpponentLandColors"),

@@ -32,6 +32,9 @@ from .targets import filter_of, target
 ENDS: re.Pattern[str] = re.compile(
     r"\buntil\b|\bfor as long as\b|\bthis turn\b|\bend of (?:the )?turn\b", re.I
 )
+# "[Player] gains control of ...": the verb of someone other than the controller, whom
+# Phase's `GainControl` node does not name ("the player to your right gains control").
+OTHER_PLAYER: re.Pattern[str] = re.compile(r"\bgains control\b", re.I)
 FIELDS = {"Draw": "count", "GainLife": "amount", "LoseLife": "amount"}
 
 
@@ -253,6 +256,8 @@ def gain_control(code: Node, build: Build) -> str:
     scope = build.scope
     if scope.all_players:
         raise reject("GainControl", "player_scope")
+    if OTHER_PLAYER.search(build.description):
+        raise reject("GainControl", "player", "someone other than the controller")
     subject = target(code.take("target"), build, scope.up_to)
     if not subject.objects:
         raise unsupported("GainControl")
