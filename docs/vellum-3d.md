@@ -66,6 +66,44 @@ performance.
 - **C18. Prefer a steady frame cadence.** Ask for the highest supported refresh
   rate, then reduce shading or presentation rate when needed.
 
+## Menus
+
+A fresh launch opens Home, the main menu card. Home lists **Continue** (only
+when an unfinished game is saved), **Single Player**, **Multiplayer**,
+**Settings** and **About**. On a desktop host, **Quit Game** sits apart from the
+card in the upper-right corner. A launch that resumes a game (after a crash, a
+lost graphics device, or on a phone) waits for the game's board and goes
+straight to play, and the saved menu route does not apply.
+
+- **Single Player** lists Draft and the formats. A format opens its setup:
+  decks, the AI's effort, and under Advanced the seed and Fair deal. Draft has
+  no game yet and says so. Starting a game while one is in progress asks first,
+  and **Return to Game** is the focused, safe answer to **Concede & Start**.
+- **Multiplayer** holds Rejoin and Resume (when a hosted game can return), Host
+  Game, Join with an invite code, and the player's name. Host Game picks the
+  format, the seats and the host's deck, then opens the room that the host and
+  each guest see.
+- **Settings** is one scrolling card: Gameplay, Graphics, Accessibility, Audio,
+  Language & Privacy and Input.
+- **About** shows the version, credits and licenses. Its wrench button opens
+  Developer Tools, which opens the Gallery of stories and, when the app has
+  recordings, Testing (scenarios, replay and playground examples).
+
+Back returns to the page that opened the current one, with focus on the control
+that opened it and the scroll position it had. The routes are the `Page` values
+in `app_screens/src/screens/start/menu.rs`; `data/client/screens.json` names the
+screens a page can open.
+
+During play the gear on a desktop and the Menu button on a phone open the
+[game menu](amethyst/README.md#the-game): Return to Game, Settings, Log and
+Report bug (on a compact window), and Concede, which asks once. Settings is the
+same card as the main menu's. Cmd+B or Ctrl+B opens the bug report from either.
+
+The [Amethyst reference](amethyst/README.md) covers the card, lighting and
+input. Inspect Home with `just client tree screen/start --at end`. Use
+`just client png screen/settings --at end --tier enhanced --scale 2` to see
+Settings on the same card.
+
 ## The frame
 
 `Client::handle` consumes input, `Client::prepare` prepares work for the frame,
@@ -99,6 +137,11 @@ or moving the flat layer.
 next input. Hosts use this to avoid rendering a static table. An input, session
 update or asset completion can wake the host. Hosts drain the client's requests
 after preparing and drawing the frame.
+
+`Client::display_wake` also accounts for the visible menu’s lighting and
+particles. Their motion can request a frame while the script is at rest. A
+hidden or inactive menu stops requesting ambient frames. Reduce Motion keeps the
+focus and selection marks visible without continuous animation.
 
 ### FPS monitor
 
@@ -357,12 +400,17 @@ major, directory commit, base files and path containment.
 
 ### Swapping and recovery
 
-The library requests `SWAP` for a ready version at the first frame of Start with
-no open sheet, game in progress or pending quit. The updater wakes the app when
-a download starts or ends and when a version is ready, and while one is on its
-way Start shows a spinner with "Updating" in its corner. The handoff keeps
-Start's form and focus, and the new library shows "Updated to v<serial>" there
-for ten seconds.
+The library requests `SWAP` for a ready version on Home, Single Player, a
+format's setup, Multiplayer, Host Game, About or Developer Tools (the routes
+that `PAGES` in `client/menu/handoff.rs` can restore). The client waits for a
+frame with no game in progress, pending quit, deal, sheet, open menu or
+dropdown, active edit, held press or scrolling. The menu's ambient light and
+particles never make it busy. While a download is on its way the card shows
+"Updating", and after the swap it shows "Updated to v<serial>" for ten seconds.
+The handoff carries the page, the Advanced disclosure, the game setup and the
+focused control with its scroll position. Editor contents, table names and
+invite codes stay out of it. A resumed game takes precedence over the saved menu
+route.
 
 During an engine game against the AI, the library also swaps at the beginning of
 a turn, once the new version has shown that it resumes the game exactly as it
@@ -644,10 +692,9 @@ elements and how actions route back to it.
 ### Widgets
 
 The reusable widgets in `kit_ui` give buttons, lists, menus and tooltips their
-roles and interaction behavior. A context menu can open near the point that
-asked for it. A tooltip is anchored to the item it describes. See
-[Toolkit capabilities](vellum-3d-architecture.md#toolkit-capabilities) for the
-shared style and input vocabulary.
+roles and interaction behavior. A tooltip is anchored to the item it describes.
+See [Toolkit capabilities](vellum-3d-architecture.md#toolkit-capabilities) for
+the shared style and input vocabulary.
 
 ### Player marks
 
@@ -697,14 +744,15 @@ The host supplies scale and safe-area insets. Layout uses logical points. Text
 and icons can be rasterized at physical pixel size.
 
 In the compact portrait game screen, each player's life total sits by their side
-of the table. The menu opens settings and gives access to the log and bug
-report. The phase indicator sits in the middle band. The primary action sits in
-the dock by the viewer's hand, with other actions above or beside it. The prompt
-text has its own slot. The dock can move clear of an expanded hand, and the
-active prompt can use free space in the middle band. The life total stays at a
-fixed point above the hand. The back rows and floating controls keep that space
-clear. Start and testing screens use a scrolling column when their controls need
-more height than the safe area provides.
+of the table. On the phone the Menu button opens the game menu, which holds
+Settings, the log and the bug report. The phase indicator sits in the middle
+band. The primary action sits in the dock by the viewer's hand, with other
+actions above or beside it. The prompt text has its own slot. The dock can move
+clear of an expanded hand, and the active prompt can use free space in the
+middle band. The life total stays at a fixed point above the hand. The back rows
+and floating controls keep that space clear. Outside play the same
+[5∶7 card](amethyst/README.md#one-card-at-every-size) fits the safe area in
+portrait and landscape, and its body scrolls independently of its header.
 
 ### Text
 
@@ -878,7 +926,7 @@ one core for search even while the table is idle.
 
 ## The agent interface
 
-- All commands start with `just b3d`. Commands are words such as `tree` and
+- All commands start with `just client`. Commands are words such as `tree` and
   `check`. `list`, `info`, `map` and command help expose the valid names and
   inputs.
 - Reproduction commands can be pasted back into a shell. Frame, seat and window
@@ -889,7 +937,7 @@ one core for search even while the table is idle.
 - Tests and previews own their clocks. They can act at the current frame or
   advance to a named moment without waiting for wall time.
 
-The [b3d skill](../.agents/skills/b3d/SKILL.md) has command recipes.
+The [client skill](../.agents/skills/client/SKILL.md) has command recipes.
 [The architecture's agent interface](vellum-3d-architecture.md#the-agent-interface)
 describes the generated map, explanations, scaffolds and stories.
 
@@ -1080,9 +1128,9 @@ completer, which finishes it through the UI. The run fails with
 `soft lock: decision <id> (<shape>/<purpose>) is still open after the completer's <n> actions`
 if it is still open after 40 completer actions, or the completer has nothing
 left to press. The count restarts when the decision's id changes, and the
-hand-over waits while the settings sheet or the log covers the prompt. It prints
-the seed, the tick, the deck or scenario, the seat, the window and the command
-that repeats it,
+hand-over waits while the game menu, Settings or the log covers the prompt. It
+prints the seed, the tick, the deck or scenario, the seat, the window and the
+command that repeats it,
 `vellum --autoplay <seed> --deck <key> --seat <0|1> --window <width>x<height>`.
 It also writes the views the run reached as a recordings pack in
 `$VELLUM_CACHE/autoplay`, and prints the `just client info` command that opens
@@ -1498,18 +1546,19 @@ backend is unavailable.
 
 ## Bug reports
 
-Cmd+B or Ctrl+B opens the report during a game. The client freezes the table
-before raising the sheet. Until the host has read back the picture, the client
-hands it the frame that was on screen when the report opened, unchanged, so the
-picture and the saved tree show exactly what the player saw: opening the report
-clears hover and focus, which would otherwise remove highlights, tooltips and
-popups first. While the report stays open, the client keeps that frame beneath
-the frames it builds (`Frame::under`), and each of them keeps only the report's
-own overlay (`Element::over_under`). The renderer draws the held frame first and
-the overlay over it, so the player drags over exactly the picture the report
-saved, to mark the area that matters. `screenshot.png` is the whole window with
-that area outlined in red, and `window.png` is the same picture without the
-outline. Closing the sheet resumes the table clock.
+Cmd+B or Ctrl+B opens the report from the menu or during a game. The client
+freezes the table before raising the sheet. Until the host has read back the
+picture, the client hands it the frame that was on screen when the report
+opened, unchanged, so the picture and the saved tree show exactly what the
+player saw: opening the report clears hover and focus, which would otherwise
+remove highlights, tooltips and popups first. While the report stays open, the
+client keeps that frame beneath the frames it builds (`Frame::under`), and each
+of them keeps only the report's own overlay (`Element::over_under`). The
+renderer draws the held frame first and the overlay over it, so the player drags
+over exactly the picture the report saved, to mark the area that matters.
+`screenshot.png` is the whole window with that area outlined in red, and
+`window.png` is the same picture without the outline. Closing the sheet resumes
+the table clock.
 
 The native app uses the shared bug storage. A saved report can include the
 picture, view and replay, `tree.txt`, and the frame log `frames.jsonl`. Its
@@ -1521,7 +1570,7 @@ story. A live game's report holds `fixture.json`, its latest views, which every
 `just client` command that reads a recording also takes as a path; the card
 records it lacks come from the card store. The moment is the frame whose tree is
 nearest `tree.txt` (`just client moment`). A replay supplied with
-`just b3d app --replay` can resume at a saved decision without putting the
+`just client app --replay` can resume at a saved decision without putting the
 reproduction among the player's saved games.
 
 The first report from a desktop launch with local filing configured creates a
@@ -1625,8 +1674,8 @@ keeps its data in its own application sandbox.
 
 ### Recording timelines
 
-`just b3d timeline <recording>` prints when each script step begins and ends,
-with its effect and sound cues. `just b3d motion-film <verb>` uses
+`just client timeline <recording>` prints when each script step begins and ends,
+with its effect and sound cues. `just client motion-film <verb>` uses
 `data/vellum3d/motion-recordings.json` to choose a replay, then films the verb
 from both seats on desktop and phone alongside available Arena recordings.
 

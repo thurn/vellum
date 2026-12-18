@@ -2,22 +2,28 @@
 
 Amethyst is Vellum’s design system. A player looking at the main menu sees a
 single card resting above the same table where they play Magic. Move the mouse
-along a button and a glint travels around its silver edge. Press it and the face
-sinks, the shadow tightens and the violet light gathers at the point of contact.
-Open Settings and the same card holds a different set of controls.
+along a button and the pointer's light follows its silver edge. Press it and the
+face sinks, the shadow tightens and the violet light gathers at the point of
+contact. Open Settings and the same card holds a different set of controls.
 
 ![Vellum’s main menu on Tideglass Observatory. Single Player has focus. Quit is in the upper-right corner of the desktop.](images/main-menu.webp)
 
-This is the **design target** for Vellum’s native menus. The pictures are
-reference mockups. The [current client](../vellum-3d.md) and
-[UI conventions](../ui-conventions.md) describe what ships, including the
-existing Settings tabs. Amethyst replaces those tabs with a continuous list. The
-measurements below use logical points at a 1600 × 900 desktop viewport. The
-motion and lighting values are starting points for tuning in the engine.
+The [native client](../vellum-3d.md#menus) uses Amethyst for every menu, for
+Settings, and for the buttons and cards over the table in a game
+([the game](#the-game)). The main menu, component and Settings plates show the
+layout that shipped, drawn as mockups. The button-light plate is an
+illustration: its oblique view only explains depth, and the shipped camera
+always faces the card squarely, including during a press or a page change. To
+see the current build, run
+`just client png screen/start --at end --tier enhanced --scale 2`.
+
+The measurements here use logical points at 1600 × 900. The
+[design tokens](../../data/design-tokens.json) define the dimensions and type.
+The [UI conventions](../ui-conventions.md) cover behavior in play.
 
 [Component sheet](#component-sheet) · [Layout](#one-card-at-every-size) ·
 [Light](#light-and-materials) · [Motion](#motion) · [Controls](#controls) ·
-[Input](#input-and-focus) · [Review](#review-a-menu)
+[Input](#input-and-focus) · [The game](#the-game) · [Review](#review-a-menu)
 
 ## Component sheet
 
@@ -45,8 +51,8 @@ sheet. It never quits Vellum.
 ### Fit the frame, then lay out the contents
 
 1. Start with the usable rectangle after the system safe insets. Reserve a small
-   gutter for the bevel and shadow. Use 16 points on a phone with room to spare
-   and 8 on a short edge.
+   gutter for the bevel and shadow. Use 16 points on each edge in portrait and 8
+   on each edge in landscape.
 2. On desktop, aim for a card height of 78.75% of the usable height. On a
    compact screen, use the largest card that fits the remaining space. Given
    available width `W` and height `H`, take the smaller of `W / 5` and `H / 7`
@@ -58,7 +64,7 @@ sheet. It never quits Vellum.
 
 | Usable area                         | Card, rounded | What the player sees                                                           |
 | ----------------------------------- | ------------- | ------------------------------------------------------------------------------ |
-| 1600 × 900 desktop                  | 506 × 709     | The three actions fit with generous space around the wordmark.                 |
+| 1600 × 900 desktop                  | 506 × 709     | The actions fit with generous space around the wordmark.                       |
 | 393 × 780 portrait, 16-point gutter | 361 × 505     | The same stack nearly fills the width. Table remains visible above and below.  |
 | 780 × 360 landscape, 8-point gutter | 246 × 344     | Shorter header, tighter gaps and a scrolling body keep the controls reachable. |
 
@@ -120,10 +126,10 @@ text metrics but cannot specify the final lighting.
    opposite direction, darkest at contact. On a raised surface, increasing the
    height widens and softens the shadow.
 3. Use a small local 3D light at the pointer’s projection onto the panel,
-   slightly above it. Smooth its position over roughly 50 ms. Let surface
-   normals and roughness move the reflection along the nearest bevel. Fade with
-   distance and respect occlusion. Moving across a label changes the surrounding
-   light without brightening individual letters.
+   slightly above it. Smooth its position over 52 ms. Let surface normals and
+   roughness move the reflection along the nearest bevel. Fade with distance and
+   respect occlusion. Moving across a label changes the surrounding light
+   without brightening individual letters.
 4. In the material shader, use distance to the control edge for a crisp,
    approximately 1–2 point emissive line. Add a softer violet falloff over 8–14
    points and a narrow pale glint near the light. Bloom the bright emission in
@@ -173,14 +179,19 @@ idle motion. Give each motion a cause, an initial velocity, a destination and a
 way to settle. For a button, animate its height above the panel and derive the
 shadow and rim from that height. One change of height drives all three cues.
 
-| Moment      | Physical response                                                                              | Starting values                                                                     |
-| ----------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Idle        | Dust drifts at different depths. A soft glint crosses a short part of the rim.                 | Keep 12–24 faint motes visible. Stagger lifetimes of 3–7 s and glints 6–12 s apart. |
-| Approach    | The light follows the pointer. The nearest edge brightens first.                               | Keep reflected spill local. Reach the hover height in 100–140 ms.                   |
-| Focus       | The new target acquires its crisp ring immediately. Light settles around the ring.             | Raise the face about 1 point. Settle the light in 100 ms.                           |
-| Press       | The face sinks about 2 points toward its seat. The shadow contracts and the highlight narrows. | Begin on input down. Reach contact in 60–80 ms.                                     |
-| Release     | The surface returns under damping. The point of contact fades into the rim.                    | Settle in 120–160 ms. Allow at most one small overshoot.                            |
-| Change page | The frame stays in place. The old contents recede slightly as the next layer settles forward.  | Complete the exchange in 180–220 ms. Retain the phase of the ambient light.         |
+The [menu motion code](../../client/crates/kit_fx/src/effects/menu.rs) samples
+the host clock. The durations describe the spring response. They never delay an
+action. The pointer's light and the ripple of a press are the only lights on a
+control. Nothing glints on a timer and no motes gather beside a control.
+
+| Moment      | Response                                                                                                                                                                     |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Idle        | Dust drifts in the background only. Home draws 22 motes in Enhanced and 8 in Baseline. Other pages draw 80 in Enhanced, or 30 on a short card. A mote lives for 3–7 seconds. |
+| Approach    | The light follows the pointer over 52 ms. The surface rises one point over 120 ms.                                                                                           |
+| Focus       | The ring appears immediately. The light follows the control center over 100 ms.                                                                                              |
+| Press       | A raised face drops from one point above rest to one below it over 72 ms. Its rim narrows and the face darkens.                                                              |
+| Release     | The surface settles toward rest over 144 ms, or toward the hover height if the pointer stays over it.                                                                        |
+| Change page | The old contents fade for 100 ms. The next contents fade in from 60 to 200 ms. Only the incoming page receives input.                                                        |
 
 Retarget an interrupted spring from its current position and velocity. A quick
 reversal should feel like catching the same object. Commit an action once on a
@@ -188,22 +199,15 @@ valid release, independently of animation completion. Moving off a pressed
 button, starting a scroll, losing focus or losing the device cancels the press.
 The next input must work while the previous surface settles.
 
-Apply the same physical rules at smaller scales.
+A checkbox shows its saved state immediately. A dropdown opens toward the
+available space and keeps the check on the saved value. A slider updates its
+readout as the thumb moves. Scrolling carries the rows and their shadows
+together beneath the fixed header.
 
-- A checkbox settles into its socket on contact. On release the check appears
-  immediately and the violet fill spreads from the contact point. Clearing it
-  removes the check at once while the light fades.
-- A dropdown lifts from the field and opens toward the available space. Keep the
-  edge nearest the field anchored. The chevron turns as the shadow grows.
-  Reversing the action closes it along the same path.
-- A slider thumb stays under the finger. The readout follows the chosen step
-  immediately. Only the trailing reflection has inertia. A scroll carries the
-  rows, their shadows and their local lights together beneath the fixed header.
-
-Seed particle positions and phases per surface. Spread births across time so a
-freshly opened page already has particles in flight. Use the host clock,
-including for idle motion. Wake for visible changes and stop requesting ambient
-frames when the menu is hidden. Resume without replaying missed bursts. See
+Motes start at different ages. The renderer skips any that would cover text or a
+popup. The visible count depends on the page. Ambient motion requests display
+frames only while the menu is active. An interrupted clock resumes without a
+burst. See
 [frame scheduling](../vellum-3d.md#drawing-only-when-something-changes) and
 [determinism](../vellum-3d.md#determinism).
 
@@ -218,11 +222,20 @@ in contrast under a press in every mode.
 ### Main menu
 
 Place the wordmark above a tapered divider with a single four-point glint. Stack
-**Single Player**, **Settings** and **About** in that order. At reference size
-each button is about 398 × 71 points, with a gap of about 24. Their labels share
-one axis. The first action receives initial keyboard or controller focus. The
-violet light in the main menu picture belongs to whichever action has focus or
-hover. It can move to any of the three.
+**Single Player**, **Multiplayer**, **Settings** and **About** in that order,
+with **Continue** first when an unfinished game is saved. At reference size each
+button is about 398 × 71 points, with a gap of about 24. Their labels share one
+axis. The first action receives initial keyboard or controller focus. The violet
+light in the main menu picture belongs to whichever action has focus or hover.
+It can move to any of the actions.
+
+A fresh launch starts here. A launch that resumes a game goes straight to play.
+**Single Player** lists Draft and the formats, and a format opens its deck
+screen. **Multiplayer** holds hosting, joining and rejoining. **About** holds
+the version, credits, licenses and, through its wrench button, Developer Tools.
+When a question has two answers, focus the safe answer first. For example, a
+player replacing a live game lands on **Return to Game**. Conceding takes a
+separate choice.
 
 ### Settings
 
@@ -252,7 +265,7 @@ The following views show positions in **one scroll**, in reading order.
 | ------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Do something              | Button       | The face lifts on hover or focus and sinks on contact. A disabled action stays readable and explains its unavailability without a hover.                                |
 | Turn an option on or off  | Checkbox     | Use a 26-point square and a white check. The row toggles it once. The separate info button never toggles it.                                                            |
-| Choose one named value    | Dropdown     | Use a 38-point field with a 7-point radius, the value on the left and a chevron on the right. Keep the field about 46% of the row.                                      |
+| Choose one named value    | Dropdown     | Use a 40-point field with a 7-point radius, the value on the left and a chevron on the right. Keep the field about 46% of the row.                                      |
 | Adjust a continuous level | Slider       | Use a 7-point track, a 20-point thumb and a fixed-width percentage. Keep the readout steady as digits change.                                                           |
 | Understand a setting      | Info button  | A circled i reveals one line of explanation under the row. Let the explanation wrap. A second activation closes it.                                                     |
 | Reveal related rows       | Disclosure   | A chevron turns up when open. If a group closes around the focused item, return focus to the group heading.                                                             |
@@ -319,8 +332,8 @@ a binding, show the key or button the player actually uses.
 - **Travel.** Up and Down visit the next enabled control in reading order. Left
   and Right reach the info button or the other binding cell in the row. Group
   jumps move between sections, including the header. Make Close and desktop Quit
-  reachable. Keep Quit out of the ordinary downward path through the three
-  actions. Reveal the whole focused row before it can disappear behind a fade.
+  reachable. Keep Quit out of the ordinary downward path through the actions.
+  Reveal the whole focused row before it can disappear behind a fade.
 - **Editing.** In a dropdown, Up and Down move the ring only. On a slider, Left
   and Right adjust by
   [five percentage points](../../client/crates/kit_ui/src/widgets/slider.rs) per
@@ -353,22 +366,88 @@ clipping and input. Project its rectangles to the menu plane for the depth,
 lighting and shadow passes. Keep the screen-space press rectangle fixed through
 a lift. Particle quads, bloom, reflections and drop shadows never receive a hit.
 
-- The
+- The [card](../../client/crates/kit_ui/src/widgets/amethyst.rs) fits the safe
+  area. [Menu navigation](../../client/crates/app_client/src/client/menu.rs)
+  restores the opener and scroll position. The
   [Settings views](../../client/crates/app_screens/src/screens/settings/view)
-  supply the decisions. Use shared [widgets](../../client/crates/kit_ui/src) for
-  roles and control behavior. Reuse the
-  [focus search](../../client/crates/kit_scene/src/focus_search.rs) and
-  [binding model](../../client/crates/kit_scene/src/rebinds.rs) for every page.
-- Author the light and particle response once per component state. Drive
-  [effects](../vellum-3d-architecture.md#effects) from changes of state and the
-  sampled pose. Feed the [renderer](../../client/crates/vellum_render/src) the
-  same geometry, emission masks and light direction for both tiers.
-- **Enhanced** uses real lights, depth shadows, material highlights and bloom.
-  **Baseline** preserves contact shadows, a shader-drawn rim and a small number
-  of drifting particles using small blended quads. Reduce particle density, blur
-  resolution and reflection detail before sacrificing the outline or feedback.
-  The player must see the same choice and reach it at the same point in either
-  [graphics tier](../vellum-3d.md#the-baseline-tier).
+  share actions and persistence with the in-game sheet.
+- A [menu face](../../client/crates/kit_frame/src/frame/menu.rs) records the
+  clipped box, material, elevation and state separately from its text. Adjacent
+  controls can draw together. A popup still paints above earlier labels.
+- [Baseline](../../client/crates/vellum_render/src/menu.wgsl) computes the
+  contact shadow and rim analytically.
+  [Enhanced](../../client/crates/vellum_render/src/enhanced/menu.wgsl) uses
+  depth shadows, a cool key and a local light. Bloom combines the emitted light
+  before the renderer draws crisp text, checks and icons. Both
+  [graphics tiers](../vellum-3d.md#the-baseline-tier) keep the same targets. A
+  live game frame supplies no menu faces or light.
+
+## The game
+
+Amethyst also draws the controls that float over the table during play. The
+table itself keeps Arena's look, so only buttons and cards of the interface are
+Amethyst's.
+
+### The two buttons
+
+A button is one height, with a hairline rim and a gradient face. The button that
+a prompt expects, such as Keep 7 at the mulligan or Submit, is **violet** under
+a pale lavender rim. Every other button is **near-black ink-blue under a silver
+hairline** (a pale blue-grey rim). Both use the same light label colour. A
+hovered black button rises in its own slate under a brighter silver rim, so it
+never turns violet like the expected one. A disabled button is flat slate with
+dim type.
+
+Focus still reads on a violet button because the focus ring is not its rim. The
+ring is a lavender border at least the border-width token wide, inside the
+button's box, and it is wider than the hairline rim. The ring appears only while
+keyboard or controller navigation is active, and moving the pointer hides it.
+
+### Lit surfaces over the table
+
+Action and icon buttons (including the round pass-on button and the gear or Menu
+button) are table surfaces. A label too long for its button shrinks to fit it.
+
+- **Enhanced** draws each as a lit face floating over the table: an analytic
+  contact shadow that widens with elevation, the pointer's light, a lift on
+  hover and a sink on press, and the ripple of a press. The violet of the
+  expected button is its base colour.
+- **Baseline** draws the element's ordinary flat paint, with no lit face and no
+  light. A Baseline table at rest requests no frames for its buttons.
+
+Nothing on a button moves on its own. A frame is requested only while a face
+rises, sinks, ripples or follows the pointer, and with Reduce Motion on, hover
+and press resolve at once.
+
+### The game menu and Settings
+
+The gear on a desktop and the Menu button on a phone open the **game menu**, a
+5∶7 Amethyst card titled Menu over a dimmed table. It lists Return to Game,
+Settings, Log and Report bug (on a compact window only) and Concede, which is
+absent once the game is over. Concede turns the card into a question. Its safe
+answer, Back, takes the focus first. The foot shows the build's short commit.
+
+The card is modal: it takes every press, and priority shortcuts do nothing while
+it is open. Escape and the controller's cancel put the concede question away
+first, then close the card. Settings is the same scrolling card as the main
+menu's, built once with no branch on the screen. Closing Settings or a bug
+report returns to the game menu with focus on the action that opened it.
+
+### Colours that are Arena's
+
+Four things on the table are not Amethyst's, because they copy Arena. Do not
+restyle them to the palette.
+
+- **Picked and eligible outlines.** Eligible cards have a cyan outline and
+  picked ones a gold outline.
+- **Attack and block lines**, the arrows that join creatures, and the green and
+  red outlines of friendly and hostile targets.
+- **The turn glow** on a player's life orb: orange on the viewer's orb and blue
+  on the opponent's, with its pale gold rays for the player who must decide.
+- **Effects**, the light and smoke of spells, damage and counters. Their colours
+  come from the effects palette, not from Amethyst's violet.
+
+The [UI conventions](../ui-conventions.md) list each with its exceptions.
 
 ## Review a menu
 

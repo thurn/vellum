@@ -1413,14 +1413,14 @@ restore the old behavior.
   button reads "Submit" and the number picked so far, and the permanents picked
   leave together (FGsR_FGChOU 39:32–39:37). Settings wording follows Arena where
   Arena's recordings show it: the Options menu names the Gameplay, Graphics and
-  Audio tabs (HZqIS7wFshc 19:14), and the Gameplay screen names Auto Tap
-  (default on), Auto Order Triggered Abilities (default on), Auto Choose
-  Replacement Effects (default on) and Full Control (Ctrl in the shortcuts
-  table; HZqIS7wFshc 19:17) (by-u4g, by-a09o). Arena's Options menu lists
-  Gameplay, Graphics and Audio; its Gameplay screen checks Auto Tap, Auto Order
-  Triggered Abilities and Auto Choose Replacement Effects by default, and lists
-  Full Control on Ctrl in the shortcuts table (HZqIS7wFshc 19:14, HZqIS7wFshc
-  19:17).
+  Audio sections (HZqIS7wFshc 19:14), which are headings in Vellum's one
+  scrolling Settings card, and the Gameplay screen names Auto Tap (default on),
+  Auto Order Triggered Abilities (default on), Auto Choose Replacement Effects
+  (default on) and Full Control (Ctrl in the shortcuts table; HZqIS7wFshc 19:17)
+  (by-u4g, by-a09o). Arena's Options menu lists Gameplay, Graphics and Audio;
+  its Gameplay screen checks Auto Tap, Auto Order Triggered Abilities and Auto
+  Choose Replacement Effects by default, and lists Full Control on Ctrl in the
+  shortcuts table (HZqIS7wFshc 19:14, HZqIS7wFshc 19:17).
 - **Words: connive's discard.** Connive's discard says what a nonland card gets:
   "Discard a card. (If you discard a nonland card, put a +1/+1 counter on the
   conniving creature.)", with Submit 0 until a card is picked. Arena words the
@@ -1480,11 +1480,10 @@ restore the old behavior.
   its payment together (by-2ml, by-96t, by-pwe).
 - **Updating the app.** The Amethyst menu reserves a line inside the card for
   the spinner and "Updating". About shows the running version. A failure takes
-  priority over the update line. The original Start shows the spinner in the
-  bottom right corner on desktop and in a separate band on the phone. The app
-  switches versions when Start has no sheet or game. It then shows "Updated to
-  v412" with the new release number for ten seconds. Matches and sheets never
-  show update notices.
+  priority over the update line. The app switches versions when the main menu is
+  on a page it can restore and no game, sheet, open list or edit is active. It
+  then shows "Updated to v412" with the new release number for ten seconds.
+  Matches and sheets never show update notices.
 - **Why a click is refused.** An illegal click shows its reason at the permanent
   that forbids it (by-l2ez).
 
@@ -1919,14 +1918,14 @@ recordings do not show them.
 - **Choosing new targets.** A spell whose targets may each be kept or changed
   asks "Choose a target." for each one, with Decline keeping that target, the
   existing target prompt. A changed target's arrow moves to the new target.
-- **Choosing the deck.** The New Game screen chooses each player's deck from a
-  dropdown: Your Deck on the left and Opponent's Deck on the right, each a
-  button showing the chosen deck that opens the list of decks under it, with the
-  menu's look and a check mark on the chosen one. Both lists start with Random,
-  a constructed deck the game's seed picks, so a seed replays the same decks,
-  and both list only constructed decks. Dandân, whose players draw from one
-  shared library, is a format of its own, so neither list offers it. The
-  subtitle names the decks, as "Dimir Hogaak vs. Random". On a phone the
+- **Choosing the deck.** The deck screen of a Single Player format chooses each
+  player's deck from a dropdown: Your Deck on the left and Opponent's Deck on
+  the right, each a button showing the chosen deck that opens the list of decks
+  under it, with the menu's look and a check mark on the chosen one. Both lists
+  start with Random, a constructed deck the game's seed picks, so a seed replays
+  the same decks, and both list only constructed decks. Dandân, whose players
+  draw from one shared library, is a format of its own, so neither list offers
+  it. The subtitle names the decks, as "Dimir Hogaak vs. Random". On a phone the
   dropdowns stand side by side in the row of the sound button. A press outside
   an open list, or Escape, closes it. Arena's play screen has no equivalent.
 - **Choosing what an entering attacker attacks.** A creature that enters
@@ -1984,9 +1983,9 @@ recordings do not show them.
   the left face button inspects, the top face button triggers the primary
   action, the shoulders cycle groups, the right stick scrolls, the left trigger
   undoes, the right trigger holds full control while held, and Start opens
-  Settings. Button prompts use Xbox positional names in the Input tab and are
-  not drawn on the table. Arena has a few keyboard shortcuts and no controller
-  support.
+  Settings (in a game, the game menu that holds it). Button prompts use Xbox
+  positional names in Settings' Input section and are not drawn on the table.
+  Arena has a few keyboard shortcuts and no controller support.
 - **Controlling another player.** While the viewer controls the opponent's turn,
   each decision they make for the opponent says "For opponent" before what it
   asks; a priority says only that.
@@ -2200,7 +2199,7 @@ recordings do not show them.
   mutating, never the choice. A card under a merged permanent is in the merged
   zone and is not drawn on the table.
 - **Opening a dropdown.** A dropdown's list on the menu card, such as a deck on
-  the New Game screen or a setting in Settings, appears in the frame that
+  a format's deck screen or a setting in Settings, appears in the frame that
   answers the press, with no entrance, so that it never lags the click. It
   closes in 110 ms, fading as it slides 6 points back into the field, down from
   a field above it or up from a field below it, and takes no presses while it
@@ -2447,9 +2446,10 @@ recordings do not show them.
   install plays, a panel over the shaded table asks "Is it ok if we collect
   anonymized crash reports and gameplay logs in order to help with debugging?
   You can change this at any time in the Settings." under the title "Analytics",
-  with No and Yes side by side. The opening hand and mulligan controls appear
-  after either answer, and the panel never opens again. The words are the
-  owner's. It is built from the settings panel and its buttons.
+  with Sure, the violet main button, and No Thanks side by side. The opening
+  hand and mulligan controls appear after either answer, and the panel never
+  opens again. The words are the owner's. It is an Amethyst card that takes
+  every press meant for the table.
 - **The build at the game menu's foot.** The foot of the game menu's card holds
   one line of small, dim text with the first seven characters of the commit the
   app was built from, with no label. A build whose commit is unknown shows

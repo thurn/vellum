@@ -56,7 +56,7 @@ recipe with `just client new <kind> --help` before running
 
 `just client story from verbs-zones --at end` saves a replayable story and prints
 the command to open it. Use `--out <path.story>` to keep the file and
-`--feature settings` to capture settings controls as editable values.
+`--feature settings` to capture the Settings card's controls as editable values.
 The [toolkit story grammar](../../../client/crates/kit_probe/AGENTS.md)
 and [game story grammar](../../../client/crates/game_probe/AGENTS.md)
 show how to write stories by hand.

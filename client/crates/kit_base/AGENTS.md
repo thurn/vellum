@@ -7,7 +7,8 @@ out of it. The host supplies data to the client.
 Start at `data::Data` and `data::read` for tuning, `geometry` and `pose::Pose`
 for coordinates and motion, or `paint` and `atlas` for drawing inputs. Validate
 finite values and ranges at the data boundary. The build script generates
-`tokens` from `data/design-tokens.json` and embeds the serif fonts.
+`tokens` from `data/design-tokens.json` and embeds the Tinos serif faces. A
+button's label type is a token (Crimson Pro), not the serif face.
 
 `kit_base_tests/tests/all/` exercises data parsing and tokens. Paint helpers
 have unit tests beside their source. A tuning field can break both embedded

@@ -56,5 +56,5 @@ copies, `{id:03}` pads the slot, `on(#7)` attaches to #7. Zones keep line order.
 
 `just client story from <recording> --at <moment>` writes a portable example
 with the selected window, seat, time and protocol messages. Use
-`--feature settings` for an editable settings story. A feature story with
-`replay` can drive the full client when it depends on another feature.
+`--feature settings` for an editable story of the Settings card. A feature story
+with `replay` can drive the full client when it depends on another feature.

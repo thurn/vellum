@@ -1,8 +1,9 @@
 # Working in `app_screens`
 
 This crate builds utility screens and controls, including start, settings, bug
-report, gallery and testing. Game prompts and manual play belong to the game
-crates. The app client owns registration, routing and host requests.
+report, gallery and testing, and the game menu card that a game opens. Game
+prompts and manual play belong to the game crates. The app client owns
+registration, routing and host requests.
 
 Start at `screens::screen` and `ScreenIn` for the selected screen, or
 `screens::settings` for the Settings card, which the main menu and a game both
