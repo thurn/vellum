@@ -457,8 +457,11 @@ helpers = ["multivac", "cygnus"]
 # `budgets` names the families that hold a measured cost under a limit. Upkeep switches off a
 # check that has held master back for an hour unless one of its fixes changed product behavior,
 # and for a budget family a fix that brought the cost back under the limit does not count.
+# `efficiency` is report-only because its findings were fleet-wide totals that workers could
+# rarely act on: of the ten filed after the restart of Ignite, one led to a real change. Its
+# findings stay on the hub's efficiency page, and a fixable cause is filed by hand.
 [rules]
-report_only = ["tier-gap"]
+report_only = ["tier-gap", "efficiency"]
 # The six-hour automatic landings freeze stays permanently enabled as a backstop
 # alongside candidate incidents and revert-first. Operator stops remain in force.
 auto_freeze = true

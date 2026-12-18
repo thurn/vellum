@@ -25,9 +25,15 @@ pub const SOURCE: &str = "findings";
 /// How old a machine's last report of a finding may be and still count.
 const FRESH_DAYS: f64 = 14.0;
 
-/// Every rule of the efficiency dashboard, as one Ignite rule. Whether a finding is report-only
-/// is decided by its own rule's name in `ignite.toml`.
-pub struct Efficiency;
+/// The name under which `ignite.toml` lists this rule as report-only.
+pub const NAME: &str = "efficiency";
+
+/// Every rule of the efficiency dashboard, as one Ignite rule. Listing [`NAME`] as report-only
+/// in `ignite.toml` reports every finding without filing; listing one dashboard rule's name
+/// reports only that rule's finding.
+pub struct Efficiency {
+    pub report_only: bool,
+}
 
 /// One finding of the dashboard, as one machine reported it.
 struct Reported {
@@ -40,11 +46,11 @@ struct Reported {
 
 impl Rule for Efficiency {
     fn name(&self) -> &'static str {
-        "efficiency"
+        NAME
     }
 
     fn report_only(&self) -> bool {
-        false
+        self.report_only
     }
 
     fn find(&self, conn: &Connection, now: Timestamp) -> rusqlite::Result<Vec<Finding>> {

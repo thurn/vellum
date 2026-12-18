@@ -63,7 +63,7 @@ fn check(config: &Config, policy: Policy) {
                     .to_owned(),
             ],
             defer_unproven: true,
-            ..Rules::default()
+            report_only: ["tier-gap", "efficiency"].map(str::to_owned).into(),
         }
     );
 }

@@ -364,6 +364,27 @@ fn tier_gap_is_reported_and_never_filed() {
 }
 
 #[test]
+fn listing_efficiency_as_report_only_files_none_of_its_findings() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let report = json!({"groups": [{"unit": "agent_hours", "findings": [
+        {"rule": "queued", "unit": "agent_hours", "summary": "waited for CPU",
+         "saving_per_week": {"agent_hours": 70.0}, "cost_per_week": 70.0, "evidence": "e"}]}]});
+    conn.execute(
+        "INSERT INTO metrics (machine, source, data, at) VALUES ('m-1', ?1, ?2, ?3)",
+        params![efficiency::SOURCE, report.to_string(), ago(0.5)],
+    )
+    .unwrap();
+    let config = config::Rules {
+        report_only: vec![efficiency::NAME.to_owned()],
+        ..config::Rules::default()
+    };
+    let evaluation = filing::evaluate(&mut conn, &super::all(&config), &config, now()).unwrap();
+    assert!(evaluation.filed.is_empty());
+    assert_eq!(ticket_count(&conn), 0);
+    assert!(evaluation.reported.iter().any(|f| f.rule == "queued"));
+}
+
+#[test]
 fn a_protected_check_with_a_year_of_runs_and_no_catch_files_nothing() {
     let mut conn = hub::open_in_memory().unwrap();
     for day in 0..365 {

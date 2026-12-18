@@ -9152,7 +9152,9 @@ Rules for filing:
   adds no comment seven days after it lands, because no rule found the waste and
   so none can measure it again.
 - A rule can be listed as report-only. `tier-gap`, which compares model tiers,
-  is report-only, because the choice of model stays with people.
+  is report-only, because the choice of model stays with people. `efficiency`,
+  which turns the efficiency dashboard's findings into tickets, is report-only
+  because its findings are fleet-wide totals that a worker can rarely act on.
 - `never-caught` never names a check on the protected list in `ignite.toml`: the
   native app startup, Clippy, Pyre, source rules and oracle families. They are
   cheap, and what they guard is too basic to give up for want of a recent

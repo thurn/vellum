@@ -84,7 +84,9 @@ pub fn all(rules: &config::Rules) -> Vec<Box<dyn Rule>> {
         Box::new(rejected_command::RejectedCommand {
             report_only: report_only(rejected_command::NAME),
         }),
-        Box::new(efficiency::Efficiency),
+        Box::new(efficiency::Efficiency {
+            report_only: report_only(efficiency::NAME),
+        }),
     ]
 }
 
