@@ -499,6 +499,21 @@ def test_build_blames_the_cards_that_use_a_token_whose_printings_differ(
 
     monkeypatch.setattr(card_check, "command", fake)
     rejected: list[tuple[str, str]] = []
+
+    class Rejects:
+        def reject(
+            self, card: driver.Card, outcome: str, detail: str, bucket: str
+        ) -> None:
+            rejected.append((card.name, bucket))
+
+    passed = build.Build().run([spirit, wolf, plain], Rejects(), False)  # type: ignore[arg-type]
+    assert passed == [plain]
+    assert sorted(rejected) == [
+        ("card 1", "build:token-printings"),
+        ("card 2", "build:token-printings"),
+    ]
+
+
 def test_build_script_failure_rejects_only_the_card_that_breaks_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -535,14 +550,6 @@ def test_build_script_failure_rejects_only_the_card_that_breaks_it(
         def reject(
             self, card: driver.Card, outcome: str, detail: str, bucket: str
         ) -> None:
-            rejected.append((card.name, bucket))
-
-    passed = build.Build().run([spirit, wolf, plain], Rejects(), False)  # type: ignore[arg-type]
-    assert passed == [plain]
-    assert sorted(rejected) == [
-        ("card 1", "build:token-printings"),
-        ("card 2", "build:token-printings"),
-    ]
             rejected.append((card.name, detail, bucket))
 
     passed = build.Build().run(cards, Rejects(), False)  # type: ignore[arg-type]
