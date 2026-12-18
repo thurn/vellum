@@ -197,6 +197,43 @@ def test_rejects_condition(
 
 
 @pytest.mark.parametrize(
+    ("name", "expected"),
+    (
+        (
+            "beastbond outcaster",
+            "Condition::Compare(Amount::Count(&Objects::All { zone: Zone::Battlefield, filter: Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You), power_at_least(4)]) }), Comparison::AtLeast, Amount::Fixed(1))",
+        ),
+        (
+            "acclaimed contender",
+            "Condition::Compare(Amount::Count(&Objects::Other(&Objects::All { zone: Zone::Battlefield, filter: Filter::All(&[Filter::Subtype(Subtype::Knight), Filter::Whose(&Players::You)]) })), Comparison::AtLeast, Amount::Fixed(1))",
+        ),
+        (
+            "ana sanctuary",
+            "Condition::Compare(Amount::Count(&Objects::All { zone: Zone::Battlefield, filter: Filter::AnyOf(&[Filter::All(&[Filter::Whose(&Players::You), Filter::Colors(Colors::BLUE)]), Filter::All(&[Filter::Whose(&Players::You), Filter::Colors(Colors::BLACK)])]) }), Comparison::AtLeast, Amount::Fixed(1))",
+        ),
+    ),
+)
+def test_reads_controls_type(cards: dict[str, Json], name: str, expected: str) -> None:
+    trigger = cast(Json, cast(list[object], cards[name]["triggers"])[0])
+    build = Build(description=str(trigger["description"]))
+    assert condition(trigger["condition"], build) == expected
+
+
+def test_rejects_controls_type_neighbours(cards: dict[str, Json]) -> None:
+    trigger = cast(Json, cast(list[object], cards["ana sanctuary"]["triggers"])[0])
+    # An Or says nothing of its controller, so the Oracle text has to.
+    with pytest.raises(Unsupported) as error:
+        condition(trigger["condition"], Build(description="if an opponent controls it"))
+    assert error.value.node_kind == "condition:ControlsType.filter:Or"
+    other = cast(Json, cast(list[object], cards["acclaimed contender"]["triggers"])[0])
+    changed = json.loads(json.dumps(other["condition"]))
+    changed["filter"]["controller"] = "Opponent"
+    with pytest.raises(Unsupported) as error:
+        condition(changed, Build())
+    assert error.value.node_kind == "condition:ControlsType.filter.controller"
+
+
+@pytest.mark.parametrize(
     ("name", "path", "builder", "expected"),
     (
         (

@@ -102,6 +102,59 @@ def controls_none(node: Node, build: Build) -> str:
     return compare(f"Amount::Count(&{objects})", "Equal", 0)
 
 
+def controls_type(node: Node, build: Build) -> str:
+    """ "You control a [filter]" and "you control another [filter]": at least one matching
+    permanent on the battlefield, as `IsPresent` reads it.
+
+    The filter is a `Typed` node whose controller is You, or an `Or` of `Typed` nodes whose
+    controllers Phase leaves null. The `Or` has no controller of its own, so the Oracle
+    text must say "you control" for the branches to be yours."""
+    kind = "condition:ControlsType.filter"
+    target = Node(node.take("filter"), kind)
+    shape = target.take("type")
+    if shape == "Typed":
+        expression, other = controlled_typed(target, build, kind)
+    elif shape == "Or":
+        if "you control" not in build.description.casefold():
+            raise Unsupported("ControlsType: Or without 'you control'", f"{kind}:Or")
+        branches = items(target.take("filters"))
+        if len(branches) < 2:
+            raise Unsupported("ControlsType: Or of one filter", f"{kind}:Or")
+        parts: list[str] = []
+        for branch in branches:
+            member = Node(branch, f"{kind}.filters")
+            member.expect("type", "Typed", required=True)
+            member.expect("controller", None)
+            member.fields["controller"] = "You"
+            part, member_other = controlled_typed(member, build, f"{kind}.filters")
+            if member_other:
+                raise Unsupported("ControlsType: Another in an Or", f"{kind}.filters")
+            parts.append(part)
+        expression, other = f"Filter::AnyOf(&[{', '.join(parts)}])", False
+    else:
+        raise Unsupported(f"ControlsType: filter {shape!r}", f"{kind}:{shape}")
+    target.finish()
+    objects = f"Objects::All {{ zone: Zone::Battlefield, filter: {expression} }}"
+    if other:
+        objects = f"Objects::Other(&{objects})"
+    return compare(f"Amount::Count(&{objects})", "AtLeast", 1)
+
+
+def controlled_typed(target: Node, build: Build, kind: str) -> tuple[str, bool]:
+    """The filter of a `Typed` node whose controller is You, and whether it said "another"."""
+    if target.fields.get("controller") != "You":
+        raise Unsupported("ControlsType: expected controller You", f"{kind}.controller")
+    properties = items(target.take("properties", []))
+    other = {"type": "Another"} in properties
+    target.fields["properties"] = [p for p in properties if p != {"type": "Another"}]
+    # "Any" is no type restriction; on the battlefield every object is a permanent.
+    if target.fields.get("type_filters") == ["Any"]:
+        target.fields["type_filters"] = []
+    result = filter_of(target, build)
+    target.finish()
+    return result, other
+
+
 def subtype_count(node: Node, build: Build) -> str:
     subtype = node.take("subtype")
     if subtype == "creatures with different power" and node.fields.get("count") == 3:
@@ -263,6 +316,7 @@ def source_in_zone(node: Node, build: Build, expression: str) -> str:
 
 for _key, _reader in (
     ("ControlsNone", controls_none),
+    ("ControlsType", controls_type),
     ("YouControlSubtypeCountAtLeast", subtype_count),
     ("YouControlCoreTypeCountAtLeast", core_type_count),
     ("YouControlColorPermanentCountAtLeast", color_count),
