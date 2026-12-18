@@ -71,9 +71,8 @@ pub(super) fn modal(proposal: &ProposalView, input: &HudIn) -> Element {
         card.button(&words.format(&Msg::hud_shortcut_respond_at()))
             .on_press(press(ShortcutMessage::RespondAt)),
     ]);
-    let title = words.format(&Msg::hud_shortcut_responder_title(&*proposer(
-        proposal, input,
-    )));
+    let player = side_name(proposal.proposer, words);
+    let title = words.format(&Msg::hud_shortcut_responder_title(player.as_str()));
     let mut root = card
         .assemble_named(NAME, card.header_titled(&title), body, Some(footer))
         .background(color::BACKDROP)
