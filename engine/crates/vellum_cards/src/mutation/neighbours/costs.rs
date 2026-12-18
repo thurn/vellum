@@ -2,7 +2,7 @@
 
 use vellum_card::{Cost, CostAction, CostPart, ManaCost, Measure, Zone};
 
-use super::{Kind, Neighbours, leak_slice};
+use super::{Kind, Neighbours, leak_slice, noted};
 
 pub(super) fn unsigned(n: u8) -> impl Iterator<Item = u8> {
     [n.checked_sub(1), n.checked_add(1)].into_iter().flatten()
@@ -41,7 +41,9 @@ pub(super) fn parts(parts: &'static [CostPart]) -> Neighbours<&'static [CostPart
         let mut remaining = parts.to_vec();
         remaining.remove(index);
         out.push((format!("drop part {index}"), leak_slice(remaining)));
-        for (name, changed) in changes(part) {
+        let changes = changes(part);
+        noted("CostPart", &part, 1 + changes.len());
+        for (name, changed) in changes {
             let mut changed_parts = parts.to_vec();
             changed_parts[index] = changed;
             out.push((format!("part {index} {name}"), leak_slice(changed_parts)));

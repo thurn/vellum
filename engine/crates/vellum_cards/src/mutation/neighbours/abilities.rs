@@ -8,7 +8,9 @@ use vellum_card::{
 use vellum_kernel::listener::listens_to;
 use vellum_kernel::table::{is_sacrificed, is_simple};
 
-use super::{Kind, Neighbours, continuous, costs, effects, leak, leak_slice, operands};
+use super::{
+    Kind, Neighbours, at as at_node, continuous, costs, effects, leak, leak_slice, operands,
+};
 
 pub(super) fn ability_neighbours(
     ability: &Ability,
@@ -17,15 +19,18 @@ pub(super) fn ability_neighbours(
     at: &str,
 ) -> Vec<(String, Kind, String, Ability)> {
     let mut out = Vec::new();
+    let at_ability = at;
     let mut add = |field: &str, kind, name, changed| {
         out.push((format!("{at}, {field}"), kind, name, changed));
     };
     match ability.kind() {
         AbilityKind::Spell | AbilityKind::ManaChange => {}
         AbilityKind::Activated | AbilityKind::Mana => {
-            for (kind, name, cost) in
-                costs::costs(*ability.cost(), ability.kind() == AbilityKind::Activated)
-            {
+            let generic = ability.kind() == AbilityKind::Activated;
+            let found = at_node(&format!("{at}, cost"), || {
+                costs::costs(*ability.cost(), generic)
+            });
+            for (kind, name, cost) in found {
                 add(
                     "cost",
                     kind,
@@ -46,14 +51,17 @@ pub(super) fn ability_neighbours(
         }
         AbilityKind::Triggered => {
             let trigger = ability.trigger().expect("triggered ability");
-            for (field, kind, name, trigger) in triggers(trigger, ability) {
+            let found = triggers(trigger, ability);
+            trigger_sites(&format!("{at}, trigger"), trigger, &found);
+            for (field, kind, name, trigger) in found {
                 if listens_to(&trigger, ability.zones()).is_ok() {
                     add(field, kind, name, ability.with_trigger(leak(trigger)));
                 }
             }
         }
         AbilityKind::Static | AbilityKind::Replacement => {
-            for (field, kind, name, changed) in continuous::abilities(ability) {
+            let found = at_node(at_ability, || continuous::abilities(ability));
+            for (field, kind, name, changed) in found {
                 add(field, kind, name, preserve(ability, changed));
             }
         }
@@ -74,11 +82,17 @@ pub(super) fn ability_neighbours(
             "negated".to_owned(),
             ability.only_if(leak(Condition::Not(condition))),
         );
-        for (name, changed) in operands::tallies(*condition) {
+        let tallies = operands::tallies(*condition);
+        super::record(
+            &format!("{at_ability}, condition"),
+            || super::what("Condition", condition),
+            1 + tallies.len(),
+        );
+        for (name, changed) in tallies {
             add("condition", kind, name, ability.only_if(leak(changed)));
         }
     }
-    for (field, kind, name, changed) in target_neighbours(ability) {
+    for (field, kind, name, changed) in target_neighbours(ability, at_ability) {
         add(&field, kind, name, changed);
     }
     if ability.kind() != AbilityKind::Mana
@@ -105,13 +119,25 @@ pub(super) fn ability_neighbours(
 
 /// Neighbours of an ability's targets: a combat role in a target's filter swapped for
 /// another, and an optional target made required or the reverse.
-fn target_neighbours(ability: &Ability) -> Vec<(String, Kind, String, Ability)> {
+fn target_neighbours(ability: &Ability, at: &str) -> Vec<(String, Kind, String, Ability)> {
     let mut out = Vec::new();
     let mut add = |field: &str, kind, name, changed| {
         out.push((field.to_owned(), kind, name, changed));
     };
     for (j, spec) in ability.targets().iter().enumerate() {
-        for (name, filter) in super::targets::only_flips(spec.filter) {
+        let flips = super::targets::only_flips(spec.filter);
+        let swaps = super::modified::target_swaps(ability, j);
+        let roles = super::roles::target_role_swaps(ability, j);
+        let filters = flips.len() + swaps.len() + roles.len();
+        let node = format!("{at}, target {j}");
+        super::record(&node, || super::what("Filter", &spec.filter), filters);
+        let optional = usize::from(spec.minimum == 0);
+        super::record(
+            &node,
+            || super::what("TargetSpec", spec),
+            filters + optional,
+        );
+        for (name, filter) in flips {
             let mut specs = ability.targets().to_vec();
             specs[j].filter = filter;
             add(
@@ -121,11 +147,7 @@ fn target_neighbours(ability: &Ability) -> Vec<(String, Kind, String, Ability)> 
                 ability.targeting(leak_slice(specs)),
             );
         }
-        let swaps = super::modified::target_swaps(ability, j);
-        for (name, changed) in super::roles::target_role_swaps(ability, j)
-            .into_iter()
-            .chain(swaps)
-        {
+        for (name, changed) in roles.into_iter().chain(swaps) {
             add(
                 &format!("target {j} filter"),
                 Kind::TargetFilter,
@@ -479,6 +501,34 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::DiesOrExiled
         | Event::LastCounterRemoved(_) => return None,
     })
+}
+
+/// Records the sites of a trigger whose neighbours are `found`: its event, its subject, and the
+/// filter its subject names.
+fn trigger_sites(node: &str, trigger: &Trigger, found: &[(&'static str, Kind, String, Trigger)]) {
+    let count = |field| found.iter().filter(|&&(f, ..)| f == field).count();
+    super::record(
+        node,
+        || super::what("TriggerEvent", &trigger.event),
+        count("trigger event"),
+    );
+    super::record(
+        node,
+        || super::what("Subject", &trigger.subject),
+        count("trigger subject"),
+    );
+    if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
+    {
+        let flips = super::targets::subject_only_flips(trigger).len();
+        super::record(node, || super::what("Filter", &filter), flips);
+    }
+    if let TriggerEvent::State(condition) = trigger.event {
+        super::record(
+            node,
+            || super::what("Condition", condition),
+            count("trigger event"),
+        );
+    }
 }
 
 fn triggers(trigger: &Trigger, ability: &Ability) -> Vec<(&'static str, Kind, String, Trigger)> {

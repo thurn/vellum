@@ -517,6 +517,8 @@ pub struct Report {
     /// The kind of node each survivor changed (`Amount`, `Keyword`), by "node: neighbour",
     /// which `just card ingest` groups rejected cards by.
     pub kinds: std::collections::BTreeMap<String, String>,
+    /// Each node no mutant changes, as `neighbours::unmutated` lists them.
+    pub unmutated: Vec<String>,
 }
 
 /// Checks a card against its generated scenarios, counting only the kills the oracles
@@ -663,6 +665,7 @@ fn report_with(
             .collect(),
         blind: Vec::new(),
         kinds: survived.into_iter().collect(),
+        unmutated: neighbours::unmutated(def),
     }
 }
 

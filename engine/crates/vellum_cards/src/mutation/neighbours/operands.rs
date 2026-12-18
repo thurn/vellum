@@ -1,10 +1,17 @@
 //! Neighbouring values shared by definitions and effects.
-use super::{Kind, Neighbours, leak};
-use vellum_card::{Amount, Condition, Effect, Filter, Objects, Players, Span, Stat, Tally, Zone};
+use super::{Kind, Neighbours, here, leak, noted};
+use vellum_card::{
+    Amount, Condition, CounterKind, Effect, Filter, Objects, Players, Span, Stat, Tally, Zone,
+};
 
 /// The other players a card could have named: "you", "each opponent" and "each player" for
 /// one another, and an object's owner for its controller and the reverse.
 pub(super) fn players(player: Players) -> Neighbours<Players> {
+    here("Players", &player, other_players(player))
+}
+
+/// [`players`], recording no site.
+fn other_players(player: Players) -> Neighbours<Players> {
     const SIMPLE: [Players; 3] = [Players::You, Players::EachOpponent, Players::EachPlayer];
     match player {
         Players::You | Players::EachOpponent | Players::EachPlayer => SIMPLE
@@ -36,11 +43,12 @@ pub(super) fn players(player: Players) -> Neighbours<Players> {
 /// player; the engine asks the first of them in turn order (`Run::one` in `vellum_rules`), and
 /// a card in which each player chooses says so with `Effect::ForEachPlayer`.
 pub(super) fn chooser(player: Players) -> Neighbours<Players> {
-    match player {
+    let found = match player {
         Players::You => vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)],
         Players::EachOpponent => vec![("Players::You".to_owned(), Players::You)],
-        _ => players(player),
-    }
+        _ => other_players(player),
+    };
+    here("Players", &player, found)
 }
 
 /// A comparison of a turn tally ([`Amount::Tally`]) with the tally of the other span, life
@@ -84,6 +92,11 @@ pub(super) fn tallies(condition: Condition) -> Neighbours<Condition> {
 
 /// An amount one higher and one lower.
 pub(super) fn amounts(amount: Amount) -> Neighbours<Amount> {
+    here("Amount", &amount, other_amounts(amount))
+}
+
+/// [`amounts`], recording no site.
+fn other_amounts(amount: Amount) -> Neighbours<Amount> {
     match amount {
         Amount::Fixed(n) => {
             // "Any number" is `u8::MAX`. It has no neighbours: a game with 254 copies of one card
@@ -149,6 +162,17 @@ pub(super) fn amounts(amount: Amount) -> Neighbours<Amount> {
 /// The objects a card could have named instead: the same zone with any filter, and the
 /// cards of the other players named as [`players`] names them.
 pub(super) fn objects(which: Objects) -> Neighbours<Objects> {
+    here("Objects", &which, other_objects(which))
+}
+
+/// [`objects`], recording a site for the filter it widens but none for `which`.
+pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
+    if let Objects::All { filter, .. }
+    | Objects::InZoneOf { filter, .. }
+    | Objects::Matching(_, filter) = which
+    {
+        noted("Filter", &filter, usize::from(filter != Filter::Any));
+    }
     let any = "filter Filter::Any".to_owned();
     match which {
         Objects::All { zone, filter } if filter != Filter::Any => {
@@ -211,6 +235,12 @@ pub(super) fn objects(which: Objects) -> Neighbours<Objects> {
             .collect(),
         _ => Vec::new(),
     }
+}
+
+/// The other counter kinds a card could have placed: none yet, so the site of a placed
+/// counter kind is one [`super::unmutated`] reports.
+pub(super) fn counters(kind: CounterKind) -> Neighbours<CounterKind> {
+    here("CounterKind", &kind, Vec::new())
 }
 
 /// The other zones a card could have put a card into.

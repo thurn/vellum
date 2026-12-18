@@ -6,7 +6,7 @@ use vellum_card::{
     Rewrite, RuleChange, Types, When, Zone,
 };
 
-use super::{Kind, Neighbours, costs, leak, leak_slice, operands};
+use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands};
 
 mod assigns;
 mod blocked_by;
@@ -41,6 +41,11 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
 }
 
 fn filters(filter: Filter) -> Neighbours<Filter> {
+    here("Filter", &filter, other_filters(filter))
+}
+
+/// [`filters`], recording no site.
+fn other_filters(filter: Filter) -> Neighbours<Filter> {
     let mut out = controller_swaps(filter);
     out.extend(super::modified::swaps(filter));
     if filter == Filter::Any {
@@ -90,6 +95,11 @@ fn controller_swaps(filter: Filter) -> Neighbours<Filter> {
 }
 
 fn affected(objects: Objects) -> Neighbours<Objects> {
+    here("Objects", &objects, other_affected(objects))
+}
+
+/// [`affected`], recording no site for `objects` itself.
+fn other_affected(objects: Objects) -> Neighbours<Objects> {
     match objects {
         Objects::This | Objects::AttachedTo => vec![(
             "all creatures".to_owned(),
@@ -106,11 +116,11 @@ fn affected(objects: Objects) -> Neighbours<Objects> {
             .into_iter()
             .map(|(name, filter)| (name, Objects::Everywhere(filter)))
             .collect(),
-        Objects::Other(inner) => affected(*inner)
+        Objects::Other(inner) => other_affected(*inner)
             .into_iter()
             .map(|(name, o)| (name, Objects::Other(leak(o))))
             .collect(),
-        _ => operands::objects(objects),
+        _ => operands::other_objects(objects),
     }
 }
 
@@ -125,6 +135,7 @@ fn layers(layer: &LayerSpec) -> Vec<(&'static str, Kind, String, LayerSpec)> {
         ));
     }
     if let Some(condition) = layer.condition {
+        noted("Condition", &condition, 1);
         out.push((
             "condition",
             Kind::StaticCondition,
@@ -138,6 +149,8 @@ fn layers(layer: &LayerSpec) -> Vec<(&'static str, Kind, String, LayerSpec)> {
     for (index, &modification) in layer.modifications.iter().enumerate() {
         let mut modifications = layer.modifications.to_vec();
         modifications.remove(index);
+        let changes = modifications_of(modification);
+        noted("Modification", &modification, 1 + changes.len());
         out.push((
             "modification",
             Kind::StaticModification,
@@ -147,7 +160,7 @@ fn layers(layer: &LayerSpec) -> Vec<(&'static str, Kind, String, LayerSpec)> {
                 ..*layer
             },
         ));
-        for (name, changed) in modifications_of(modification) {
+        for (name, changed) in changes {
             let mut modifications = layer.modifications.to_vec();
             modifications[index] = changed;
             out.push((
@@ -174,13 +187,15 @@ pub(super) fn modify_neighbours(
     for (index, &modification) in modifications.iter().enumerate() {
         let mut dropped = modifications.to_vec();
         dropped.remove(index);
+        let changes = modifications_of(modification);
+        noted("Modification", &modification, 1 + changes.len());
         out.push((
             Kind::ModifyModification,
             format!("{index} drop"),
             leak_slice(dropped),
             duration,
         ));
-        for (name, changed) in modifications_of(modification) {
+        for (name, changed) in changes {
             let mut list = modifications.to_vec();
             list[index] = changed;
             out.push((
@@ -306,6 +321,8 @@ fn replacement_events(
 fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, Replacement)> {
     let mut out = Vec::new();
     replacement_events(replacement, &mut out);
+    noted("Replaced", &replacement.replaces, out.len());
+    let events = out.len();
     let rewrite = |rewrite| Replacement {
         rewrite,
         ..*replacement
@@ -359,11 +376,16 @@ fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, R
         }));
     }
     if let Rewrite::EntersWithCounters(kind, n) = replacement.rewrite {
+        operands::counters(kind);
         // A fixed number is named by its value alone, as it was when the field was a number.
         let neighbours: Neighbours<Amount> = match *n {
-            Amount::Fixed(n) => costs::unsigned(n)
-                .map(|n| (n.to_string(), Amount::Fixed(n)))
-                .collect(),
+            Amount::Fixed(n) => here(
+                "Amount",
+                &Amount::Fixed(n),
+                costs::unsigned(n)
+                    .map(|n| (n.to_string(), Amount::Fixed(n)))
+                    .collect(),
+            ),
             other => operands::amounts(other),
         };
         out.extend(neighbours.into_iter().map(|(name, n)| {
@@ -385,6 +407,7 @@ fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, R
             )
         }));
     }
+    noted("Rewrite", &replacement.rewrite, out.len() - events);
     out
 }
 
@@ -435,6 +458,7 @@ pub(super) fn rules(rule: &RuleChange) -> Vec<(Kind, String, RuleChange)> {
             RuleChange { what, ..*rule },
         ));
     }
+    noted("RuleChange", &rule.what, out.len());
     out
 }
 

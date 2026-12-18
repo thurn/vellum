@@ -45,7 +45,9 @@ WEAK = "Weak Bear"
 FAILING = "Failing Bear"
 OLD = "Old Bear"
 CRASHING = "Crashing Bear"
-ALL: list[str] = [KEPT, *BROKEN, WORDY, BARE, WEAK, FAILING, OLD, CRASHING]
+# Its definition has nodes no mutant changes.
+LOOSE = "Loose Bear"
+ALL: list[str] = [KEPT, *BROKEN, WORDY, BARE, WEAK, FAILING, OLD, CRASHING, LOOSE]
 
 
 class Commands:
@@ -131,6 +133,15 @@ class Commands:
             "survivors": survivors,
             "blind": [],
             "kinds": {s: "Amount" for s in survivors},
+            "unmutated": (
+                [
+                    "ability 0: Players::ThatPlayer",
+                    "Servo: ability 1: Players::ThatPlayer",
+                    "unvisited: Players x2",
+                ]
+                if name == LOOSE
+                else []
+            ),
             "cut": 0,
         }
 
@@ -229,6 +240,7 @@ def test_ingest_keeps_only_the_card_that_passes_every_step(
         FAILING: "oracle",
         OLD: "oracle",
         CRASHING: "generated",
+        LOOSE: "unmutated",
     }
     assert report["counts"] == {
         "kept": 1,
@@ -237,6 +249,7 @@ def test_ingest_keeps_only_the_card_that_passes_every_step(
         "no-scenarios": 1,
         "generated": 2,
         "oracle": 2,
+        "unmutated": 1,
     }
     # Only the kept card's file is left beside the one ingest did not write.
     assert lea(sources) == ["kept_bear.rs", "written_bear.rs"]
@@ -252,11 +265,13 @@ def test_ingest_keeps_only_the_card_that_passes_every_step(
         "oracle:xmage:failed",
         "oracle:xmage:no exporter",
         "oracle:forge:no exporter",
+        "unmutated:Players::ThatPlayer",
+        "unmutated:unvisited:Players",
     }
     # One build per broken card, each naming only the first, and the build that passed.
     assert sum("build" in args for args in commands.ran) == 3
     # The later steps ran every card in one process, but for a crash, after which the cards
-    # it never reached ran again.
+    # it never reached ran again. The unmutated and generated steps read the same process.
     assert sum("generated" in args for args in commands.ran) == 2
     cards = report["cards"]
     assert isinstance(cards, dict)
@@ -264,6 +279,14 @@ def test_ingest_keeps_only_the_card_that_passes_every_step(
         "thread 'main' panicked at mana.rs:1:1:\nmakes one kind"
     )
     assert sum("oracle" in args for args in commands.ran) == 1
+    # One failure for each kind of node with no mutant, naming each node.
+    assert [(f["bucket"], f["detail"]) for f in cards[LOOSE]["failures"]] == [
+        (
+            "unmutated:Players::ThatPlayer",
+            "ability 0: Players::ThatPlayer; Servo: ability 1: Players::ThatPlayer",
+        ),
+        ("unmutated:unvisited:Players", "unvisited: Players x2"),
+    ]
 
 
 def test_a_card_the_old_rule_passed_is_marked(
@@ -320,6 +343,12 @@ def test_measure_deletes_everything_and_records_every_failure(
     assert buckets["generated:Amount"] == {"cards": 1, "alone": 0}
     # The card that crashed the engine went no further.
     assert len(cards[CRASHING]["failures"]) == 1
+    # A card with unmutated nodes still goes through the later steps.
+    assert [f["outcome"] for f in cards[LOOSE]["failures"]] == [
+        "unmutated",
+        "unmutated",
+    ]
+    assert buckets["unmutated:Players::ThatPlayer"] == {"cards": 1, "alone": 0}
     assert report["measure"] is True
 
 

@@ -1,6 +1,6 @@
 //! Neighbours of the instructions in an ability's effect.
-use super::{Kind, leak, leak_slice};
-use vellum_card::Effect;
+use super::{Kind, at as at_node, leak, leak_slice, noted, operands};
+use vellum_card::{Effect, Stop};
 
 mod instructions;
 use instructions::local;
@@ -12,7 +12,12 @@ pub(super) fn effect_neighbours(
     at: &str,
     out: &mut Vec<(String, Kind, String, Effect)>,
 ) {
-    for (kind, neighbour, changed) in local(effect) {
+    let found = at_node(at, || {
+        let found = local(effect);
+        record(effect, found.len());
+        found
+    });
+    for (kind, neighbour, changed) in found {
         out.push((at.to_owned(), kind, neighbour, changed));
     }
     // A neighbour of a child, with the child replaced in this node.
@@ -110,5 +115,33 @@ pub(super) fn effect_neighbours(
             }
         }
         _ => {}
+    }
+}
+
+/// Records the sites of the instruction `effect`, which has `found` neighbours of its own: the
+/// instruction, the condition it negates, and the counter kind it places.
+fn record(effect: &Effect, found: usize) {
+    match *effect {
+        // An empty sequence ([`Effect::NOTHING`]) is the body of an ability that does nothing
+        // as it resolves, such as a static ability's, and no instruction.
+        Effect::Sequence([]) => {}
+        Effect::Keyword(keyword) => noted("KeywordEffect", keyword, found),
+        _ => noted("Effect", effect, found),
+    }
+    // `local` gives each of these conditions one neighbour: the condition negated.
+    match *effect {
+        Effect::If { condition, .. }
+        | Effect::Reflexive {
+            condition: Some(condition),
+            ..
+        } => noted("Condition", &condition, 1),
+        Effect::Repeat {
+            stop: Stop::Unless(condition),
+            ..
+        } => noted("Condition", condition, 1),
+        _ => {}
+    }
+    if let Some(kind) = effect.placed_counter() {
+        operands::counters(kind);
     }
 }

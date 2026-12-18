@@ -181,6 +181,11 @@ def generated(target: Card) -> tuple[Outcome, bool]:
     )
     if survivors:
         said += f"; survivors: {'; '.join(survivors)}"
+    if unmutated := cast(list[str], report.get("unmutated", [])):
+        # Nodes no mutant changes (`unmutated` in the mutation check): information for a
+        # hand-written card, which its own scenarios cover; `just card ingest` rejects a draft
+        # with any.
+        said += f"; {len(unmutated)} nodes without a mutant"
     blind = cast(list[str], report.get("blind", []))
     if blind:
         # Listed in the mutation check's `ORACLE_BLIND`: killed only where XMage and Forge
