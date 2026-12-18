@@ -571,10 +571,12 @@ sonnet = "claude-sonnet-5-5"
 # only. `--settings` carries over the user settings that change behaviour (`effortLevel`, which
 # resumed turns fall back to because the daemon passes `--effort` only on a transcript's first
 # turn, `thinkingBudget` and the auto-compact window). `--strict-mcp-config --mcp-config` loads
-# only the MCP servers in `ignite/claude-worker-mcp.json` (Playwright), not the user's.
+# only the MCP server given inline (Playwright), not the user's. It is inline, not a file in the
+# repository, because the daemon's probe turns run outside any checkout, where a relative path
+# makes `claude` exit before its first line and the provider's hold never ends.
 [pool.cli.claude]
 program = "claude"
-args = ["--dangerously-skip-permissions", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", "ignite/claude-worker-mcp.json", "--settings", '{"effortLevel": "medium", "thinkingBudget": "high", "modelSettings": {"opus": {"autoCompactWindow": "auto"}, "sonnet": {"autoCompactWindow": "auto"}}}']
+args = ["--dangerously-skip-permissions", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", '{"mcpServers": {"playwright": {"command": "npx", "args": ["@playwright/mcp@latest"]}}}', "--settings", '{"effortLevel": "medium", "thinkingBudget": "high", "modelSettings": {"opus": {"autoCompactWindow": "auto"}, "sonnet": {"autoCompactWindow": "auto"}}}']
 
 # The Claude CLI billed per token instead of through the plan. `apiKeyHelper` makes the CLI use
 # the key that the helper prints ahead of the plan's login, and in `-p` mode without asking. Each
@@ -587,7 +589,7 @@ require_file = ".config/ignite/anthropic-api-key"
 program = "claude"
 dialect = "claude"
 # It carries the same configuration as `claude` above, with `apiKeyHelper` in the one `--settings`.
-args = ["--dangerously-skip-permissions", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", "ignite/claude-worker-mcp.json", "--settings", '{"apiKeyHelper": "cat ~/.config/ignite/anthropic-api-key", "effortLevel": "medium", "thinkingBudget": "high", "modelSettings": {"opus": {"autoCompactWindow": "auto"}, "sonnet": {"autoCompactWindow": "auto"}}}']
+args = ["--dangerously-skip-permissions", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", '{"mcpServers": {"playwright": {"command": "npx", "args": ["@playwright/mcp@latest"]}}}', "--settings", '{"apiKeyHelper": "cat ~/.config/ignite/anthropic-api-key", "effortLevel": "medium", "thinkingBudget": "high", "modelSettings": {"opus": {"autoCompactWindow": "auto"}, "sonnet": {"autoCompactWindow": "auto"}}}']
 
 [pool.cli.codex]
 program = "codex"

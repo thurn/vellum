@@ -119,3 +119,28 @@ impl super::Config {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::config::Config;
+
+    /// The daemon's probe turns run in a folder of the Ignite home, outside any checkout, so an
+    /// argument naming a file by a relative path is missing there: `claude` exited before its
+    /// first line on every probe, and a `claude-api` hold for low credit could never end.
+    #[test]
+    fn no_repository_cli_argument_is_a_relative_path() {
+        let text = crate::test_files::read_to_string("ignite.toml").unwrap();
+        let config = Config::parse("ignite.toml", &text).unwrap();
+        for (app, program) in &config.pool.cli {
+            for arg in &program.args {
+                let relative = arg.contains('/')
+                    && !arg.starts_with(['/', '~', '{', '['])
+                    && !arg.starts_with("--");
+                assert!(
+                    !relative,
+                    "[pool.cli.{app}] argument {arg:?} is a relative path"
+                );
+            }
+        }
+    }
+}

@@ -559,10 +559,22 @@ impl Health {
                 && !usage_holds.contains_key(&row.app)
         }) {
             let hold = hold_of(row, Timestamp::EPOCH);
-            if matches!(
-                hold.reason,
-                HoldReason::PlanLimit | HoldReason::InsufficientCredits
-            ) {
+            // A limit, whether it started the hold or the latest probe found it (as when a hold an
+            // API error started now finds no credit), waits for a person or a reset.
+            let latest = hold
+                .latest_probe_failure
+                .as_ref()
+                .map(|failure| failure.reason);
+            if [Some(hold.reason), latest]
+                .into_iter()
+                .flatten()
+                .any(|reason| {
+                    matches!(
+                        reason,
+                        HoldReason::PlanLimit | HoldReason::InsufficientCredits
+                    )
+                })
+            {
                 continue;
             }
             let report = if hold.reason == HoldReason::NotLoggedIn {

@@ -383,6 +383,31 @@ fn a_hold_a_session_may_end_is_reported_to_the_justiciar() {
     );
 }
 
+/// A hold an API error started, as from a probe that could not read the billing failure, is
+/// not reported once the probes find the credit balance too low: only a person can add credit.
+#[test]
+fn a_hold_whose_probes_find_no_credit_is_not_reported() {
+    let rig = rig("credit-probe");
+    rig.health
+        .start_hold(
+            "fake",
+            HoldReason::ApiError,
+            "probe turn: API error 400: success: Credit balance is too low",
+            None,
+            rig.now(),
+        )
+        .unwrap();
+    rig.app.set_end(TurnEnd::Hold {
+        reason: HoldReason::InsufficientCredits,
+        message: "Credit balance is too low".to_owned(),
+    });
+    rig.advance(PROBE_EVERY_S);
+    rig.failing_probe();
+    rig.tick();
+    assert!(rig.health.hold("fake").is_some());
+    assert!(rig.hub.justiciar_reports().is_empty());
+}
+
 #[test]
 fn a_successful_probe_ends_the_hold_and_unparks_its_slots() {
     let rig = rig("unparks");
