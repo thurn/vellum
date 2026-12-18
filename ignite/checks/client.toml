@@ -958,7 +958,7 @@ test_limit = 600
 # The filterset leaves out the packages of `client-platform-test`. It is written without spaces,
 # since Ignite splits the command on whitespace.
 # The filterset also leaves out the whole-pack sweeps that `client-test-sweeps` runs every 24 hours.
-list = "cargo nextest list --locked --cargo-quiet {packages} --cargo-message-format json-render-diagnostics --message-format json -E !(package(vellum_client)|package(vellum_desktop)|package(vellum_host)|package(vellum_render)|package(vellum_pictures)|package(vellum_telemetry)|package(vellum_update)&!(package(vellum_inspect_tests)&(test(=specs::every_card_spec_moment_opens_and_plays_to_its_end)|test(=differential::the_check_times_find_every_planted_fault)|test(=recorded::every_recorded_script_finds_what_its_steps_name)|test(=stories::a_written_story_replays_a_moment_of_every_fixture)))"
+list = "cargo nextest list --locked --cargo-quiet {packages} --cargo-message-format json-render-diagnostics --message-format json -E !(package(vellum_client)|package(vellum_desktop)|package(vellum_host)|package(vellum_render)|package(vellum_pictures)|package(vellum_telemetry)|package(vellum_update))&!(package(vellum_inspect_tests)&(test(=specs::every_card_spec_moment_opens_and_plays_to_its_end)|test(=differential::the_check_times_find_every_planted_fault)|test(=recorded::every_recorded_script_finds_what_its_steps_name)|test(=stories::a_written_story_replays_a_moment_of_every_fixture)))"
 # Runtime tuning and recording inputs affect test results. Re-list only packages whose
 # source, Cargo configuration or observed compile inputs can change their test names.
 listing_uses_compile_inputs = true
