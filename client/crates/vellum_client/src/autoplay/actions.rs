@@ -209,6 +209,15 @@ pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
     if targets.is_empty() {
         return Action::Key(KeyCode::Escape);
     }
+    // The phase stops panel, opened by the Phase button, covers the hand and the prompt's
+    // buttons and offers only its toggles, which answer no decision. A player closes it with
+    // the Phase button again, so the policy does too, rather than wait for chance to press it.
+    if !targets.iter().any(|t| t.primary || t.role == Role::Card)
+        && targets.iter().any(|t| t.role == Role::Toggle)
+        && let Some(phase) = targets.iter().find(|t| Control::Phase.is_button(&t.locator))
+    {
+        return Action::Press(phase.clone());
+    }
     let roll = rng.below(100);
     if hurry && roll < 90 {
         // The settings sheet's tabs and choices are highlighted when chosen, and none of them closes
