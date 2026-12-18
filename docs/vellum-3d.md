@@ -314,7 +314,7 @@ bad and the launch runs `current`.
 
 ### Signed manifests
 
-The library polls at startup and every 30 minutes when built with an update
+The library polls at startup and every 5 minutes when built with an update
 origin and verification keys. It fetches the manifest of its interface major and
 its detached `.sig` over HTTPS: `/channel/<channel>/<platform>.json` for major 2
 and `/channel/<channel>/<platform>-interface<major>.json` for any later major.

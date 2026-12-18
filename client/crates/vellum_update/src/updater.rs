@@ -51,8 +51,9 @@ use run::{Clock, SystemClock};
 /// [`Config`].
 pub const UPDATE_HOST: &str = "releases.playvellum.com";
 
-/// How long the updater waits between two polls when nothing asks it to check sooner.
-pub const POLL_INTERVAL: Duration = Duration::from_mins(30);
+/// How long the updater waits between two polls when nothing asks it to check sooner. Short, so a
+/// release reaches a running app within minutes; an unchanged manifest costs two cheap requests.
+pub const POLL_INTERVAL: Duration = Duration::from_mins(5);
 
 /// The delay before the second try of a download that failed, which doubles with each failure
 /// up to [`MAX_RETRY`].
