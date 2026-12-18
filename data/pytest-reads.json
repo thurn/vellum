@@ -329,6 +329,9 @@
     "tools/tests/test_ignite_oracle.py": [
       "ignite/checks/oracle.toml"
     ],
+    "tools/tests/test_ignite_oracle_listing.py": [
+      "tools/tests/fixtures/scenarios-xmage.json"
+    ],
     "tools/tests/test_ignite_rest.py": [
       "ignite/checks"
     ],

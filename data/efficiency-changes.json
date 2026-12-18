@@ -2525,5 +2525,10 @@
     "label": "`vellum_scenario dump` exports only each card's witness scenarios: the generated scenarios that kill a mutant, or exercise an ability, that no other exported scenario does. The `oracle` family, which plays each exported scenario in XMage and Forge, now lists fewer checks per card.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `oracle` family's listing keeps each scenario's export digest in a cache (`$VELLUM_CACHE/oracles/ignite/exports.sqlite`) keyed by the dump line and the exporter, so a relisting exports only the scenarios whose line changed (one after a one-card edit, against all 4,610 before), and `run` dumps only the scenarios its checks name. The 650 MB whole-pool dumps kept per build are gone.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

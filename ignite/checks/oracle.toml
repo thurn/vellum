@@ -19,6 +19,15 @@
 # a landing that touches none of these files leaves the family out instead of building
 # `engine-bins` and listing it (about 9 s).
 #
+# The listing streams `vellum_scenario dump`, one scenario per line, and keeps each line's export
+# digest in `$VELLUM_CACHE/oracles/ignite/exports.sqlite`, keyed by a hash of the line and by a
+# hash of the exporter: the modules that build exports, the data files they read and both
+# engines' sides (`tools/src/vellum_tools/ignite/oracle_listing.py`). A relisting exports only
+# the lines that changed, and an edit to an exporter module exports them all again. Rows no
+# listing has used in 14 days are deleted. Before, `list` exported every scenario on each build
+# of `engine-bins` and kept four whole-pool dumps of 650 MB each, which at 15,000 cards would
+# have been about 10 GB a build. `run` dumps only the scenarios its checks name.
+#
 # Why the tip reran so many checks (measured on 2026-12-10). In the 24 hours to 04:45Z, tip
 # verification ran 28,554 oracle checks in 183 commands for 1.9 core-hours, from this machine's
 # copy of the result cache joined to the hub's records; landings, `ignite check` and `ignite test`
@@ -120,6 +129,8 @@ own_inputs_run_in_gate = true
 digest_changes_run_in_gate = true
 digest_gate_inputs = { "oracle:*/generated+*:+cast+with+options+*/forge" = ["tools/src/vellum_tools/forge.py", "tools/src/vellum_tools/forge_payment.py"] }
 digest_inputs = [
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/oracle_listing.py",
   "tools/src/vellum_tools/ignite/stage_history.py",
   "tools/oracles/**",
   "tools/src/vellum_tools/VellumScenarioTest.java",
@@ -231,6 +242,8 @@ inputs = [
   "tools/src/vellum_tools/forge_casting.py",
   "tools/src/vellum_tools/forge_commander.py",
   "tools/src/vellum_tools/ignite/oracle.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/oracle_listing.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/card_facts.py",
   "tools/src/vellum_tools/card_images.py",
@@ -303,6 +316,8 @@ resources = ["oracle"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle-nightly --stage {stage}"
 listing_ignores_comments = true
 digest_inputs = [
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/oracle_listing.py",
   "tools/src/vellum_tools/ignite/stage_history.py",
   "tools/oracles/**",
   "tools/src/vellum_tools/VellumScenarioTest.java",

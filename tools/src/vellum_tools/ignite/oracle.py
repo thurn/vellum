@@ -27,6 +27,10 @@ once the scenario is exported. The modules that only build the exported text, an
 of the `engine-bins` product that dumps the scenarios, are `digest_inputs`: an edit to one of
 them relists the family, and reruns only the checks whose exported text changed.
 
+The listing streams the dump, one scenario per line, and takes each line's export digest from
+a cache that outlives the build (`oracle_listing`), so a relisting exports only the lines that
+changed. `run` dumps only the scenarios its checks name (`--names`).
+
 A random scenario's line also names, as its `inputs`, the card files its setup draws. The
 family sets `own_inputs_run_in_gate`, so a landing that adds or edits one of those files runs
 the scenario in its gate instead of leaving it to the tip.
@@ -50,19 +54,22 @@ load time; this module imports neither it nor any other module the switch to Ign
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import IO, Any, cast
 from urllib.parse import quote_plus, unquote_plus
 
 from .. import card_files, oracle_exports, oracle_runner, oracles, paths, system
+from . import oracle_listing
 
 RESULTS_ENV = "IGNITE_RESULTS"
 FAMILIES = ("oracle", "oracle-nightly", "oracle-generated")
@@ -257,91 +264,83 @@ def lines(
 # --- The scenario dump ---
 
 
-# Number of cached `vellum_scenario dump` JSON files kept per machine.
-DUMP_CACHE_LIMIT = 4
-
-
 def binary(repo: Path) -> Path:
     """The `vellum_scenario` binary the `engine-bins` build product makes."""
     return system.exe(repo / "engine" / "target" / "debug" / "vellum_scenario")
 
 
-def dump_cache_dir() -> Path:
-    """Where cached `vellum_scenario dump` outputs live, keyed by binary SHA-256."""
-    path = oracles.root() / "ignite" / "dumps"
-    path.mkdir(parents=True, exist_ok=True)
-    return path
+def dump_command(repo: Path) -> list[str]:
+    return [str(binary(repo)), "dump"]
 
 
-def _binary_digest(path: Path) -> str:
-    with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
-
-
-def _prune_dump_cache(cache_dir: Path, keep: int = DUMP_CACHE_LIMIT) -> None:
-    files = sorted(
-        cache_dir.glob("*.json"),
-        key=lambda p: p.stat().st_mtime_ns if p.exists() else 0,
-        reverse=True,
-    )
-    for stale in files[keep:]:
-        try:
-            stale.unlink()
-        except OSError:
-            pass
+def dump_lines(
+    repo: Path,
+    generated: int,
+    seed: int | None = None,
+    names: Iterable[str] | None = None,
+) -> Iterator[bytes]:
+    """The lines `vellum_scenario dump` writes, one scenario each, as it writes them: with the
+    random scenarios of `generated` seeds from `seed` on (from the binary's own first seed
+    when None), and only the scenarios `names` gives as labels when it is not None."""
+    with tempfile.TemporaryDirectory(prefix="vellum-ignite-oracle-") as work:
+        command = [*dump_command(repo), "--generated", str(generated)]
+        if seed is not None:
+            command += ["--seed", str(seed)]
+        if names is not None:
+            listed = Path(work) / "names.txt"
+            listed.write_text("".join(f"{name}\n" for name in names))
+            command += ["--names", str(listed)]
+        with (Path(work) / "stderr").open("w+") as err:
+            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=err)
+            out = cast(IO[bytes], process.stdout)
+            try:
+                yield from out
+            except BaseException:
+                # The reader stopped early, or failed: the rest of the dump is not wanted.
+                process.kill()
+                process.wait()
+                raise
+            finally:
+                out.close()
+            if process.wait() != 0:
+                err.seek(0)
+                raise RuntimeError(f"{' '.join(command)} failed:\n{err.read()}")
 
 
 def dump(
-    repo: Path, generated: int, seed: int | None = None
+    repo: Path,
+    generated: int,
+    seed: int | None = None,
+    names: Iterable[str] | None = None,
 ) -> list[dict[str, object]]:
-    """The scenarios `vellum_scenario dump` writes, with the random ones of `generated` seeds
-    from `seed` on (from the binary's own first seed when None).
-
-    When `seed` is None, the dump is deterministic for a given `vellum_scenario` binary and
-    `generated` count, so its JSON is cached under `$VELLUM_CACHE/oracles/ignite/dumps` keyed
-    by the binary's SHA-256 and reused across `list` and `run` invocations.
-    """
-    exe = binary(repo)
-    if seed is not None:
-        command = [str(exe), "dump"]
-        with tempfile.TemporaryDirectory(prefix="vellum-ignite-oracle-") as work:
-            path = Path(work) / "scenarios.json"
-            command += [str(path), "--generated", str(generated), "--seed", str(seed)]
-            done = subprocess.run(command, capture_output=True, text=True)
-            if done.returncode != 0:
-                raise RuntimeError(f"{' '.join(command)} failed:\n{done.stderr}")
-            return cast(list[dict[str, object]], json.loads(path.read_text()))
-
-    cache_dir = dump_cache_dir()
-    cached = cache_dir / f"{_binary_digest(exe)}-{generated}.json"
-    if cached.is_file():
-        try:
-            os.utime(cached, None)
-            return cast(list[dict[str, object]], json.loads(cached.read_text()))
-        except (OSError, json.JSONDecodeError):
-            pass
-
-    fd, tmp_name = tempfile.mkstemp(prefix="dump-", suffix=".tmp", dir=cache_dir)
-    os.close(fd)
-    tmp_path = Path(tmp_name)
-    try:
-        command = [str(exe), "dump", str(tmp_path), "--generated", str(generated)]
-        done = subprocess.run(command, capture_output=True, text=True)
-        if done.returncode != 0:
-            raise RuntimeError(f"{' '.join(command)} failed:\n{done.stderr}")
-        entries = cast(list[dict[str, object]], json.loads(tmp_path.read_text()))
-        os.replace(tmp_path, cached)
-    except BaseException:
-        tmp_path.unlink(missing_ok=True)
-        raise
-    _prune_dump_cache(cache_dir, DUMP_CACHE_LIMIT)
-    return entries
+    """The scenarios `dump_lines` gives, parsed."""
+    return [json.loads(line) for line in dump_lines(repo, generated, seed, names)]
 
 
-def exported(entries: list[dict[str, object]]) -> dict[str, str]:
-    """Each entry's exported input, by label; needs the XMage checkout."""
-    prepared = oracle_exports.Exports.prepare(entries, oracles.checkout(oracles.XMAGE))
+@functools.cache
+def xmage_cards() -> set[str]:
+    """The cards XMage implements at its checkout, read once per process."""
+    return oracle_exports.xmage_java.xmage_cards(oracles.checkout(oracles.XMAGE))
+
+
+def exported(
+    entries: list[dict[str, object]], indices: list[int] | None = None
+) -> dict[str, str]:
+    """Each entry's exported input, by label; needs the XMage checkout. `indices` gives each
+    entry's place among its card's scenarios in the whole dump."""
+    prepared = oracle_exports.Exports.prepare(
+        entries, oracles.checkout(oracles.XMAGE), indices, xmage_cards()
+    )
     return prepared.keys()
+
+
+def kept(entry: dict[str, object]) -> dict[str, object]:
+    """What the listing keeps of a dumped scenario: its card and name, and a random scenario's
+    setup, whose cards `drawn` reads."""
+    out: dict[str, object] = {"card": entry["card"], "name": entry["name"]}
+    if entry["card"] == GENERATED:
+        out["setup"] = entry.get("setup")
+    return out
 
 
 # --- list and next ---
@@ -412,15 +411,38 @@ def scoped(
 def list_checks(
     family: str, repo: Path, stage: str = "legacy"
 ) -> list[dict[str, object]]:
+    """The family's list lines. Each dumped line's digest comes from the export cache
+    (`oracle_listing`) or, on a miss, from exporting it. A stage that wants every scenario
+    exports misses as the dump streams; a scoped stage holds them until it has chosen its
+    scenarios, and exports only the chosen."""
     if family == "oracle-generated":
         return []  # An exploration family's checks come from next.
     oracles.require_built()
-    entries, files = scoped(family, dump(repo, oracles.GENERATED), repo, stage)
+    key = oracle_listing.exporter_key(repo, [side(repo, e) for e in ENGINES])
+    eager = stage in {"author", "nightly", "legacy"}
+    with oracle_listing.Cache.open(oracle_listing.path(), key) as cache:
+        found = oracle_listing.read(
+            dump_lines(repo, oracles.GENERATED), cache, exported, kept, eager
+        )
+        entries, files = scoped(family, [item.entry for item in found], repo, stage)
+        chosen = {id(item.entry): item for item in found}
+        picked = [chosen[id(entry)] for entry in entries]
+        oracle_listing.finish(picked, cache, exported)
+        cache.prune()
+        print(
+            f"oracle: listed {len(found)} scenarios, exported {cache.exported}",
+            file=sys.stderr,
+        )
+    # The whole-pool dumps that listings kept before the export cache, 650 MB each.
+    shutil.rmtree(oracles.root() / "ignite" / "dumps", ignore_errors=True)
+    exports = {
+        oracle_exports.label(item.entry): cast(str, item.export) for item in picked
+    }
     return (
         lines(
             family,
             entries,
-            exported(entries),
+            exports,
             repo,
             files,
             include_card_paths=stage == "gate",
@@ -459,7 +481,9 @@ def next_checks(
         )
     oracles.require_built()
     start = take_seeds(state, count)
-    entries = [e for e in dump(repo, count, start) if e["card"] == GENERATED]
+    seeds = range(start, start + count)
+    names = [f"{GENERATED} / {GENERATED_PREFIX}{s}" for s in seeds]
+    entries = [e for e in dump(repo, count, start, names) if e["card"] == GENERATED]
     return lines(family, entries, exported(entries), repo)
 
 
@@ -484,9 +508,9 @@ def selected(
             int(label.removeprefix(f"{GENERATED} / {GENERATED_PREFIX}"))
             for label in wanted
         ]
-        entries = dump(repo, max(seeds) - min(seeds) + 1, min(seeds))
+        entries = dump(repo, max(seeds) - min(seeds) + 1, min(seeds), sorted(wanted))
     else:
-        entries = dump(repo, oracles.GENERATED)
+        entries = dump(repo, oracles.GENERATED, None, sorted(wanted))
     return [e for e in entries if oracle_exports.label(e) in wanted], wanted
 
 

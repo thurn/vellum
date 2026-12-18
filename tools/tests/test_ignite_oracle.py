@@ -106,7 +106,10 @@ def fake_oracles(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, int]]:
     dumps: list[tuple[int, int]] = []
 
     def dump(
-        repo: Path, count: int, seed: int | None = None
+        repo: Path,
+        count: int,
+        seed: int | None = None,
+        names: object = None,
     ) -> list[dict[str, object]]:
         assert seed is not None
         dumps.append((count, seed))
@@ -122,7 +125,9 @@ def fake_oracles(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, int]]:
     monkeypatch.setattr(
         adapter,
         "exported",
-        lambda entries: {f"{e['card']} / {e['name']}": "x" for e in entries},
+        lambda entries, indices=None: {
+            f"{e['card']} / {e['name']}": "x" for e in entries
+        },
     )
     return dumps
 
@@ -245,53 +250,6 @@ def test_a_random_scenario_lists_the_card_files_it_draws(tmp_path: Path) -> None
         ]
         # A card's own scenario names no inputs of its own.
         assert found[f"oracle:Trinket+Mage/finds+an+artifact/{engine}"] is None
-
-
-def test_dump_caches_by_binary_digest_and_prunes(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    repo = tmp_path / "repo"
-    exe = repo / "engine" / "target" / "debug" / "vellum_scenario"
-    exe.parent.mkdir(parents=True)
-    exe.write_bytes(b"binary-v1")
-    cache_dir = tmp_path / "cache"
-    cache_dir.mkdir()
-    monkeypatch.setattr(adapter, "binary", lambda _repo: exe)
-    monkeypatch.setattr(adapter, "dump_cache_dir", lambda: cache_dir)
-    monkeypatch.setattr(adapter, "DUMP_CACHE_LIMIT", 2)
-
-    calls: list[list[str]] = []
-
-    def fake_run(
-        cmd: list[str], capture_output: bool = False, text: bool = False
-    ) -> subprocess.CompletedProcess[str]:
-        calls.append(cmd)
-        out_path = Path(cmd[2])
-        payload = [{"card": "Island", "name": f"call-{len(calls)}"}]
-        out_path.write_text(json.dumps(payload))
-        return subprocess.CompletedProcess[str](cmd, 0, "", "")
-
-    monkeypatch.setattr(subprocess, "run", fake_run)
-
-    first = adapter.dump(repo, 100)
-    second = adapter.dump(repo, 100)
-    assert first == second == [{"card": "Island", "name": "call-1"}]
-    assert len(calls) == 1
-
-    # Explicit seed bypasses the regression cache.
-    seeded = adapter.dump(repo, 5, seed=42)
-    assert seeded == [{"card": "Island", "name": "call-2"}]
-    assert len(calls) == 2
-
-    # Updating the binary invalidates the cache and prunes past DUMP_CACHE_LIMIT.
-    exe.write_bytes(b"binary-v2")
-    third = adapter.dump(repo, 100)
-    assert third == [{"card": "Island", "name": "call-3"}]
-    exe.write_bytes(b"binary-v3")
-    fourth = adapter.dump(repo, 100)
-    assert fourth == [{"card": "Island", "name": "call-4"}]
-    assert len(calls) == 4
-    assert len(list(cache_dir.glob("*.json"))) == 2
 
 
 def test_compile_forge_harness_caches_until_source_changes(
@@ -503,6 +461,25 @@ def test_xmage_classpath_cache_ignores_unbuilt_maven_target_directories(
     assert found == cp
 
 
+def fake_listing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fresh: bool = False
+) -> None:
+    """Lists `ENTRIES` as the dump's lines, with the export cache under `tmp_path`, and with a
+    new exporter key for each listing when `fresh`."""
+    import secrets
+
+    monkeypatch.setattr(
+        adapter, "dump_lines", lambda *args: [json.dumps(e).encode() for e in ENTRIES]
+    )
+    monkeypatch.setattr(adapter.oracles, "root", lambda: tmp_path)
+    monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
+    monkeypatch.setattr(
+        adapter.oracle_listing,
+        "exporter_key",
+        (lambda *_: secrets.token_hex()) if fresh else (lambda *_: "exporter"),
+    )
+
+
 def test_scoped_oracle_lists_filter_before_export_and_protect_repair_witnesses(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -511,11 +488,13 @@ def test_scoped_oracle_lists_filter_before_export_and_protect_repair_witnesses(
     edited = "engine/cards/c/abc/dandan.rs"
     files = {"Dandân": edited, "Trinket Mage": "engine/cards/c/def/trinket_mage.rs"}
     monkeypatch.setattr(adapter, "card_paths", lambda _: files)
-    monkeypatch.setattr(adapter, "dump", lambda *args: ENTRIES)
-    monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
+    # A new exporter key for each listing, so each one exports what it chose.
+    fake_listing(monkeypatch, tmp_path, fresh=True)
     exports: list[list[dict[str, object]]] = []
 
-    def export(entries: list[dict[str, object]]) -> dict[str, str]:
+    def export(
+        entries: list[dict[str, object]], indices: object = None
+    ) -> dict[str, str]:
         exports.append(entries)
         return {adapter.oracle_exports.label(e): "x" for e in entries}
 
@@ -605,12 +584,13 @@ def test_a_prior_failure_does_not_change_the_candidate_digest(
 ) -> None:
     repo: Path = repo_with_lists(tmp_path, [])
     monkeypatch.setattr(adapter, "card_paths", lambda _: {})
-    monkeypatch.setattr(adapter, "dump", lambda *args: ENTRIES)
-    monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
+    fake_listing(monkeypatch, tmp_path)
     monkeypatch.setattr(
         adapter,
         "exported",
-        lambda entries: {adapter.oracle_exports.label(e): "x" for e in entries},
+        lambda entries, indices=None: {
+            adapter.oracle_exports.label(e): "x" for e in entries
+        },
     )
     history = tmp_path / "history.json"
     monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
@@ -653,7 +633,9 @@ def run_with_harness(
     from vellum_tools import oracle_runner
 
     fake_oracles(monkeypatch)
-    monkeypatch.setattr(adapter, "dump", lambda repo, count, seed=None: ENTRIES)
+    monkeypatch.setattr(
+        adapter, "dump", lambda repo, count, seed=None, names=None: ENTRIES
+    )
     source: Path = tmp_path / "VellumScenarioTest.java"
     runner = tmp_path / "VellumXmageRunner.java"
     runner.write_text("class VellumXmageRunner {}\n")

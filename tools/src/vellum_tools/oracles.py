@@ -567,7 +567,7 @@ def dump_scenarios(path: Path, log: Path, cards: list[str]) -> list[card_store.J
     binary = system.exe(paths.RUN_TARGET / "debug" / "vellum_scenario")
     named = [arg for card in cards for arg in ("--card", card)]
     run([str(binary), "dump", str(path), "--generated", str(GENERATED), *named], log)
-    return json.loads(path.read_text())
+    return [json.loads(line) for line in path.read_text().splitlines() if line]
 
 
 def check_forge(exports: oracle_exports.Exports, work: Path) -> dict[str, object]:

@@ -278,7 +278,7 @@ def missing_assertions(entry: Json, adaptation: Adaptation) -> list[Json]:
     return [fact for fact in adaptation.required_assertions if fact not in authored]
 
 
-def binary_json(binary: Path, *args: str) -> object:
+def binary_output(binary: Path, *args: str) -> str:
     result = subprocess.run(
         [str(binary), *args],
         capture_output=True,
@@ -290,7 +290,16 @@ def binary_json(binary: Path, *args: str) -> object:
         raise oracles.StepFailed(
             result.stderr.strip() or f"vellum_scenario {args[0]} failed"
         )
-    return json.loads(result.stdout)
+    return result.stdout
+
+
+def binary_json(binary: Path, *args: str) -> object:
+    return json.loads(binary_output(binary, *args))
+
+
+def binary_lines(binary: Path, *args: str) -> list[str]:
+    """The non-empty lines `binary` writes with `args`, such as the dump's JSON lines."""
+    return [line for line in binary_output(binary, *args).splitlines() if line]
 
 
 def report(manifest: Manifest, card: str | None = None) -> list[Finding]:
@@ -324,7 +333,7 @@ def report(manifest: Manifest, card: str | None = None) -> list[Finding]:
         }
         if not adaptations:
             return findings
-        dump = cast(list[Json], binary_json(binary, "dump"))
+        dump = [cast(Json, json.loads(line)) for line in binary_lines(binary, "dump")]
         entries = {
             oracle_exports.label(e): e
             for e in dump

@@ -54,12 +54,21 @@ def _export_one(entry: Json, index: int, faces: Faces, known: set[str]) -> Expor
     return export
 
 
-def export_all(dump: Sequence[Json], faces: Faces, cards: set[str]) -> list[Export]:
+def export_all(
+    dump: Sequence[Json],
+    faces: Faces,
+    cards: set[str],
+    indices: Sequence[int] | None = None,
+) -> list[Export]:
+    """Each scenario of `dump` as a test method. A method's name starts with the scenario's
+    place among its card's, counted from 1: from `indices` when given (where it stood in the
+    whole dump, for exports of a part of it), else from its place in `dump`."""
     known = {xmage_spelling(c) for c in cards}
     counters: dict[str, int] = {}
     exports = []
-    for entry in dump:
+    for i, entry in enumerate(dump):
         card = cast(str, entry["card"])
         counters[card] = counters.get(card, 0) + 1
-        exports.append(_export_one(entry, counters[card], faces, known))
+        index = counters[card] if indices is None else indices[i]
+        exports.append(_export_one(entry, index, faces, known))
     return exports

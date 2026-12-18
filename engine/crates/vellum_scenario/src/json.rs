@@ -683,32 +683,40 @@ struct Entry<'a> {
 
 /// The scenarios of every card, each played on `table`, as a JSON array of `{card, name,
 /// setup, actions, snapshot, trace}` objects (`failure` in place of `trace` for a scenario
-/// Vellum fails): what `vellum_scenario dump` writes for the oracle exporters (§17.2). Each
-/// scenario's actions end with public facts from its final position. Named counts omit cards
-/// whose zones could differ because each engine makes its own random discard picks.
+/// Vellum fails). Each scenario's actions end with public facts from its final position. Named
+/// counts omit cards whose zones could differ because each engine makes its own random discard
+/// picks.
 pub fn to_json(table: &'static CardTable, cards: &[(&str, &[Scenario])]) -> String {
     let entries: Vec<Entry> = cards
         .iter()
-        .flat_map(|&(card, scenarios)| {
-            scenarios.iter().map(move |scenario| {
-                let cards = facts::named(table.cards(), card, scenario);
-                let (scenario, snapshot) = with_snapshot(table, scenario);
-                let (trace, failure) = match trace(table, &scenario) {
-                    Ok(t) => (Some(t), None),
-                    Err(e) => (None, Some(e.to_string())),
-                };
-                Entry {
-                    card,
-                    scenario,
-                    snapshot,
-                    trace,
-                    failure,
-                    cards,
-                }
-            })
-        })
+        .flat_map(|&(card, scenarios)| scenarios.iter().map(move |s| entry(table, card, s)))
         .collect();
     serde_json::to_string_pretty(&entries).expect("scenarios always serialize")
+}
+
+/// One scenario of `card`, played on `table`, as one line of JSON with no line break in it,
+/// shaped as an element of [`to_json`]'s array: what `vellum_scenario dump` writes for the
+/// oracle exporters (§17.2), one line per scenario, so a reader can hash and export each line
+/// on its own.
+pub fn entry_json(table: &'static CardTable, card: &str, scenario: &Scenario) -> String {
+    serde_json::to_string(&entry(table, card, scenario)).expect("scenarios always serialize")
+}
+
+fn entry<'a>(table: &'static CardTable, card: &'a str, scenario: &Scenario) -> Entry<'a> {
+    let cards = facts::named(table.cards(), card, scenario);
+    let (scenario, snapshot) = with_snapshot(table, scenario);
+    let (trace, failure) = match trace(table, &scenario) {
+        Ok(t) => (Some(t), None),
+        Err(e) => (None, Some(e.to_string())),
+    };
+    Entry {
+        card,
+        scenario,
+        snapshot,
+        trace,
+        failure,
+        cards,
+    }
 }
 
 /// `scenario` with the assertions of its final snapshot after its own actions, and the index

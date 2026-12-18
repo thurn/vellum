@@ -35,7 +35,7 @@ mod run {
 mod tests;
 
 #[cfg(not(test))]
-pub use json::{Json, to_json};
+pub use json::{Json, entry_json, to_json};
 #[cfg(not(test))]
 pub use report::{
     AutomaticTake, CoinFlip, Combatant, DamageChoice, DieRoll, Failure, Forced, ManaMade,

@@ -4,16 +4,21 @@
 //! `--json` it prints one JSON object per card and line, `{"name": .., "faces": [{"name": ..,
 //! "text": ..}]}`, which `just card render` reads.
 //!
-//! `vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]...`: writes every card's
-//! scenarios as JSON, to PATH or to standard output, for the oracle exporters (architecture
-//! §17.2), with those of the scenarios generated for each card built from library effects
-//! ([`vellum_cards::derive`]) that are exported to the oracles
-//! ([`vellum_cards::mutation::witnesses_among`]), followed by the generated scenarios ([`vellum_cards::generate`]) of
-//! the N seeds from S on (S is 1 by default; N is 0, so none, by default). A seed whose script
-//! the runner refuses gives no scenario. A card
-//! complete from the card store, which has no file, gets its generated scenarios only when a
-//! `--card` names it: there are hundreds, and no sweep plays them all. It lives here rather than
-//! in `vellum_scenario` because it needs the cards, and the cards depend on that crate.
+//! `vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... [--names FILE]`:
+//! writes every card's scenarios as JSON lines, one scenario per line, to PATH or to standard
+//! output, for the oracle exporters (architecture §17.2). The scenarios are each card's own and
+//! its rules library entries', those of the scenarios generated for each card built from
+//! library effects ([`vellum_cards::derive`]) that are exported to the oracles
+//! ([`vellum_cards::mutation::witnesses_among`]), and the generated scenarios
+//! ([`vellum_cards::generate`]) of the N seeds from S on (S is 1 by default; N is 0, so none,
+//! by default). A seed whose script the runner refuses gives no scenario. A card complete from
+//! the card store, which has no file, gets its generated scenarios only when a `--card` names
+//! it: there are hundreds, and no sweep plays them all. The lines are sorted by card, then by
+//! scenario name, and are the same however many threads write them: one per core, or as many
+//! as `IGNITE_CORES` grants. `--names FILE` writes only the scenarios FILE names, one
+//! `CARD / SCENARIO` per line, and skips choosing the witnesses of every other card. It lives
+//! here rather than in `vellum_scenario` because it needs the cards, and the cards depend on
+//! that crate.
 //!
 //! `vellum_scenario run --card NAME`: plays one card's scenarios in the strict runner
 //! ([`vellum_scenario::run`]), for `just card check`: the hand-written ones of its file, those of
@@ -62,6 +67,7 @@ use vellum_scenario::Scenario;
 const SEED: u64 = 1;
 
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... \
+                     [--names FILE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
                      | same FILE | render [--json] [NAME]... | inventory";
 
@@ -104,6 +110,26 @@ fn main() -> ExitCode {
         seed = s;
         args.drain(i..i + 2);
     }
+    let mut only = None;
+    if let Some(i) = args.iter().position(|a| a == "--names") {
+        let Some(file) = args.get(i + 1) else {
+            return usage();
+        };
+        match std::fs::read_to_string(file) {
+            Ok(text) => only = Some(text.lines().map(str::to_owned).collect()),
+            Err(e) => {
+                eprintln!("vellum_scenario: {file}: {e}");
+                return ExitCode::FAILURE;
+            }
+        }
+        args.drain(i..i + 2);
+    }
+    let dump = Dump {
+        generated,
+        seed,
+        named: &named,
+        only: only.as_ref(),
+    };
     match (args.as_slice(), named.as_slice()) {
         ([command], []) if command == "inventory" => inventory(),
         ([command], []) if command == "sources" => sources(),
@@ -118,26 +144,68 @@ fn main() -> ExitCode {
         }
         ([check], _) if check == "check" => check_cards(&named),
         ([generated], [_, ..]) if generated == "generated" => generated_cards(&named),
-        ([dump], _) if dump == "dump" => {
-            println!("{}", dump_json(generated, seed, &named));
-            ExitCode::SUCCESS
-        }
-        ([dump, path], _) if dump == "dump" => {
-            if let Err(e) = std::fs::write(path, dump_json(generated, seed, &named) + "\n") {
+        ([command], _) if command == "dump" => write_dump(&dump, std::io::stdout().lock(), "-"),
+        ([command, path], _) if command == "dump" => match std::fs::File::create(path) {
+            Ok(file) => write_dump(&dump, std::io::BufWriter::new(file), path),
+            Err(e) => {
                 eprintln!("vellum_scenario: {path}: {e}");
-                return ExitCode::FAILURE;
+                ExitCode::FAILURE
             }
-            ExitCode::SUCCESS
-        }
+        },
         _ => usage(),
     }
 }
 
-/// The dump: every card's hand-written scenarios, the witnesses among the generated ones of the
-/// cards built from library effects and of the `named` cards complete from the store, then the random ones of the
-/// `generated` seeds from `seed` on.
-fn dump_json(generated: usize, seed: u64, named: &[String]) -> String {
-    let scenarios = generate::scenarios(generated, seed);
+/// What `dump` writes: the random scenarios of `generated` seeds from `seed` on, the generated
+/// scenarios of the `named` cards complete from the store, and, when `only` is given, only the
+/// scenarios it names as `CARD / SCENARIO`.
+struct Dump<'a> {
+    generated: usize,
+    seed: u64,
+    named: &'a [String],
+    only: Option<&'a std::collections::HashSet<String>>,
+}
+
+impl Dump<'_> {
+    fn wants(&self, card: &str, scenario: &str) -> bool {
+        self.only
+            .is_none_or(|only| only.contains(&format!("{card} / {scenario}")))
+    }
+
+    /// Whether any scenario of `card` is wanted, so its witnesses are worth choosing.
+    fn wants_card(&self, card: &str) -> bool {
+        let prefix = format!("{card} / ");
+        self.only
+            .is_none_or(|only| only.iter().any(|n| n.starts_with(&prefix)))
+    }
+}
+
+/// Writes the dump to `out` (`path` names it in an error), as [`dump_lines`] gives it.
+fn write_dump(dump: &Dump, mut out: impl std::io::Write, path: &str) -> ExitCode {
+    let written = dump_lines(dump, |line| {
+        out.write_all(line.as_bytes())?;
+        out.write_all(b"\n")
+    });
+    match written.and_then(|()| out.flush()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("vellum_scenario: {path}: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// The scenarios a dump writes: every card's hand-written scenarios, the witnesses among the
+/// generated ones of the cards built from library effects and of the named cards complete from
+/// the store, then the random ones of the dump's seeds, each wanted one as a line of JSON
+/// ([`vellum_scenario::entry_json`]) passed to `write`, sorted by card, then by scenario name.
+/// Threads play the scenarios a chunk at a time, so the lines stream out in order while only a
+/// chunk of them is held.
+fn dump_lines(
+    dump: &Dump,
+    mut write: impl FnMut(&str) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let random = generate::scenarios(dump.generated, dump.seed);
     let mut cards = vellum_cards::scenarios().to_vec();
     // The rules library's entries' scenarios, each as its card's.
     for (card, of_entry) in vellum_cards::library::by_card() {
@@ -150,14 +218,57 @@ fn dump_json(generated: usize, seed: u64, named: &[String]) -> String {
         .map(|&(card, generated)| (find(card).expect("a derived card is built"), generated))
         .collect();
     for &def in vellum_cards::CARDS.from_store() {
-        if named.iter().any(|n| n == def.name) {
+        if dump.named.iter().any(|n| n == def.name) {
             derived.push((def, derive::for_card(def).scenarios.leak()));
         }
     }
+    derived.retain(|(def, _)| dump.wants_card(def.name));
     let witnesses = witnesses_of(&derived);
     cards.extend(witnesses.iter().map(|(card, s)| (*card, s.as_slice())));
-    cards.push((generate::CARD, scenarios.as_slice()));
-    vellum_scenario::to_json(&vellum_cards::CARDS, &cards)
+    cards.push((generate::CARD, random.as_slice()));
+    let mut wanted: Vec<(&str, &Scenario)> = cards
+        .iter()
+        .flat_map(|&(card, scenarios)| scenarios.iter().map(move |s| (card, s)))
+        .collect();
+    wanted.retain(|(card, s)| dump.wants(card, s.name));
+    wanted.sort_by(|a, b| (a.0, a.1.name).cmp(&(b.0, b.1.name)));
+
+    let threads = cores();
+    for chunk in wanted.chunks(threads * 16) {
+        // One contiguous part of the chunk per thread, joined in order.
+        let parts: Vec<Vec<String>> = std::thread::scope(|scope| {
+            let handles: Vec<_> = chunk
+                .chunks(chunk.len().div_ceil(threads))
+                .map(|part| {
+                    scope.spawn(move || {
+                        part.iter()
+                            .map(|&(card, scenario)| {
+                                vellum_scenario::entry_json(&vellum_cards::CARDS, card, scenario)
+                            })
+                            .collect()
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| h.join().expect("writing a scenario's line panicked"))
+                .collect()
+        });
+        for line in parts.iter().flatten() {
+            write(line)?;
+        }
+    }
+    Ok(())
+}
+
+/// The threads a command shares its cards among: one per core, within Ignite's grant
+/// (`IGNITE_CORES`) when it runs under the daemon.
+fn cores() -> usize {
+    let available = std::thread::available_parallelism().map_or(4, usize::from);
+    std::env::var("IGNITE_CORES")
+        .ok()
+        .and_then(|value| value.parse::<std::num::NonZeroUsize>().ok())
+        .map_or(available, |grant| grant.get().min(available))
 }
 
 /// Each card's generated scenarios that are exported to the oracles
@@ -168,7 +279,7 @@ fn witnesses_of(
 ) -> Vec<(&'static str, Vec<Scenario>)> {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    let threads = std::thread::available_parallelism().map_or(4, usize::from);
+    let threads = cores();
     let next = AtomicUsize::new(0);
     let mut chosen: Vec<(usize, (&'static str, Vec<Scenario>))> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..threads.min(derived.len()))
