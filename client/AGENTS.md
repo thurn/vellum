@@ -116,29 +116,18 @@ them.
 
 ## Multiplayer
 
-A game can have several human players, each in their own app. The host's app
-runs the only engine; guests' apps show the views for their seats and send
-commands (`docs/engine-architecture.md` §19.2).
+The host's app runs the only engine; guests' apps show their seat's views and
+send commands (`docs/engine-architecture.md` §19.2).
 
-- `engine/crates/vellum_link/` is the transport-independent link: frames,
-  `Connection` (threads, heartbeats), `Invite` (the `vellum://` code) and
-  `MemoryLink` for tests. `engine/crates/vellum_link_iroh/` is the iroh
-  transport, compiled only there and in the client crates that ship it.
-- `engine/crates/vellum_protocol/src/multiplayer.rs` holds the messages
-  (`Message`, `RoomView`, `SeatCommand`, `SeatReply`).
-- `crates/vellum_client/src/multiplayer/host.rs` and `host/room.rs` are the
-  host's room and guest links, `guest.rs` is `Remote`, the guest's session, and
-  `mod.rs` routes commands between them and `Live`.
-- `crates/app_screens/src/screens/start/multiplayer.rs` is the Multiplayer page.
-- `just mp-pair` plays one whole game between a windowless host app and guest
-  app over iroh on loopback and prints the winner (`--seed N`, `--commander`,
-  `--dandan`). It runs the game of `tests/all/pair.rs`.
-- Tests: `tests/all/multiplayer.rs`, `multiplayer_host.rs`,
-  `multiplayer_guest.rs` and `rejoin.rs` in `vellum_client` run with the other
-  client tests, and include the iroh tests on loopback with relays off. The
-  `iroh` family (`ignite/checks/rest.toml`) builds and tests `vellum_link_iroh`
-  alone. Tests never touch the internet; the one test that dials n0's relays is
-  ignored.
+- Link: `engine/crates/vellum_link/` (frames, `Connection`, `Invite`,
+  `MemoryLink`), `vellum_link_iroh/` (iroh), messages in
+  `vellum_protocol/src/multiplayer.rs`.
+- App: `crates/vellum_client/src/multiplayer/` (`host.rs` and `host/room.rs`;
+  `guest.rs`, `Remote`), page in `app_screens/src/screens/start/multiplayer.rs`.
+- `just mp-pair` plays a whole host and guest game over iroh on loopback
+  (`--seed N`, `--commander`, `--dandan`), the game of `tests/all/pair.rs`.
+- Tests: `multiplayer*.rs` and `rejoin.rs` in `vellum_client/tests/all/`, and
+  the `iroh` family for `vellum_link_iroh`. None touches the internet.
 
 ## Sizes on a phone
 
