@@ -352,11 +352,32 @@ impl Client {
             self.click(Click::Button { button });
             return Some(KeyResponse::Handled);
         }
+        // Nothing is left to close: on the game screen Escape opens the game menu, as Arena's
+        // does, unless the decision has an enabled Cancel button that takes an answer back.
+        if self.screen_shown(Screen::Game)
+            && self.features.sheet.is_none()
+            && Scope::of(&self.layer, open) == Scope::Screen
+            && !self.decision_cancellable()
+        {
+            self.set_sheet(Some(app_screens::screens::Sheet::GameMenu));
+            return Some(KeyResponse::Handled);
+        }
         if self.focus_shown() {
             self.hide_focus();
             return Some(KeyResponse::Handled);
         }
         None
+    }
+
+    /// Whether the open decision has an enabled Cancel button, which Escape presses as it
+    /// always has instead of opening the game menu.
+    fn decision_cancellable(&self) -> bool {
+        (self.features.prompts.answerable_prompt()).is_some_and(|prompt| {
+            prompt
+                .buttons
+                .iter()
+                .any(|button| button.id == ButtonId::Cancel && button.enabled)
+        })
     }
 
     /// The button of the open prompt that the prompt words as its cancel, if it has one that

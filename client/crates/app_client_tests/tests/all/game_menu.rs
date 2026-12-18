@@ -224,6 +224,18 @@ fn escape_puts_the_question_away_before_it_closes_the_card() {
 }
 
 #[test]
+fn escape_opens_the_card_when_nothing_else_is_open_and_closes_it() {
+    let mut page = game(WIDE, false, false);
+    assert!(!shown(&mut page, "button \"Return to Game\""));
+    page.key(KeyCode::Escape);
+    page.still();
+    assert!(shown(&mut page, "button \"Return to Game\""));
+    page.key(KeyCode::Escape);
+    page.still();
+    assert!(!shown(&mut page, "button \"Return to Game\""));
+}
+
+#[test]
 fn the_controller_cancel_unwinds_as_escape_does() {
     let mut page = game(WIDE, false, false);
     open(&mut page);
