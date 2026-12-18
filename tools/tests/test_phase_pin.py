@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -23,7 +24,8 @@ def test_pin_writes_the_record_archive_and_caches(
     data = tmp_path / "data"
     data.mkdir()
     (data / "phase-coverage-older.json.gz").write_bytes(b"x")
-    report, cards = coverage("new"), b'{"cards": 1}'
+    report: bytes = coverage("new")
+    cards: bytes = b'{"cards": 1}'
 
     def fetch(url: str) -> bytes:
         return report if url == phase_pin.COVERAGE_URL else cards
@@ -46,7 +48,7 @@ def test_pin_writes_the_record_archive_and_caches(
 
 
 def test_a_release_between_downloads_is_retried(tmp_path: Path) -> None:
-    served = [coverage("a"), b"{}", coverage("b"), coverage("b"), b"{}", coverage("b")]
+    served: list[bytes] = [coverage("a"), b"{}", coverage("b"), coverage("b"), b"{}", coverage("b")]
 
     def fetch(url: str) -> bytes:
         return served.pop(0)
@@ -56,7 +58,7 @@ def test_a_release_between_downloads_is_retried(tmp_path: Path) -> None:
 
 
 def test_three_inconsistent_attempts_fail() -> None:
-    count = iter(range(100))
+    count: Iterator[int] = iter(range(100))
 
     def fetch(url: str) -> bytes:
         return str(next(count)).encode()

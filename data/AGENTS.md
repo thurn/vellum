@@ -67,13 +67,15 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   JSON bytes. `just card brief` and `just card new` use Phase's typed parse as a
   drafting source. The MIT/Apache-2.0 project publishes the JSON at
   `https://data.phase-rs.dev/card-data.json`. Vellum stores it in
-  `$VELLUM_CACHE/phase/card-data-<card_data_hash>.json` and verifies it against the pin when
-  loading it. Phase publishes its current coverage report at
+  `$VELLUM_CACHE/phase/card-data-<card_data_hash>.json` and verifies it against
+  the pin when loading it. Phase publishes its current coverage report at
   `https://data.phase-rs.dev/coverage-data.json` and replaces it at each
   release. Vellum keeps the pinned release's original report in
-  `phase-coverage-<card_data_hash>.json.gz`. `just card phase-pin` moves the pin to Phase's latest release. `just set plan` verifies the
-  uncompressed bytes against `coverage_sha256` in the pin before caching the
-  report as `coverage-data-<card_data_hash>.json` in the same directory and using it to identify cards with parse gaps.
+  `phase-coverage-<card_data_hash>.json.gz`. `just card phase-pin` moves the pin
+  to Phase's latest release. `just set plan` verifies the uncompressed bytes
+  against `coverage_sha256` in the pin before caching the report as
+  `coverage-data-<card_data_hash>.json` in the same directory and using it to
+  identify cards with parse gaps.
 - `card-printings.csv`: the specific printing chosen for each card.
 - `deck-printings.csv`: the printings a deck's cards show, one row per printing
   (`deck,name,set,collector_number,copies`). A deck list is only
