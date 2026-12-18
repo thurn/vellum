@@ -390,6 +390,10 @@ fn claim(
         if row.attempt != 0 {
             row.stalled = true;
         }
+        if stale_pin(&row, master, now) {
+            row.target = None;
+            row.started = None;
+        }
         // Counts belong to one assignment. A new inventory starts empty even when the
         // latest master has the same SHA.
         if row.target.is_none() {
@@ -427,6 +431,25 @@ fn claim(
     Ok(reply)
 }
 
+/// Whether an interrupted host sweep has held its pin for a whole schedule interval while
+/// `master` moved on, so the claim moves it to `master`. An interruption otherwise keeps the
+/// pin until a full pass, and a pin keeps the listing and inputs of its commit. On cygnus in
+/// December 2026 a `client-interface-nightly` sweep pinned to a listing of 248,340 checks got
+/// about half an hour of turns a day, so it could never finish, and the change that cut the
+/// listing to a daily slice could not reach it. The new pin loses no progress that still
+/// counts: a check that passed with the same inputs is reused from the cache.
+fn stale_pin(row: &Coverage, master: &ignite_core::ids::Commit, now: Timestamp) -> bool {
+    !row.schedule.cloud
+        && row.target.as_ref().is_some_and(|pin| pin != master)
+        && row
+            .started
+            .is_some_and(|at| now.seconds_since(at) >= f64::from(row.schedule.hours) * 3600.)
+}
+
+#[cfg(test)]
+#[path = "native_coverage_repin_tests.rs"]
+mod repin_tests;
+
 #[cfg(test)]
 #[path = "native_coverage_stall_tests.rs"]
 mod stall_tests;
@@ -437,7 +460,7 @@ mod tests {
     use crate::hub::{fleet, open_in_memory};
     use ignite_core::{config::Os, ids::Commit, protocol::hub::MachineRegister};
 
-    fn now(seconds: f64) -> Timestamp {
+    pub(super) fn now(seconds: f64) -> Timestamp {
         Timestamp::EPOCH.plus_seconds(seconds)
     }
     fn schedule() -> Schedule {
@@ -451,13 +474,13 @@ mod tests {
             cpu_minutes: None,
         }
     }
-    fn claim(master: &str) -> Request {
+    pub(super) fn claim(master: &str) -> Request {
         Request::Claim {
             master: Commit::new(master).unwrap(),
             yielding: None,
         }
     }
-    fn report(job: &Coverage, passed: u32) -> Request {
+    pub(super) fn report(job: &Coverage, passed: u32) -> Request {
         Request::Report {
             family: job.schedule.family.clone(),
             platform: job.schedule.platform,
@@ -472,7 +495,7 @@ mod tests {
             stopped: false,
         }
     }
-    fn setup() -> (Connection, MachineId, MachineId) {
+    pub(super) fn setup() -> (Connection, MachineId, MachineId) {
         setup_with(open_in_memory().unwrap())
     }
     fn setup_with(conn: Connection) -> (Connection, MachineId, MachineId) {
