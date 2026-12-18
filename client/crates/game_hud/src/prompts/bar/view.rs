@@ -270,6 +270,7 @@ fn floating_bar(
     });
     let controls_size = controls.as_ref().map(|controls| controls.size);
     let combos = super::combo::offers(prompt, input);
+    let lands = super::lands::offers(prompt, input);
     let more = column()
         .name("more")
         .gap(gap)
@@ -281,7 +282,8 @@ fn floating_bar(
                 .clone()
                 .map(|b| slots.sized(super::heading::candidate_button(b, false))),
         )
-        .children(slots.combo_buttons(&combos));
+        .children(slots.combo_buttons(&combos))
+        .children(slots.lands_buttons(&lands));
     let strip_over = if slots.opening {
         dock_bottom - height - gap
     } else if beside_right > 0.0 {
@@ -302,6 +304,7 @@ fn floating_bar(
             .map(|b| (slots.label_width(b), height))
             .chain(other_candidates.map(|b| (slots.button_width(&b.label), height)))
             .chain(slots.combo_sizes(&combos))
+            .chain(slots.lands_sizes(&lands))
             .chain(controls_size)
             .fold(
                 (slots.metrics.button_min_width, -gap),

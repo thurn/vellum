@@ -30,6 +30,12 @@ hud-viewer-opponent-creatures = { POSSESSIVE($owner) } Creatures
 hud-viewer-opponent-lands = { POSSESSIVE($owner) } Lands
 # Composed: as `hud-viewer-creatures`.
 hud-viewer-opponent-permanents = { POSSESSIVE($owner) } Permanents
+# Composed: not seen in Arena. On a phone, the prompt button that opens the viewer of the
+# viewer's lands' row when the open decision can take one of its cards, which the phone draws
+# too small to press. Short, for a button as narrow as the stacked prompt buttons.
+hud-viewer-lands-button = Lands
+# Composed: as `hud-viewer-lands-button`, for the other player's lands' row.
+hud-viewer-their-lands-button = Their Lands
 
 # Composed: how many cards the viewer lists, as the web's `viewerCount` says it.
 hud-viewer-cards =

@@ -4,6 +4,7 @@ use kit_base::tokens::type_style;
 use kit_text::text::TypeStyle;
 use kit_ui::element::Element;
 use vellum_protocol::prompt::PromptButton;
+use vellum_protocol::protocol::Side;
 
 use super::PromptSlots;
 
@@ -73,5 +74,43 @@ impl PromptSlots<'_> {
         combos: &'a [(u16, String)],
     ) -> impl Iterator<Item = (f32, f32)> + 'a {
         (combos.iter()).map(|(_, label)| (self.button_width(label), self.dock.height))
+    }
+
+    /// The buttons that open the lands' rows the open decision can take a card from, by side
+    /// and words (`bar::lands`). Each is as narrow as its longest word allows, so that the stacked buttons stay about as
+    /// narrow as they are without it and keep their place beside the stack: its words
+    /// ("Their Lands") take two lines of two thirds of the button text, as the browser
+    /// toggle's do.
+    pub(super) fn lands_buttons(&self, lands: &[(Side, String)]) -> Vec<Element> {
+        (lands.iter())
+            .map(|lands| {
+                let mut button = self
+                    .sized(super::super::lands::button_for(lands))
+                    .min_width(self.lands_width(&lands.1));
+                button.style.text.size = self.lands_text();
+                button.style.fit = false;
+                button.line_clamp(2)
+            })
+            .collect()
+    }
+
+    /// About how large each of those buttons is.
+    pub(super) fn lands_sizes(&self, lands: &[(Side, String)]) -> impl Iterator<Item = (f32, f32)> {
+        (lands.iter()).map(|(_, label)| (self.lands_width(label), self.dock.height))
+    }
+
+    /// The size of a lands button's words.
+    fn lands_text(&self) -> f32 {
+        self.metrics.button_text * (2.0 / 3.0) // scene-literals: two lines of this size fit the button's height.
+    }
+
+    /// How wide a lands button saying `label` is: its longest word and padding, and no less
+    /// than a button's least width.
+    fn lands_width(&self, label: &str) -> f32 {
+        let size = self.lands_text() * self.font_scale;
+        let word = (label.split_whitespace())
+            .map(|word| self.metrics.text_width(word, size))
+            .fold(0.0, f32::max);
+        (word + 2.0 * self.metrics.button_padding).max(self.metrics.button_min_width)
     }
 }

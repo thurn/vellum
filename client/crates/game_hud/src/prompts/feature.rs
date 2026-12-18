@@ -74,6 +74,8 @@ pub(super) enum Details {
         log_open: bool,
         /// The combo shortcuts the bar offers, by offer number, with their buttons' words.
         combos: Vec<(u16, String)>,
+        /// The sides whose lands' rows the bar offers to open, with their buttons' words.
+        lands: Vec<(Side, String)>,
     },
     Ways {
         faces: Vec<Option<FaceId>>,
@@ -156,6 +158,8 @@ pub enum Command {
     ToggleBrowser,
     /// Starts the open decision's combo shortcut numbered so (`DecisionView::combos`).
     Combo(u16),
+    /// Opens the viewer of `side`'s lands' row, whose cards the table draws too small to press.
+    ViewLands(vellum_protocol::protocol::Side),
 }
 
 type Update<F> = (

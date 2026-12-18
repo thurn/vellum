@@ -4,6 +4,7 @@ mod browser;
 mod combo;
 mod graveyards;
 mod heading;
+mod lands;
 mod question;
 mod title;
 mod view;
@@ -35,6 +36,8 @@ pub enum Message {
     ToggleBrowser,
     /// Starts the combo shortcut the open decision offers under this number.
     Combo(u16),
+    /// Opens the viewer of this side's lands' row (`lands`).
+    ViewLands(vellum_protocol::protocol::Side),
 }
 
 pub struct PromptBar;
@@ -61,6 +64,7 @@ impl Feature for PromptBar {
             Message::Undo => Command::Undo,
             Message::ToggleBrowser => Command::ToggleBrowser,
             Message::Combo(offer) => Command::Combo(offer),
+            Message::ViewLands(side) => Command::ViewLands(side),
         });
         false
     }
@@ -90,6 +94,9 @@ impl Feature for PromptBar {
             log_open: inputs.hud.log_open,
             combos: (inputs.hud.prompt)
                 .map(|prompt| combo::offers(prompt, &inputs.hud))
+                .unwrap_or_default(),
+            lands: (inputs.hud.prompt)
+                .map(|prompt| lands::offers(prompt, &inputs.hud))
                 .unwrap_or_default(),
         };
         ViewKey::new(inputs, details)

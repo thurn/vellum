@@ -1563,6 +1563,13 @@ recordings do not show them.
   laid in two or more fans, one behind and above the other, in hand order from
   the back fan to the front. Each card keeps a strip to press, and raises under
   the pointer as in one fan. Arena's recordings show no hand that large.
+- **A land chosen on the phone.** The phone draws lands too small to press, so
+  when a decision can take a land or a mana artifact in a lands row, a button
+  ("Lands", "Their Lands") stands with the prompt's other buttons over the dock,
+  one for each side whose row holds such a card. Pressing it opens that row's
+  viewer, the one a crowded row's pile opens, with the eligible marks; pressing
+  a card there does what pressing it on the table does. The viewer closes when
+  dismissed or when the prompt it was opened under ends.
 - **A land that is always a creature.** A land whose printed types include
   creature, such as Dryad Arbor, stands in the creatures' row from the moment it
   enters, with its power and toughness in its lower-right corner, and shows

@@ -120,10 +120,10 @@ Everything a finger presses on a phone is at least 40 by 40 points on its own
 (`checks.target_points` in `data/client/profiles/phone.json`). Where a group of
 things cannot all keep that size, such as a crowded row of permanents, collapse
 the group into one target that opens a browser of all of them. Never shrink them
-below the target, and never show a count of the ones left out. Lands are read by
-pressing them and are not targets of their own, so their row may draw them
-smaller. A card's press area has a margin of up to 3 points
-(`kit_scene::hit::PRESS_MARGIN`), so a 36-point card is pressed over 40.
+below the target or count the ones left out. Lands are no targets of their own,
+so their row may draw them smaller, and a decision that can take one offers a
+button that opens their row's viewer. A press area has a margin of up to 3
+points (`kit_scene::hit::PRESS_MARGIN`), so a 36-point card is pressed over 40.
 
 ## Frame budgets
 

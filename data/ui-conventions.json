@@ -3635,6 +3635,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A land chosen on the phone",
+      "rule": "The phone draws lands too small to press, so when a decision can take a land or a mana artifact in a lands row, a button (\"Lands\", \"Their Lands\") stands with the prompt's other buttons over the dock, one for each side whose row holds such a card. Pressing it opens that row's viewer, the one a crowded row's pile opens, with the eligible marks; pressing a card there does what pressing it on the table does. The viewer closes when dismissed or when the prompt it was opened under ends."
+    },
+    {
+      "kind": "not-seen",
       "name": "A land that is always a creature",
       "rule": "A land whose printed types include creature, such as Dryad Arbor, stands in the creatures' row from the moment it enters, with its power and toughness in its lower-right corner, and shows summoning sickness as any creature does. It is placed by the rule for an animated land (\"A land that is a creature\"), with no mark of its own."
     },

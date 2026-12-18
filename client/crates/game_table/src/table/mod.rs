@@ -396,7 +396,9 @@ impl Layout {
     /// layout (the phone's), the lands' rows draw lands at most 40 points wide, under the touch
     /// target, so neither the rows nor the checks give them a target of their own. The same holds
     /// for a card tucked under a land, such as the card hideaway exiles, which the row draws at a
-    /// land's size and which is read through its land.
+    /// land's size and which is read through its land. When a decision can be answered with such
+    /// a card, the prompt bar offers a button that opens the row's viewer, where a press on the
+    /// card's box answers with it (`game_hud`'s `prompts::bar::lands`).
     #[must_use]
     pub fn too_small_to_press(&self, place: Place) -> bool {
         self.bands.is_some()
