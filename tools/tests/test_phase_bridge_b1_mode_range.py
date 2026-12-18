@@ -62,7 +62,9 @@ def test_one_or_more_drafts_a_range_of_one_to_every_mode() -> None:
 def test_a_range_reads_the_moves_of_each_permanent_in_its_modes() -> None:
     # Farewell's modes exile all of one type, and all graveyards.
     [(_, ability)] = read("Farewell")
-    assert "exile(permanents(Filter::Types(Types::ENCHANTMENT)))" in ability.expression()
+    assert (
+        "exile(permanents(Filter::Types(Types::ENCHANTMENT)))" in ability.expression()
+    )
     assert "exile(Objects::All { zone: Zone::Graveyard, filter: Filter::Any })" in (
         ability.expression()
     )
