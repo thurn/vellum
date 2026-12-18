@@ -14,18 +14,20 @@ use std::time::Instant;
 use app_client::Client;
 use app_client::Input;
 use app_client::command::Request;
-use kit_frame::frame::{Frame, Wake};
+use kit_frame::frame::Wake;
 use kit_ui::input::{Insets, Key, Lifecycle, Pointer, Size, TextChange, Tier};
 use vellum_render::Target;
-use vellum_render::{DrawFailure, Native, Presented, Readback, Renderer, Surface};
+use vellum_render::{Native, Renderer};
 
 use crate::assets::Assets;
-use crate::frames::{Chosen, Draw, Feed, FrameLoop, Opened, Opening, Shown};
+use crate::frames::{Chosen, Feed, FrameLoop, Opened, Opening};
 use crate::inbox::Inbox;
 
 mod platform;
+mod screen;
 mod staging;
 pub use platform::Platform;
+use screen::{Output, Screen};
 
 /// What the platform does when an input arrives from another thread: it asks for a frame
 /// soon, hopping to its main thread itself. Called from any thread.
@@ -586,6 +588,7 @@ impl NativeSurface {
             frames.ticks_ref().hz(),
             self.display_hz,
         ) {
+            screen.drain(frames);
             if let Some(ticked) = frames.tick(since, screen) {
                 self.last_drawn = Some(since);
                 self.shown += u64::from(ticked.shown.is_some());
@@ -657,144 +660,4 @@ fn surface_input(width: u32, height: u32, scale: f32, safe_area: Insets) -> Inpu
 struct Running {
     frames: FrameLoop<Platform>,
     screen: Screen,
-}
-
-/// How many consecutive lost presents trigger a `Request::Reload`.
-const LOST_PRESENTS_FOR_RELOAD: u8 = 2;
-
-/// The renderer and what it draws in.
-struct Screen {
-    renderer: Renderer,
-    output: Output,
-    /// Consecutive frames whose present reported `DrawFailure::Lost` or `DrawFailure::DeviceLost`.
-    consecutive_lost: u8,
-    /// Set once two consecutive presents are lost; the screen stops drawing until the host reloads.
-    reload_requested: bool,
-    /// True until `NativeSurface::next_request` hands out the single `Request::Reload`.
-    pending_reload: bool,
-    /// The drawable the last frame went to (`Draw::drawable`).
-    drawable: Option<u64>,
-}
-
-impl Screen {
-    fn new(renderer: Renderer, output: Output) -> Self {
-        Self {
-            renderer,
-            output,
-            consecutive_lost: 0,
-            reload_requested: false,
-            pending_reload: false,
-            drawable: None,
-        }
-    }
-
-    fn record_shown(&mut self) {
-        self.consecutive_lost = 0;
-    }
-
-    fn record_loss(&mut self) {
-        self.consecutive_lost = self.consecutive_lost.saturating_add(1);
-        if self.consecutive_lost >= LOST_PRESENTS_FOR_RELOAD && !self.reload_requested {
-            self.reload_requested = true;
-            self.pending_reload = true;
-        }
-    }
-
-    fn needs_retry(&self) -> bool {
-        self.consecutive_lost > 0 && !self.reload_requested
-    }
-
-    fn take_reload(&mut self) -> bool {
-        std::mem::take(&mut self.pending_reload)
-    }
-}
-
-/// What frames are drawn in.
-enum Output {
-    /// The platform's surface, while it has given one.
-    Surface(Option<Surface>),
-    /// An offscreen target, for a host or test with no view.
-    Target(Target),
-}
-
-impl Draw for Screen {
-    fn draw(&mut self, frame: &Frame) -> Option<Shown> {
-        if self.reload_requested {
-            return None;
-        }
-        let started = Instant::now();
-        self.drawable = None;
-        match &mut self.output {
-            Output::Surface(surface) => {
-                match self.renderer.present(frame, surface.as_mut()?, || {}) {
-                    Presented::Shown {
-                        waited,
-                        present_cpu,
-                        drawable,
-                        ..
-                    } => {
-                        self.record_shown();
-                        self.drawable = drawable;
-                        let waited = waited.as_nanos() as u64;
-                        let presented = present_cpu.as_nanos() as u64;
-                        let total = started.elapsed().as_nanos() as u64;
-                        Some(Shown {
-                            waited,
-                            encoded: total.saturating_sub(waited).saturating_sub(presented),
-                            presented,
-                        })
-                    }
-                    Presented::Skipped {
-                        reason: DrawFailure::Lost | DrawFailure::DeviceLost,
-                        ..
-                    } => {
-                        self.record_loss();
-                        None
-                    }
-                    Presented::Skipped { .. } => {
-                        self.consecutive_lost = 0;
-                        None
-                    }
-                }
-            }
-            Output::Target(_)
-                if self.renderer.fault().is_some() || self.renderer.take_test_lost_present() =>
-            {
-                self.record_loss();
-                None
-            }
-            Output::Target(target) => {
-                self.renderer.render(frame, target);
-                self.record_shown();
-                Some(Shown {
-                    waited: 0,
-                    encoded: started.elapsed().as_nanos() as u64,
-                    presented: 0,
-                })
-            }
-        }
-    }
-
-    fn capture(&mut self, frame: &Frame) -> Option<Result<Readback, String>> {
-        match &self.output {
-            Output::Surface(surface) => {
-                Some(self.renderer.read_back_frame(frame, surface.as_ref()?))
-            }
-            Output::Target(target) => Some(self.renderer.read_back(target)),
-        }
-    }
-
-    fn renderer(&mut self) -> Option<&mut Renderer> {
-        Some(&mut self.renderer)
-    }
-
-    fn drawable(&self) -> Option<u64> {
-        self.drawable
-    }
-
-    fn presentations(&mut self, into: &mut Vec<vellum_render::Presentation>) {
-        if let Output::Surface(Some(surface)) = &self.output {
-            surface.take_presentations(into);
-        }
-    }
 }

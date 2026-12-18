@@ -25,7 +25,8 @@
 //!   the whole interval, not `room` of it, because it draws one frame while the CPU prepares
 //!   the next: on a 120 Hz Apple laptop the main pass took about 4.7 ms at the median, over half
 //!   of the 8.3 ms interval, while the app held 120 Hz. A host with no GPU samples counts every
-//!   long wait as explained.
+//!   long wait as explained, so both desktop hosts sample the main pass where the device has
+//!   timestamp queries (`winit_screen`, `native_surface::screen`).
 //! - **Stepping down.** When `misses` of the last `window` animating frames were explained
 //!   misses, the rule asks for the next rate that divides the display's (120 to 60 to 40 to
 //!   30 Hz), down to `lowest_hz`. Before that it drops the Enhanced tier to Baseline, if the

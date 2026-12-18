@@ -151,6 +151,15 @@ impl Renderer {
         )
     }
 
+    /// Whether the device has timestamp queries, so that a [`crate::GpuTimer`] samples the main
+    /// render pass's GPU time. The window devices ask for them on macOS.
+    #[must_use]
+    pub fn samples_gpu_time(&self) -> bool {
+        self.device
+            .features()
+            .contains(wgpu::Features::TIMESTAMP_QUERY)
+    }
+
     /// A renderer on the GPU adapter that can present to `window`, and the window's surface,
     /// `width` by `height` physical pixels. The device asks for the limits [`window_limits`]
     /// chooses from the adapter's, with the adapter's own texture size: wgpu's default limits,

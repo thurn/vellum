@@ -329,3 +329,66 @@ fn native_metal_two_lost_presents_request_reload_once() {
     assert_eq!(host.frame(INTERVAL_120 * 4), Wake::Never);
     assert_eq!(drain_reloads(&mut host), 0);
 }
+
+/// The installed macOS app draws through this host. It took no GPU samples, so the rate rule
+/// counted every long wait for a drawable as the GPU's: when macOS held a 120 Hz window to
+/// 60 Hz for a second, the rule dropped an M5 Max to the Baseline tier for the rest of the
+/// session though its work took 0.6 ms a frame. The host now samples the main pass's GPU time
+/// where the device has timestamp queries, as the winit host does, and hands it to the frame
+/// loop, whose feed hears of it too.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[test]
+#[allow(unsafe_code)]
+fn native_metal_samples_the_main_pass_gpu_time() {
+    use std::cell::RefCell;
+    use std::ptr::NonNull;
+    use std::rc::Rc;
+    use std::time::Duration;
+
+    use kit_ui::input::Insets;
+    use objc2::rc::Retained;
+    use objc2_quartz_core::CAMetalLayer;
+    use vellum_host::Feed;
+    use vellum_host::timing::Timing;
+    use vellum_render::Native;
+
+    #[derive(Clone, Default)]
+    struct GpuFeed {
+        main_passes: Rc<RefCell<Vec<u64>>>,
+    }
+
+    impl Feed for GpuFeed {
+        fn timing(&mut self, event: &Timing) {
+            if let Timing::Gpu(gpu) = event
+                && let Some(ns) = gpu.main_pass_gpu_ns
+            {
+                self.main_passes.borrow_mut().push(ns);
+            }
+        }
+    }
+
+    let layer = CAMetalLayer::new();
+    let native =
+        Native::MetalLayer(NonNull::new(Retained::as_ptr(&layer).cast_mut().cast()).unwrap());
+    let feed = GpuFeed::default();
+    let mut host = NativeSurface::new(
+        Client::new(crate::test_data::data(), Config::LARGEST),
+        120.0,
+        None,
+        |_| Box::new(feed.clone()),
+    )
+    .with_setup(|_, _| Chosen::BASELINE);
+    // SAFETY: the layer outlives the host and stays valid until its surface is dropped.
+    unsafe { host.surface(native, 64, 64, 1.0, Insets::default()) }.expect("native Metal");
+    // The timer's worker reads a sample after the GPU finishes, so frames keep coming until one
+    // arrives. The bound only stops a hang.
+    for frame in 0..500 {
+        host.send(moved(frame as f32));
+        let _ = host.frame(frame * INTERVAL_120);
+        if !feed.main_passes.borrow().is_empty() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    panic!("no main pass GPU time reached the frame loop");
+}

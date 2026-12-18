@@ -234,17 +234,20 @@ interval: the window server was holding presentation to a lower cadence, which
 macOS does for a second or so at a time on a 120 Hz display, and a step down
 would only keep the app at 60 Hz for 600 frames after the hold ended. The GPU
 gets the whole interval, not half, because it draws one frame while the CPU
-prepares the next. A host with no GPU samples counts every long wait as
-explained. When 60 of the last 240 animation frames were explained misses, the
-rate steps down to the next divisor of the display rate. Automatic graphics mode
-first switches to Baseline instead, but only when 60 of those misses waited on
-the GPU while the frame's own work had room: the tier changes what the GPU
-draws, so a burst of slow encoding, such as a screen uploading many card images
-at once, steps the rate down for a while and keeps Enhanced. The rate steps back
-up after a run of 600 frames in which at most 30 were late or had too much work
-for the higher rate. A step down within 600 frames of a step up doubles the run
-the next step up needs. The thresholds are in `data/client/frame-rate.json`. The
-frame log records the selected rate and tier alongside the presentation gaps.
+prepares the next. Both desktop hosts, the winit host and the native surface
+host that the installed app uses, sample the main pass where the device has
+timestamp queries. A host with no GPU samples counts every long wait as
+explained, so it drops the tier whenever the window server holds it to 60 Hz.
+When 60 of the last 240 animation frames were explained misses, the rate steps
+down to the next divisor of the display rate. Automatic graphics mode first
+switches to Baseline instead, but only when 60 of those misses waited on the GPU
+while the frame's own work had room: the tier changes what the GPU draws, so a
+burst of slow encoding, such as a screen uploading many card images at once,
+steps the rate down for a while and keeps Enhanced. The rate steps back up after
+a run of 600 frames in which at most 30 were late or had too much work for the
+higher rate. A step down within 600 frames of a step up doubles the run the next
+step up needs. The thresholds are in `data/client/frame-rate.json`. The frame
+log records the selected rate and tier alongside the presentation gaps.
 
 **Low memory.** The client drops the full-size face cache and the renderer
 releases its full-size texture array. Board-size faces can still be drawn, and
