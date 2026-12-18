@@ -5,7 +5,7 @@ Phase lists "attacking or blocking" as two properties of one `Typed` filter,
 `[{"type": "Attacking"}, {"type": "Blocking"}]`, in that order. It uses the same list
 shape for "and" elsewhere, so the pair is read as `Filter::AnyOf` only when the
 ability's Oracle text says "attacking or blocking", and is rejected otherwise. A lone
-`Attacking` property stays unsupported here, as it was before this module. Phase has no
+`Attacking` property, whose text never mentions blocking, is `Filter::Attacking`. Phase has no
 `Blocked` property: Smite's "target blocked creature" is an empty `Typed` filter, which
 the targets family rejects, so no reader produces `Filter::Blocked`.
 """
@@ -13,7 +13,7 @@ the targets family rejects, so no reader produces `Filter::Blocked`.
 from __future__ import annotations
 
 from ..build import Build
-from ..node import Node, Unsupported, node_kind
+from ..node import Node, Unsupported
 from ..registry import PROPERTIES
 
 ATTACKING_OR_BLOCKING = "Filter::AnyOf(&[Filter::Attacking, Filter::Blocking])"
@@ -30,10 +30,7 @@ def attacking(node: Node, build: Build) -> str:
         return ATTACKING_OR_BLOCKING
     if "blocking" in build.description.lower():
         raise Unsupported("target property: Attacking and Blocking without 'or'", PAIR)
-    raise Unsupported(
-        "target property.type: unsupported value 'Attacking'",
-        node_kind("target_property", "Attacking"),
-    )
+    return "Filter::Attacking"
 
 
 def blocking(node: Node, build: Build) -> str:

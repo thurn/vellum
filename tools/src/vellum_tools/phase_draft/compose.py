@@ -22,7 +22,7 @@ def optional_target_limit(value: object) -> int:
         type(minimum) is not int
         or minimum != 0
         or type(maximum) is not int
-        or maximum != 2
+        or maximum not in (1, 2)
     ):
         raise Unsupported("ability.multi_target: expected a range of zero to two")
     node.finish()
@@ -103,10 +103,21 @@ def ability(
     multi_target = node.take("multi_target")
     distribute = node.take("distribute")
     up_to = 0
+    optional_targeting = node.take("optional_targeting", False)
+    if type(optional_targeting) is not bool:
+        raise Unsupported("ability.optional_targeting: expected a boolean")
+    if optional_targeting and distribute is not None:
+        raise Unsupported("ability.optional_targeting beside distribute")
     if multi_target is not None and distribute is None:
         if kind != "Spell" or trigger or parent:
             raise Unsupported("ability.multi_target: expected a top-level spell")
         up_to = optional_target_limit(multi_target)
+        # Phase writes "up to one target" as both flags, a range of zero to one.
+        if optional_targeting and up_to != 1:
+            raise Unsupported("ability.optional_targeting beside a wider range")
+    elif optional_targeting:
+        # "Up to one target": the effect reader reads its target with a limit of one.
+        up_to = 1
     body = Node(node.take("effect"), "effect")
     player_scope = node.take("player_scope")
     # A Phase sub-ability can depend on the enclosing player scope.
@@ -130,7 +141,6 @@ def ability(
             f"ability.condition: unsupported value {condition!r}", "ability.condition"
         )
     node.expect("target_prompt", None)
-    node.expect("optional_targeting", False)
     node.expect("optional", False)
     node.expect("forward_result", False)
     sorcery_speed = node.take("sorcery_speed", False)
@@ -183,6 +193,7 @@ def ability(
     keyword = ""
     if (
         up_to
+        and multi_target is not None
         and child is not None
         and duration is None
         and body.fields.get("type") == "Pump"
@@ -191,6 +202,9 @@ def ability(
         duration = "UntilEndOfTurn"
         child = None
     folded = fold(body, duration, child, build) if not parent else None
+    if optional_targeting and folded is not None:
+        raise Unsupported("ability.optional_targeting on a folded chain")
+    targets_before = len(build.targets)
     if folded is not None:
         drafted = Ability(builder, (folded,), tuple(build.targets))
     else:
@@ -204,6 +218,15 @@ def ability(
             distribute=distribute,
             multi_target=multi_target if distribute is not None else None,
         )
+        if optional_targeting and not any(
+            spec.startswith("TargetSpec::up_to")
+            for spec in build.targets[targets_before:]
+        ):
+            # The effect reader named no target that could be left out.
+            raise Unsupported(
+                "ability.optional_targeting: the effect has no optional target",
+                "ability.optional_targeting",
+            )
         effects: tuple[str, ...] = (expression,)
         if child is not None:
             following = ability(child, build, parent=True)

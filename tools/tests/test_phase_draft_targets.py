@@ -1,0 +1,205 @@
+"""Targets and filters: type, subtype and zone filters, `Or` targets, attached permanents,
+"another target", "up to one target" and a target's controller."""
+
+import copy
+import json
+from collections.abc import Iterator
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+from vellum_tools import card_store, phase_draft
+from vellum_tools.phase_draft.targets import target
+
+FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-targets.json"
+Json = dict[str, object]
+
+
+@pytest.fixture
+def phase() -> dict[str, card_store.Json]:
+    return cast(dict[str, card_store.Json], json.loads(FIXTURE.read_text()))
+
+
+def abilities(card: card_store.Json) -> Iterator[Json]:
+    for item in cast(list[Json], card["abilities"]):
+        yield item
+    for trigger in cast(list[Json], card["triggers"]):
+        if trigger.get("execute"):
+            yield cast(Json, trigger["execute"])
+
+
+def effect_target(card: card_store.Json, effect_type: str) -> Json:
+    """The `target` of the card's first effect of this type."""
+    for item in abilities(card):
+        body = cast(Json, item["effect"])
+        if body["type"] == effect_type:
+            return copy.deepcopy(cast(Json, body["target"]))
+    raise AssertionError(effect_type)
+
+
+def spec_of(value: Json, text: str = "") -> str:
+    return target(value, phase_draft.Build(description=text)).spec
+
+
+def kind_of(value: Json, text: str = "") -> str:
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        target(value, phase_draft.Build(description=text))
+    return raised.value.node_kind
+
+
+def test_or_is_one_target_of_any_of_its_filters(
+    phase: dict[str, card_store.Json],
+) -> None:
+    spell = cast(list[Json], phase["disenchant"]["abilities"])[0]
+    assert phase_draft.ability(spell).expression() == (
+        "Ability::spell().target(&TargetSpec::one(TargetKind::Permanent, "
+        "Filter::AnyOf(&[Filter::Types(Types::ARTIFACT), "
+        "Filter::Types(Types::ENCHANTMENT)]))).effect(&destroy(target()))"
+    )
+
+
+def test_or_with_a_player_is_rejected(phase: dict[str, card_store.Json]) -> None:
+    value = effect_target(phase["disenchant"], "Destroy")
+    cast(list[Json], value["filters"])[1] = {"type": "Player"}
+    assert kind_of(value) == "target:Or.filters:Player"
+
+
+def test_a_card_in_your_graveyard_is_a_graveyard_card_target(
+    phase: dict[str, card_store.Json],
+) -> None:
+    spell = cast(list[Json], phase["raise dead"]["abilities"])[0]
+    assert phase_draft.ability(spell).expression() == (
+        "Ability::spell().target(&TargetSpec::one(TargetKind::GraveyardCard, "
+        "Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])))"
+        ".effect(&return_to_hand(target()))"
+    )
+
+
+def test_an_instant_or_sorcery_card_is_a_type_filter(
+    phase: dict[str, card_store.Json],
+) -> None:
+    assert spec_of(effect_target(phase["anarchist"], "Bounce")) == (
+        "TargetSpec::one(TargetKind::GraveyardCard, "
+        "Filter::All(&[Filter::Types(Types::SORCERY), Filter::Whose(&Players::You)]))"
+    )
+
+
+def test_a_target_in_a_hand_or_exile_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    value = effect_target(phase["raise dead"], "Bounce")
+    cast(list[Json], value["properties"])[0]["zone"] = "Exile"
+    assert kind_of(value) == "target_property:InZone@Exile"
+
+
+def test_non_excludes_a_type(phase: dict[str, card_store.Json]) -> None:
+    spell = cast(list[Json], phase["crush"]["abilities"])[0]
+    assert phase_draft.ability(spell).expression() == (
+        "Ability::spell().target(&TargetSpec::one(TargetKind::Permanent, "
+        "Filter::All(&[Filter::Types(Types::ARTIFACT), "
+        "Filter::Not(&Filter::Types(Types::CREATURE))]))).effect(&destroy(target()))"
+    )
+
+
+def test_a_subtype_is_a_filter_and_a_made_up_one_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    value = effect_target(phase["active volcano"], "Bounce")
+    assert spec_of(value) == (
+        "TargetSpec::one(TargetKind::Permanent, Filter::Subtype(Subtype::Island))"
+    )
+    value["type_filters"] = [{"Subtype": "player"}]
+    assert kind_of(value) == "type_filters:Subtype"
+
+
+def test_enchanted_and_equipped_creatures_are_what_the_source_is_attached_to(
+    phase: dict[str, card_store.Json],
+) -> None:
+    for card, effect_type, text in (
+        ("abduction", "Untap", "When this Aura enters, untap enchanted creature."),
+        ("sword of the paruns", "Tap", "{3}: You may tap or untap equipped creature."),
+    ):
+        built = target(
+            effect_target(phase[card], effect_type), phase_draft.Build(description=text)
+        )
+        assert built == phase_draft.Target(objects="Objects::AttachedTo", kind="Permanent")
+
+
+def test_enchanted_creatures_you_control_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    value = effect_target(phase["abduction"], "Untap")
+    value["controller"] = "You"
+    assert kind_of(value, "Untap enchanted creatures you control.") == (
+        "target_property:EnchantedBy"
+    )
+
+
+def test_another_target_of_a_permanents_ability_excludes_its_source(
+    phase: dict[str, card_store.Json],
+) -> None:
+    text = "{4}{W}: Return another target creature you control to its owner's hand."
+    value = effect_target(phase["aegis automaton"], "Bounce")
+    assert spec_of(value, text) == (
+        "TargetSpec::one(TargetKind::Permanent, Filter::All(&[Filter::Types("
+        "Types::CREATURE), Filter::Whose(&Players::You)])).other()"
+    )
+    # A spell's "another target" belongs to an earlier target Phase dropped.
+    assert kind_of(value, "Return another target creature you control to its owner's hand.") == (
+        "target_property:Another@first"
+    )
+
+
+def test_untapped_and_owned_are_filters(phase: dict[str, card_store.Json]) -> None:
+    assert spec_of(effect_target(phase["saving grasp"], "Bounce")) == (
+        "TargetSpec::one(TargetKind::Permanent, Filter::All(&["
+        "Filter::Types(Types::CREATURE), Filter::Owned(&Players::You)]))"
+    )
+    assert "Filter::Not(&Filter::Tapped)" in spec_of(
+        {
+            "type": "Typed",
+            "type_filters": ["Creature"],
+            "controller": None,
+            "properties": [{"type": "Untapped"}],
+        }
+    )
+
+
+def test_an_attacking_creature_is_a_filter(phase: dict[str, card_store.Json]) -> None:
+    assert spec_of(
+        effect_target(phase["chastise"], "Destroy"), "Destroy target attacking creature."
+    ) == (
+        "TargetSpec::one(TargetKind::Permanent, Filter::All(&["
+        "Filter::Types(Types::CREATURE), Filter::Attacking]))"
+    )
+
+
+def test_up_to_one_target(phase: dict[str, card_store.Json]) -> None:
+    trigger = cast(list[Json], phase["bottomless pool"]["triggers"])[0]
+    assert phase_draft.ability(cast(Json, trigger["execute"])).expression() == (
+        "Ability::spell().target(&TargetSpec::up_to_one(TargetKind::Permanent, "
+        "Filter::Types(Types::CREATURE))).effect(&return_to_hand(target()))"
+    )
+    # The flag alone, with no range: the effect reader must still name an optional target.
+    plain = copy.deepcopy(cast(Json, trigger["execute"]))
+    plain["multi_target"] = None
+    assert phase_draft.ability(plain).expression().count("up_to_one") == 1
+    # A target that cannot be left out is rejected.
+    neighbour = copy.deepcopy(plain)
+    cast(Json, neighbour["effect"])["target"] = {"type": "Controller"}
+    with pytest.raises(phase_draft.Unsupported):
+        phase_draft.ability(neighbour)
+
+
+def test_its_controller_is_the_controller_of_the_one_target(
+    phase: dict[str, card_store.Json],
+) -> None:
+    spell = cast(list[Json], phase["assassin's strike"]["abilities"])[0]
+    assert phase_draft.ability(spell).expression() == (
+        "Ability::spell().target(&TargetSpec::creature())"
+        ".effect(&sequence(&[destroy(target()), discard(controller_of(target()), 1)]))"
+    )
+    assert kind_of({"type": "ParentTargetController"}, "Its controller discards.") == (
+        "target:ParentTargetController"
+    )

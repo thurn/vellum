@@ -537,6 +537,9 @@
     "tools/tests/test_phase_draft.py": [
       "tools/tests/fixtures/phase-draft.json"
     ],
+    "tools/tests/test_phase_draft_targets.py": [
+      "tools/tests/fixtures/phase-draft-targets.json"
+    ],
     "tools/tests/test_phase_registries.py": [
       "tools/src/vellum_tools/phase_draft/bridge",
       "tools/tests/fixtures/phase-registries.json"
