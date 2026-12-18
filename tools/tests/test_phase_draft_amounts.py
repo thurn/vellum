@@ -20,7 +20,8 @@ def section(name: str, field: str) -> object:
 
 
 def build(name: str, *, spell: bool = True) -> phase_draft.Build:
-    shards = cast(list[object], card(name)["mana_cost"]["shards"])
+    cost = card(name)["mana_cost"]
+    shards = cast(list[object], cost["shards"])
     return phase_draft.Build(has_x="X" in shards, is_spell=spell)
 
 
