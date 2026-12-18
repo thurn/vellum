@@ -96,11 +96,13 @@ def test_burning_earth_reads_as_nonbasic_land_tapped_for_mana_trigger() -> None:
     assert drafted.effects == ("deal_damage_to(that_player(), 1)",)
 
 
-def test_zhur_taa_druid_effect_not_yet_supported() -> None:
+def test_zhur_taa_druid_damages_each_opponent() -> None:
     node, build = trigger("zhur-taa druid")
-    with pytest.raises(Unsupported) as raised:
-        triggers.abilities(node, build)
-    assert raised.value.node_kind == "effect:DamageEachPlayer"
+    (drafted,) = triggers.abilities(node, build)
+    assert drafted.effects == (
+        "Effect::DealDamage { to: Recipients::Players(each_opponent()), "
+        "amount: Amount::Fixed(1) }",
+    )
 
 
 def test_elvish_guidance_dynamic_count_is_rejected() -> None:
