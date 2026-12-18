@@ -206,7 +206,12 @@ def object_targets(build: Build, *, pending_counts: bool = True) -> list[int]:
     false."""
     specs = list(build.targets)
     pending = build.subject
-    if pending_counts and pending is not None and pending.spec and pending.spec not in specs:
+    if (
+        pending_counts
+        and pending is not None
+        and pending.spec
+        and pending.spec not in specs
+    ):
         specs.append(pending.spec)
     if "TargetSpec::any_target()" in specs:
         raise reject("qty:EventContextSource", "a target may be a player or an object")
