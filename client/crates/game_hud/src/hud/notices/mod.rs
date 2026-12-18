@@ -274,11 +274,6 @@ impl NoticeFloats {
                 1.0
             };
             let slide = Vec2::Y * slide(announced, now) * units;
-            // A float is placed after the notices are written, so on the frame a life change
-            // first shows it has no box to keep clear of. The pill waits one frame for it,
-            // rather than being drawn through "Opponent -2" for that frame.
-            let waits = matches!(place, Place::Pill(player)
-                if layer.float_unplaced(floats::LIFE_CHANGE[player.index()]));
             let mut scale = scale(announced, now) * units;
             let anchor = match (place, layout.bands) {
                 // In a banded layout banners cross the middle, the coin sits above it,
@@ -337,7 +332,7 @@ impl NoticeFloats {
                 id,
                 anchor,
                 FloatLook {
-                    opacity: if waits { 0.0 } else { opacity(announced, now) },
+                    opacity: opacity(announced, now),
                     scale,
                     icon_progress: progress(announced, now),
                     ..FloatLook::default()

@@ -292,18 +292,6 @@ impl Layer {
         held.is_some_and(|node| text_meets(node, rect, corner))
     }
 
-    /// Whether the float `id` is shown and anchored but has not been placed yet, as on the
-    /// frame it first shows: its anchor is resolved after the features write.
-    #[must_use]
-    pub fn float_unplaced(&self, id: FloatId) -> bool {
-        self.floats
-            .binary_search_by_key(&id, |float| float.id)
-            .is_ok_and(|at| {
-                let float = &self.floats[at];
-                float.key.is_some() && float.binding.is_some() && float.placed.is_none()
-            })
-    }
-
     /// The box of the float `id`, in logical points, when it is shown and placed.
     #[must_use]
     pub fn float_rect(&self, id: FloatId) -> Option<Rect> {
