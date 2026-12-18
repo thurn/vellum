@@ -18,7 +18,10 @@ rolling it back, when the install does not keep the new version.
 `installer` does the same, and also packs, signs and notarizes the macOS disk image. It packs
 a signed seed manifest for the initial launch, then uploads the host's files to `files/<sha256>`
 and offers them in the public manifest of the same release. It saves the offer in
-`installers/<platform>/host.json` for later pushes. It uploads the disk image to
+`installers/<platform>/host.json` for later pushes. A `push` whose library has a newer C
+interface than that recorded host packs the installer too, because an installed host is replaced
+only by the host a manifest offers, and a library uses the features of a newer minor only in a
+host that has them. It uploads the disk image to
 `installers/<platform>/<sha12>/<serial>/` and points `installers/<platform>/latest.json`, which
 the download page reads, at it. Both add the version to
 `releases.json`, which the releases page lists (`history`), and then upload the download site
@@ -499,6 +502,22 @@ def publish(
         for e in unmarked
     }
     listed = [replace(e, zst=prepared[e.sha256].zst) for e in unmarked]
+    recorded = read_host(store, platform)
+    if not installer and recorded and tuple(recorded[0].interface) < tuple(interface):
+        # The library relies on its host for each request kind and call of a newer minor (a swap
+        # in the middle of a game needs the resume check of interface 2.13, for example). An
+        # installed host is replaced only by the host a manifest offers, so a push that offered
+        # the older recorded host would leave every install without those features for good.
+        if notary_profile is None and identity != pack_macos.ADHOC_IDENTITY:
+            raise Stop(
+                f"{platform}: the offered host is interface {recorded[0].interface}, this build "
+                f"is {interface}, and packing its host needs apple_notary_profile"
+            )
+        r.step(
+            f"the offered host is interface {recorded[0].interface} and this build is "
+            f"{interface}: packing the installer to offer its host"
+        )
+        installer = True
     served = manifest.served(store, CHANNEL, platform)
     major = max(interface[0], manifest.UNSUFFIXED_MAJOR)
     if served and major not in served and not installer:
@@ -511,8 +530,7 @@ def publish(
     serial = 1 + max((m.serial for m in served.values()), default=0)
     now = r.clock()
     built_at = format_time(now)
-    recorded = None if installer else read_host(store, platform)
-    host_release, host_entries = recorded if recorded else (None, [])
+    host_release, host_entries = recorded if recorded and not installer else (None, [])
     m = manifest.build(
         serial=serial,
         sha=sha,
@@ -652,7 +670,13 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
             store = opened
             signer = Signer(secret_key(Path(have.get("manifest_key_path"))))
             identity = str(have.get("apple_identity"))
-            profile = str(have.get("apple_notary_profile")) if installer else None
+            # A push packs the installer too when its host's interface is newer than the
+            # offered one's, so it takes the notary profile when there is one.
+            profile = (
+                str(have.get("apple_notary_profile"))
+                if installer or have.has("apple_notary_profile")
+                else None
+            )
             if identity == pack_macos.ADHOC_IDENTITY:
                 # The installed host runs with the hardened runtime, which refuses a library
                 # that is not signed with its own Team ID, so every install would stay behind.

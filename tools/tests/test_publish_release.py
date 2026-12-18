@@ -106,14 +106,18 @@ def fake_host_files(packed: Path) -> list[tuple[str, Path]]:
 
 
 def make_release(
-    tmp_path: Path, head: str = SHA, save_format: int = 16, major: int = 2
+    tmp_path: Path,
+    head: str = SHA,
+    save_format: int = 16,
+    major: int = 2,
+    minor: int = 5,
 ) -> release.Release:
     return release.Release(
         MAC,
         tmp_path / "cache",
         runner=FakeGit(head),
         build=fake_build,
-        facts=lambda _: ((major, 5), save_format),
+        facts=lambda _: ((major, minor), save_format),
         sign_library=sign_in_place,
         pack=fake_pack,
         host_files=fake_host_files,
@@ -124,7 +128,10 @@ def make_release(
 
 
 def push(
-    r: release.Release, store: MemoryStore, installer: bool = False
+    r: release.Release,
+    store: MemoryStore,
+    installer: bool = False,
+    notary_profile: str | None = None,
 ) -> manifest.Manifest:
     return release.publish(
         r,
@@ -134,7 +141,7 @@ def push(
         commit=None,
         installer=installer,
         identity=IDENTITY,
-        notary_profile="profile" if installer else None,
+        notary_profile="profile" if installer else notary_profile,
     )
 
 
@@ -311,6 +318,31 @@ def test_a_later_push_carries_the_installers_host(tmp_path: Path) -> None:
     body = store.objects[manifest.channel_key("public", MAC, later.interface[0])][0]
     assert manifest.parse(body) == later
     assert b'"host": {' in body
+
+
+def test_a_push_with_a_newer_interface_offers_its_own_host(tmp_path: Path) -> None:
+    # Installs replace their host only with the one a manifest offers, so a push that kept
+    # offering the installer's older host would leave them without the newer minor's features.
+    store = MemoryStore()
+    push(make_release(tmp_path), store, installer=True)
+    newer = push(
+        make_release(tmp_path, head=SHA_2, minor=6), store, notary_profile="profile"
+    )
+    assert newer.host == manifest.HostRelease(2, SHA_2, (2, 6))
+    assert json.loads(store.objects[release.host_key(MAC)][0])["interface"] == [2, 6]
+    assert json.loads(store.objects[release.latest_key(MAC)][0])["sha"] == SHA_2
+
+
+def test_a_push_with_a_newer_interface_needs_the_notary_profile(
+    tmp_path: Path,
+) -> None:
+    store = MemoryStore()
+    installed = push(make_release(tmp_path), store, installer=True)
+    with pytest.raises(release.Stop, match="apple_notary_profile"):
+        push(make_release(tmp_path, head=SHA_2, minor=6), store)
+    assert manifest.parse(
+        store.objects[manifest.channel_key("public", MAC, 2)][0]
+    ) == installed
 
 
 def test_a_push_before_any_installer_has_no_host(tmp_path: Path) -> None:
