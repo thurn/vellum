@@ -172,7 +172,7 @@ def test_a_choose_target_head_adds_its_target_and_no_effect() -> None:
     head and a chain acting on `ParentTarget`: the head becomes the ability's target."""
     expression, build = read("scavenged brawler")
     assert expression.startswith(
-        "Ability::activated(Cost::of(mana(\"{5}\"), &[CostPart::This(CostAction::Exile)]))"
+        'Ability::activated(Cost::of(mana("{5}"), &[CostPart::This(CostAction::Exile)]))'
         ".as_a_sorcery().target(&TargetSpec::creature())"
         ".effect(&sequence(&[add_counters(target(), CounterKind::PlusOne, 4), "
     )
@@ -180,7 +180,7 @@ def test_a_choose_target_head_adds_its_target_and_no_effect() -> None:
 
 
 def test_a_target_head_that_phase_cut_short_is_rejected() -> None:
-    """"Target opponent chooses a creature they control" is read as a head on a creature
+    """ "Target opponent chooses a creature they control" is read as a head on a creature
     you control, which is another card; a head without a `ParentTarget` link
     drops the rest of its sentence."""
     assert rejected("imperial edict") == "effect:TargetOnly"
