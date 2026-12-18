@@ -1888,5 +1888,15 @@
     "seed": 10666271636980249,
     "deck": "legacy-doomsday",
     "seat": 1
+  },
+  {
+    "seed": 59530792597982147,
+    "deck": "legacy-jeskai-control",
+    "seat": 1
+  },
+  {
+    "seed": 59530792597982165,
+    "deck": "legacy-jeskai-control",
+    "seat": 1
   }
 ]
