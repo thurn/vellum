@@ -126,8 +126,8 @@ fn configuration(
         );
     }
     if !offer.opponents.is_empty() {
-        let names: Vec<String> = (offer.opponents.iter().enumerate())
-            .map(|(_, side)| side_name(*side, words))
+        let names: Vec<String> = (offer.opponents.iter())
+            .map(|side| side_name(*side, words))
             .collect();
         let chosen = usize::from(proposing.opponent);
         let rows: Vec<MenuRow> = (names.iter().enumerate())
