@@ -847,6 +847,9 @@ fn views_agree<L: Layout>(
             },
             Status::Playing => Moment::Playing,
             Status::Idle => unreachable!("engine games never leave a board idle"),
+            Status::Proposed { .. } | Status::AwaitingResponses { .. } => {
+                unreachable!("a game against the agent proposes no shortcut")
+            }
             // The end shows what the human knows by then; the game is over.
             Status::Over { .. } | Status::Stopped => return None,
         };
