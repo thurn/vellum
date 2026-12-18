@@ -82,12 +82,7 @@ fn catalog_instructions_name_the_source_and_offer_the_types() {
             "Choose a basic land type.",
             5,
         ),
-        (
-            &TYPE,
-            "Choose Card Type",
-            "Choose a card type.",
-            9,
-        ),
+        (&TYPE, "Choose Card Type", "Choose a card type.", 9),
         (&COLOR, "Choose One", "Choose a color.", 5),
     ] {
         let mut play = cast(scenario);

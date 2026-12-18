@@ -240,7 +240,9 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_card_type_unnamed(),
                 ..Said::picks(Msg::prompt_card_type_title())
             },
-            Purpose::CardName | Purpose::CardNameOfKind => Said::arranges(Msg::prompt_card_name_title()),
+            Purpose::CardName | Purpose::CardNameOfKind => {
+                Said::arranges(Msg::prompt_card_name_title())
+            }
             Purpose::Wish => Said::picks(Msg::prompt_wish_title()),
             Purpose::Companion => Said::picks(Msg::prompt_companion_title()),
             Purpose::OpeningHand => Said {

@@ -290,9 +290,11 @@ impl Holes<'_> {
             // Fold the yes-or-no question into a hand pick with Decline and Submit 0.
             // A discard with no filter reads "Discard a card?" (3sEoP_s4DQE 35:54.2,
             // IEXcjBn3BXk 45:46.0). A cost to enter names its filter.
-            Purpose::Discard if part == Part::Whether => Said::picks(what.map_or_else(Msg::prompt_discard_whether_unnamed, |what| {
-                Msg::prompt_discard_whether(what)
-            }))
+            Purpose::Discard if part == Part::Whether => Said::picks(
+                what.map_or_else(Msg::prompt_discard_whether_unnamed, |what| {
+                    Msg::prompt_discard_whether(what)
+                }),
+            )
             .declining(),
             // Connive's discard says what a nonland card gets (`_IBqPx0gcag 7:59.5`).
             Purpose::Discard if self.does == Does::Connive => {
