@@ -190,7 +190,13 @@ fn file(folder: &Path, key: &Key) -> PathBuf {
     let family: String = key
         .0
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
     folder.join(format!("{family}-{hash:016x}.json"))
 }
