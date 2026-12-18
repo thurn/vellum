@@ -188,6 +188,14 @@ pub(crate) fn surface_live_feed(
     bugs.attach(inbox.clone());
     let audio = (!silent).then(|| {
         let audio = Audio::start_with(false, settings.as_ref());
+        // The desktop host's `--offscreen` mode is how checks run the whole app with no
+        // window (the swap, package and recovery checks). Its output stays open so that those
+        // checks still see the music play, but at no volume, so that they make no noise.
+        let audio = if offscreen_host() {
+            audio.muted()
+        } else {
+            audio
+        };
         if let Some(resume) = resume {
             audio.resume(resume);
         }
@@ -406,3 +414,10 @@ fn surface_app_feed(
 
 #[cfg(test)]
 mod telemetry_test;
+
+/// Whether the desktop host runs this library in its hidden offscreen mode, which only checks
+/// and tools use. The host takes `--offscreen` on its command line, and the C interface does
+/// not pass it on.
+fn offscreen_host() -> bool {
+    std::env::args_os().any(|arg| arg == "--offscreen")
+}

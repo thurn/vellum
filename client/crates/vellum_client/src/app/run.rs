@@ -90,7 +90,9 @@ fn run_in(
     #[cfg(feature = "tools")]
     let (data, reload) = crate::data::initial(data, options.watch);
     let (setup, tier) = crate::tier::setup(settings.as_ref(), options.probe, Arc::clone(&data));
-    let audio = installed.audio(window == Window::None);
+    // Runs with no window, or with a window behind the others, are agents' and checks' runs
+    // while a person works, so they make no sound.
+    let audio = installed.audio(matches!(window, Window::None | Window::Background));
     let log = Rc::new(RefCell::new(None));
     // Only the winit host draws the screen saver's controls.
     #[cfg(all(

@@ -231,6 +231,15 @@ fn play_through_outputs(
     devices: impl Into<VecDeque<Option<(u8, bool)>>>,
     cues: usize,
 ) -> (usize, Vec<OutputEvent>) {
+    play_through(devices, cues, |audio| audio)
+}
+
+/// `play_through_outputs`, with `prepare` applied to the audio thread before the cues.
+fn play_through(
+    devices: impl Into<VecDeque<Option<(u8, bool)>>>,
+    cues: usize,
+    prepare: impl FnOnce(Audio) -> Audio,
+) -> (usize, Vec<OutputEvent>) {
     // This cue allows one copy, so reopening must free its slot while it is still playing.
     let id = game_play::sound::id("tick");
     let index = usize::from(id.0);
@@ -250,13 +259,29 @@ fn play_through_outputs(
         devices: devices.into(),
         events: Arc::clone(&events),
     };
-    let audio = Audio::start_with_opener(opener, Some(effects));
+    let audio = prepare(Audio::start_with_opener(opener, Some(effects)));
     for _ in 0..cues {
         audio.play(Sound { id, theirs: false });
     }
     let dropped = audio.stop();
     let events = Arc::try_unwrap(events).unwrap().into_inner().unwrap();
     (dropped, events)
+}
+
+/// The desktop host's offscreen mode, which checks run while a person works, mutes the app for
+/// good: the output opens, and no cue plays even after the settings unmute it.
+#[test]
+fn a_muted_thread_plays_no_cue_when_the_settings_unmute_it() {
+    use OutputEvent::Open;
+    let unmuted = |audio: Audio| {
+        let audio = audio.muted();
+        audio.levels(100, 100, 100, false);
+        audio
+    };
+    assert_eq!(
+        play_through([Some((1, false))], 2, unmuted),
+        (0, vec![Open])
+    );
 }
 
 #[test]

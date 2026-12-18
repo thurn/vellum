@@ -66,6 +66,8 @@ pub struct Audio {
     /// The token of the music last handed over (`hand_over`): when set, dropping this leaves
     /// the music playing until the next version of the library releases it.
     handed: Option<u64>,
+    /// Whether every level is silence, whatever the settings later ask for (`muted`).
+    muted: bool,
 }
 
 /// Where in which track the music is: the music, the variant of its rotation, and how far
@@ -194,6 +196,7 @@ impl Audio {
             thread: Some(thread),
             position,
             handed: None,
+            muted: false,
         }
     }
 
@@ -225,10 +228,25 @@ impl Audio {
         self.send(Message::Music(music));
     }
 
-    /// Sets the levels, from 0 to 100, or silence when `muted`. The master level scales the
-    /// music and the effects.
+    /// Sets the levels, from 0 to 100, or silence when `muted` or when this thread was
+    /// muted for good (`Audio::muted`). The master level scales the music and the effects.
     pub fn levels(&self, master: u8, music: u8, effects: u8, muted: bool) {
-        self.send(Message::Levels(Levels::of(master, music, effects, muted)));
+        self.send(Message::Levels(Levels::of(
+            master,
+            music,
+            effects,
+            muted || self.muted,
+        )));
+    }
+
+    /// This thread with every level at silence from now on, even when the settings later
+    /// unmute it. The output still opens and the music still advances, so that a check of the
+    /// music across an update sees what a person's run would, and hears nothing.
+    #[must_use]
+    pub fn muted(mut self) -> Self {
+        self.muted = true;
+        self.levels(0, 0, 0, true);
+        self
     }
 
     /// Stops the thread once it has handled every message sent before, and says how many
