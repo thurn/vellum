@@ -184,6 +184,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Untap(objects) => tap::untap_instruction(self, objects)?,
             Effect::SkipNextUntap(objects) => tap::skip_next_untap_instruction(self, objects)?,
             Effect::Unattach(objects) => attach::unattach_instruction(self, objects),
+            Effect::ExiledInstead { objects, of } => {
+                crate::interpret::instead::instruction(self, objects, of)?
+            }
             Effect::PhaseOut(objects) => crate::objects::phasing::instruction(self, objects)?,
             Effect::Goad(objects) => crate::actions::goad::instruction(self, objects)?,
             Effect::SetPrepared { objects, prepared } => {

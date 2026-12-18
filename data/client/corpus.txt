@@ -1770,11 +1770,13 @@ dread/dying-in-the-combat-damage-step-still-destroys-the-attacker
 dread/dying-in-the-combat-damage-step-still-destroys-the-attacker-ask-4
 dread/exiled-from-the-graveyard-before-the-trigger-resolves-stays-exiled
 dread/under-another-players-control-is-shuffled-into-its-owners-library
+dregscape-zombie/generated-1-cast-from-hand
 dregscape-zombie/generated-2-activate-ability-0-from-the-graveyard
-dregscape-zombie/generated-2-activate-ability-0-from-the-graveyard-0
-dregscape-zombie/generated-2-activate-ability-0-from-the-graveyard-bounced-0
 dregscape-zombie/generated-3-activate-ability-0-from-the-graveyard
 dregscape-zombie/generated-4-activate-ability-0-from-the-graveyard
+dregscape-zombie/unearthed-and-then-put-into-its-library-is-exiled-instead
+dregscape-zombie/unearthed-and-then-put-into-its-library-is-exiled-instead-0
+dregscape-zombie/unearthed-and-then-put-into-its-library-is-exiled-instead-bounced-0
 dress-down/an-activated-ability-cant-be-activated
 dress-down/creatures-keep-printed-power-but-lose-defined-power
 dress-down/entering-as-a-creature-it-draws-nothing

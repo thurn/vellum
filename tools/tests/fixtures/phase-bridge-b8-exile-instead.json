@@ -1,0 +1,384 @@
+{
+  "assert authority": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
+        "duration": null,
+        "effect": {
+          "source_static": null,
+          "target": {
+            "controller": null,
+            "properties": [
+              {
+                "type": "InZone",
+                "zone": "Stack"
+              }
+            ],
+            "type": "Typed",
+            "type_filters": [
+              "Card"
+            ]
+          },
+          "type": "Counter",
+          "unless_payment": null
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "destination": "Exile",
+            "enter_tapped": false,
+            "enter_transformed": false,
+            "enters_attacking": false,
+            "origin": "Graveyard",
+            "owner_library": false,
+            "target": {
+              "type": "ParentTarget"
+            },
+            "type": "ChangeZone",
+            "under_your_control": false
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "mana_cost": {
+      "generic": 5,
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "type": "Cost"
+    },
+    "name": "Assert Authority",
+    "oracle_text": "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)\nCounter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
+  },
+  "deny existence": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Counter target creature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
+        "duration": null,
+        "effect": {
+          "source_static": null,
+          "target": {
+            "controller": null,
+            "properties": [
+              {
+                "type": "InZone",
+                "zone": "Stack"
+              }
+            ],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "Counter",
+          "unless_payment": null
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "destination": "Exile",
+            "enter_tapped": false,
+            "enter_transformed": false,
+            "enters_attacking": false,
+            "origin": "Graveyard",
+            "owner_library": false,
+            "target": {
+              "type": "ParentTarget"
+            },
+            "type": "ChangeZone",
+            "under_your_control": false
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "mana_cost": {
+      "generic": 2,
+      "shards": [
+        "Blue"
+      ],
+      "type": "Cost"
+    },
+    "name": "Deny Existence",
+    "oracle_text": "Counter target creature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
+  },
+  "lava coil": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Lava Coil deals 4 damage to target creature. If that creature would die this turn, exile it instead.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "type": "Fixed",
+            "value": 4
+          },
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "DealDamage"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "destination": "Exile",
+            "enter_tapped": false,
+            "enter_transformed": false,
+            "enters_attacking": false,
+            "origin": null,
+            "owner_library": false,
+            "target": {
+              "type": "ParentTarget"
+            },
+            "type": "ChangeZone",
+            "under_your_control": false
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "mana_cost": {
+      "generic": 1,
+      "shards": [
+        "Red"
+      ],
+      "type": "Cost"
+    },
+    "name": "Lava Coil",
+    "oracle_text": "Lava Coil deals 4 damage to target creature. If that creature would die this turn, exile it instead."
+  },
+  "lightning dart": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Lightning Dart deals 1 damage to target creature. If that creature is white or blue, Lightning Dart deals 4 damage to it instead.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "DealDamage"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "amount": {
+              "type": "Fixed",
+              "value": 4
+            },
+            "target": {
+              "type": "ParentTarget"
+            },
+            "type": "DealDamage"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "mana_cost": {
+      "generic": 1,
+      "shards": [
+        "Red"
+      ],
+      "type": "Cost"
+    },
+    "name": "Lightning Dart",
+    "oracle_text": "Lightning Dart deals 1 damage to target creature. If that creature is white or blue, Lightning Dart deals 4 damage to it instead."
+  },
+  "scorching dragonfire": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "type": "Fixed",
+            "value": 3
+          },
+          "target": {
+            "filters": [
+              {
+                "controller": null,
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ]
+              },
+              {
+                "controller": null,
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  "Planeswalker"
+                ]
+              }
+            ],
+            "type": "Or"
+          },
+          "type": "DealDamage"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "destination": "Exile",
+            "enter_tapped": false,
+            "enter_transformed": false,
+            "enters_attacking": false,
+            "origin": null,
+            "owner_library": false,
+            "target": {
+              "type": "ParentTarget"
+            },
+            "type": "ChangeZone",
+            "under_your_control": false
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "mana_cost": {
+      "generic": 1,
+      "shards": [
+        "Red"
+      ],
+      "type": "Cost"
+    },
+    "name": "Scorching Dragonfire",
+    "oracle_text": "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead."
+  }
+}

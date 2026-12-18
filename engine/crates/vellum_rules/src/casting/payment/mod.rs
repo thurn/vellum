@@ -510,6 +510,7 @@ fn discards_of<L: Layout>(
         | Effect::Untap(_)
         | Effect::SkipNextUntap(_)
         | Effect::Unattach(_)
+        | Effect::ExiledInstead { .. }
         | Effect::PhaseOut(_)
         | Effect::Goad(_)
         | Effect::SetPrepared { .. }

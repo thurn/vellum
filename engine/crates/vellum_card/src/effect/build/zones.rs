@@ -3,8 +3,8 @@
 
 use crate::characteristics::Types;
 use crate::effect::{
-    Amount, Choose, Effect, Found, INTO_HAND, LibraryOrder, LibraryPosition, LibraryRest, Objects,
-    Players, PutOnto, Regeneration, Taken,
+    Amount, Choose, Departure, Effect, Found, INTO_HAND, LibraryOrder, LibraryPosition,
+    LibraryRest, Objects, Players, PutOnto, Regeneration, Taken,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -30,6 +30,25 @@ pub const fn counter_to_top_of_library(spells: Objects) -> Effect {
     Effect::CounterInto {
         spells,
         zone: Zone::Library,
+    }
+}
+
+/// [`Effect::ExiledInstead`] with [`Departure::Dying`]: "If [objects] would die this turn, exile
+/// [them] instead", as Lava Coil and Scorching Dragonfire say of the creature they damaged.
+pub const fn exile_instead_if_dies_this_turn(objects: Objects) -> Effect {
+    Effect::ExiledInstead {
+        objects,
+        of: Departure::Dying,
+    }
+}
+
+/// [`Effect::ExiledInstead`] with [`Departure::Leaving`]: "If [objects] would leave the
+/// battlefield, exile [them] instead of putting [them] anywhere else", as unearth and Whip of
+/// Erebos say of the permanent they return.
+pub const fn exile_instead_if_it_leaves(objects: Objects) -> Effect {
+    Effect::ExiledInstead {
+        objects,
+        of: Departure::Leaving,
     }
 }
 

@@ -556,6 +556,9 @@
     "tools/tests/test_phase_bridge_b8_damage_received.py": [
       "tools/tests/fixtures/phase-bridge-b8-damage-received.json"
     ],
+    "tools/tests/test_phase_bridge_b8_exile_instead.py": [
+      "tools/tests/fixtures/phase-bridge-b8-exile-instead.json"
+    ],
     "tools/tests/test_phase_bridge_b8_trigger_objects.py": [
       "tools/tests/fixtures/phase-bridge-b8-trigger-objects.json"
     ],

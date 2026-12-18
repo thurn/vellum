@@ -10,8 +10,8 @@ use crate::effect::{Amount, Effect, Objects, Operands, Players};
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
-/// populate, incubate, creating a token attached to an object, face-down exile, the exile
-/// replacement of a returned permanent, becoming renowned and pairing.
+/// populate, incubate, creating a token attached to an object, face-down exile, becoming
+/// renowned and pairing.
 #[derive(Clone, Copy, Debug)]
 pub enum KeywordEffect {
     /// "[Player] bolsters [count]" (CR 701.39a): the player chooses a creature they control
@@ -22,9 +22,6 @@ pub enum KeywordEffect {
     /// "Exile [cards] face down", which their owner may look at while they remain exiled
     /// (see CR 406.3), as foretell and Beseech the Mirror exile a card.
     ExileFaceDown(Objects),
-    /// "If [permanents] would leave the battlefield, exile [them] instead of putting [them]
-    /// anywhere else" (see CR 614.1a), as unearth and Whip of Erebos say.
-    ExiledIfItLeaves(Objects),
     /// "[Objects] connives [count]" ([CR 701.50a], [CR 701.50e]): for each permanent, its
     /// controller draws `count` cards, then discards `count` cards, then puts a +1/+1 counter
     /// on it for each nonland card discarded this way. A permanent that has left the
@@ -158,7 +155,6 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::Pair { .. } => true,
             KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExiledIfItLeaves(_)
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::BecomeSaddled(_) => false,
@@ -180,7 +176,6 @@ impl KeywordEffect {
                 ..Operands::NONE
             },
             KeywordEffect::ExileFaceDown(objects)
-            | KeywordEffect::ExiledIfItLeaves(objects)
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::BecomeSaddled(objects) => Operands {
@@ -213,7 +208,6 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExiledIfItLeaves(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
@@ -236,7 +230,6 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExiledIfItLeaves(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Exploit
@@ -261,7 +254,6 @@ impl KeywordEffect {
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),
             KeywordEffect::Clash { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExiledIfItLeaves(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Exploit
@@ -274,14 +266,12 @@ impl KeywordEffect {
 
     /// What the definition check asks of the entry alone, apart from its operands
     /// ([`crate::Malformed`]). Bolster, face-down exile, connive, learn, clash, populate,
-    /// incubate, attached creation and the exile replacement of a returned permanent ask
-    /// nothing more.
+    /// incubate and attached creation ask nothing more.
     pub const fn check(&self) -> Result<(), crate::Malformed> {
         match self {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExiledIfItLeaves(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
@@ -306,7 +296,6 @@ impl KeywordEffect {
             | KeywordEffect::Incubate { .. } => Some(CounterKind::PlusOne),
             KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
             KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExiledIfItLeaves(_)
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Exploit
@@ -329,7 +318,6 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExiledIfItLeaves(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }

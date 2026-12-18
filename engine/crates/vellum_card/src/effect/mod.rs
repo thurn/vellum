@@ -53,7 +53,7 @@ pub use condition::{Comparison, Condition, TurnPoint, during};
 pub use dice::{DieResult, Roll, row, row_up};
 pub use draws::Drawers;
 pub use face_down::{FaceDownWay, Manifest};
-pub use instruction::Effect;
+pub use instruction::{Departure, Effect};
 pub use keyword::KeywordEffect;
 pub use operands::Operands;
 pub use reference::{Objects, Players, Recipients};

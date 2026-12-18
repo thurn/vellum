@@ -217,6 +217,7 @@ impl Effect {
             | Effect::Untap(objects)
             | Effect::SkipNextUntap(objects)
             | Effect::Unattach(objects)
+            | Effect::ExiledInstead { objects, .. }
             | Effect::PhaseOut(objects)
             | Effect::Goad(objects)
             | Effect::SetPrepared { objects, .. }

@@ -11,6 +11,7 @@ pub(crate) mod catalog;
 pub mod choices;
 mod choose;
 mod fight;
+mod instead;
 mod keyword;
 mod may;
 mod modal;

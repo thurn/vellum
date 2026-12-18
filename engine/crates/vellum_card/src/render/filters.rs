@@ -669,6 +669,16 @@ impl Noun {
         }
     }
 
+    /// "That creature or planeswalker": the target again when it may be any of its kinds, as
+    /// a later sentence names it ("If that creature or planeswalker would die this turn").
+    pub(super) fn that_one_of(&self) -> String {
+        if self.kinds.len() > 1 && self.alternatives.is_empty() {
+            format!("that {}", list(&self.kinds, "or"))
+        } else {
+            self.that_permanent()
+        }
+    }
+
     /// One of them with its article: "a creature", "an artifact card", and "a Plains or an
     /// Island" for subtypes, which each take their own.
     pub(super) fn indefinite(&self, kind: Kind) -> String {

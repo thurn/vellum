@@ -84,10 +84,11 @@ pub use definition::{
 };
 pub use effect::{
     Amount, Arrival, Attacking, CastFace, CastTerms, Comparison, Condition, CopyChange,
-    CopyException, Defenders, DieResult, DividedTotal, Drawers, Effect, ExileMatch, FaceDownWay,
-    Found, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, Manifest, Objects,
-    PermitStatus, Players, PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration,
-    Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
+    CopyException, Defenders, Departure, DieResult, DividedTotal, Drawers, Effect, ExileMatch,
+    FaceDownWay, Found, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, Manifest,
+    Objects, PermitStatus, Players, PreventSide, Prevention, PutOnto, Quality, Recipients,
+    Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange,
+    TimeOfDay, TurnPoint,
 };
 pub use effect::{Choose, PutTo, Revealed};
 pub use facts::Quantities;
@@ -145,11 +146,11 @@ pub mod prelude {
         Army, Arrival, Assigns, Attacking, BasicLandTypes, BlockedBy, CardDef, CastFace,
         CastNumber, CastTerms, CastingKind, CastingOption, Castings, Choose, Chosen, ChosenKind,
         Colors, CommanderKeyword, Comparison, Condition, CopyChange, CopyException, Cost,
-        CostAction, CostPart, CounterKind, DamageMatch, DeckCondition, Declared, DieResult,
-        Duration, EMBALMED, ETERNALIZED, Effect, ExceptIx, ExileMatch, ExtraModes, Face, FaceIx,
-        Filter, FlavorWord, Found, Governed, GrantIx, HandSize, KeywordEffect, Keywords, Kinds,
-        LayerSpec, Lends, Lent, LentFrom, LibraryOrder, LibraryPosition, LibraryRest, ManaChange,
-        ManaColor, ManaCost, ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount,
+        CostAction, CostPart, CounterKind, DamageMatch, DeckCondition, Declared, Departure,
+        DieResult, Duration, EMBALMED, ETERNALIZED, Effect, ExceptIx, ExileMatch, ExtraModes, Face,
+        FaceIx, Filter, FlavorWord, Found, Governed, GrantIx, HandSize, KeywordEffect, Keywords,
+        Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder, LibraryPosition, LibraryRest,
+        ManaChange, ManaColor, ManaCost, ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount,
         Modification, Named, Objects, OpeningHand, OptionKind, Place, PlayerDesignation,
         PlayerRules, Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose,
         PutOnto, PutTo, Quality, Recipients, Replacement, Revealed, Rewrite, Room, RuleChange,

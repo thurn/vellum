@@ -5,8 +5,10 @@
 use crate::characteristics::{Colors, Keywords, Subtype};
 use crate::continuous::{Duration, Modification};
 use crate::cost::{Cost, CostAction, CostPart};
-use crate::effect::build::{create_copy_except, delay_with, exile, may_cast_free};
-use crate::effect::{CopyChange, CopyException, Effect, KeywordEffect, Objects, Players};
+use crate::effect::build::{
+    create_copy_except, delay_with, exile, exile_instead_if_it_leaves, may_cast_free,
+};
+use crate::effect::{CopyChange, CopyException, Departure, Effect, Objects, Players};
 use crate::ids::{TurnStep, ZoneSet};
 use crate::index::{AbilityIx, ExceptIx};
 use crate::mana::ManaCost;
@@ -43,7 +45,7 @@ static UNEARTH_EXILE: Effect = exile(Objects::Carried);
 static HASTE: [Modification; 1] = [Modification::AddKeywords(Keywords::HASTE)];
 
 /// "If it would leave the battlefield, exile it instead of putting it anywhere else."
-static EXILED_IF_IT_LEAVES: KeywordEffect = KeywordEffect::ExiledIfItLeaves(Objects::Those);
+const EXILED_IF_IT_LEAVES: Effect = exile_instead_if_it_leaves(Objects::Those);
 
 /// Unearth's instructions by the index of its delayed exile: return the card, give it haste,
 /// exile it instead if it would leave, and create the delayed exile carrying it.
@@ -77,7 +79,7 @@ const fn unearth_steps(exile: u8) -> [Effect; 4] {
             modifications: &HASTE,
             duration: Duration::Indefinite,
         },
-        Effect::Keyword(&EXILED_IF_IT_LEAVES),
+        EXILED_IF_IT_LEAVES,
         delay_with(exile, Objects::Those),
     ]
 }
@@ -193,7 +195,10 @@ impl Ability {
                     modifications: [Modification::AddKeywords(Keywords::HASTE)],
                     duration: Duration::Indefinite,
                 },
-                Effect::Keyword(KeywordEffect::ExiledIfItLeaves(Objects::Those)),
+                Effect::ExiledInstead {
+                    objects: Objects::Those,
+                    of: Departure::Leaving,
+                },
                 Effect::Delay {
                     ability,
                     carrying: None,

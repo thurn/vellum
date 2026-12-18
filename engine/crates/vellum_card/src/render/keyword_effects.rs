@@ -50,13 +50,6 @@ impl Ctx {
                 };
                 vec![format!("{what} {verb} saddled until end of turn")]
             }
-            KeywordEffect::ExiledIfItLeaves(objects) => {
-                let them = self.objects(objects);
-                vec![format!(
-                    "if {them} would leave the battlefield, exile it instead of putting it \
-                     anywhere else"
-                )]
-            }
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
             KeywordEffect::Learn(player) => vec![self.learn(player)],
             KeywordEffect::Clash { opponent } => vec![self.clash(opponent)],

@@ -177,6 +177,7 @@ impl Effect {
             | Effect::Tap(_)
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
+            | Effect::ExiledInstead { .. }
             | Effect::Transform(_)
             | Effect::Unless { .. }
             | Effect::Untap(_)

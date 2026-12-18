@@ -1,1 +1,3 @@
-cards = ["Geralf's Messenger", "Woodfall Primus", "Arcbound Ravager", "Venerable Kumo"]
+# Creatures that come back or leave something behind when they die, and Lava Coil, whose
+# "exile it instead" stops a creature from dying at all.
+cards = ["Geralf's Messenger", "Woodfall Primus", "Arcbound Ravager", "Venerable Kumo", "Lava Coil"]

@@ -103,6 +103,7 @@ impl Ctx {
             Effect::PhaseOut(objects) => vec![self.phase_out(objects)],
             Effect::SkipNextUntap(objects) => vec![self.skip_next_untap(objects)],
             Effect::Unattach(objects) => vec![format!("unattach {}", self.objects(objects))],
+            Effect::ExiledInstead { objects, of } => vec![self.exiled_instead(objects, of)],
             Effect::Goad(objects) => vec![self.goad(objects)],
             Effect::SetPrepared { objects, prepared } => {
                 vec![self.set_prepared(objects, prepared)]

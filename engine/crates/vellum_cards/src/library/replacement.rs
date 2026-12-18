@@ -394,6 +394,27 @@ pub const TRIPLED_DAMAGE: &[Scenario] =
             ]),
     ];
 
+/// A creature exiled instead of dying never dies, so nothing triggers on its death
+/// ([CR 614.6]): "If an event is replaced, it never happens." Lava Coil's 4 damage would kill
+/// Geralf's Messenger, which is exiled instead, and its undying never returns it.
+///
+/// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+pub const EXILED_INSTEAD_OF_DYING: &[Scenario] =
+    &[
+        Scenario::new("Lava Coil exiles Geralf's Messenger, and undying never returns it")
+            .interaction(&[names::GERALFS_MESSENGER])
+            .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN])
+            .battlefield(P1, &[names::GERALFS_MESSENGER])
+            .hand(P0, &[names::LAVA_COIL])
+            .actions(&[
+                ME.casts(names::LAVA_COIL),
+                Resolve,
+                THEM.has(Zone::Exile, names::GERALFS_MESSENGER, 1),
+                THEM.has(Zone::Battlefield, names::GERALFS_MESSENGER, 0),
+                ME.life(20),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -404,4 +425,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::DOUBLING_SEASON, DOUBLED_COUNTERS),
     (names::HARDENED_SCALES, PLUS_ONE_COUNTER),
     (names::FIERY_EMANCIPATION, TRIPLED_DAMAGE),
+    (names::LAVA_COIL, EXILED_INSTEAD_OF_DYING),
 ];

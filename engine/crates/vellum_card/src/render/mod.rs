@@ -52,6 +52,7 @@ mod each_player;
 mod effects;
 mod filters;
 mod hands;
+mod instead;
 mod joins;
 mod keyword_effects;
 mod mobilize;

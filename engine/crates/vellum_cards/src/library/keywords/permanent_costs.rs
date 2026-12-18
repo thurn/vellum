@@ -18,6 +18,9 @@ const GUIDE: &str = names::KARMIC_GUIDE;
 const UNDERDOG: &str = names::TENACIOUS_UNDERDOG;
 const NANTUKO: &str = names::SPRINGHEART_NANTUKO;
 const BEAR: &str = props::VANILLA.card;
+const ZOMBIE: &str = names::DREGSCAPE_ZOMBIE;
+/// Oust: "Put target creature into its owner's library second from the top."
+const OUST: &str = props::SORCERY.card;
 
 /// P0 casts Tenacious Underdog for its blitz cost.
 const BLITZED: Action = Action::Cast {
@@ -38,28 +41,61 @@ const BESTOWED: Action = Action::Cast {
 /// Unearth ([CR 702.84a](https://yawgatog.com/resources/magic-rules/#R70284a)):
 /// Scrapwork Mutt returns from the graveyard with haste, attacks, and is exiled at the
 /// beginning of the next end step.
-pub const UNEARTH_SCENARIOS: &[Scenario] =
-    &[
-        Scenario::new("Unearth returns Scrapwork Mutt with haste and exiles it at end of turn")
-            .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN])
-            .graveyard(P0, &[MUTT])
-            .hand(P0, &[props::VANILLA.card])
-            .library(P0, &[names::ISLAND, names::ISLAND])
-            .library(P1, &[names::ISLAND, names::ISLAND])
-            .actions(&[
-                ME.activates(MUTT, 1),
-                Resolve,
-                ME.controls(MUTT, 1),
-                Resolve,
-                ME.no(),
-                ME.attacks_with(MUTT),
-                advance_to(1, TurnStep::End),
-                Resolve,
-                ME.has(Zone::Exile, MUTT, 1),
-                ME.has(Zone::Graveyard, MUTT, 0),
-                ME.controls(MUTT, 0),
-            ]),
-    ];
+pub const UNEARTH_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Unearth returns Scrapwork Mutt with haste and exiles it at end of turn")
+        .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN])
+        .graveyard(P0, &[MUTT])
+        .hand(P0, &[props::VANILLA.card])
+        .library(P0, &[names::ISLAND, names::ISLAND])
+        .library(P1, &[names::ISLAND, names::ISLAND])
+        .actions(&[
+            ME.activates(MUTT, 1),
+            Resolve,
+            ME.controls(MUTT, 1),
+            Resolve,
+            ME.no(),
+            ME.attacks_with(MUTT),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.has(Zone::Exile, MUTT, 1),
+            ME.has(Zone::Graveyard, MUTT, 0),
+            ME.controls(MUTT, 0),
+        ]),
+    Scenario::new("Scrapwork Mutt, unearthed and then put into its library, is exiled instead")
+        .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN, names::PLAINS])
+        .graveyard(P0, &[MUTT])
+        .hand(P0, &[OUST])
+        .actions(&[
+            ME.activates(MUTT, 1),
+            Resolve,
+            Resolve,
+            ME.no(),
+            ME.casts(OUST),
+            Resolve,
+            ME.has(Zone::Exile, MUTT, 1),
+            ME.has(Zone::Library, MUTT, 0),
+        ]),
+];
+
+/// Unearth's replacement ([CR 702.84a]): "If it would leave the battlefield, exile it instead
+/// of putting it anywhere else." Dregscape Zombie, unearthed and then put into its owner's
+/// library by Oust, is exiled instead, and so is not merely kept from dying.
+///
+/// [CR 702.84a]: https://yawgatog.com/resources/magic-rules/#R70284a
+pub const UNEARTHED_LEAVES: &[Scenario] = &[Scenario::new(
+    "Dregscape Zombie, unearthed and then put into its library, is exiled instead",
+)
+.battlefield(P0, &[names::SWAMP, names::PLAINS])
+.graveyard(P0, &[ZOMBIE])
+.hand(P0, &[OUST])
+.actions(&[
+    ME.activates(ZOMBIE, 0),
+    Resolve,
+    ME.casts(OUST),
+    Resolve,
+    ME.has(Zone::Exile, ZOMBIE, 1),
+    ME.has(Zone::Library, ZOMBIE, 0),
+])];
 
 /// Eternalize ([CR 702.129a](https://yawgatog.com/resources/magic-rules/#R702129a)):
 /// Timeless Witness is exiled from the graveyard as a cost to create a 4/4 black Zombie token
@@ -177,6 +213,7 @@ pub const BESTOW_SCENARIOS: &[Scenario] = &[Scenario::new(
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SCRAPWORK_MUTT, UNEARTH_SCENARIOS),
+    (names::DREGSCAPE_ZOMBIE, UNEARTHED_LEAVES),
     (names::TIMELESS_WITNESS, ETERNALIZE_SCENARIOS),
     (names::KARMIC_GUIDE, ECHO_SCENARIOS),
     (names::TENACIOUS_UNDERDOG, BLITZ_SCENARIOS),
