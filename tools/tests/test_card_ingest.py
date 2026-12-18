@@ -450,7 +450,9 @@ def test_build_blames_every_bad_card_however_many_rounds_it_takes(
     rejected: list[tuple[str, str]] = []
 
     class Rejects:
-        def reject(self, card: driver.Card, outcome: str, detail: str, bucket: str) -> None:
+        def reject(
+            self, card: driver.Card, outcome: str, detail: str, bucket: str
+        ) -> None:
             rejected.append((card.name, bucket))
 
     passed = build.Build().run(bad + good, Rejects(), False)  # type: ignore[arg-type]
