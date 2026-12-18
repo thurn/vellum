@@ -20,6 +20,9 @@ from . import (
     set_groups,
     store_cards,
 )
+from .draft_reading import Candidate as Candidate
+from .draft_reading import Clause as Clause
+from .draft_reading import Reading as Reading
 
 Json = card_store.Json
 Ability = phase_draft.Ability
@@ -47,10 +50,16 @@ def clauses(text: str, context: render_diff.Context) -> tuple[str, ...]:
 
 
 @dataclass(frozen=True)
-class Clause:
+class Audit:
+    """An ability of a draft whose clause an audited card file also says: the `agree` step of
+    `just card ingest` checks that the two have the same value."""
+
+    # The index of the ability in the draft's `.abilities(&[..])` list.
+    ability: int
+    # The audited card whose only ability says the same clause.
+    card: str
+    # The clause, as `clauses` normalises it.
     text: str
-    reason: str
-    node_kind: str = ""
 
 
 @dataclass(frozen=True)
@@ -62,21 +71,12 @@ class Draft:
     source_note: str = ""
     # `use` lines and card-local statics that go above `pub static CARD`.
     preamble: str = ""
+    # The abilities taken from Phase whose clauses an audited card also says.
+    audits: tuple[Audit, ...] = ()
 
     @property
     def complete(self) -> bool:
         return bool(self.expression) and not self.unresolved
-
-
-@dataclass(frozen=True)
-class Candidate:
-    text: str
-    ability: Ability
-    card_name: str = ""
-    # Abilities placed right after this one: the rest of a keyword or trigger that is
-    # several abilities.
-    following: tuple[Ability, ...] = ()
-    keyword: bool = False
 
 
 @dataclass(frozen=True)
@@ -208,208 +208,6 @@ def modal_modes(modal: object, abilities: list[object]) -> set[int]:
         and not raw.get("description")
     }
     return found if len(found) == cast(Json, modal).get("mode_count") else set()
-
-
-class Reading:
-    """The candidates and rejections of one face, as `phase_candidates` reads it."""
-
-    def __init__(self, build: Build) -> None:
-        self.build = build
-        self.abilities: list[Candidate] = []
-        self.rejected: list[Clause] = []
-        self.keyword_clauses: set[str] = set()
-        # The keyword whose reader added each of `build.drops`, and whether a node
-        # matched it.
-        self.drop_names: list[str] = []
-        self.drop_matched: list[bool] = []
-        # Likewise for each of `build.splits`.
-        self.split_names: list[str] = []
-        self.split_matched: list[bool] = []
-
-    def attempt(
-        self,
-        text: str,
-        convert: Callable[[], list[Ability]],
-        missing_description: str | None = None,
-        *,
-        keyword: bool = False,
-    ) -> None:
-        """Adds the abilities `convert` returns as one candidate, or its rejection,
-        leaving nothing of a rejected ability in `build`."""
-        build = self.build
-        mark, uses = build.mark(), set(build.uses)
-        try:
-            if missing_description is not None:
-                raise Unsupported(f"{missing_description}: missing description")
-            drafted = convert()
-            if not drafted:
-                raise Unsupported("Phase node: no ability")
-            following = tuple(drafted[1:]) + tuple(Ability(e) for e in build.following)
-            build.following.clear()
-            build.placed += 1 + len(following)
-            # Phase gives the two rules of one sentence separate descriptions. Match
-            # their joined text against Oracle before emitting either half as a pair.
-            if (
-                drafted[0].builder.endswith(".in_paragraph_before()")
-                and self.abilities
-                and self.abilities[-1].ability.builder.startswith(
-                    "Ability::rule_change("
-                )
-            ):
-                first = self.abilities.pop()
-                text = f"{first.text.removesuffix('.')} and {text}"
-                following = tuple([*first.following, drafted[0], *following])
-                drafted = [first.ability]
-            self.abilities.append(
-                Candidate(text, drafted[0], following=following, keyword=keyword)
-            )
-        except Unsupported as error:
-            build.rollback(mark, uses)
-            self.rejected.append(Clause(text, str(error), error.node_kind))
-
-    def keyword(self, name: str, value: object) -> None:
-        build = self.build
-        mark, uses = build.mark(), set(build.uses)
-        build.description = ""
-        drops, splits = len(build.drops), len(build.splits)
-        try:
-            result = phase_draft.keywords.keyword(value, build)
-        except Unsupported as error:
-            build.rollback(mark, uses)
-            self.rejected.append(Clause(build.description, str(error), error.node_kind))
-            return
-        added = len(build.drops) - drops
-        self.drop_names.extend([name] * added)
-        self.drop_matched.extend([False] * added)
-        added = len(build.splits) - splits
-        self.split_names.extend([name] * added)
-        self.split_matched.extend([False] * added)
-        # A reader that returns a flag, or None after adding to `build.casting`, has
-        # said its whole Oracle line.
-        if result is None or isinstance(result, str):
-            if build.description:
-                self.keyword_clauses.add(build.description)
-            if result:
-                build.flags.append(result)
-            return
-        self.attempt(build.description, lambda: [result], keyword=True)
-
-    def card_field(self, name: str, value: object) -> None:
-        missing = [
-            key
-            for key in phase_draft.card.keys(name, value)
-            if key not in phase_draft.registry.CARD_FIELDS
-        ]
-        if missing:
-            self.rejected.append(
-                Clause(
-                    "",
-                    f"card.{name}: requires manual review",
-                    (
-                        ""
-                        if name in {"non_ability_text", "parse_warnings"}
-                        else f"card:{missing[0]}"
-                    ),
-                )
-            )
-            return
-        build = self.build
-        mark, uses = build.mark(), set(build.uses)
-        try:
-            read = phase_draft.card.read(name, value, build)
-        except Unsupported as error:
-            build.rollback(mark, uses)
-            self.rejected.append(Clause("", str(error), error.node_kind))
-            return
-        for text, drafted in read:
-            self.attempt(text, lambda drafted=drafted: [drafted])
-
-    def trigger_lists(self, triggers: list[object]) -> set[int]:
-        """Runs `TRIGGER_LISTS` over a face's whole `triggers` list, and returns the
-        indexes the readers consumed."""
-        consumed: set[int] = set()
-        for reader in phase_draft.registry.TRIGGER_LISTS:
-            nodes = [phase_draft.Node(raw, "trigger") for raw in triggers]
-            build = self.build
-            mark, uses = build.mark(), set(build.uses)
-            try:
-                found = reader(nodes, build)
-            except Unsupported as error:
-                build.rollback(mark, uses)
-                self.rejected.append(Clause("", str(error), error.node_kind))
-                continue
-            if found is None:
-                continue
-            indexes, drafted = found
-            if indexes & consumed:
-                raise Unsupported("triggers: two readers consumed one trigger")
-            consumed |= indexes
-            text = "\n".join(
-                dict.fromkeys(
-                    str(nodes[index].fields.get("description") or "")
-                    for index in sorted(indexes)
-                )
-            )
-            self.attempt(text, lambda drafted=drafted: list(drafted))
-        return consumed
-
-    def dropped(self, field_name: str, raw: object) -> bool:
-        """Whether a keyword reader marked this node as its own rule."""
-        hit = False
-        if isinstance(raw, dict):
-            entry = cast(Json, raw)
-            for index, drop in enumerate(self.build.drops):
-                if drop(field_name, entry):
-                    self.drop_matched[index] = True
-                    hit = True
-            hit = hit or any(
-                drop(field_name, entry) for drop in self.build.optional_drops
-            )
-        return hit
-
-    def split(self, field_name: str, raw: object) -> list[Json] | None:
-        """The nodes a keyword reader rewrote this node into, if one did: none when the
-        reader rejected the node, which is then recorded as rejected."""
-        if not isinstance(raw, dict):
-            return None
-        for index, split in enumerate(self.build.splits):
-            try:
-                nodes = split(field_name, cast(Json, raw))
-            except Unsupported as error:
-                self.split_matched[index] = True
-                description = str(cast(Json, raw).get("description") or "")
-                self.rejected.append(Clause(description, str(error), error.node_kind))
-                return []
-            if nodes is not None:
-                self.split_matched[index] = True
-                return nodes
-        return None
-
-    def unmatched_drops(self) -> None:
-        for name in dict.fromkeys(
-            name
-            for name, matched in zip(self.split_names, self.split_matched, strict=True)
-            if not matched
-        ):
-            self.rejected.append(
-                Clause(
-                    "",
-                    f"keyword:{name}: no Phase node it rewrites",
-                    f"keyword:{name}.split",
-                )
-            )
-        for name in dict.fromkeys(
-            name
-            for name, matched in zip(self.drop_names, self.drop_matched, strict=True)
-            if not matched
-        ):
-            self.rejected.append(
-                Clause(
-                    "",
-                    f"keyword:{name}: no Phase node spells out its rule",
-                    f"keyword:{name}.expansion",
-                )
-            )
 
 
 # A portable fallback comes from a prelude-only ability on a plain Printed face.
@@ -574,6 +372,11 @@ def compose(
         part for line in phase.keyword_clauses for part in clauses(line, context)
     }
     keyword_abilities: list[Ability] = []
+    # Each ability taken from Phase whose clauses an audited candidate also matches, with
+    # that candidate's card and the clauses. A spell's clauses, which merge into one
+    # ability, are kept in `spell_clauses` and compared whole below.
+    audited: list[tuple[Ability, str, str]] = []
+    spell_clauses: list[str] = []
     while index < len(text):
         if restriction and text[index : index + len(restriction)] == restriction:
             index += len(restriction)
@@ -588,7 +391,18 @@ def compose(
             index += 1
             continue
         match = match_clause(text[index:], phase.abilities, context, name)
-        if match is None:
+        if match is not None:
+            size, candidate = match
+            same = match_clause(text[index:], fallback(), context, name)
+            if same is not None and same[0] == size:
+                audited.append(
+                    (
+                        candidate.ability,
+                        same[1].card_name,
+                        " ".join(text[index : index + size]),
+                    )
+                )
+        else:
             match = match_clause(text[index:], fallback(), context, name)
         if match is None:
             plain = without_ability_word(sentence)
@@ -613,6 +427,8 @@ def compose(
             covered.extend(abilities)
             if candidate.keyword:
                 keyword_abilities.extend(abilities)
+            else:
+                spell_clauses.extend(text[index : index + size])
             index += size
     for rejection in phase.rejected:
         if not rejection.text:
@@ -637,9 +453,15 @@ def compose(
             effects = tuple(effect for ability in body for effect in ability.effects)
             targets = next((a.targets for a in body if a.targets), ())
             first = covered.index(body[0])
+            spell = Ability(SPELL, effects, targets)
+            # The merged ability is audited only when one audited card says every clause
+            # of the spell.
+            whole = match_clause(tuple(spell_clauses), fallback(), context, name)
+            if whole is not None and whole[0] == len(spell_clauses):
+                audited.append((spell, whole[1].card_name, " ".join(spell_clauses)))
             covered = [
                 *covered[:first],
-                Ability(SPELL, effects, targets),
+                spell,
                 *(
                     ability
                     for ability in covered[first + 1 :]
@@ -662,7 +484,21 @@ def compose(
         tuple(unresolved),
         source_note or phase.note,
         preamble(build) if code else "",
+        audits(covered, audited) if code else (),
     )
+
+
+def audits(
+    covered: list[Ability], audited: list[tuple[Ability, str, str]]
+) -> tuple[Audit, ...]:
+    """Each audited ability that the draft writes, by its index in `covered`. An ability a
+    spell's merge replaced, or that a rejected spell dropped, is no longer there."""
+    found: list[Audit] = []
+    for ability, card_name, text in audited:
+        index = next((i for i, a in enumerate(covered) if a is ability), None)
+        if index is not None:
+            found.append(Audit(index, card_name, text))
+    return tuple(found)
 
 
 def match_clause(
@@ -707,7 +543,19 @@ class Drafter:
 
     @cached_property
     def files(self) -> dict[str, Path]:
-        return card_files.implemented(self.sources.cards, self.sources.store)
+        """The audited card files: those without the line that marks a draft nobody has
+        read, so a draft never borrows from, or is compared with, another unread draft.
+        """
+        # Imported here: `card_ingest` imports this module.
+        from .card_ingest import marker
+
+        return {
+            name: path
+            for name, path in card_files.implemented(
+                self.sources.cards, self.sources.store
+            ).items()
+            if marker.digits(path) is None
+        }
 
     @cached_property
     def fallback(self) -> tuple[Candidate, ...]:

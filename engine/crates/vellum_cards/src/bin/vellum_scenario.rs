@@ -28,6 +28,12 @@
 //! named card's generated scenarios, one line of JSON per card with its name under `"card"`, for
 //! `just card check` and `just card ingest`. A card whose generated runs could not be played gets
 //! a line with `"failures"` instead, and the command then exits 1.
+//!
+//! `vellum_scenario same FILE` reads a JSON list of `{"card", "ability", "audited"}` from FILE and
+//! prints one JSON line for each with `"same"` added: whether the ability at index `ability` of
+//! `card`'s first face has the same value as the first ability of `audited`'s
+//! ([`vellum_cards::agree`]). Each line also holds both abilities as `Debug` prints them, under
+//! `"draft_debug"` and `"audited_debug"`. An unknown card or index exits 2.
 
 use std::fmt::Write as _;
 use std::process::ExitCode;
@@ -39,7 +45,7 @@ use vellum_scenario::Scenario;
 const SEED: u64 = 1;
 
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... \
-                     | run --card NAME | generated --card NAME... | render [--json] [NAME]... | inventory";
+                     | run --card NAME | generated --card NAME... | same FILE | render [--json] [NAME]... | inventory";
 
 fn usage() -> ExitCode {
     eprintln!("{USAGE}");
@@ -50,6 +56,11 @@ fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "render") {
         return render(&args[1..]);
+    }
+    if let [command, file] = args.as_slice()
+        && command == "same"
+    {
+        return same(file);
     }
     let mut named = Vec::new();
     while let Some(i) = args.iter().position(|a| a == "--card") {
@@ -250,6 +261,42 @@ fn generated_card(def: &'static vellum_card::CardDef) -> bool {
         })
     );
     true
+}
+
+/// Prints, for each pair in the JSON list in `file`, whether the draft's ability has the same
+/// value as the audited card's.
+fn same(file: &str) -> ExitCode {
+    let pairs: Vec<serde_json::Value> = match std::fs::read_to_string(file)
+        .map_err(|e| e.to_string())
+        .and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string()))
+    {
+        Ok(pairs) => pairs,
+        Err(e) => {
+            eprintln!("vellum_scenario: {file}: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    for pair in pairs {
+        let card = pair["card"].as_str().unwrap_or_default();
+        let audited = pair["audited"].as_str().unwrap_or_default();
+        let index = pair["ability"]
+            .as_u64()
+            .and_then(|i| usize::try_from(i).ok());
+        let (Some(def), Some(checked), Some(index)) = (find(card), find(audited), index) else {
+            eprintln!("vellum_scenario: no built card for {pair}");
+            return ExitCode::from(2);
+        };
+        let Some(compared) = vellum_cards::agree::compare(def, index, checked) else {
+            eprintln!("vellum_scenario: no such ability: {pair}");
+            return ExitCode::from(2);
+        };
+        let mut line = pair;
+        line["same"] = compared.same().into();
+        line["draft_debug"] = compared.draft.into();
+        line["audited_debug"] = compared.audited.into();
+        println!("{line}");
+    }
+    ExitCode::SUCCESS
 }
 
 fn inventory() -> ExitCode {

@@ -10,6 +10,7 @@
 //! writes their definitions from their records. Nothing may depend on that order: a game numbers its cards
 //! from its decklists (`GameTable`), and everything else looks a card up by name.
 
+pub mod agree;
 pub mod decks;
 #[cfg(feature = "scenarios")]
 pub mod derive;

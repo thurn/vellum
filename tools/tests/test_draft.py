@@ -6,7 +6,16 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import card_store, draft, phase_draft, render_diff
+from vellum_tools import (
+    card,
+    card_files,
+    card_header,
+    card_store,
+    draft,
+    phase_draft,
+    render_diff,
+)
+from vellum_tools.card_ingest import marker
 
 
 def record(name: str, text: str, *, type_line: str = "Instant") -> card_store.Json:
@@ -219,3 +228,63 @@ def test_an_additional_cost_line_is_the_faces_additional_cost() -> None:
         "Printed::Example.additional_cost(&[CostPart::discard(Filter::Any)])"
         ".abilities(&[\n    Ability::spell().effect(&draw(you(), 2)),\n]).card()"
     )
+
+
+def visionary() -> card_store.Json:
+    fixture = Path(__file__).parent / "fixtures" / "phase-draft.json"
+    return cast(card_store.Json, json.loads(fixture.read_text())["visionary"])
+
+
+def test_a_phase_ability_an_audited_card_also_says_is_audited() -> None:
+    text = "When this creature enters, draw a card."
+    audited = draft.Candidate(text, phase_draft.Ability("Ability::etb_draw()"), "Seer")
+    proposal = draft.compose(
+        record("Visionary", text, type_line="Creature — Elf"),
+        visionary(),
+        lambda: (audited,),
+    )
+    assert proposal.complete
+    # The expression is still Phase's.
+    assert "Ability::etb_draw()" not in proposal.expression
+    assert proposal.audits == (draft.Audit(0, "Seer", "when ~ enters, draw a card."),)
+
+
+def test_a_spell_one_audited_card_says_whole_is_audited() -> None:
+    whole = draft.Candidate(
+        "Scry 1.\nDraw a card.",
+        phase_draft.Ability(draft.SPELL, ("sequence(&[scry(you(), 1)])",)),
+        "Seer's Lore",
+    )
+    proposal = draft.compose(
+        record("Opt", "Scry 1.\nDraw a card."), opt(), lambda: (whole,)
+    )
+    assert proposal.complete
+    assert "scry(you(), 1), draw(you(), 1)" in proposal.expression
+    assert proposal.audits == (draft.Audit(0, "Seer's Lore", "scry 1. draw a card."),)
+
+
+def test_a_spell_an_audited_card_says_in_part_is_not_audited() -> None:
+    cantrip = draft.Candidate(
+        "Draw a card.", phase_draft.Ability(draft.SPELL, ("draw(you(), 1)",)), "Wisps"
+    )
+    proposal = draft.compose(
+        record("Opt", "Scry 1.\nDraw a card."), opt(), lambda: (cantrip,)
+    )
+    assert proposal.complete
+    assert proposal.audits == ()
+
+
+def test_drafter_candidates_leave_out_marked_drafts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    head = f"// header\n{card_header.END}\n"
+    body = "use crate::prelude::*;\n"
+    audited, unread = tmp_path / "audited.rs", tmp_path / "unread.rs"
+    audited.write_text(head + body)
+    unread.write_text(marker.stamp(head + body))
+    monkeypatch.setattr(
+        card_files,
+        "implemented",
+        lambda cards, store: {"Audited": audited, "Unread": unread},
+    )
+    assert draft.Drafter(card.Sources()).files == {"Audited": audited}
