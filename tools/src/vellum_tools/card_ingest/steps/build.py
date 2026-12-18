@@ -205,9 +205,7 @@ class Build:
             output = result.stdout + result.stderr
             named = blamed(output, alive) or blamed_for_tokens(output, alive)
             # Only a failure no file or token explains is bisected.
-            for crate, message in (
-                () if named else script_failures(output).items()
-            ):
+            for crate, message in (() if named else script_failures(output).items()):
                 members = [c for c in alive if c.crate == crate and c not in named]
                 mine = {c: message for c in mentioned(message, members)} or (
                     bisect(crate, members, message) if members else {}
