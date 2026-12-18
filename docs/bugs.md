@@ -16,13 +16,13 @@ fixed in the same session. Newest first.
   per group of identical cards, decided by the cards' real identities. The
   search samples games from its player's view and deals unknown cards anew, and
   a sampled game that dealt two of those slots the same card offered one answer
-  fewer than the real question, whose answer it was given. A search of a
-  library now looks at its hidden cards (CR 701.23a) before it takes them all.
+  fewer than the real question, whose answer it was given. A search of a library
+  now looks at its hidden cards (CR 701.23a) before it takes them all.
   Prevention: a debug assertion in `arrange_in_place` that a player orders only
-  cards they know, which every scenario and test game checks for every card,
-  and `doomsday_that_finds_every_card_unasked_orders_cards_its_caster_knows` in
-  `vellum_search/tests/all/doomsday.rs`, which checks that sampled games ask
-  the same question.
+  cards they know, which every scenario and test game checks for every card, and
+  `doomsday_that_finds_every_card_unasked_orders_cards_its_caster_knows` in
+  `vellum_search/tests/all/doomsday.rs`, which checks that sampled games ask the
+  same question.
 
 - **A shortcut proposal could wait forever on a seat handed to the agent.** A
   human seat handed to the agent after a proposal was made, before it was asked
