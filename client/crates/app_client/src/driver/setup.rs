@@ -9,6 +9,16 @@ use vellum_protocol::{card_records::CardRecords, protocol::Side};
 use super::{Capture, Client, Config, Cues, DriverError, Page, Recording, Responses, TICK};
 use crate::client::Input;
 
+/// How a page is opened when the caller already knows what it will do with it. Setting these
+/// before the page's first `begin` saves restarting it afterwards.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Opening {
+    /// Keep a record of every script, as the interface checks need (`Page::check_all_owned`).
+    pub records: bool,
+    /// The font scale the client starts with (`Page::with_font_scale`).
+    pub font_scale: crate::settings::FontScale,
+}
+
 impl Page {
     /// The recording at its start, as `seat` sees it in a window of `size` logical points.
     /// The client data selects the profile.
@@ -75,6 +85,31 @@ impl Page {
         words: game_table::words::Words,
         fallback_font: Option<Arc<Vec<u8>>>,
     ) -> Result<Self, DriverError> {
+        Self::open(
+            data,
+            recording,
+            seat,
+            window,
+            words,
+            fallback_font,
+            Opening::default(),
+        )
+    }
+
+    /// [`Page::in_window_with_words_and_font`] with `opening` applied before the first `begin`.
+    ///
+    /// # Errors
+    ///
+    /// When a view or the script font cannot be read.
+    pub fn open(
+        data: Arc<Data>,
+        recording: Arc<Recording>,
+        seat: Side,
+        window: Window,
+        words: game_table::words::Words,
+        fallback_font: Option<Arc<Vec<u8>>>,
+        opening: Opening,
+    ) -> Result<Self, DriverError> {
         let views = recording.views().map_err(DriverError)?.into();
         let cards = recording.card_records().map_err(DriverError)?.map(Arc::new);
         let mut cues = Cues::default();
@@ -90,7 +125,7 @@ impl Page {
             scale: window.scale,
             safe_area: window.safe_area,
             tier: Tier::Baseline,
-            font_scale: crate::settings::FontScale::Normal,
+            font_scale: opening.font_scale,
             words,
             tick: TICK,
             cues,
@@ -103,7 +138,11 @@ impl Page {
             rest_since: None,
             inputs: Vec::new(),
             given_at: Vec::new(),
-            capture: Capture::None,
+            capture: if opening.records {
+                Capture::Scripts
+            } else {
+                Capture::None
+            },
             plants: Vec::new(),
             catch_up: true,
             moments: None,
@@ -116,6 +155,7 @@ impl Page {
             stories: Arc::default(),
             stub_atlas: true,
             render_state: super::RenderState::Dirty,
+            clean: false,
         };
         page.begin()
             .map_err(|error| DriverError(error.to_string()))?;
@@ -233,6 +273,7 @@ impl Page {
             self.give(input);
         }
         self.render();
+        self.clean = true;
         Ok(())
     }
 
@@ -251,6 +292,8 @@ impl Page {
         self.commands.clear();
         self.begin()
             .expect("the replay font was already registered");
+        // A restart keeps what an earlier run recorded, so the page no longer equals a fresh one.
+        self.clean = false;
     }
 
     pub(super) fn done_button(&self) -> String {
@@ -258,5 +301,58 @@ impl Page {
             "button \"{}\"",
             self.words.format(&vellum_messages::Msg::prompt_done())
         )
+    }
+}
+
+impl Page {
+    /// The same recording at its start, with the same faults planted and no action taken, the
+    /// client keeping a record of its scripts if `records`.
+    pub(super) fn fresh(&self, records: bool) -> Self {
+        let mut page = Self {
+            recording: Arc::clone(&self.recording),
+            views: Arc::clone(&self.views),
+            cards: self.cards.clone(),
+            responses: Responses::shared(Arc::clone(&self.recording)),
+            name: self.name.clone(),
+            seat: self.seat,
+            size: self.size,
+            scale: self.scale,
+            safe_area: self.safe_area,
+            tier: self.tier,
+            font_scale: self.font_scale,
+            words: self.words.clone(),
+            tick: self.tick,
+            cues: self.cues.fresh(),
+            client: Client::new(Arc::clone(self.client.data()), Config::LARGEST),
+            now: 0,
+            #[cfg(feature = "stories")]
+            story_moment: None,
+            released: 0,
+            batch: 0,
+            rest_since: None,
+            inputs: Vec::new(),
+            given_at: Vec::new(),
+            capture: if records {
+                Capture::Scripts
+            } else {
+                Capture::None
+            },
+            plants: self.plants.clone(),
+            catch_up: self.catch_up,
+            moments: Some(Vec::new()),
+            steps: Some(Vec::new()),
+            heard: Vec::new(),
+            commands: Vec::new(),
+            glyphs: self.glyphs.clone(),
+            fallback_font: self.fallback_font.clone(),
+            missing_character: self.missing_character,
+            stories: Arc::clone(&self.stories),
+            stub_atlas: self.stub_atlas,
+            render_state: super::RenderState::Dirty,
+            clean: false,
+        };
+        page.begin()
+            .expect("the replay font was already registered");
+        page
     }
 }

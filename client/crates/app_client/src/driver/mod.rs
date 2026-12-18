@@ -21,6 +21,7 @@ mod keys;
 mod playthrough;
 mod recording;
 mod setup;
+pub use setup::Opening;
 mod story;
 
 use crate::client;
@@ -148,6 +149,9 @@ pub struct Page {
     stub_atlas: bool,
     /// Whether `self.client`'s last frame already reflects the state at `self.now`.
     render_state: RenderState,
+    /// Whether nothing has run on the client since `begin` gave it the recording's start, so
+    /// that the page equals a fresh copy of itself (`Page::fresh`).
+    clean: bool,
 }
 
 impl Page {
@@ -605,6 +609,7 @@ impl Page {
     }
 
     fn give(&mut self, input: Input) {
+        self.clean = false;
         self.render_state = RenderState::Dirty;
         let before = self.client.face_generation();
         let listed = self.client.faces().faces().len();
@@ -649,6 +654,7 @@ impl Page {
     /// Computes the frame at the present time, and answers every command it sends from the
     /// recording, until it sends none.
     fn render(&mut self) {
+        self.clean = false;
         self.give_cues();
         if self.render_state != RenderState::Dirty {
             return;
@@ -746,55 +752,5 @@ impl Page {
             self.moments = Some(moments);
         }
         self.moments.as_deref().expect("just set")
-    }
-
-    /// The same recording at its start, with the same faults planted and no action taken, the
-    /// client keeping a record of its scripts if `records`.
-    fn fresh(&self, records: bool) -> Self {
-        let mut page = Self {
-            recording: Arc::clone(&self.recording),
-            views: Arc::clone(&self.views),
-            cards: self.cards.clone(),
-            responses: Responses::shared(Arc::clone(&self.recording)),
-            name: self.name.clone(),
-            seat: self.seat,
-            size: self.size,
-            scale: self.scale,
-            safe_area: self.safe_area,
-            tier: self.tier,
-            font_scale: self.font_scale,
-            words: self.words.clone(),
-            tick: self.tick,
-            cues: self.cues.fresh(),
-            client: Client::new(Arc::clone(self.client.data()), Config::LARGEST),
-            now: 0,
-            #[cfg(feature = "stories")]
-            story_moment: None,
-            released: 0,
-            batch: 0,
-            rest_since: None,
-            inputs: Vec::new(),
-            given_at: Vec::new(),
-            capture: if records {
-                Capture::Scripts
-            } else {
-                Capture::None
-            },
-            plants: self.plants.clone(),
-            catch_up: self.catch_up,
-            moments: Some(Vec::new()),
-            steps: Some(Vec::new()),
-            heard: Vec::new(),
-            commands: Vec::new(),
-            glyphs: self.glyphs.clone(),
-            fallback_font: self.fallback_font.clone(),
-            missing_character: self.missing_character,
-            stories: Arc::clone(&self.stories),
-            stub_atlas: self.stub_atlas,
-            render_state: RenderState::Dirty,
-        };
-        page.begin()
-            .expect("the replay font was already registered");
-        page
     }
 }
