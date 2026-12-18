@@ -153,11 +153,11 @@ pub mod prelude {
         Modification, Named, Objects, OpeningHand, OptionKind, Place, PlayerDesignation,
         PlayerRules, Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose,
         PutOnto, PutTo, Quality, Recipients, Replacement, Revealed, Rewrite, Room, RuleChange,
-        SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption,
-        ShortcutOutcome, ShortcutPick,
-        ShortcutStep, SizedTokens, SourceClass, Span, SpellCost, StackEffect, Stat, StatValue,
-        Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped, TargetChange, TargetKind,
-        TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger, TriggerEvent, TurnPhase,
-        TurnPoint, TurnStep, Types, When, Zone, ZoneSet, card, card_with_shape, mana,
+        SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef,
+        ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, SourceClass,
+        Span, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken,
+        Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay,
+        Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep, Types, When, Zone, ZoneSet, card,
+        card_with_shape, mana,
     };
 }

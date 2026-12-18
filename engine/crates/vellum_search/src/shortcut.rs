@@ -87,8 +87,11 @@ pub fn answer<L: Layout>(
     if d.kind != DecisionKind::Priority {
         let chosen = shortcut.options.iter().enumerate().flat_map(|(i, option)| {
             let pick = picks.get(i).map_or(0, |&p| usize::from(p));
-            (option.alternatives.get(pick).or(option.alternatives.first()))
-                .map_or(&[][..], |alternative| alternative.answers)
+            (option
+                .alternatives
+                .get(pick)
+                .or(option.alternatives.first()))
+            .map_or(&[][..], |alternative| alternative.answers)
         });
         return (chosen.chain(shortcut.answers))
             .filter(|a| a.purpose == d.prompt.purpose)
