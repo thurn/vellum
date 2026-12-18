@@ -40,7 +40,7 @@ use crate::replay::Entry;
 use crate::save::{Responded, ShortcutEntry};
 use crate::{SessionError, journal};
 
-use vellum_search::shortcut::{self as run, Plan, Progress, Response, Stop, Trial};
+use vellum_search::shortcut::{self as run, Plan, Progress, Stop, Trial};
 
 /// What a game knows of its shortcuts.
 #[derive(Default)]
@@ -57,11 +57,32 @@ pub(super) struct Shortcuts {
     /// Decisions that runs made in a turn, by its number: the session does not report them as
     /// passing the engine's budget of decisions per turn ([`Game::check_stalls`]).
     excused: (u16, u16),
-    /// The card of the run that ended since the last view, and how many iterations it ran:
-    /// the game log's line for it ([`Game::tell_loop`]).
-    told: Option<(&'static str, u32)>,
-    /// The run the latest view reports the end of, as [`Shortcuts::told`] was then.
-    shown: Option<(&'static str, u32)>,
+    /// The game log's lines about shortcuts since the last view ([`Game::tell_shortcuts`]).
+    told: Vec<Told>,
+    /// The lines the latest view reports, as [`Shortcuts::told`] was then.
+    shown: Vec<Told>,
+    /// The proposal waiting on the humans' answers, if any.
+    pub(super) pending: Option<super::proposals::Pending>,
+    /// How many proposals have waited on answers: the next one's number.
+    pub(super) proposals: u32,
+    /// The turn in which each seat's agent last proposed a shortcut, by seat: an agent
+    /// proposes at most once a turn.
+    pub(super) agent_proposed: [Option<u16>; Seat::MAX],
+    /// A test's stand-in for [`vellum_search::shortcut::propose`], if any.
+    pub(super) stub: Option<super::proposals::AgentProposals>,
+}
+
+/// A line of the game log about shortcuts.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Told {
+    /// `seat` named iteration `n` as the one where they will choose differently.
+    RespondAt { seat: Seat, n: u32 },
+    /// `proposer`'s run of the loop of `card` ended after `ran` iterations.
+    Loop {
+        proposer: Seat,
+        card: &'static str,
+        ran: u32,
+    },
 }
 
 /// A run under way.
@@ -110,15 +131,15 @@ impl Shortcuts {
     /// Makes the run that ended since the last view, if one did, the one the views now drawn
     /// report.
     pub(super) fn show_told(&mut self) {
-        self.shown = self.told.take();
+        self.shown = std::mem::take(&mut self.told);
     }
 
     /// Forgets the events a run held for the next view and the run it would report: the
     /// game went back to before it (an Undo).
     pub(super) fn forget_held(&mut self) {
         self.held.clear();
-        self.told = None;
-        self.shown = None;
+        self.told.clear();
+        self.shown.clear();
     }
 
     /// The offers at decision `id` as [`OpenDecision::shortcuts`] holds them.
@@ -134,6 +155,16 @@ impl Shortcuts {
     /// Whether a run is under way.
     pub(super) fn running(&self) -> bool {
         self.running.is_some()
+    }
+
+    /// Every shortcut kept ([`Game::keep_shortcuts`]).
+    pub(super) fn kept_all(&self) -> &[&'static ShortcutDef] {
+        &self.kept
+    }
+
+    /// The shortcut kept at `index`.
+    pub(super) fn kept(&self, index: usize) -> &'static ShortcutDef {
+        self.kept[index]
     }
 }
 
@@ -294,7 +325,7 @@ impl Game {
     /// The trial of kept shortcut `index` with the choices of `plan`, for `count` iterations,
     /// from the human's priority `d`: on a copy in the game's layout, and again in [`Large`]
     /// where that copy runs out of capacity. None where it runs out of [`Large`]'s too.
-    fn try_plan(
+    pub(super) fn try_plan(
         &self,
         index: usize,
         d: &Decision<Large>,
@@ -372,7 +403,7 @@ impl Game {
         let opponent =
             opponent.map(|side| on_board!(&self.board, b => seat_at(&b.state, d.decider, side)));
         let index = usize::from(offer);
-        if !self.shortcut_begins(index) {
+        if !self.shortcut_begins(index, &d) {
             return Err(refused);
         }
         let shortcut = self.shortcuts.kept[index];
@@ -389,46 +420,22 @@ impl Game {
         let trial = (self.try_plan(index, &d, plan, trial_count(shortcut)))
             .filter(|trial| trial.reached)
             .ok_or(refused)?;
-        let responses = self.responses(d.decider, trial);
-        self.start_shortcut(Proposed {
-            index,
-            proposer: d.decider,
-            picks: request.picks.clone(),
-            opponent,
-            count,
-            responses,
-        });
+        self.put_proposal(
+            Proposed {
+                index,
+                proposer: d.decider,
+                picks: request.picks.clone(),
+                opponent,
+                count,
+                responses: Vec::new(),
+            },
+            &trial,
+        );
         Ok(())
     }
 
-    /// Each other player's answer to a proposal by `proposer` whose trial is `trial`, in turn
-    /// order starting after the proposer ([CR 733.2b]: "Each other player, in turn order
-    /// starting after the player who suggested the shortcut, may either accept the proposed
-    /// sequence, or shorten it"). An agent answers through [`run::respond`]. A human who could
-    /// only pass is answered `Accept` without being asked, since a player is never asked where
-    /// they could only pass; a human who could respond keeps the first iteration to decide in.
-    ///
-    /// [CR 733.2b]: https://yawgatog.com/resources/magic-rules/#R7332b
-    fn responses(&self, proposer: Seat, trial: Trial) -> Vec<Responded> {
-        let others: Vec<Seat> = on_board!(&self.board, b => (b.state)
-            .players_in_turn_order_from(proposer, b.state.opponents_of(proposer))
-            .collect());
-        (others.into_iter())
-            .map(|seat| Responded {
-                seat: seat.get(),
-                response: match run::respond(&trial, seat) {
-                    Response::Accept => ShortcutResponse::Accept,
-                    Response::RespondAt(n) => ShortcutResponse::RespondAt(n),
-                },
-            })
-            .collect()
-    }
-
-    /// Whether kept shortcut `index` can take its first step at the human's open priority.
-    fn shortcut_begins(&self, index: usize) -> bool {
-        let At::Human(_, Open::Decision(d)) = &self.at else {
-            return false;
-        };
+    /// Whether kept shortcut `index` can take its first step at its proposer's priority `d`.
+    pub(super) fn shortcut_begins(&self, index: usize, d: &Decision<Large>) -> bool {
         let shortcut = self.shortcuts.kept[index];
         d.kind == DecisionKind::Priority
             && on_board!(&self.board, b => run::answer(
@@ -450,12 +457,10 @@ impl Game {
         self.draw()
     }
 
-    /// Starts the run of `proposed` at the proposer's open priority, recording it in the
-    /// choice log, and takes its first step there.
-    fn start_shortcut(&mut self, proposed: Proposed) {
-        let At::Human(_, Open::Decision(d)) = self.at.clone() else {
-            unreachable!("a shortcut starts at the human's priority");
-        };
+    /// Starts the run of `proposed` at the proposer's priority `d`, where the game stands,
+    /// recording it in the choice log, and takes its first step there. A human's run is one
+    /// answer that Undo takes back.
+    pub(super) fn start_shortcut(&mut self, d: &Decision<Large>, proposed: Proposed) {
         let Proposed {
             index,
             proposer,
@@ -465,7 +470,17 @@ impl Game {
             responses,
         } = proposed;
         let shortcut = self.shortcuts.kept[index];
-        self.keep_undo_point(false);
+        if matches!(self.at, At::Human(..)) {
+            self.keep_undo_point(false);
+        }
+        // Each player who named an iteration is told so in the game log.
+        self.shortcuts.told.extend(responses.iter().filter_map(|r| match r.response {
+            ShortcutResponse::RespondAt(n) => Some(Told::RespondAt {
+                seat: Seat::try_new(r.seat)?,
+                n,
+            }),
+            ShortcutResponse::Accept => None,
+        }));
         let live = (responses.iter())
             .filter_map(|r| match r.response {
                 ShortcutResponse::Accept => None,
@@ -498,9 +513,9 @@ impl Game {
             "shortcut started",
             json!({ "session": self.session.0, "card": shortcut.card, "count": count, "live": live }),
         );
-        let c = (self.shortcut_choice(&d))
+        let c = (self.shortcut_choice(d))
             .expect("a shortcut starts where its first step can be taken");
-        self.apply_unrecorded(&d, c);
+        self.apply_unrecorded(d, c);
         self.at = At::Playing;
     }
 
@@ -592,7 +607,11 @@ impl Game {
         }
         self.answered = Some(self.board.stack());
         let shortcut = self.shortcuts.kept[running.shortcut];
-        self.shortcuts.told = Some((shortcut.card, ran));
+        self.shortcuts.told.push(Told::Loop {
+            proposer: running.proposer,
+            card: shortcut.card,
+            ran,
+        });
         journal::info(
             "session",
             "shortcut ended",
@@ -600,36 +619,53 @@ impl Game {
         );
     }
 
-    /// Adds to `view` the game log's line for the run that ended since the view before, if
-    /// one did: before the line of a player losing or winning, which the run brought about.
-    pub(super) fn tell_loop(&self, view: &mut crate::protocol::PlayerView) {
-        use crate::protocol::{GameEvent, Side};
-        let Some((card, count)) = self.shortcuts.shown else {
+    /// Adds to `view`, drawn for `viewer`, the game log's lines about shortcuts since the view
+    /// before: each player who named an iteration to answer a proposal, and the run that
+    /// ended, before the line of a player losing or winning, which the run brought about.
+    pub(super) fn tell_shortcuts(&self, viewer: Seat, view: &mut crate::protocol::PlayerView) {
+        use crate::protocol::GameEvent;
+        if self.shortcuts.shown.is_empty() {
             return;
-        };
-        let told = GameEvent::Loop {
-            player: Side::YOU,
-            card: card.to_owned(),
-            count: u64::from(count),
-        };
+        }
+        let side = |seat: Seat| on_board!(&self.board, b => crate::protocol::side_in(&b.state, viewer, seat));
         let ends = |e: &GameEvent| matches!(e, GameEvent::Lose { .. } | GameEvent::Win { .. });
-        let at = view
-            .events
-            .iter()
+        let mut at = (view.events.iter())
             .position(ends)
             .unwrap_or(view.events.len());
-        view.events.insert(at, told);
+        for told in &self.shortcuts.shown {
+            let event = match *told {
+                Told::RespondAt { seat, n } => GameEvent::RespondAt {
+                    player: side(seat),
+                    iteration: u64::from(n),
+                },
+                Told::Loop {
+                    proposer,
+                    card,
+                    ran,
+                } => GameEvent::Loop {
+                    player: side(proposer),
+                    card: card.to_owned(),
+                    count: u64::from(ran),
+                },
+            };
+            view.events.insert(at, event);
+            at += 1;
+        }
     }
 
-    /// Starts again, in a replay, the run its record has at the human's priority, with the
-    /// choices and answers it records.
-    pub(super) fn replay_shortcut(&mut self, entry: &ShortcutEntry) -> Result<(), SessionError> {
-        let proposer = match &self.at {
-            At::Human(_, open) if self.open_seat(open).get() == entry.seat => self.open_seat(open),
-            _ => return Err(self.parted("a shortcut from a seat that does not decide")),
-        };
+    /// Starts again, in a replay, the run its record has at its proposer's priority `d`, a
+    /// human's or an agent's, with the choices and answers it records.
+    pub(super) fn replay_shortcut(
+        &mut self,
+        d: &Decision<Large>,
+        entry: &ShortcutEntry,
+    ) -> Result<(), SessionError> {
+        if d.decider.get() != entry.seat {
+            return Err(self.parted("a shortcut from a seat that does not decide"));
+        }
+        let proposer = d.decider;
         let index = (self.shortcuts.kept.iter().position(|c| entry.is_of(c)))
-            .filter(|&i| self.shortcut_begins(i))
+            .filter(|&i| self.shortcut_begins(i, d))
             .ok_or_else(|| self.parted("a shortcut the game can't start"))?;
         let opponent = match entry.opponent {
             Some(seat) => Some(
@@ -637,14 +673,17 @@ impl Game {
             ),
             None => None,
         };
-        self.start_shortcut(Proposed {
-            index,
-            proposer,
-            picks: entry.picks.clone(),
-            opponent,
-            count: entry.count,
-            responses: entry.responses.clone(),
-        });
+        self.start_shortcut(
+            d,
+            Proposed {
+                index,
+                proposer,
+                picks: entry.picks.clone(),
+                opponent,
+                count: entry.count,
+                responses: entry.responses.clone(),
+            },
+        );
         Ok(())
     }
 
@@ -656,21 +695,22 @@ impl Game {
     }
 }
 
-/// A proposal every player has answered, which [`Game::start_shortcut`] runs.
-struct Proposed {
+/// A proposal, which [`Game::start_shortcut`] runs once every player has answered it.
+#[derive(Clone, Debug)]
+pub(super) struct Proposed {
     /// The shortcut's place in [`Shortcuts::kept`].
-    index: usize,
-    proposer: Seat,
-    picks: Vec<u8>,
-    opponent: Option<Seat>,
-    count: Option<u32>,
+    pub(super) index: usize,
+    pub(super) proposer: Seat,
+    pub(super) picks: Vec<u8>,
+    pub(super) opponent: Option<Seat>,
+    pub(super) count: Option<u32>,
     /// Each other player's answer, in turn order after the proposer.
-    responses: Vec<Responded>,
+    pub(super) responses: Vec<Responded>,
 }
 
 /// How many iterations a trial of `shortcut` plays: until the game ends for a loop that wins,
 /// and two for one run some number of times, enough to see that it repeats.
-fn trial_count(shortcut: &ShortcutDef) -> Option<u32> {
+pub(super) fn trial_count(shortcut: &ShortcutDef) -> Option<u32> {
     match shortcut.outcome {
         ShortcutOutcome::Win => None,
         ShortcutOutcome::Times { .. } => Some(2),

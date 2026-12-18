@@ -27,7 +27,7 @@ use vellum_cards::{CARDS, SHORTCUTS};
 
 /// An opponent that passes at every priority, and otherwise takes each decision's first
 /// candidate.
-struct Passes;
+pub(super) struct Passes;
 
 impl<L: Layout> Agent<L> for Passes {
     fn choose(&mut self, _: Observation<'_, L>, d: &Decision<L>, _: AgentDecision) -> Choice {
@@ -38,7 +38,7 @@ impl<L: Layout> Agent<L> for Passes {
 
 /// Kiki-Jiki and Pestermite on the human's battlefield as their turn begins. The pieces are
 /// also in the library so that they are in the decklist, which keeps the shortcut for the game.
-fn kiki_jiki() -> Scenario {
+pub(super) fn kiki_jiki() -> Scenario {
     Scenario::new("Kiki-Jiki copies Pestermite")
         .at(3, P0, TurnStep::Upkeep)
         .battlefield(P0, &[KIKI_JIKI_MIRROR_BREAKER, PESTERMITE])
@@ -50,7 +50,7 @@ fn kiki_jiki() -> Scenario {
 }
 
 /// The answers the agent at `seat` made after the choice log's first `logged` entries.
-fn answers_of(game: &Game, logged: usize, seat: u8) -> usize {
+pub(super) fn answers_of(game: &Game, logged: usize, seat: u8) -> usize {
     (game.replay().log[logged..].iter())
         .filter(
             |e| matches!(e, Entry::Choice(c) if c.what.as_ref().is_some_and(|w| w.player == seat)),

@@ -434,6 +434,12 @@ impl Lines<'_> {
             } => {
                 self.say(*player, &Msg::log_loop(card.as_str(), sat_i64(*count)));
             }
+            GameEvent::RespondAt { player, iteration } => {
+                self.say(
+                    *player,
+                    &Msg::log_respond_at(who(*player), sat_i64(*iteration)),
+                );
+            }
             // The web's switch says nothing of the rest.
             _ => {}
         }

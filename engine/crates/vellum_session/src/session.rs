@@ -129,6 +129,10 @@ pub(crate) enum Command {
     Delegate(Budget),
     /// Propose this shortcut of the open decision.
     Propose(crate::ipc::ProposeRequest),
+    /// The seat's answer to the shortcut proposal it is asked.
+    Respond(Seat, crate::protocol::ShortcutResponse),
+    /// The seat withdraws the shortcut proposal it made.
+    CancelProposal(Seat),
     /// Wakes the thread waiting on the human to take their concession.
     Concede,
     /// Wakes the thread waiting on a human to make the hand-overs and take-backs requested.
@@ -699,16 +703,33 @@ impl<E: FnMut(PlayerView)> Play<E> {
                 game.pass_on(answer);
                 None
             }
-            // The session checked that the open decision offers it.
-            Command::Propose(request) => game
-                .propose(&request)
-                .err()
-                .map(|e| {
+            // The session checked that the open decision offers it. A proposal that waits on a
+            // human's answer shows each seat where it stands; one every player answered at
+            // once has started its run, which plays on.
+            Command::Propose(request) => match game.propose(&request) {
+                Err(e) => {
                     refused(&e);
                     // Nothing happened: the decision is shown again.
-                    game.redraw()
-                })
-                .map(|v| (v, true)),
+                    Some((game.redraw(), true))
+                }
+                Ok(()) => game.open().is_some().then(|| (game.redraw(), true)),
+            },
+            // The session checked that the proposal asks the seat: the next player is asked,
+            // or the run starts and plays on.
+            Command::Respond(seat, response) => match game.respond_shortcut(seat, response) {
+                Err(e) => {
+                    refused(&e);
+                    Some((game.redraw(), true))
+                }
+                Ok(()) => game.open().is_some().then(|| (game.redraw(), true)),
+            },
+            // The session checked that the seat proposed it: their priority opens again.
+            Command::CancelProposal(seat) => {
+                if let Err(e) = game.cancel_proposal(seat) {
+                    refused(&e);
+                }
+                Some((game.redraw(), true))
+            }
             // The session checked that the decision is open, so only an agent that cannot be
             // made refuses, and the decision is shown again for the human to answer.
             Command::Delegate(budget) => game.delegate(budget).err().map(|refusal| {

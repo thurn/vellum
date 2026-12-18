@@ -5,7 +5,6 @@ use vellum_card::{CastingOption, CostKeyword, ReducingKeyword, RewritingKeyword}
 use vellum_messages::Msg;
 
 use super::{DecisionId, Kind, Mana, ObjectId, Side, StackItem, Step, TargetRef};
-use crate::multiplayer::SeatView;
 use crate::prompt::PromptView;
 
 /// A casting option ([`CastingOption`]) by its keyword.
@@ -238,7 +237,8 @@ pub struct AlternativeView {
 pub struct ProposalView {
     /// What the `respond_shortcut` and `cancel_proposal` commands name.
     pub proposal: u32,
-    pub proposer: SeatView,
+    /// The player who proposed it, as the viewer sees them.
+    pub proposer: Side,
     /// The card the loop repeats.
     pub card: String,
     /// One or two sentences on what one iteration does and what it nets.

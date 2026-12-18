@@ -59,7 +59,7 @@ impl Game {
         // The game as it is played on from, at the decision the prompt is open for.
         let asked = match &at {
             Open::Decision(d) => Some(d),
-            Open::Halt => None,
+            Open::Halt | Open::Proposal(_) => None,
         };
         let clicked = on_board!(&self.board, b => {
             let d = asked.map(Relayout::relayout);
@@ -77,6 +77,7 @@ impl Game {
                 let choice = match &at {
                     Open::Decision(d) => self.run_pick(&mut run, d),
                     Open::Halt => Some(Choice(0)),
+                    Open::Proposal(_) => None,
                 };
                 // A run's first pick answers the decision its prompt is open for.
                 let Some(choice) = choice else {

@@ -64,6 +64,7 @@ impl Game {
         match open {
             Open::Decision(d) => d.decider,
             Open::Halt => self.board.turn().active(),
+            Open::Proposal(seat) => *seat,
         }
     }
 
@@ -253,6 +254,9 @@ impl Game {
         if !matches!(self.at, At::Agent(_) | At::Human(..) | At::Stopped) {
             return None;
         }
+        // A proposal waiting on answers is withdrawn: the game goes on from the proposer's
+        // decision, which the choice log is still at.
+        self.withdraw_proposal();
         if self.cancellable() {
             self.cancel().expect("a cancellable cast can be taken back");
             // That view is never sent: the end starts each screen over.

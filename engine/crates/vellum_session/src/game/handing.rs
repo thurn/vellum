@@ -56,6 +56,10 @@ impl Game {
             at => at,
         };
         self.after_handing();
+        // A proposal the seat was asked to answer is answered as the agent answers one.
+        if matches!(self.at, At::Human(_, Open::Proposal(asked)) if asked == seat) {
+            self.agent_responds(seat);
+        }
         Ok(true)
     }
 

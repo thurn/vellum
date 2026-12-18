@@ -4,7 +4,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use vellum_protocol::Status;
 use vellum_protocol::ipc::{CancelProposalRequest, ProposeRequest, RespondRequest};
-use vellum_protocol::multiplayer::{SeatCommand, SeatPlayer, SeatView};
+use vellum_protocol::multiplayer::SeatCommand;
 use vellum_protocol::protocol::{
     AlternativeView, OptionView, ProposalView, ShortcutOffer, ShortcutResponse, ShortcutRun, Side,
 };
@@ -15,19 +15,10 @@ fn round_trips<T: Serialize + DeserializeOwned + PartialEq + std::fmt::Debug>(va
     assert_eq!(&serde_json::from_str::<T>(&json).unwrap(), value, "{json}");
 }
 
-fn seat(name: &str) -> SeatView {
-    SeatView {
-        player: SeatPlayer::Guest { name: name.into() },
-        deck: Some("mono-red".into()),
-        ready: true,
-        connected: true,
-    }
-}
-
 fn proposal() -> ProposalView {
     ProposalView {
         proposal: 7,
-        proposer: seat("Mara"),
+        proposer: Side::new(2),
         card: "Kiki-Jiki, Mirror Breaker".into(),
         summary: "Each iteration makes one hasty Pestermite token.".into(),
         count: Some(40),

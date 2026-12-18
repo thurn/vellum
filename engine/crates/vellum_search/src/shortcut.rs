@@ -96,6 +96,37 @@ pub fn respond(trial: &Trial, seat: Seat) -> Response {
     }
 }
 
+/// A shortcut an agent proposes to the other players ([`propose`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Proposal {
+    /// The shortcut's place in the `kept` list [`propose`] was given.
+    pub shortcut: usize,
+    /// How many iterations; none for a loop that runs until the game ends.
+    pub count: Option<u32>,
+    /// The alternative of each option ([`Plan::picks`]).
+    pub picks: Vec<u8>,
+    /// The opponent [`ShortcutPick::Opponent`] answers with, if the agent chose one.
+    pub opponent: Option<Seat>,
+}
+
+/// The shortcut of `kept` that `me` proposes at its priority `d`, if any ([CR 733.2a]: "the
+/// player with priority may suggest a shortcut by describing a sequence of game choices, for
+/// all players"). The session asks before the agent decides, in a game with a human seat. No
+/// agent proposes one yet, so it is always none.
+///
+/// [CR 733.2a]: https://yawgatog.com/resources/magic-rules/#R7332a
+#[must_use]
+pub fn propose<L: Layout>(
+    _t: &GameTable,
+    _s: &State<L>,
+    _d: &Decision<L>,
+    _me: Seat,
+    _kept: &[&ShortcutDef],
+    _x: &mut Scratch<L>,
+) -> Option<Proposal> {
+    None
+}
+
 /// Why a run stopped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stop {

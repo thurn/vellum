@@ -5,12 +5,13 @@ use vellum_protocol::{
     CandidateIndex, DecisionId, SessionError, SessionId, StopsSetting,
     ipc::{
         CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest, PassOnRequest,
-        ProposeRequest, SetStopsRequest, UndoRequest,
+        CancelProposalRequest, ProposeRequest, RespondRequest, SetStopsRequest, UndoRequest,
     },
     multiplayer::{
         Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply, SeatView,
     },
     prompt::{Click, ClickReply, ClickRequest},
+    protocol::ShortcutResponse,
     testing::ViewBuilder,
 };
 
@@ -87,6 +88,15 @@ fn commands() -> Vec<SeatCommand> {
             picks: vec![1],
             opponent: Some(vellum_protocol::protocol::Side::new(2)),
         }),
+        SeatCommand::Respond(RespondRequest {
+            proposal: 3,
+            response: ShortcutResponse::RespondAt(4),
+        }),
+        SeatCommand::Respond(RespondRequest {
+            proposal: 3,
+            response: ShortcutResponse::Accept,
+        }),
+        SeatCommand::CancelProposal(CancelProposalRequest { proposal: 3 }),
     ]
 }
 
@@ -195,5 +205,16 @@ fn multiplayer_messages_use_snake_case_names() {
         })
         .unwrap(),
         json!({"command": {"n": 1, "command": {"pass_on": {"decision": {"session": 4, "seq": 12}}}}})
+    );
+    assert_eq!(
+        serde_json::to_value(Message::Command {
+            n: 2,
+            command: SeatCommand::Respond(RespondRequest {
+                proposal: 3,
+                response: ShortcutResponse::RespondAt(4),
+            }),
+        })
+        .unwrap(),
+        json!({"command": {"n": 2, "command": {"respond": {"proposal": 3, "response": {"respondAt": 4}}}}})
     );
 }

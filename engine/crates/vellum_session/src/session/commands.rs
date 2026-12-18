@@ -119,11 +119,11 @@ impl GameSession {
         self.respond_shortcut_as(self.local, request)
     }
 
-    /// Answers, for `seat`, the shortcut another player proposed. [CR 733.2b]: "Each other
-    /// player, in turn order starting after the player who suggested the shortcut, may either
-    /// accept the proposed sequence, or shorten it by naming a place where they will make
-    /// a game choice that's different than what's been proposed." No game asks a seat to
-    /// answer a proposal yet, so every proposal named is refused.
+    /// Answers, for `seat`, the shortcut another player proposed ([`Game::respond_shortcut`]).
+    /// [CR 733.2b]: "Each other player, in turn order starting after the player who suggested
+    /// the shortcut, may either accept the proposed sequence, or shorten it by naming a place
+    /// where they will make a game choice that's different than what's been proposed." The
+    /// next view, of the next player asked or of the run, arrives through `emit`.
     ///
     /// [CR 733.2b]: https://yawgatog.com/resources/magic-rules/#R7332b
     pub(crate) fn respond_shortcut_as(
@@ -131,7 +131,9 @@ impl GameSession {
         seat: Seat,
         request: RespondRequest,
     ) -> Result<(), SessionError> {
-        self.no_proposal(seat, request.proposal)
+        let proposal = request.proposal;
+        self.on_proposal(seat, proposal, |open| open.respond(seat, proposal))?;
+        self.send(Command::Respond(seat, request.response))
     }
 
     /// [`GameSession::cancel_proposal_as`] the local human.
@@ -142,23 +144,37 @@ impl GameSession {
         self.cancel_proposal_as(self.local, request)
     }
 
-    /// Takes back, for `seat`, the shortcut they proposed while the other players answer it.
-    /// No game waits on a proposal yet, so every proposal named is refused.
+    /// Takes back, for `seat`, the shortcut they proposed while the other players answer it
+    /// ([`Game::cancel_proposal`]). The view of their priority again arrives through `emit`.
     pub(crate) fn cancel_proposal_as(
         &self,
         seat: Seat,
         request: CancelProposalRequest,
     ) -> Result<(), SessionError> {
-        self.no_proposal(seat, request.proposal)
+        let proposal = request.proposal;
+        self.on_proposal(seat, proposal, |open| open.withdraw(seat, proposal))?;
+        self.send(Command::CancelProposal(seat))
     }
 
-    /// The refusal of a command about `seat`'s part in shortcut proposal `proposal`: a seat no
-    /// human plays has none, and no game holds a proposal open yet.
-    fn no_proposal(&self, seat: Seat, proposal: u32) -> Result<(), SessionError> {
+    /// Checks `check` against the open shortcut proposal numbered `proposal` and closes it, so
+    /// that no second command acts on it: a seat no human plays has no part in one, and with
+    /// nothing open there is none.
+    fn on_proposal(
+        &self,
+        seat: Seat,
+        proposal: u32,
+        check: impl FnOnce(OpenDecision) -> Result<(), SessionError>,
+    ) -> Result<(), SessionError> {
         if !self.humans.contains(&seat) {
             return Err(SessionError::NotHuman { seat: seat.get() });
         }
-        Err(SessionError::NoProposal { proposal })
+        let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(decision) = *open else {
+            return Err(SessionError::NoProposal { proposal });
+        };
+        check(decision)?;
+        *open = None;
+        Ok(())
     }
 
     /// [`GameSession::pass_on_as`] the local human.
