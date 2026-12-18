@@ -468,10 +468,6 @@ VELLUM_API uint32_t vellum_client_text_preedit(VellumClient *app, const char *ut
 /* The clipboard's text, UTF-8, the answer to VELLUM_REQUEST_PASTE. */
 VELLUM_API uint32_t vellum_client_paste(VellumClient *app, const char *utf8);
 
-/* A vellum://j/<code> link the operating system opened the app with, UTF-8. The
- * client shows the Multiplayer page with the code in its Join game field. */
-VELLUM_API uint32_t vellum_client_invite(VellumClient *app, const char *utf8);
-
 /* VELLUM_SUSPENDED, VELLUM_RESUMED or VELLUM_LOW_MEMORY. Desktop window focus
  * is VELLUM_UNFOCUSED or VELLUM_FOCUSED, added in interface 2.3. */
 VELLUM_API uint32_t vellum_client_lifecycle(VellumClient *app, uint32_t event);
@@ -637,6 +633,11 @@ VELLUM_API uint32_t vellum_client_input_age(VellumClient *app, uint64_t age_ns);
 /* Optional since 2.10. Asks the client to open the debug console overlay (for example,
  * after a three-finger long press on a phone). */
 VELLUM_API uint32_t vellum_client_open_console(VellumClient *app);
+
+/* Optional since 2.14. A vellum://j/<code> link the operating system opened the
+ * app with, UTF-8. The client shows the Multiplayer page with the code in its Join
+ * game field. */
+VELLUM_API uint32_t vellum_client_invite(VellumClient *app, const char *utf8);
 
 /* Optional since 2.12. The host checks readiness again between frames. Zero
  * defers a swap. Otherwise the result is the current graphics tier to prepare

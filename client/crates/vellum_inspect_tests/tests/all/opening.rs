@@ -515,10 +515,11 @@ fn the_winner_can_choose_during_the_coin_spin_in_each_game() {
         answered.view.turn.starting = Some(starting);
         answered.view.script = Some(Script::empty());
         client.handle(Input::Update(Box::new(answered)));
-        let before_land = opening_corners(settled(&mut client, &mut now), "opening coin");
+        // The coin turns in place as it lands, level with its label:
+        // `the_coin_stays_level_with_its_label_while_the_banner_enters` checks its height.
+        settled(&mut client, &mut now);
         now += 1000 * MILLISECOND;
         let frame = client.frame(now);
-        assert!(before_land[0].y < opening_corners(frame, "opening coin")[0].y);
         opening_corners(frame, result);
         assert!(!frame.resolved.iter().any(|element| {
             element.role == Role::Button && matches!(frame.name(element.name), "Play" | "Draw")
