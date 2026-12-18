@@ -508,7 +508,12 @@ def test_frame_limits_publish_only_a_complete_native_verdict(
     output = tmp_path / "results.jsonl"
     monkeypatch.setenv(RESULTS_ENV, str(output))
 
-    def fake(command: list[str]) -> subprocess.CompletedProcess[str]:
+    def fake(
+        command: list[str],
+        cwd: Path = adapter.WORKSPACE,
+        input: str | None = None,
+        stderr: int | None = None,
+    ) -> subprocess.CompletedProcess[str]:
         assert command[1:] == ["test", "--frame-limits", "--json"]
         return subprocess.CompletedProcess(
             command, int(expected != "pass"), json.dumps(native_report), ""
@@ -534,7 +539,10 @@ def test_a_batch_runs_in_one_client_process_with_its_names_on_stdin(
     calls: list[tuple[list[str], str | None]] = []
 
     def fake(
-        command: list[str], cwd: Path = adapter.WORKSPACE, input: str | None = None
+        command: list[str],
+        cwd: Path = adapter.WORKSPACE,
+        input: str | None = None,
+        stderr: int | None = None,
     ) -> subprocess.CompletedProcess[str]:
         calls.append((command[1:], input))
         return subprocess.CompletedProcess(command, 0, json.dumps({"results": []}), "")
@@ -555,7 +563,10 @@ def test_a_batch_across_recordings_runs_only_its_recordings(
     played: list[str] = []
 
     def fake(
-        command: list[str], cwd: Path = adapter.WORKSPACE, input: str | None = None
+        command: list[str],
+        cwd: Path = adapter.WORKSPACE,
+        input: str | None = None,
+        stderr: int | None = None,
     ) -> subprocess.CompletedProcess[str]:
         assert command[1:4] == ["test", "--tests-file", "-"]
         names = [t for t in universe if t in (input or "").split("\n")]
@@ -590,7 +601,10 @@ def test_pseudo_locale_checks_share_the_batch_process(
     seen: list[tuple[list[str], str | None]] = []
 
     def fake(
-        command: list[str], cwd: Path = adapter.WORKSPACE, input: str | None = None
+        command: list[str],
+        cwd: Path = adapter.WORKSPACE,
+        input: str | None = None,
+        stderr: int | None = None,
     ) -> subprocess.CompletedProcess[str]:
         seen.append((command[1:], input))
         rows = [
