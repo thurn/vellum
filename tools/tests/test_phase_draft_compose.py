@@ -1,0 +1,167 @@
+"""Ability bodies on the Phase JSON of real cards: sub-ability chains, optional effects,
+"If you do" and "Otherwise", delayed triggers, library searches and abilities with
+several targets."""
+
+import copy
+import json
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+
+from vellum_tools import draft, phase_draft
+from vellum_tools.phase_draft import Ability, Build, Unsupported, delayed, triggers
+
+FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-compose.json"
+CARDS: dict[str, dict[str, Any]] = json.loads(FIXTURE.read_text())
+
+
+def node(card: str, field: str = "abilities", index: int = 0) -> dict[str, Any]:
+    return copy.deepcopy(cast(list[dict[str, Any]], CARDS[card][field])[index])
+
+
+def read(card: str, field: str = "abilities", index: int = 0) -> tuple[str, Build]:
+    build = Build()
+    value = node(card, field, index)
+    drafted = (
+        phase_draft.ability(value, build)
+        if field == "abilities"
+        else triggers.triggered(value, build)
+    )
+    return drafted.expression(), build
+
+
+def rejected(card: str, field: str = "abilities", index: int = 0) -> str:
+    with pytest.raises(Unsupported) as raised:
+        read(card, field, index)
+    return raised.value.node_kind
+
+
+def test_flare_keeps_the_delayed_draw_the_parse_dropped() -> None:
+    """Phase parses "Draw a card at the beginning of the next turn's upkeep." as a plain
+    draw. The draft makes the draw a delayed ability listed after the spell."""
+    build = Build()
+    damage = phase_draft.ability(node("flare", index=0), build)
+    draw = phase_draft.ability(node("flare", index=1), build)
+    assert draw.expression() == "Ability::spell().effect(&delay($DELAYED0))"
+    joined = draft.spell_body([damage, draw], build)
+    assert joined is not None
+    effects, targets = joined
+    spell = Ability(draft.SPELL, effects, targets)
+    assert delayed.placed([spell.expression(0)], build.delayed) == [
+        "Ability::spell().target(&TargetSpec::any_target())"
+        ".effect(&sequence(&[deal_damage_to_any_target(1), delay(1)]))",
+        "Ability::triggered(&Trigger::next_turn_step(TurnStep::Upkeep))"
+        ".effect(&draw(you(), 1))",
+    ]
+
+
+def test_a_trigger_whose_parse_dropped_its_delay_is_rejected() -> None:
+    assert (
+        rejected("carrier pigeons", "triggers") == "ability.description@dropped-delay"
+    )
+
+
+def test_a_delayed_trigger_at_your_next_upkeep() -> None:
+    expression, build = read("casey jones, vigilante", "triggers")
+    assert expression == "when_enters(&sequence(&[draw(you(), 3), delay($DELAYED0)]))"
+    assert build.delayed == [
+        "Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You).next())"
+        ".effect(&discard_at_random(you(), Amount::Fixed(3)))"
+    ]
+
+
+def test_a_delay_until_an_event_is_rejected() -> None:
+    assert rejected("adarkar valkyrie") == "CreateDelayedTrigger.condition:WhenDies"
+
+
+def test_you_may_then_if_you_do() -> None:
+    expression, _ = read("viashino racketeer", "triggers")
+    assert expression == (
+        "when_enters(&sequence(&[may(you(), &discard(you(), 1)), "
+        "if_then(Condition::Did, &draw(you(), 1))]))"
+    )
+
+
+def test_an_optional_effect_with_an_unconditional_chain_is_rejected() -> None:
+    """ "You may mill three cards. Then return ..." does not say whether the "may" covers
+    the return, so it is not guessed."""
+    assert rejected("a-druidic ritual") == "ability.optional@chain"
+
+
+def test_otherwise_becomes_if_else() -> None:
+    expression, _ = read("chaos harlequin")
+    assert expression == (
+        'Ability::activated(Cost::mana(mana("{R}"))).effect(&sequence(&['
+        "exile(top_of_library(&you(), 1)), "
+        "if_else(Condition::Is(those(), Filter::Types(Types::LAND)), "
+        "&modify(this(), &[Modification::ModifyPt(-4, 0)], Duration::EndOfTurn), "
+        "&modify(this(), &[Modification::ModifyPt(2, 0)], Duration::EndOfTurn))]))"
+    )
+
+
+def test_a_second_target_in_a_chain_is_numbered() -> None:
+    expression, _ = read("deal gone bad")
+    assert expression == (
+        "Ability::spell().targeting(&[TargetSpec::creature(), TargetSpec::player()])"
+        ".effect(&sequence(&[modify(target(), &[Modification::ModifyPt(-3, -3)], "
+        "Duration::EndOfTurn), mill(nth_target_player(1), 3)]))"
+    )
+
+
+def test_spell_abilities_join_their_targets_in_order() -> None:
+    first = Ability(draft.SPELL, ("destroy(target())",), ("TargetSpec::creature()",))
+    second = Ability(
+        draft.SPELL, ("deal_damage_to_any_target(2)",), ("TargetSpec::any_target()",)
+    )
+    build = Build()
+    assert draft.spell_body([first, second], build) == (
+        (
+            "destroy(target())",
+            "Effect::DealDamage { to: Recipients::target(SpecIx::new(1)), "
+            "amount: Amount::Fixed(2) }",
+        ),
+        ("TargetSpec::creature()", "TargetSpec::any_target()"),
+    )
+    assert build.uses == {"use vellum_card::SpecIx;"}
+    divided = Ability(draft.SPELL, ("deal_divided(3)",), ("TargetSpec::any_target()",))
+    assert draft.spell_body([first, divided], Build()) is None
+
+
+def test_a_draft_with_a_target_the_sentence_does_not_name_is_rejected() -> None:
+    """Phase reads Evacuation's "Return all creatures" as one targeted bounce."""
+    assert rejected("evacuation") == "ability.target@count"
+
+
+def test_an_optional_search_onto_the_battlefield_tapped() -> None:
+    expression, _ = read("wild wanderer", "triggers")
+    assert expression == (
+        "when_enters(&may(you(), &search(you(), Filter::All(&[Filter::Types("
+        "Types::LAND), Filter::Supertypes(Supertypes::BASIC)]), "
+        "Found::OntoBattlefieldTapped)))"
+    )
+
+
+def test_a_search_for_up_to_two_cards() -> None:
+    expression, _ = read("blighted woodland", index=1)
+    assert expression.endswith(
+        ".effect(&Effect::Search { player: Players::You, filter: Filter::All(&["
+        "Filter::Types(Types::LAND), Filter::Supertypes(Supertypes::BASIC)]), "
+        "count: Amount::Fixed(2), found: Found::OntoBattlefieldTapped })"
+    )
+
+
+def test_a_search_that_puts_the_card_on_top() -> None:
+    expression, _ = read("sylvan tutor")
+    assert expression == (
+        "Ability::spell().effect(&search(you(), Filter::Types(Types::CREATURE), "
+        "Found::RevealOnTopAfterShuffle))"
+    )
+
+
+def test_a_search_whose_words_differ_is_rejected() -> None:
+    value = node("sylvan tutor")
+    value["description"] = str(value["description"]).replace("reveal it, ", "")
+    with pytest.raises(Unsupported) as raised:
+        phase_draft.ability(value, Build())
+    assert raised.value.node_kind == "SearchLibrary.wording"

@@ -556,6 +556,9 @@
     "tools/tests/test_phase_draft_card.py": [
       "tools/tests/fixtures/phase-draft-card.json"
     ],
+    "tools/tests/test_phase_draft_compose.py": [
+      "tools/tests/fixtures/phase-draft-compose.json"
+    ],
     "tools/tests/test_phase_draft_costs.py": [
       "tools/tests/fixtures/phase-draft-costs.json"
     ],

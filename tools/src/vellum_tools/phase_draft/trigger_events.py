@@ -13,7 +13,6 @@ trigger's description exactly and rejects the trigger when it says more than the
 from __future__ import annotations
 
 import re
-from dataclasses import replace
 
 from .build import Ability, Build
 from .compose import ability
@@ -91,7 +90,6 @@ EVENT_WORDS: dict[str, str] = {
 }
 # Descriptions of a batched event say "one or more".
 ONE_OR_MORE = "one or more "
-YOU_MAY: re.Pattern[str] = re.compile(r", you may ")
 
 
 def alternatives(value: object, path: str) -> list[object]:
@@ -202,26 +200,18 @@ def expect_plain(node: Node, *, zones: list[str], origin: object = None) -> None
 
 
 def finish(node: Node, build: Build, head: str, *, after: str = "") -> list[Ability]:
-    """The ability of `head`, with the trigger's optional effect inside `may(you(), ..)`."""
+    """The ability of `head`. Phase marks an optional effect on both the trigger and its
+    `execute`; `compose.ability` reads the `execute`'s mark, and decides how much of a
+    chain of instructions the "you may" covers."""
     optional = node.take("optional", False)
     execute = node.take("execute")
     if not isinstance(execute, dict) or not isinstance(optional, bool):
         raise Unsupported("trigger.execute: expected an ability", "trigger.execute")
-    body = dict(execute)
-    effect_optional = body.pop("optional", False)
-    if effect_optional != optional:
+    if execute.get("optional", False) != optional:
         raise Unsupported(
             "trigger.optional: differs from its effect", "trigger.optional"
         )
-    drafted = ability(body, build, head + after)
-    if optional:
-        if len(drafted.effects) != 1 or not YOU_MAY.search(build.description):
-            raise Unsupported(
-                "trigger.optional: expected one effect after 'you may'",
-                "trigger.optional",
-            )
-        drafted = replace(drafted, effects=(f"may(you(), &{drafted.effects[0]})",))
-    return [drafted]
+    return [ability(dict(execute), build, head + after)]
 
 
 def constructed(event: str, who: str, batched: bool) -> str:

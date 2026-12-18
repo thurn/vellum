@@ -142,7 +142,6 @@ def test_a_plain_cast_trigger_reads_its_words(
     ("name", "kind"),
     [
         ("etherium_spinner", "trigger:SpellCast@mana value of a spell"),
-        ("moonveil_regent", "trigger.optional"),
     ],
 )
 def test_a_cast_phrasing_without_a_filter_names_its_gap(
