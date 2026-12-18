@@ -484,9 +484,10 @@ pub fn look(
         let resting = (1.0 - lift) * divisor(&raised);
         look.pose = between(&look.pose, &raised, lifted / (lifted + resting));
         // The web client's raised copy paints over the life orb and the step icons until it lands.
-        if look.interactive {
-            look.state |= StateBits::RAISED;
-        }
+        // A card that stopped being pressable while it was up (a prompt changed under the
+        // pointer) is still drawn raised as it eases back down, so it is marked raised too,
+        // and the row-overlap check does not take its raised pose for a place in the row.
+        look.state |= StateBits::RAISED;
     }
 }
 
