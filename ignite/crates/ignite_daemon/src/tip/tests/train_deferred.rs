@@ -420,3 +420,39 @@ fn a_helper_sweeps_deferred_families_its_tip_families_leave_out() {
         .collect();
     assert_eq!(by_helper, [old.check, expensive.check]);
 }
+
+/// cygnus is the canonical Linux host and a `[train] helpers` machine, but trains give every
+/// portable family to the macOS host. Its sweep runs the portable checks the train deferred
+/// as a helper would, so they do not wait for the macOS host's few hours between trains.
+#[test]
+fn a_canonical_host_that_owns_no_portable_family_sweeps_them_as_a_helper() {
+    let (fleet, expensive, old) = promoting_with(name_helper);
+    let mut owner = fleet.local();
+    ship(&fleet, &mut owner);
+    let before = fleet.world.work.runs().len();
+
+    // A macOS host joins after the promotion and owns every portable family from now on.
+    let mut linux = fleet.linux.clone();
+    linux.config.machine.insert(
+        "mac".into(),
+        ignite_core::config::Machine {
+            os: Some(Os::Macos),
+            ..Default::default()
+        },
+    );
+    linux
+        .config
+        .candidate
+        .canonical_hosts
+        .insert(Os::Macos, "mac".into());
+    assert_eq!(linux.config.portable_verifier("zeta"), Some(Os::Macos));
+    let (_, outcome) = owner.round(&linux, 0).unwrap().unwrap();
+    assert_eq!(
+        outcome,
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![]
+        }
+    );
+    assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
+}

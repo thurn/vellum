@@ -32,7 +32,9 @@
 //!   train 6 was cut 52 seconds after train 5 promoted, so the macOS host never swept, and the
 //!   checks train 5 deferred waited for helpers that had nothing to run. Each machine cuts the
 //!   same batches and claims each from the hub before running it (see `families`), so the
-//!   canonical host and the helpers split a sweep between them.
+//!   canonical host and the helpers split a sweep between them. A canonical host that is
+//!   also a helper sweeps the portable checks of its `families` as well as its platform's
+//!   (see `sweep_scope`).
 //! - A sweep counts `master` as swept only when each check it set out to run either ran here
 //!   or was left to another machine that holds or answered its batch. On December 17 the hub
 //!   refused every claim the helpers made at `master`. Multivac's sweep ran nothing and still
@@ -41,6 +43,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{FoundBy, RegressionReport, ResultKey};
@@ -52,7 +55,7 @@ use super::super::coverage::{Required, Scope};
 use super::super::culprit::BlameEntry;
 use super::super::families::{Elsewhere, FamilyBatches, RunPhase};
 use super::super::verify::count;
-use super::super::{ListingPhase, TipCheck, TipOutcome, TipRun, TipVerifier, meter, tail};
+use super::super::{ListingPhase, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter, tail};
 use super::{Selected, distinct_keys, remote, require_running, send};
 use crate::server::Context;
 
@@ -208,10 +211,8 @@ impl TipVerifier {
         let scope = Scope::new(ctx, self, master, master, &coverage)?;
         let mut listing = self.candidate_checks(ctx, master, ListingPhase::All)?;
         require_running()?;
-        match platform {
-            Some(platform) => listing.train_platform(ctx, platform),
-            None => listing.portable_only(),
-        }
+        let host = self.host.clone();
+        sweep_scope(ctx, &host, platform, &mut listing);
         listing.checks = distinct_keys(std::mem::take(&mut listing.checks));
         self.record_listing(&listing);
         if let Some(by) = self.yield_to_train(ctx, "the deferred checks", master) {
@@ -226,10 +227,10 @@ impl TipVerifier {
         let mut pending = Vec::new();
         let mut failed_before = Vec::new();
         // The scope marks a portable check runnable only on its family's owner. A helper runs
-        // every one of its families that it lists.
+        // every one of its families that it lists, and so does a canonical host that helps.
         let runnable = |check: &TipCheck| match platform {
-            Some(_) => check.runnable,
-            None => self.runs_here(ctx, &check.family),
+            Some(_) => check.runnable || helps(ctx, &host, check),
+            None => runs_on(ctx, &host, &check.family),
         };
         for (check, hit) in checks.iter().zip(&cached) {
             if !runnable(check) || !check.reuse {
@@ -305,20 +306,6 @@ impl TipVerifier {
             "ignite: {unrun} deferred checks at {master} were not run here or claimed \
              elsewhere; the next round sweeps master again"
         );
-    }
-
-    /// Whether this machine's `families` list, if it has one, names `family`. A helper takes a
-    /// train's portable batches by the same list (see `portable`). Its `tip_families` list,
-    /// which leaves portable families to the canonical hosts in ordinary tip rounds, is not
-    /// consulted: until December 18 it kept cygnus from sweeping `client-interface` and
-    /// `script`, whose train batches it ran.
-    fn runs_here(&self, ctx: &Context, family: &str) -> bool {
-        ctx.config.machine(&self.host).is_none_or(|machine| {
-            machine
-                .families
-                .as_ref()
-                .is_none_or(|list| list.iter().any(|f| f == family))
-        })
     }
 
     /// Orders `checks` by when each one's newest result was stored, at any input hash, oldest
@@ -424,6 +411,45 @@ impl TipVerifier {
         }
         Ok(())
     }
+}
+
+/// Keeps the checks of `listing` that `host`'s sweep runs: a helper's portable checks, or a
+/// canonical host's own platform's checks. A canonical host that is also a `[train] helpers`
+/// machine keeps the portable checks of its `families` as well. cygnus is the canonical Linux
+/// host, but trains give every portable family to macOS, so its sweeps listed none of them, and
+/// `script` went 60 hours without a verdict at `master` while cygnus sat idle.
+fn sweep_scope(ctx: &Context, host: &str, platform: Option<Os>, listing: &mut TipSet) {
+    let Some(platform) = platform else {
+        listing.portable_only();
+        return;
+    };
+    let (helped, rest): (Vec<TipCheck>, Vec<TipCheck>) = std::mem::take(&mut listing.checks)
+        .into_iter()
+        .partition(|check| helps(ctx, host, check));
+    listing.checks = rest;
+    listing.train_platform(ctx, platform);
+    listing.checks.extend(helped);
+}
+
+/// Whether `check` is a portable check that `host` sweeps as a `[train] helpers` machine.
+fn helps(ctx: &Context, host: &str, check: &TipCheck) -> bool {
+    check.key.platform.is_none()
+        && ctx.config.train_helper(host)
+        && runs_on(ctx, host, &check.family)
+}
+
+/// Whether `host`'s `families` list, if it has one, names `family`. A helper takes a train's
+/// portable batches by the same list (see `portable`). Its `tip_families` list, which leaves
+/// portable families to the canonical hosts in ordinary tip rounds, is not consulted: until
+/// December 18 it kept cygnus from sweeping `client-interface` and `script`, whose train batches
+/// it ran.
+fn runs_on(ctx: &Context, host: &str, family: &str) -> bool {
+    ctx.config.machine(host).is_none_or(|machine| {
+        machine
+            .families
+            .as_ref()
+            .is_none_or(|list| list.iter().any(|f| f == family))
+    })
 }
 
 /// How many of `pending` neither ran here (`runs`) nor were left to another machine that holds
