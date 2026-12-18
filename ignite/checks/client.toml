@@ -630,7 +630,9 @@ inputs = [
 # `cannot-run`. A client change landed on Linux leaves the family to tip verification on a Mac.
 [family.client-phone-clippy]
 stage = "gate"
-cpu_minutes = 0.35
+# Measured: 1.87 core-minutes per run in the 24 hours to 2:36 PM on Dec 18, mostly runs in a
+# build tree with no phone build yet. A run with a warm target directory takes about 6 seconds.
+cpu_minutes = 1.9
 compiles_in_adapter = true
 kind = "regression"
 adapter = "jsonl"
@@ -659,27 +661,36 @@ always_when = [
 ]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client_phone client-phone-clippy list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client_phone client-phone-clippy run {checks}"
+# Everything below is read when `vellum_client` compiles for a phone, found by searching its
+# dependency closure for `include_str!`, `include_bytes!` and build scripts that read `data/`.
+# `data/client/conventions/**`, `data/client/corpus.txt` and `docs/sample-decks/**` are left
+# out: only `vellum_inspect` and the tests read them, and clippy over the library never builds those.
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
   "crate-lib:vellum_client",
+  # `vellum_client/src/data.rs` and `kit_base` include these (the `profiles`, the `effects`
+  # that `vellum_client/build.rs` lists, and the loose `*.json` tuning files).
   "data/client/*.json",
-  "data/client/conventions/**",
-  "data/client/corpus.txt",
   "data/client/effects/**",
   "data/client/profiles/**",
+  # `kit_base/build.rs` generates the palette from the tokens and the verbs from the conventions.
   "data/design-tokens.json",
+  "data/ui-conventions.json",
+  # The card crates' build scripts (`vellum_card_build`) turn the store, the catalogs and the set
+  # groups into the card lists and the `Subtype` and counter enums that clippy compiles, so an
+  # edit to them can change what clippy sees.
   "data/card-store.tsv",
   "data/catalogs.json",
+  "data/set-groups.json",
+  # `include_str!` in `vellum_card_records`, `vellum_session`, `vellum_host` and `vellum_client`.
   "data/deck-printings.csv",
   "data/fonts.json",
   "data/audio/manifest.json",
   "data/audio/loops.json",
-  "data/set-groups.json",
   "data/save-breaks.json",
-  "data/ui-conventions.json",
+  # `vellum_messages/build.rs` generates the message ids from the Fluent files.
   "data/words/**",
-  "docs/sample-decks/**",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/android_sdk.py",
   "tools/src/vellum_tools/paths.py",
