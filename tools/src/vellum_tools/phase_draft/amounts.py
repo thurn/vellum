@@ -1,10 +1,85 @@
-"""Quantities and conditions."""
+"""Quantities and conditions.
+
+A Phase quantity is a `qty` node under `amount`, `count`, `value`, `inner`, `lhs` or `rhs`.
+The readers here cover the quantities whose meaning depends on the ability around them
+(the count of objects, X, "that many", the stat of the event's source). A reader that can
+mean two different things rejects the node when the surrounding ability does not decide
+between them, because the renderer prints "its" and "that many" the same either way and so
+cannot catch a wrong choice.
+"""
 
 from __future__ import annotations
 
-from .build import Build
-from .node import Node, number
-from .registry import CONDITIONS, QUANTITIES
+import re
+from typing import cast
+
+from .build import Build, Target
+from .node import Json, Node, Unsupported, items, number
+from .registry import CONDITIONS, QUANTITIES, TARGETS, Reader
+from .targets import filter_of
+
+# Effects whose result a later "that many" reads: the cards drawn, discarded or milled, the
+# life gained or lost, and the counters put or removed (the `Amount::ThatMany` rule).
+COUNTING = frozenset(
+    {
+        "Draw",
+        "Discard",
+        "Mill",
+        "GainLife",
+        "LoseLife",
+        "PutCounter",
+        "RemoveCounter",
+        "ChangeZone",
+    }
+)
+# Effects that reveal or move cards, so a later "that card's" or "those cards'" names them.
+MOVING = frozenset(
+    {
+        "ChangeZone",
+        "RevealTop",
+        "RevealUntil",
+        "RevealHand",
+        "Dig",
+        "Bounce",
+    }
+)
+# Trigger modes whose event carries an amount: damage, life, or counters.
+AMOUNT_EVENTS = frozenset(
+    {"DamageDone", "DamageReceived", "CounterAdded", "LifeGained", "LifeLost"}
+)
+# Trigger modes whose event has an object ("that creature", "that spell").
+OBJECT_EVENTS = frozenset(
+    {
+        "ChangesZone",
+        "LeavesBattlefield",
+        "Attacks",
+        "BecomesBlocked",
+        "SpellCast",
+        "DamageDone",
+        "DamageReceived",
+        "CounterAdded",
+        "Crews",
+        "TurnFaceUp",
+        "Taps",
+        "Untaps",
+        "EntersOrAttacks",
+        "DamageDoneOnceByController",
+    }
+)
+# Trigger modes whose event has no object, so "its power" is the source's own.
+NO_OBJECT_EVENTS = frozenset({"Phase", "ChaosEnsues", "SetInMotion"})
+PLAYER_SPECS = frozenset({"TargetSpec::player()", "TargetSpec::opponent()"})
+YOUR_HAND = re.compile(r"\byour hand\b|\bcards? in hand\b", re.IGNORECASE)
+STATS = {
+    "EventContextSourcePower": "Power",
+    "EventContextSourceToughness": "Toughness",
+    "EventContextSourceManaValue": "ManaValue",
+}
+PAID = {"Sacrifice": "Sacrifice", "Exile": "Exile"}
+
+
+def reject(kind: str, reason: str) -> Unsupported:
+    return Unsupported(f"{kind}: {reason}", kind)
 
 
 def amount(value: object, build: Build) -> str:
@@ -36,4 +111,173 @@ def fixed_amount(node: Node, build: Build) -> str:
     return f"Amount::Fixed({number(node.take('value'))})"
 
 
+def cost_facts(value: object) -> tuple[list[str], bool]:
+    """The `type` of every cost inside an activation cost, and whether any mana in it is {X}."""
+    types: list[str] = []
+    has_x = False
+
+    def walk(node: object) -> None:
+        nonlocal has_x
+        if isinstance(node, dict):
+            fields = cast(Json, node)
+            kind = fields.get("type")
+            if isinstance(kind, str):
+                types.append(kind)
+            if "X" in items(fields.get("shards", [])):
+                has_x = True
+            for child in fields.values():
+                walk(child)
+        elif isinstance(node, list):
+            for child in node:
+                walk(child)
+
+    walk(value)
+    return types, has_x
+
+
+def object_filter(value: object, build: Build) -> str:
+    """The `Filter` of a counted object: a `Typed` filter, or an `Or` of them."""
+    node = Node(value, "qty:ObjectCount.filter")
+    kind = node.take("type")
+    if kind == "Or":
+        branches = items(node.take("filters"))
+        node.finish()
+        if len(branches) < 2:
+            raise reject(node.field_kind("filters"), "expected alternatives")
+        return (
+            f"Filter::AnyOf(&[{', '.join(object_filter(b, build) for b in branches)}])"
+        )
+    if kind != "Typed":
+        raise reject(f"qty:ObjectCount.filter:{kind}", "expected a typed filter")
+    result = filter_of(node, build)
+    node.finish()
+    return result
+
+
+def object_count(node: Node, build: Build) -> str:
+    """`qty:ObjectCount`: "the number of [permanents]" or "for each [permanent]"."""
+    return f"Amount::Count(&permanents({object_filter(node.take('filter'), build)}))"
+
+
+def variable(node: Node, build: Build) -> str:
+    """`qty:Variable` is X only when the spell's or ability's cost has {X}. Phase also
+    uses `Variable` for any phrase it could not read ("twice the number of creatures you
+    control", "where X is ..."), which is rejected."""
+    name = node.take("name")
+    if name != "X":
+        raise reject("qty:Variable", f"unsupported variable {name!r}")
+    spell = build.is_spell and not build.trigger_mode and not build.cost_types
+    if not (build.cost_has_x or (build.has_x and spell)):
+        raise reject("qty:Variable", "the cost has no {X}")
+    return "Amount::X"
+
+
+def hand_size(node: Node, build: Build) -> str:
+    """`qty:HandSize` has no player field, so only "your hand" is read."""
+    if not YOUR_HAND.search(build.description):
+        raise reject("qty:HandSize", "the wording does not name your hand")
+    return "Amount::Count(&hand_of(&Players::You))"
+
+
+def previous_amount(node: Node, build: Build) -> str:
+    """`qty:PreviousEffectAmount`: "that many", what the instruction before did."""
+    return "Amount::ThatMany"
+
+
+def event_amount(node: Node, build: Build) -> str:
+    """`qty:EventContextAmount`. In a trigger whose event carries an amount (damage, life
+    or counters) with no instruction before it, the amount is the event's. After an
+    instruction that reports a count it is that count."""
+    counted = [kind for kind in build.chain if kind in COUNTING]
+    if build.chain and counted:
+        return "Amount::ThatMany"
+    if not build.chain and build.trigger_mode in AMOUNT_EVENTS:
+        return "Amount::Carried"
+    raise reject("qty:EventContextAmount", "the amount's source is not certain")
+
+
+def object_targets(build: Build) -> list[int]:
+    """The `SpecIx` of each target that is an object, counting the target of the effect
+    being read, which `effects.targeted` has not added yet."""
+    specs = list(build.targets)
+    pending = build.subject
+    if pending is not None and pending.spec and pending.spec not in specs:
+        specs.append(pending.spec)
+    if "TargetSpec::any_target()" in specs:
+        raise reject("qty:EventContextSource", "a target may be a player or an object")
+    return [ix for ix, spec in enumerate(specs) if spec not in PLAYER_SPECS]
+
+
+def source_object(name: str, build: Build) -> str:
+    """The `Objects` that `qty:EventContextSource*` names, from the first rule that
+    applies. More than one applying is rejected, since Phase gives no way to tell them
+    apart."""
+    kind = f"qty:{name}"
+    candidates: list[str] = []
+    paid = [PAID[t] for t in build.cost_types if t in PAID]
+    if paid:
+        if len(set(paid)) != 1 or len(paid) != 1:
+            raise reject(kind, "the cost takes several objects")
+        candidates.append(f"Objects::Paid(CostAction::{paid[0]})")
+    if any(step in MOVING for step in build.chain):
+        candidates.append("Objects::Those")
+    mode = build.trigger_mode
+    if mode and mode not in OBJECT_EVENTS and mode not in NO_OBJECT_EVENTS:
+        raise reject(kind, f"unknown trigger event {mode!r}")
+    targets = object_targets(build)
+    if mode in OBJECT_EVENTS:
+        candidates.append("Objects::TriggeredOn")
+        if targets:
+            raise reject(kind, "a target and a trigger object both apply")
+    elif len(targets) == 1:
+        candidates.append(f"Objects::Target(SpecIx::new({targets[0]}))")
+    elif len(targets) > 1:
+        raise reject(kind, "several targets apply")
+    if len(candidates) > 1:
+        raise reject(kind, "several sources apply")
+    if candidates:
+        return candidates[0]
+    if build.is_spell and not mode and not build.cost_types:
+        # A spell has no "its" of its own: Phase dropped the object the Oracle text names.
+        raise reject(kind, "a spell names no object for its stat")
+    return "Objects::This"
+
+
+def source_stat(name: str, stat: str) -> Reader:
+    def read(node: Node, build: Build) -> str:
+        return f"Amount::{stat}({source_object(name, build)})"
+
+    return read
+
+
+def tracked_size(node: Node, build: Build) -> str:
+    """`qty:TrackedSetSize`: how many objects the instruction before took or revealed."""
+    if not any(step in MOVING for step in build.chain):
+        raise reject("qty:TrackedSetSize", "no earlier instruction made a set")
+    return "Amount::Count(&those())"
+
+
+def tracked_set(node: Node, build: Build, up_to: int) -> Target:
+    """`target:TrackedSet`: "those cards", the objects an earlier instruction took."""
+    if not any(step in MOVING for step in build.chain):
+        raise reject("target:TrackedSet", "no earlier instruction made a set")
+    node.take("id")
+    return Target(objects="those()")
+
+
+def did(node: Node, build: Build) -> str:
+    """`condition:IfYouDo`: the instruction before did what it says."""
+    return "Condition::Did"
+
+
 QUANTITIES.register("Fixed", fixed_amount)
+QUANTITIES.register("ObjectCount", object_count)
+QUANTITIES.register("Variable", variable)
+QUANTITIES.register("HandSize", hand_size)
+QUANTITIES.register("PreviousEffectAmount", previous_amount)
+QUANTITIES.register("TrackedSetSize", tracked_size)
+for _key, _stat in STATS.items():
+    QUANTITIES.register(_key, source_stat(_key, _stat))
+TARGETS.register("TrackedSet", tracked_set)
+CONDITIONS.register("IfYouDo", did)
+__all__ = ["amount", "condition", "cost_facts", "event_amount"]

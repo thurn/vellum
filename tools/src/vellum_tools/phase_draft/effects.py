@@ -7,7 +7,7 @@ import re
 from .amounts import amount
 from .build import Build, Scope, Target
 from .costs import mana_cost
-from .node import Node, Unsupported, fixed
+from .node import Node, Unsupported, fixed, tag
 from .registry import DURATIONS, EFFECTS, Reader, Registry, duration_key
 from .targets import target
 
@@ -18,6 +18,8 @@ PLAYER_COUNTS = {
     "GainLife": ("gain_life", "amount"),
     "LoseLife": ("lose_life", "amount"),
 }
+# The field of `Effect::<kind>` that holds the player.
+EFFECT_FIELDS = {kind: "player" for kind in PLAYER_COUNTS}
 OBJECT_EFFECTS = {
     "Bounce": "return_to_hand",
     "Destroy": "destroy",
@@ -54,6 +56,8 @@ def effect(
     build.scope = Scope(duration, up_to, keyword, all_players, distribute, multi_target)
     result = reader(code, build)
     code.finish()
+    build.chain.append(kind)
+    build.subject = None
     return result
 
 
@@ -65,6 +69,7 @@ def affected(code: Node, build: Build, kind: str) -> Target:
         result = Target(players="each_player()")
     else:
         result = target(code.take("target"), build, scope.up_to)
+    build.subject = result
     if kind not in ("Pump", "ChangeZone") and scope.duration is not None:
         raise Unsupported(f"ability.duration: unsupported on {kind}")
     return result
@@ -100,9 +105,15 @@ def player_count(kind: str) -> Reader:
             subject.spec or build.scope.all_players
         ):
             code.expect("player", "controller")
-        return targeted(
-            build, subject, f"{builder}({subject.players}, {fixed(code.take(field))})"
-        )
+        count = code.take(field)
+        if tag(count) == "Fixed":
+            expression = f"{builder}({subject.players}, {fixed(count)})"
+        else:
+            expression = (
+                f"Effect::{kind} {{ {EFFECT_FIELDS[kind]}: {subject.players}, "
+                f"{field}: {amount(count, build)} }}"
+            )
+        return targeted(build, subject, expression)
 
     return read
 
@@ -154,7 +165,13 @@ def deal_damage(code: Node, build: Build) -> str:
     subject = affected(code, build, "DealDamage")
     if not subject.spec:
         raise unsupported("DealDamage")
-    amount = fixed(code.take("amount"))
+    # The recipient of damage is never the creature whose power sizes it, so an amount
+    # that reads "its power" must not take the recipient as its target.
+    build.subject = None
+    count = code.take("amount")
+    if tag(count) != "Fixed":
+        return deal_dynamic(subject, count, build)
+    amount = fixed(count)
     if subject.kind == "Any":
         result = f"deal_damage_to_any_target({amount})"
     elif subject.players:
@@ -167,6 +184,22 @@ def deal_damage(code: Node, build: Build) -> str:
     else:
         raise Unsupported("effect.target: expected a damage recipient")
     return targeted(build, subject, result)
+
+
+def deal_dynamic(subject: Target, count: object, build: Build) -> str:
+    """Damage of a computed amount to a player or a permanent."""
+    size = amount(count, build)
+    if subject.kind == "Any":
+        recipients = "Recipients::target(SpecIx::new(0))"
+    elif subject.players:
+        recipients = f"Recipients::Players({subject.players})"
+    elif subject.kind == "Permanent":
+        recipients = f"Recipients::Permanents({subject.objects})"
+    else:
+        raise Unsupported("effect.target: expected a damage recipient")
+    return targeted(
+        build, subject, f"Effect::DealDamage {{ to: {recipients}, amount: {size} }}"
+    )
 
 
 def pump(code: Node, build: Build) -> str:

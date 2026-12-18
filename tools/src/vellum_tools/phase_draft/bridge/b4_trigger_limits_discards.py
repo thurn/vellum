@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 
+from ..amounts import event_amount
 from ..build import Ability, Build
 from ..compose import ability
 from ..node import Node, Unsupported
@@ -86,10 +87,7 @@ def event_context_amount(node: Node, build: Build) -> str:
     """`EventContextAmount` ("that many") inside a batched discard trigger."""
     if BATCHED_DISCARD_OPENING.match(build.description):
         return "Amount::Carried"
-    raise Unsupported(
-        "qty: EventContextAmount outside a batched discard trigger",
-        "qty:EventContextAmount",
-    )
+    return event_amount(node, build)
 
 
 def until_your_next_end_step(value: object, build: Build) -> str:

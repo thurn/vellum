@@ -106,6 +106,16 @@ class Build:
     additional_cost: object = None
     # Set by `effects.effect` for the reader of the effect being read.
     scope: Scope = field(default_factory=Scope)
+    # The `mode` of the trigger being read, or "" outside a triggered ability. Amounts that
+    # read the triggering event decide from it.
+    trigger_mode: str = ""
+    # The Phase `type` of each effect already read in the ability being built, in order.
+    chain: list[str] = field(default_factory=list)
+    # The `type` of each cost of the activated ability being built, and whether its cost has {X}.
+    cost_types: list[str] = field(default_factory=list)
+    cost_has_x: bool = False
+    # What the effect being read acts on, so that an amount it reads can find its target.
+    subject: Target | None = None
 
     def add_target(self, spec: str) -> int:
         """Appends a TargetSpec expression and returns its SpecIx."""
@@ -121,6 +131,10 @@ class Build:
     def new_ability(self) -> None:
         """Starts the targets of the next top-level ability."""
         self.targets = []
+        self.chain = []
+        self.cost_types = []
+        self.cost_has_x = False
+        self.subject = None
 
     def next_index(self) -> int:
         """The index the next ability will have among the face's abilities, counting
