@@ -208,8 +208,9 @@ fn the_chosen_opponent_is_the_ballista_loops_target_in_a_game_of_three() {
         "{:?}",
         end.status
     );
+    // The first opponent out leaves a game that goes on; the last one's loss ends it.
     let first_loser = (end.events.iter()).find_map(|e| match e {
-        GameEvent::Lose { player } => Some(*player),
+        GameEvent::LeftGame { player, .. } | GameEvent::Lose { player } => Some(*player),
         _ => None,
     });
     assert_eq!(first_loser, Some(Side::new(2)), "{:?}", end.events);
