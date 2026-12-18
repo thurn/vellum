@@ -258,18 +258,7 @@ impl Motion {
         }
         if let Some((rect, opacity, seed)) = panel {
             let light = if home {
-                Dust::Actions(
-                    builder
-                        .menu_faces_mut()
-                        .iter()
-                        .find(|face| {
-                            face.material == MenuSurface::Button
-                                && (face.focus_visible || face.state.has(StateBits::HOVERED))
-                                && face.rect.x >= rect.x
-                                && face.rect.x + face.rect.width <= rect.x + rect.width
-                        })
-                        .map(|face| face.rect),
-                )
+                Dust::Actions
             } else {
                 Dust::Header
             };
@@ -346,35 +335,18 @@ fn unit(seed: u32) -> f32 {
 }
 
 /// The title divider sheds light over a form. On the home page particles
-/// gather along the lit button, following the active input device.
+/// drift over the card's background, never around a hovered or focused button.
 #[derive(Clone, Copy)]
 enum Dust {
     Header,
-    Actions(Option<Rect>),
+    Actions,
 }
 
 impl Dust {
     fn position(self, panel: Rect, key: u32, i: u32, age: f32, size: f32) -> Rect {
         let drift = (age - 0.5) * (unit(key ^ 3) - 0.5);
         let (x, y) = match self {
-            Self::Actions(Some(face)) if !i.is_multiple_of(5) => {
-                let x = unit(key ^ 4);
-                let end = if x < 0.5 {
-                    x * x
-                } else {
-                    1.0 - (1.0 - x) * (1.0 - x)
-                };
-                let edge = if i.is_multiple_of(2) {
-                    face.y
-                } else {
-                    face.y + face.height
-                };
-                (
-                    face.x + face.width * (end + drift * 0.08),
-                    edge + face.height * ((unit(key ^ 5) - 0.5) * 0.55 + (0.5 - age) * 0.32),
-                )
-            }
-            Self::Actions(_) => (
+            Self::Actions => (
                 panel.x + panel.width * (0.04 + unit(key ^ 4) * 0.92 + drift * 0.08),
                 panel.y + panel.height * (0.11 + unit(key ^ 5) * 0.79 + (0.5 - age) * 0.12),
             ),
@@ -408,7 +380,7 @@ fn dust(
     let count = if builder.tier() == Tier::Enhanced {
         if panel.height < kit_base::tokens::size::AMETHYST_REFERENCE * 0.7 {
             30
-        } else if matches!(light, Dust::Actions(None)) {
+        } else if matches!(light, Dust::Actions) {
             22
         } else {
             80
@@ -423,7 +395,7 @@ fn dust(
         let age = phase(key ^ 1, elapsed, life) / seconds(u64::from(life) * MS);
         let depth = unit(key ^ 2);
         let size = match light {
-            Dust::Actions(_) => 0.95 + 1.75 * depth,
+            Dust::Actions => 0.95 + 1.75 * depth,
             Dust::Header => 1.3 + 2.0 * depth,
         };
         let rect = light.position(panel, key, i, age, size);
