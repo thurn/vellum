@@ -12,8 +12,7 @@ use kit_ui::element::{Action, Align, Element, LayerDepth, column, row, text};
 use kit_ui::widgets::amethyst::{self, Card};
 use kit_ui::widgets::{MenuRow, button, icon_button, icons};
 use vellum_messages::Msg;
-use vellum_protocol::multiplayer::SeatPlayer;
-use vellum_protocol::protocol::{ShortcutOffer, ShortcutRun, Status};
+use vellum_protocol::protocol::{ShortcutOffer, ShortcutRun, Side, Status};
 
 use super::Message;
 use crate::hud::HudIn;
@@ -128,7 +127,7 @@ fn configuration(
     }
     if !offer.opponents.is_empty() {
         let names: Vec<String> = (offer.opponents.iter().enumerate())
-            .map(|(index, seat)| seat_name(&seat.player, index, words))
+            .map(|(_, side)| side_name(*side, words))
             .collect();
         let chosen = usize::from(proposing.opponent);
         let rows: Vec<MenuRow> = (names.iter().enumerate())
@@ -166,15 +165,12 @@ fn configuration(
     shown
 }
 
-/// An opponent's name: a person's, or "Opponent 2" for the second of the offer's opponents
-/// that the AI plays.
-fn seat_name(player: &SeatPlayer, index: usize, words: &game_table::words::Words) -> String {
-    match player {
-        SeatPlayer::Host { name } | SeatPlayer::Guest { name } => name.clone(),
-        SeatPlayer::Open | SeatPlayer::Agent => words.format(&Msg::hud_shortcut_seat(
-            i64::try_from(index + 1).unwrap_or(i64::MAX),
-        )),
-    }
+/// An opponent's name in the dropdown, "Opponent 2" for the second player after the viewer,
+/// as the orbs over the table are named.
+fn side_name(side: Side, words: &game_table::words::Words) -> String {
+    words.format(&Msg::hud_shortcut_seat(
+        i64::try_from(side.index()).unwrap_or(i64::MAX),
+    ))
 }
 
 /// A label over one of the selected offer's settings.

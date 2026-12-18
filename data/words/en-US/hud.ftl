@@ -53,8 +53,8 @@ hud-shortcut-until-win = Until you win
 # Composed: as `hud-shortcut`, over the dropdown of the opponents a loop may pick in a game of
 # more than two.
 hud-shortcut-opponent = Opponent
-# Composed: as `hud-shortcut`, an opponent the AI plays in that dropdown; `$n` is their place
-# in it, from 1.
+# Composed: as `hud-shortcut`, an opponent in that dropdown; `$n` is their place in turn order
+# after the viewer, from 1, as the orbs over the table count them.
 hud-shortcut-seat = Opponent { $n }
 
 # Composed: the title of the Ring's plate. It shows how many times the Ring has tempted the

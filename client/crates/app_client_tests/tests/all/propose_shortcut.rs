@@ -7,10 +7,9 @@ use app_client::command::SessionCommand;
 use kit_frame::frame::{Frame, Role};
 use kit_ui::input::PointerPhase;
 use vellum_protocol::ipc::ProposeRequest;
-use vellum_protocol::multiplayer::{SeatPlayer, SeatView};
 use vellum_protocol::prompt::{ButtonId, Purpose};
 use vellum_protocol::protocol::{
-    AlternativeView, Kind, OptionView, ShortcutOffer, ShortcutRun, Status,
+    AlternativeView, Kind, OptionView, ShortcutOffer, ShortcutRun, Side, Status,
 };
 use vellum_protocol::testing;
 
@@ -23,15 +22,6 @@ fn alternative(label: &str, works: bool) -> AlternativeView {
     AlternativeView {
         label: label.to_owned(),
         works,
-    }
-}
-
-fn agent() -> SeatView {
-    SeatView {
-        player: SeatPlayer::Agent,
-        deck: None,
-        ready: true,
-        connected: true,
     }
 }
 
@@ -82,7 +72,7 @@ fn offering() -> Client {
             )
         },
         ShortcutOffer {
-            opponents: vec![agent(), agent()],
+            opponents: vec![Side::new(1), Side::new(2)],
             ..offer(6, "Heliod, Sun-Crowned", ShortcutRun::Win)
         },
     ];
@@ -188,7 +178,7 @@ fn propose_sends_the_chosen_opponent() {
             offer: 6,
             count: 0,
             picks: Vec::new(),
-            opponent: Some(1),
+            opponent: Some(Side::new(2)),
         }))
     );
 }
