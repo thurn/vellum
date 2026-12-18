@@ -30,7 +30,7 @@ EDITED = "Edited Bear"  # a different draft, but someone changed the file: liste
 GONE = "Gone Bear"  # no complete draft now: withdrawn
 REDRAWN = "Redrawn Bear"  # a different draft that passes every step: rewritten
 FAILED = "Failed Bear"  # a different draft that fails a step: rewritten, then withdrawn
-ALL = [SAME, EDITED, GONE, REDRAWN, FAILED]
+ALL: list[str] = [SAME, EDITED, GONE, REDRAWN, FAILED]
 
 
 def creature(name: str) -> card_store.Json:
