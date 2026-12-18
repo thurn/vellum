@@ -530,7 +530,8 @@ impl<'b, 'f> Marks<'b, 'f> {
                 let breath = (phase + offset).sin();
                 let reach = tuning.baseline_reach * (1.0 + tuning.baseline_breath * breath);
                 let half = card / 2.0 * reach;
-                let opacity = self.opacity * tuning.baseline_opacity * (0.8 + 0.2 * breath);
+                let opacity =
+                    self.opacity * tuning.baseline_opacity * (1.0 + tuning.baseline_fade * breath);
                 let draw = Draw::icon(
                     self.place(Vec2::ZERO, sprites::halo_size(half), 0.0),
                     with_opacity(color::SICKNESS_SMOKE, opacity),

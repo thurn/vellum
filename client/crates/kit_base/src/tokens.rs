@@ -95,7 +95,7 @@ pub mod color {
     pub const COMBAT_SPARK: [u8; 4] = [255, 206, 108, 255];
     /// Golden sparks drifting off a blocked attacker's Enhanced chevron.
     pub const COMBAT_SPARK_BLOCKED: [u8; 4] = [255, 232, 132, 220];
-    /// The smoke round a summoning-sick creature: Arena's dark smoke in a cool slate, which
+    /// The smoke round a summoning-sick card: Arena's dark smoke in a cool slate, which
     /// lies on the table round the card rather than over its art.
     pub const SICKNESS_SMOKE: [u8; 4] = [12, 14, 22, 255];
     /// A token's coin: the `--mark` of `.mark-token` in the same file.
