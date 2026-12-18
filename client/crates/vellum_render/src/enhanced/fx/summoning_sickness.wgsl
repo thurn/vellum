@@ -1,42 +1,44 @@
-// A slow vortex of smoke over a summoning-sick creature's art, like the smoke that
-// swirls round such a creature in Arena, in Vellum's pale mist instead of Arena's
-// black. Three soft spiral wisps curl in toward the middle and turn together. Each
-// wisp has a pale leading edge over a dim trailing shadow, so it reads on dark and
-// bright art alike. The smoke fades out well inside the quad, with no ring at its edge.
+// Dark smoke round a summoning-sick creature, as MTG Arena draws it (`g_Oit-lEcs4` at 2:38,
+// Mindspring Merfolk): a soft, translucent band of smoke that hugs the outside of the card's
+// frame and churns slowly round it, billowing out further in some places than others, and
+// leaving the art clear. The quad is the card grown by `SICKNESS_SMOKE_PAD` card widths on each
+// side, as `kit_frame`'s `SICKNESS_SMOKE_PAD` grows it. The smoke starts on the card's black
+// frame and ends at most 0.14 card widths out, inside the quad, so it needs no fade at the
+// quad's edge.
 const VFX_SUMMONING_SICKNESS: u32 = 42u;
+// Matches kit_frame's SICKNESS_SMOKE_PAD.
+const SICKNESS_SMOKE_PAD: f32 = 0.16;
 const SICKNESS_TURN: f32 = 6.2831853;
 
 fn shade_summoning_sickness(
-    uv: vec2<f32>, time_s: f32, seed: f32, tint: vec4<f32>
+    uv: vec2<f32>, time_s: f32, seed: f32, aspect: f32, tint: vec4<f32>
 ) -> vec4<f32> {
-    let p = 2.0 * (uv - vec2<f32>(0.5));
-    let radius = length(p);
-    if (radius >= 1.0) {
+    let frame = highlight_frame(uv, aspect, SICKNESS_SMOKE_PAD);
+    let p = frame.xy;
+    // The distance past the card's edge in card widths, negative on the card.
+    let d = highlight_sd_box(p, frame.zw, 0.045);
+    if (d <= -0.03 || d >= 0.15) {
         return vec4<f32>(0.0);
     }
-    // The eight-second turn and the twenty-second drift both divide the wrapped
-    // frame clock's 1000 seconds, so the loop never jumps.
-    let turn = SICKNESS_TURN * (time_s / 8.0 + seed);
-    let drift = SICKNESS_TURN * (time_s / 20.0);
-    let angle = atan2(p.y, p.x + 0.00001);
-    // The arms wind tighter toward the middle and trail behind the turn.
-    let spiral = angle - turn + 3.4 * radius;
-    // Smoke carried round with the arms, slowly churning against them.
-    let churn = spiral + drift;
-    let smoke = vfx_fbm(vec2<f32>(cos(churn), sin(churn)) * (2.0 + 4.0 * radius)
-        + vec2<f32>(seed * 23.0, 3.0));
-    let lead = 0.5 + 0.5 * cos(3.0 * spiral);
-    let trail = 0.5 + 0.5 * cos(3.0 * (spiral - 0.32));
-    // Empty in the very middle, fullest a third of the way out, gone before the edge.
-    let body = smoothstep(0.06, 0.34, radius) * (1.0 - smoothstep(0.58, 0.96, radius));
-    let mist = body * smoothstep(0.5, 1.05, lead * (0.35 + 1.1 * smoke));
-    let shadow = body * smoothstep(0.35, 1.0, trail * (0.45 + 0.9 * smoke));
-    let mist_alpha = min(mist * 0.9, 1.0) * tint.a;
-    let shadow_alpha = shadow * 0.42 * tint.a;
-    // The pale mist over its shadow, premultiplied.
-    let mist_color = tint.rgb * (0.82 + 0.3 * smoke);
-    let shadow_color = vec3<f32>(0.03, 0.05, 0.10);
-    let alpha = mist_alpha + shadow_alpha * (1.0 - mist_alpha);
-    let color = mist_color * mist_alpha + shadow_color * shadow_alpha * (1.0 - mist_alpha);
-    return vec4<f32>(color, alpha);
+    // Two layers of smoke turn round the card in opposite directions, so their sum churns
+    // rather than sliding round as one piece. The 20 and 25 second turns divide the wrapped
+    // frame clock's 1000 seconds, so the loop never jumps. Each layer is sampled on a circle
+    // whose radius grows with the distance from the card, so puffs stretch outward.
+    let angle = atan2(p.y, p.x);
+    let ring = 1.7 + 9.0 * d;
+    let a = angle - SICKNESS_TURN * (time_s / 20.0 + seed);
+    let b = angle + SICKNESS_TURN * (time_s / 25.0);
+    let near = vfx_fbm(vec2<f32>(cos(a), sin(a)) * ring + vec2<f32>(seed * 17.0, 2.0));
+    let far = vfx_fbm(vec2<f32>(cos(b), sin(b)) * (1.3 * ring) + vec2<f32>(5.2, 1.7));
+    let smoke = 0.6 * near + 0.4 * far;
+    // Where the smoke is thick it billows out up to 0.14 card widths, and where it is thin it
+    // stays a narrow shadow along the frame.
+    let reach = 0.03 + 0.11 * smoothstep(0.3, 0.68, smoke);
+    let on_frame = smoothstep(-0.03, 0.0, d);
+    let out = 1.0 - smoothstep(0.0, reach, d);
+    let density = on_frame * out * (0.4 + 0.6 * smoothstep(0.22, 0.72, smoke));
+    let alpha = density * 0.82 * tint.a;
+    // The thicker wisps catch a little light, so the smoke has body on a dark table.
+    let color = tint.rgb * (0.7 + 1.1 * near * near);
+    return vec4<f32>(color * alpha, alpha);
 }

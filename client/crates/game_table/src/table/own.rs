@@ -3,7 +3,9 @@
 //! record says, so they need no span and no step: each is drawn while the record the table
 //! draws the card from says so, and changes as the step that carries a new record begins.
 //!
-//! - Summoning sickness: slate mist orbits over the art while the creature is on the battlefield.
+//! - Summoning sickness: dark smoke churns round the outside of the card while the creature is on
+//!   the battlefield, as in MTG Arena (`g_Oit-lEcs4` at 2:38). The Baseline tier draws a dark
+//!   halo round the card that breathes in and out.
 //! - A token: a coin at the bottom left, where the web's `.card-counters` row puts its label.
 //! - A permanent its owner does not control gets no mark. MTG Arena draws none: a Coveted Jewel
 //!   the player has taken shows nothing when tapped and only the pale "playable" outline the
@@ -38,7 +40,9 @@ use super::Look;
 use kit_base::atlas::Tier;
 use kit_base::data::light::Own;
 use kit_base::tokens::color;
-use kit_frame::frame::vfx::{DARK_WISPS_PAD, STACK_COPY_PAD, VIOLET_WISPS_PAD};
+use kit_frame::frame::vfx::{
+    DARK_WISPS_PAD, SICKNESS_SMOKE_PAD, STACK_COPY_PAD, VIOLET_WISPS_PAD,
+};
 use kit_frame::frame::{Band, Draw, FrameBuilder, PaintBand, Sprite, Vfx, sprites};
 use kit_fx::effects::edge::{Edge, past_edge, with_opacity, write_away_halo, write_halo};
 use kit_fx::effects::vfx::{
@@ -465,33 +469,42 @@ impl<'b, 'f> Marks<'b, 'f> {
         past_edge(self.card, self.own.lift, edge, out, size, turn)
     }
 
+    /// The dark smoke round a summoning-sick creature's card, `card` large.
     fn sickness(&mut self, slot: usize, now: u64, card: Vec2) {
         let seed = unit_hash(slot, 11);
-        let tuning = self.own.orbiting_mist;
-        let at = tuning.at * card;
+        let tuning = self.own.sickness_smoke;
         if self.builder.tier() == Tier::Enhanced {
-            let size = Vec2::splat(tuning.enhanced_size * card.x);
+            let size = card + Vec2::splat(2.0 * SICKNESS_SMOKE_PAD * card.x);
             let fx = StateLoop {
-                kind: Vfx::OrbitingMist,
+                kind: Vfx::SicknessSmoke,
                 band: self.band,
                 seed,
                 now,
-                aspect: 1.0,
-                tint: color::ORBITING_MIST,
+                aspect: size.y / size.x,
+                tint: color::SICKNESS_SMOKE,
                 opacity: self.opacity,
                 reduced_motion: self.builder.reduced_motion(),
             };
-            write_state_loop(self.builder, self.place(at, size, 0.0), &fx);
+            write_state_loop(self.builder, self.place(Vec2::ZERO, size, 0.0), &fx);
         } else {
-            // The oval makes rotation visible and limits blended area on crowded boards.
-            let angle = -TAU * (loop_time_s(now) / tuning.period_s + seed);
+            // The halo breathes so the smoke reads as alive, not as a printed border.
+            let time_s = if self.builder.reduced_motion() {
+                0.0
+            } else {
+                loop_time_s(now)
+            };
+            let breath = (TAU * (time_s / tuning.period_s + seed)).sin();
+            let reach = tuning.baseline_reach * (1.0 + tuning.baseline_breath * breath);
+            let opacity = self.opacity * tuning.baseline_opacity * (0.85 + 0.15 * breath);
             let draw = Draw::icon(
-                self.place(at, tuning.baseline_size * card.x, angle),
-                with_opacity(color::ORBITING_MIST, self.opacity * tuning.baseline_opacity),
-                sprites::RING,
+                self.place(Vec2::ZERO, sprites::halo_size(card / 2.0 * reach), 0.0),
+                with_opacity(color::SICKNESS_SMOKE, opacity),
+                sprites::HALO,
             );
             self.builder.draw_tier_only(self.band, draw);
-            self.builder.animate_ambient();
+            if !self.builder.reduced_motion() {
+                self.builder.animate_ambient();
+            }
         }
     }
 

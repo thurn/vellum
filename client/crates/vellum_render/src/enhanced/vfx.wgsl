@@ -257,7 +257,7 @@ fn dispatch_vfx(in: VfxOut) -> vec4<f32> {
             return shade_ambient_mote(uv, tint);
         }
         case VFX_SUMMONING_SICKNESS: {
-            return shade_summoning_sickness(uv, time_s, seed, tint);
+            return shade_summoning_sickness(uv, time_s, seed, aspect, tint);
         }
         case VFX_STACK_COPY: {
             return shade_stack_copy(uv, time_s, seed, aspect, tint);

@@ -66,7 +66,7 @@
     "exile swirl and flash": [{"scene": "verbs-zones", "vfx": "vanish_spiral"}],
     "warp exile tear": [{"scene": "quantum-riddler/warp-quantum-riddler-and-cast-it-from-exile", "vfx": "warp"}],
     "transformation border flare": [{"scene": "delver-of-secrets/transforming-keeps-the-counter-and-aura", "vfx": "transform_flare"}],
-    "summoning sickness swirl": [{"scene": "marks", "vfx": "orbiting_mist"}],
+    "summoning sickness swirl": [{"scene": "marks", "vfx": "sickness_smoke"}],
     "castable graveyard wisps": [{"scene": "flashback", "vfx": "violet_wisps"}],
     "non-targeted choice flash": [
       {"scene": "story/kit_fx/choice-helpful", "vfx": "choice_flash"},

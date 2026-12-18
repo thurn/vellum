@@ -1,12 +1,11 @@
 {
   "lift": 0.1,
   "fade_ms": 40,
-  "orbiting_mist": {
-    "at": [0, 0.165],
-    "enhanced_size": 0.58,
-    "baseline_size": [0.4, 0.29],
-    "baseline_opacity": 0.65,
-    "period_s": 8
+  "sickness_smoke": {
+    "baseline_reach": 1.0,
+    "baseline_breath": 0.04,
+    "baseline_opacity": 0.8,
+    "period_s": 5
   },
   "away": {
     "reach": 0.92,

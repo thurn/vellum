@@ -27,7 +27,7 @@ fn is_looping_vfx(kind: u16) -> bool {
         || kind == Vfx::PileGlow as u16
         || kind == Vfx::Ambient as u16
         || kind == Vfx::AmbientMote as u16
-        || kind == Vfx::OrbitingMist as u16
+        || kind == Vfx::SicknessSmoke as u16
         || kind == Vfx::VioletWisps as u16
         || kind == Vfx::CometOrbit as u16
         || kind == Vfx::DarkWisps as u16

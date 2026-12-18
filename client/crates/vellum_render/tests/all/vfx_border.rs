@@ -245,7 +245,12 @@ fn sweep(kind: Vfx) -> Option<Sweep> {
         Vfx::Bolt => Sweep::once(1, 1.0 / 3.0).open(&[Side::Left]),
         Vfx::PrismaticAura => Sweep::looped(1, 1.6),
         // The scry glow, and one ambient mote: a round dot in a square quad.
-        Vfx::PileGlow | Vfx::AmbientMote | Vfx::OrbitingMist => Sweep::looped(1, 1.0),
+        Vfx::PileGlow | Vfx::AmbientMote => Sweep::looped(1, 1.0),
+        // The smoke round a card, padded as `game_table`'s marks pad it.
+        Vfx::SicknessSmoke => {
+            let pad = 2.0 * vfx::SICKNESS_SMOKE_PAD * 63.0;
+            Sweep::looped(1, (88.0 + pad) / (63.0 + pad))
+        }
         // The life orb's glows, on the quads `data/client/hud.json` gives them; the turn glow's
         // style 1 heats the rim for combat.
         Vfx::TurnFrame => Sweep::looped(2, 0.5),
