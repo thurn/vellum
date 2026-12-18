@@ -665,10 +665,7 @@ fn comment_is_a_top_level_shorthand_taking_text_or_dash_m() {
 #[test]
 fn ticket_comment_takes_text_or_dash_m() {
     let cli = Cli::try_parse_from(["ignite", "ticket", "comment", "C-1", "-m", "Landed"]).unwrap();
-    let Command::Ticket {
-        command,
-    } = cli.command
-    else {
+    let Command::Ticket { command } = cli.command else {
         panic!("not ticket comment");
     };
     let TicketCommand::Comment { text, message, .. } = *command else {
