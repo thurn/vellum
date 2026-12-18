@@ -197,9 +197,13 @@ def test_mana_abilities(
 
 def test_cadaverous_bloom_drafts_uniform_choices(phase: dict[str, Json]) -> None:
     raw = at(phase["cadaverous bloom"], "abilities", 0)
-    with pytest.raises(Unsupported) as raised:
+    assert (
         ability(raw)
-    assert raised.value.node_kind == "cost:Exile"
+        .expression()
+        .startswith(
+            "Ability::mana(Cost::of_parts(&[CostPart::exile(1, Zone::Hand, Filter::Any)]), "
+        )
+    )
     assert read_product(raw, "Cost::TAP") == (
         "Ability::mana(Cost::TAP, ManaSet { colors: (1 << ManaColor::Black.index()) | "
         "(1 << ManaColor::Green.index()), amount: 2 })"

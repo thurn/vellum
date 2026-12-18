@@ -160,7 +160,7 @@ def ability(
             produced.finish()
             body.finish()
             if restricted is not None:
-                mana = restrictions(restricted, mana)
+                mana = restrictions(restricted, mana, build)
             return Ability(gated(condition, build, mana))
         builder = f"Ability::activated({payment})"
         if sorcery_speed is True:
@@ -168,7 +168,7 @@ def ability(
         elif sorcery_speed is not False:
             raise Unsupported("ability.sorcery_speed: expected a boolean")
         if restricted is not None:
-            builder = restrictions(restricted, builder)
+            builder = restrictions(restricted, builder, build)
     elif (
         (kind == "Spell" or (kind == "Activated" and parent))
         and activation is None

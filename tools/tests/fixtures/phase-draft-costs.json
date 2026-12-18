@@ -1,0 +1,1629 @@
+{
+ "discard_card": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 1,
+       "shards": [],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "type": "Tap"
+     },
+     {
+      "count": 1,
+      "filter": null,
+      "random": false,
+      "self_ref": false,
+      "type": "Discard"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{1}, {T}, Discard a card: Draw a card.",
+   "duration": null,
+   "effect": {
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "type": "Draw"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "A-Mishra, Excavation Prodigy",
+  "oracle": "{1}, {T}, Discard a card: Draw a card.\nWhenever you discard one or more artifact cards, add {R}{R}. This ability triggers only once each turn."
+ },
+ "discard_land": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 0,
+       "shards": [
+        "Green"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "count": 1,
+      "filter": null,
+      "random": false,
+      "self_ref": false,
+      "type": "Discard"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{G}, Discard a land card: You gain 3 life.",
+   "duration": null,
+   "effect": {
+    "amount": {
+     "type": "Fixed",
+     "value": 3
+    },
+    "player": "controller",
+    "type": "GainLife"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "A-Soul of Windgrace",
+  "oracle": "Whenever Soul of Windgrace enters or attacks, you may put a land card from a graveyard onto the battlefield tapped under your control.\n{G}, Discard a land card: You gain 3 life.\n{R}, Discard a land card: Draw a card.\n{B}, Discard a land card: Soul of Windgrace gains indestructible until end of turn. Tap it."
+ },
+ "discard_self": {
+  "ability": {
+   "activation_zone": "Hand",
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 1,
+       "shards": [
+        "Black"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "count": 1,
+      "filter": null,
+      "random": false,
+      "self_ref": true,
+      "type": "Discard"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": null,
+   "duration": null,
+   "effect": {
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "filter": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "HasSupertype",
+       "value": "Basic"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Land"
+     ]
+    },
+    "reveal": true,
+    "type": "SearchLibrary"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "Controller"
+     },
+     "type": "Shuffle"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "card": "Absorb Vis",
+  "oracle": "Target player loses 4 life and you gain 4 life.\nBasic landcycling {1}{B} ({1}{B}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)"
+ },
+ "energy": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "type": "Tap"
+     },
+     {
+      "amount": 1,
+      "type": "PayEnergy"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{T}, Pay {E}: Add one mana of any color.",
+   "duration": null,
+   "effect": {
+    "produced": {
+     "color_options": [
+      "White",
+      "Blue",
+      "Black",
+      "Red",
+      "Green"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "AnyOneColor"
+    },
+    "type": "Mana"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Aether Hub",
+  "oracle": "When this land enters, you get {E} (an energy counter).\n{T}: Add {C}.\n{T}, Pay {E}: Add one mana of any color."
+ },
+ "exile_battlefield": {
+  "ability": {
+   "activation_restrictions": [
+    {
+     "type": "AsSorcery"
+    }
+   ],
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 2,
+       "shards": [
+        "Black"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "type": "Tap"
+     },
+     {
+      "count": 1,
+      "filter": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Exile",
+      "zone": null
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{2}{B}, {T}, Exile a creature you control: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery.",
+   "duration": null,
+   "effect": {
+    "destination": "Battlefield",
+    "enter_tapped": false,
+    "enter_transformed": false,
+    "enters_attacking": false,
+    "origin": "Graveyard",
+    "owner_library": false,
+    "target": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "InZone",
+       "zone": "Graveyard"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "type": "ChangeZone",
+    "under_your_control": false
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": true,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Altar of Bhaal",
+  "oracle": "{2}{B}, {T}, Exile a creature you control: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery."
+ },
+ "exile_graveyard": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 5,
+       "shards": [],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "count": 1,
+      "filter": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Graveyard"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Exile",
+      "zone": "Graveyard"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{5}, Exile a creature card from your graveyard: Create a tapped 3/3 colorless Zombie artifact creature token.",
+   "duration": null,
+   "effect": {
+    "colors": [],
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "enters_attacking": false,
+    "keywords": [],
+    "name": "Zombie",
+    "owner": {
+     "type": "Controller"
+    },
+    "power": {
+     "type": "Fixed",
+     "value": 3
+    },
+    "tapped": true,
+    "toughness": {
+     "type": "Fixed",
+     "value": 3
+    },
+    "type": "Token",
+    "types": [
+     "Artifact",
+     "Creature",
+     "Zombie"
+    ]
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Ashnod, Flesh Mechanist",
+  "oracle": "Deathtouch\nWhenever Ashnod attacks, you may sacrifice another creature. If you do, create a tapped Powerstone token.\n{5}, Exile a creature card from your graveyard: Create a tapped 3/3 colorless Zombie artifact creature token."
+ },
+ "exile_hand": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "count": 1,
+    "filter": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "InZone",
+       "zone": "Hand"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "type": "Exile",
+    "zone": "Hand"
+   },
+   "description": "Exile a card from your hand: Add {B}{B} or {G}{G}.",
+   "duration": null,
+   "effect": {
+    "produced": {
+     "options": [
+      [
+       "Black",
+       "Black"
+      ],
+      [
+       "Green",
+       "Green"
+      ]
+     ],
+     "type": "ChoiceAmongCombinations"
+    },
+    "type": "Mana"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Cadaverous Bloom",
+  "oracle": "Exile a card from your hand: Add {B}{B} or {G}{G}."
+ },
+ "exile_self": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 1,
+       "shards": [
+        "Blue"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "count": 1,
+      "filter": {
+       "type": "SelfRef"
+      },
+      "type": "Exile",
+      "zone": "Graveyard"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{1}{U}, Exile Cobbled Lancer from your graveyard: Draw a card.",
+   "duration": null,
+   "effect": {
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "type": "Draw"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "A-Cobbled Lancer",
+  "oracle": "As an additional cost to cast this spell, exile a creature card from your graveyard.\n{1}{U}, Exile Cobbled Lancer from your graveyard: Draw a card."
+ },
+ "exile_two": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 1,
+       "shards": [
+        "Green"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "count": 2,
+      "filter": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Graveyard"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      },
+      "type": "Exile",
+      "zone": "Graveyard"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{1}{G}, Exile two cards from your graveyard: Create a 2/2 green Bear creature token.",
+   "duration": null,
+   "effect": {
+    "colors": [
+     "Green"
+    ],
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "enters_attacking": false,
+    "keywords": [],
+    "name": "Bear",
+    "owner": {
+     "type": "Controller"
+    },
+    "power": {
+     "type": "Fixed",
+     "value": 2
+    },
+    "tapped": false,
+    "toughness": {
+     "type": "Fixed",
+     "value": 2
+    },
+    "type": "Token",
+    "types": [
+     "Creature",
+     "Bear"
+    ]
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Bearscape",
+  "oracle": "{1}{G}, Exile two cards from your graveyard: Create a 2/2 green Bear creature token."
+ },
+ "exile_zero": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 0,
+       "shards": [
+        "X",
+        "Blue",
+        "Blue",
+        "Black",
+        "Black"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "count": 0,
+      "filter": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Graveyard"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Exile",
+      "zone": "Graveyard"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{X}{U}{U}{B}{B}, Exile X creature cards from your graveyard: Transform Ludevic.",
+   "duration": null,
+   "effect": {
+    "target": {
+     "type": "SelfRef"
+    },
+    "type": "Transform"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Ludevic, Necrogenius",
+  "oracle": "Whenever Ludevic enters or attacks, mill a card.\n{X}{U}{U}{B}{B}, Exile X creature cards from your graveyard: Transform Ludevic. X can't be 0. Activate only as a sorcery."
+ },
+ "life": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "amount": {
+     "type": "Fixed",
+     "value": 4
+    },
+    "type": "PayLife"
+   },
+   "description": "Pay 4 life: This creature gains indestructible until end of turn.",
+   "duration": "UntilEndOfTurn",
+   "effect": {
+    "duration": "UntilEndOfTurn",
+    "static_abilities": [
+     {
+      "active_zones": [],
+      "affected": {
+       "type": "SelfRef"
+      },
+      "affected_zone": null,
+      "characteristic_defining": false,
+      "condition": null,
+      "description": "gain indestructible",
+      "effect_zone": null,
+      "mode": "Continuous",
+      "modifications": [
+       {
+        "keyword": "Indestructible",
+        "type": "AddKeyword"
+       }
+      ]
+     }
+    ],
+    "target": null,
+    "type": "GenericEffect"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Adanto Vanguard",
+  "oracle": "As long as this creature is attacking, it gets +2/+0.\nPay 4 life: This creature gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)"
+ },
+ "loyalty": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "amount": 1,
+    "type": "Loyalty"
+   },
+   "description": "[+1]: You gain 2 life.",
+   "duration": null,
+   "effect": {
+    "amount": {
+     "type": "Fixed",
+     "value": 2
+    },
+    "player": "controller",
+    "type": "GainLife"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Ajani Goldmane",
+  "oracle": "[+1]: You gain 2 life.\n[−1]: Put a +1/+1 counter on each creature you control. Those creatures gain vigilance until end of turn.\n[−6]: Create a white Avatar creature token. It has \"This token's power and toughness are each equal to your life total.\""
+ },
+ "loyalty_negative": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "amount": -10,
+    "type": "Loyalty"
+   },
+   "description": "[−10]: Exile all cards from all opponents' hands and graveyards.",
+   "duration": null,
+   "effect": {
+    "destination": "Exile",
+    "origin": null,
+    "target": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "type": "ChangeZoneAll"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Ashiok, Nightmare Weaver",
+  "oracle": "[+2]: Exile the top three cards of target opponent's library.\n[−X]: Put a creature card with mana value X exiled with Ashiok onto the battlefield under your control. That creature is a Nightmare in addition to its other types.\n[−10]: Exile all cards from all opponents' hands and graveyards."
+ },
+ "on_remove": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 2,
+       "shards": [
+        "Blue"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "count": 1,
+      "counter_type": "+1/+1",
+      "target": null,
+      "type": "RemoveCounter"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{2}{U}, Remove a +1/+1 counter from this creature: Draw a card, then discard a card.",
+   "duration": null,
+   "effect": {
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "type": "Draw"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     },
+     "type": "Discard"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "card": "Academy Elite",
+  "oracle": "This creature enters with X +1/+1 counters on it, where X is the number of instant and sorcery cards in all graveyards.\n{2}{U}, Remove a +1/+1 counter from this creature: Draw a card, then discard a card."
+ },
+ "once": {
+  "ability": {
+   "activation_restrictions": [
+    {
+     "type": "AsSorcery"
+    },
+    {
+     "type": "OnlyOnceEachTurn"
+    }
+   ],
+   "condition": null,
+   "cost": {
+    "cost": {
+     "generic": 0,
+     "shards": [],
+     "type": "Cost"
+    },
+    "type": "Mana"
+   },
+   "description": "{0}: Attach target Equipment you control to target creature you control. Activate only as a sorcery and only once each turn.",
+   "duration": null,
+   "effect": {
+    "target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "type": "Attach"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": true,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "A-Bruenor Battlehammer",
+  "oracle": "Each creature you control gets +2/+0 for each Equipment attached to it.\n{0}: Attach target Equipment you control to target creature you control. Activate only as a sorcery and only once each turn."
+ },
+ "requires": {
+  "ability": {
+   "activation_restrictions": [
+    {
+     "data": {
+      "condition": {
+       "count": 7,
+       "type": "GraveyardCardCountAtLeast"
+      }
+     },
+     "type": "RequiresCondition"
+    }
+   ],
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 0,
+       "shards": [
+        "Red"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "type": "Tap"
+     },
+     {
+      "count": 1,
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "Sacrifice"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "Threshold — {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.",
+   "duration": null,
+   "effect": {
+    "amount": {
+     "type": "Fixed",
+     "value": 2
+    },
+    "target": {
+     "type": "Any"
+    },
+    "type": "DealDamage"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Barbarian Ring",
+  "oracle": "{T}: Add {R}. This land deals 1 damage to you.\nThreshold — {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard."
+ },
+ "requires_null": {
+  "ability": {
+   "activation_restrictions": [
+    {
+     "data": {
+      "condition": null
+     },
+     "type": "RequiresCondition"
+    }
+   ],
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 4,
+       "shards": [],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "type": "Tap"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{4}, {T}: Whenever target creature deals combat damage to a non-Wall creature this turn, destroy that non-Wall creature. When the targeted creature leaves the battlefield this turn, sacrifice this artifact. Activate only before blockers are declared.",
+   "duration": null,
+   "effect": {
+    "condition": {
+     "trigger": {
+      "batched": false,
+      "condition": null,
+      "constraint": null,
+      "damage_kind": "Any",
+      "description": "target creature deals combat damage to a non-wall creature",
+      "destination": null,
+      "execute": null,
+      "mode": {
+       "Unknown": "target creature deals combat damage to a non-wall creature"
+      },
+      "optional": false,
+      "origin": null,
+      "phase": null,
+      "secondary": false,
+      "trigger_zones": [
+       "Battlefield"
+      ],
+      "valid_card": null,
+      "valid_source": null,
+      "valid_target": null
+     },
+     "type": "WheneverEvent"
+    },
+    "effect": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cant_regenerate": false,
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "Destroy"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "type": "CreateDelayedTrigger",
+    "uses_tracked_set": false
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "condition": {
+      "filter": {
+       "type": "ParentTarget"
+      },
+      "type": "WhenLeavesPlayFiltered"
+     },
+     "effect": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "Sacrifice"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "type": "CreateDelayedTrigger",
+     "uses_tracked_set": true
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "card": "Acidic Dagger",
+  "oracle": "{4}, {T}: Whenever target creature deals combat damage to a non-Wall creature this turn, destroy that non-Wall creature. When the targeted creature leaves the battlefield this turn, sacrifice this artifact. Activate only before blockers are declared."
+ },
+ "return": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 2,
+       "shards": [],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "count": 1,
+      "filter": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ]
+      },
+      "type": "ReturnToHand"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{2}, Return a land you control to its owner's hand: Tap target land.",
+   "duration": null,
+   "effect": {
+    "target": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Land"
+     ]
+    },
+    "type": "Tap"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Floodbringer",
+  "oracle": "Flying\n{2}, Return a land you control to its owner's hand: Tap target land."
+ },
+ "return_self": {
+  "ability": {
+   "activation_restrictions": [
+    {
+     "type": "AsSorcery"
+    }
+   ],
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "amount": 0,
+      "type": "PayEnergy"
+     },
+     {
+      "count": 1,
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Sacrifice"
+     },
+     {
+      "count": 1,
+      "filter": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": []
+      },
+      "type": "ReturnToHand"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "Pay X {E}, Sacrifice a creature, Return this enchantment to its owner's hand: Return target creature card with mana value X from your graveyard to the battlefield. Activate only as a sorcery.",
+   "duration": null,
+   "effect": {
+    "destination": "Battlefield",
+    "enter_tapped": false,
+    "enter_transformed": false,
+    "enters_attacking": false,
+    "origin": "Graveyard",
+    "owner_library": false,
+    "target": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "CmcEQ",
+       "value": {
+        "qty": {
+         "name": "X",
+         "type": "Variable"
+        },
+        "type": "Ref"
+       }
+      },
+      {
+       "type": "InZone",
+       "zone": "Graveyard"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "type": "ChangeZone",
+    "under_your_control": false
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": true,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Chthonian Nightmare",
+  "oracle": "When this enchantment enters, you get {E}{E}{E} (three energy counters).\nPay X {E}, Sacrifice a creature, Return this enchantment to its owner's hand: Return target creature card with mana value X from your graveyard to the battlefield. Activate only as a sorcery."
+ },
+ "sac_another": {
+  "ability": {
+   "activation_restrictions": [
+    {
+     "type": "OnlyOnceEachTurn"
+    }
+   ],
+   "condition": null,
+   "cost": {
+    "count": 1,
+    "target": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "type": "Sacrifice"
+   },
+   "description": "Sacrifice another creature: Sepulcher Ghoul gets +2/+2 until end of turn. Activate only once each turn.",
+   "duration": "UntilEndOfTurn",
+   "effect": {
+    "power": {
+     "type": "Fixed",
+     "value": 2
+    },
+    "target": {
+     "type": "Any"
+    },
+    "toughness": {
+     "type": "Fixed",
+     "value": 2
+    },
+    "type": "Pump"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "A-Sepulcher Ghoul",
+  "oracle": "Sacrifice another creature: Sepulcher Ghoul gets +2/+2 until end of turn. Activate only once each turn."
+ },
+ "sac_artifact": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "count": 1,
+    "target": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Artifact"
+     ]
+    },
+    "type": "Sacrifice"
+   },
+   "description": "Sacrifice an artifact: Put a +1/+1 counter on this creature.",
+   "duration": null,
+   "effect": {
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "counter_type": "P1P1",
+    "target": {
+     "type": "SelfRef"
+    },
+    "type": "PutCounter"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Arcbound Ravager",
+  "oracle": "Sacrifice an artifact: Put a +1/+1 counter on this creature.\nModular 1 (This creature enters with a +1/+1 counter on it. When it dies, you may put its +1/+1 counters on target artifact creature.)"
+ },
+ "sac_colorless": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 2,
+       "shards": [
+        "Red"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "count": 1,
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": []
+      },
+      "type": "Sacrifice"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{2}{R}, Sacrifice another colorless creature: This creature deals damage equal to the sacrificed creature's power to any target.",
+   "duration": null,
+   "effect": {
+    "amount": {
+     "qty": {
+      "type": "EventContextSourcePower"
+     },
+     "type": "Ref"
+    },
+    "target": {
+     "type": "Any"
+    },
+    "type": "DealDamage"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Barrage Tyrant",
+  "oracle": "Devoid (This card has no color.)\n{2}{R}, Sacrifice another colorless creature: This creature deals damage equal to the sacrificed creature's power to any target."
+ },
+ "sac_creature": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "count": 1,
+    "target": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "type": "Sacrifice"
+   },
+   "description": "Sacrifice a creature: Target player mills cards equal to the sacrificed creature's power.",
+   "duration": null,
+   "effect": {
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "destination": "Graveyard",
+    "target": {
+     "type": "Player"
+    },
+    "type": "Mill"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Altar of Dementia",
+  "oracle": "Sacrifice a creature: Target player mills cards equal to the sacrificed creature's power."
+ },
+ "sac_subtype": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "count": 1,
+    "target": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Saproling"
+      }
+     ]
+    },
+    "type": "Sacrifice"
+   },
+   "description": "Sacrifice a Saproling: Target creature gets -1/-1 until end of turn.",
+   "duration": "UntilEndOfTurn",
+   "effect": {
+    "power": {
+     "type": "Fixed",
+     "value": -1
+    },
+    "target": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "toughness": {
+     "type": "Fixed",
+     "value": -1
+    },
+    "type": "Pump"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Deathspore Thallid",
+  "oracle": "At the beginning of your upkeep, put a spore counter on this creature.\nRemove three spore counters from this creature: Create a 1/1 green Saproling creature token.\nSacrifice a Saproling: Target creature gets -1/-1 until end of turn."
+ },
+ "sac_token": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 2,
+       "shards": [],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "type": "Tap"
+     },
+     {
+      "count": 1,
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "Token"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": []
+      },
+      "type": "Sacrifice"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{2}, {T}, Sacrifice a token: Double the number of each kind of counter on target creature.",
+   "duration": null,
+   "effect": {
+    "target": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "target_kind": {
+     "data": {
+      "counter_type": null
+     },
+     "type": "Counters"
+    },
+    "type": "Double"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Arcade Cabinet",
+  "oracle": "When this artifact enters, put a +1/+1 counter on each of up to four target creatures.\n{2}, {T}, Sacrifice a token: Double the number of each kind of counter on target creature."
+ },
+ "sac_up_to": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "type": "Tap"
+     },
+     {
+      "count": 1,
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": []
+      },
+      "type": "Sacrifice"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{T}, Sacrifice up to three permanents: If there were three or more card types among the sacrificed permanents, each opponent loses 3 life, you gain 3 life, and you draw three cards.",
+   "duration": null,
+   "effect": {
+    "amount": {
+     "type": "Fixed",
+     "value": 3
+    },
+    "target": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    },
+    "type": "LoseLife"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "type": "Draw"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "card": "Baba Lysaga, Night Witch",
+  "oracle": "{T}, Sacrifice up to three permanents: If there were three or more card types among the sacrificed permanents, each opponent loses 3 life, you gain 3 life, and you draw three cards."
+ },
+ "tap": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "count": 5,
+    "filter": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "type": "TapCreatures"
+   },
+   "description": "Tap five untapped creatures you control: Untap this creature.",
+   "duration": null,
+   "effect": {
+    "target": {
+     "type": "SelfRef"
+    },
+    "type": "Untap"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Altar Golem",
+  "oracle": "Trample\nAltar Golem's power and toughness are each equal to the number of creatures on the battlefield.\nThis creature doesn't untap during your untap step.\nTap five untapped creatures you control: Untap this creature."
+ },
+ "tap_any": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "costs": [
+     {
+      "cost": {
+       "generic": 0,
+       "shards": [
+        "White"
+       ],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     {
+      "type": "Tap"
+     },
+     {
+      "count": 4294967295,
+      "filter": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Food"
+        }
+       ]
+      },
+      "type": "TapCreatures"
+     }
+    ],
+    "type": "Composite"
+   },
+   "description": "{W}, {T}, Tap X untapped Foods you control: Create X 1/1 white Human creature tokens.",
+   "duration": null,
+   "effect": {
+    "colors": [
+     "White"
+    ],
+    "count": {
+     "qty": {
+      "name": "X",
+      "type": "Variable"
+     },
+     "type": "Ref"
+    },
+    "enters_attacking": false,
+    "keywords": [],
+    "name": "Human",
+    "owner": {
+     "type": "Controller"
+    },
+    "power": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "tapped": false,
+    "toughness": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "type": "Token",
+    "types": [
+     "Creature",
+     "Human"
+    ]
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Apothecary White",
+  "oracle": "Vigilance\nWhenever you attack, you create a Food token for each player being attacked. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\n{W}, {T}, Tap X untapped Foods you control: Create X 1/1 white Human creature tokens."
+ }
+}

@@ -95,12 +95,7 @@ def test_phase_loyalty_cost_brackets(first_ability: str, matches: bool) -> None:
     )
     if matches:
         assert not proposal.source_note
-        assert tuple(clause.node_kind for clause in proposal.unresolved) == (
-            "cost:Loyalty",
-            "",
-            "cost:Loyalty",
-            "cost:Loyalty",
-        )
+        assert tuple(clause.node_kind for clause in proposal.unresolved) == ("",) * 4
         assert "unsupported Unimplemented" in proposal.unresolved[1].reason
     else:
         assert "Oracle texts differ" in proposal.source_note
