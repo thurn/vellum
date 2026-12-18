@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from .amounts import condition as read_condition
+from .amounts import cost_facts
 from .build import Ability, Build
 from .costs import cost, restrictions
 from .effects import effect
@@ -11,6 +13,8 @@ from .node import COLORS, Node, Unsupported, fixed, items, node_kind, tag
 from .registry import FOLDS, GATES, PRODUCED, REPLACEMENTS
 
 TARGET_WORD: re.Pattern[str] = re.compile(r"\btarget\b", re.IGNORECASE)
+# Conditions of a sub-ability that make it follow the instruction before.
+SUB_CONDITIONS = ("IfYouDo", "WhenYouDo")
 PUMP_KEYWORDS = {"FirstStrike": "FIRST_STRIKE", "Haste": "HASTE", "Trample": "TRAMPLE"}
 
 
@@ -134,7 +138,12 @@ def ability(
         build.description = description
     elif not parent and not trigger:
         build.description = ""
-    condition = node.take("condition")
+    condition = original = node.take("condition")
+    follows = tag(condition) if parent else None
+    if follows in SUB_CONDITIONS:
+        condition = None
+    if not parent and kind == "Activated":
+        build.cost_types, build.cost_has_x = cost_facts(activation)
     # A gate changes the ability's builder, which a sub-ability does not have.
     if condition is not None and (parent or not gate(condition, "ability")):
         raise Unsupported(
@@ -201,6 +210,10 @@ def ability(
         keyword = pump_keyword(child)
         duration = "UntilEndOfTurn"
         child = None
+    outer = build.targets
+    if follows == "WhenYouDo":
+        # The reflexive ability chooses its own targets after the instruction (CR 603.12).
+        build.targets = []
     folded = fold(body, duration, child, build) if not parent else None
     if optional_targeting and folded is not None:
         raise Unsupported("ability.optional_targeting on a folded chain")
@@ -234,6 +247,8 @@ def ability(
                 raise Unsupported("sub_ability adds a second target")
             effects += following.effects
         drafted = Ability(builder, effects, tuple(build.targets))
+    if follows is not None:
+        drafted = follow(follows, original, drafted, build, outer)
     # Phase sometimes parses "Target player draws two cards" as a Draw with no target, which
     # would draft as "draw two cards". Its sentence still says "target", so stop instead.
     if (
@@ -245,6 +260,28 @@ def ability(
             "ability.effect: the sentence names a target the parse dropped"
         )
     return drafted
+
+
+def follow(
+    kind: object,
+    original: object,
+    drafted: Ability,
+    build: Build,
+    outer: list[str],
+) -> Ability:
+    """A sub-ability that runs only when the instruction before did what it says: "if you
+    do" is `if_then(if_you_do(), ..)`, and "when you do" is a reflexive triggered ability
+    placed after the card's own (CR 603.12)."""
+    if kind == "IfYouDo":
+        result = f"if_then({read_condition(original, build)}, &{drafted.effect_expression()})"
+        return Ability(drafted.builder, (result,), drafted.targets)
+    reflexive = Ability(
+        "Ability::triggered(&Trigger::REFLEXIVE)", drafted.effects, tuple(build.targets)
+    )
+    build.targets = outer
+    build.following.append(reflexive.expression())
+    index = build.next_index()
+    return Ability(drafted.builder, (f"reflexive(Condition::Did, {index})",), ())
 
 
 def fold(body: Node, duration: object, child: object, build: Build) -> str | None:

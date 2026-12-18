@@ -135,11 +135,13 @@ def test_reads_condition(
     assert condition(at(card, path), Build(description=description)) == expected
 
 
-def test_comparison_delegates_an_unread_amount(cards: dict[str, Json]) -> None:
+def test_comparison_delegates_its_amounts(cards: dict[str, Json]) -> None:
     value = at(cards["galvanic blast"], "abilities.0.sub_ability.condition.inner")
-    with pytest.raises(Unsupported) as error:
-        condition(value, Build())
-    assert error.value.node_kind == "qty:ObjectCount"
+    assert condition(value, Build()) == (
+        "Condition::Compare(Amount::Count(&permanents(Filter::All(&["
+        "Filter::Types(Types::ARTIFACT), Filter::Whose(&Players::You)]))), "
+        "Comparison::AtLeast, Amount::Fixed(3))"
+    )
 
 
 def test_reads_either_condition(cards: dict[str, Json]) -> None:

@@ -157,7 +157,6 @@ def test_exert_links_the_next_ability(
 @pytest.mark.parametrize(
     ("name", "index", "kind", "message"),
     [
-        ("vilis, broker of blood", 0, "amount:Ref", ""),
         ("webstrike elite", 0, "", "expected a top-level spell"),
         ("avian oddity", 0, "", "unsupported value 'flying'"),
         ("rattleback apothecary", 0, "", "unsupported on GainLife"),

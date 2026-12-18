@@ -138,6 +138,14 @@ def test_reads_half_with_supported_inner_amount(
     assert amount({**cast(Json, value), "inner": quantity}, build) == expected
 
 
+def test_counts_objects_under_an_offset(cards: dict[str, Json]) -> None:
+    value, build = at(cards["welding sparks"], "abilities.0.effect.amount")
+    assert amount(value, build) == (
+        "Amount::Plus(3, &Amount::Count(&permanents(Filter::All(&["
+        "Filter::Types(Types::ARTIFACT), Filter::Whose(&Players::You)]))))"
+    )
+
+
 def test_uses_most_recent_target_for_counters(cards: dict[str, Json]) -> None:
     value, build = at(cards["sporogenesis"], "triggers.1.execute.effect.count")
     with pytest.raises(Unsupported) as raised:
@@ -154,9 +162,7 @@ def test_uses_most_recent_target_for_counters(cards: dict[str, Json]) -> None:
 @pytest.mark.parametrize(
     ("name", "path", "expected"),
     (
-        ("welding sparks", "abilities.0.effect.amount", "qty:ObjectCount"),
         ("drown in dreams", "abilities.1.effect.count", "qty:Variable"),
-        ("archway angel", "triggers.0.execute.effect.amount", "qty:ObjectCount"),
         (
             "cruel bargain",
             "abilities.0.sub_ability.effect.amount",
