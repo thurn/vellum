@@ -8,6 +8,9 @@ use ignite_core::{
 pub struct BuildChoice {
     pub compiles: bool,
     pub files: Vec<String>,
+    /// The check families the ticket repairs, as dispatch reads them from its labels and
+    /// metadata.
+    pub families: Vec<String>,
     pub warm: Vec<String>,
 }
 
@@ -43,6 +46,13 @@ impl BuildChoice {
             compiles,
             files: detail
                 .map(|d| super::brief::named_files(&d.ticket))
+                .unwrap_or_default(),
+            families: detail
+                .map(|d| {
+                    ignite_hub::routes::dispatch::explicit_check_families(&d.ticket)
+                        .into_iter()
+                        .collect()
+                })
                 .unwrap_or_default(),
             warm: detail.map(|d| d.warm_products.clone()).unwrap_or_default(),
         }

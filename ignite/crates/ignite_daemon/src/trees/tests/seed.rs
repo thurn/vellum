@@ -429,7 +429,11 @@ fn a_compiling_lease_returns_before_its_seed_and_a_build_waits_for_the_seed() {
     trees.record_build(&other.tree, &f.tip()).unwrap();
     builds.set_held(true);
 
-    let lease = match trees.lease(f.request("T.2", true)).unwrap() {
+    // A ticket that names no files prebuilds nothing, so this one names a file to have its
+    // prebuild wait for the seed.
+    let mut request = f.request("T.2", true);
+    request.files = vec!["src/lib.rs".to_owned()];
+    let lease = match trees.lease(request).unwrap() {
         Lease::Ready(lease) => lease,
         Lease::Waiting(waiter) => panic!("{}", waiter.reason()),
     };

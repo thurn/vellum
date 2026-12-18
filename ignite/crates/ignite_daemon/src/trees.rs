@@ -61,6 +61,7 @@ use ignite_core::capacity::Derived;
 use ignite_core::config::Config;
 use ignite_core::ids::{Commit, Handle, SessionId, TicketId, TreeId};
 use ignite_core::manifest::Manifest;
+use ignite_core::protocol::Class;
 use ignite_core::traits::{BuildResult, Builds, Clock, Error, Result};
 use ignite_git::save::{self, Saved};
 use ignite_git::{refs, worktree};
@@ -120,6 +121,9 @@ pub struct TreeConfig {
     /// Each prebuild product's output directories, which order a lease's prebuild by the
     /// ticket's files ([`TreeConfig::prebuild_order`]).
     pub prebuild_outputs: Live<BTreeMap<String, Vec<String>>>,
+    /// Each family's prebuild products, which a lease for a ticket repairing that family
+    /// prebuilds ([`TreeConfig::lease_prebuild_products`]).
+    pub family_prebuilds: Live<BTreeMap<String, Vec<String>>>,
     pub compiled_outputs: Live<BTreeSet<String>>,
     pub(crate) outside_reclaim: Live<Option<seed_pack::OutsideReclaim>>,
     /// The main checkout is the one ticket tree and there are no others (see
@@ -153,6 +157,7 @@ impl TreeConfig {
             ticket_tree_ceiling: derived.worker_ceiling.saturating_add(EXTRA_TICKET_TREES),
             landing_trees: derived.landing_trees,
             keep: keep.into(),
+            family_prebuilds: Self::family_prebuilds(manifest, &prebuild).into(),
             prebuild: prebuild.into(),
             prebuild_outputs: prebuild_outputs.into(),
             compiled_outputs: Self::compiled_outputs(manifest).into(),
@@ -193,6 +198,8 @@ pub struct LeaseRequest {
     /// The files the ticket names, relative to the checkout's root: a compiling ticket prefers
     /// a tree that holds the build directories beside them ([`choice`]).
     pub files: Vec<String>,
+    /// The check families the ticket repairs, which choose what its lease prebuilds.
+    pub families: Vec<String>,
     pub warm: Vec<String>,
 }
 
@@ -550,17 +557,17 @@ impl Trees {
         })
     }
 
-    /// Makes the prebuild products for `files` current in `tree` (see
-    /// [`TreeConfig::lease_prebuild_products`]), and, if all prebuild products succeeded, records
-    /// `at` as the commit its build directories match.
-    fn build(&self, tree: &TreeId, at: &Commit, files: &[String]) -> bool {
-        let products = self.inner.config.lease_prebuild_products(files);
+    /// Makes `products` current in `tree`, recording each build's cost under `class`
+    /// ([`Trees::record_prebuild`]), and, if `products` is every prebuild product and all of
+    /// them succeeded, records `at` as the commit its build directories match.
+    fn build(&self, tree: &TreeId, at: &Commit, products: &[String], class: Class) -> bool {
         let built = products.iter().all(|product| {
-            !crate::steps::stop_requested()
-                && !matches!(
-                    self.inner.builds.ensure(tree, product, &[]),
-                    BuildResult::Failed { .. }
-                )
+            if crate::steps::stop_requested() {
+                return false;
+            }
+            let result = self.inner.builds.ensure(tree, product, &[]);
+            self.record_prebuild(tree, product, &result, class);
+            !matches!(result, BuildResult::Failed { .. })
         });
         if built
             && !crate::steps::stop_requested()
@@ -775,7 +782,8 @@ impl Trees {
             &self.inner.config.keep.get(),
         );
         if reset.is_ok() {
-            self.build(tree, tip, &[]);
+            let products = self.inner.config.prebuild_order(&[]);
+            self.build(tree, tip, &products, Class::Idle);
         }
         store::release(&self.lock().db, tree.as_str(), None, &self.now())
             .map_err(|e| store_error(&e))?;

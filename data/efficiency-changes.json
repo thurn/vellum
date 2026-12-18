@@ -2420,5 +2420,10 @@
     "label": "A release train round that uses up its slice of the hub's CPU allowance reports its evidence and reserves the next slice under the same lease, instead of ending and listing, looking up and uploading every check again in a new round. It skips the cache lookup for checks its generation already settled, and an after-master sweep or `green` round gives way to a waiting train once its listing is made and within a minute during a batch.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A tree leased to a ticket prebuilds the products its `check:` families need, or those beside its named files, and nothing when the ticket names neither. Such tickets prebuilt every product, and their sessions never used about 70% of it. Each prebuild now posts a `build` record with reason `prebuild`.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

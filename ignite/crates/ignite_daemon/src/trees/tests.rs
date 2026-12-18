@@ -161,6 +161,7 @@ impl Fixture {
             prebuild: vec!["bin".to_owned()].into(),
             compiled_outputs: BTreeSet::from(["out".to_owned()]).into(),
             prebuild_outputs: BTreeMap::from([("bin".to_owned(), vec!["out".to_owned()])]).into(),
+            family_prebuilds: BTreeMap::new().into(),
         };
         let clock = Arc::new(FakeClock::new(
             Timestamp::parse("2026-11-18T00:00:00.000Z").unwrap(),
@@ -223,6 +224,7 @@ impl Fixture {
             tip: self.tip(),
             compiles,
             files: Vec::new(),
+            families: Vec::new(),
             warm: Vec::new(),
         }
     }

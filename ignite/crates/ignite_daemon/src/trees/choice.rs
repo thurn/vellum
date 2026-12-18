@@ -77,6 +77,33 @@ impl TreeConfig {
         (keep.into_iter().collect(), prebuild, outputs)
     }
 
+    /// Each family's prebuild products: those of `prebuild` that it needs to list or run its
+    /// checks. A family that needs none is left out.
+    pub(super) fn family_prebuilds(
+        manifest: &Manifest,
+        prebuild: &[String],
+    ) -> BTreeMap<String, Vec<String>> {
+        manifest
+            .families
+            .iter()
+            .map(|(name, declared)| {
+                let family = &declared.family;
+                let needed = family
+                    .needs
+                    .iter()
+                    .chain(family.list_needs.iter().flatten())
+                    .collect::<BTreeSet<_>>();
+                let products = prebuild
+                    .iter()
+                    .filter(|product| needed.contains(product))
+                    .cloned()
+                    .collect::<Vec<_>>();
+                (name.clone(), products)
+            })
+            .filter(|(_, products)| !products.is_empty())
+            .collect()
+    }
+
     pub(super) fn compiled_outputs(manifest: &Manifest) -> BTreeSet<String> {
         manifest
             .products
@@ -90,6 +117,8 @@ impl TreeConfig {
     pub fn reload(&self, manifest: &Manifest) {
         let (keep, prebuild, outputs) = Self::products(manifest);
         self.keep.set(keep);
+        self.family_prebuilds
+            .set(Self::family_prebuilds(manifest, &prebuild));
         self.prebuild.set(prebuild);
         self.prebuild_outputs.set(outputs);
         self.compiled_outputs.set(Self::compiled_outputs(manifest));
@@ -105,13 +134,34 @@ impl TreeConfig {
         ordered
     }
 
-    /// The products a lease for a ticket naming `files` should prebuild. When `files` names paths
-    /// beside a specific workspace's outputs, only that workspace's products are prebuilt so a
-    /// lease does not compile unrelated workspaces in the background. An empty `files` slice (such
-    /// as an idle prebuild) builds every prebuild product.
-    pub fn lease_prebuild_products(&self, files: &[String]) -> Vec<String> {
+    /// The products a lease prebuilds for a ticket that names `files` and the check `families`
+    /// it repairs (`check:<family>` labels and the like), in [`TreeConfig::prebuild_order`].
+    ///
+    /// - With `families`, the prebuild products those families need. A regression ticket names
+    ///   the failing check and no files, and its session runs that check first.
+    /// - Otherwise, with `files`, the products whose output directories lie beside them: only the
+    ///   workspace-local ones when there are any, so a lease does not compile unrelated
+    ///   workspaces.
+    /// - With neither, nothing: the session builds what its first command needs. Such tickets
+    ///   (bug reports, ad hoc work, Ignite's own repairs) used to prebuild every product. In the
+    ///   week to 2026-12-17, 836 leases on the fleet did so, an estimated 270 core-hours, and
+    ///   their sessions ran no check that used about three quarters of it.
+    pub fn lease_prebuild_products(&self, files: &[String], families: &[String]) -> Vec<String> {
+        if !families.is_empty() {
+            let needs = self.family_prebuilds.get();
+            let wanted: BTreeSet<&String> = families
+                .iter()
+                .filter_map(|family| needs.get(family))
+                .flatten()
+                .collect();
+            return self
+                .prebuild_order(files)
+                .into_iter()
+                .filter(|product| wanted.contains(product))
+                .collect();
+        }
         if files.is_empty() {
-            return self.prebuild_order(files);
+            return Vec::new();
         }
         let ranks = self.prebuild_ranks(files);
         let best = ranks.values().copied().min().unwrap_or(2);
@@ -286,6 +336,7 @@ mod tests {
             prebuild: outputs.keys().cloned().collect::<Vec<_>>().into(),
             compiled_outputs: BTreeSet::from(["out".to_owned()]).into(),
             prebuild_outputs: outputs.into(),
+            family_prebuilds: BTreeMap::new().into(),
             outside_reclaim: None.into(),
             checkout_only: false,
         }
@@ -379,6 +430,7 @@ inputs = ["ui/**"]
             prebuild: outputs.keys().cloned().collect::<Vec<_>>().into(),
             compiled_outputs: BTreeSet::from(["target".to_owned()]).into(),
             prebuild_outputs: outputs.into(),
+            family_prebuilds: BTreeMap::new().into(),
             outside_reclaim: None.into(),
             checkout_only: false,
         };
@@ -387,12 +439,100 @@ inputs = ["ui/**"]
             config.prebuild_order(&engine),
             ["engine-tests", "boundary", "headless", "tool-tests"]
         );
-        assert_eq!(config.lease_prebuild_products(&engine), ["engine-tests"]);
-        let ui = ["ui/crates/hud/src/lib.rs".to_owned()];
-        assert_eq!(config.lease_prebuild_products(&ui), ["headless"]);
         assert_eq!(
-            config.lease_prebuild_products(&[]),
-            ["boundary", "engine-tests", "headless", "tool-tests"]
+            config.lease_prebuild_products(&engine, &[]),
+            ["engine-tests"]
+        );
+        let ui = ["ui/crates/hud/src/lib.rs".to_owned()];
+        assert_eq!(config.lease_prebuild_products(&ui, &[]), ["headless"]);
+    }
+
+    /// A ticket that repairs a check prebuilds what that check's family needs, whatever files it
+    /// names, and a ticket that names neither files nor families prebuilds nothing: its session
+    /// builds what its first command asks for.
+    #[test]
+    fn a_lease_prebuilds_what_its_families_need_and_nothing_without_files_or_families() {
+        let manifest = ignite_core::manifest::Manifest::from_files(&[(
+            std::path::PathBuf::from("checks.toml"),
+            r#"
+[product.engine-tests]
+build = "cargo build -p engine"
+inputs = ["crate-closure"]
+outputs = ["target", "engine/target"]
+
+[product.headless]
+build = "cargo build -p headless"
+inputs = ["crate-lib:headless"]
+outputs = ["target", "ui/target"]
+
+[family.engine]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["engine-tests"]
+list = "list"
+run = "run {checks}"
+inputs = ["engine/**"]
+
+[family.screens]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["headless"]
+list = "list"
+run = "run {checks}"
+inputs = ["ui/**"]
+
+[family.lint]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "list"
+run = "run {checks}"
+inputs = ["**"]
+"#
+            .to_owned(),
+        )])
+        .unwrap();
+        let (keep, prebuild, outputs) = TreeConfig::products(&manifest);
+        let config = TreeConfig {
+            repo: "repo".into(),
+            dir: "repo/trees".into(),
+            remote: "origin".to_owned(),
+            saved: "ignite/".to_owned(),
+            branches: Vec::new(),
+            ticket_tree_ceiling: 1,
+            landing_trees: 0,
+            keep: keep.into(),
+            family_prebuilds: TreeConfig::family_prebuilds(&manifest, &prebuild).into(),
+            prebuild: prebuild.into(),
+            compiled_outputs: BTreeSet::new().into(),
+            prebuild_outputs: outputs.into(),
+            outside_reclaim: None.into(),
+            checkout_only: false,
+        };
+        let engine = ["engine/crates/kernel/src/lib.rs".to_owned()];
+        let families = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+        assert_eq!(
+            config.lease_prebuild_products(&engine, &families(&["screens"])),
+            ["headless"]
+        );
+        assert_eq!(
+            config.lease_prebuild_products(&[], &families(&["screens", "engine"])),
+            ["engine-tests", "headless"]
+        );
+        assert!(
+            config
+                .lease_prebuild_products(&[], &families(&["lint"]))
+                .is_empty()
+        );
+        assert!(config.lease_prebuild_products(&[], &[]).is_empty());
+        assert_eq!(
+            config.lease_prebuild_products(&engine, &[]),
+            ["engine-tests"]
         );
     }
 

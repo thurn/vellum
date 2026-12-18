@@ -39,6 +39,7 @@ impl TreeConfig {
             keep: keep.into(),
             prebuild: Vec::new().into(),
             prebuild_outputs: std::collections::BTreeMap::new().into(),
+            family_prebuilds: std::collections::BTreeMap::new().into(),
             compiled_outputs: Self::compiled_outputs(manifest).into(),
             outside_reclaim: config
                 .pool

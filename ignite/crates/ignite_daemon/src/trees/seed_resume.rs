@@ -76,6 +76,7 @@ impl Trees {
                 {
                     eprintln!("ignite: starting {tree}'s seed again, which a restart cut short");
                     let seeding = Seeding::start(path, tree.clone());
+                    // The ticket's files are not known here, so only the seed runs again.
                     self.spawn_builds(Some(seeding), &tree, at.clone(), at, Vec::new());
                     resumed.push(tree);
                 }

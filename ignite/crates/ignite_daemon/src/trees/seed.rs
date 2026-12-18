@@ -61,6 +61,7 @@ use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use ignite_core::ids::{Commit, TreeId};
+use ignite_core::protocol::Class;
 use ignite_core::traits::Result;
 use ignite_git::{changed, refs, tracked};
 use ignite_os::Native;
@@ -285,26 +286,30 @@ impl Trees {
             // Without it the seed still runs, but a restart during it is not resumed.
             eprintln!("ignite: {tree}'s seed is not marked on disk: {error}");
         }
+        let products = self
+            .inner
+            .config
+            .lease_prebuild_products(&request.files, &request.families);
         self.spawn_builds(
             seeding,
             tree,
             request.at.clone(),
             request.tip.clone(),
-            request.files.clone(),
+            products,
         );
     }
 
-    /// Starts the seed that `seeding` marks, if any, and then the prebuild products, on a thread
-    /// of its own.
+    /// Starts the seed that `seeding` marks, if any, and then builds `products`, on a thread of
+    /// its own.
     fn spawn_builds(
         &self,
         seeding: Option<Seeding>,
         tree: &TreeId,
         at: Commit,
         tip: Commit,
-        files: Vec<String>,
+        products: Vec<String>,
     ) {
-        if seeding.is_none() && self.inner.config.prebuild.get().is_empty() {
+        if seeding.is_none() && products.is_empty() {
             return;
         }
         let trees = self.clone();
@@ -328,8 +333,8 @@ impl Trees {
             if let Some(seeding) = seeding {
                 trees.seed_marked(seeding, &tree, &tip, None);
             }
-            if !crate::steps::stop_requested() && !trees.inner.config.prebuild.get().is_empty() {
-                trees.build(&tree, &at, &files);
+            if !crate::steps::stop_requested() && !products.is_empty() {
+                trees.build(&tree, &at, &products, Class::Agent);
             }
         });
     }

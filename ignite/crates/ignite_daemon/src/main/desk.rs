@@ -272,6 +272,7 @@ impl TreeDesk for TreeDeskOver {
             tip: tip.clone(),
             compiles: build.compiles,
             files: build.files,
+            families: build.families,
             warm: build.warm,
         };
         let waiter = match self.trees.lease(request)? {

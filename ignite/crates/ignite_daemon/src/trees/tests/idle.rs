@@ -167,3 +167,68 @@ fn idle_work_never_takes_the_last_free_landing_tree() {
         .expect("the last landing tree is left for tip verification");
     assert_ne!(tip.tree, idle.tree);
 }
+
+/// A prebuild's builds are recorded under the ticket and session the tree is leased to, with
+/// the build reason `prebuild`, so that their cost and how much of it no check used can be
+/// read from the hub's records. A product the prebuild finds current is not recorded.
+#[test]
+fn a_prebuild_records_each_build_under_the_lease() {
+    use ignite_core::protocol::{Class, Usage};
+
+    let mut f = Fixture::new(0, 1);
+    let mut config = f.trees.config().clone();
+    config.ticket_tree_ceiling = 1;
+    f.trees = Trees::new(
+        config,
+        open_in_memory().unwrap(),
+        f.clock.clone(),
+        f.builds.clone(),
+    )
+    .with_tree_records(
+        ignite_core::ids::MachineId::new("test-host").unwrap(),
+        "test-version".to_owned(),
+        None,
+    );
+    let lease = f.lease("T.1", false);
+    let usage = Usage {
+        queued_s: 1.0,
+        wall_s: 40.0,
+        cpu_s: 300.0,
+        instructions: None,
+        peak_mb: 900,
+    };
+    f.builds.script_once(
+        &lease.tree,
+        "bin",
+        BuildResult::Built {
+            usage,
+            units: Vec::new(),
+        },
+    );
+    let products = ["bin".to_owned(), "bin".to_owned()];
+    assert!(
+        f.trees
+            .build(&lease.tree, &f.tip(), &products, Class::Agent)
+    );
+
+    let hub = ignite_core::fakes::FakeHub::default();
+    crate::outbox::flush(&f.trees.lock().db, &hub).unwrap();
+    let builds: Vec<_> = hub
+        .stored_records()
+        .into_iter()
+        .filter(|record| record.verb == "build")
+        .collect();
+    assert_eq!(builds.len(), 1, "the second ensure found `bin` current");
+    let record = &builds[0];
+    assert_eq!(record.family.as_deref(), Some("bin"));
+    assert_eq!(record.build_reason.as_deref(), Some("prebuild"));
+    assert_eq!(record.class, Class::Agent);
+    assert_eq!(record.ticket.as_ref().map(TicketId::as_str), Some("T.1"));
+    assert_eq!(
+        record.session.as_ref().map(SessionId::as_str),
+        Some("local_T_1")
+    );
+    assert_eq!(record.tree.as_ref(), Some(&lease.tree));
+    assert!((record.cpu_s - 300.0).abs() < f64::EPSILON);
+    assert!((record.wall_s - 40.0).abs() < f64::EPSILON);
+}

@@ -1363,12 +1363,23 @@ Rules for trees:
   donor, the commit its build is taken to match, how many commits and files that
   is behind the tip, the products the donor never built, and how long the copy
   took.
-- A lease prebuilds the products that write a directory beside the ticket's
-  files first, then the rest, each group in name order. In name order alone, a
-  ticket that changed only Ignite had its tree build three of Vellum's products,
-  two of them optimized, before Ignite's test build, and its express landing a
-  few minutes later took 165 s; with Ignite's test build current, the express
-  commands take 32 to 37 s after a one-file edit under the same load.
+- A lease for a ticket that repairs a check (a `check:<family>` label, or the
+  check metadata dispatch reads) prebuilds the products that family needs. A
+  lease for any other ticket prebuilds the products that write a directory
+  beside the ticket's files, and a ticket that names no files prebuilds nothing:
+  its session builds what its first command asks for. Such tickets used to
+  prebuild every product, and in the week to 2026-12-17 their sessions never
+  used about three quarters of an estimated 270 core-hours. Each product a
+  prebuild compiles is recorded as a `build` record with the build reason
+  `prebuild`, under the lease's ticket and session (`agent`) or, for a free
+  tree, under `idle`.
+- When several products are prebuilt, those that write a directory beside the
+  ticket's files come first, then the rest, each group in name order. In name
+  order alone, a ticket that changed only Ignite had its tree build three of
+  Vellum's products, two of them optimized, before Ignite's test build, and its
+  express landing a few minutes later took 165 s; with Ignite's test build
+  current, the express commands take 32 to 37 s after a one-file edit under the
+  same load.
 - A lease's build, and the idle build of a free tree, are guesses at what the
   holder will need. When a command in the tree asks for a product that has to
   wait behind such a build, the guess is asked to stop: the build already
