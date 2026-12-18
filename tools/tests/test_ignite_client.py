@@ -819,7 +819,9 @@ def test_only_rust_packages_reading_the_pack_prepare_it(
     assert seen == ([command] if packages == ["-p", "kit_ui"] else [recorder, command])
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="the stub client is a shebang script")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="the stub client is a shebang script"
+)
 def test_replay_output_forwards_progress_while_running(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
