@@ -119,7 +119,7 @@ impl Mounted for StartScreen {
                 client.features.saved_game = false;
                 SessionCommand::Resume
             }
-            start::Command::Join(invite) => SessionCommand::Join(invite),
+            start::Command::Join { invite, name } => SessionCommand::Join { invite, name },
             start::Command::OpenRoom {
                 format,
                 seats,

@@ -89,7 +89,10 @@ pub(super) fn update(
             if invite.is_empty() {
                 return false;
             }
-            context.command(Command::Join(invite));
+            context.command(Command::Join {
+                invite,
+                name: state.multiplayer.name.clone(),
+            });
         }
         Message::HostFormat(format) => {
             state.open = None;

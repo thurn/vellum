@@ -302,8 +302,8 @@ impl crate::session::Session for Remote {
     fn run(&mut self, command: SessionCommand) -> Reply {
         let Some(seat) = seat_command(&command) else {
             return match command {
-                SessionCommand::Join(text) => Reply::Done(
-                    Invite::parse(&text)
+                SessionCommand::Join { invite, .. } => Reply::Done(
+                    Invite::parse(&invite)
                         .map_err(|_| SessionError::BadInvite)
                         .and_then(|invite| self.join(invite)),
                 ),
@@ -351,7 +351,7 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         &SessionCommand::Concede(session) => SeatCommand::Concede(ConcedeRequest { session }),
         SessionCommand::Start(_)
         | SessionCommand::Resume
-        | SessionCommand::Join(_)
+        | SessionCommand::Join { .. }
         | SessionCommand::OpenRoom(_)
         | SessionCommand::Rejoin { .. }
         | SessionCommand::ResumeRoom
@@ -388,7 +388,7 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         | SessionCommand::SetStops(..)
         | SessionCommand::Concede(_)
         | SessionCommand::Resume
-        | SessionCommand::Join(_)
+        | SessionCommand::Join { .. }
         | SessionCommand::OpenRoom(_)
         | SessionCommand::Rejoin { .. }
         | SessionCommand::ResumeRoom

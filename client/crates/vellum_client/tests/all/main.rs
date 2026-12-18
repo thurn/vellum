@@ -38,6 +38,7 @@ mod nav_game;
 mod offline_services;
 mod pair;
 mod playground;
+mod rejoin;
 mod session;
 mod settings;
 #[cfg(any(all(target_os = "macos", target_arch = "aarch64"), windows))]

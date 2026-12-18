@@ -714,7 +714,9 @@ impl Session for Live {
             SessionCommand::PlaygroundStart { card, variant } => {
                 Reply::PlaygroundStarted(self.start_playground(card, variant))
             }
-            SessionCommand::Join(_) => unreachable!("joining answers it"),
+            SessionCommand::Join { .. } | SessionCommand::Rejoin { .. } => {
+                unreachable!("joining answers it")
+            }
             SessionCommand::OpenRoom(_)
             | SessionCommand::ResumeRoom
             | SessionCommand::SeatAgent { .. }
@@ -726,12 +728,6 @@ impl Session for Live {
             // these while this app was joined to a game.
             SessionCommand::PickDeck(_) | SessionCommand::Ready(_) | SessionCommand::LeaveRoom => {
                 Reply::Done(Err(SessionError::Disconnected))
-            }
-            // Rejoining the last host is built with the guest's Multiplayer page. Until it
-            // lands, the page's button only logs.
-            SessionCommand::Rejoin { .. } => {
-                eprintln!("vellum: rejoining is not built yet");
-                Reply::Done(Ok(()))
             }
         }
     }

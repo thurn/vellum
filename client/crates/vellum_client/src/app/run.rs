@@ -6,6 +6,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use app_client::settings::Settings;
+use std::path::{Path, PathBuf};
+
 use app_client::{Client, Config, Input};
 use vellum_host::{Inbox, Windowless, WindowlessOptions};
 #[cfg(all(
@@ -13,6 +15,8 @@ use vellum_host::{Inbox, Windowless, WindowlessOptions};
     not(any(target_os = "ios", target_os = "android"))
 ))]
 use vellum_host::{WindowMode, WinitHost};
+use vellum_link::{Link, LinkError};
+use vellum_link_iroh::{Identity, IrohHost, IrohLink};
 #[cfg(feature = "tools")]
 use vellum_session::protocol::Side;
 use vellum_shell::Dirs;
@@ -26,6 +30,7 @@ use super::{
 };
 #[cfg(feature = "tools")]
 use crate::fixture::Fixture;
+use crate::multiplayer::{Dial, Endpoint, Guest};
 use crate::options::{Options, Window};
 use crate::places::frames_dir;
 use crate::session::{self, Live};
@@ -365,6 +370,10 @@ pub(super) fn source(
                 if let Some(path) = resume.clone() {
                     live = live.resuming(path);
                 }
+                live = live.hosting_with(open_endpoint).joining_as({
+                    let data = data.as_ref().map(|dirs| dirs.data.clone());
+                    move || guest(data.clone())
+                });
                 if calibrate {
                     live = live.calibrating(
                         settings.as_ref(),
@@ -382,6 +391,43 @@ pub(super) fn source(
         },
         inbox,
     )))
+}
+
+/// Opens the endpoint a hosted room's guests reach, with the key kept in the file at `key`
+/// (`Identity::open` makes the key if the file is new).
+fn open_endpoint(key: &Path) -> Result<Endpoint, LinkError> {
+    let identity = Identity::open(key)?;
+    let (host, invite) = IrohHost::open(identity)?;
+    let accepting = host.clone();
+    Ok(Endpoint {
+        invite,
+        accept: Box::new(move || {
+            accepting
+                .accept()
+                .map(|link| Box::new(link) as Box<dyn Link>)
+        }),
+        close: Box::new(move || {
+            let _ = host.close();
+        }),
+    })
+}
+
+/// A guest that dials over iroh with the install's one guest key,
+/// `<data>/multiplayer/guest.key`. Without a data folder it has no key file and cannot dial.
+/// `Joining` sets its name from the command.
+fn guest(data: Option<PathBuf>) -> Guest {
+    let key = data
+        .as_ref()
+        .map(|data| data.join("multiplayer").join("guest.key"));
+    let dial: Dial = Box::new(move |invite| {
+        let key = key.as_ref().ok_or(LinkError::Closed)?;
+        if let Some(folder) = key.parent() {
+            std::fs::create_dir_all(folder).map_err(|e| LinkError::Io(e.to_string()))?;
+        }
+        let link = IrohLink::connect(Identity::open(key)?, invite)?;
+        Ok(Box::new(link) as Box<dyn Link>)
+    });
+    Guest::new(String::new(), data, dial)
 }
 
 /// Where `--pause-at` stops the clock, in nanoseconds.

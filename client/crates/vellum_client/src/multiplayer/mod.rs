@@ -31,17 +31,38 @@ impl Joining {
     /// The reply to `command` when it joins a game or is for the game joined, or `None` for
     /// the local session to answer it.
     pub(crate) fn run(&mut self, inbox: &Inbox, command: &SessionCommand) -> Option<Reply> {
-        if let SessionCommand::Join(_) = command {
-            let Some(make) = &mut self.make else {
-                return Some(Reply::Done(Err(SessionError::Disconnected)));
-            };
-            let remote = self.remote.insert(Remote::new(make(), inbox.clone()));
-            return Some(remote.run(command.clone()));
-        }
-        match &mut self.remote {
-            Some(remote) if remote.is_joined() => Some(remote.run(command.clone())),
-            _ => None,
-        }
+        let (text, name) = match command {
+            SessionCommand::Join { invite, name } => (Some(invite.as_str()), name.as_str()),
+            SessionCommand::Rejoin { name } => (None, name.as_str()),
+            _ => {
+                return match &mut self.remote {
+                    Some(remote) if remote.is_joined() => Some(remote.run(command.clone())),
+                    _ => None,
+                };
+            }
+        };
+        let Some(make) = &mut self.make else {
+            return Some(Reply::Done(Err(SessionError::Disconnected)));
+        };
+        let mut guest = make();
+        guest.name = if name.trim().is_empty() {
+            "Player".to_owned()
+        } else {
+            name.trim().to_owned()
+        };
+        // Rejoin joins the invite that `last.json` keeps, as `Join` joins the one it carries.
+        let text = match text {
+            Some(text) => text.to_owned(),
+            None => match guest.data.as_deref().and_then(Last::read) {
+                Some(last) => last.invite,
+                None => return Some(Reply::Done(Err(SessionError::BadInvite))),
+            },
+        };
+        let remote = self.remote.insert(Remote::new(guest, inbox.clone()));
+        Some(remote.run(SessionCommand::Join {
+            invite: text,
+            name: String::new(),
+        }))
     }
 
     pub(crate) fn end(&mut self) {

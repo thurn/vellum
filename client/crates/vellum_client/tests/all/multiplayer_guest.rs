@@ -118,7 +118,10 @@ fn next(inputs: &Receiver<Input>) -> Input {
 
 /// Joins from the invite's link and welcomes the guest to seat 1.
 fn joined(remote: &mut Remote, inputs: &Receiver<Input>, host: &FakeHost) -> Connection<Message> {
-    let reply = remote.run(SessionCommand::Join(format!(" {} ", INVITE.link())));
+    let reply = remote.run(SessionCommand::Join {
+        invite: format!(" {} ", INVITE.link()),
+        name: String::new(),
+    });
     assert_eq!(reply, Reply::Done(Ok(())));
     let connection = host.accept();
     let welcome = Message::Welcome {
@@ -296,7 +299,10 @@ fn a_host_out_of_reach_past_the_window_raises_a_notice() {
 #[test]
 fn a_refusal_becomes_a_notice_and_is_not_dialed_again() {
     let (mut remote, inputs, host, _data) = guest(WAIT);
-    let reply = remote.run(SessionCommand::Join(INVITE.code()));
+    let reply = remote.run(SessionCommand::Join {
+        invite: INVITE.code(),
+        name: String::new(),
+    });
     assert_eq!(reply, Reply::Done(Ok(())));
     let connection = host.accept();
     connection
@@ -311,7 +317,10 @@ fn a_refusal_becomes_a_notice_and_is_not_dialed_again() {
     std::thread::sleep(Duration::from_millis(50));
     assert_eq!(host.dials.load(Ordering::SeqCst), 1);
     assert_eq!(
-        remote.run(SessionCommand::Join("not an invite".into())),
+        remote.run(SessionCommand::Join {
+            invite: "not an invite".into(),
+            name: String::new(),
+        }),
         Reply::Done(Err(SessionError::BadInvite))
     );
 }

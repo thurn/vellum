@@ -388,7 +388,10 @@ fn gather(wire: Wire, mode: Mode, policy: Policy, data: &Path) -> Result<(Apps, 
     expect(host.run(SessionCommand::OpenRoom(open)), "open the room")?;
     let room = wait_room(&host_inputs, "the host's room", |_| true)?;
     expect(
-        remote.run(SessionCommand::Join(room.invite.clone())),
+        remote.run(SessionCommand::Join {
+            invite: room.invite.clone(),
+            name: "Bo".into(),
+        }),
         "join the room",
     )?;
     wait_room(&guest_inputs, "the guest's welcome", |_| true)?;

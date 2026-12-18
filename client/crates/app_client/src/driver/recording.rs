@@ -521,7 +521,7 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
         SessionCommand::PlaygroundStart { card, variant } => {
             (PLAYGROUND_START, value(&[card, variant]))
         }
-        SessionCommand::Join(invite) => (JOIN, value(invite)),
+        SessionCommand::Join { invite, name } => (JOIN, value(&(invite, name))),
         SessionCommand::OpenRoom(room) => (
             OPEN_ROOM,
             value(&(&room.format, room.seats, &room.deck, &room.name)),

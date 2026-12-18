@@ -319,7 +319,10 @@ pub enum Command {
     Continue,
     Start(StartRequest),
     /// Join the room of the invite link or code, under the name saved in settings.
-    Join(String),
+    Join {
+        invite: String,
+        name: String,
+    },
     /// Open a room for a hosted game, played by this host under this name. `deck` is the host's
     /// deck key (`DeckPick::key`), as in a `StartRequest`.
     OpenRoom {

@@ -37,8 +37,11 @@ pub enum SessionCommand {
     Concede(SessionId),
     /// Join the game another player's app hosts, from an invite: its link, a `vellum://j/` link
     /// or the bare code. From then on the host's app plays the game, and this app sends it the
-    /// commands of its own seat.
-    Join(String),
+    /// commands of its own seat. The guest's seat shows `name`, or "Player" when it is empty.
+    Join {
+        invite: String,
+        name: String,
+    },
     /// Find the implemented card this text names most nearly, for the testing screen's card
     /// field (`vellum_cli::specs::closest`). Only a tools build's session answers it.
     PlaygroundFind(String),
