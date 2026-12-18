@@ -152,7 +152,7 @@
       "data/phase-data.json"
     ],
     "tools/src/vellum_tools/phase_data.py": [
-      "data/phase-coverage-82bf5613ea79a221.json.gz",
+      "data/phase-coverage-63afd55f125ac2b4.json.gz",
       "data/phase-data.json"
     ],
     "tools/src/vellum_tools/phase_draft/bridge/__init__.py": [

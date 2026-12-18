@@ -48,7 +48,14 @@ def test_pin_writes_the_record_archive_and_caches(
 
 
 def test_a_release_between_downloads_is_retried(tmp_path: Path) -> None:
-    served: list[bytes] = [coverage("a"), b"{}", coverage("b"), coverage("b"), b"{}", coverage("b")]
+    served: list[bytes] = [
+        coverage("a"),
+        b"{}",
+        coverage("b"),
+        coverage("b"),
+        b"{}",
+        coverage("b"),
+    ]
 
     def fetch(url: str) -> bytes:
         return served.pop(0)
