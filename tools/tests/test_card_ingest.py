@@ -430,7 +430,7 @@ def test_build_blames_every_bad_card_however_many_rounds_it_takes(
         path.write_text("")
         return driver.Card(f"{crate} {number}", path, crate, None, {})  # type: ignore[arg-type]
 
-    bad = [make(c, n) for c in ("cards_a", "cards_b") for n in range(12)]
+    bad: list[driver.Card] = [make(c, n) for c in ("cards_a", "cards_b") for n in range(12)]
     good = [make("cards_a", 100), make("cards_b", 100)]
     commands: list[list[str]] = []
 
@@ -438,13 +438,13 @@ def test_build_blames_every_bad_card_however_many_rounds_it_takes(
         commands.append(args)
         failing = [c for c in bad if c.path.is_file()]
         if not failing:
-            return subprocess.CompletedProcess(args, 0, "", "")
+            return subprocess.CompletedProcess[str](args, 0, "", "")
         err = "".join(
             f"error[E0425]: cannot find value\n  --> {c.path.parent.parent.name}/"
             f"{c.path.parent.name}/{c.path.name}:1:1\n"
             for c in {c.crate: c for c in failing}.values()
         )
-        return subprocess.CompletedProcess(args, 101, "", err)
+        return subprocess.CompletedProcess[str](args, 101, "", err)
 
     monkeypatch.setattr(card_check, "command", fake)
     rejected: list[tuple[str, str]] = []
