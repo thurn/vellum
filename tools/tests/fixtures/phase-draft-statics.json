@@ -19,6 +19,19 @@
    }
   ]
  },
+ "Abrupt Decay": {
+  "active_zones": [],
+  "affected": {
+   "type": "SelfRef"
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "This spell can't be countered.",
+  "effect_zone": null,
+  "mode": "CantBeCountered",
+  "modifications": []
+ },
  "Akron Legionnaire": {
   "active_zones": [],
   "affected": {
@@ -143,6 +156,75 @@
    }
   ]
  },
+ "Bola Warrior": {
+  "condition": null,
+  "cost": {
+   "costs": [
+    {
+     "cost": {
+      "generic": 0,
+      "shards": [
+       "Red"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    {
+     "type": "Tap"
+    },
+    {
+     "count": 1,
+     "filter": null,
+     "random": false,
+     "self_ref": false,
+     "type": "Discard"
+    }
+   ],
+   "type": "Composite"
+  },
+  "description": "{R}, {T}, Discard a card: Target creature can't block this turn.",
+  "duration": "UntilEndOfTurn",
+  "effect": {
+   "duration": "UntilEndOfTurn",
+   "static_abilities": [
+    {
+     "active_zones": [],
+     "affected": {
+      "type": "ParentTarget"
+     },
+     "affected_zone": null,
+     "characteristic_defining": false,
+     "condition": null,
+     "description": "can't block",
+     "effect_zone": null,
+     "mode": "CantBlock",
+     "modifications": [
+      {
+       "mode": "CantBlock",
+       "type": "AddStaticMode"
+      }
+     ]
+    }
+   ],
+   "target": {
+    "controller": null,
+    "properties": [],
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ]
+   },
+   "type": "GenericEffect"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
  "Dream Chisel": {
   "active_zones": [],
   "affected": {
@@ -220,6 +302,24 @@
     }
    }
   },
+  "modifications": []
+ },
+ "Frenzied Baloth": {
+  "active_zones": [],
+  "affected": {
+   "controller": "You",
+   "properties": [],
+   "type": "Typed",
+   "type_filters": [
+    "Creature"
+   ]
+  },
+  "affected_zone": null,
+  "characteristic_defining": false,
+  "condition": null,
+  "description": "Creature spells you control can't be countered.",
+  "effect_zone": null,
+  "mode": "CantBeCountered",
   "modifications": []
  },
  "Glorious Anthem": {

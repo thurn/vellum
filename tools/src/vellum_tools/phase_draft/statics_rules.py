@@ -168,6 +168,52 @@ def spell_filter(value: object, build: Build) -> str:
     return parts[0] if len(parts) == 1 else f"Filter::All(&[{', '.join(parts)}])"
 
 
+COUNTER_SELF: re.Pattern[str] = re.compile(r"This spell can't be countered\.")
+COUNTER_SPELLS: re.Pattern[str] = re.compile(
+    r"(?:[A-Z][\w ,'-]* )?[Ss]pells you control can't be countered\."
+)
+
+
+def cant_be_countered(node: Node, build: Build) -> Ability:
+    """ "This spell can't be countered." is `Governed::Counter(Objects::This)` and
+    "[Quality] spells you control can't be countered." the same of the spells on the
+    stack that the filter accepts, both `When::Never`."""
+    kind = "CantBeCountered"
+    quiet(node, kind)
+    affected = Node(node.take("affected"), f"{kind}.affected")
+    shape = affected.take("type")
+    text = build.description.strip()
+    if shape == "SelfRef":
+        affected.finish()
+        if COUNTER_SELF.fullmatch(text) is None:
+            raise Unsupported(f"{kind}: unsupported wording", f"{kind}.wording")
+        return Ability(
+            "Ability::rule_change(&RuleChange { players: Players::EachPlayer, "
+            "what: Governed::Counter(Objects::This), when: When::Never })"
+        )
+    if shape != "Typed":
+        raise Unsupported(f"{kind}: unsupported {shape!r}", f"{kind}.affected:{shape}")
+    # Only the spells their controller casts: the filter's own controller is the
+    # player the rule is about, so it is moved to `players`.
+    if affected.take("controller") != "You" or COUNTER_SPELLS.fullmatch(text) is None:
+        raise Unsupported(f"{kind}: unsupported wording", f"{kind}.wording")
+    spells = spell_filter(
+        {
+            "type": "Typed",
+            "type_filters": affected.take("type_filters"),
+            "controller": None,
+            "properties": affected.take("properties", []),
+        },
+        build,
+    )
+    affected.finish()
+    return Ability(
+        "Ability::rule_change(&RuleChange { players: Players::You, what: "
+        f"Governed::Counter(Objects::All {{ zone: Zone::Stack, filter: {spells} }}), "
+        "when: When::Never })"
+    )
+
+
 def reduce_cost(node: Node, build: Build) -> Ability:
     """ "[Quality] spells you cast cost {N} less to cast.": `RuleChange::spell_costs` of
     `SpellCost::Less(N)` for the players who cast them."""
@@ -279,6 +325,7 @@ _MODES: tuple[tuple[str, AbilityReader], ...] = (
         "CantBlock",
         creature_rule("Governed::Block({objects})", "Never", "CantBlock", THIS),
     ),
+    ("CantBeCountered", cant_be_countered),
     (
         "CantBeBlocked",
         creature_rule(
@@ -308,7 +355,12 @@ for _mode, _effect in (
     ("Continuous", generic_continuous),
     (
         "CantBlock",
-        granted_rule("Governed::Block({objects})", "Never", "CantBlock", THIS),
+        granted_rule(
+            "Governed::Block({objects})",
+            "Never",
+            "CantBlock",
+            frozenset({"This", "Target"}),
+        ),
     ),
     (
         "CantBeBlocked",

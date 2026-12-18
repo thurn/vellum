@@ -155,3 +155,31 @@ def test_an_effect_grants_a_keyword_or_a_rule_to_its_target() -> None:
         "&RuleChange { players: Players::You, what: Governed::BeBlocked(target()), "
         "when: When::AsUsual }, Duration::EndOfTurn))"
     )
+
+
+def test_a_spell_that_cannot_be_countered_governs_itself_or_the_spells_you_control() -> (
+    None
+):
+    assert static("Abrupt Decay") == (
+        "Ability::rule_change(&RuleChange { players: Players::EachPlayer, "
+        "what: Governed::Counter(Objects::This), when: When::Never })"
+    )
+    assert static("Frenzied Baloth") == rule(
+        "Governed::Counter(Objects::All { zone: Zone::Stack, "
+        "filter: Filter::Types(Types::CREATURE) })",
+        "Never",
+    )
+    # A neighbouring shape: the same rule for the spells of any controller.
+    affected = copy.deepcopy(CARDS["Frenzied Baloth"]["affected"])
+    assert isinstance(affected, dict)
+    affected["controller"] = None
+    assert rejected("Frenzied Baloth", affected=affected) == "CantBeCountered.wording"
+
+
+def test_an_effect_that_stops_a_target_from_blocking() -> None:
+    assert phase_draft.ability(copy.deepcopy(CARDS["Bola Warrior"])).expression() == (
+        'Ability::activated(Cost::of(mana("{R}"), &[CostPart::TAP, '
+        "CostPart::discard(Filter::Any)])).target(&TargetSpec::creature())"
+        ".effect(&change_rule(&RuleChange { players: Players::You, "
+        "what: Governed::Block(target()), when: When::Never }, Duration::EndOfTurn))"
+    )
