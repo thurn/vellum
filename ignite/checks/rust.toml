@@ -65,8 +65,10 @@ stage = "gate"
 # card's generated scenarios (six product catches): ranked by value, the tests up to and
 # including it cost 2.71 CPU-minutes, and three minutes held it with about ten percent to
 # spare. That test and the other tests that looped over every card's scenarios are now the
-# `card-scenarios` family below, so the share has room to spare until it is measured again.
-cpu_minutes = 3.0
+# `card-scenarios` family below, so the share is back at 0.9 minutes: kept at 3.0 beside the new
+# family, the gate's shares totalled 14.45 minutes, over the 12-minute budget that
+# `share_errors` enforces, and every Ignite landing failed its tests.
+cpu_minutes = 0.9
 kind = "regression"
 adapter = "nextest"
 platforms = "any"
@@ -304,8 +306,9 @@ severity = 10
 preserve_prefixes = [""]
 stage = "gate"
 # All 824 checks spent 103 CPU-seconds in one command on an 18-core Mac on 2026-12-18. A landing
-# usually reruns only the checks of the cards it edits.
-cpu_minutes = 2.0
+# usually reruns only the checks of the cards it edits, so 1.6 minutes, a little under a full run,
+# keeps the gate's shares within its 12-minute budget.
+cpu_minutes = 1.6
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
