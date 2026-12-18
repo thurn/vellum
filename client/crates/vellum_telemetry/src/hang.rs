@@ -102,37 +102,37 @@ pub fn enter(call: &'static Location<'static>) -> Call {
 /// As [`enter`], for a call that may run for `restart_after` before the app restarts.
 #[must_use]
 pub fn enter_within(call: &'static Location<'static>, restart_after: Duration) -> Call {
-    let previous_restart = BUSY.restart_ms.swap(
+    let restart = BUSY.restart_ms.swap(
         u64::try_from(restart_after.as_millis()).unwrap_or(u64::MAX),
         Ordering::Relaxed,
     );
-    let previous_call = BUSY
+    let outer_call = BUSY
         .call
         .swap(std::ptr::from_ref(call).cast_mut(), Ordering::Relaxed);
     BUSY.generation.fetch_add(1, Ordering::Relaxed);
     #[cfg(target_os = "macos")]
     BUSY.thread.store(mac::this_thread(), Ordering::Relaxed);
-    let previous_since = BUSY.since_ms.swap(now_ms() + 1, Ordering::Release);
+    let since = BUSY.since_ms.swap(now_ms() + 1, Ordering::Release);
     Call {
-        previous_since,
-        previous_call,
-        previous_restart,
+        since,
+        outer_call,
+        restart,
     }
 }
 
 /// The running call's mark, which [`enter`] gives: dropping it says the call returned.
 pub struct Call {
-    previous_since: u64,
-    previous_call: *mut Location<'static>,
-    previous_restart: u64,
+    /// The marks of the call this one interrupted, restored when it drops.
+    since: u64,
+    outer_call: *mut Location<'static>,
+    restart: u64,
 }
 
 impl Drop for Call {
     fn drop(&mut self) {
-        BUSY.since_ms.store(self.previous_since, Ordering::Release);
-        BUSY.call.store(self.previous_call, Ordering::Relaxed);
-        BUSY.restart_ms
-            .store(self.previous_restart, Ordering::Relaxed);
+        BUSY.since_ms.store(self.since, Ordering::Release);
+        BUSY.call.store(self.outer_call, Ordering::Relaxed);
+        BUSY.restart_ms.store(self.restart, Ordering::Relaxed);
         BUSY.generation.fetch_add(1, Ordering::Relaxed);
     }
 }
