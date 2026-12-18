@@ -2157,6 +2157,14 @@ def test_an_untapped_time_vault_in_player_a_setup_is_unsupported() -> None:
     with pytest.raises(card_facts.Unsupported, match="untapped Time Vault"):
         xmage_guards.refuse_untapped_vault(writer, "playerA", untapped)
     xmage_guards.refuse_untapped_vault(writer, "playerB", untapped)
+    # Tonberry enters tapped with a stun counter, so XMage's first untap only removes it.
+    writer.cards.oracle["Tonberry"] = (
+        "This creature enters tapped with a stun counter on it."
+    )
+    with pytest.raises(card_facts.Unsupported, match="untapped Tonberry"):
+        xmage_guards.refuse_untapped_vault(
+            writer, "playerA", {"card": "Tonberry", "tapped": False}
+        )
     xmage_guards.refuse_untapped_vault(
         writer, "playerA", {"card": "Time Vault", "tapped": True}
     )

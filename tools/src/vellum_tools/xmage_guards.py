@@ -27,15 +27,20 @@ def taps_itself(cards: Cards, card: str, how: str, index: int) -> bool:
 
 def refuse_untapped_vault(exporter: Exporter, who: str, permanent: Json) -> None:
     """Refuses an untapped permanent of player A that enters tapped and doesn't untap (Time
-    Vault). XMage's setup applies the replacement effect, so the permanent starts tapped, and
-    the first untap step does not untap it, so an ability of the scenario that taps it is
-    never activatable, and at the start of turn 1 XMage asks its controller whether to skip
-    the turn ("Missing CHOICE def") where Vellum's setup has asked nothing. Player B's
+    Vault), or that enters tapped with a stun counter (Tonberry), whose first untap only
+    removes the counter (CR 122.1g). XMage's setup applies the replacement effect, so the
+    permanent starts tapped, and the first untap step does not untap it. A scenario that
+    asserts it untapped then fails ("tapped Tonberry of PlayerA expected:<0> but was:<1>"),
+    an ability of the scenario that taps it is never activatable, and at the start of turn 1
+    XMage asks its controller whether to skip the turn ("Missing CHOICE def") where Vellum's
+    setup has asked nothing. Player B's
     permanents are untapped by `untapAtStart`."""
     if who != "playerA" or permanent["tapped"]:
         return
     oracle = exporter.cards.oracle.get(cast(str, permanent["card"]), "")
-    if "enters tapped" in oracle and "doesn't untap during your untap step" in oracle:
+    if "enters tapped" in oracle and (
+        "doesn't untap during your untap step" in oracle or "stun counter" in oracle
+    ):
         raise Unsupported(
             f"an untapped {permanent['card']} in the starting position, which XMage "
             "puts onto the battlefield tapped and never untaps"
