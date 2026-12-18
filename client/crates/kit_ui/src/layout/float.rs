@@ -6,7 +6,7 @@
 //! out.
 
 use glam::Vec2;
-use kit_frame::frame::{Anchor, ElementId};
+use kit_frame::frame::{Anchor, ElementId, NodeRef};
 
 use super::{CONTENT, Layer, Node, compute, compute_anchored, want_node};
 use crate::element::{Element, FloatId};
@@ -313,6 +313,36 @@ impl Layer {
             .ok()?;
         let float = &self.floats[index];
         let (corner, size) = (float.corner()?, float.size());
+        Some(Rect {
+            x: corner.x,
+            y: corner.y,
+            width: size.x,
+            height: size.y,
+        })
+    }
+
+    /// The box of the float `id`, in logical points, where the anchor it was given in this frame
+    /// puts it, given `target`, the box of the node that anchor follows. `float_rect` answers
+    /// from the scene's last anchor pass, which runs after the floats are written, so it has
+    /// not placed a float that appeared or moved in this frame. A float written later in the
+    /// frame that must stand clear of this one asks here instead. A float with no anchor stands
+    /// where its look puts it.
+    #[must_use]
+    pub fn float_rect_now(
+        &self,
+        id: FloatId,
+        target: impl FnOnce(&NodeRef) -> Option<Rect>,
+    ) -> Option<Rect> {
+        let index = self
+            .floats
+            .binary_search_by_key(&id, |float| float.id)
+            .ok()?;
+        let float = &self.floats[index];
+        let size = float.size();
+        let corner = match &float.binding {
+            Some(anchor) => anchor.corner(target(&anchor.to)?, size),
+            None => float.look.corner(size),
+        };
         Some(Rect {
             x: corner.x,
             y: corner.y,

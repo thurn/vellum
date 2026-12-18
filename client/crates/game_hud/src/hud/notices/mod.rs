@@ -25,7 +25,7 @@ use game_table::words::Words;
 use kit_base::data::profiles::SizeClass;
 use kit_base::geometry::Rect;
 use kit_base::tokens::{ratio, size, space};
-use kit_frame::frame::Anchor;
+use kit_frame::frame::{Anchor, NodeRef};
 use kit_scene::{Context, Feature, StateUpdate};
 use kit_ui::element::{Element, FloatId, floats};
 use kit_ui::layout::{FloatLook, Layer};
@@ -360,7 +360,7 @@ fn orb_pill(layer: &Layer, table: &Table, id: FloatId, player: Side, slide: Vec2
         // that began at or below the pill's top, as one placed under an incoming-damage badge or
         // a scry pill is, keeps its place and the pill keeps its own, so the two never chase
         // each other from one frame to the next.
-        if let Some(change) = layer.float_rect(floats::LIFE_CHANGE[player.index()]) {
+        if let Some(change) = life_change_rect(layer, table, player) {
             let centre = table.life_centre(player);
             let half = layer.float_size(id).unwrap_or_default().x / 2.0;
             let natural = centre.y + top;
@@ -375,7 +375,7 @@ fn orb_pill(layer: &Layer, table: &Table, id: FloatId, player: Side, slide: Vec2
         return life.at(Vec2::ZERO, Vec2::new(0.5, 0.0), Vec2::Y * top);
     }
     let mut bottom = slide.y - clear;
-    if let Some(change) = layer.float_rect(floats::LIFE_CHANGE[player.index()]) {
+    if let Some(change) = life_change_rect(layer, table, player) {
         let centre = table.life_centre(player);
         let half = layer.float_size(id).unwrap_or_default().x / 2.0;
         if change.x < centre.x + half && change.x + change.width > centre.x - half {
@@ -383,6 +383,22 @@ fn orb_pill(layer: &Layer, table: &Table, id: FloatId, player: Side, slide: Vec2
         }
     }
     life.at(Vec2::ZERO, Vec2::new(0.5, 1.0), Vec2::Y * bottom)
+}
+
+/// Where `player`'s life change stands in this frame. The life totals are written before the
+/// notices, so the change's anchor is this frame's, but the scene's anchor pass, which
+/// `Layer::float_rect` reads, has not yet placed it. On the frame a loss appeared, a pill placed
+/// against the last pass found no change and was drawn through "Opponent -2".
+fn life_change_rect(layer: &Layer, table: &Table, player: Side) -> Option<Rect> {
+    let life = NodeRef::Id(HudAnchor::Life(player).id());
+    layer.float_rect_now(floats::LIFE_CHANGE[player.index()], |to| {
+        let centre = table.life_centre(player);
+        (*to == life).then_some(Rect {
+            x: centre.x,
+            y: centre.y,
+            ..Rect::default()
+        })
+    })
 }
 
 impl NoticeFloats {
