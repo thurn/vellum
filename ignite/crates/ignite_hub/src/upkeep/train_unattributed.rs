@@ -24,6 +24,13 @@
 //!   record, the next generation listed it again and failed it again: on release train 5 a
 //!   client test that was already off held a generation until the incident commander switched it
 //!   back on so that upkeep could switch it off for the train.
+//! - A check this train already switched off stays settled for the whole train, even after a
+//!   landing on `staging` switches it back on, because the train does not carry that landing.
+//!   Before this, upkeep switched it off again on every pass that still saw the old failure in
+//!   the generation's evidence. On release train 8 (December 17) two other checks held
+//!   generation 1, so it was never recut, and upkeep switched the same three `pytest` checks off
+//!   four times in one hour, filing a new triage ticket each time, after each worker who fixed
+//!   them on `staging` switched them back on.
 //! - A check that fails again in a later generation after this train switched it off is an
 //!   Ignite fault: the verifier listed a check the hub told it to leave out, so every new
 //!   generation fails it again. Release train 4 (December 16) recut its head three times this
@@ -120,12 +127,16 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
     for snapshot in train::evidence(&tx, &record.pin)? {
         for key in &snapshot.failed {
             failing = true;
+            // Already switched off for this train. Its verifiers leave it out whatever its switch
+            // now says, so a landing that switched it back on leaves it settled here too.
+            if recorded.contains(&key.check) {
+                continue;
+            }
             let check = key.check.as_str();
             let state = check_state::state(&tx, check)?;
             if state == Some(CheckState::Off) {
-                if recorded.insert(key.check.clone()) {
-                    already_off(&tx, &owners, &record, key, now)?;
-                }
+                recorded.insert(key.check.clone());
+                already_off(&tx, &owners, &record, key, now)?;
                 continue;
             }
             let Some(owner) = unattributed_owner(&tx, &owners, key)? else {
@@ -141,6 +152,7 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
                 continue;
             }
             switched.push(switch_off(&tx, &record, key, owner, now)?);
+            recorded.insert(key.check.clone());
         }
     }
     hold(&mut tx, &record, switched, now)?;

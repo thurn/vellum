@@ -547,3 +547,93 @@ fn a_check_failing_again_after_the_train_switched_it_off_escalates_at_once() {
         );
     }
 }
+
+/// On release train 8 two checks with product catches held generation 1, so it was never recut.
+/// Each time a worker fixed the switched-off checks on `staging` and switched them back on, the
+/// next pass saw their old failure in the same evidence, switched them off again and filed a new
+/// triage ticket. A check the train already switched off stays settled for the whole train.
+#[test]
+fn a_check_switched_back_on_by_a_landing_the_train_lacks_is_not_switched_off_again() {
+    let clock = start();
+    let (mut conn, train, _) = hub(&clock);
+    conn.execute(
+        "INSERT INTO check_fix_outcomes (close_seq, check_name, ticket, at, outcome, source)
+         VALUES (10, 'unit:held', 'T-old', '2026-11-01T00:00:00Z', 'product', 'regression')",
+        [],
+    )
+    .unwrap();
+    list_check(&mut conn, "unit:one");
+    list_check(&mut conn, "unit:held");
+    let lease = report(&mut conn, &train.pin, &[], &["unit:one", "unit:held"], &clock);
+    write(&mut conn, |tx| {
+        train::set_phase(tx, &lease, Phase::Repairing, clock.now())
+    });
+    let mut upkeep = Upkeep::new(None).unwrap();
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    clock.advance(WINDOW);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(state_of(&conn, "unit:one"), "off");
+    assert_eq!(state_of(&conn, "unit:held"), "on");
+    assert_eq!(active(&conn).pin, train.pin, "`unit:held` holds the generation");
+    let triage_tickets = |conn: &Connection| -> Vec<String> {
+        conn.prepare("SELECT id FROM tickets WHERE title='Triage switched-off unit checks'")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
+    };
+    let filed = triage_tickets(&conn);
+    assert_eq!(filed.len(), 1, "{filed:?}");
+
+    // A landing on `staging` fixes the test, switches it back on and closes the triage ticket.
+    check_state::switch(
+        &conn,
+        &Switch {
+            check: "unit:one",
+            state: CheckState::On,
+            actor: "landing",
+            machine: "m-1",
+            note: "its gate passed it",
+            ticket: Some(&filed[0]),
+            at: clock.now(),
+        },
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE tickets SET status = 'closed', closed_at = ?1 WHERE id = ?2",
+        [clock.now().to_string(), filed[0].clone()],
+    )
+    .unwrap();
+    for _ in 0..3 {
+        clock.advance(15.0 * 60.0);
+        upkeep.pass(&mut conn, clock.now()).unwrap();
+    }
+
+    assert_eq!(state_of(&conn, "unit:one"), "on", "left as the landing set it");
+    assert_eq!(triage_tickets(&conn), filed, "no second triage ticket");
+    assert_eq!(
+        switch_offs::entries(&conn, train.pin.train).unwrap().len(),
+        1
+    );
+
+    // Once the check that held the train is switched off too, the train verifies its head again,
+    // and the check switched on at `staging` does not hold it.
+    check_state::switch(
+        &conn,
+        &Switch {
+            check: "unit:held",
+            state: CheckState::Off,
+            actor: "person",
+            machine: "m-1",
+            note: "switched off by hand",
+            ticket: None,
+            at: clock.now(),
+        },
+    )
+    .unwrap();
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(active(&conn).pin.generation, train.pin.generation + 1);
+}
