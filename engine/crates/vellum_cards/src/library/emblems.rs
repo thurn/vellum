@@ -113,6 +113,7 @@ pub const RING_TEMPTS_TWICE: &[Scenario] =
 pub const RING_LEVELS: &[Scenario] = &[
     // "Whenever your Ring-bearer attacks, draw a card, then discard a card."
     Scenario::new("The Ring's Ring-bearer loots as it attacks")
+        .interaction(&[HUORN])
         .battlefield(P0, &[names::HILL_GIANT])
         .ring_level(P0, 2)
         .ring_bearer(P0, names::HILL_GIANT)
@@ -131,6 +132,7 @@ pub const RING_LEVELS: &[Scenario] = &[
     // sacrifices it at end of combat." The 1/4 survives the Hill Giant's 3 damage, so only the
     // Ring puts it into the graveyard.
     Scenario::new("The creature blocking the Ring-bearer is sacrificed at end of combat")
+        .interaction(&[HUORN])
         .battlefield(P0, &[names::HILL_GIANT])
         .ring_level(P0, 3)
         .ring_bearer(P0, names::HILL_GIANT)
@@ -148,6 +150,7 @@ pub const RING_LEVELS: &[Scenario] = &[
         ]),
     // "Whenever your Ring-bearer deals combat damage to a player, each opponent loses 3 life."
     Scenario::new("Each opponent loses 3 life as the Ring-bearer connects")
+        .interaction(&[HUORN])
         .battlefield(P0, &[names::HILL_GIANT])
         .ring_level(P0, 4)
         .ring_bearer(P0, names::HILL_GIANT)

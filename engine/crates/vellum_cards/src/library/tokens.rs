@@ -272,6 +272,7 @@ pub const DOUBLED: &[Scenario] = &[
 /// other card's scenarios. A token is in a game only through a card that creates it, here the
 /// Hullbreacher in the opponent's hand.
 pub const TREASURE: &[Scenario] = &[Scenario::new("A Treasure is sacrificed to pay for a spell")
+    .interaction(&[names::HULLBREACHER])
     .permanents(P0, &[Permanent::token(TREASURE_TOKEN)])
     .hand(P0, &[props::EQUIPMENT.card])
     .hand(P1, &[names::HULLBREACHER])

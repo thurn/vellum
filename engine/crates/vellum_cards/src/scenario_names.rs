@@ -41,9 +41,19 @@ fn names_of(def: &'static CardDef, into: &mut BTreeSet<&'static str>) {
     }
 }
 
+/// The card called `name`, or what a card file creates under that name, such as an emblem,
+/// which the rules library may list scenarios under.
 fn card(name: &str) -> &'static CardDef {
+    fn created(def: &'static CardDef, name: &str) -> Option<&'static CardDef> {
+        def.tokens.iter().find_map(|&token| {
+            (token.name == name)
+                .then_some(token)
+                .or_else(|| created(token, name))
+        })
+    }
     CARDS
         .get(name)
+        .or_else(|| CARDS.cards().iter().find_map(|&def| created(def, name)))
         .unwrap_or_else(|| panic!("{name} is not a card"))
 }
 
