@@ -5,17 +5,25 @@
 //! each ticket requires reproducing the finding on the current commit before changing
 //! product behavior.
 //!
-//! A finding whose fault (its [`Signature::of_finding`]) a worker already holds at the same
-//! commit, on a ticket that is in progress or closed, files nothing. That worker replays on a
-//! newer commit than the finding's, so a second ticket only asks the next worker to repeat the
-//! replay. Between 3 PM on 2026-12-16 and 1 AM on 2026-12-17 (Pacific), nightly runs pinned to
-//! one commit filed eight tickets, each new one waiting on the one a worker held. Three led to
-//! fixes or follow-up tickets. Four of the other five held more seeds of faults that an earlier
-//! ticket on that commit already had: a mana payment panic fixed on `staging` after the pinned
-//! commit, layout overlaps, and a `decisionsPerTurn` budget failure that passed when replayed on
-//! the pinned commit. Their workers closed them with nothing to land. The reports were right about
-//! their commit, but the tickets had nothing left to do. A fault that survives into a newer commit
-//! is found again by a later batch, which runs at a newer commit.
+//! A finding at a commit where a worker already holds a ticket of the same family, one that is
+//! in progress or closed and has a sighting at that commit, files nothing, whatever its fault.
+//! That worker replays on a newer commit than the finding's, so a second ticket only asks the
+//! next worker to repeat the replay. A fault that survives into a newer commit is found again by
+//! a later batch, which runs at a newer commit, and that finding files a ticket.
+//!
+//! Until 2026-12-17 this held only for a finding with the same fault (its
+//! [`Signature::of_finding`]). Workers then closed three `client-autoplay-explore` tickets in a
+//! row with nothing to land. Between 8:44 PM and 10:43 PM Pacific on 2026-12-17, `master`
+//! stayed at 0d1ac705df while `staging` moved on, so every batch ran at that commit and four
+//! tickets were filed from it. The first one's worker landed the fix for its fault (a scry
+//! pill drawn over the opponent's life change). The other three held more seeds of that fault
+//! and of a soft lock that another ticket fixed meanwhile, but each seed's output differed (a
+//! layout overlap names the cards that overlap), so their signatures differed. Their workers
+//! replayed every seed on `staging`, saw them pass and closed the tickets. The reports were
+//! right about their commit, but the tickets had nothing left to do. On 2026-12-17 the same
+//! happened at 85f116aa: a second ticket at that commit was closed as a duplicate of the
+//! first. Between 3 PM on 2026-12-16 and 1 AM on 2026-12-17, nightly runs pinned to one commit
+//! filed eight tickets, and four of them were closed with nothing to land for the same reason.
 //!
 //! Most stale findings came from nightly batches that all ran at the commit the night was
 //! filed with, hours behind `master`: workers rebuilt the current commit, saw the failure was
@@ -62,7 +70,7 @@ pub fn find(
         tail(&find.output, OUTPUT_LINES)
     );
     let signature = Signature::of_finding(family, &find.output, &find.host);
-    if let Some(ticket) = claimed_at_commit(conn, &family_label, &signature.key(), &find.commit)? {
+    if let Some(ticket) = claimed_at_commit(conn, &family_label, &find.commit)? {
         return Ok(Filed {
             ticket,
             change: filing::Change::Unchanged,
@@ -149,13 +157,11 @@ fn stale_note(conn: &Connection, commit: &Commit, now: Timestamp) -> Result<Opti
 }
 
 /// The newest exploration ticket of the family that a worker has claimed (in progress or closed)
-/// and that holds a sighting of the fault with key `key` at `commit`. Evidence is
-/// `<key>:<replay>@<commit>`, and both key and commit are hexadecimal, so neither holds a `LIKE`
-/// wildcard.
+/// and that holds a sighting at `commit`. Evidence is `<key>:<replay>@<commit>`, and the commit
+/// is hexadecimal, so it holds no `LIKE` wildcard.
 fn claimed_at_commit(
     conn: &Connection,
     family_label: &str,
-    key: &str,
     commit: &Commit,
 ) -> Result<Option<String>> {
     Ok(conn
@@ -165,14 +171,13 @@ fn claimed_at_commit(
                AND json_extract(metadata, '$.ignite_fault.category') = 'found'
                AND EXISTS (SELECT 1 FROM json_each(labels) WHERE value = ?1)
                AND EXISTS (SELECT 1 FROM json_each(metadata, '$.ignite_sightings')
-                           WHERE value LIKE ?2 || ':%' AND value LIKE '%@' || ?3)
+                           WHERE value LIKE '%@' || ?2)
              ORDER BY created_at DESC, id DESC
              LIMIT 1",
         )?
-        .query_row(
-            rusqlite::params![family_label, key, commit.as_str()],
-            |row| row.get(0),
-        )
+        .query_row(rusqlite::params![family_label, commit.as_str()], |row| {
+            row.get(0)
+        })
         .optional()?)
 }
 

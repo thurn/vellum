@@ -122,21 +122,27 @@ fn open_exploration_ticket_batches_until_claimed_then_blocks_next_batch() {
     assert_eq!(batched.ticket, first.ticket);
     assert_eq!(batched.change, Change::Commented);
 
-    // Once a worker claims the ticket, its scope stays fixed; new findings start one follow-up
-    // ticket blocked by the active investigation so subsequent findings batch there.
+    // Once a worker claims the ticket, its scope stays fixed. A finding at the same commit files
+    // nothing, since the worker replays on a newer commit. A finding at a newer commit starts one
+    // follow-up ticket blocked by the active investigation, so later findings batch there.
     conn.execute(
         "UPDATE tickets SET status = 'in_progress', assignee = 'w-1', session = 'w-1'
          WHERE id = ?1",
         [&first.ticket],
     )
     .unwrap();
-    let later = find(
+    let same_commit = find(
         &mut conn,
         UPKEEP,
         &finding("fuzz", "19", "another failure"),
         now,
     )
     .unwrap();
+    assert_eq!(same_commit.ticket, first.ticket);
+    assert_eq!(same_commit.change, Change::Unchanged);
+    let mut newer = finding("fuzz", "19", "another failure");
+    newer.commit = Commit::new("bcde").unwrap();
+    let later = find(&mut conn, UPKEEP, &newer, now).unwrap();
     assert_eq!(later.change, Change::Created);
     assert_ne!(later.ticket, first.ticket);
     assert_eq!(ticket(&conn, &later.ticket).status, Status::PendingApproval);
@@ -533,7 +539,7 @@ fn a_findings_signature_leaves_out_its_seed_numbers_and_batch() {
 }
 
 #[test]
-fn a_fault_a_worker_holds_at_the_same_commit_files_no_new_ticket() {
+fn a_finding_at_a_commit_a_worker_holds_files_no_new_ticket() {
     let now = start().now();
     let mut conn = hub::open_in_memory().unwrap();
     let first = find(
@@ -572,7 +578,8 @@ fn a_fault_a_worker_holds_at_the_same_commit_files_no_new_ticket() {
     }
     assert!(tickets::comments(&conn, &first.ticket).unwrap().is_empty());
 
-    // A different fault on that commit, and the same fault on a newer commit, are new.
+    // A different fault on that commit adds nothing either: the worker replayed on a newer
+    // commit, and a fault that survives there is found again by a batch at a newer commit.
     let other = find(
         &mut conn,
         UPKEEP,
@@ -580,7 +587,11 @@ fn a_fault_a_worker_holds_at_the_same_commit_files_no_new_ticket() {
         now,
     )
     .unwrap();
-    assert_eq!(other.change, Change::Created);
+    assert_eq!(other.ticket, first.ticket);
+    assert_eq!(other.change, Change::Unchanged);
+    assert_eq!(all_tickets(&conn, now).len(), 1);
+
+    // A finding on a newer commit is new, and a different fault there joins its ticket.
     let mut newer = finding(
         "seeds",
         "4/aluren/0",
@@ -588,6 +599,11 @@ fn a_fault_a_worker_holds_at_the_same_commit_files_no_new_ticket() {
     );
     newer.commit = Commit::new("bcde").unwrap();
     let filed = find(&mut conn, UPKEEP, &newer, now).unwrap();
-    assert_eq!(filed.ticket, other.ticket);
-    assert_eq!(filed.change, Change::Commented);
+    assert_eq!(filed.change, Change::Created);
+    assert_ne!(filed.ticket, first.ticket);
+    let mut panic = finding("seeds", "5/lands/0", "vellum: panic: a cost is unpayable");
+    panic.commit = Commit::new("bcde").unwrap();
+    let joined = find(&mut conn, UPKEEP, &panic, now).unwrap();
+    assert_eq!(joined.ticket, filed.ticket);
+    assert_eq!(joined.change, Change::Commented);
 }

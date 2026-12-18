@@ -2460,5 +2460,10 @@
     "label": "Before the landing gate builds a product only to list a family afresh, it keys the family's newest listing at the tree; when that listing's sources still match and every one of its checks has a passing cached result, the gate takes the checks from it and neither builds nor lists.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "An exploration finding at a commit where a worker already holds a ticket of the same family files no new ticket, whatever its fault, so workers no longer replay one commit's findings a second time and close the ticket with nothing to land.",
+    "metric": "ignite.dispatch-dollars",
+    "expect": "down"
   }
 ]
