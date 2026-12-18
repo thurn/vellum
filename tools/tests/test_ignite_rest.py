@@ -43,9 +43,8 @@ def test_the_manifest_declares_the_families_and_products() -> None:
         "ignite",
         "ignite-platform",
         "ignite-lint",
+        "ignite-clippy",
     }
-    if "ignite-clippy" in declared["family"]:
-        expected_families.add("ignite-clippy")
     assert set(declared["family"]) == expected_families, (
         set(declared["family"]) ^ expected_families
     )
