@@ -478,8 +478,8 @@ def test_build_blames_the_cards_that_use_a_token_whose_printings_differ(
         path.write_text(body)
         return driver.Card(f"card {number}", path, "cards_a", None, {})  # type: ignore[arg-type]
 
-    spirit = make(1, "let t = printed::token::SPIRIT_TOKEN;")
-    wolf = make(2, "let t = Token::WolfToken;")
+    spirit: driver.Card = make(1, "let t = printed::token::SPIRIT_TOKEN;")
+    wolf: driver.Card = make(2, "let t = Token::WolfToken;")
     plain = make(3, "")
 
     def fake(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
