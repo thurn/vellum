@@ -118,7 +118,7 @@ fn route_prompt<F: PromptSlotOwner>(client: &mut Client, action: &Action) -> Opt
             Effect::Command(prompts::Command::Choose(index)) => client.choose(index),
             Effect::Command(prompts::Command::Undo) => client.undo(),
             Effect::Command(prompts::Command::Shortcut(message)) => {
-                changed |= client.shortcut(message);
+                changed |= client.shortcut_message(message);
             }
             Effect::Command(prompts::Command::View(viewed)) => {
                 client.view(Some(viewed));

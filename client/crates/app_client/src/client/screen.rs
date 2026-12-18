@@ -435,6 +435,8 @@ impl Client {
         let played = self.show.shown().map(|update| &update.view);
         let profile = self.show.table().profile();
         let log_panel = self.open_log_panel();
+        // The features are lent to `build` below, so the hud reads a copy of the modal's choices.
+        let proposing = self.features.prompts.proposing().cloned();
         let hud = HudIn {
             data: self.show.table().data(),
             window,
@@ -445,7 +447,7 @@ impl Client {
             badges: self.features.shown_badges,
             pager: self.show.table().layout().pager.as_ref(),
             prompt: None,
-            proposing: self.features.prompts.proposing(),
+            proposing: proposing.as_ref(),
             browser_hidden: self.features.prompts.browser_hidden(),
             stops: vellum_protocol::StopsSetting {
                 full_control: self.settings.full_control || self.full_control_held(),
@@ -690,7 +692,7 @@ impl Client {
 
     /// Takes a press on the "Shortcut" button or in the Propose Shortcut modal it opens, and
     /// sends the proposal its "Propose" makes. Returns whether the modal changed.
-    pub(super) fn shortcut(&mut self, message: game_hud::prompts::router::ShortcutMessage) -> bool {
+    pub(super) fn shortcut_message(&mut self, message: game_hud::prompts::router::ShortcutMessage) -> bool {
         let offers = (self.open_decision())
             .map(|decision| decision.shortcuts.clone())
             .unwrap_or_default();
