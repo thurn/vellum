@@ -440,7 +440,8 @@ impl Router {
         };
         let next = prompt.as_ref().map(|(decision, _)| *decision);
         // The Propose Shortcut modal closes with the priority it opened over.
-        self.proposing.take_if(|proposing| Some(proposing.decision) != next);
+        self.proposing
+            .take_if(|proposing| Some(proposing.decision) != next);
         if let Some((decision, slot)) = self.hand_play
             && next != Some(decision)
         {

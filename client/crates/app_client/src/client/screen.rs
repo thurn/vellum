@@ -699,7 +699,10 @@ impl Client {
 
     /// Takes a press on the "Shortcut" button or in the Propose Shortcut modal it opens, and
     /// sends the proposal its "Propose" makes. Returns whether the modal changed.
-    pub(super) fn shortcut_message(&mut self, message: game_hud::prompts::router::ShortcutMessage) -> bool {
+    pub(super) fn shortcut_message(
+        &mut self,
+        message: game_hud::prompts::router::ShortcutMessage,
+    ) -> bool {
         let offers = (self.open_decision())
             .map(|decision| decision.shortcuts.clone())
             .unwrap_or_default();
