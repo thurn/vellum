@@ -20,6 +20,8 @@
 //! - `vellum_cli deckbench --deck KEY --against KEY|goldfish [--opponent AGENT] --agents A,B,...
 //!   [--games N] [--seed N] [--work 3M] [--positions DIR] --out DIR` plays each agent on one deck
 //!   over the same seeds and reports its wins, turns and how it ended ([`deckbench`], `just deckbench`).
+//!   Each game is a child process, `vellum_cli deckbench-game --bench DIR --agent NAME --game I`
+//!   ([`deckbench::game`]).
 //! - `vellum_cli campaign <plan.json> [--hours N] [--smoke] [--commit HASH] [--accept-commit]`
 //!   plays a plan's stages in order as child processes and writes one report ([`campaign`],
 //!   `just campaign`).
@@ -89,6 +91,7 @@ const USAGE: &str = "usage:
   vellum_cli ladder-game --match DIR --game N
   vellum_cli deckbench --deck KEY --against KEY|goldfish [--opponent AGENT] --agents A,B,...
       [--games N] [--seed N] [--work 3M] [--positions DIR] --out DIR
+  vellum_cli deckbench-game --bench DIR --agent NAME --game I
   vellum_cli campaign <plan.json> [--hours N] [--smoke] [--commit HASH] [--accept-commit]
   vellum_cli positions build [--games N] [--seed N] [--work 3M] [--deck KEY] [--out DIR]
   vellum_cli positions sample [--count N] DIR
@@ -152,6 +155,12 @@ fn main() -> ExitCode {
         && command == "ladder-game"
     {
         return ladder::game::main(c, rest);
+    }
+    // So does a deckbench game's.
+    if let [command, rest @ ..] = args.as_slice()
+        && command == "deckbench-game"
+    {
+        return deckbench::game::main(c, rest);
     }
     let result = match args.as_slice() {
         [command, definitions, out, names @ ..] if command == "record-fixture" => {

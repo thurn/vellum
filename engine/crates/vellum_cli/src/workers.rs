@@ -18,7 +18,7 @@ pub(crate) fn cores() -> usize {
 
 /// The cores Ignite grants now: the number in the file `IGNITE_CORES_FILE` names, which the
 /// daemon raises as cores free up for a command run with `ignite run --grows`, else [`cores`].
-fn granted() -> usize {
+pub(crate) fn granted() -> usize {
     let available = thread::available_parallelism().map_or(1, usize::from);
     std::env::var_os("IGNITE_CORES_FILE")
         .and_then(|path| std::fs::read_to_string(path).ok())

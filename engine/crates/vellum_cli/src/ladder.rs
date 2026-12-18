@@ -63,7 +63,7 @@ use crate::match_log::game::{self as arena, Entrant, GameDecision, Line};
 use crate::match_log::{DecisionRecord, GameRecord, Verdict as GameVerdict, cache, rung_name};
 
 pub mod game;
-mod processes;
+pub(crate) mod processes;
 mod report;
 mod sprt;
 
@@ -175,7 +175,7 @@ pub fn main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> {
 /// and on each game's process, which does not inherit it.
 #[cfg(windows)]
 #[allow(unsafe_code)]
-pub(super) fn disable_execution_speed_throttling() -> std::io::Result<()> {
+pub(crate) fn disable_execution_speed_throttling() -> std::io::Result<()> {
     use windows_sys::Win32::System::Threading::{
         GetCurrentProcess, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
         PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE,
@@ -381,7 +381,7 @@ pub fn run(
     let todo: Vec<u32> = (0..games).filter(|g| !sh.halves.contains_key(g)).collect();
     let sh = match &m.runner {
         Runner::Threads => on_threads(catalog, m, sprt, &entrants, &todo, sh, &mut progress)?,
-        Runner::Processes(exe) => processes::run(exe, m, sprt, &todo, sh, &mut progress)?,
+        Runner::Processes(exe) => game::on_processes(exe, m, sprt, &todo, sh, &mut progress)?,
     };
     let report = report(m, sprt, &sh);
     let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())? + "\n";

@@ -17,8 +17,15 @@
 //!   `a`, its `seed`, `seat` and the game index in `pair`. Transcripts go to
 //!   `DIR/transcripts/`. A run started again with the same `--out` plays only the games it
 //!   lacks, so it continues where it stopped and `--games` may be raised.
+//! - **A game is a process.** The command plays each game in a child process,
+//!   `vellum_cli deckbench-game` ([`game`]), as the ladder does, so that a crash ends only its
+//!   game. A game whose process dies is played again from its log `DIR/logs/<game>.jsonl`, and
+//!   one that dies twice at the same decision is recorded as crashed at that decision. A run
+//!   continued does not play it again, and the report lists it beside the agent's counts.
+//!   The library's tests play on threads ([`Runner`]).
 //! - **The report.** Printed and written to `DIR/report.json` ([`report`]).
 
+pub mod game;
 mod report;
 
 use std::fs;
@@ -27,15 +34,14 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde::{Deserialize, Serialize};
-use vellum_engine::Outcome;
 
 use crate::Catalog;
-use crate::game::{keyed_table, parse_work};
-use crate::ladder::game::{build, record_game};
+use crate::game::parse_work;
+pub use crate::ladder::Runner;
 use crate::ladder::{PROXY, entrant, resolve};
+use crate::match_log::GameRecord;
 use crate::match_log::files::{self, Log};
-use crate::match_log::game::{self as arena, Game, Resume, Start};
-use crate::match_log::{GameRecord, Verdict};
+use crate::match_log::game as arena;
 use crate::positions::{self, Position};
 pub use report::{AgentReport, PairReport, Report};
 
@@ -61,6 +67,8 @@ pub struct Bench {
     pub work: u64,
     pub positions: Vec<(String, Position)>,
     pub out: PathBuf,
+    /// How the games are played.
+    pub runner: Runner,
 }
 
 /// A line of `games.jsonl`: the game's ladder record, whose side `a` is the tested agent,
@@ -98,6 +106,16 @@ impl Bench {
     /// The seat the tested deck sits in for game `i`.
     fn seat(i: u32) -> usize {
         (i % 2) as usize
+    }
+
+    /// The deck keys of game `i`, by seat.
+    fn decks(&self, i: u32) -> [String; 2] {
+        let (deck, other) = (self.deck.clone(), self.other_deck().to_owned());
+        if Self::seat(i) == 0 {
+            [deck, other]
+        } else {
+            [other, deck]
+        }
     }
 
     /// The deck of the other seat.
@@ -170,6 +188,9 @@ pub fn main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> {
         work,
         positions,
         out: out.ok_or(USAGE)?,
+        runner: Runner::Processes(
+            std::env::current_exe().map_err(|e| format!("finding this binary: {e}"))?,
+        ),
     };
     let report = run(catalog, &bench, |done, total| {
         let line = format!("deckbench: {done} of {total} games");
@@ -187,10 +208,16 @@ pub fn run(
     b: &Bench,
     progress: impl Fn(usize, usize) + Sync,
 ) -> Result<Report, String> {
-    let transcripts = b.out.join("transcripts");
-    fs::create_dir_all(&transcripts).map_err(|e| format!("{}: {e}", transcripts.display()))?;
+    for sub in ["transcripts", "logs"] {
+        let dir = b.out.join(sub);
+        fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
     let _lock = files::lock(&b.out)?;
     check_header(b)?;
+    // A game's process reads the positions from the run's directory.
+    if !b.positions.is_empty() {
+        positions::write(&b.out.join("positions"), &b.positions)?;
+    }
     let entrants = b
         .agents
         .iter()
@@ -207,32 +234,10 @@ pub fn run(
             }
         }
     }
-    let log = Mutex::new(Log::open(&path)?);
-    let finished = AtomicUsize::new(0);
-    let next = AtomicUsize::new(0);
-    let failure: Mutex<Option<String>> = Mutex::new(None);
-    crate::workers::growing(|| {
-        let Some(&(i, a)) = todo.get(next.fetch_add(1, Ordering::Relaxed)) else {
-            return false;
-        };
-        if failure.lock().unwrap().is_some() {
-            return false;
-        }
-        let played = play(catalog, b, i, &b.agents[a], [&entrants[a], &opponent])
-            .and_then(|game| log.lock().unwrap().append(&game));
-        match played {
-            Ok(()) => {
-                progress(finished.fetch_add(1, Ordering::Relaxed) + 1, todo.len());
-                true
-            }
-            Err(e) => {
-                failure.lock().unwrap().get_or_insert(e);
-                false
-            }
-        }
-    });
-    if let Some(e) = failure.into_inner().unwrap() {
-        return Err(e);
+    let mut log = Log::open(&path)?;
+    match &b.runner {
+        Runner::Threads => on_threads(catalog, b, &entrants, &opponent, &todo, log, &progress)?,
+        Runner::Processes(exe) => game::on_processes(exe, b, &todo, &mut log, &progress)?,
     }
     let games: Vec<DeckGame> = files::read::<DeckGame>(&path)?
         .into_iter()
@@ -263,85 +268,43 @@ fn check_header(b: &Bench) -> Result<(), String> {
     files::write_whole(&path, json.as_bytes())
 }
 
-/// Plays game `i` of `b` for `agent`, whose entrant is `seated[0]` and the opponent's
-/// `seated[1]`, and writes its transcript.
-fn play(
+/// Plays the games `todo` of `b` on threads of this process, as many at once as Ignite grants
+/// cores, appending each game's record to `games`. A game that fails ends the run.
+fn on_threads(
     catalog: &'static Catalog,
     b: &Bench,
-    i: u32,
-    agent: &str,
-    seated: [&arena::Entrant; 2],
-) -> Result<DeckGame, String> {
-    let seat = Bench::seat(i);
-    let seed = b.seed + u64::from(i);
-    let (deck, other) = (b.deck.clone(), b.other_deck().to_owned());
-    let decks = if seat == 0 {
-        [deck, other]
-    } else {
-        [other, deck]
-    };
-    let position = b.position(i);
-    if let Some((name, p)) = position
-        && p.decks != decks
-    {
-        return Err(format!(
-            "position {name} is of {:?}, but game {i} needs {decks:?}",
-            p.decks
-        ));
+    entrants: &[arena::Entrant],
+    opponent: &arena::Entrant,
+    todo: &[(u32, usize)],
+    games: Log,
+    progress: &(impl Fn(usize, usize) + Sync),
+) -> Result<(), String> {
+    let log = Mutex::new(games);
+    let finished = AtomicUsize::new(0);
+    let next = AtomicUsize::new(0);
+    let failure: Mutex<Option<String>> = Mutex::new(None);
+    crate::workers::growing(|| {
+        let Some(&(i, a)) = todo.get(next.fetch_add(1, Ordering::Relaxed)) else {
+            return false;
+        };
+        if failure.lock().unwrap().is_some() {
+            return false;
+        }
+        let played = game::play(catalog, b, i, &b.agents[a], [&entrants[a], opponent], None)
+            .and_then(|game| log.lock().unwrap().append(&game));
+        match played {
+            Ok(()) => {
+                progress(finished.fetch_add(1, Ordering::Relaxed) + 1, todo.len());
+                true
+            }
+            Err(e) => {
+                failure.lock().unwrap().get_or_insert(e);
+                false
+            }
+        }
+    });
+    match failure.into_inner().unwrap() {
+        Some(e) => Err(e),
+        None => Ok(()),
     }
-    let t = keyed_table(catalog, &decks)?;
-    let start = match position {
-        Some((_, p)) => Start::at(&t, &p.board, seed)?,
-        None => Start::deal(&t, seed)?,
-    };
-    // The entrants sit by seat: the tested agent in `seat`.
-    let by_seat = if seat == 0 {
-        [seated[0], seated[1]]
-    } else {
-        [seated[1], seated[0]]
-    };
-    let game = Game {
-        seed,
-        entrants: by_seat,
-        from: [Resume::At(vellum_search::AgentDecision(0)); 2],
-        until: None,
-        start: Some(start),
-    };
-    let key = format!("{}-game{i:04}", agent.replace(['/', '@'], "_"));
-    // Called on a `workers::growing` thread, whose stack is large enough to search on.
-    let played = arena::play(&t, &game, &build, &[], |_| Ok(()), |_, _, _| Ok(()))
-        .map_err(|stop| format!("{key} (seed {seed}): {stop}"))?;
-    files::write_whole(
-        &b.out.join("transcripts").join(format!("{key}.txt")),
-        played.transcript.as_bytes(),
-    )?;
-    let mut record = GameRecord {
-        game: key,
-        a: agent.to_owned(),
-        b: b.opponent.clone(),
-        pair: i,
-        seed,
-        decks: Some(decks),
-        seat: seat as u8,
-        outcome: match played.outcome {
-            Outcome::Win(w) if w.index() == seat => Verdict::Win,
-            Outcome::Win(_) => Verdict::Loss,
-            Outcome::Draw => Verdict::Draw,
-            Outcome::Stalled(_) => Verdict::Stalled,
-        },
-        turns: 0,
-        decisions: 0,
-        searched: [0; 2],
-        iterations: [0; 2],
-        work: [0; 2],
-        crashed_at: None,
-        position: position.map(|(name, _)| name.clone()),
-        end: None,
-        stats: None,
-    };
-    record_game(&mut record, &played, seat);
-    Ok(DeckGame {
-        agent: agent.to_owned(),
-        record,
-    })
 }

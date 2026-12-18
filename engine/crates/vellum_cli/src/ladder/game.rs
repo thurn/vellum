@@ -18,7 +18,8 @@ use vellum_engine::Small;
 use vellum_engine::{GameTable, Outcome};
 use vellum_search::{AgentDecision, Budget, GameAgent, LongSearch, Widening};
 
-use super::{Bar, Header, Match, Runner, entrant};
+use super::processes;
+use super::{Bar, Header, Match, Progress, Runner, Shared, Sprt, entrant};
 use crate::Catalog;
 use crate::game::{game_table, keyed_table};
 use crate::match_log::files::{self, Log};
@@ -27,13 +28,7 @@ use crate::match_log::{GameRecord, Verdict as GameVerdict};
 use crate::tournament::game_seed;
 use vellum_card_names::decks::test_pairing_keys;
 
-/// The exit code of a finished game, whose record is in `results/`.
-pub const FINISHED: u8 = 0;
-/// The exit code when another process holds the game's lock: the game was not started.
-pub const BUSY: u8 = 75;
-/// The exit code when the command could not read its arguments or the match: no game of the
-/// match can be played, so the match stops.
-pub const UNPLAYABLE: u8 = 2;
+pub use super::processes::{BUSY, FINISHED, UNPLAYABLE};
 
 const USAGE: &str = "usage: vellum_cli ladder-game --match DIR --game N";
 
@@ -136,7 +131,7 @@ fn open(dir: &Path) -> Result<Match, String> {
 
 /// The decision of game `key` to abort before asking, from `VELLUM_CRASH_AT=<game>:<decision>`.
 /// Only tests set it, to stand for a game that crashes the process at a decision.
-fn crash_at(key: &str) -> Option<GameDecision> {
+pub(crate) fn crash_at(key: &str) -> Option<GameDecision> {
     let v = std::env::var("VELLUM_CRASH_AT").ok()?;
     let (game, decision) = v.rsplit_once(':')?;
     if game != key {
@@ -344,9 +339,72 @@ pub fn record_game(record: &mut GameRecord, played: &arena::Played, seat: usize)
 
 /// Where each seat's search starts again on a game continued through `logged`: the point its
 /// last line there says a rebuilt agent must start from, or its first decision.
-fn resume_points(logged: &[Line]) -> [Resume; 2] {
+pub(crate) fn resume_points(logged: &[Line]) -> [Resume; 2] {
     [0, 1].map(|seat| {
         let last = logged.iter().rev().find(|l| l.seat == seat);
         Resume::At(last.and_then(|l| l.resume).unwrap_or(AgentDecision(0)))
     })
+}
+
+/// The games of match `m`, each played by `exe ladder-game` ([`main`]).
+struct LadderGames<'a> {
+    exe: &'a Path,
+    m: &'a Match,
+}
+
+impl processes::Games for LadderGames<'_> {
+    fn command(&self, g: u32) -> std::process::Command {
+        let mut c = std::process::Command::new(self.exe);
+        c.arg("ladder-game")
+            .arg("--match")
+            .arg(&self.m.out)
+            .arg("--game")
+            .arg(g.to_string());
+        c
+    }
+
+    fn key(&self, g: u32) -> String {
+        format!("ladder: {}", key(g))
+    }
+
+    fn log(&self, g: u32) -> PathBuf {
+        log_path(&self.m.out, g)
+    }
+
+    fn lock(&self, g: u32) -> PathBuf {
+        lock_path(&self.m.out, g)
+    }
+}
+
+/// Plays games `todo` of match `m`, each in a child process of `exe`, [`games_at_once`](super::games_at_once) at a
+/// time, until they are played or the test decides. Games already started when it decides
+/// finish and are recorded, but not counted.
+pub(super) fn on_processes(
+    exe: &Path,
+    m: &Match,
+    sprt: Option<Sprt>,
+    todo: &[u32],
+    mut sh: Shared,
+    progress: &mut Progress<'_>,
+) -> Result<Shared, String> {
+    if sh.verdict.is_some() {
+        return Ok(sh);
+    }
+    let games = LadderGames { exe, m };
+    processes::run(&games, todo, super::games_at_once, |g, end| {
+        let record = match end {
+            processes::Ended::Finished => {
+                let path = result_path(&m.out, g);
+                let at = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
+                let text = fs::read_to_string(&path).map_err(|e| at(&e))?;
+                serde_json::from_str(&text).map_err(|e| at(&e))?
+            }
+            processes::Ended::Crashed(at) => crashed(m, g, at),
+        };
+        let log = files::read::<Line>(&log_path(&m.out, g))?;
+        sh.finish(m, sprt, &record, &log)?;
+        progress(sh.pairs, sh.halves.len(), sprt);
+        Ok(sh.verdict.is_none())
+    })?;
+    Ok(sh)
 }

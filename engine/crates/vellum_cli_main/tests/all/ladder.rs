@@ -14,7 +14,7 @@ use vellum_cli::match_log::{GameRecord, Verdict, files};
 const BIN: &str = env!("CARGO_BIN_EXE_vellum_cli");
 
 /// The catalog the binary plays with, for the same match on threads.
-static CATALOG: Catalog = Catalog {
+pub(crate) static CATALOG: Catalog = Catalog {
     cards: &vellum_cards::CARDS,
     scenarios: vellum_cards::scenarios,
     library_scenarios: || vellum_cards::library::by_card().collect(),

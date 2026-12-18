@@ -9,6 +9,7 @@ use vellum_search::ProverStats;
 
 use super::DeckGame;
 use crate::match_log::Verdict;
+use crate::match_log::game::GameDecision;
 use crate::match_log::stats::End;
 
 /// The spread of the turns the tested seat won on, counted in that seat's own turns.
@@ -23,7 +24,12 @@ pub struct Turns {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AgentReport {
     pub agent: String,
+    /// The games counted: those that finished, not those that crashed.
     pub games: u32,
+    /// The games whose process died twice at the same decision, by name, with that decision.
+    /// They are left out of every other count.
+    #[serde(default)]
+    pub crashed: BTreeMap<String, GameDecision>,
     pub wins: u32,
     /// The turn of each win, none if the agent won no game.
     pub win_turn: Option<Turns>,
@@ -85,10 +91,22 @@ fn own_turn(turns: u16) -> u32 {
     u32::from(turns).div_ceil(2)
 }
 
-fn of_agent(agent: &str, games: &[&DeckGame]) -> AgentReport {
+fn of_agent(agent: &str, all: &[&DeckGame]) -> AgentReport {
+    let (crashed, games): (Vec<&DeckGame>, Vec<&DeckGame>) = all
+        .iter()
+        .partition(|g| g.record.outcome == Verdict::Crashed);
     let mut r = AgentReport {
         agent: agent.to_owned(),
         games: games.len() as u32,
+        crashed: crashed
+            .iter()
+            .map(|g| {
+                (
+                    g.record.game.clone(),
+                    g.record.crashed_at.unwrap_or_default(),
+                )
+            })
+            .collect(),
         wins: 0,
         win_turn: None,
         wins_by_turn_4: 0,
@@ -104,7 +122,7 @@ fn of_agent(agent: &str, games: &[&DeckGame]) -> AgentReport {
         prover: ProverStats::default(),
     };
     let mut turns = Vec::new();
-    for g in games {
+    for g in &games {
         let won = g.record.outcome == Verdict::Win;
         if won {
             r.wins += 1;
@@ -150,7 +168,7 @@ fn of_pair(a: &str, b: &str, games: &[DeckGame]) -> PairReport {
     let wins = |agent: &str| -> BTreeMap<u32, bool> {
         games
             .iter()
-            .filter(|g| g.agent == agent)
+            .filter(|g| g.agent == agent && g.record.outcome != Verdict::Crashed)
             .map(|g| (g.record.pair, g.record.outcome == Verdict::Win))
             .collect()
     };
@@ -225,6 +243,15 @@ impl Report {
                 a.wins_by_turn_4,
                 100.0 * a.share_by_turn_4
             );
+            if !a.crashed.is_empty() {
+                let list = a
+                    .crashed
+                    .iter()
+                    .map(|(game, at)| format!("{game} at decision {at}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let _ = writeln!(out, "  crashed {}, not counted: {list}", a.crashed.len());
+            }
             if let Some(t) = a.win_turn {
                 let _ = writeln!(
                     out,

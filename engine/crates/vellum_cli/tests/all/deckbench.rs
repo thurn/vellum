@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use vellum_cli::deckbench::{Bench, DeckGame, GOLDFISH, run};
+use vellum_cli::deckbench::{Bench, DeckGame, GOLDFISH, Runner, run};
 use vellum_cli::match_log::Verdict;
 use vellum_cli::match_log::files;
 
@@ -24,6 +24,7 @@ fn bench(agents: &[&str], games: u32, out: PathBuf) -> Bench {
         work: 1_000_000,
         positions: Vec::new(),
         out,
+        runner: Runner::Threads,
     }
 }
 
