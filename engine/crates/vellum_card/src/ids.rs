@@ -143,7 +143,25 @@ impl ZoneSet {
 
     /// The set of one zone.
     pub const fn of(zone: Zone) -> ZoneSet {
-        ZoneSet(1 << zone.index())
+        ZoneSet(Self::bit(zone))
+    }
+
+    /// The bit of one zone. The mask is a byte, which `Ability` is sized around, and the
+    /// command zone is the ninth zone, so it takes the bit of `Merged`, which is no place an
+    /// ability functions in (a merged permanent's cards are all in its one slot): that has no
+    /// bit, and a set never contains it.
+    const fn bit(zone: Zone) -> u8 {
+        match zone {
+            Zone::Merged => 0,
+            Zone::Command => 1 << 7,
+            Zone::Library
+            | Zone::Hand
+            | Zone::Battlefield
+            | Zone::Graveyard
+            | Zone::Exile
+            | Zone::Stack
+            | Zone::Nowhere => 1 << zone.index(),
+        }
     }
 
     /// The zones of either set.
@@ -161,7 +179,7 @@ impl ZoneSet {
     /// Whether `zone` is in the set.
     #[inline]
     pub const fn contains(self, zone: Zone) -> bool {
-        self.0 & (1 << zone.index()) != 0
+        self.0 & Self::bit(zone) != 0
     }
 
     /// Whether every zone of `other` is in the set.

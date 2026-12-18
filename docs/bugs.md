@@ -4901,3 +4901,26 @@ fixed in the same session. Newest first.
   plays the line with the picks made and lets the engine's mana plan pay the
   rest, as the engine does. The completion check of every card's first decision
   is the guard for the class: it fails when any prompt leaves nothing to press.
+
+- **The AI's rollout panicked on a planeswalker with a very large loyalty.** In
+  the four-seat Commander game of the `multiplayer` client tests, a search
+  seat's `Policy::value` multiplied `PolicyWeights::loyalty` by the loyalty
+  counters (clamped to `i32::MAX` when they did not fit) and overflowed, which
+  panics in a debug build. The power term had the same form. Both products and
+  their sums now saturate. Prevention: the test
+  `memory_commander_with_two_agents` in
+  `client/crates/vellum_client/tests/all/multiplayer.rs` plays that game. No
+  lint stops the class: the workspace does not enable
+  `clippy::arithmetic_side_effects`, and turning it on would flag every sum in
+  the rules engine.
+
+- **A Commander game panicked when a zone set asked about the command zone.** In
+  the Commander game of the `multiplayer` client tests, the engine's thread died
+  with "attempt to shift left with overflow" in `ZoneSet::contains`. `ZoneSet`
+  was a `u8` bitmask with one bit per zone, and the command zone is the ninth
+  zone (index 8), so `1 << 8` overflowed. `ZoneSet` stays a byte (`Ability` is
+  sized around it), and the command zone now takes the bit of `Merged`, which
+  has none. Prevention:
+  `a_set_of_the_command_zone_contains_it_and_no_other_zone` in
+  `engine/crates/vellum_card/tests/zone_set.rs`, and the Commander multiplayer
+  tests.

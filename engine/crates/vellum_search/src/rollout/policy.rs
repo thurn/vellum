@@ -83,13 +83,18 @@ impl<L: Layout> Policy<'_, L> {
                 v = v.min(self.weights.land_max);
             }
             if d.types.intersects(Types::CREATURE) {
-                v += self.weights.power
-                    * vellum_engine::SignedNumber::to_i32_saturating(d.power).max(0);
+                v = v.saturating_add(self.weights.power.saturating_mul(
+                    vellum_engine::SignedNumber::to_i32_saturating(d.power).max(0),
+                ));
             }
             if d.types.intersects(Types::PLANESWALKER) {
-                v += self.weights.loyalty
-                    * i32::try_from(vellum_engine::Number::to_i64(o.counters().loyalty))
-                        .unwrap_or(i32::MAX);
+                // A planeswalker's loyalty can be any count, so the product saturates.
+                v = v.saturating_add(
+                    self.weights.loyalty.saturating_mul(
+                        i32::try_from(vellum_engine::Number::to_i64(o.counters().loyalty))
+                            .unwrap_or(i32::MAX),
+                    ),
+                );
             }
         }
         v

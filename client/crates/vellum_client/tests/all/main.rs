@@ -29,12 +29,14 @@ mod lifecycle_game;
 mod live;
 mod mana_in_response;
 mod mobile_settings;
+mod multiplayer;
 mod multiplayer_guest;
 mod multiplayer_host;
 #[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod native_crash;
 mod nav_game;
 mod offline_services;
+mod pair;
 mod playground;
 mod session;
 mod settings;

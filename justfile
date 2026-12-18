@@ -297,6 +297,12 @@ freeze-saves *args:
 freeze-install *args:
     cd {{ quote(justfile_directory() / "client") }} && cargo run --quiet --profile test -p vellum_client --features tools --bin vellum -- --freeze-install {{ quote(justfile_directory() / "client" / "crates" / "vellum_client" / "tests" / "folders") }} "$@"
 
+# A windowless host app and guest app play one whole game over iroh on loopback, and it prints the winner (--seed N, --commander, --dandan)
+[group('test')]
+[no-cd]
+mp-pair *args:
+    cd {{ quote(justfile_directory() / "client") }} && cargo run --quiet --profile test -p vellum_client --example mp_pair -- "$@"
+
 # A seeded game between two agents on the test deck pairing of its seed, at low priority, as a transcript (--seed N, --deck KEY, --out FILE)
 [group('agents')]
 [no-cd]
