@@ -68,10 +68,14 @@ def test_a_null_recipient_whose_wording_names_another_is_rejected() -> None:
     assert rejection("dinosaur hunter") == "DamageDone.valid_target:null"
 
 
-def test_noncombat_damage_from_a_source_you_control_is_rejected_by_its_source() -> None:
+def test_noncombat_damage_from_a_source_you_control_reads_its_source() -> None:
     node, _ = trigger("chandra's incinerator")
     assert node["damage_kind"] == "NoncombatOnly"
-    assert rejection("chandra's incinerator") == "DamageDone.valid_source:Typed"
+    node, build = trigger("chandra's incinerator")
+    (drafted,) = triggers.abilities(node, build)
+    assert "Subject::A(" in drafted.builder
+    assert "Dealing::Noncombat, DealtTo::Player)" in drafted.builder
+    assert ".whose(Players::EachOpponent)" in drafted.builder
 
 
 def test_a_parent_target_names_the_damaged_creature_only_under_a_creature_recipient() -> (
@@ -280,3 +284,44 @@ def test_a_parent_target_with_nothing_before_it_stays_rejected() -> None:
     build = untargeted("rally to battle", None, [("Destroy", "Typed", "")], "Untap")
     with pytest.raises(Unsupported):
         untargeted_objects(build)
+
+
+def test_a_creature_you_control_dealing_combat_damage_to_a_player() -> None:
+    node, build = trigger("larceny")
+    (drafted,) = triggers.abilities(node, build)
+    assert drafted.builder.startswith(
+        "Ability::triggered(&Trigger::deals_damage(Subject::A("
+    )
+    assert "Dealing::Combat, DealtTo::Player)" in drafted.builder
+
+
+def test_a_goblin_you_control_reads_its_source_before_the_optional_effect() -> None:
+    # "You may create a token" is the trigger's `optional`, which this reader does not say.
+    node, build = trigger("boggart mob")
+    assert node["optional"] is True
+    with pytest.raises(Unsupported) as raised:
+        triggers.abilities(node, build)
+    assert raised.value.node_kind != "DamageDone.valid_source:Typed"
+
+
+def test_equipped_creature_dealing_combat_damage_to_a_player() -> None:
+    node, build = trigger("bloodforged battle-axe")
+    (drafted,) = triggers.abilities(node, build)
+    assert drafted.builder == (
+        "Ability::triggered(&Trigger::deals_damage(Subject::AttachedTo, "
+        "Dealing::Combat, DealtTo::Player))"
+    )
+
+
+def test_enchanted_creature_dealing_damage_to_anything() -> None:
+    node, build = trigger("armadillo cloak")
+    (drafted,) = triggers.abilities(node, build)
+    assert drafted.builder == (
+        "Ability::triggered(&Trigger::deals_damage(Subject::AttachedTo, "
+        "Dealing::Any, DealtTo::Anything))"
+    )
+
+
+def test_a_filtered_source_with_a_creature_recipient_stays_rejected() -> None:
+    # The kernel's listener refuses `Subject::A` with `DealtTo::Permanent`.
+    assert rejection("greatbow doyen") == "DamageDone.valid_source:Typed"
