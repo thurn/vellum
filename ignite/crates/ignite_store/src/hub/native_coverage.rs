@@ -443,12 +443,10 @@ fn claim(
 fn stale_pin(row: &Coverage, master: &ignite_core::ids::Commit, now: Timestamp) -> bool {
     !row.schedule.cloud
         && row.target.as_ref().is_some_and(|pin| pin != master)
-        && row
-            .started
-            .is_some_and(|at| {
-                let interval = f64::from(row.schedule.hours) * 3600.;
-                now.seconds_since(at) >= interval.max(ignite_core::tipround::native::REPAIR_AFTER_S)
-            })
+        && row.started.is_some_and(|at| {
+            let interval = f64::from(row.schedule.hours) * 3600.;
+            now.seconds_since(at) >= interval.max(ignite_core::tipround::native::REPAIR_AFTER_S)
+        })
 }
 
 #[cfg(test)]
