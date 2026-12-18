@@ -470,12 +470,34 @@ pub struct MythicStack {
     /// How long the outro burst plays once the spell begins to leave the stack.
     #[serde(deserialize_with = "positive")]
     pub outro_ms: f32,
-    /// The Baseline tier's aura: two halos in the spell's colors, breathing as `away`'s do.
-    pub halo: AwayHalo,
-    /// How far the inner Baseline halo's color lies toward white, from 0 (the spell's color) to
-    /// 1 (white).
-    #[serde(deserialize_with = "interior")]
-    pub halo_core: f32,
+    /// The Baseline tier's aura.
+    pub rim: StackRim,
+}
+
+/// The Baseline tier's aura round a mythic rare spell on the stack (`own.json`'s
+/// `mythic_stack.rim`): two thin outlines hugging the card's edge, an outer one in the spell's
+/// color and an inner one paler, each breathing in brightness out of step with the other. Its
+/// light stays within about a twentieth of the card's width of the edge, as the Enhanced aura's
+/// does, so a large card on the stack is not wrapped in a wide cloud of light.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct StackRim {
+    /// How far the outer outline lies past the card's edge, as a share of its width.
+    #[serde(deserialize_with = "nonnegative")]
+    pub outer: f32,
+    /// How far the inner outline lies past the card's edge, as `outer` is.
+    #[serde(deserialize_with = "nonnegative")]
+    pub inner: f32,
+    /// How far the inner outline's color lies toward white, from 0 (the spell's color) to 1
+    /// (white).
+    #[serde(deserialize_with = "fraction")]
+    pub core: f32,
+    /// How much each outline's brightness rises and falls, as a share of it, from 0 to 1.
+    #[serde(deserialize_with = "fraction")]
+    pub breath: f32,
+    /// How long one breath takes.
+    #[serde(deserialize_with = "positive")]
+    pub period_ms: f32,
 }
 
 /// The attacker's chevron.

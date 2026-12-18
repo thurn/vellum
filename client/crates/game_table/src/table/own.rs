@@ -14,7 +14,8 @@
 //! - A mythic rare spell on the stack: in the Enhanced tier, a looping aura in the spell's colors
 //!   round the card (`Vfx::PrismaticAura`), which bursts (`Vfx::PrismaticOutro`) as the spell
 //!   leaves the stack, as MTG Arena's `VFX_Stack_Mythic_Tier2` does (`9-iWvWANENU` at 28:46,
-//!   `0VsYGs88NXA` at 1:11:36). The Baseline tier draws two breathing halos in its colors.
+//!   `0VsYGs88NXA` at 1:11:36). The Baseline tier draws two breathing outlines in its colors
+//!   that hug the card's edge.
 //! - An attacker: a wedge along the edge facing the defender. It turns gold as the creature
 //!   becomes blocked (Arena, `IEXcjBn3BXk` at 22:23). In the Enhanced tier, this is drawn as a
 //!   procedural plasma chevron (crimson-orange unblocked, solar-gold when blocked) with looping
@@ -40,7 +41,7 @@ use kit_base::data::light::Own;
 use kit_base::tokens::color;
 use kit_frame::frame::vfx::{DARK_WISPS_PAD, STACK_COPY_PAD, VIOLET_WISPS_PAD};
 use kit_frame::frame::{Band, Draw, FrameBuilder, PaintBand, Sprite, Vfx, sprites};
-use kit_fx::effects::edge::{Edge, past_edge, with_opacity, write_away_halo, write_halo};
+use kit_fx::effects::edge::{Edge, past_edge, with_opacity, write_away_halo};
 use kit_fx::effects::vfx::{
     FighterKind, FighterVfx, StateLoop, loop_time_s, unit_hash, write_fighter, write_state_loop,
 };
@@ -268,15 +269,7 @@ fn mythic_stack(
             };
             write_state_loop(builder, transform, &fx);
         } else {
-            let inner = mix_white(mythic.tint, tuning.halo_core);
-            let place = (look.pose.upward(), own.lift);
-            write_halo(
-                builder,
-                &tuning.halo,
-                [mythic.tint, inner],
-                place,
-                (now, glows, opacity),
-            );
+            stack_rim(mythic.tint, (look, own), (now, glows, opacity), builder);
         }
         return;
     }
@@ -299,6 +292,45 @@ fn mythic_stack(
         [progress, opacity, seed, aspect],
     );
     builder.draw(glows, draw);
+}
+
+/// Writes the Baseline tier's aura round a mythic rare spell on the stack: two `OUTLINE` glows
+/// hugging the card's edge, the outer in the spell's `tint` and the inner paler, breathing in
+/// brightness out of step with each other. The `HALO` sprite this aura once used spreads its
+/// light about 0.4 card widths past the edge, which round the large card the stack shows was a
+/// cloud of light a third of the card wide on every side.
+fn stack_rim(
+    tint: [u8; 4],
+    (look, own): (&Look, &Own),
+    (now, band, opacity): (u64, Band, f32),
+    builder: &mut FrameBuilder,
+) {
+    let rim = &own.mythic_stack.rim;
+    let clock = if builder.reduced_motion() { 0 } else { now };
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "a time within an hour, in milliseconds, fits an f32's precision"
+    )]
+    let phase = (clock / 1_000_000 % 3_600_000) as f32 / rim.period_ms * TAU;
+    let card = builder.card();
+    let inner = mix_white(tint, rim.core);
+    for (out, tint, offset) in [(rim.outer, tint, 0.0), (rim.inner, inner, PI)] {
+        let half = card / 2.0 + Vec2::splat(out * card.x);
+        let transform = look.pose.upward()
+            * Affine3A::from_scale_rotation_translation(
+                sprites::outline_size(half).extend(1.0),
+                Quat::IDENTITY,
+                Vec3::Z * own.lift,
+            );
+        let breath = 1.0 - rim.breath * 0.5 * (1.0 - (phase + offset).sin());
+        let draw = Draw::glow(
+            transform,
+            with_opacity(tint, opacity * breath),
+            sprites::OUTLINE,
+            0.0,
+        );
+        builder.draw(band, draw);
+    }
 }
 
 /// `tint` moved a share `by` of the way to white, keeping its alpha.

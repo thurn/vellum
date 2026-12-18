@@ -30,8 +30,8 @@ pub fn write_away_halo(
 }
 
 /// Writes two breathing `HALO` glows round a card, as `write_away_halo` does, tinted `outer`
-/// and `inner`. The Baseline tier draws the aura round a emphasized rare spell on the stack this
-/// way, in the spell's colors.
+/// and `inner`. Their light reaches about 0.4 card widths past the card's edge, so they suit a
+/// card drawn small, not the large card the stack shows.
 pub fn write_halo(
     builder: &mut FrameBuilder<'_>,
     halo: &AwayHalo,

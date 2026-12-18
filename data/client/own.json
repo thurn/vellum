@@ -19,13 +19,13 @@
     "pad": 0.22,
     "outro_pad": 0.55,
     "outro_ms": 550,
-    "halo": {
-      "reach": 0.96,
-      "inner": 1.02,
-      "breath": 0.025,
+    "rim": {
+      "outer": 0.035,
+      "inner": 0.0,
+      "core": 0.55,
+      "breath": 0.2,
       "period_ms": 2600
-    },
-    "halo_core": 0.55
+    }
   },
   "pile_glow": {
     "pad": 0.6,
