@@ -120,14 +120,20 @@ fn each_family_past_a_day_files_one_ticket_until_it_runs_again() {
     measured(
         &conn,
         clock.now(),
-        &[("script", "kaito", 2.0), ("client-interface", "stony-silence", 27.0)],
+        &[
+            ("script", "kaito", 2.0),
+            ("client-interface", "stony-silence", 27.0),
+        ],
     );
     assert_eq!(file(&mut conn, clock.now()).unwrap().len(), 1);
     assert!(matches!(
         verdict(&conn, "script").unwrap(),
         Verdict::Cleared(_)
     ));
-    assert_eq!(verdict(&conn, "client-interface").unwrap(), Verdict::Present);
+    assert_eq!(
+        verdict(&conn, "client-interface").unwrap(),
+        Verdict::Present
+    );
 }
 
 #[test]

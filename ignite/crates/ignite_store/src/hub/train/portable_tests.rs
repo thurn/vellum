@@ -225,7 +225,15 @@ fn a_sweep_claims_master_batches_while_a_train_verifies() {
         "{refused:?}"
     );
     let master = sha("aaaa");
-    assert!(tips::claim(&conn, &at(&master, helper()), NOW).unwrap().granted);
+    assert!(
+        tips::claim(&conn, &at(&master, helper()), NOW)
+            .unwrap()
+            .granted
+    );
     // The batch is the helper's, so the canonical host leaves it.
-    assert!(!tips::claim(&conn, &at(&master, mac()), NOW).unwrap().granted);
+    assert!(
+        !tips::claim(&conn, &at(&master, mac()), NOW)
+            .unwrap()
+            .granted
+    );
 }

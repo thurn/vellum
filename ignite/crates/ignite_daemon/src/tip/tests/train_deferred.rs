@@ -292,7 +292,12 @@ fn a_helper_sweeps_every_master_through_a_day_of_back_to_back_trains() {
         assert_eq!(round(&fleet, &mut owner), TipOutcome::Verified);
         assert_eq!(fleet.world.master(), commit(shipped));
         assert_eq!(round(&fleet, &mut owner), TipOutcome::Recovered);
-        assert!(journal::status(&fleet.db.lock().unwrap()).unwrap().active.is_none());
+        assert!(
+            journal::status(&fleet.db.lock().unwrap())
+                .unwrap()
+                .active
+                .is_none()
+        );
         fleet.land(next, false);
         fleet.history(shipped, next, &[next]);
         // Each train changes every check's inputs, so no earlier result answers for it.

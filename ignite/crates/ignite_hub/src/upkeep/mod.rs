@@ -114,8 +114,8 @@ pub mod source_release;
 pub mod stuck;
 mod tip_round_ends;
 mod unproven_holds;
-pub mod verifications;
 mod verdict_bound;
+pub mod verifications;
 
 #[cfg(test)]
 mod action_schedule_tests;
