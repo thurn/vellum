@@ -293,6 +293,10 @@ fn accept(
         )?;
     }
     row.attempt = 0;
+    let complete = *total > 0 && passed == total && failed.is_none() && incomplete.is_none();
+    // A verdict or more passed checks on this assignment is progress. A repair sweep that
+    // reports neither loses its place ahead of the host's other due sweeps.
+    row.stalled = !(complete || failed.is_some() || (*total > 0 && *passed > row.passed));
     // A report without a listing (no tree was free, or the manifest was unreadable) measured
     // nothing, and a stopped attempt may have checked fewer exact keys than an earlier one on
     // the same pin. Keep the best count observed for this assignment and its time, never the
@@ -302,7 +306,6 @@ fn accept(
         row.passed = *passed;
         row.total = *total;
     }
-    let complete = *total > 0 && passed == total && failed.is_none() && incomplete.is_none();
     if complete {
         row.failure = None;
     } else if let Some(check) = failed {
@@ -355,17 +358,23 @@ fn claim(
     if let Some(mut row) = owned
         .filter(|r| r.due <= now && r.next_try <= now)
         .filter(|r| yielding != Some(r.schedule.family.as_str()))
-        // A sweep past its repair deadline goes first: tip verification
-        // holds master back until it passes, and the host never stops it
-        // at the end of its turn. Otherwise due sweeps take turns: the one
+        // A sweep past its repair deadline goes first while its attempts
+        // make progress: tip verification holds master back until it
+        // passes. One whose attempts never finish takes ordinary turns,
+        // so it cannot starve the host's other sweeps. Due sweeps take
+        // turns: the one
         // whose last turn began longest ago goes first, and one never
         // claimed before any other. An interrupted matrix keeps its early
         // deadline and its pin, but a later deadline still gets the next
         // turn. Among equals, prefer the earlier deadline, then the one
         // eligible longest.
-        .min_by_key(|r| (!r.repair(now), r.claimed, r.due, r.next_try))
+        .min_by_key(|r| (!r.urgent(now), r.claimed, r.due, r.next_try))
     {
         reply.reserve = row.reserve(now);
+        // The previous lease ran out without a report, so that attempt made no progress.
+        if row.attempt != 0 {
+            row.stalled = true;
+        }
         // Counts belong to one assignment. A new inventory starts empty even when the
         // latest master has the same SHA.
         if row.target.is_none() {
@@ -402,6 +411,10 @@ fn claim(
     }
     Ok(reply)
 }
+
+#[cfg(test)]
+#[path = "native_coverage_stall_tests.rs"]
+mod stall_tests;
 
 #[cfg(test)]
 mod tests {

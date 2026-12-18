@@ -5,7 +5,9 @@ use ignite_core::ids::{CheckName, Commit, TreeId};
 use ignite_core::manifest::{Family, Kind};
 use ignite_core::protocol::{
     Class, Outcome,
-    hub::{CachedResult, CheckState, ExplorationFind, RunStage, output_tail},
+    hub::{
+        CachedResult, CheckState, ExplorationFind, IncompleteReason, RunStage, output_tail,
+    },
 };
 use ignite_core::tipround::native;
 use ignite_core::traits::{CommandSpec, Error, Launcher, Reserve, Result, RunResult};
@@ -254,7 +256,10 @@ impl Sweep {
             || !run.passed()
             || passed != total
             || total == 0)
-            .then(|| "the native suite has missing, disabled or incomplete checks".to_string());
+            .then(|| match incomplete_cause(run, family) {
+                Some(cause) => format!("{INCOMPLETE}: {cause}"),
+                None => INCOMPLETE.to_string(),
+            });
         Self {
             passed: passed as u32,
             total: total as u32,
@@ -264,6 +269,42 @@ impl Sweep {
             findings,
         }
     }
+}
+
+const INCOMPLETE: &str = "the native suite has missing, disabled or incomplete checks";
+
+/// Why a sweep's run left checks without a verdict, for the hub's coverage row. The run's log
+/// stays on the host, so without this a run that ended with no outcome showed no cause.
+fn incomplete_cause(run: &CheckRun, family: &str) -> Option<String> {
+    if let Some((product, _)) = run.build_failures.first() {
+        return Some(format!("the build of {product} failed"));
+    }
+    if let Some((_, product)) = run.listing_build_failures.iter().find(|(f, _)| f == family) {
+        return Some(format!("the listing's build of {product} failed"));
+    }
+    if run.incomplete_families.iter().any(|(f, _)| f == family) {
+        return Some("the listing failed every try".into());
+    }
+    let unreported = run
+        .failures
+        .iter()
+        .find(|f| f.outcome == Outcome::Incomplete)?;
+    let why = match unreported.reason {
+        Some(IncompleteReason::CannotRun) => "said it cannot run on this machine",
+        Some(IncompleteReason::Hung) => "ran past its hang limit",
+        Some(IncompleteReason::BuildFailed) => "lost a build it needs",
+        Some(IncompleteReason::InvalidEntry) => "has an invalid manifest entry",
+        Some(IncompleteReason::NotListed) => "was not listed",
+        Some(IncompleteReason::Unreported) | None => "ended with no outcome",
+    };
+    // The last line of the output usually names what stopped the command.
+    let last = diagnostic(unreported)
+        .lines()
+        .rev()
+        .find(|line| !line.trim().is_empty())
+        .map(|line| format!(": {}", line.trim()))
+        .unwrap_or_default();
+    Some(format!("{} {why}{last}", unreported.check))
 }
 
 fn diagnostic(failure: &Failure) -> String {
@@ -300,5 +341,38 @@ impl Launcher for Reserved {
     }
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
         self.0.run_until(&one_core(spec), cancelled)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A client sweep on cygnus ended after 203 seconds with 0 of 4 checks passed, and the
+    /// hub's row said only that checks were incomplete. The report now names the cause.
+    #[test]
+    fn an_incomplete_sweep_reports_why_its_checks_have_no_verdict() {
+        let check = CheckName::new("sweeps:specs::every_moment").unwrap();
+        let mut run = CheckRun {
+            failures: vec![Failure {
+                check: check.clone(),
+                outcome: Outcome::Incomplete,
+                at: None,
+                message: Some("compiling\nerror: linker `cc` was killed\n".into()),
+                output: None,
+                reason: Some(IncompleteReason::Unreported),
+            }],
+            ..CheckRun::default()
+        };
+        assert_eq!(
+            incomplete_cause(&run, "sweeps").as_deref(),
+            Some("sweeps:specs::every_moment ended with no outcome: error: linker `cc` was killed")
+        );
+        run.build_failures = vec![("client-tests".into(), "build.log".into())];
+        assert_eq!(
+            incomplete_cause(&run, "sweeps").as_deref(),
+            Some("the build of client-tests failed")
+        );
+        assert_eq!(incomplete_cause(&CheckRun::default(), "sweeps"), None);
     }
 }

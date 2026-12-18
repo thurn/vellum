@@ -46,6 +46,11 @@ pub struct Coverage {
     /// matrix with an early deadline cannot keep later deadlines waiting.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claimed: Option<Timestamp>,
+    /// Whether the latest attempt made no progress: its lease ran out without a report, or it
+    /// reported neither a verdict nor more passed checks than before. A sweep past its repair
+    /// deadline goes ahead of the host's other due sweeps only while its attempts progress.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stalled: bool,
     pub passed: u32,
     pub total: u32,
     pub failure: Option<String>,
@@ -66,6 +71,7 @@ impl Coverage {
             next_try: now,
             measured: None,
             claimed: None,
+            stalled: false,
             passed: 0,
             total: 0,
             failure: None,
@@ -85,6 +91,12 @@ impl Coverage {
     }
     pub fn repair(&self, now: Timestamp) -> bool {
         self.overdue(now) >= REPAIR_AFTER_S
+    }
+    /// Whether the sweep goes ahead of the host's other due sweeps: it is past its repair
+    /// deadline and its latest attempt made progress. A repair sweep that keeps failing to
+    /// finish takes ordinary turns, so it cannot make every other sweep on its host overdue.
+    pub fn urgent(&self, now: Timestamp) -> bool {
+        self.repair(now) && !self.stalled
     }
     /// Whether a running sweep has had its turn and should yield to another due family.
     pub fn turn_over(&self, now: Timestamp) -> bool {
