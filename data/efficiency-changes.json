@@ -2495,5 +2495,10 @@
     "label": "AGENTS.md tells agents to list the files, tests and directory guides they will need next before their first read and to send them in one message, so fewer sessions make three or more read-only requests in a row.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "AGENTS.md tells agents to bound what a read, search or command returns, so fewer tool results over 2,000 tokens stay in the context and are read again on every later request.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]
