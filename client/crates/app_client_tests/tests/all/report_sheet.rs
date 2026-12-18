@@ -11,7 +11,8 @@ use kit_frame::frame::Role;
 use kit_ui::input::{KeyCode, Size};
 
 use super::amethyst::home_at;
-use super::flat_layer::find;
+use super::flat_layer::{centre, find, pointer};
+use kit_ui::input::PointerPhase;
 
 fn page() -> Page {
     home_at(Size {
@@ -68,4 +69,33 @@ fn the_report_field_stands_above_settings() {
     page.press("button \"Settings\"");
     page.still();
     check_report_field(&mut page, "Settings");
+}
+
+/// A press in the report's text field takes focus and shows a caret, so it plays no press
+/// ripple. Buttons and dropdowns on the same Amethyst surface keep theirs, which
+/// `table_surfaces` covers for a button.
+#[test]
+fn pressing_the_report_field_plays_no_ripple() {
+    let mut page = page();
+    page.chord("Cmd+B");
+    page.still();
+    page.key(KeyCode::Space);
+    page.still();
+    page.set_looking(true);
+    let frame = page.frame();
+    let index = find(frame, Role::Field, "description");
+    let id = frame.resolved[index].id;
+    let at = centre(frame, index);
+    let start = page.now();
+    let client = page.client_mut();
+    client.handle(pointer(PointerPhase::Down, at));
+    for step in 1..=20_u64 {
+        let frame = client.frame(start + step * 30_000_000);
+        let face = frame
+            .menu_faces
+            .iter()
+            .find(|face| face.id == id)
+            .expect("the field keeps its face");
+        assert!(face.ripple.is_none(), "the field rippled at step {step}");
+    }
 }

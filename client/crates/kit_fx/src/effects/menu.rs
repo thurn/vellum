@@ -282,6 +282,7 @@ impl Motion {
     fn ripple(&mut self, face: &MenuFace, pointer: Option<Vec2>, now: u64) -> Option<MenuRipple> {
         let pressed = face.state.has(StateBits::HELD)
             && matches!(face.material, MenuSurface::Button | MenuSurface::Field)
+            && !face.text_entry
             && !face.state.has(StateBits::DISABLED);
         if pressed {
             let [last, current] = &mut self.held;

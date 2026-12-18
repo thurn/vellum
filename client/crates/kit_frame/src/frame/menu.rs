@@ -10,7 +10,7 @@ use kit_base::geometry::Rect;
 use kit_base::paint::MenuSurface;
 use kit_base::tokens::size;
 
-use super::{Band, ElementId, Frame, FrameBuilder, StateBits, index};
+use super::{Band, ElementId, Frame, FrameBuilder, Role, StateBits, index};
 
 /// Light cast by the active pointer, touch or navigation focus.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -45,6 +45,9 @@ pub struct MenuFace {
     pub elevation: f32,
     /// The light spreading from the latest press, while it lasts.
     pub ripple: Option<MenuRipple>,
+    /// True for a text field (`Role::Field`). It takes focus and shows a caret when pressed, so
+    /// it plays no press ripple, unlike the dropdowns and sliders that share its surface.
+    pub text_entry: bool,
     pub state: StateBits,
     /// True for a face recorded from an element that floats over the table with no menu card, so
     /// no panel face lies under it.
@@ -210,6 +213,7 @@ impl FrameBuilder<'_> {
             opacity: node.opacity,
             elevation,
             ripple: None,
+            text_entry: node.role == Role::Field,
             state: node.state,
             bare,
             focus_visible: focus_visible && node.state.has(StateBits::FOCUSED),
