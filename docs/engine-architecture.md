@@ -2811,10 +2811,10 @@ and an `Undo` entry, so a replay goes back too. The engine is untouched.
 
 ### Known-combo shortcuts (built)
 
-A loop that a player repeats by hand, such as casting Acererak the Archlich again
-and again for free, can be proposed as one action, following the shortcut rules.
-CR 733.2a: "the player with priority may suggest a shortcut by describing a
-sequence of game choices, for all players", which must include the number of
+A loop that a player repeats by hand, such as casting Acererak the Archlich
+again and again for free, can be proposed as one action, following the shortcut
+rules. CR 733.2a: "the player with priority may suggest a shortcut by describing
+a sequence of game choices, for all players", which must include the number of
 iterations. CR 733.2b: each other player, in turn order starting after the
 proposer, "may either accept the proposed sequence, or shorten it by naming a
 place where they will make a game choice that's different than what's been
@@ -2828,8 +2828,8 @@ engine decision and the oracle harnesses need nothing.
   passes, fixed answers to the decisions the loop raises, options whose
   alternatives the proposer picks for the whole run, and its outcome (`Win`, or
   a `Times` count the player chooses, with a `Finish` that says how the agents
-  learn whether the loop wins this turn). Card names appear only in these files. At
-  game start the session keeps the entries whose every piece card is in some
+  learn whether the loop wins this turn). Card names appear only in these files.
+  At game start the session keeps the entries whose every piece card is in some
   decklist, main or sideboard, and a game with none pays nothing.
 - **The trial run.** At each human seat's priority decisions, for each kept
   entry whose pieces are in place, the session runs the shortcut on a copy of
@@ -2851,17 +2851,17 @@ engine decision and the oracle harnesses need nothing.
   shortcut, the count, the picks for its options and the opponent. The session
   tries the proposal again with those, and refuses it if the trial fails. Each
   other player then answers in turn order after the proposer (CR 733.2b):
-  `Accept`, or `RespondAt(n)` to decide for themselves in iteration `n`. A player
-  who had nothing but passes and mana abilities at their priorities in the
-  trial's first iteration accepts, and one who had more responds at iteration 1
-  (`vellum_search::shortcut::respond`). An agent answers so, and so does a human
-  who could only pass. Each other human is asked in turn
+  `Accept`, or `RespondAt(n)` to decide for themselves in iteration `n`. A
+  player who had nothing but passes and mana abilities at their priorities in
+  the trial's first iteration accepts, and one who had more responds at
+  iteration 1 (`vellum_search::shortcut::respond`). An agent answers so, and so
+  does a human who could only pass. Each other human is asked in turn
   (`vellum_session/src/game/proposals.rs`): they see `Status::Proposed` with a
   `ProposalView` and answer with the `respond_shortcut` command, the client's
   responder modal with "Accept" and "Respond at" and a stepper from 1 to the
   count (`Until they win` for a loop that runs until the game ends; the stepper
-  is then capped at 1,000,000). The proposer sees `Status::AwaitingResponses`,
-  a bar reading "Waiting for opponents", and may withdraw the proposal with
+  is then capped at 1,000,000). The proposer sees `Status::AwaitingResponses`, a
+  bar reading "Waiting for opponents", and may withdraw the proposal with
   `cancel_proposal`, which gives them back the same priority (CR 733.2a: a
   player may suggest a shortcut "before any other player acts"). A guest's
   answer and withdrawal travel as `SeatCommand::Respond` and
@@ -3062,7 +3062,7 @@ with its numbers; and each rules question ("does this object have this ability",
 | R10 | An ability on the stack is named by its place on the stack, which the kernel repairs when an entry leaves (§5).                                                                                                                                                                                          | A field in each of 64 entries is copied by every rollout. The repair walks the entries left, which are few.                                                          |
 | R11 | A merged permanent is one object in the slot it always had, its other cards in a zone of their own. A phased-out permanent leaves the battlefield list and bitboard and keeps its zone and incarnation (§5).                                                                                             | Both keep "one slot is one object" true for every reader, and every walk of the battlefield skips the cards underneath and the phased-out permanents for free.       |
 | R12 | A `Decision` names the player it belongs to and the player who answers it. A hidden pick constrains determinization. A named card is one of the game's cards or "another card".                                                                                                                          | Each is an assumption of the session, the saves and the UI as well as the engine, so it was cheapest to settle while few cards depended on it.                       |
-| R13 | A loop of mandatory actions is a draw (CR 104.4b), found by a repeated canonical hash (§12.2). Optional loops that a shortcut entry describes are proposed as one session-level action under CR 733.2, answered by each other player, and run as real casts and activations (§20).                                                                | The draw is a rule. The shortcut is a session feature, not a search one, and the longest line among the keystones is about 60 decisions against a budget of 500.     |
+| R13 | A loop of mandatory actions is a draw (CR 104.4b), found by a repeated canonical hash (§12.2). Optional loops that a shortcut entry describes are proposed as one session-level action under CR 733.2, answered by each other player, and run as real casts and activations (§20).                       | The draw is a rule. The shortcut is a session feature, not a search one, and the longest line among the keystones is about 60 decisions against a budget of 500.     |
 | R14 | Every keystone is playable in the app from both seats with the prompt shapes and animation verbs that exist, and agents answer every new decision legally.                                                                                                                                               | The protocol changes of R12 are proven only by a session, a save and a UI that use them. Polish for cards in no supported deck is not worth its cost.                |
 | R15 | Three foundation groups (events and listeners, layers, replacement) landed first and in order; five groups of keystones followed in parallel, with a review of each and an audit after the foundations.                                                                                                  | The foundations edit the same kernel and rules files.                                                                                                                |
 | R16 | Nothing may assume a library or graveyard has one owner, so that a shared zone can join (§12.4). Subgames, restarts, banding and casting during a search were designed here and built by Part II.                                                                                                        | A shared zone is a constraint on every change, not a feature of one.                                                                                                 |
