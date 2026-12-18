@@ -329,7 +329,6 @@ impl Clipboard {
         #[cfg(test)]
         {
             self.kept = Some(text);
-            return;
         }
         #[cfg(not(test))]
         if let Some(clipboard) = self.open()
