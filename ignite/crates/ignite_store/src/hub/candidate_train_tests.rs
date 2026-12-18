@@ -557,6 +557,29 @@ fn a_schedule_change_keeps_the_generation_and_its_evidence() {
     send(&mut conn, &linux(), fresh, NOW).unwrap();
 }
 
+/// A publication that changes only what candidate rounds, nightly sweeps and the weekly deletion
+/// batch read keeps the train's generation and the evidence listed under it. Release train 7 lost
+/// 88 minutes of verification when a check family joined the nightly rotation.
+#[test]
+fn a_nightly_only_change_keeps_the_generation_and_its_evidence() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let pin = start(&mut conn);
+    let os = Os::Linux;
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(os), NOW);
+    let listed = report(&conn, &lease, os, true);
+    let mut changed = policy(&conn).unwrap().unwrap();
+    changed.rotation.insert("iroh".into());
+    changed.advisory_families.insert("iroh".into());
+    changed.matrix_minutes.insert("full".into(), 120);
+    changed.behavior_paths.insert("iroh".into());
+    changed.preserve_prefixes.insert("iroh:kept".into());
+    publish(&conn, &changed).unwrap();
+    assert_eq!(policy(&conn).unwrap().unwrap(), changed);
+    assert_eq!(train::status(&conn).unwrap().active.unwrap().pin, pin);
+    send(&mut conn, &linux(), listed, NOW).unwrap();
+    assert_eq!(train::evidence(&conn, &pin).unwrap().len(), 1);
+}
+
 #[test]
 fn a_late_witness_invalidates_the_current_generation_only_for_a_member() {
     let mut conn = hub::open_in_memory().unwrap();

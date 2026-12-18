@@ -301,7 +301,7 @@ fn three_identical_conflicts_back_off_until_a_retry_or_new_generation() {
     assert_eq!(listings.load(Ordering::Relaxed), after_retry);
 
     let mut policy = Policy::from_config(&fleet.linux.config);
-    policy.rotation.insert("changed".into());
+    policy.builds.insert("changed".into());
     candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
     let current = fleet.active();
     assert_eq!(current.pin.generation, pin.generation + 1);

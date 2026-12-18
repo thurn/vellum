@@ -657,15 +657,45 @@ impl super::Policy {
     /// train is cut, `repair_after_verdicts` says when a generation's failures start a repair,
     /// `defer_after_minutes` and `switch_off_unattributed` say what happens when a repair window
     /// ends, `deadline_minutes` says when the train stops waiting for checks beyond the mandatory
-    /// ones, and `helpers` says which machines may run portable batches. None of them changes
-    /// which checks a train needs or what their verdicts are, so changing one must not restart a
-    /// train's verification.
+    /// ones, and `helpers` says which machines may run portable batches. They may also differ in
+    /// what steers only candidate rounds, nightly sweeps and the weekly deletion batch:
+    /// `rotation`, `advisory_families`, `matrix_minutes`, `behavior_paths` and
+    /// `preserve_prefixes`. None of them changes which checks a train needs or what their
+    /// verdicts are, so changing one must not restart a train's verification.
     pub fn same_train_evidence(&self, other: &Self) -> bool {
         self.without_schedule() == other.without_schedule()
     }
 
     fn without_schedule(&self) -> Self {
         let mut policy = self.clone();
+        // Every field is named, so a new policy field does not compile until it is sorted here,
+        // as the train's settings are below. On December 17, 2026 a four-line change to one
+        // check family's candidate share, landed on staging at 2:53 PM Pacific, added the family
+        // to `rotation`. The hub published it at 2:56 PM and restarted release train 7's
+        // verification 88 minutes after its cut, though no train reads `rotation`. The new
+        // generation's verdicts arrived only at the train's deadline, so its repair started
+        // then and upkeep filed an incident at once.
+        let super::Policy {
+            candidate: _,
+            train_version: _,
+            train: _,
+            builds: _,
+            native: _,
+            train_platforms: _,
+            rotation,
+            family_shares: _,
+            behavior_paths,
+            preserve_prefixes,
+            advisory_families,
+            matrix_minutes,
+            auto_freeze: _,
+            protected: _,
+        } = &mut policy;
+        rotation.clear();
+        behavior_paths.clear();
+        preserve_prefixes.clear();
+        advisory_families.clear();
+        matrix_minutes.clear();
         if let Some(settings) = &mut policy.train {
             // Every field is named, so a new `[train]` setting does not compile until it is
             // sorted here: cleared if it only schedules the train, kept if evidence listed
