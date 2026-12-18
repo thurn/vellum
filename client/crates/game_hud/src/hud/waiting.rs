@@ -139,6 +139,10 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
     let words = input.words;
     let label = tip_label(words.format(&Msg::hud_waiting_for(waiting.name)))
         .name(LABELS[waiting.side.index()]);
+    let band = input
+        .pager
+        .zip(input.view)
+        .and_then(|(_, view)| super::phase::middle_band(input.profile, view));
     let mut element = row()
         .name(LINES[waiting.side.index()])
         .align_items(Align::Center)
@@ -150,12 +154,11 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
         }));
     // On the phone pager the opponent's board lies under the badges' strip, so the line stands
     // in the middle band between the two boards instead.
-    let band = input
-        .pager
-        .zip(input.view)
-        .and_then(|(_, view)| super::phase::middle_band(input.profile, view));
     element.anchor = Some(if let Some(band) = band {
         let middle = Vec2::new(band.x + band.width / 2.0, band.y + band.height / 2.0);
+        // At a large font scale the label and the button side by side are wider than the
+        // band, so the row is at most as wide as the band and its label breaks onto lines.
+        element.style.max_width = Some(band.width);
         Anchor::Point(middle, Vec2::splat(0.5))
     } else {
         let middle = orb_point(waiting.side, input.profile);
