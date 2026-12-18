@@ -76,9 +76,16 @@ use host::{client, draw, fill_faces};
 use recording::Messages;
 use soft_lock::Progress;
 
-/// The most ticks a run may take before it fails as unfinished: about eleven minutes of the
-/// client's clock. A shortcut turn can take more than five minutes as its casts and triggers play out.
-pub const MOST_TICKS: u32 = 40_000;
+/// The most ticks a run may take before it fails as unfinished: about 22 minutes of the
+/// client's clock. A combo turn of the opponent's can take most of that, and the engine allows
+/// it (`vellum_session`'s `stalls` module). In one game of `legacy-omni-aluren`, the opponent
+/// cast Acererak the Archlich with Aluren dozens of times in one turn, holding priority each
+/// time, so the stack grew to 64 objects before its dungeon rooms resolved. Each cast and
+/// trigger plays its animation on the viewer's screen, so that turn alone took about 32,000
+/// ticks. Random play cannot hurry the
+/// opponent (`TURN_PATIENCE` only presses the viewer's primary button). A run that passes ends
+/// at the same tick under any limit, so a higher limit only costs runs that fail.
+pub const MOST_TICKS: u32 = 80_000;
 
 /// The length of a tick: one frame at 60 frames a second, in nanoseconds.
 pub const TICK: u64 = 16_666_667;

@@ -1,5 +1,10 @@
 [
   {
+    "seed": 59530792597982181,
+    "deck": "legacy-omni-aluren",
+    "seat": 1
+  },
+  {
     "seed": 1,
     "deck": "forgetful-fish",
     "seat": 0
