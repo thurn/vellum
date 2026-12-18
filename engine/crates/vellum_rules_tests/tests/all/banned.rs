@@ -29,6 +29,13 @@ const EXEMPT: &[(&str, &str)] = &[
         "approximate.rs",
         "thread_local!",
     ),
+    (
+        // The mutation tester's record of the nodes it asked neighbours for, which only the
+        // `unmutated` report switches on and reads. No game runs the mutation code, so no
+        // game's result can depend on it.
+        "mutation/neighbours.rs",
+        "thread_local!",
+    ),
 ];
 
 /// The engine crates' sources, without this file, which has to name what it bans.

@@ -163,7 +163,7 @@ struct Dump<'a> {
     generated: usize,
     seed: u64,
     named: &'a [String],
-    only: Option<&'a std::collections::HashSet<String>>,
+    only: Option<&'a std::collections::BTreeSet<String>>,
 }
 
 impl Dump<'_> {
