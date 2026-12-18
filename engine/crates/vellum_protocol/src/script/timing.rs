@@ -12,6 +12,7 @@ mod acts;
 mod batch;
 mod bolt;
 mod cases;
+mod chain;
 mod conventions;
 mod effects;
 mod mill;
@@ -22,6 +23,7 @@ mod rules;
 mod tests;
 
 pub use cases::case_of;
+pub use chain::Chain;
 pub use effects::effects_of;
 pub use own::{OwnStep, OwnTiming, OwnTimings, own_timings};
 

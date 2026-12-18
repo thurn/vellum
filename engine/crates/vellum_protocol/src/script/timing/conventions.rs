@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
+use super::chain::Pace;
 use super::{Curve, Room, StepTiming};
 use crate::protocol::ZoneName;
 use crate::script::Verb;
@@ -32,6 +33,7 @@ struct VerbTimings {
     regroup: Option<f64>,
     room: Option<f64>,
     lands: Option<f64>,
+    chain: Option<Pace>,
 }
 
 /// How an effect is played where a step begins it.
@@ -99,6 +101,7 @@ struct VerbData {
     regroup: Option<f64>,
     room: Option<f64>,
     lands: Option<f64>,
+    chain: Option<Pace>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -199,6 +202,7 @@ impl Conventions {
                     regroup: verb.regroup,
                     room: verb.room,
                     lands: verb.lands,
+                    chain: verb.chain,
                 };
                 (verb.name, timings)
             })
@@ -300,5 +304,13 @@ impl Conventions {
     /// sets that apart from the case's measured values (the verb's `stagger`).
     pub(crate) fn stagger(&self, verb: Verb, case: &str) -> Option<f64> {
         self.verbs.get(verb.name())?.stagger.get(case).copied()
+    }
+
+    /// How a run of resolutions speeds up (the `vanish` verb's `chain`).
+    pub(crate) fn chain(&self) -> Pace {
+        self.verbs
+            .get(Verb::Vanish.name())
+            .and_then(|t| t.chain)
+            .expect("the vanish verb has a chain in data/ui-conventions.json")
     }
 }

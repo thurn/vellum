@@ -12,6 +12,7 @@
 //!   fast, and past `catch_up.quadruple` four times as fast (`data/client/catch-up.json`), so that
 //!   the table catches up with a session that runs ahead of it.
 //! - With reduced motion on, every script starts at `catch_up.reduced` times the usual speed.
+//! - A long run of resolutions plays faster as it goes on, as Arena's does (`pace`).
 //! - When the window changes shape or a row scrolls, every resting place is worked out again
 //!   and the playing script is compiled again for it. A segment under way keeps its start and
 //!   duration and takes the new end pose, and its start pose is changed so that the object's
@@ -33,6 +34,7 @@ mod hand_order;
 mod hand_play;
 mod index;
 mod notices;
+mod pace;
 mod part;
 #[cfg(feature = "driver")]
 pub mod parts;
@@ -65,7 +67,7 @@ use glam::Vec2;
 use vellum_protocol::GameUpdate;
 use vellum_protocol::protocol::{Kind, PlayerView, Status};
 use vellum_protocol::script::{
-    Act, OwnStep, StepTiming, Subject, Table as Played, Turn, Verb, own_timings,
+    Act, Chain, OwnStep, StepTiming, Subject, Table as Played, Turn, Verb, own_timings,
 };
 
 use self::compile::{Compiled, bit, compile};
@@ -110,6 +112,8 @@ pub struct Show {
     /// Whether a script plays faster while many updates wait (`rate_for`).
     catch_up: bool,
     reduce_motion: bool,
+    /// The abilities resolved one after another in the scripts given so far (`pace`).
+    chain: Chain,
     /// The table the last script given ends with, which the next is played from. The scripts
     /// number the abilities on the stack and later steps name them by those numbers, which a
     /// table made from a view alone does not know.
@@ -192,6 +196,7 @@ impl Show {
             waiting: VecDeque::new(),
             catch_up: true,
             reduce_motion: false,
+            chain: Chain::default(),
             played: None,
             unplaced: 0,
             compiled: Cell::new(0),
@@ -479,6 +484,7 @@ impl Show {
     }
 
     fn push_timed(&mut self, mut update: Box<GameUpdate>, timings: Option<Vec<StepTiming>>) {
+        let timings = self.quicken(&update, timings);
         self.hands.arrange(&mut update.view);
         self.prepared = None;
         let number = self.given;
@@ -779,18 +785,5 @@ impl Show {
             .find(|verb| self.unbuilt & bit(*verb) != 0 && self.reported & bit(*verb) == 0)?;
         self.reported |= bit(verb);
         Some(verb)
-    }
-
-    /// The rate a script starts with, counting itself among the `waiting` scripts.
-    fn rate_for(&self, waiting: usize) -> u64 {
-        let catch_up = self.table.data().catch_up;
-        if self.reduce_motion {
-            return catch_up.reduced;
-        }
-        match waiting {
-            n if self.catch_up && n > catch_up.quadruple => 4,
-            n if self.catch_up && n > catch_up.double => 2,
-            _ => 1,
-        }
     }
 }

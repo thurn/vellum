@@ -2818,30 +2818,38 @@ plays that timing. `just client check` checks the motion in a recording, and
   that spell's colors, which flashes as it leaves the spell, flies to the
   permanent on a low arc with a trail of sparks, and flashes on it as it lands;
   the permanent then goes as a destroyed one does. A sweep dissolves the
-  affected permanents in place together. A destroyed permanent falls to ash in
-  about 1 s, an exiled one becomes a vortex, a sacrificed one flashes, and a
-  returned one glows and is gone; none flies to a pile or a hand. A countered
-  spell crumbles on the stack. A resolved instant darkens and dissolves there,
-  or shrinks into its graveyard. A finished ability is gone between two frames.
-  A spell that targets and destroys a permanent first fires a bolt in its colors
-  from the stack: a flash on the spell, about 0.28 s of flight, and a white
-  flash with sparks and licks of light on the permanent, which then breaks up.
-  Wrath of the Skies clears the affected cards together after the energy payment
-  (RwKoGGUmw2k 27:36.4, IEXcjBn3BXk 22:25.4, 5UHzpVvUkfI 26:06.7, UrGalw_f35w
-  19:28.5, 3sEoP_s4DQE 24:49.4, I3Te0m1bBFw 39:50.0, WQiYBv23buw 29:15.67,
-  pE4XSNi-nZc 22:01.3, IHPV6yRaFlk 39:46.9, TbrYIs2juCw 20:07.67, Ho50lkx10Zc
-  40:50.3). Vellum: 395 ms, 260 ms after its cause, in place. Effects: dissolve
-  as it begins (but not mulligan), dissolve as it begins (countered), death as
-  it begins (countered), dissolve as it begins (destroyed), death as it begins
-  (destroyed), dissolve as it begins (sacrificed), death as it begins
-  (sacrificed), dim as it begins (resolved instant or sorcery), blanch as it
-  begins (exiled), warp as it begins (warped), glow as it begins (bounced),
-  bounce as it begins (bounced), stack-exit as it begins (countered), stack-exit
-  as it begins (resolved instant or sorcery), crew as it begins (crew resolves),
-  bolt-birth as it begins (destroyed by spell) (on the spell or ability it comes
-  from), bolt-hit as its bolt lands (destroyed by spell) (in the colors of the
-  spell or ability it comes from), dissolve as its bolt lands (destroyed by
-  spell), death as its bolt lands (destroyed by spell).
+  affected permanents in place together. In a run of more than two abilities
+  resolving one after another, with no spell cast and no new step of the turn
+  between them, every step after the second resolution plays faster, a quarter
+  again faster with each resolution up to twice the usual pace (`chain`). A
+  destroyed permanent falls to ash in about 1 s, an exiled one becomes a vortex,
+  a sacrificed one flashes, and a returned one glows and is gone; none flies to
+  a pile or a hand. A countered spell crumbles on the stack. A resolved instant
+  darkens and dissolves there, or shrinks into its graveyard. A finished ability
+  is gone between two frames. A spell that targets and destroys a permanent
+  first fires a bolt in its colors from the stack: a flash on the spell, about
+  0.28 s of flight, and a white flash with sparks and licks of light on the
+  permanent, which then breaks up. Wrath of the Skies clears the affected cards
+  together after the energy payment. In a long run of resolutions the later ones
+  go quicker: a lone Glaring Fleshraker trigger takes about 2 s from the stack
+  to its damage, and each of ten storm copies of Tendrils of Agony in a row
+  about 1.2 to 1.5 s (RwKoGGUmw2k 27:36.4, IEXcjBn3BXk 22:25.4, 5UHzpVvUkfI
+  26:06.7, UrGalw_f35w 19:28.5, 3sEoP_s4DQE 24:49.4, I3Te0m1bBFw 39:50.0,
+  WQiYBv23buw 29:15.67, pE4XSNi-nZc 22:01.3, IHPV6yRaFlk 39:46.9, TbrYIs2juCw
+  20:07.67, Ho50lkx10Zc 40:50.3, FHDdnadkX70 12:00.0, 3SEgIYXJgdQ 18:25.0,
+  \_R14oAqrau4 4:32.0). Vellum: 395 ms, 260 ms after its cause, in place.
+  Effects: dissolve as it begins (but not mulligan), dissolve as it begins
+  (countered), death as it begins (countered), dissolve as it begins
+  (destroyed), death as it begins (destroyed), dissolve as it begins
+  (sacrificed), death as it begins (sacrificed), dim as it begins (resolved
+  instant or sorcery), blanch as it begins (exiled), warp as it begins (warped),
+  glow as it begins (bounced), bounce as it begins (bounced), stack-exit as it
+  begins (countered), stack-exit as it begins (resolved instant or sorcery),
+  crew as it begins (crew resolves), bolt-birth as it begins (destroyed by
+  spell) (on the spell or ability it comes from), bolt-hit as its bolt lands
+  (destroyed by spell) (in the colors of the spell or ability it comes from),
+  dissolve as its bolt lands (destroyed by spell), death as its bolt lands
+  (destroyed by spell).
 - **emerge.** An ability lifts out of its source and goes on the stack: a small
   copy appears in the middle of its source and travels all but straight to the
   stack, sagging a little toward the middle of the table, and grows as it goes.

@@ -5264,9 +5264,9 @@
     },
     {
       "name": "vanish",
-      "shows": "A card or an ability goes from where it is with no flight, and a card is at its new place as it is gone: destroyed, exiled, sacrificed, countered, returned to a hand, or done resolving. Its step is its going alone; what it left room for closes up after, as one move even where the going is a cut, and where nothing does the next thing follows at once. A permanent that a resolving spell or ability targets and destroys is first struck by a bolt in that spell's colors, which flashes as it leaves the spell, flies to the permanent on a low arc with a trail of sparks, and flashes on it as it lands; the permanent then goes as a destroyed one does. A sweep dissolves the affected permanents in place together.",
+      "shows": "A card or an ability goes from where it is with no flight, and a card is at its new place as it is gone: destroyed, exiled, sacrificed, countered, returned to a hand, or done resolving. Its step is its going alone; what it left room for closes up after, as one move even where the going is a cut, and where nothing does the next thing follows at once. A permanent that a resolving spell or ability targets and destroys is first struck by a bolt in that spell's colors, which flashes as it leaves the spell, flies to the permanent on a low arc with a trail of sparks, and flashes on it as it lands; the permanent then goes as a destroyed one does. A sweep dissolves the affected permanents in place together. In a run of more than two abilities resolving one after another, with no spell cast and no new step of the turn between them, every step after the second resolution plays faster, a quarter again faster with each resolution up to twice the usual pace (`chain`).",
       "arena": {
-        "does": "A destroyed permanent falls to ash in about 1 s, an exiled one becomes a vortex, a sacrificed one flashes, and a returned one glows and is gone; none flies to a pile or a hand. A countered spell crumbles on the stack. A resolved instant darkens and dissolves there, or shrinks into its graveyard. A finished ability is gone between two frames. A spell that targets and destroys a permanent first fires a bolt in its colors from the stack: a flash on the spell, about 0.28 s of flight, and a white flash with sparks and licks of light on the permanent, which then breaks up. Wrath of the Skies clears the affected cards together after the energy payment.",
+        "does": "A destroyed permanent falls to ash in about 1 s, an exiled one becomes a vortex, a sacrificed one flashes, and a returned one glows and is gone; none flies to a pile or a hand. A countered spell crumbles on the stack. A resolved instant darkens and dissolves there, or shrinks into its graveyard. A finished ability is gone between two frames. A spell that targets and destroys a permanent first fires a bolt in its colors from the stack: a flash on the spell, about 0.28 s of flight, and a white flash with sparks and licks of light on the permanent, which then breaks up. Wrath of the Skies clears the affected cards together after the energy payment. In a long run of resolutions the later ones go quicker: a lone Glaring Fleshraker trigger takes about 2 s from the stack to its damage, and each of ten storm copies of Tendrils of Agony in a row about 1.2 to 1.5 s.",
         "evidence": [
           {
             "recording": "RwKoGGUmw2k",
@@ -5311,6 +5311,18 @@
           {
             "recording": "Ho50lkx10Zc",
             "time": "40:50.3"
+          },
+          {
+            "recording": "FHDdnadkX70",
+            "time": "12:00.0"
+          },
+          {
+            "recording": "3SEgIYXJgdQ",
+            "time": "18:25.0"
+          },
+          {
+            "recording": "_R14oAqrau4",
+            "time": "4:32.0"
           }
         ]
       },
@@ -5496,7 +5508,12 @@
         "exiled": 300,
         "next zone": 300
       },
-      "lands": 0.293
+      "lands": 0.293,
+      "chain": {
+        "after": 2,
+        "step": 0.25,
+        "most": 2.0
+      }
     },
     {
       "name": "emerge",
