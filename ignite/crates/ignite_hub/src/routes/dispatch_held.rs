@@ -11,8 +11,8 @@ use ignite_core::ids::{MachineId, TicketId};
 use ignite_core::mix::{self, ProviderLoad};
 use ignite_core::plan_usage::{Hold, model_for_tier};
 use ignite_core::protocol::hub::{MachineFree, ProviderOffer, Reservation};
-use ignite_core::protocol::tickets::{INCIDENT_LABEL, Status, Ticket};
-use ignite_core::shares::{Group, group_of, priority_band};
+use ignite_core::protocol::tickets::{INCIDENT_LABEL, Status, Ticket, TicketType};
+use ignite_core::shares::{Group, forms_group, group_of, priority_band};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
 use ignite_store::hub::{candidate_round, capacity, emergency, fleet, provider_usage, tickets};
@@ -294,7 +294,13 @@ pub fn is_top_epic_p0(conn: &Connection, ticket: &Ticket) -> Result<bool> {
         };
         let active = node.status != Status::Closed;
         let workers = node.workers.filter(|_| active);
-        ancestors.push((id, workers));
+        let container = matches!(
+            node.ticket_type,
+            TicketType::Epic | TicketType::Milestone | TicketType::Meta
+        );
+        if forms_group(container, !active, workers) {
+            ancestors.push((id, workers));
+        }
         parent = node.parent;
     }
     let Group::Epic(epic) = group_of(&ancestors) else {

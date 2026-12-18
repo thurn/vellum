@@ -331,3 +331,31 @@ fn finished_work_is_offered_after_its_epic_is_set_to_zero_and_unfinished_work_is
     let (_, nothing) = ask(&mut conn, 4);
     assert!(nothing.is_null(), "{nothing}");
 }
+
+#[test]
+fn a_child_of_a_closed_plain_ticket_is_offered_as_standalone_work_but_stays_in_its_epic() {
+    // A triage bug files its follow-ups as its own children and then closes. Before, the
+    // children formed a group named after the bug, which had no allocation, so no worker was
+    // ever offered them.
+    let mut conn = open();
+    let ids = write(
+        &mut conn,
+        &json!([
+            {"op":"create","fields":{"title":"Triage findings","type":"bug"}},
+            {"op":"create","parent":"$0","fields":{"title":"Follow-up","type":"bug"}},
+            {"op":"create","fields":{"title":"Parked epic","type":"epic","workers":0}},
+            {"op":"create","parent":"$2","fields":{"title":"Task in the epic"}},
+            {"op":"create","parent":"$3","fields":{"title":"Child of the task"}}
+        ]),
+    );
+    for closed in [&ids[0], &ids[3]] {
+        conn.execute(
+            "UPDATE tickets SET status = 'closed' WHERE id = ?1",
+            [closed.as_str()],
+        )
+        .unwrap();
+    }
+    assert_eq!(ask(&mut conn, 1).1["ticket"], ids[1].as_str());
+    // The closed task's child still belongs to the epic, whose allocation of zero parks it.
+    assert_eq!(ask(&mut conn, 2).1, Value::Null);
+}

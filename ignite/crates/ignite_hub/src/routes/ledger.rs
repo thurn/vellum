@@ -4,7 +4,9 @@
 //!
 //! - `mix`: per class of ticket, worker-hours, dollars, tickets landed and tickets closed with
 //!   nothing landed.
-//! - `standalone`: the tickets with no parent that nobody holds, oldest first, with their state.
+//! - `standalone`: the tickets that nobody holds and that dispatch offers outside any epic's
+//!   pool, oldest first, with their state. That includes a ticket whose parents are only plain
+//!   tickets that are closed or have no allocation ([`shares::forms_group`]).
 //! - `filers`: automatic tickets by kind, filed and closed with nothing landed.
 //! - `costly`: the ten tickets that cost the most.
 //! - `quality`: landings, repairs per 100 landings, reverts and what repairs cost.
@@ -30,11 +32,12 @@
 mod cloud;
 mod progress;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use rusqlite::{Connection, TransactionBehavior, params};
 use serde_json::{Value, json};
 
+use ignite_core::shares;
 use ignite_core::time::Timestamp;
 
 use super::{Request, Response};
@@ -57,7 +60,7 @@ const TICKETS_SQL: &str = "SELECT id, parent, type, status, labels, title, lande
         json_extract(metadata, '$.ignite_fault.subject'), \
         julianday(created_at) >= julianday(?1, ?2), \
         julianday(closed_at) >= julianday(?1, ?2), \
-        julianday(landed_at) >= julianday(?1, ?2), frozen_weight \
+        julianday(landed_at) >= julianday(?1, ?2), frozen_weight, workers \
     FROM tickets ORDER BY id";
 
 /// The spend windows that started in the period.
@@ -222,6 +225,8 @@ struct Ticket {
     age_hours: f64,
     assignee: Option<String>,
     allocation: Option<i64>,
+    /// The worker allocation that makes a ticket the group of the tickets under it.
+    workers: Option<u32>,
     /// `metadata.ignite_fault.category` and `subject`, for a ticket Ignite filed.
     fault: Option<String>,
     in_period: InPeriod,
@@ -266,6 +271,7 @@ fn load_tickets(conn: &Connection, period: &Period) -> rusqlite::Result<Tickets>
                 age_hours: row.get::<_, Option<f64>>(7)?.unwrap_or(0.0),
                 assignee: nonempty(row.get(8)?),
                 allocation: row.get(9)?,
+                workers: row.get(15)?,
                 fault: nonempty(row.get(10)?),
                 in_period: InPeriod {
                     filed: row.get::<_, Option<bool>>(11)?.unwrap_or(false),
@@ -411,11 +417,12 @@ fn standalone(conn: &Connection, tickets: &Tickets) -> Result<Lines, String> {
         .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
         .and_then(Iterator::collect)
         .map_err(|e| e.to_string())?;
+    let by_id: HashMap<&str, &Ticket> = tickets.all.iter().map(|t| (t.id.as_str(), t)).collect();
     let mut alone: Vec<&Ticket> = tickets
         .all
         .iter()
         .filter(|t| {
-            t.parent.is_none()
+            !in_group(t, &by_id)
                 && !is_container(t)
                 && (t.status == "open" || t.status == "pending_approval")
                 && t.assignee.is_none()
@@ -454,6 +461,28 @@ fn standalone(conn: &Connection, tickets: &Tickets) -> Result<Lines, String> {
         }));
     }
     Ok((lines, Value::Array(data)))
+}
+
+/// Whether any ancestor of `ticket` forms a group for it ([`shares::forms_group`]), as
+/// dispatch decides. A ticket whose only ancestors are closed or unallocated plain tickets is
+/// offered as a standalone ticket, so the list shows it with them.
+fn in_group(ticket: &Ticket, by_id: &HashMap<&str, &Ticket>) -> bool {
+    let mut seen = HashSet::new();
+    let mut parent = ticket.parent.as_deref();
+    while let Some(id) = parent {
+        let Some(node) = by_id.get(id).filter(|_| seen.insert(id)) else {
+            return false;
+        };
+        if shares::forms_group(
+            is_container(node) || node.kind == "milestone",
+            node.status == "closed",
+            node.workers,
+        ) {
+            return true;
+        }
+        parent = node.parent.as_deref();
+    }
+    false
 }
 
 fn filers(tickets: &Tickets, spend: &Spend) -> Lines {

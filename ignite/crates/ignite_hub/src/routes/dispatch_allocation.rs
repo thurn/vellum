@@ -66,14 +66,15 @@ pub(crate) fn saved_work(conn: &Connection, ticket: &Ticket) -> Result<SavedWork
 }
 
 impl Snapshot {
-    /// The group a ticket shares workers in: its ancestors, nearest first, through
-    /// [`shares::group_of`].
+    /// The group a ticket shares workers in: its ancestors that form a group
+    /// ([`shares::forms_group`]), nearest first, through [`shares::group_of`].
     pub(super) fn group(&self, id: &TicketId) -> Group {
         let ancestors: Vec<(TicketId, Option<u32>)> = self
             .ancestors(id)
-            .map(|id| {
-                let workers = self.nodes.get(&id).and_then(|n| n.workers);
-                (id, workers)
+            .filter_map(|id| {
+                let node = self.nodes.get(&id)?;
+                shares::forms_group(node.container, node.closed, node.workers)
+                    .then_some((id, node.workers))
             })
             .collect();
         if ancestors.is_empty()

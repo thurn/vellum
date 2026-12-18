@@ -146,6 +146,18 @@ pub fn group_of(ancestors: &[(TicketId, Option<u32>)]) -> Group {
         .map_or(Group::General, |(id, _)| Group::Epic(id.clone()))
 }
 
+/// Whether an ancestor forms the group of the tickets under it, and so belongs in the list
+/// [`group_of`] reads. An epic, milestone or meta-ticket (`container`) always does. Any other
+/// ticket does only while it is open and has its own allocation (`workers`). A ticket filed under
+/// a plain task or bug would otherwise land in a group named after that ticket with no allocation,
+/// which dispatch never offers. Triage tickets filed their follow-ups as children that way: the
+/// five children of one closed bug stayed ready and unclaimed for three hours while slots sat idle.
+/// Skipping such an ancestor puts its children in the pool they would have had without it: the
+/// enclosing epic's, or the standalone one.
+pub fn forms_group(container: bool, closed: bool, workers: Option<u32>) -> bool {
+    container || (!closed && workers.is_some())
+}
+
 /// Whether group `a`, holding `a_held`, comes before group `b`, holding `b_held`, for the next
 /// worker: fewer in progress per share once given this worker first (`(held + 1) / share`, the
 /// D'Hondt quotient), then the larger share, then the earlier in the input (`a_index < b_index`).
@@ -431,6 +443,14 @@ mod tests {
         let top = (id("Tq44s"), None);
         assert_eq!(group_of(&[milestone, top]), Group::Epic(id("Tq44s")));
         assert_eq!(group_of(&[]), Group::General);
+    }
+
+    #[test]
+    fn only_containers_and_open_allocated_tickets_form_groups() {
+        assert!(forms_group(true, true, None));
+        assert!(forms_group(false, false, Some(300)));
+        assert!(!forms_group(false, false, None));
+        assert!(!forms_group(false, true, Some(300)));
     }
 
     #[test]

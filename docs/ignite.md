@@ -7356,9 +7356,14 @@ separately weighted automated sources. For two epics, run
   worker weight. A top-level epic filed with no allocation gets the default
   weight; an epic filed under a parent stays blank. Ordinary work in an epic
   with no weight in its line stays parked. Standalone tickets use the General
-  pool, whose default weight is 1. A blank source allocation lets its standalone
-  tickets share the General pool. An explicit positive source weight gives them
-  a separate pool.
+  pool, whose default weight is 1. A plain ticket (not an epic, milestone or
+  meta-ticket) forms a pool for its children only while it is open and has an
+  allocation of its own. Otherwise its children use the pool they would have
+  without it: the enclosing epic's, or the General pool. So follow-ups filed
+  under a triage bug are offered as standalone work, and `ignite ledger` lists
+  them with the standalone tickets. A blank source allocation lets its
+  standalone tickets share the General pool. An explicit positive source weight
+  gives them a separate pool.
 - Allocation zero and `--max-workers` hold back an epic's new work, not its
   finished work. This includes a reverted landing, a saved branch that reached a
   landing gate, and work saved after an active freeze refused its landing. A

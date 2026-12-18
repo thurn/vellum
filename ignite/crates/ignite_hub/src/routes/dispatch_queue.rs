@@ -379,6 +379,8 @@ struct Node {
     max_workers: Option<u32>,
     in_progress: bool,
     closed: bool,
+    /// An epic, milestone or meta-ticket ([`ignite_core::shares::forms_group`]).
+    container: bool,
 }
 
 /// Every ticket's place in the tree, the reservations and the chains of waiting tickets.
@@ -413,7 +415,7 @@ impl Snapshot {
         // have a parent and so are not loose, would wait for an allocation nobody sets.
         let mut statement = conn.prepare(&format!(
             "SELECT id, parent, coalesce(workers, CASE type WHEN 'meta' THEN 1 END), max_workers,
-             status, {SOURCE_FIELDS} FROM tickets"
+             status, type IN ('epic', 'milestone', 'meta'), {SOURCE_FIELDS} FROM tickets"
         ))?;
         let rows = statement.query_map([], |row| {
             Ok((
@@ -422,13 +424,14 @@ impl Snapshot {
                 row.get::<_, Option<u32>>(2)?,
                 row.get::<_, Option<u32>>(3)?,
                 row.get::<_, String>(4)?,
-                allocation_source(row, 5)?,
+                row.get::<_, bool>(5)?,
+                allocation_source(row, 6)?,
             ))
         })?;
         let mut nodes = HashMap::new();
         let mut live = HashSet::new();
         for row in rows {
-            let (id, parent, workers, max_workers, status, source) = row?;
+            let (id, parent, workers, max_workers, status, container, source) = row?;
             if status != "closed" {
                 live.insert(id.clone());
             }
@@ -441,6 +444,7 @@ impl Snapshot {
                     max_workers,
                     in_progress: status == "in_progress",
                     closed: status == "closed",
+                    container,
                 },
             );
         }

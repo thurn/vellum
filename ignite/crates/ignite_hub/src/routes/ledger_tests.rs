@@ -313,12 +313,23 @@ fn standalone_tickets_show_whether_they_are_ready_blocked_or_need_a_person() {
     ticket(&conn, "TEPIC", "epic", "open", &[]);
     ticket(&conn, "TEPIC.1", "task", "open", &[]);
     ticket(&conn, "TDONE", "task", "closed", &[]);
+    // Standalone again: the child of a closed plain ticket, which dispatch offers outside any
+    // epic. Not standalone: the child of an open ticket with its own allocation.
+    ticket(&conn, "TDONE.1", "bug", "open", &[]);
+    ticket(
+        &conn,
+        "TPOOL",
+        "task",
+        "in_progress",
+        &[("assignee", "'local_y'"), ("workers", "2")],
+    );
+    ticket(&conn, "TPOOL.1", "task", "open", &[]);
     conn.execute_batch(
         "INSERT INTO edges (src, dst, kind) VALUES ('TBLOCKED', 'TBLOCKER', 'blocks');",
     )
     .unwrap();
     let standalone = lines(&ledger(&mut conn, ""), "standalone");
-    assert_eq!(standalone.len(), 4, "{standalone:?}");
+    assert_eq!(standalone.len(), 5, "{standalone:?}");
     assert_eq!(
         standalone[0],
         "TREADY     30.0 h  ready              alloc  100  machine:jarvis   Title of TREADY"
@@ -335,6 +346,7 @@ fn standalone_tickets_show_whether_they_are_ready_blocked_or_need_a_person() {
     assert_eq!(state("TBLOCKED"), "blocked by TBLOCKER");
     assert_eq!(state("TPERSON"), "needs person");
     assert_eq!(state("TWAITS"), "pending approval");
+    assert_eq!(state("TDONE.1"), "ready");
     // A parked ticket's allocation of zero is shown as zero.
     assert!(
         standalone
