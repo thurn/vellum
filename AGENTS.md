@@ -40,17 +40,6 @@ file.
 - Check: would a colleague reading it have to ask "meaning what?" If so, put the
   answer in the text.
 
-For example, instead of:
-
-> The phone dressed the cards the opponent looks at as the pile's top, at a
-> depth over it, so the pile showed no card beneath them.
-
-write:
-
-> On the phone layout, cards the opponent was looking at from the top of their
-> library were drawn as the library's top card, stacked above the pile, so the
-> library looked empty underneath them.
-
 ## Code structure
 
 Every design has to hold at 50,000 cards. A mechanic that exists for one card

@@ -2500,5 +2500,10 @@
     "label": "AGENTS.md tells agents to bound what a read, search or command returns, so fewer tool results over 2,000 tokens stay in the context and are read again on every later request.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "The root AGENTS.md, which every session reads in full, drops its worked example of rewriting a sentence, about 700 bytes of fixed prefix per request.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]
