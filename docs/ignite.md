@@ -4745,58 +4745,59 @@ as `[tip] billions` is. The budget is `[train] verify_minutes` of the roster's
 wall time, or the minutes left before the train's deadline if fewer, less what
 the earlier rounds on the platform spent at the same head, in this generation or
 an earlier one (a new generation on an unchanged head is no nearer its
-deadline): the larger of their measured wall time and the estimated cost of the kept checks that already have a
-verdict. Each verifier remembers its rounds' wall time and the estimated cost of
-the checks they ran, and later rounds at that head multiply every estimate
-by the ratio of the two (at least 1, at most 8), so an underestimate shrinks the
-later selections instead of overrunning. On train 5, 162,453 checks were
-selected "within 60 minutes", and 77,801 of them took 1 hour 36 minutes. The
-first round of a generation scales its estimates by the ratio last measured on
-the platform, in an earlier generation or train, until its own rounds are large
-enough to measure. Starting each generation at 1 let the first rounds of trains
-5 and 6 select about 188,000 macOS checks, which kept their first generations
-verifying for hours. The forced checks are build checks, protected checks,
-checks whose own file the train's commits edit, displaced gate catches and
-witnesses, the checks whose open regression a landing in the train fixes, and
-every check that failed earlier in the train or whose failure a repair in the
-train fixes, so a repair can never select a failure away. Any other check that
-was an obligation in an earlier round or generation stays one, because the hub
-never lets a generation's obligations shrink, but its cost is charged to the
-budget first. Before that charge, each round spent the whole budget again on top
-of the earlier rounds' selection: release train 5's macOS forced count grew from
-25,373 to 187,826 to 302,569 over three rounds, until every listed check was
-required. The tip round's selection line prints the forced count by reason, the
-kept count, the round's budget against `verify_minutes`, the minutes earlier
-rounds used, the minutes left before the deadline and the factor the estimates
-were scaled by. A check that is not forced and has an open regression ticket
-whose fix the train does not carry is never selected by score, so a failure
-already filed cannot hold the train. The others are taken by value, ties by
-name, until the next would pass the budget; a check without a recorded cost
-counts as its family's median. A check's value is its product catches in the
-last 30 days, plus a prior of 20 runs at its family's failure rate, per CPU
-second, times its family's `severity` (in `ignite/checks/*.toml`, 1 when
-absent). The correctness families (`rust`, `script`, `card-text` and `pytest`)
-set 10 and the client flows (`client-test` and `client-autoplay`) set 3, so a
-rules-engine bug outweighs a layout defect and correctness checks are taken
-first. Each check's share of the prior follows where its family's catches fell
-among checks whose names share a `/`-separated part with it, because per-check
-catches are too sparse to rank by: in the 18 days to December 17, 73 interface
-defects each failed a median of 2 of about 283,000 checks, but they clustered by
-window, and five of the narrow and scaled windows caught 65 of them at 30% of
-the family's cost. For each part position, the rate among the other checks
-sharing the part is pulled toward the family's by a pseudo-count of 20 checks
-(`PART_PRIOR_CHECKS`), the check's multiplier is the product of those rates over
-the family's, and the multipliers are rescaled to average 1, so pooling moves a
-family's prior between its checks without changing its total. A family without
-catches, or whose check names have no `/`, keeps the plain value. Each check's
-cost includes its part of the start-up of the batch it runs in: tip verification
-cuts a family into batches of `[tip] claim_seconds`, each one command that
-starts again, while a check's recorded cost has the start-up taken out. Without
-that charge a family of cheap checks looked almost free next to other families,
-and release train 7's first generation took 154,497 of its 282,985 interface
-checks within 60 minutes. Every other listed check is deferred: the verifier
-sends its key with the evidence, the hub counts it, and it never holds the
-train. Deferred checks run after `master` moves (see
+deadline): the larger of their measured wall time and the estimated cost of the
+kept checks that already have a verdict. Each verifier remembers its rounds'
+wall time and the estimated cost of the checks they ran, and later rounds at
+that head multiply every estimate by the ratio of the two (at least 1, at most
+8), so an underestimate shrinks the later selections instead of overrunning. On
+train 5, 162,453 checks were selected "within 60 minutes", and 77,801 of them
+took 1 hour 36 minutes. The first round of a generation scales its estimates by
+the ratio last measured on the platform, in an earlier generation or train,
+until its own rounds are large enough to measure. Starting each generation at 1
+let the first rounds of trains 5 and 6 select about 188,000 macOS checks, which
+kept their first generations verifying for hours. The forced checks are build
+checks, protected checks, checks whose own file the train's commits edit,
+displaced gate catches and witnesses, the checks whose open regression a landing
+in the train fixes, and every check that failed earlier in the train or whose
+failure a repair in the train fixes, so a repair can never select a failure
+away. Any other check that was an obligation in an earlier round or generation
+stays one, because the hub never lets a generation's obligations shrink, but its
+cost is charged to the budget first. Before that charge, each round spent the
+whole budget again on top of the earlier rounds' selection: release train 5's
+macOS forced count grew from 25,373 to 187,826 to 302,569 over three rounds,
+until every listed check was required. The tip round's selection line prints the
+forced count by reason, the kept count, the round's budget against
+`verify_minutes`, the minutes earlier rounds used, the minutes left before the
+deadline and the factor the estimates were scaled by. A check that is not forced
+and has an open regression ticket whose fix the train does not carry is never
+selected by score, so a failure already filed cannot hold the train. The others
+are taken by value, ties by name, until the next would pass the budget; a check
+without a recorded cost counts as its family's median. A check's value is its
+product catches in the last 30 days, plus a prior of 20 runs at its family's
+failure rate, per CPU second, times its family's `severity` (in
+`ignite/checks/*.toml`, 1 when absent). The correctness families (`rust`,
+`script`, `card-text` and `pytest`) set 10 and the client flows (`client-test`
+and `client-autoplay`) set 3, so a rules-engine bug outweighs a layout defect
+and correctness checks are taken first. Each check's share of the prior follows
+where its family's catches fell among checks whose names share a `/`-separated
+part with it, because per-check catches are too sparse to rank by: in the 18
+days to December 17, 73 interface defects each failed a median of 2 of about
+283,000 checks, but they clustered by window, and five of the narrow and scaled
+windows caught 65 of them at 30% of the family's cost. For each part position,
+the rate among the other checks sharing the part is pulled toward the family's
+by a pseudo-count of 20 checks (`PART_PRIOR_CHECKS`), the check's multiplier is
+the product of those rates over the family's, and the multipliers are rescaled
+to average 1, so pooling moves a family's prior between its checks without
+changing its total. A family without catches, or whose check names have no `/`,
+keeps the plain value. Each check's cost includes its part of the start-up of
+the batch it runs in: tip verification cuts a family into batches of
+`[tip] claim_seconds`, each one command that starts again, while a check's
+recorded cost has the start-up taken out. Without that charge a family of cheap
+checks looked almost free next to other families, and release train 7's first
+generation took 154,497 of its 282,985 interface checks within 60 minutes. Every
+other listed check is deferred: the verifier sends its key with the evidence,
+the hub counts it, and it never holds the train. Deferred checks run after
+`master` moves (see
 [Deferred checks after promotion](#deferred-checks-after-promotion)).
 `verify_minutes = 0` requires every listed check. Scheduled native sweeps,
 nightly matrices, fuzzing, generated exploration and audits keep their own
