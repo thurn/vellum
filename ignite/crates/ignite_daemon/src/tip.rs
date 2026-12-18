@@ -449,8 +449,9 @@ pub enum TipOutcome {
     Recovered,
     /// A newer tip arrived during the round; the next round verifies it.
     Superseded { by: Commit },
-    /// In train mode, every check without a verdict at the shipped `master` ran, and these
-    /// failed there (see `train::after`). `master` and every train are untouched.
+    /// In train mode, the sweep at the shipped `master` ran the checks without a verdict there
+    /// that it could claim, and these failed (see `train::after`). `master` and every train are
+    /// untouched.
     Swept { ran: u32, failed: Vec<CheckName> },
     /// In train mode, the round ran the build checks of the newest `staging` tip for `green`
     /// alone (see `green`). `moved` says whether `green` is now at the tip. `master` and every

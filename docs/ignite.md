@@ -4918,6 +4918,12 @@ round that moves `green` to the newest `staging` tip goes first when one is due
   December 17 it refused every claim while the train policy was on, so each
   sweep listed and built at `master` for most of an hour and then ran no check:
   the `script` family went 55 hours without a verdict at `master`.
+- A sweep counts `master` as swept only when each check it set out to run either
+  ran or was left to a machine that holds or answered its batch. Otherwise the
+  next round sweeps `master` again. Multivac's refused sweep on December 17
+  still counted `master` as swept, so it did not sweep that `master` again after
+  the hub was fixed, and `client-interface` stayed without a verdict until
+  `master` moved.
 - The scheduled native families, nightly matrices, fuzzing and audits keep their
   own schedules.
 

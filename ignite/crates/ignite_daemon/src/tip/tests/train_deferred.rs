@@ -333,3 +333,50 @@ fn a_helper_sweeps_every_master_through_a_day_of_back_to_back_trains() {
         assert_eq!(swept, [old.check.clone(), expensive.check.clone()]);
     }
 }
+
+#[test]
+fn a_sweep_whose_claims_the_hub_refuses_sweeps_master_again() {
+    let (fleet, expensive, old) = promoting_with(name_helper);
+    let refusing = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let mut helper = helper(&fleet);
+    let refused = refusing.clone();
+    helper.hub = Arc::new(
+        SpyHub::new(fleet.world.hub.clone())
+            .with_candidates(fleet.db.clone())
+            .with_clock(fleet.world.clock.clone())
+            .with_verifier(helper.machine.clone())
+            .refusing(move |name| {
+                (name == "tip_claim" && refused.load(std::sync::atomic::Ordering::SeqCst)).then(
+                    || ignite_core::traits::Error::Conflict("the hub refused the claim".into()),
+                )
+            }),
+    );
+    let mut owner = fleet.local();
+    ship(&fleet, &mut owner);
+    let before = fleet.world.work.runs().len();
+
+    // The hub refuses every claim, so the helper runs nothing and `master` is not swept.
+    let mut helping = TipVerifier::new(fleet.world.work.clone(), "test").with_host(HELPER);
+    assert_eq!(
+        helping.round(&helper, 0).unwrap().unwrap().1,
+        TipOutcome::Swept {
+            ran: 0,
+            failed: vec![]
+        }
+    );
+    assert!(ran_at(&fleet, CUT, before).is_empty());
+
+    // Once the hub grants claims, the helper's next round sweeps the same `master` again.
+    refusing.store(false, std::sync::atomic::Ordering::SeqCst);
+    let selected = helping.next_candidate(&helper).unwrap().unwrap();
+    assert_eq!(selected.commit, commit(CUT));
+    assert_eq!(
+        helping.round(&helper, 0).unwrap().unwrap().1,
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![]
+        }
+    );
+    assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
+    assert!(helping.next_candidate(&helper).unwrap().is_none());
+}

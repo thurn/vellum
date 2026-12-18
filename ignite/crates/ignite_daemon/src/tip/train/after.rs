@@ -33,6 +33,11 @@
 //!   checks train 5 deferred waited for helpers that had nothing to run. Each machine cuts the
 //!   same batches and claims each from the hub before running it (see `families`), so the
 //!   canonical host and the helpers split a sweep between them.
+//! - A sweep counts `master` as swept only when each check it set out to run either ran here
+//!   or was left to another machine that holds or answered its batch. On December 17 the hub
+//!   refused every claim the helpers made at `master`. Multivac's sweep ran nothing and still
+//!   counted `master` as swept, so it did not sweep that `master` again once the hub granted
+//!   claims, and `client-interface` went more than a day without a verdict there.
 
 use std::collections::{HashMap, HashSet};
 
@@ -45,7 +50,7 @@ use ignite_core::traits::{Error, Result};
 
 use super::super::coverage::{Required, Scope};
 use super::super::culprit::BlameEntry;
-use super::super::families::{FamilyBatches, RunPhase};
+use super::super::families::{Elsewhere, FamilyBatches, RunPhase};
 use super::super::verify::count;
 use super::super::{ListingPhase, TipCheck, TipOutcome, TipRun, TipVerifier, meter, tail};
 use super::{Selected, distinct_keys, remote, require_running, send};
@@ -239,13 +244,16 @@ impl TipVerifier {
         tally.cached = count(checks.len() - pending.len());
         self.oldest_results_first(ctx, master, &mut pending);
         let mut verdicts: HashMap<ResultKey, TipRun> = HashMap::new();
+        let mut unrun = 0;
         if !pending.is_empty() {
             eprintln!(
                 "ignite: master is at {master}; running the {} checks without a verdict there",
                 pending.len()
             );
-            let (ended, runs, _) = self.run_families(ctx, master, &pending, RunPhase::Deferred)?;
+            let (ended, runs, elsewhere) =
+                self.run_families(ctx, master, &pending, RunPhase::Deferred)?;
             tally.ran = count(runs.len());
+            unrun = unaccounted(&pending, &runs, &elsewhere);
             let by_name: HashMap<&CheckName, &TipCheck> =
                 pending.iter().map(|check| (&check.check, *check)).collect();
             for run in runs {
@@ -278,11 +286,25 @@ impl TipVerifier {
             .collect();
         let names: Vec<CheckName> = failed.iter().map(|check| check.check.clone()).collect();
         self.file_deferred_failures(ctx, (earlier.as_ref(), master), &failed, &verdicts)?;
-        self.swept = Some(master.clone());
+        self.mark_swept(master, unrun);
         Ok(TipOutcome::Swept {
             ran: tally.ran,
             failed: names,
         })
+    }
+
+    /// Records `master` as swept to the end when none of its checks went `unrun`. A check whose
+    /// batch the hub refused or could not answer for, and that no other machine holds, has no
+    /// verdict yet, so the next round sweeps `master` again for it.
+    fn mark_swept(&mut self, master: &Commit, unrun: usize) {
+        if unrun == 0 {
+            self.swept = Some(master.clone());
+            return;
+        }
+        eprintln!(
+            "ignite: {unrun} deferred checks at {master} were not run here or claimed \
+             elsewhere; the next round sweeps master again"
+        );
     }
 
     /// Whether this machine's `families` and `tip_families` lists, if it has them, name `family`.
@@ -400,6 +422,20 @@ impl TipVerifier {
         }
         Ok(())
     }
+}
+
+/// How many of `pending` neither ran here (`runs`) nor were left to another machine that holds
+/// or answered their batch (`elsewhere`).
+fn unaccounted(pending: &[&TipCheck], runs: &[TipRun], elsewhere: &Elsewhere) -> usize {
+    let accounted: HashSet<&CheckName> = runs
+        .iter()
+        .map(|run| &run.check)
+        .chain(elsewhere.values().flatten())
+        .collect();
+    pending
+        .iter()
+        .filter(|check| !accounted.contains(&check.check))
+        .count()
 }
 
 /// Puts the families, and each family's batches, in the order of their first check in
