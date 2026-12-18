@@ -2,24 +2,23 @@
 are checked against (docs/engine-architecture.md, section 17.2).
 
 `oracle-setup` installs Maven and openjdk@21 with Homebrew when they are missing (on Windows,
-the Microsoft Build of OpenJDK 21 with winget, and Maven from Apache into the cache), fetches each
-oracle at the commit pinned below into $VELLUM_CACHE/oracles, and builds only the
-modules the harnesses need, with JAVA_HOME on JDK 21 and a Maven repository of its own in the
-cache. A checkout at its pin whose build stamp matches is left alone, so a second run is a quick
-no-op. Logs go to oracles/logs; the command prints a JSON summary on stdout.
+the Microsoft Build of OpenJDK 21 with winget, and Maven from Apache into the cache), fetches
+each oracle at the commit pinned below into $VELLUM_CACHE/oracles, and builds only the modules
+the harnesses need, with JAVA_HOME on JDK 21 and a Maven repository of its own in the cache. A
+checkout at its pin whose build stamp matches is left alone. Logs go to oracles/logs; the
+command prints a JSON summary on stdout.
 
 `oracle-smoke` runs one existing XMage test class and one Forge `sim` game of the Milestone 1
 deck against itself.
 
-`oracle` dumps every card scenario (`vellum_scenario dump`), plays them in XMage, as the JUnit
-classes `xmage.py` exports into its checkout and runs with Maven, and in Forge, through the
-exporter in `forge.py`, and prints a JSON summary per oracle: each scenario passes,
-fails, is on the divergence allowlist (data/oracle-divergences.json: where the oracle is wrong,
-with the Comprehensive Rules citation that says so) or is unsupported (outside the exporter's
-vocabulary, with the reason). It fails on any failure the allowlist does not explain. Logs and
-the full results go to oracles/logs. Forge's AI also plays a few games of the deck, unless
-`--no-sim`. With `--lock-wait`, a run that finds another holding the oracles that long gives up
-with `deps.CANNOT_RUN` instead of waiting further.
+`oracle` dumps every card scenario (`vellum_scenario dump`), plays them in XMage and in Forge,
+and prints a JSON summary per oracle: each scenario passes, fails, is on the divergence
+allowlist (data/oracle-divergences.json: where the oracle is wrong, with the Comprehensive Rules
+citation that says so) or is unsupported (outside the exporter's vocabulary, with the reason).
+It fails on any failure the allowlist does not explain. Logs and the full results go to
+oracles/logs. Forge's AI also plays a few games of the deck, unless `--no-sim`. With
+`--lock-wait`, a run that finds another holding the oracles that long gives up with
+`deps.CANNOT_RUN` instead of waiting further.
 """
 
 from __future__ import annotations
@@ -89,11 +88,6 @@ def root() -> Path:
     path = paths.cache_root() / "oracles"
     path.mkdir(parents=True, exist_ok=True)
     return path
-
-
-def side_hash(oracle: Oracle) -> str:
-    """The side hash of `oracle` in this repository, as the oracle check family hashes it."""
-    return oracle_runner.side_hash(paths.REPO, oracle.name, oracle.commit)
 
 
 def checkout(oracle: Oracle) -> Path:
@@ -581,6 +575,7 @@ def check_forge(exports: oracle_exports.Exports, work: Path) -> dict[str, object
     scenarios = work / "forge-scenarios.json"
     scenarios.write_text(json.dumps(exports.forge, indent=1))
     classes = root() / "forge-harness"
+    side = oracle_runner.side_hash(paths.REPO, "forge", FORGE.commit)
     results = oracle_runner.run_forge_harness(
         java_home(),
         forge_jar(),
@@ -589,7 +584,7 @@ def check_forge(exports: oracle_exports.Exports, work: Path) -> dict[str, object
         scenarios,
         work / "forge-results.json",
         log_dir() / "forge-oracle.log",
-        oracle_runner.cds_archive(root(), "forge", side_hash(FORGE)),
+        oracle_runner.cds_archive(root(), "forge", side),
     )
     return oracle_summary.summarize(
         results, exports.skipped, oracle_summary.divergences(DIVERGENCES, "forge")
@@ -607,12 +602,10 @@ def compiled_tests() -> Path:
 
 
 def clear_compiled_tests() -> None:
-    """Deletes the compiled exported tests left by earlier runs.
-    `oracle_runner.write_xmage_tests` replaces the sources, but Maven's incremental compile can keep an older `.class` for a source that was
-    rewritten within its timestamp resolution, and it never removes the class of a source that no
-    longer exists. Surefire runs every `*VellumTest` class it finds, so a stale one is played as
-    if it were the scenario just exported: the oracle check then failed on one machine and
-    passed on another for the same input."""
+    """Deletes the compiled exported tests left by earlier runs: Maven can keep a stale `.class`,
+    and Surefire plays every `*VellumTest` class it finds, so a stale one was played as if it
+    were the scenario just exported (the check passed on one machine and failed on another).
+    """
     shutil.rmtree(compiled_tests(), ignore_errors=True)
 
 
@@ -659,7 +652,7 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
                 src_dir,
                 classes,
                 log,
-                side_hash(XMAGE),
+                oracle_runner.side_hash(paths.REPO, "xmage", XMAGE.commit),
             )
             if classes
             else {}
