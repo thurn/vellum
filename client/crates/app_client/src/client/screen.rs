@@ -716,7 +716,7 @@ impl Client {
         &mut self,
         message: game_hud::prompts::router::ShortcutMessage,
     ) -> bool {
-        use game_hud::prompts::router::{Router, ShortcutMessage};
+        use game_hud::prompts::router::ShortcutMessage;
         use vellum_protocol::protocol::Status;
         // [CR 733.2b]: the responder accepts the proposal or names the iteration where they
         // will choose differently; the proposer's "Cancel" takes the proposal back.
@@ -736,9 +736,10 @@ impl Client {
                 return changed;
             }
             (ShortcutMessage::CancelProposal, Some(Status::AwaitingResponses { proposal })) => {
-                let request = Router::cancel_proposal(&proposal);
-                self.commands
-                    .push_back(SessionCommand::CancelProposal(request));
+                if let Some(request) = self.features.prompts.cancel_proposal(&proposal) {
+                    self.commands
+                        .push_back(SessionCommand::CancelProposal(request));
+                }
                 return false;
             }
             (

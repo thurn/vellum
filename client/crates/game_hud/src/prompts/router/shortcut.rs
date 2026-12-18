@@ -62,6 +62,10 @@ pub struct Responding {
     pub proposal: u32,
     /// The iteration, counted from 1 up to the proposal's count.
     pub at: u32,
+    /// Whether "Accept" or "Respond at" has sent the viewer's answer. A player answers a
+    /// proposal once, so the modal takes no more presses until the session's next view closes
+    /// it: a second press would send an answer to a proposal that is no longer open.
+    pub answered: bool,
 }
 
 /// The most iterations the responder's stepper reaches for a loop that runs until someone wins.
@@ -223,6 +227,12 @@ impl Router {
             .map_or(1, |responding| responding.at)
     }
 
+    /// Whether the viewer has already sent an answer to `proposal`.
+    fn answered(&self, proposal: u32) -> bool {
+        (self.responding)
+            .is_some_and(|responding| responding.proposal == proposal && responding.answered)
+    }
+
     /// Takes a press in the responder modal for `proposal`, another player's shortcut. Returns
     /// whether the modal changed, and the answer "Accept" or "Respond at" sends.
     pub fn respond(
@@ -231,13 +241,24 @@ impl Router {
         proposal: &ProposalView,
     ) -> (bool, Option<RespondRequest>) {
         let at = self.responding_at(proposal.proposal);
-        let answer = |response| RespondRequest {
-            proposal: proposal.proposal,
-            response,
+        if self.answered(proposal.proposal) {
+            return (false, None);
+        }
+        let mut answer = |response| {
+            self.responding = Some(Responding {
+                proposal: proposal.proposal,
+                at,
+                answered: true,
+            });
+            let request = RespondRequest {
+                proposal: proposal.proposal,
+                response,
+            };
+            (true, Some(request))
         };
         match message {
-            ShortcutMessage::Accept => (false, Some(answer(ShortcutResponse::Accept))),
-            ShortcutMessage::RespondAt => (false, Some(answer(ShortcutResponse::RespondAt(at)))),
+            ShortcutMessage::Accept => answer(ShortcutResponse::Accept),
+            ShortcutMessage::RespondAt => answer(ShortcutResponse::RespondAt(at)),
             ShortcutMessage::Iteration(by) => {
                 let max = proposal.count.unwrap_or(UNBOUNDED).max(1);
                 let next = (i64::from(at) + i64::from(by)).clamp(1, i64::from(max));
@@ -245,6 +266,7 @@ impl Router {
                 self.responding = Some(Responding {
                     proposal: proposal.proposal,
                     at: next,
+                    answered: false,
                 });
                 (next != at, None)
             }
@@ -252,11 +274,16 @@ impl Router {
         }
     }
 
-    /// The request that takes `proposal` back, which the proposer's "Cancel" sends.
-    #[must_use]
-    pub fn cancel_proposal(proposal: &ProposalView) -> CancelProposalRequest {
-        CancelProposalRequest {
-            proposal: proposal.proposal,
+    /// The request that takes `proposal` back, which the proposer's "Cancel" sends. `None`
+    /// once it has been sent, until the session's next view: a second press would ask to take
+    /// back a proposal that is no longer open.
+    pub fn cancel_proposal(&mut self, proposal: &ProposalView) -> Option<CancelProposalRequest> {
+        if self.withdrawn == Some(proposal.proposal) {
+            return None;
         }
+        self.withdrawn = Some(proposal.proposal);
+        Some(CancelProposalRequest {
+            proposal: proposal.proposal,
+        })
     }
 }

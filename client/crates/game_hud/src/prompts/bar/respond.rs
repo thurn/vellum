@@ -33,9 +33,11 @@ pub(super) fn modal(proposal: &ProposalView, input: &HudIn) -> Element {
         input.window,
         input.profile.size_class() == SizeClass::Compact,
     );
-    let at = (input.responding)
-        .filter(|responding| responding.proposal == proposal.proposal)
-        .map_or(1, |responding| responding.at);
+    let responding =
+        (input.responding).filter(|responding| responding.proposal == proposal.proposal);
+    let at = responding.map_or(1, |responding| responding.at);
+    // Once the viewer has answered, the buttons wait disabled for the view that closes the modal.
+    let open = !responding.is_some_and(|responding| responding.answered);
     let count = proposal.count.map_or_else(
         || words.format(&Msg::hud_shortcut_until_they_win()),
         |count| words.format(&Msg::hud_shortcut_count(i64::from(count))),
@@ -67,8 +69,10 @@ pub(super) fn modal(proposal: &ProposalView, input: &HudIn) -> Element {
     );
     let footer = card.footer([
         card.button(&words.format(&Msg::hud_shortcut_accept()))
+            .enabled(open)
             .on_press(press(ShortcutMessage::Accept)),
         card.button(&words.format(&Msg::hud_shortcut_respond_at()))
+            .enabled(open)
             .on_press(press(ShortcutMessage::RespondAt)),
     ]);
     let player = side_name(proposal.proposer, words);

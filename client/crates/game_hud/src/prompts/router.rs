@@ -72,6 +72,8 @@ pub struct Router {
     /// The iteration the responder modal's stepper holds, while another player's shortcut asks
     /// the viewer to answer it.
     responding: Option<Responding>,
+    /// The viewer's own proposal that "Cancel" has asked to take back, while it still waits.
+    withdrawn: Option<u32>,
 }
 
 #[derive(Default)]
@@ -452,6 +454,12 @@ impl Router {
         };
         self.responding
             .take_if(|responding| Some(responding.proposal) != asked);
+        let waiting = match &update.view.status {
+            Status::AwaitingResponses { proposal } => Some(proposal.proposal),
+            _ => None,
+        };
+        self.withdrawn
+            .take_if(|withdrawn| Some(*withdrawn) != waiting);
         if let Some((decision, slot)) = self.hand_play
             && next != Some(decision)
         {

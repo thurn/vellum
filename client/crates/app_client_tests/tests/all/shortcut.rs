@@ -133,3 +133,35 @@ fn cancel_while_waiting_takes_the_proposal_back() {
         }))
     );
 }
+
+/// A double press of "Accept" answers once. The second press came before the session's next
+/// view and sent an answer to a proposal that was no longer open, which the session refused.
+#[test]
+fn a_second_press_of_accept_sends_nothing() {
+    let mut client = with(Status::Proposed {
+        proposal: proposal(Some(5)),
+    });
+    press(&mut client, 2_000, "Accept");
+    assert!(matches!(
+        client.next_command(),
+        Some(SessionCommand::RespondShortcut(_))
+    ));
+    press(&mut client, 2_050, "Accept");
+    press(&mut client, 4_000, "Respond at");
+    assert_eq!(client.next_command(), None, "the proposal is answered");
+}
+
+/// A double press of the waiting bar's "Cancel" takes the proposal back once.
+#[test]
+fn a_second_press_of_cancel_sends_nothing() {
+    let mut client = with(Status::AwaitingResponses {
+        proposal: proposal(Some(5)),
+    });
+    press(&mut client, 2_000, "Cancel");
+    assert!(matches!(
+        client.next_command(),
+        Some(SessionCommand::CancelProposal(_))
+    ));
+    press(&mut client, 2_050, "Cancel");
+    assert_eq!(client.next_command(), None, "the proposal is withdrawn");
+}

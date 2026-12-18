@@ -337,14 +337,18 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
     let host = card
         .action(&words.format(&Page::HostGame.title()))
         .on_press(Message::Menu(MenuAction::Visit(Page::HostGame)));
+    // Paste and Join share the field's width in equal halves. Each drops the ordinary button's
+    // minimum width, since two minimums and the gap are wider than a phone card's body.
     let join = card
         .button(&words.format(&Msg::screen_join()))
         .enabled(!state.multiplayer.invite.trim().is_empty())
+        .min_width(0.0)
         .grow(1.0)
         .basis(0.0)
         .on_press(Message::Join);
     let paste = card
         .button(&words.format(&Msg::screen_paste()))
+        .min_width(0.0)
         .grow(1.0)
         .basis(0.0)
         .on_press(Message::Paste);
