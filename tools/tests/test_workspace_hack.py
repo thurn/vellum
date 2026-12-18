@@ -59,8 +59,10 @@ def test_every_package_alone_has_the_whole_workspaces_features() -> None:
     found = workspace_hack.differences()
     assert found == {}, (
         "these engine builds resolve host or target features differently from the whole"
-        " workspace: run `just workspace-hack`, which lists any that are workspace"
-        " packages' own features\n" + "\n".join(workspace_hack.describe(found))
+        " workspace, as happens after a package or its dependencies are added or"
+        " restored without regenerating the hack crates: run `just workspace-hack`,"
+        " which lists any that are workspace packages' own features\n"
+        + "\n".join(workspace_hack.describe(found))
     )
 
 
