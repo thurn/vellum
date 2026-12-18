@@ -21,7 +21,7 @@ from .registry import (
 __all__ = ["TRIGGERS", "TriggerReader", "abilities", "triggered"]
 
 # Modes whose reader takes the constraint itself.
-READS_CONSTRAINT: frozenset[str] = frozenset({"Phase"})
+READS_CONSTRAINT: frozenset[str] = frozenset({"Phase", "Drawn"})
 
 # The exact wording of each kind of `OncePerTurn` constraint, and its key.
 ONCE_PER_TURN = (
