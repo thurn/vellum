@@ -450,7 +450,11 @@ fn a_badged_table_allocates_nothing(tier: Tier) {
         .count();
     // Baseline draws a near and a far halo round each card, Enhanced one smoke quad.
     let per_card = if tier == Tier::Baseline { 2 } else { 1 };
-    assert_eq!(sickness, per_card * cards, "the sickness effect on each card drawn");
+    assert_eq!(
+        sickness,
+        per_card * cards,
+        "the sickness effect on each card drawn"
+    );
 
     assert_eq!(
         after - before,
