@@ -4,7 +4,7 @@
 
 use std::cell::Cell;
 
-use vellum_engine::card::{ShortcutDef, Place};
+use vellum_engine::card::{Place, ShortcutDef};
 use vellum_engine::chance::Chance;
 use vellum_engine::{
     Choice, Counts, Decision, DecisionKind, GameTable, Layout, Opt, Replay, Scratch, State, Step,
@@ -181,7 +181,9 @@ fn winning_after<L: Layout>(
         for _ in 0..MOST_AHEAD {
             let next = step_ahead(t, &mut copy, &mut own, c, seen)?;
             if next.decider == me && next.kind == DecisionKind::Priority {
-                return Some(winning_counted(t, &copy, &next, shortcuts, &mut own.counts).is_some());
+                return Some(
+                    winning_counted(t, &copy, &next, shortcuts, &mut own.counts).is_some(),
+                );
             }
             c = finish_toward(t, &copy, &next, shortcuts)?;
         }
@@ -210,7 +212,8 @@ fn finish_toward<L: Layout>(
             slot.is_some_and(|slot| {
                 let name = s.name(t, slot);
                 (shortcuts.iter()).any(|shortcut| {
-                    (shortcut.pieces.iter().chain(shortcut.needs_one)).any(|&(card, _)| card == name)
+                    (shortcut.pieces.iter().chain(shortcut.needs_one))
+                        .any(|&(card, _)| card == name)
                 })
             })
         })

@@ -311,14 +311,18 @@ fn play_out<A: Answers<L>, L: Layout>(
             {
                 return None;
             }
-            Step::Decide(d) if !shortcuts.is_empty() && crate::shortcut::run(t, s, &d, shortcuts, x) => {
+            Step::Decide(d)
+                if !shortcuts.is_empty() && crate::shortcut::run(t, s, &d, shortcuts, x) =>
+            {
                 return Some(Outcome::Win(d.decider));
             }
             Step::Decide(d) => {
                 let c = if shortcuts.is_empty() {
                     choose(answers, Observation::new(s, d.decider), &d)
                 } else {
-                    crate::shortcut::after_run(|| choose(answers, Observation::new(s, d.decider), &d))
+                    crate::shortcut::after_run(|| {
+                        choose(answers, Observation::new(s, d.decider), &d)
+                    })
                 };
                 apply_decided(s, t, x, answers, &d, c);
                 if !shortcuts.is_empty() {

@@ -194,9 +194,14 @@ impl<'t, L: Layout> Prover<'t, L> {
         if n == 0 || d.decider != self.me {
             return Vec::new();
         }
-        let (proofs, aborted) =
-            Attempt::new(self.t, self.me, self.settings, &self.shortcuts, &mut self.own)
-                .run(world, d, n);
+        let (proofs, aborted) = Attempt::new(
+            self.t,
+            self.me,
+            self.settings,
+            &self.shortcuts,
+            &mut self.own,
+        )
+        .run(world, d, n);
         self.aborted = aborted;
         x.counts.add(&std::mem::take(&mut self.own.counts));
         proofs
