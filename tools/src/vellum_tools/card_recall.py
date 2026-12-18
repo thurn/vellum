@@ -1,0 +1,262 @@
+"""`just card recall`: finds and corrects the card files `just card ingest` wrote after the
+translator or the Phase pin changed.
+
+A marked card file (one with the Phase draft line, `card_ingest/marker.py`) is a draft nobody
+has read. When a reader of the translator turns out to be wrong, the cards it drafted must be
+drafted again. The translator is deterministic, so recall does this for every marked file:
+
+1. It drafts the card again with the current translator and pin.
+2. When the new draft's file text (`driver.text`) equals the file, it does nothing
+   (`unchanged`).
+3. Otherwise, when the file's digits no longer match its text, someone changed it by hand and
+   kept the line. It lists the file as `edited` and never rewrites it.
+4. Otherwise, when the card has no complete draft now, it withdraws the file: it deletes it.
+5. Otherwise it rewrites the file with the new draft and a fresh marker line.
+
+Then it runs `driver.verify` (every step of the landing rule) over the rewritten files, and
+withdraws each one that fails a step. It is the one command that may delete a card file, and
+only a draft that nobody has edited.
+
+The report goes to `$VELLUM_CACHE/phase/recall.json`. The command prints how many files were
+unchanged, rewritten, withdrawn and edited, and exits 2 when any file was edited. It changes
+nothing and exits 1 when the pinned Phase data or the rendered cards the drafter borrows from
+are unavailable, since a draft made without them would differ for that reason alone.
+
+`problems` is the `phase-drafts` check of `ignite/checks/rules.toml`: every marked file must
+be what the current translator drafts.
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import (
+    card,
+    card_files,
+    card_store,
+    draft,
+    paths,
+    phase_coverage,
+    render_diff,
+    set_groups,
+)
+from .card_ingest import driver, marker
+from .card_ingest.report import Report
+
+Json = card_store.Json
+Verify = Callable[[list[driver.Card], Report, bool], list[driver.Card]]
+
+RECALL = "run `just card recall`"
+EDITED = "this file was changed by hand: delete its Phase draft line"
+
+
+class Unavailable(Exception):
+    """An input of the drafter is missing, so no draft made now can be trusted."""
+
+
+def drafter(sources: card.Sources) -> draft.Drafter:
+    """A drafter that raises `Unavailable` instead of drafting without the pinned Phase data
+    or without the rendered cards it borrows abilities from."""
+
+    def render(names: list[str]) -> render_diff.Rendered | str:
+        result = render_diff.rendered(names)
+        if isinstance(result, str):
+            raise Unavailable(f"the cards could not be rendered: {result}")
+        return result
+
+    found = draft.Drafter(sources, render)
+    if isinstance(found.phase, str):
+        raise Unavailable(found.phase)
+    return found
+
+
+@dataclass
+class Redraft:
+    name: str
+    path: Path
+    record: Json | None
+    # The current draft, or None when the card has none that is complete.
+    proposal: draft.Draft | None
+    # The file text of `proposal`.
+    text: str | None
+
+    @property
+    def unchanged(self) -> bool:
+        return self.text == self.path.read_text(encoding="utf-8")
+
+    def reason(self) -> str:
+        """Why the card has no complete draft now."""
+        if self.record is None:
+            return "the card store has no such card"
+        if self.proposal is None or not self.proposal.unresolved:
+            return "no draft"
+        first = self.proposal.unresolved[0]
+        return first.node_kind or first.reason
+
+
+def redraft(
+    found: dict[str, Path], sources: card.Sources, make: draft.Drafter
+) -> list[Redraft]:
+    """Each marked file with what the current translator drafts for its card. It writes
+    nothing, so an `Unavailable` raised here leaves the tree as it was."""
+    out: list[Redraft] = []
+    with card_store.Store(sources.store) as store:
+        for name, path in sorted(found.items()):
+            record = store.card(name)
+            if record is None:
+                out.append(Redraft(name, path, None, None, None))
+                continue
+            proposal = make.draft(record)
+            text = driver.text(record, proposal) if proposal.complete else None
+            out.append(Redraft(name, path, record, proposal, text))
+    return out
+
+
+def marked(sources: card.Sources) -> dict[str, Path]:
+    """Every marked card file, by card name. A tree with no file carrying the line, as most
+    are, is found without opening the card store."""
+    if not any(
+        "// Phase draft " in p.read_text("utf-8")
+        for p in card_files.files(sources.cards)
+    ):
+        return {}
+    return marker.drafts(sources.cards, sources.store)
+
+
+@dataclass
+class Recall:
+    report: Report
+    files: dict[str, list[str]] = field(
+        default_factory=lambda: {
+            k: [] for k in ("unchanged", "rewritten", "withdrawn", "edited")
+        }
+    )
+    # The files listed as `edited`.
+    edited: list[Path] = field(default_factory=list)
+
+
+def recall(
+    sources: card.Sources,
+    make: Callable[[card.Sources], draft.Drafter] | None = None,
+    verify: Verify | None = None,
+) -> Recall:
+    make = make or drafter
+    verify = verify or driver.verify
+    found = marked(sources)
+    drafts = redraft(found, sources, make(sources)) if found else []
+    groups = set_groups.SetGroups()
+    crates = sorted({groups.group_of(d.record) for d in drafts if d.record is not None})
+    done = Recall(Report(crates, phase_coverage.release_of()))
+    rewritten: list[driver.Card] = []
+    for d in drafts:
+        if d.unchanged:
+            done.files["unchanged"].append(d.name)
+            done.report.add(d.name)
+            done.report.settle([d.name], "unchanged")
+        elif not marker.untouched(d.path):
+            done.files["edited"].append(d.name)
+            done.edited.append(d.path)
+            done.report.add(d.name)
+            done.report.settle([d.name], "edited")
+        elif d.record is None or d.proposal is None or d.text is None:
+            done.files["withdrawn"].append(d.name)
+            target = driver.Card(
+                d.name, d.path, "", d.proposal or draft.Draft(""), d.record or {}
+            )
+            done.report.reject(target, "withdrawn", d.reason(), "incomplete draft")
+            target.remove()
+        else:
+            d.path.write_text(d.text, encoding="utf-8")
+            rewritten.append(
+                driver.Card(
+                    d.name, d.path, groups.group_of(d.record), d.proposal, d.record
+                )
+            )
+    passed = verify(rewritten, done.report, False) if rewritten else []
+    for target in rewritten:
+        if target in passed:
+            done.files["rewritten"].append(target.name)
+        else:
+            done.files["withdrawn"].append(target.name)
+            target.remove()
+    done.report.settle((t.name for t in passed), "rewritten")
+    return done
+
+
+def report_path() -> Path:
+    return paths.cache_root() / "phase" / "recall.json"
+
+
+def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
+    try:
+        done = recall(sources)
+    except Unavailable as reason:
+        print(f"card recall: nothing changed: {reason}")
+        return 1
+    destination = Path(args.report) if args.report else report_path()
+    done.report.write(destination)
+    for kind, names in done.files.items():
+        print(f"{kind}: {len(names)}")
+    for line in done.report.bucket_lines():
+        print(line)
+    for path in done.edited:
+        print(f"{where(path)}:{line_of(path)}: {EDITED}")
+    print(f"card recall: wrote {destination}")
+    return 2 if done.files["edited"] else 0
+
+
+def where(path: Path) -> str:
+    try:
+        return path.relative_to(paths.REPO).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def line_of(path: Path) -> int:
+    """The line number of the file's Phase draft line."""
+    head = marker.split(path.read_text(encoding="utf-8"))[0]
+    return head.count("\n") + 1
+
+
+def problems(
+    sources: card.Sources,
+    make: Callable[[card.Sources], draft.Drafter] | None = None,
+) -> list[str]:
+    """The `phase-drafts` check: each marked file someone edited without deleting its line,
+    and each untouched one the current translator drafts differently. Raises `Unavailable`
+    when it cannot draft."""
+    found = marked(sources)
+    if not found:
+        return []
+    out: list[str] = []
+    edited = {name for name, path in found.items() if not marker.untouched(path)}
+    for name in sorted(edited):
+        out.append(f"{where(found[name])}:{line_of(found[name])}: {EDITED}")
+    rest = {name: path for name, path in found.items() if name not in edited}
+    if rest:
+        for d in redraft(rest, sources, (make or drafter)(sources)):
+            if not d.unchanged:
+                said = (
+                    "drafts it differently"
+                    if d.text
+                    else f"has no complete draft ({d.reason()})"
+                )
+                out.append(
+                    f"{where(d.path)}:{line_of(d.path)}: {RECALL}: the translator now {said}"
+                )
+    return out
+
+
+def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    p = commands.add_parser(
+        "recall",
+        help="draft every unread Phase draft again; rewrite or withdraw those that changed",
+    )
+    p.add_argument(
+        "--report",
+        help="where to write the JSON report (default $VELLUM_CACHE/phase/recall.json)",
+    )
+    p.set_defaults(func=run)

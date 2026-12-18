@@ -30,6 +30,7 @@ Ingest never edits a file it did not write, and never adds an entry to an allowl
 from __future__ import annotations
 
 import argparse
+import tempfile
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -160,20 +161,39 @@ def select(
     return Selection(chosen, skipped)
 
 
+def text(record: Json, proposal: draft.Draft) -> str:
+    """The text of the card file ingest writes for `proposal`: the header, the definition as
+    `just card new` writes it without a `scenarios` module, formatted, and the marker line.
+    `just card recall` and the `phase-drafts` check compare a marked file with it."""
+    raw = card_header.header(record) + card_new.definition(
+        record, proposal.expression, proposal.preamble, scenarios=False
+    )
+    with tempfile.TemporaryDirectory() as scratch:
+        unformatted = Path(scratch) / "card.rs"
+        unformatted.write_text(raw, encoding="utf-8")
+        # A long name can take a line past rustfmt's width; formatting is best effort. The
+        # file is outside the tree, so the repository's settings are named.
+        card_check.command(
+            [
+                "rustfmt",
+                "--edition",
+                "2024",
+                "--config-path",
+                str(paths.REPO / "rustfmt.toml"),
+                str(unformatted),
+            ]
+        )
+        formatted = unformatted.read_text(encoding="utf-8")
+    return marker.stamp(formatted)
+
+
 def write(record: Json, proposal: draft.Draft, sources: card.Sources) -> Card:
-    """Writes the card's file as `just card new` does, without a `scenarios` module, and adds
-    the marker line."""
+    """Writes the card's file (`text`)."""
     groups = set_groups.SetGroups()
     path = groups.card_path(record, sources.cards)
     path.parent.mkdir(exist_ok=True)
-    text = card_header.header(record) + card_new.definition(
-        record, proposal.expression, proposal.preamble, scenarios=False
-    )
     with path.open("x", encoding="utf-8") as file:
-        file.write(text)
-    # A long name can take a line past rustfmt's width; formatting is best effort.
-    card_check.command(["rustfmt", "--edition", "2024", str(path)])
-    path.write_text(marker.stamp(path.read_text(encoding="utf-8")), encoding="utf-8")
+        file.write(text(record, proposal))
     return Card(str(record["name"]), path, groups.group_of(record), proposal, record)
 
 

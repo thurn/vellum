@@ -10,7 +10,9 @@ The goal is 50,000+ card definitions. The rules engine and the AI are both
 expected to handle every card that is implemented. The test decks
 (`decks::TEST_DECKS`, from `docs/sample-decks/`, a list that grows) are the
 cheapest test bed, not a limit on what either must play well. Never delete a
-card implementation.
+card implementation. The one exception is `just card recall`, which withdraws a
+Phase draft that nobody has edited when its corrected draft fails the landing
+rule.
 
 The repository is public. Never commit logs, screenshots, transcripts or other
 output from a run.

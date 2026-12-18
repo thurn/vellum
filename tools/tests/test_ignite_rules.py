@@ -458,3 +458,91 @@ def test_literals_may_not_grow_past_the_allowlist(tmp_path: Path) -> None:
     assert passes("literals", root)
     write(root, f"{crate}/c.rs", "fn f() {}\n")
     assert outcome("literals", root)["outcome"] == "fail"
+
+
+def drafted_tree(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A tree whose one card file `just card ingest` wrote, with a drafter that now drafts
+    the card differently. Returns the card file."""
+    from vellum_tools import card_check, card_recall, card_store, draft, set_groups
+    from vellum_tools.card_ingest import driver
+
+    monkeypatch.setattr(
+        card_check,
+        "command",
+        lambda args, cwd=paths.ENGINE: subprocess.CompletedProcess(args, 0, "", ""),
+    )
+    record: card_store.Json = {
+        "name": "Grizzly Bears",
+        "oracle_id": "x",
+        "scryfall_id": "x",
+        "first_set": "lea",
+        "layout": "normal",
+        "faces": [
+            {
+                "name": "Grizzly Bears",
+                "mana_cost": "{1}{G}",
+                "type_line": "Creature — Bear",
+                "oracle_text": "When this creature enters, draw a card.",
+                "power": "2",
+                "toughness": "2",
+            }
+        ],
+    }
+    (root / "data").mkdir(exist_ok=True)
+    card_store.write(
+        root / "data" / "card-store.tsv",
+        [card_store.line("card", "Grizzly Bears", record)],
+    )
+    path = set_groups.SetGroups().card_path(record, root / "engine" / "cards")
+    path.parent.mkdir(parents=True)
+    path.write_text(driver.text(record, draft.Draft("Printed::A.card()")))
+
+    class Drafter:
+        def draft(self, record: card_store.Json) -> draft.Draft:
+            return draft.Draft("Printed::B.card()")
+
+    monkeypatch.setattr(card_recall, "drafter", lambda sources: Drafter())
+    return path
+
+
+def test_phase_drafts_asks_for_a_recall_then_for_a_hand_edit_to_be_unmarked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools.card_ingest import marker
+
+    root = repository(tmp_path)
+    path = drafted_tree(root, monkeypatch)
+    result = outcome("phase-drafts", root)
+    assert result["outcome"] == "fail", result
+    assert "run `just card recall`" in str(result["message"])
+    # The location is the file's Phase draft line, the one to delete after reading it.
+    line = marker.split(path.read_text())[0].count("\n") + 1
+    assert str(result["at"]).endswith(
+        f"engine/cards/cards_1993/lea/grizzly_bears.rs:{line}"
+    )
+    path.write_text(path.read_text() + "// read by hand\n")
+    result = outcome("phase-drafts", root)
+    assert result["outcome"] == "fail", result
+    assert "this file was changed by hand: delete its Phase draft line" in str(
+        result["message"]
+    )
+    head, _, rest = marker.split(path.read_text())
+    path.write_text(head + rest)
+    assert passes("phase-drafts", root)
+
+
+def test_phase_drafts_has_no_verdict_without_the_phase_data(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools import card_recall
+
+    root = repository(tmp_path)
+    drafted_tree(root, monkeypatch)
+
+    def unavailable(sources: object) -> None:
+        raise card_recall.Unavailable("Phase data unavailable: offline")
+
+    monkeypatch.setattr(card_recall, "drafter", unavailable)
+    result = outcome("phase-drafts", root)
+    assert result["outcome"] == "incomplete", result
+    assert "offline" in str(result["message"])

@@ -119,6 +119,11 @@ class Report:
         """What the command prints: the counts and the largest buckets."""
         out = [f"{outcome}: {n}" for outcome, n in sorted(self.counts().items())]
         out.append(f"old_rule: {self.old_rule()}")
+        return out + self.bucket_lines()
+
+    def bucket_lines(self) -> list[str]:
+        """The largest buckets, as `lines` prints them."""
+        out: list[str] = []
         buckets = self.buckets()
         if buckets:
             out.append(f"Largest buckets (of {len(buckets)}):")
