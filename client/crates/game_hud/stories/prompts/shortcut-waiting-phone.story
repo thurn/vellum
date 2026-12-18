@@ -9,5 +9,5 @@ card "Pestermite" #5 battlefield.yours.creatures
 card "Counterspell" #8 hand.yours
 card "Plains" #20 battlefield.theirs.lands
 card "Serra Angel" #21 battlefield.theirs.creatures
-status {"kind":"awaitingResponses","proposal":{"proposal":1,"proposer":{"player":{"guest":{"name":"Ada"}},"deck":null,"ready":true,"connected":true},"card":"Kiki-Jiki, Mirror Breaker","summary":"Kiki-Jiki copies Pestermite, which untaps it, and the copy is exiled at the end of the turn. Each iteration nets one hasty copy.","count":1000,"picks":["Pestermite"]}}
+status {"kind":"awaitingResponses","proposal":{"proposal":1,"proposer":"opponent","card":"Kiki-Jiki, Mirror Breaker","summary":"Kiki-Jiki copies Pestermite, which untaps it, and the copy is exiled at the end of the turn. Each iteration nets one hasty copy.","count":1000,"picks":["Pestermite"]}}
 action still
