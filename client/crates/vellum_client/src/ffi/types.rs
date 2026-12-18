@@ -594,7 +594,9 @@ pub fn request_to_c(request: &Request, text: &mut CString) -> Option<VellumReque
         | Request::Replay { .. }
         // The feed owns the console service thread and history file.
         | Request::ConsoleRun(_)
-        | Request::ConsoleSaveHistory(_) => return None,
+        | Request::ConsoleSaveHistory(_)
+        // The library's swap watch queues the swap it asks for (`Request::SwapLibrary`).
+        | Request::UpdateNow => return None,
     }
     Some(out)
 }

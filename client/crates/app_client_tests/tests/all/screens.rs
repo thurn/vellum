@@ -18,6 +18,7 @@ use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 use vellum_protocol::{AgentView, SessionError, SessionId, StartRequest};
 
 mod gallery;
+mod room;
 mod solo;
 
 const START: &str = "button \"Start\"";

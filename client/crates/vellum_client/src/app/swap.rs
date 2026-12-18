@@ -104,6 +104,13 @@ enum Told {
     Updating,
 }
 
+/// Whether the client was last told that a newer version is ready (`Input::UpdateReady`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ready {
+    No,
+    Yes,
+}
+
 /// Decides when the library may ask the host to swap to a downloaded version.
 pub struct SwapWatch {
     source: Box<dyn UpdateSource>,
@@ -138,6 +145,7 @@ pub struct SwapWatch {
     refused_bad: u64,
     /// What the client was last told by `Input::Updating`.
     told: Told,
+    told_ready: Ready,
     /// The running version's release number (its manifest's serial), or zero when unknown.
     pub(super) serial: u64,
     /// A ready commit already looked up in `current.json`, and whether it is listed as `bad`
@@ -173,6 +181,7 @@ impl SwapWatch {
             host_failures: 0,
             refused_bad: 0,
             told: Told::Idle,
+            told_ready: Ready::No,
             checked: None,
             serial: 0,
             in_game: None,
@@ -216,12 +225,22 @@ impl SwapWatch {
         }
     }
 
-    /// Notes a client request; `Request::Quit` permanently suppresses swapping.
+    /// Notes a client request; `Request::Quit` permanently suppresses swapping, and
+    /// `Request::UpdateNow` queues the swap to the ready version without waiting for a safe
+    /// moment on the start screen.
     pub fn request(&mut self, request: &Request) {
-        if matches!(request, Request::Quit) {
-            self.quit = true;
-            self.pending = None;
-            self.next_wake = Wake::Never;
+        match request {
+            Request::Quit => {
+                self.quit = true;
+                self.pending = None;
+                self.next_wake = Wake::Never;
+            }
+            Request::UpdateNow if !self.quit => {
+                if let Some(commit) = self.newer() {
+                    self.queue(commit, "update pressed");
+                }
+            }
+            _ => {}
         }
     }
 
@@ -332,6 +351,15 @@ impl SwapWatch {
         if told != self.told {
             self.told = told;
             self.inputs.push(Input::Updating(told == Told::Updating));
+        }
+        let ready = if self.ready_newer().is_some() {
+            Ready::Yes
+        } else {
+            Ready::No
+        };
+        if ready != self.told_ready {
+            self.told_ready = ready;
+            self.inputs.push(Input::UpdateReady(ready == Ready::Yes));
         }
     }
 

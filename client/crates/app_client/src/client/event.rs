@@ -33,6 +33,10 @@ pub enum Input {
     /// spinner with "Updating" in their corner while it is. Only a build that can update
     /// itself sends it.
     Updating(bool),
+    /// Whether the updater has a newer version downloaded and ready to switch to
+    /// (`vellum_update::Signals::ready`). A join refused for another version offers Update
+    /// while it has.
+    UpdateReady(bool),
     /// The app has just switched to a newer version of itself, whose release number (the update
     /// manifest's serial) is this. The start screen says so for ten seconds.
     Updated(u64),

@@ -205,6 +205,7 @@ impl Client {
         }
         let page = match self.features.screen {
             Screen::Start if self.game_in_progress() => Page::SinglePlayer,
+            Screen::Start if self.features.room_gathers() => Page::Room,
             Screen::Start => Page::Home,
             Screen::Gallery => Page::Tool(Tool::Stories),
             Screen::Testing => Page::Tool(Tool::Scenarios),
@@ -236,6 +237,8 @@ impl Client {
         self.features.screen = screen;
         match screen {
             Screen::Start if self.game_in_progress() => self.begin_menu(Page::SinglePlayer),
+            // After a hosted game, the room is where its players gather again.
+            Screen::Start if self.features.room_gathers() => self.begin_menu(Page::Room),
             Screen::Start => self.begin_menu(Page::Home),
             Screen::Gallery => self.begin_menu(Page::Tool(Tool::Stories)),
             Screen::Testing => self.begin_menu(Page::Tool(Tool::Scenarios)),

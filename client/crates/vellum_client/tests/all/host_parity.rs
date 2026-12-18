@@ -41,6 +41,7 @@ fn request(request: &Request) -> HandledBy {
             Library("The feed owns the console service thread and history file.")
         }
         Request::UseVersion(_) => Interface("VELLUM_REQUEST_USE_VERSION"),
+        Request::UpdateNow => Library("The swap watch in the library queues the swap."),
     }
 }
 
@@ -70,6 +71,7 @@ fn input(input: &Input) -> HandledBy {
         | Input::Cards(_)
         | Input::Reply(_)
         | Input::Updating(_)
+        | Input::UpdateReady(_)
         | Input::Updated(_)
         | Input::Version(_)
         | Input::Agents(_)

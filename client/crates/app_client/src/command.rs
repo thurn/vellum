@@ -73,6 +73,12 @@ pub enum SessionCommand {
     PlayAgain,
     /// Let the AI play the seat of this guest of the hosted game until the guest reconnects.
     LetAgentPlay(u8),
+    /// As a guest before the start, play the deck with this key from `DECKS`.
+    PickDeck(String),
+    /// As a guest before the start, say whether this player is ready.
+    Ready(bool),
+    /// As a guest, leave the room or game this app joined.
+    LeaveRoom,
 }
 
 /// The host setup's choices.
@@ -187,6 +193,9 @@ pub enum Request {
     ConsoleSaveHistory(String),
     /// Switch the next launch version in `current.json` to `"previous"` or `"seed"` (desktop only).
     UseVersion(String),
+    /// Switch now to the newer version the updater has ready, as the start screen would at its
+    /// next safe moment, because the player pressed Update on a refused join.
+    UpdateNow,
 }
 
 /// The shape of the mouse pointer.

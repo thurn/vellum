@@ -275,6 +275,12 @@ impl Page {
         for input in self.recording.updates() {
             self.give(input);
         }
+        for room in self.recording.rooms() {
+            self.give(room);
+        }
+        for failure in self.recording.failures() {
+            self.give(Input::Failure(failure));
+        }
         self.render();
         self.clean = true;
         Ok(())

@@ -722,6 +722,11 @@ impl Session for Live {
             | SessionCommand::StartRoom
             | SessionCommand::PlayAgain
             | SessionCommand::LetAgentPlay(_) => unreachable!("hosting answers it"),
+            // Only a guest picks a deck, says it is ready or leaves, and `joining` answered
+            // these while this app was joined to a game.
+            SessionCommand::PickDeck(_) | SessionCommand::Ready(_) | SessionCommand::LeaveRoom => {
+                Reply::Done(Err(SessionError::Disconnected))
+            }
             // Rejoining the last host is built with the guest's Multiplayer page. Until it
             // lands, the page's button only logs.
             SessionCommand::Rejoin { .. } => {

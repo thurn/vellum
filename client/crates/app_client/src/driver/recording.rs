@@ -244,6 +244,8 @@ impl Recording {
             }
             let input = if payload.as_str() == Some("updating") {
                 client::Input::Updating(true)
+            } else if payload.as_str() == Some("ready") {
+                client::Input::UpdateReady(true)
             } else if let Some(serial) = payload.get("version").and_then(Value::as_u64) {
                 client::Input::Version(serial)
             } else if let Some(serial) = payload.get("updated").and_then(Value::as_u64) {
@@ -489,6 +491,9 @@ pub const REMOVE_GUEST: &str = "remove_guest";
 pub const START_ROOM: &str = "start_room";
 pub const PLAY_AGAIN: &str = "play_again";
 pub const LET_AGENT_PLAY: &str = "let_agent_play";
+pub const PICK_DECK: &str = "pick_deck";
+pub const READY: &str = "ready";
+pub const LEAVE_ROOM: &str = "leave_room";
 
 /// The command's name as the app's IPC knows it, and its request as the app would receive it.
 fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
@@ -528,5 +533,8 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
         SessionCommand::StartRoom => (START_ROOM, None),
         SessionCommand::PlayAgain => (PLAY_AGAIN, None),
         SessionCommand::LetAgentPlay(seat) => (LET_AGENT_PLAY, value(seat)),
+        SessionCommand::PickDeck(deck) => (PICK_DECK, value(deck)),
+        SessionCommand::Ready(ready) => (READY, value(ready)),
+        SessionCommand::LeaveRoom => (LEAVE_ROOM, None),
     }
 }

@@ -8,6 +8,7 @@ use kit_ui::element::Element;
 
 use super::{Client, Features, Mounted, SessionCommand, ViewInputs};
 use crate::command::OpenRoom;
+use vellum_protocol::multiplayer::{RoomState, RoomView};
 
 impl Client {
     /// The session refused the game the start screen asked for. No view will follow, so the
@@ -22,7 +23,42 @@ impl Client {
     }
 }
 
+impl Client {
+    /// Shows the room of a game with several human players as it changed. A room that gathers
+    /// takes a player on the Multiplayer pages or the main menu to its card. When the room's
+    /// game has started and its first view is already here, the player goes to the table;
+    /// otherwise that view takes them there (`start::Message::Room`).
+    pub(crate) fn take_room(&mut self, room: RoomView) {
+        let session = match room.state {
+            RoomState::Playing { session } => Some(session),
+            RoomState::Gathering | RoomState::Over => None,
+        };
+        self.update_start(&start::Message::Room(start::RoomMessage::Shown(room)));
+        if session.is_some() && session == self.session && self.features.start_dealing() {
+            self.update_start(&start::Message::NewSession { resuming: false });
+        }
+        let page = self.menu_page();
+        if self.features.room_gathers()
+            && self.features.screen == Screen::Start
+            && self.features.sheet.is_none()
+            && matches!(
+                page,
+                None | Some(Page::Home | Page::Multiplayer | Page::HostGame)
+            )
+        {
+            self.begin_menu(Page::Room);
+        }
+        self.show_screen();
+    }
+}
+
 impl Features {
+    /// Whether a room of a game with several human players is open and not playing its game.
+    pub fn room_gathers(&self) -> bool {
+        (self.state_of::<StartScreen>().room())
+            .is_some_and(|room| !matches!(room.state, RoomState::Playing { .. }))
+    }
+
     /// The active tool stays in the return path while its replay covers the menu.
     pub(in crate::client) fn tool(&self) -> Option<Tool> {
         match self.menu.as_ref()?.page {
@@ -98,6 +134,7 @@ impl Mounted for StartScreen {
             }),
             start::Command::Rejoin { name } => SessionCommand::Rejoin { name },
             start::Command::ResumeHosted => SessionCommand::ResumeRoom,
+            start::Command::Room(command) => room_command(command),
             start::Command::Start(request) => {
                 client.features.saved_game = false;
                 client.update_analytics(AnalyticsMessage::MatchChosen(true));
@@ -152,10 +189,34 @@ impl Mounted for StartScreen {
                 client.requests.push_back(crate::command::Request::Paste);
                 false
             }
+            start::Request::ShareInvite(link) => {
+                // A layout with a screen column (a phone's) shares the link through the share
+                // sheet, as the card's Share button says, and any other copies it.
+                let column = client.show.table().profile().screen_column().is_some();
+                client.requests.push_back(if column {
+                    crate::command::Request::ShareText(link)
+                } else {
+                    crate::command::Request::Copy(link)
+                });
+                false
+            }
             start::Request::SaveEffort(level) => {
                 client.save_own_effort(level);
                 false
             }
         }
+    }
+}
+
+/// The session command a press on the room's card gives.
+fn room_command(command: start::RoomCommand) -> SessionCommand {
+    match command {
+        start::RoomCommand::SeatAgent { seat, agent } => SessionCommand::SeatAgent { seat, agent },
+        start::RoomCommand::Remove(seat) => SessionCommand::RemoveGuest(seat),
+        start::RoomCommand::Start => SessionCommand::StartRoom,
+        start::RoomCommand::PlayAgain => SessionCommand::PlayAgain,
+        start::RoomCommand::Deck(deck) => SessionCommand::PickDeck(deck),
+        start::RoomCommand::Ready(ready) => SessionCommand::Ready(ready),
+        start::RoomCommand::Leave => SessionCommand::LeaveRoom,
     }
 }

@@ -14,6 +14,7 @@ use kit_ui::layout::FloatLook;
 use vellum_messages::Msg;
 
 use super::Client;
+use super::failure::Failure;
 
 /// The name of the notice's element in the frame, which tests and the interface checks find it
 /// by.
@@ -43,6 +44,8 @@ enum Shows {
 pub struct UpdateNotice {
     /// Whether an update is on its way, as `Input::Updating` last said.
     updating: bool,
+    /// Whether a newer version is downloaded and ready, as `Input::UpdateReady` last said.
+    pub(super) ready: bool,
     /// The release number the app has just switched to, until its message has had its time.
     updated: Option<u64>,
     /// The release number of the version that is running, when the host knows it.
@@ -68,6 +71,21 @@ impl Client {
     /// The updater started or stopped having an update on its way.
     pub(super) fn set_updating(&mut self, updating: bool) {
         self.features.update_notice.updating = updating;
+        self.wake = Wake::Now;
+    }
+
+    /// The updater has, or no longer has, a newer version ready. A join refused for another
+    /// version offers Update only while it has.
+    pub(super) fn set_update_ready(&mut self, ready: bool) {
+        self.features.update_notice.ready = ready;
+        let swapped = match self.features.failure {
+            Some(Failure::VersionMismatch) if ready => Some(Failure::VersionMismatchUpdate),
+            Some(Failure::VersionMismatchUpdate) if !ready => Some(Failure::VersionMismatch),
+            _ => None,
+        };
+        if let Some(failure) = swapped {
+            self.show_failure(failure);
+        }
         self.wake = Wake::Now;
     }
 

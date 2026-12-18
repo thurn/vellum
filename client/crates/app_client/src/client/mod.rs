@@ -221,6 +221,7 @@ impl Client {
                 }
             }
             Input::Updating(updating) => self.set_updating(updating),
+            Input::UpdateReady(ready) => self.set_update_ready(ready),
             Input::Updated(serial) => self.set_updated(serial),
             Input::Version(serial) => self.set_version(serial),
             Input::Reply(Reply::PlaygroundFound(text, card)) => {
@@ -289,11 +290,11 @@ impl Client {
             Input::UiReset => self.reset_ui(),
             // Any other refusal raises no notice: it is usually a stale click, which the next
             // view corrects. The host journals it (`Feed::failed`).
-            // During a game the room says which players the game waits for. No screen shows
-            // the room before the game yet: the Multiplayer page's room card will.
+            // During a game the room says which players the game waits for, and before it the
+            // room's card shows it.
             Input::Room(room) => {
-                self.features.room.set(room);
-                self.show_screen();
+                self.features.room.set(room.clone());
+                self.take_room(room);
             }
             Input::Reply(_) | Input::Nudge | Input::AiMove { .. } => {}
         }

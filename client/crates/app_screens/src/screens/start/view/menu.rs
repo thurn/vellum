@@ -2,6 +2,7 @@
 //! so that navigating between pages leaves edits in their owning feature.
 
 mod about;
+mod room;
 
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
 use kit_frame::frame::Role;
@@ -81,12 +82,20 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
         Page::Draft => draft(card, input),
         Page::Multiplayer => multiplayer(card, state, input),
         Page::HostGame => host_setup(card, state, input),
+        Page::Room => room::view(card, state, input),
         Page::About => about::view(card, input),
         Page::DeveloperTools | Page::Tool(_) => about::tools(card, input),
     };
+    // A guest's close button leaves the room. The host's goes back and keeps the room open.
+    let guest = (state.multiplayer.room.as_ref()).is_some_and(|room| room.you != 0);
+    let close = if page == Page::Room && guest {
+        Message::Room(super::super::RoomMessage::Leave)
+    } else {
+        Message::Menu(MenuAction::Back)
+    };
     let close = icon_button(icons::CLOSE, &words.format(&Msg::screen_close()))
         .enabled(!state.dealing())
-        .on_press(Message::Menu(MenuAction::Back));
+        .on_press(close);
     let header = if page == Page::About {
         // The developer tools open from a wrench beside the close button, at its size.
         let tools = icon_button(icons::WRENCH, &words.format(&Page::DeveloperTools.title()))

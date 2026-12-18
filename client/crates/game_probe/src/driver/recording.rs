@@ -23,7 +23,8 @@ pub const FAILURE: &str = "vellum-client-failure";
 pub const HANDOFF: &str = "vellum-client-handoff";
 
 /// The event that a story holds to tell the client about an update of the app once its screen
-/// is shown: the payload `"updating"` is `Input::Updating(true)`, and `{"updated": 412}` is
+/// is shown: the payload `"updating"` is `Input::Updating(true)`, `"ready"` is
+/// `Input::UpdateReady(true)` (a newer version is downloaded), and `{"updated": 412}` is
 /// `Input::Updated(412)`. `{"version": 7}` is `Input::Version(7)`, the number shown alone.
 pub const UPDATE: &str = "vellum-client-update";
 

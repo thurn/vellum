@@ -28,6 +28,8 @@ pub enum Page {
     Multiplayer,
     /// The host's setup card under Multiplayer: the format, the seats and the host's deck.
     HostGame,
+    /// The room of a game with several human players, which the host and each guest see.
+    Room,
     About,
     DeveloperTools,
     Tool(Tool),
@@ -54,6 +56,7 @@ impl Page {
             Self::Draft => Msg::screen_draft(),
             Self::Multiplayer => Msg::screen_multiplayer(),
             Self::HostGame => Msg::screen_host_game(),
+            Self::Room => Msg::screen_room(),
             Self::About => Msg::screen_about(),
             Self::DeveloperTools => Msg::screen_developer_tools(),
             Self::Tool(tool) => tool.title(),

@@ -41,6 +41,8 @@ pub enum Failure {
     SoftLocked,
     /// The host of the game this app tried to join runs another version of Vellum.
     VersionMismatch,
+    /// The same, when a newer version is ready: the notice offers Update.
+    VersionMismatchUpdate,
     /// The host of the game this app tried to join has no open seat.
     RoomFull,
     /// The game this app tried to join has started without it.
@@ -51,7 +53,7 @@ pub enum Failure {
 
 impl Failure {
     /// Every failure, in declaration order.
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::GameStopped,
         Self::SaveNotRestored,
         Self::SaveFailed,
@@ -61,6 +63,7 @@ impl Failure {
         Self::AiSilent,
         Self::SoftLocked,
         Self::VersionMismatch,
+        Self::VersionMismatchUpdate,
         Self::RoomFull,
         Self::GameStarted,
         Self::HostLost,
@@ -86,7 +89,9 @@ impl Failure {
             Self::SaveFailed => "Could not save. Check disk space.".to_owned(),
             Self::SettingsReset => "Settings were reset.".to_owned(),
             Self::GameNotStarted => "The game could not start.".to_owned(),
-            Self::VersionMismatch => words.format(&Msg::screen_join_version_mismatch()),
+            Self::VersionMismatch | Self::VersionMismatchUpdate => {
+                words.format(&Msg::screen_join_version_mismatch())
+            }
             Self::RoomFull => words.format(&Msg::screen_join_room_full()),
             Self::GameStarted => words.format(&Msg::screen_join_game_started()),
             Self::HostLost => words.format(&Msg::screen_join_host_lost()),
@@ -103,6 +108,9 @@ impl Failure {
     fn action(self, words: &Words) -> Option<(String, Press)> {
         match self {
             Self::GameStopped => Some((RESUME.to_owned(), Press::Resume)),
+            Self::VersionMismatchUpdate => {
+                Some((words.format(&Msg::screen_update()), Press::Update))
+            }
             _ if self.console_suggestion().is_some() => Some((
                 words.format(&Msg::screen_console_open()),
                 Press::OpenConsole,
@@ -124,6 +132,7 @@ impl Failure {
             Self::AiSilent => "ai-silent",
             Self::SoftLocked => "soft-locked",
             Self::VersionMismatch => "version-mismatch",
+            Self::VersionMismatchUpdate => "version-mismatch-update",
             Self::RoomFull => "room-full",
             Self::GameStarted => "game-started",
             Self::HostLost => "host-lost",
@@ -147,6 +156,9 @@ pub enum Press {
     Resume,
     /// The `Console` button: opens the debug console, and the notice goes away.
     OpenConsole,
+    /// The `Update` button: the app switches to the newer version it has ready, and the notice
+    /// goes away.
+    Update,
 }
 
 /// The notice's panel for `failure`, at most `max_width` points wide so it stays inside the

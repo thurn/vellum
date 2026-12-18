@@ -235,6 +235,15 @@ impl Remote {
         Ok(())
     }
 
+    /// Sends the host `message`, which it answers with the room rather than a reply.
+    fn tell(&self, message: &Message) -> Result<(), SessionError> {
+        let joined = self.joined.as_ref().ok_or(SessionError::Disconnected)?;
+        let outbox = lock(&joined.outbox)
+            .clone()
+            .ok_or(SessionError::Disconnected)?;
+        outbox.send(message).map_err(|_| SessionError::Disconnected)
+    }
+
     /// Sends `command` to the host and waits for its reply, or for the link to drop.
     fn ask(&mut self, command: SeatCommand) -> Result<SeatReply, SessionError> {
         let joined = self.joined.as_ref().ok_or(SessionError::Disconnected)?;
@@ -283,6 +292,15 @@ impl crate::session::Session for Remote {
                         .map_err(|_| SessionError::BadInvite)
                         .and_then(|invite| self.join(invite)),
                 ),
+                SessionCommand::PickDeck(deck) => {
+                    Reply::Done(self.tell(&Message::PickDeck { deck }))
+                }
+                SessionCommand::Ready(ready) => Reply::Done(self.tell(&Message::Ready(ready))),
+                SessionCommand::LeaveRoom => {
+                    let told = self.tell(&Message::Leave);
+                    self.joined = None;
+                    Reply::Done(told)
+                }
                 command => refused(&command, SessionError::NotHost),
             };
         };
@@ -327,6 +345,9 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         | SessionCommand::StartRoom
         | SessionCommand::PlayAgain
         | SessionCommand::LetAgentPlay(_)
+        | SessionCommand::PickDeck(_)
+        | SessionCommand::Ready(_)
+        | SessionCommand::LeaveRoom
         | SessionCommand::PlaygroundFind(_)
         | SessionCommand::PlaygroundExamples(_)
         | SessionCommand::PlaygroundStart { .. } => return None,
@@ -359,7 +380,10 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         | SessionCommand::SeatAgent { .. }
         | SessionCommand::RemoveGuest(_)
         | SessionCommand::PlayAgain
-        | SessionCommand::LetAgentPlay(_) => Reply::Done(Err(error)),
+        | SessionCommand::LetAgentPlay(_)
+        | SessionCommand::PickDeck(_)
+        | SessionCommand::Ready(_)
+        | SessionCommand::LeaveRoom => Reply::Done(Err(error)),
     }
 }
 

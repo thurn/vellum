@@ -2477,9 +2477,16 @@ recordings do not show them.
   "The Initiative" at full size. No recording shows the initiative.
 - **The Multiplayer page and host setup.** The recordings show no Direct
   Challenge screen. The Multiplayer page (Host game, Join game with Paste and
-  Join, Your name, Rejoin and Resume) and the host setup (format, seats, the
-  host's deck, Create) are built from Amethyst cards, buttons, text fields and
-  dropdowns, and wording follows the rest of the menu.
+  Join, Your name, Rejoin and Resume) the host setup (format, seats, the host's
+  deck, Create) and the room are built from Amethyst cards, buttons, text fields
+  and dropdowns, and wording follows the rest of the menu. The room has one row
+  per seat with the player's name, deck, Ready or Not ready, and Disconnected
+  when the player lost the connection. The host gets Copy invite link (Share on
+  a phone), Add AI and Remove AI for open seats, Remove for guests, Start once
+  every guest is ready, and Play again after the game. A guest gets its deck
+  dropdown and a Ready toggle, and the card's close button leaves the room. A
+  join the host refuses for another version offers Update in its notice while a
+  newer version is downloaded.
 - **The opponent's draws and discards.** A card the opponent draws flies face
   down from their library to their hand, as long as any card flies and never
   spinning round on the way. One they discard flies to their graveyard and turns

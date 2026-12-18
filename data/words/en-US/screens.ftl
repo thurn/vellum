@@ -510,3 +510,55 @@ screen-create = Create
 
 # Composed: the label of the host setup's number of seats.
 screen-seats = Seats
+
+# Composed: the title of the room's card, where the host and the guests gather before a game.
+screen-room = Room
+
+# Composed: the line over the room's seats; $format is the format's name and $seats how many
+# seats the room has.
+screen-room-format = { $format } · { $seats } seats
+
+# Composed: the name of a seat of the room that no player has taken yet.
+screen-open-seat = Open seat
+
+# Composed: the name of a seat of the room that the AI plays.
+screen-ai-seat = AI
+
+# Composed: the player's own seat in the room; $name is the player's name.
+screen-seat-you = { $name } (you)
+
+# Composed: a guest's mark in the room when it is ready to start, and the guest's toggle for it.
+screen-ready = Ready
+
+# Composed: a guest's mark in the room until it is ready to start.
+screen-not-ready = Not ready
+
+# Composed: the mark of a seat whose player lost the connection.
+screen-disconnected = Disconnected
+
+# Composed: under a player's name in the room, before the player picks a deck.
+screen-no-deck = No deck yet
+
+# Composed: the guest's deck dropdown before the guest picks a deck.
+screen-choose-deck = Choose a deck
+
+# Composed: the room's button that copies the invite link to the clipboard.
+screen-copy-invite = Copy invite link
+
+# Composed: on a phone, the room's button that offers the invite link to the share sheet.
+screen-share = Share
+
+# Composed: the host's button that has the AI play an open seat.
+screen-add-ai = Add AI
+
+# Composed: the host's button that opens the AI's seat again.
+screen-remove-ai = Remove AI
+
+# Composed: the host's button that removes a guest from the room.
+screen-remove = Remove
+
+# Composed: after a hosted game, the host's button that gathers the room again.
+screen-play-again = Play again
+
+# Composed: the button on a refused join that switches to the newer version already downloaded.
+screen-update = Update

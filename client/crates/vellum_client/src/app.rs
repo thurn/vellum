@@ -593,6 +593,11 @@ impl Feed for AppFeed {
                     swap.request(request);
                 }
             }
+            Request::UpdateNow => {
+                if let Some(swap) = &mut self.swap {
+                    swap.request(request);
+                }
+            }
             Request::SaveSettings(settings) => {
                 if let Some(saver) = &self.saver {
                     saver.save(settings.clone());

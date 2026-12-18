@@ -56,6 +56,7 @@ pub(super) fn carry_out(
         | Request::SwapLibrary(_)
         | Request::Reload(_)
         | Request::UseVersion(_)
+        | Request::UpdateNow
         | Request::Quit => {}
     }
     None

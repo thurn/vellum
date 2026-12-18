@@ -222,11 +222,12 @@ fn the_client_is_told_while_an_update_downloads_and_until_the_swap() {
     step(&mut client, &mut watch, 2 * SEC);
     assert_eq!(watch.take_inputs(), []);
 
-    // The finished version is still on its way until the host loads it.
+    // The finished version is still on its way until the host loads it, and is now ready, so
+    // that a join refused for another version can offer Update.
     fake.fetching.store(false, Ordering::Relaxed);
     *fake.ready.lock().unwrap() = Some("new-sha".to_owned());
     step(&mut client, &mut watch, 3 * SEC);
-    assert_eq!(watch.take_inputs(), []);
+    assert_eq!(watch.take_inputs(), [Input::UpdateReady(true)]);
 
     // A download that fails leaves nothing on its way.
     let fake = FakeUpdater::default();

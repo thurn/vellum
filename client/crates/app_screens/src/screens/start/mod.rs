@@ -6,17 +6,21 @@
 //! form an earlier version of the library handed over (`Form::seed`), and is otherwise dealt from
 //! the clock.
 
+mod effort;
 mod keys;
 pub mod menu;
 mod multiplayer;
+mod room;
 mod view;
 
+pub use effort::{NotASeed, effort_label, effort_level, seed, work};
 pub use keys::{SHORTCUTS, tool_press};
+pub use room::{RoomCommand, RoomMessage};
 
 use game_table::table::Window;
 use game_table::words::Words;
 use kit_scene::{Context, Feature};
-use kit_ui::element::{Action, Element};
+use kit_ui::element::Element;
 use kit_ui::widgets::Fields;
 use kit_ui::widgets::screen::ScreenColumn;
 use vellum_protocol::protocol::Status;
@@ -283,6 +287,8 @@ pub enum Message {
         rejoin: Option<String>,
         resumable: bool,
     },
+    /// The room of a game with several human players, and the presses on its card.
+    Room(RoomMessage),
     /// Set every control of the new-game form at once, as when a new version of the library
     /// takes over the form the previous version showed.
     Restore(Form),
@@ -328,6 +334,8 @@ pub enum Command {
     },
     /// Resume the hosted game that was left unfinished.
     ResumeHosted,
+    /// A command of the room's card, for the hosted room or the guest's seat.
+    Room(RoomCommand),
 }
 
 pub enum Request {
@@ -346,6 +354,8 @@ pub enum Request {
     SaveName(String),
     /// Focus the Join game field and read the clipboard into it.
     PasteInvite,
+    /// Copy this invite link to the clipboard, or on a phone offer it to the share sheet.
+    ShareInvite(String),
 }
 
 #[derive(Clone, Copy)]
@@ -397,6 +407,9 @@ impl Feature for StartScreen {
     ) -> bool {
         // Leaving or changing the setup requires a fresh confirmation.
         let reset = !matches!(message, Message::Start(_)) && state.confirming.take().is_some();
+        if let Message::Room(message) = message {
+            return room::update(state, message, context);
+        }
         if multiplayer::handles(message) {
             return multiplayer::update(state, message, context);
         }
@@ -579,6 +592,13 @@ impl State {
         self.waiting == Waiting::Board
     }
 
+    /// The room of a game with several human players that this app hosts or has joined, as
+    /// it last heard it.
+    #[must_use]
+    pub fn room(&self) -> Option<&vellum_protocol::multiplayer::RoomView> {
+        self.multiplayer.room.as_ref()
+    }
+
     #[must_use]
     /// Whether the screen waits for the session to judge a fair deal and start its game.
     pub fn dealing(&self) -> bool {
@@ -729,45 +749,6 @@ fn start(
     true
 }
 
-/// The engine steps a decision the opponent searches at effort `level`.
-#[must_use]
-pub fn work(level: u8) -> u64 {
-    u64::from(level.clamp(LEAST_EFFORT, 100)) * WORK_PER_LEVEL
-}
-
-/// The effort slider's label for `level`: its work in millions of engine steps, as `30M`.
-#[must_use]
-pub fn effort_label(level: u8) -> String {
-    format!("{}M", work(level) / 1_000_000)
-}
-
-/// The level the effort slider shows, if `action` is its press.
-#[must_use]
-pub fn effort_level(action: &Action) -> Option<u8> {
-    match action.downcast_ref::<Message>()? {
-        Message::Effort(level) => Some(*level),
-        _ => None,
-    }
-}
-
-/// Seed text that is neither blank nor a seed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct NotASeed;
-
-/// The seed the text `words` asks for: `Ok(None)` while it is blank, which deals
-/// from the clock, and an error unless it is a whole number from 0 to 2^32 - 1.
-///
-/// # Errors
-///
-/// When `words` is neither blank nor such a number.
-pub fn seed(words: &str) -> Result<Option<u32>, NotASeed> {
-    let words = words.trim();
-    if words.is_empty() {
-        return Ok(None);
-    }
-    words.parse().map(Some).map_err(|_| NotASeed)
-}
-
 /// Whether `view` is of an engine game that goes on, which a new game concedes first: one
 /// waiting on a player or playing through a step. A game that is over and a session that
 /// stopped are not.
@@ -779,17 +760,4 @@ pub fn in_progress(view: Option<&vellum_protocol::PlayerView>) -> bool {
             Status::Deciding { .. } | Status::Thinking | Status::Playing
         )
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_default_effort_is_30m_and_the_slider_runs_from_2m_to_40m() {
-        assert_eq!(work(DEFAULT_EFFORT), 30_000_000);
-        assert_eq!(effort_label(DEFAULT_EFFORT), "30M");
-        assert_eq!(effort_label(0), "2M");
-        assert_eq!(effort_label(100), "40M");
-    }
 }

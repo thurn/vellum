@@ -88,7 +88,7 @@ impl Menu {
         } else if matches!(page, Page::Format(_) | Page::Draft) {
             self.parent(Page::Home, Page::SinglePlayer);
             self.parent(Page::SinglePlayer, page);
-        } else if page == Page::HostGame {
+        } else if matches!(page, Page::HostGame | Page::Room) {
             self.parent(Page::Home, Page::Multiplayer);
             self.parent(Page::Multiplayer, page);
         } else if page != Page::Home {

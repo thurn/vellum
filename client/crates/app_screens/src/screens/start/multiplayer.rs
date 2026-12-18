@@ -20,6 +20,8 @@ pub(super) struct Multiplayer {
     pub(super) rejoin: Option<String>,
     /// Whether a hosted game was left unfinished, which Resume offers.
     pub(super) resumable: bool,
+    /// The room this app hosts or has joined, as it last heard it.
+    pub(super) room: Option<vellum_protocol::multiplayer::RoomView>,
 }
 
 impl Multiplayer {
@@ -43,6 +45,7 @@ impl Default for Multiplayer {
             invite: String::new(),
             rejoin: None,
             resumable: false,
+            room: None,
         }
     }
 }
