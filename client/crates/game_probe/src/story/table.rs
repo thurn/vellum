@@ -47,6 +47,7 @@ impl TableStory {
         let mut life = [20_i64; 2];
         let mut stack = Stack::default();
         let mut decision = None;
+        let mut status = None;
         let mut handling = None;
         let mut scripts = Vec::new();
         let mut neutral = false;
@@ -97,6 +98,12 @@ impl TableStory {
                     decision =
                         Some(serde_json::from_str(value).map_err(|error| why(error.to_string()))?);
                 }
+                // A shortcut proposal's state, `proposed` or `awaitingResponses`, as the
+                // protocol writes a `Status`.
+                "status" if status.is_none() => {
+                    status =
+                        Some(serde_json::from_str(value).map_err(|error| why(error.to_string()))?);
+                }
                 "script" => {
                     let together = value == "together";
                     let source = if value.is_empty() || together {
@@ -130,6 +137,9 @@ impl TableStory {
         let end = views.last_mut().expect("a table story ends with a view");
         if let Some(decision) = decision {
             end.status = Status::Deciding { decision };
+        }
+        if let Some(status) = status {
+            end.status = status;
         }
         end.handling = handling;
         Ok(Self {

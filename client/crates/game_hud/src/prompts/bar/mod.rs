@@ -6,6 +6,7 @@ mod heading;
 mod lands;
 pub(crate) use lands::stands_in_toggle_slot;
 mod proposal;
+mod respond;
 mod question;
 mod shortcut;
 mod title;
@@ -81,7 +82,7 @@ impl Feature for PromptBar {
         let details = Details::Bar {
             browser_hidden: inputs.hud.browser_hidden,
             acting_for: view.is_some_and(acting_for),
-            opponent_acts: view.is_some_and(opponent_acts),
+            opponent_acts: view.is_some_and(|view| opponent_acts(view) || awaiting(view)),
             shared: view.map(|view| view.shared.is_some()),
             turn: view.map(|view| (view.turn.active, view.turn.step)),
             in_hand: (view.zip(inputs.hud.prompt))
@@ -123,7 +124,19 @@ impl Feature for PromptBar {
 /// The bar has a view while the player can answer or the opponent acts.
 #[must_use]
 pub fn appears(input: &crate::hud::HudIn<'_>) -> bool {
-    input.prompt.is_some() || input.view.is_some_and(opponent_acts)
+    input.prompt.is_some()
+        || input
+            .view
+            .is_some_and(|view| opponent_acts(view) || awaiting(view))
+}
+
+/// Whether the viewer's shortcut proposal waits for the other players, as the bar's "Waiting for
+/// opponents" says.
+fn awaiting(view: &vellum_protocol::PlayerView) -> bool {
+    matches!(
+        view.status,
+        vellum_protocol::protocol::Status::AwaitingResponses { .. }
+    )
 }
 
 fn opponent_acts(view: &vellum_protocol::PlayerView) -> bool {

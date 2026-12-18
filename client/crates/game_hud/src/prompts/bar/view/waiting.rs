@@ -3,9 +3,11 @@
 use glam::Vec2;
 use kit_ui::element::{Anchor, Element, holder};
 use kit_ui::widgets::button;
+use vellum_messages::Msg;
+use vellum_protocol::protocol::Status;
 
 use super::super::question::{bar_column, scale_short_dock};
-use super::super::{dock_sized, opponent_acts};
+use super::super::{Message, dock_sized, opponent_acts};
 use super::{PromptSlots, turn_action};
 use crate::hud::HudIn;
 use crate::hud::placement_scene::{Group, rect};
@@ -20,19 +22,41 @@ pub const OPPONENTS_TURN: &str = "Opponent's Turn";
 #[must_use]
 pub(in crate::prompts::bar) fn waiting(input: &HudIn) -> Option<Element> {
     let view = input.view?;
-    if !opponent_acts(view) || input.prompt.is_some() {
+    if input.prompt.is_some() {
         return None;
     }
-    let label = button(OPPONENTS_TURN).enabled(false);
+    if matches!(view.status, Status::AwaitingResponses { .. }) {
+        return Some(dock(input, &input.words.format(&Msg::hud_shortcut_waiting()), true));
+    }
+    opponent_acts(view).then(|| dock(input, OPPONENTS_TURN, false))
+}
+
+/// The disabled button saying `words` where the turn button stands, with "Cancel" over it while
+/// the viewer's shortcut proposal waits for the other players: Cancel takes the proposal back
+/// ([CR 733.2a]: "A player may suggest a shortcut ... before any other player acts").
+///
+/// [CR 733.2a]: https://yawgatog.com/resources/magic-rules/#R7332a
+fn dock(input: &HudIn, words: &str, cancel: bool) -> Element {
+    let label = button(words).enabled(false);
+    let cancel_words = input.words.format(&Msg::prompt_cancel());
+    let cancel_button = || {
+        button(&cancel_words).on_press(Message::Shortcut(
+            crate::prompts::router::ShortcutMessage::CancelProposal,
+        ))
+    };
     let Some(slots) = PromptSlots::new(input, false) else {
-        let dock = bar_column(input.profile).child(turn_action(dock_sized(label), None, ""));
-        return Some(scale_short_dock(dock, input.profile));
+        let dock = bar_column(input.profile)
+            .children(cancel.then(|| dock_sized(cancel_button())))
+            .child(turn_action(dock_sized(label), None, ""));
+        return scale_short_dock(dock, input.profile);
     };
     // It stands where the dock would, raised over a hand whose back row stands in the strip. Where
     // that would cover a permanent of the viewer's back row and the label is too wide for the
     // middle band beside the phase icon or stack, it narrows to the room there and shrinks its
     // words to fit.
-    let wide = slots.button_width(OPPONENTS_TURN);
+    let wide = slots
+        .button_width(words)
+        .max(if cancel { slots.button_width(&cancel_words) } else { 0.0 });
     let line = slots.middle.y + slots.middle.height / 2.0;
     let half = slots.dock.height / 2.0;
     let occupied_right = slots
@@ -58,5 +82,18 @@ pub(in crate::prompts::bar) fn waiting(input: &HudIn) -> Option<Element> {
         Vec2::new(placed.x + placed.width, placed.y + placed.height / 2.0),
         Vec2::new(1.0, 0.5),
     ));
-    Some(holder().name("prompt").child(label))
+    // "Cancel" stands over the label, as far above it as the bar's stacked buttons are.
+    let over = cancel.then(|| {
+        let mut over = slots.sized(cancel_button());
+        over.style.width = label.style.width;
+        over.anchor = Some(Anchor::Point(
+            Vec2::new(
+                placed.x + placed.width,
+                placed.y - slots.metrics.gap,
+            ),
+            Vec2::new(1.0, 1.0),
+        ));
+        over
+    });
+    holder().name("prompt").children(over).child(label)
 }

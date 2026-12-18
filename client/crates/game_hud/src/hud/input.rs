@@ -34,6 +34,8 @@ pub struct HudIn<'a> {
     pub prompt: Option<&'a PromptView>,
     /// The choices in the Propose Shortcut modal, while it is open over the priority.
     pub proposing: Option<&'a crate::prompts::router::Proposing>,
+    /// The iteration in the responder modal's stepper, once the viewer has stepped it.
+    pub responding: Option<crate::prompts::router::Responding>,
     pub browser_hidden: bool,
     /// The stops and full control preferences used to draw the game controls.
     pub stops: StopsSetting,
