@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from .build import Build
 from .node import Node, Unsupported, tag
