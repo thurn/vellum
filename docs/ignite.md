@@ -264,21 +264,21 @@ This section names the parts. Each has its own section below.
 - The **tip** is the newest commit on `staging`. **Tip verification** runs the
   checks the gate left out. It runs the build checks first, because code that
   does not compile tells the other checks nothing. Then it moves `master`
-  forward once the budgeted checks pass. A landing that broke the
-  build or caused a required check to stall `master` can be
+  forward once the budgeted checks pass. A landing that broke the build or
+  caused a required check to stall `master` can be
   [**reverted**](#a-broken-build-is-reverted). Other failures get regression
   tickets and are fixed forward.
 - **Ignite's branches and internal refs**: `staging` and `master` are explicit
   remote branches (`refs/heads/staging` and `refs/heads/master`, tracked as
   `origin/staging` and `origin/master`), and the main checkout keeps local
-  `staging` and `master` branches tracking them. Ignite's internal refs —
-  the **release ref** that daemons build Ignite from, and the saved work of
-  released tickets — live under `refs/ignite/` on the remote
-  (`refs/ignite/release` and `refs/ignite/tickets/<ticket>`, set in
-  `ignite.toml`'s `[repository]`).
+  `staging` and `master` branches tracking them. Ignite's internal refs — the
+  **release ref** that daemons build Ignite from, and the saved work of released
+  tickets — live under `refs/ignite/` on the remote (`refs/ignite/release` and
+  `refs/ignite/tickets/<ticket>`, set in `ignite.toml`'s `[repository]`).
   Because those live outside `refs/heads/`, GitHub lists only `master` and
   `staging` as branches, while git fetches and pushes the internal refs as it
-  does branches (copied to `origin/ignite/release` and so on). A push by hand to an internal ref names the full ref:
+  does branches (copied to `origin/ignite/release` and so on). A push by hand to
+  an internal ref names the full ref:
   `git push origin <commit>:refs/ignite/release`.
 - A **worker** is a headless CLI session that implements a ticket. The **pool**
   is a machine's set of workers. A **hand-off** is a reservation used to start a
@@ -329,10 +329,10 @@ next     nothing; wait for your next ticket
 
 The verbs an agent uses while working:
 
-- `ignite start <ticket>` claims the ticket, leases a build tree at the `staging`
-  tip, starts building it, and prints the ticket with
-  what its dependencies left behind. `ignite start "<summary>"` files a ticket
-  first, for a session that was given a task and no ticket.
+- `ignite start <ticket>` claims the ticket, leases a build tree at the
+  `staging` tip, starts building it, and prints the ticket with what its
+  dependencies left behind. `ignite start "<summary>"` files a ticket first, for
+  a session that was given a task and no ticket.
 
 - `ignite test <names>` runs the checks the agent names, in its tree. A name
   without a known `<family>:` prefix is looked up in each family's kept listing
@@ -817,10 +817,10 @@ How the executable is installed and kept current:
   still starts after a release that added a table or column.
 - Landing by verdict has three settings: `[land] mode` (`"strict"`, the default,
   or `"verdict"`, which this repository sets) with `max_base_age_hours` (default
-  12; see [Landing](#landing)), and `[revert]` settings `broken_build`
-  (default false), `replayed` (default false) and `stall_minutes` (unset by
-  default, see [A broken build is reverted](#a-broken-build-is-reverted)). Their
-  defaults keep every landing checked on the exact tip. A config that names
+  12; see [Landing](#landing)), and `[revert]` settings `broken_build` (default
+  false), `replayed` (default false) and `stall_minutes` (unset by default, see
+  [A broken build is reverted](#a-broken-build-is-reverted)). Their defaults
+  keep every landing checked on the exact tip. A config that names
   `repository.green` is an error that says the key was removed.
 - A setting in `ignite.toml` takes effect when the process that uses it next
   starts and reads the file from the main checkout. `ignite.toml` is not
@@ -830,14 +830,13 @@ How the executable is installed and kept current:
   `ignite check` and tip round once the daemon has fast-forwarded the main
   checkout to the change, which it does every 30 seconds while the checkout has
   no local edits. The daemon reads it only when it starts, and it alone uses
-  resource definitions for its scheduler's limits and the refs the main
-  checkout fast-forwards.
-  Those take effect at the daemon's next restart, which the next release that
-  changes the daemon's code brings about. That restart waits until the main
-  checkout holds the release (see [Processes](#processes)), so a release that
-  changes `ignite.toml` and the daemon's code together restarts the daemon onto
-  the new file. Nothing reloads the daemon's copy. A verb process and its daemon
-  can therefore disagree for a while about those settings.
+  resource definitions for its scheduler's limits and the refs the main checkout
+  fast-forwards. Those take effect at the daemon's next restart, which the next
+  release that changes the daemon's code brings about. That restart waits until
+  the main checkout holds the release (see [Processes](#processes)), so a
+  release that changes `ignite.toml` and the daemon's code together restarts the
+  daemon onto the new file. Nothing reloads the daemon's copy. A verb process
+  and its daemon can therefore disagree for a while about those settings.
 - A verdict is keyed by the tree ID of every file in the ticket tree, committed
   or not, the merge base of the tree's `HEAD` with the tip as the checkout last
   fetched it, and `verdict_settings`, a digest of the `[gate]` section that
@@ -1838,11 +1837,11 @@ Rules for cores:
 - A machine's derived tip build reserve is kept for the build checks of a tip
   round, whose commands carry `Reserve::TipBuild` in their `CommandSpec`. These
   checks find a tip that does not compile, and every landing after it builds on
-  that tip until the revert. On
-  2026-11-19, 8,053 of 9,692 commands started on one core, and every command of
-  the slowest landing ran on one, because a higher class does not take cores
-  from the running grants of a lower one. So the scheduler leaves the reserve
-  out of the cores it shares, as it does the express reserve:
+  that tip until the revert. On 2026-11-19, 8,053 of 9,692 commands started on
+  one core, and every command of the slowest landing ran on one, because a
+  higher class does not take cores from the running grants of a lower one. So
+  the scheduler leaves the reserve out of the cores it shares, as it does the
+  express reserve:
 
   - A request with `Reserve::TipBuild` takes up to all of the reserve that no
     other such grant holds and starts at once, whatever the shared cores and the
@@ -2313,8 +2312,8 @@ The fields:
   For any other change the family's checks are scored. See
   [The always set](#the-always-set).
 - `builds = true` marks a family whose checks fail when the code does not
-  compile or type-check, such as Clippy and Pyre. A tip
-  round runs these build checks first and ends when one fails (see
+  compile or type-check, such as Clippy and Pyre. A tip round runs these build
+  checks first and ends when one fails (see
   [Tip verification](#tip-verification)). Formatting and the source rules are
   not build checks, and neither is Ignite's own lint: a change to Ignite's
   source lands checked on the exact tip, and a tip round does not wait on it.
@@ -3028,8 +3027,8 @@ The steps, in order:
    failure as a regression whose first bad commit is in the base and whose fix
    landed after it and is on the tip, the landing skips the comparison at the
    base, which would build the base in a landing tree only to find the failures
-   there, and rebases onto the tip at once.
-   While the gate runs, the landing watches the `staging` tip (see
+   there, and rebases onto the tip at once. While the gate runs, the landing
+   watches the `staging` tip (see
    [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When no
    verdict matches the key, the landing looks for the last verdict that this
    machine stored for the ticket. It reuses that verdict, as earned on its own
@@ -3644,9 +3643,9 @@ Tip verification runs the regression checks the gate left out once per tip.
 Since a change lands by the verdict it earned on its own base (see
 [Landing](#landing)), tip verification is also where two changes that each
 passed alone and fail together are found. A round first runs the build checks,
-because code that does not compile tells the other checks nothing. When
-a build check fails or a required non-build check is still blocking `master`
-past the stall threshold, the round can revert the landing that caused it (see
+because code that does not compile tells the other checks nothing. When a build
+check fails or a required non-build check is still blocking `master` past the
+stall threshold, the round can revert the landing that caused it (see
 [A broken build is reverted](#a-broken-build-is-reverted)). Other failures are
 fixed forward through [regression tickets](#regression-tickets). `master` moves
 once the budgeted checks pass.
@@ -4677,10 +4676,10 @@ share a writer.
 | `[rules] freeze_after_hours`      | `6`; `12` at activation    | how long the oldest unshipped receipt may wait before the freeze   |
 
 `repository.train` is required when the train is enabled, and validation rejects
-a name that overlaps `staging`, `master`, `release` or the saved-work
-prefix. The ref holds the train's mutable head, so no new branch appears on the
-remote. New work starts at the `staging` tip and saved ticket refs still carry
-repair work.
+a name that overlaps `staging`, `master`, `release` or the saved-work prefix.
+The ref holds the train's mutable head, so no new branch appears on the remote.
+New work starts at the `staging` tip and saved ticket refs still carry repair
+work.
 
 ### Cuts
 
@@ -4914,10 +4913,9 @@ is being written, and while other platforms finish a generation it has passed.
   runs, it asks the hub whether a train needs its platform: a new cut, a
   generation it has not passed, or a promotion or reconciliation. If one does,
   the sweep stops there, a running batch at its next check, and the tip loop
-  starts the train's round at once.
-  The next sweep at the same `master` runs only the checks still without a
-  verdict. A verifier that swept a `master` to the end does not sweep it again
-  until `master` moves.
+  starts the train's round at once. The next sweep at the same `master` runs
+  only the checks still without a verdict. A verifier that swept a `master` to
+  the end does not sweep it again until `master` moves.
 - A failure files a regression ticket through the ordinary regression path. The
   culprit search covers the commits between the last `master` the platform swept
   to the end and the failing one, or, before its first complete sweep, the base
@@ -6153,9 +6151,9 @@ setup script, can download them.
     made per `staging` tip, about 50 a day, and a reader only looks for a pack
     among the 30 first-parent commits before its checkout, which is less than a
     day of commits. A 3-day rule held about 460 GB.
-  - `ignite-linux-` objects are deleted after 7 days. They are made per `staging`
-    tip too and found the same way, but each is only about 13 MiB, so a
-    longer window costs little.
+  - `ignite-linux-` objects are deleted after 7 days. They are made per
+    `staging` tip too and found the same way, but each is only about 13 MiB, so
+    a longer window costs little.
   - Incomplete multipart uploads are aborted after 7 days, Cloudflare's default.
   - Other kinds, such as `oracles-`, never expire. Their newest artifact can be
     months old and still in use, and the hub never uploads an artifact again
@@ -6898,13 +6896,13 @@ stores its ID there with the model and branch it was made for. The routine's
 repository source names `[repository] staging` as its `revision`, so its
 sessions clone staging, not the default branch, which lags behind it by hours.
 The clone holds the hooks and `tools/cloud/setup.sh` a session starts with,
-while `ignite start` still leases the work's tree at the `staging` tip. A routine
-whose launches failed twice in a row is created again, and so is one whose
-stored model is not the tier's model in `ignite.toml` now, or is unknown, and
-one that clones another branch, since a routine fixes the model and branch of
-every session it starts. A second such turn, the launch turn, fires the routine
-and replies with the new session's `cse_...` ID, which must have that shape
-exactly. The launcher registers the session with the hub
+while `ignite start` still leases the work's tree at the `staging` tip. A
+routine whose launches failed twice in a row is created again, and so is one
+whose stored model is not the tier's model in `ignite.toml` now, or is unknown,
+and one that clones another branch, since a routine fixes the model and branch
+of every session it starts. A second such turn, the launch turn, fires the
+routine and replies with the new session's `cse_...` ID, which must have that
+shape exactly. The launcher registers the session with the hub
 (`POST /cloud/sessions`), which claims the ticket for the session's machine
 `cloud-<session>` and takes the cloud's reservation, so the ticket is in
 progress from the launch. The session's own `ignite start`, minutes later after
@@ -7012,11 +7010,11 @@ container.
 **The build pack.** A container's first build of the engine's tests took 2,096 s
 on its 4 cores, so the cloud `ignite start` of a compiling ticket starts from a
 build that a fleet machine on the same operating system made. That machine
-builds the newest `staging` tip on each run with the container's Cargo
-settings. A tip that does not compile fails its run, and the next run tries the
-newer tip. It packs the shared Cargo units and test binaries in `target`, the engine's binaries and
-private Clippy cache in `engine/target`, and the client's binaries in
-`client/target`. It leaves out `incremental/` and uploads the result as
+builds the newest `staging` tip on each run with the container's Cargo settings.
+A tip that does not compile fails its run, and the next run tries the newer tip.
+It packs the shared Cargo units and test binaries in `target`, the engine's
+binaries and private Clippy cache in `engine/target`, and the client's binaries
+in `client/target`. It leaves out `incremental/` and uploads the result as
 `cloud-target-<commit>.tar.zst`. Run `vl cloud-pack size` to see the compressed
 size in bytes of each pack the hub still holds.
 
@@ -7083,7 +7081,8 @@ outcome is a line on the command's output that starts with `ignite: checkout`.
 
 If the client build fails, the producer logs the failure and publishes the
 engine and count gate builds. Cloud checks that need the client can build it
-locally, and the producer tries the client build again on the next `staging` tip.
+locally, and the producer tries the client build again on the next `staging`
+tip.
 
 The lease's pack can fall far behind before the worker's first build, and more
 so after `ignite land` or `ignite sync` rebases the tree onto a tip that has
@@ -7102,11 +7101,11 @@ build as it was and says why on the command's output.
 The pack's machine runs `cloud-pack.service` one minute after its last run ended
 (`tools/cloud/cloud-pack.timer`), and each run builds and uploads the pack
 before it builds and uploads the release `ignite` binary, so the pack of a
-`staging` tip is not delayed by the 1 to 10 minute `ignite` build. On 2026-12-04 the
-pack of `8555f9a` took 68 minutes to reach the hub: about 8 minutes waiting for
-the timer, 10 for the `ignite` build, 47 for the builds (the count gate's alone
-took 20), 2 for packing and the upload to the hub. The mirror's share is not in
-the machine's journal.
+`staging` tip is not delayed by the 1 to 10 minute `ignite` build. On 2026-12-04
+the pack of `8555f9a` took 68 minutes to reach the hub: about 8 minutes waiting
+for the timer, 10 for the `ignite` build, 47 for the builds (the count gate's
+alone took 20), 2 for packing and the upload to the hub. The mirror's share is
+not in the machine's journal.
 
 **Tokens and routes.** The first command is
 `ignite start <ticket> --cloud-code <code> --cloud-hub <listener>`. It trades
