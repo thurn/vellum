@@ -308,13 +308,13 @@ Crimson Pro at weight 590. A button is never narrower than 192 points.
   (`#d6c5ff`) and a near-white label. It stays the only violet button in the
   dock, so a hovered or focused secondary button never turns violet.
 - Every other action is a **secondary button**. It has a near-black ink-blue
-  face (`#101520`) under a silver-grey hairline rim (`#969db6`). Its label is the
-  same near-white as the primary button's.
+  face (`#101520`) under a silver-grey hairline rim (`#969db6`). Its label is
+  the same near-white as the primary button's.
 - A disabled button stays readable. It queues nothing when pressed.
 - The **pass-on button** is a button 48 points tall beside the turn button. It
   shows a glyph, and its caption sits under it. Neither takes room in the dock,
-  so the turn button keeps the dock's corner and its width. The glyph stands
-  1.5 points right of centre, because its ink leans left of its box.
+  so the turn button keeps the dock's corner and its width. The glyph stands 1.5
+  points right of centre, because its ink leans left of its box.
 - **Icon buttons**, such as the settings gear and the bug button in the corner,
   are 44-point discs of dark glass with a faint blue-grey rim and a soft drop
   shadow.
