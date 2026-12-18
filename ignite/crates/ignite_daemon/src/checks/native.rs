@@ -5,9 +5,7 @@ use ignite_core::ids::{CheckName, Commit, TreeId};
 use ignite_core::manifest::{Family, Kind};
 use ignite_core::protocol::{
     Class, Outcome,
-    hub::{
-        CachedResult, CheckState, ExplorationFind, IncompleteReason, RunStage, output_tail,
-    },
+    hub::{CachedResult, CheckState, ExplorationFind, IncompleteReason, RunStage, output_tail},
 };
 use ignite_core::tipround::native;
 use ignite_core::traits::{CommandSpec, Error, Launcher, Reserve, Result, RunResult};
