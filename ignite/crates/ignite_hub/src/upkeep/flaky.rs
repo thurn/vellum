@@ -4,6 +4,8 @@
 //! try, every check in that command stays on, and the machine gets a separate ticket once that
 //! has happened in several commands within a day. A flake whose
 //! failed try was ended by a signal or a cancellation is kept but counts toward nothing.
+//! A flake reported from a ticket's own tree, by a worker's command or the ticket's landing
+//! gate, goes to that ticket as a comment: it switches nothing off and files nothing.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -19,7 +21,7 @@ use ignite_store::Result;
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::check_state;
 use ignite_store::hub::checks;
-use ignite_store::hub::{flaky_triage, meta};
+use ignite_store::hub::{flaky_triage, meta, tickets};
 
 use super::filing::{self, Filed, Filing, UPKEEP};
 use super::invalid_checks::{self, Remedy, RemedyOutcome};
@@ -35,7 +37,8 @@ pub(super) fn recover_imported(conn: &mut Connection, now: Timestamp) -> Result<
     check_state::recover_imported_flakes(conn, UPKEEP.actor, UPKEEP.machine, now)
 }
 
-/// Files machine faults and always-set flakes first, then adds ordinary flakes to the batch.
+/// Files machine faults first, reports flakes from a ticket's own tree to that ticket, then
+/// files always-set flakes and adds ordinary flakes to the batch.
 pub(super) fn handle(
     conn: &mut Connection,
     rules: &Rules,
@@ -50,6 +53,7 @@ pub(super) fn handle(
         filed: machine_faults(conn, now)?,
         ..RemedyOutcome::default()
     };
+    to_own_tickets(conn, now)?;
     let mut by_check: BTreeMap<&str, Vec<&FlakyEvidence>> = BTreeMap::new();
     let pending = checks::pending_flakes(conn)?;
     for evidence in &pending {
@@ -77,6 +81,69 @@ pub(super) fn handle(
     // so the next pass reads once more and then saves the settled one.
     meta::set_mark(conn, MARK, &seen)?;
     Ok(outcome)
+}
+
+/// Comments each pending flake that names a ticket on that ticket and marks it filed there.
+///
+/// A worker's `ignite test` or `ignite check`, and a ticket's landing gate, run the ticket's own
+/// changes: a test that only its tree has, or edits no commit holds yet. A flake there is
+/// evidence for that ticket, not for the check's family, whose shared triage ticket would send
+/// other workers after a check that exists on no branch. So the flake neither switches the check
+/// off nor joins the family's filing. A flake that names a ticket the hub does not know is
+/// marked filed under that name without a comment, for the same reason.
+fn to_own_tickets(conn: &mut Connection, now: Timestamp) -> Result<()> {
+    let pending = checks::pending_flakes(conn)?;
+    let mut by_ticket: BTreeMap<&str, Vec<&FlakyEvidence>> = BTreeMap::new();
+    for evidence in &pending {
+        if let Some(ticket) = &evidence.ticket {
+            by_ticket.entry(ticket).or_default().push(evidence);
+        }
+    }
+    if by_ticket.is_empty() {
+        return Ok(());
+    }
+    let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    for (ticket, records) in by_ticket {
+        if let Some(id) = tickets::resolve(&tx, ticket)? {
+            let request = BatchRequest {
+                preconditions: Vec::new(),
+                ops: vec![Operation::Comment {
+                    id: id.to_string(),
+                    text: own_summary(&records),
+                }],
+            };
+            // A conflict, such as a ticket that no longer takes comments, still leaves the
+            // flake with its ticket: the family's triage is never the right place for it.
+            let _ = batch::apply_automatic_in(&mut tx, &request, UPKEEP.actor, UPKEEP.machine, now)?;
+        }
+        acknowledge(&tx, ticket, records.iter().copied())?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+/// The comment that reports flakes from a ticket's own tree to that ticket.
+fn own_summary(records: &[&FlakyEvidence]) -> String {
+    let mut body = String::from(
+        "These checks failed and then passed on the same inputs in a command this ticket's tree \
+         ran. They were not filed for their families or switched off, because the inputs were \
+         this ticket's own changes. If a check is new or changed here, make it deterministic \
+         before landing. Run `ignite flaky evidence <this ticket>` for the saved output.",
+    );
+    for report in records {
+        let _ = write!(
+            body,
+            "\n\n- `{}` on {} at {} (commit {}, input {}).",
+            report.check, report.machine, report.at, report.commit, report.hash
+        );
+        if !report.output.trim().is_empty() {
+            let _ = writeln!(body, " Failed run excerpt:\n");
+            for line in tail(&report.output, OUTPUT_LINES).lines() {
+                let _ = writeln!(body, "      {line}");
+            }
+        }
+    }
+    body
 }
 
 fn ordinary_batch(

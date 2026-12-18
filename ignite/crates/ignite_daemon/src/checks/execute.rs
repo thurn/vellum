@@ -502,6 +502,7 @@ impl Checks {
                             family,
                             output.as_deref(),
                             first.unwrap_or(&FirstTry::default()),
+                            flaky::ticket_of(class, options.ticket.as_ref()),
                         ));
                     }
                 }

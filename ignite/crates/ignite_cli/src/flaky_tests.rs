@@ -135,6 +135,7 @@ fn flaky_commands_read_evidence_and_switch_checks() {
         output: "first line\nlast line".to_owned(),
         interrupted: false,
         failed_in_command: 0,
+        ticket: None,
     };
     checks::register(&conn, check.check.as_str()).unwrap();
     checks::record_flaky(&conn, &check, now).unwrap();

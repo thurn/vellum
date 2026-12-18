@@ -129,6 +129,8 @@ mod freeze_tests;
 #[cfg(test)]
 mod guard_tests;
 #[cfg(test)]
+mod flaky_ticket_tests;
+#[cfg(test)]
 mod justiciar_recovery_tests;
 #[cfg(test)]
 mod justiciar_tests;

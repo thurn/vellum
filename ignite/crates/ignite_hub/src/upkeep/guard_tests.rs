@@ -35,6 +35,7 @@ pub(super) fn flaky(check: &str, commit: &str, command: &str) -> FlakyReport {
         output: format!("{check} failed in {command}"),
         interrupted: false,
         failed_in_command: 0,
+        ticket: None,
     }
 }
 

@@ -4,9 +4,9 @@
 use std::fs;
 use std::path::Path;
 
-use ignite_core::ids::Commit;
+use ignite_core::ids::{Commit, TicketId};
 use ignite_core::manifest::Family;
-use ignite_core::protocol::Outcome;
+use ignite_core::protocol::{Class, Outcome};
 use ignite_core::protocol::hub::{FlakyReport, output_tail};
 
 use super::{Keyed, Reported};
@@ -53,7 +53,8 @@ pub(super) fn failed_checks(reported: &[Reported]) -> u32 {
 ///
 /// A flaky report names its command by the machine and the path of the failed run's saved
 /// output, which is the same for every check that failed in that run, so the hub can tell
-/// one fault of the machine that made many checks flake from flaky checks.
+/// one fault of the machine that made many checks flake from flaky checks. `ticket` is the
+/// ticket whose tree ran the command (see [`ticket_of`]).
 pub(super) fn report(
     ctx: &Context,
     commit: Commit,
@@ -61,6 +62,7 @@ pub(super) fn report(
     family: &Family,
     output: Option<&Path>,
     first: &FirstTry,
+    ticket: Option<TicketId>,
 ) -> FlakyReport {
     let summary = output
         .and_then(|path| fs::read_to_string(path).ok())
@@ -88,5 +90,18 @@ pub(super) fn report(
         output: excerpt,
         interrupted: first.interrupted,
         failed_in_command: first.failed_in_command,
+        ticket,
+    }
+}
+
+/// The ticket a flake in a run of `class` belongs to: the ticket whose tree ran it, for a
+/// worker's own command or a landing gate. Such a run checks that ticket's uncommitted or
+/// unlanded changes, which may add the very test that flaked, so its flake is that ticket's to
+/// fix and not the check family's. Tip verification and the other classes run shared commits,
+/// so their flakes stay with the family.
+pub(super) fn ticket_of(class: Class, options_ticket: Option<&TicketId>) -> Option<TicketId> {
+    match class {
+        Class::Agent | Class::Land => options_ticket.cloned().or_else(crate::steps::ticket),
+        Class::Tip | Class::Batch | Class::Idle => None,
     }
 }

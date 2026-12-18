@@ -346,6 +346,8 @@ crate::tables! {
         interrupted: i64,
         /// How many checks failed on the first try of the command.
         failed_in_command: i64,
+        /// The ticket whose tree ran the command; NULL for runs of shared commits.
+        ticket: Option<String>,
     }
 
     Regression = "regressions" {

@@ -200,6 +200,12 @@ pub struct FlakyReport {
     /// retry. When many fail at once the cause is the machine or the build, not the checks.
     #[serde(default)]
     pub failed_in_command: u32,
+    /// The ticket whose tree ran the command, when a worker's own command or the ticket's
+    /// landing gate ran it. Such a flake may be of a test only that tree has, or of inputs
+    /// no commit holds, so the hub reports it to this ticket rather than filing it for the
+    /// check's family. `None` for tip verification and other runs of shared commits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ticket: Option<TicketId>,
 }
 
 /// A saved flake returned by `GET /checks/flaky/evidence` for its filing ticket.
@@ -218,6 +224,9 @@ pub struct FlakyEvidence {
     pub interrupted: bool,
     #[serde(default)]
     pub failed_in_command: u32,
+    /// The ticket whose tree ran the command (see [`FlakyReport::ticket`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ticket: Option<String>,
 }
 
 /// What the files in a check's fix changed.

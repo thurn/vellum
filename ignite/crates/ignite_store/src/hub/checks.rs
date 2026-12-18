@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use rusqlite::{Connection, TransactionBehavior, params};
 
-use ignite_core::ids::CheckName;
+use ignite_core::ids::{CheckName, TicketId};
 use ignite_core::protocol::hub::{
     AreaStats, CheckState, CheckStats, CheckStatsPage, CheckStatsReply, FlakyEvidence, FlakyReport,
 };
@@ -528,8 +528,8 @@ pub fn not_machine_fault() -> String {
 pub fn record_flaky(conn: &Connection, report: &FlakyReport, now: Timestamp) -> Result<()> {
     conn.execute(
         "INSERT OR IGNORE INTO flaky (check_name, hash, commit_sha, machine, at, always, command,
-                                      output, interrupted, failed_in_command)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                                      output, interrupted, failed_in_command, ticket)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         params![
             report.check.as_str(),
             report.hash.as_str(),
@@ -541,6 +541,7 @@ pub fn record_flaky(conn: &Connection, report: &FlakyReport, now: Timestamp) -> 
             report.output,
             report.interrupted,
             report.failed_in_command,
+            report.ticket.as_ref().map(TicketId::as_str),
         ],
     )?;
     Ok(())
@@ -594,7 +595,7 @@ fn flaky_evidence(
 ) -> Result<Vec<FlakyEvidence>> {
     let mut query = conn.prepare_cached(&format!(
         "SELECT check_name, hash, commit_sha, machine, at, always, command, output, interrupted,
-                failed_in_command
+                failed_in_command, ticket
          FROM flaky WHERE {condition} ORDER BY at, check_name, commit_sha, hash"
     ))?;
     let rows = query.query_map(args, |row| {
@@ -609,10 +610,12 @@ fn flaky_evidence(
             row.get(7)?,
             row.get(8)?,
             row.get(9)?,
+            row.get::<_, Option<String>>(10)?,
         ))
     })?;
     rows.map(|row| {
-        let (check, hash, commit, machine, at, always, command, output, interrupted, failed) = row?;
+        let (check, hash, commit, machine, at, always, command, output, interrupted, failed, ticket) =
+            row?;
         Ok(FlakyEvidence {
             check,
             hash,
@@ -624,6 +627,7 @@ fn flaky_evidence(
             output,
             interrupted,
             failed_in_command: failed,
+            ticket,
         })
     })
     .collect()
