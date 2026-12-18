@@ -100,6 +100,7 @@ fn room(guest_connected: bool) -> RoomView {
     };
     RoomView {
         format: "constructed".into(),
+        invite: INVITE.link(),
         seats: vec![
             seat(SeatPlayer::Host { name: "Ada".into() }, true),
             seat(SeatPlayer::Guest { name: "Bo".into() }, guest_connected),
@@ -284,6 +285,11 @@ fn a_host_out_of_reach_past_the_window_raises_a_notice() {
     drop(connection);
     assert_eq!(next(&inputs), Input::Room(room(false)));
     assert_eq!(next(&inputs), Input::Failure(Failure::HostLost));
+    // The reading thread sends the notice and then ends, so it may still be running.
+    let deadline = std::time::Instant::now() + WAIT;
+    while remote.is_joined() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(5));
+    }
     assert!(!remote.is_joined());
 }
 

@@ -462,6 +462,11 @@ pub const JOIN: &str = "join";
 pub const OPEN_ROOM: &str = "open_room";
 pub const REJOIN_ROOM: &str = "rejoin_room";
 pub const RESUME_ROOM: &str = "resume_room";
+pub const SEAT_AGENT: &str = "seat_agent";
+pub const REMOVE_GUEST: &str = "remove_guest";
+pub const START_ROOM: &str = "start_room";
+pub const PLAY_AGAIN: &str = "play_again";
+pub const LET_AGENT_PLAY: &str = "let_agent_play";
 
 /// The command's name as the app's IPC knows it, and its request as the app would receive it.
 fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
@@ -496,5 +501,10 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
         ),
         SessionCommand::Rejoin { name } => (REJOIN_ROOM, value(name)),
         SessionCommand::ResumeRoom => (RESUME_ROOM, None),
+        &SessionCommand::SeatAgent { seat, agent } => (SEAT_AGENT, value(&(seat, agent))),
+        SessionCommand::RemoveGuest(seat) => (REMOVE_GUEST, value(seat)),
+        SessionCommand::StartRoom => (START_ROOM, None),
+        SessionCommand::PlayAgain => (PLAY_AGAIN, None),
+        SessionCommand::LetAgentPlay(seat) => (LET_AGENT_PLAY, value(seat)),
     }
 }

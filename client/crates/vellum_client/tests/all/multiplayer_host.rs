@@ -1,0 +1,454 @@
+//! The host's room (`vellum_client::multiplayer::Hosting`, run by `Live`) against guests on
+//! `MemoryLink`s: guests fill the open seats in order, a full room, another version and a key
+//! that holds no seat after the start are refused, a guest that drops reconnects by its key,
+//! a guest's command acts only for its own seat, a bad frame closes only that guest's link,
+//! and `room.json` reopens a hosted game for its guest.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use app_client::Input;
+use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
+use vellum_client::multiplayer::guest::PINGS;
+use vellum_client::multiplayer::host::Timing;
+use vellum_client::multiplayer::{Endpoint, Last};
+use vellum_client::session::{Live, Session};
+use vellum_host::Inbox;
+use vellum_link::{Connection, Invite, Link, LinkError, memory, wire};
+use vellum_protocol::ipc::ChooseRequest;
+use vellum_protocol::multiplayer::{
+    Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply,
+};
+use vellum_protocol::protocol::{CandidateIndex, DecisionId, Status};
+use vellum_shell::{Dirs, Profile};
+
+const WAIT: Duration = Duration::from_secs(30);
+/// How long a wait on one side lasts before the other side is looked at.
+const STEP: Duration = Duration::from_millis(20);
+/// Long enough that no heartbeat is due while a test runs.
+const PING: Duration = Duration::from_secs(600);
+const INVITE: Invite = Invite {
+    relay: 0,
+    key: [9; 32],
+};
+const DECK: &str = "dimir-hogaak";
+
+/// The host's app: its session, the inputs its client is sent, and the guests' way in.
+struct Host {
+    live: Live,
+    inputs: Receiver<Input>,
+    links: Sender<Box<dyn Link>>,
+    /// The key files the endpoint was opened with.
+    keys: Arc<Mutex<Vec<PathBuf>>>,
+}
+
+fn host(data: &Path, version: Option<&str>) -> Host {
+    let (sender, inputs) = channel();
+    let (links, accepted) = channel::<Box<dyn Link>>();
+    let accepted = Arc::new(Mutex::new(accepted));
+    let keys = Arc::new(Mutex::new(Vec::new()));
+    let opened = Arc::clone(&keys);
+    let open = move |key: &Path| -> Result<Endpoint, LinkError> {
+        opened.lock().unwrap().push(key.to_owned());
+        let closed = Arc::new(AtomicBool::new(false));
+        let (waiting, shut) = (Arc::clone(&accepted), Arc::clone(&closed));
+        let accept = move || -> Result<Box<dyn Link>, LinkError> {
+            loop {
+                if shut.load(Ordering::SeqCst) {
+                    return Err(LinkError::Closed);
+                }
+                match waiting
+                    .lock()
+                    .unwrap()
+                    .recv_timeout(Duration::from_millis(10))
+                {
+                    Ok(link) => return Ok(link),
+                    Err(RecvTimeoutError::Timeout) => {}
+                    Err(RecvTimeoutError::Disconnected) => return Err(LinkError::Closed),
+                }
+            }
+        };
+        Ok(Endpoint {
+            invite: INVITE,
+            accept: Box::new(accept),
+            close: Box::new(move || closed.store(true, Ordering::SeqCst)),
+        })
+    };
+    let dirs = Dirs::new(data, data.join("logs"), &Profile::default());
+    let timing = Timing {
+        ping: PING,
+        hello: WAIT,
+    };
+    let live = Live::new(Some(dirs), Inbox::new(sender, || true))
+        .hosting_with(open)
+        .hosting_timing(timing, version.map(str::to_owned));
+    Host {
+        live,
+        inputs,
+        links,
+        keys,
+    }
+}
+
+impl Host {
+    fn open(&mut self, seats: u8) {
+        let reply = self.live.run(SessionCommand::OpenRoom(OpenRoom {
+            format: None,
+            seats,
+            deck: DECK.into(),
+            name: "Ada".into(),
+        }));
+        assert_eq!(reply, Reply::Done(Ok(())));
+        let room = self.room(|_| true);
+        assert_eq!(
+            room.seats[0].player,
+            SeatPlayer::Host { name: "Ada".into() }
+        );
+        assert_eq!(room.invite, INVITE.link());
+    }
+
+    /// A guest's link from the endpoint key `key`, before its `Hello`.
+    fn link(&self, key: u8) -> (Connection<Message>, Box<dyn vellum_link::LinkSender>) {
+        let (guest, host) = memory::pair();
+        let raw = guest.try_clone_sender().unwrap();
+        self.links
+            .send(Box::new(host.with_peer_key([key; 32])))
+            .unwrap();
+        (Connection::new(guest, PINGS, PING).unwrap(), raw)
+    }
+
+    /// A guest from the key `key` that says hello as `name`.
+    fn dial(&self, key: u8, name: &str) -> Connection<Message> {
+        let (connection, _) = self.link(key);
+        hello(&connection, name, vellum_protocol::WIRE_HASH);
+        connection
+    }
+
+    /// The next room the host's client is shown that `wanted` accepts.
+    fn room(&self, wanted: impl Fn(&RoomView) -> bool) -> RoomView {
+        let deadline = Instant::now() + WAIT;
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            match self
+                .inputs
+                .recv_timeout(left)
+                .expect("the host is shown the room")
+            {
+                Input::Room(room) if wanted(&room) => return room,
+                _ => {}
+            }
+        }
+    }
+
+    /// The host's first open decision, the guest answering each of its own with its first
+    /// candidate meanwhile: the seed is the clock's, so either seat may decide first.
+    fn deciding(&self, guest: &Connection<Message>) -> DecisionId {
+        let deadline = Instant::now() + WAIT;
+        let mut n = 1000;
+        while Instant::now() < deadline {
+            if let Ok(Input::Update(update)) = self.inputs.recv_timeout(STEP)
+                && let Status::Deciding { decision } = update.view.status
+            {
+                return decision.id;
+            }
+            if let Ok(Some(Message::Update(update))) = guest.receive_timeout(STEP)
+                && let Status::Deciding { decision } = update.view.status
+            {
+                n += 1;
+                let command = SeatCommand::Choose(ChooseRequest {
+                    decision: decision.id,
+                    index: CandidateIndex(0),
+                    continuation: None,
+                });
+                guest
+                    .outbox()
+                    .send(&Message::Command { n, command })
+                    .unwrap();
+            }
+        }
+        panic!("the host has no decision");
+    }
+}
+
+fn hello(connection: &Connection<Message>, name: &str, wire: &str) {
+    connection
+        .outbox()
+        .send(&Message::Hello {
+            wire: wire.into(),
+            version: Some("guest-build".into()),
+            name: name.into(),
+        })
+        .unwrap();
+}
+
+/// The next message the guest receives.
+fn next(connection: &Connection<Message>) -> Message {
+    connection
+        .receive_timeout(WAIT)
+        .expect("the link is open")
+        .expect("the host sends a message")
+}
+
+/// The next message the guest receives that `wanted` accepts.
+fn until(connection: &Connection<Message>, wanted: impl Fn(&Message) -> bool) -> Message {
+    loop {
+        let message = next(connection);
+        if wanted(&message) {
+            return message;
+        }
+    }
+}
+
+fn welcomed(connection: &Connection<Message>) -> (u8, RoomView) {
+    match next(connection) {
+        Message::Welcome { seat, room } => (seat, room),
+        other => panic!("the guest was not welcomed: {other:?}"),
+    }
+}
+
+/// Whether the host closed the guest's link.
+fn closed(connection: &Connection<Message>) -> bool {
+    let deadline = Instant::now() + WAIT;
+    while Instant::now() < deadline {
+        if connection.receive_timeout(WAIT).is_err() {
+            return true;
+        }
+    }
+    false
+}
+
+/// A room of two whose guest (key 1) is ready, and the game started.
+fn started(data: &Path) -> (Host, Connection<Message>) {
+    let mut host = host(data, None);
+    host.open(2);
+    let guest = host.dial(1, "Bo");
+    assert_eq!(welcomed(&guest).0, 1);
+    for message in [
+        Message::PickDeck { deck: DECK.into() },
+        Message::Ready(true),
+    ] {
+        guest.outbox().send(&message).unwrap();
+    }
+    until(
+        &guest,
+        |m| matches!(m, Message::Room(room) if room.seats[1].ready),
+    );
+    // The room is playing once the start is answered. The views that follow are left for
+    // the test to read: the first may be either seat's first decision.
+    assert_eq!(
+        host.live.run(SessionCommand::StartRoom),
+        Reply::Started(Ok(()))
+    );
+    (host, guest)
+}
+
+#[test]
+fn guests_take_the_lowest_open_seats_until_the_room_is_full() {
+    let data = tempfile::tempdir().unwrap();
+    let mut host = host(data.path(), None);
+    host.open(4);
+    let agent = SessionCommand::SeatAgent {
+        seat: 2,
+        agent: true,
+    };
+    assert_eq!(host.live.run(agent), Reply::Done(Ok(())));
+    let first = host.dial(1, "  Bo  ");
+    let (seat, room) = welcomed(&first);
+    assert_eq!((seat, room.you), (1, 1));
+    assert_eq!(
+        room.seats[1].player,
+        SeatPlayer::Guest { name: "Bo".into() }
+    );
+    assert_eq!(room.seats[2].player, SeatPlayer::Agent);
+    let second = host.dial(2, "Cy");
+    assert_eq!(welcomed(&second).0, 3);
+    let room = until(&first, |m| matches!(m, Message::Room(_)));
+    let Message::Room(room) = room else {
+        unreachable!()
+    };
+    assert_eq!(
+        room.seats[3].player,
+        SeatPlayer::Guest { name: "Cy".into() }
+    );
+    let third = host.dial(3, "Di");
+    assert_eq!(next(&third), Message::Refused(Refusal::Full));
+    assert!(closed(&third));
+    // The host opens the AI's seat again, and a new guest takes it.
+    let open = SessionCommand::SeatAgent {
+        seat: 2,
+        agent: false,
+    };
+    assert_eq!(host.live.run(open), Reply::Done(Ok(())));
+    let fourth = host.dial(4, "Ed");
+    assert_eq!(welcomed(&fourth).0, 2);
+    // A removed guest's seat is open again, and its key is refused from then on.
+    assert_eq!(
+        host.live.run(SessionCommand::RemoveGuest(2)),
+        Reply::Done(Ok(()))
+    );
+    assert!(closed(&fourth));
+    let again = host.dial(4, "Ed");
+    assert_eq!(next(&again), Message::Refused(Refusal::Full));
+    // A guest can't be ready before it picks a deck, nor pick a deck of another format.
+    first.outbox().send(&Message::Ready(true)).unwrap();
+    let Message::Room(room) = until(&first, |m| matches!(m, Message::Room(_))) else {
+        unreachable!()
+    };
+    assert!(!room.seats[1].ready);
+    let commander = Message::PickDeck {
+        deck: "commander-urza".into(),
+    };
+    first.outbox().send(&commander).unwrap();
+    let Message::Room(room) = until(&first, |m| matches!(m, Message::Room(_))) else {
+        unreachable!()
+    };
+    assert_eq!(room.seats[1].deck, None);
+    // A guest that is not ready holds the start back.
+    assert_eq!(
+        host.live.run(SessionCommand::StartRoom),
+        Reply::Started(Err(SessionError::NotHost))
+    );
+    host.live.end();
+}
+
+#[test]
+fn a_guest_of_another_version_is_refused() {
+    let data = tempfile::tempdir().unwrap();
+    let mut host = host(data.path(), Some("host-build"));
+    host.open(2);
+    let (other_wire, _) = host.link(1);
+    hello(&other_wire, "Bo", "another wire");
+    let mismatch = Refusal::Mismatch {
+        version: Some("host-build".into()),
+    };
+    assert_eq!(next(&other_wire), Message::Refused(mismatch.clone()));
+    // The guest names `guest-build`, which is not the host's commit.
+    let other_commit = host.dial(1, "Bo");
+    assert_eq!(next(&other_commit), Message::Refused(mismatch));
+    host.live.end();
+}
+
+#[test]
+fn after_the_start_only_a_seated_key_connects_and_gets_its_seat_back() {
+    let data = tempfile::tempdir().unwrap();
+    let (mut host, guest) = started(data.path());
+    let stranger = host.dial(2, "Cy");
+    assert_eq!(next(&stranger), Message::Refused(Refusal::Started));
+    drop(guest);
+    host.room(|room| !room.seats[1].connected);
+    let back = host.dial(1, "Bo");
+    let (seat, room) = welcomed(&back);
+    assert_eq!(seat, 1);
+    assert!(matches!(room.state, RoomState::Playing { .. }));
+    assert!(matches!(next(&back), Message::Update(_)));
+    host.room(|room| room.seats[1].connected);
+    host.live.end();
+}
+
+#[test]
+fn a_guest_command_for_another_seats_decision_is_refused() {
+    let data = tempfile::tempdir().unwrap();
+    let (mut host, guest) = started(data.path());
+    let decision = host.deciding(&guest);
+    let choose = Message::Command {
+        n: 5,
+        command: SeatCommand::Choose(ChooseRequest {
+            decision,
+            index: CandidateIndex(0),
+            continuation: None,
+        }),
+    };
+    guest.outbox().send(&choose).unwrap();
+    let reply = until(&guest, |m| matches!(m, Message::Reply { .. }));
+    let Message::Reply {
+        n: 5,
+        reply: SeatReply::DecisionAction { result, .. },
+    } = reply
+    else {
+        panic!("the guest's command is answered as a decision: {reply:?}");
+    };
+    assert!(
+        matches!(result, Err(SessionError::NotYourDecision { seat: 1, .. })),
+        "{result:?}"
+    );
+    host.live.end();
+}
+
+#[test]
+fn a_bad_frame_closes_only_that_guests_link() {
+    let data = tempfile::tempdir().unwrap();
+    let mut host = host(data.path(), None);
+    host.open(3);
+    let (bad, mut raw) = host.link(1);
+    hello(&bad, "Bo", vellum_protocol::WIRE_HASH);
+    assert_eq!(welcomed(&bad).0, 1);
+    let good = host.dial(2, "Cy");
+    assert_eq!(welcomed(&good).0, 2);
+    // Spaces compress to almost nothing but expand past the wire's 32 MiB of JSON.
+    let huge = Message::PickDeck {
+        deck: " ".repeat(wire::MAX_JSON_SIZE),
+    };
+    raw.send(&wire::encode(&huge)).unwrap();
+    assert!(closed(&bad));
+    let Message::Room(room) = until(
+        &good,
+        |m| matches!(m, Message::Room(room) if !room.seats[1].connected),
+    ) else {
+        unreachable!()
+    };
+    assert!(room.seats[2].connected);
+    good.outbox()
+        .send(&Message::PickDeck { deck: DECK.into() })
+        .unwrap();
+    until(
+        &good,
+        |m| matches!(m, Message::Room(room) if room.seats[2].deck.as_deref() == Some(DECK)),
+    );
+    // A message only a host sends closes the link too.
+    let room = host.room(|_| true);
+    good.outbox().send(&Message::Room(room)).unwrap();
+    assert!(closed(&good));
+    host.live.end();
+}
+
+#[test]
+fn room_json_reopens_a_hosted_game_for_its_guest() {
+    let data = tempfile::tempdir().unwrap();
+    let (mut host, guest) = started(data.path());
+    host.deciding(&guest);
+    drop(guest);
+    host.live.end();
+    let keys = host.keys.lock().unwrap().clone();
+    assert_eq!(keys, [data.path().join("multiplayer").join("host-1.key")]);
+    assert!(Last::read(data.path()).is_none());
+
+    // The player quit on purpose, so the launch only offers the hosted game.
+    let dirs = Dirs::new(data.path(), data.path().join("logs"), &Profile::default());
+    std::fs::write(dirs.quit_marker(), "").unwrap();
+    let mut again = self::host(data.path(), None);
+    again.live.begin();
+    let offered = loop {
+        if let Input::Multiplayer { resumable, .. } =
+            again.inputs.recv_timeout(WAIT).expect("the page's offers")
+        {
+            break resumable;
+        }
+    };
+    assert!(offered, "the hosted game is offered to resume");
+    assert_eq!(
+        again.live.run(SessionCommand::ResumeRoom),
+        Reply::Done(Ok(()))
+    );
+    assert_eq!(*again.keys.lock().unwrap(), keys);
+    let back = again.dial(1, "Bo");
+    let (seat, room) = welcomed(&back);
+    assert_eq!(seat, 1);
+    assert!(matches!(room.state, RoomState::Playing { .. }));
+    assert!(matches!(next(&back), Message::Update(_)));
+    let stranger = again.dial(2, "Cy");
+    assert_eq!(next(&stranger), Message::Refused(Refusal::Started));
+    again.live.end();
+}

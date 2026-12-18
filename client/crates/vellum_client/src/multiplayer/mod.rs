@@ -1,14 +1,23 @@
-//! Games between several players' apps: the guest's session ([`guest`]), which plays a game
-//! another player's app hosts.
+//! Games between several players' apps: the host's room and its guests' links ([`host`]), and
+//! the guest's session ([`guest`]), which plays a game another player's app hosts.
 
 pub mod guest;
+pub mod host;
 
-use app_client::command::{Reply, SessionCommand, SessionError};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+
+use app_client::Input;
+use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
 use vellum_host::Inbox;
+use vellum_protocol::GameUpdate;
+use vellum_session::{Seat, Sessions};
 
 pub use guest::{Dial, Guest, Last, Remote, Timing};
+pub use host::{Accept, Endpoint, Hosting, Open};
 
 use crate::session::{Live, Session};
+use host::Room;
 
 /// The game `Live` has joined as a guest, if any, and how it makes a guest when asked to
 /// join one.
@@ -51,4 +60,253 @@ impl Live {
         self.joining.make = Some(Box::new(make));
         self
     }
+}
+
+/// The room `Live` hosts, if any, and how it opens the endpoint guests reach.
+pub(crate) struct Hosts {
+    open: Option<Open>,
+    current: Option<Hosting>,
+    watch: Watch,
+    timing: host::Timing,
+    /// The release commit a guest's must match, when both name one.
+    version: Option<String>,
+}
+
+impl Default for Hosts {
+    fn default() -> Self {
+        Self {
+            open: None,
+            current: None,
+            watch: Watch::default(),
+            timing: host::Timing::default(),
+            version: option_env!("VELLUM_COMMIT").map(str::to_owned),
+        }
+    }
+}
+
+/// Where the game's views reach the room hosted now: the host's own views, from the sessions'
+/// callback, and each guest seat's (`Sessions::set_seat_views`).
+#[derive(Clone, Default)]
+pub(crate) struct Watch(Arc<Mutex<Option<Arc<host::Shared>>>>);
+
+impl Watch {
+    fn room(&self) -> Option<Arc<host::Shared>> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// A view of the host's own seat.
+    pub(crate) fn host_view(&self, update: &GameUpdate) {
+        if let Some(room) = self.room() {
+            room.host_view(update);
+        }
+    }
+}
+
+impl Hosts {
+    /// The handle the host's own views go through.
+    pub(crate) fn watch(&self) -> Watch {
+        self.watch.clone()
+    }
+
+    /// Sends each guest seat's views of `sessions`' games to the room hosted then.
+    pub(crate) fn install(&self, sessions: &Sessions) {
+        let watch = self.watch.clone();
+        sessions.set_seat_views(Box::new(move |seat: Seat, update| {
+            if let Some(room) = watch.room() {
+                room.seat_view(seat, update);
+            }
+        }));
+    }
+
+    /// Tells the Multiplayer page what it offers besides hosting and joining: the host of the
+    /// last game joined, and whether the hosted game left unfinished can be resumed.
+    pub(crate) fn offer(inbox: &Inbox, data: Option<&Path>) {
+        let Some(data) = data else {
+            return;
+        };
+        let rejoin = Last::read(data).map(|last| last.host);
+        inbox.send(Input::Multiplayer {
+            rejoin,
+            resumable: resumable(data),
+        });
+    }
+
+    /// Closes the room hosted now, if any.
+    pub(crate) fn end(&mut self) {
+        *self.watch.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        if let Some(mut hosting) = self.current.take() {
+            hosting.end();
+        }
+    }
+
+    fn hosting(&self) -> Result<&Hosting, SessionError> {
+        self.current.as_ref().ok_or(SessionError::NotHost)
+    }
+}
+
+/// Whether `room.json` in `data` names an unfinished game that is the newest save, so that
+/// resuming it is what the player last left.
+fn resumable(data: &Path) -> bool {
+    let Some(room) = Room::read(data) else {
+        return false;
+    };
+    let newest = vellum_session::newest_save(&data.join("replays"));
+    let stem = newest
+        .as_deref()
+        .and_then(Path::file_stem)
+        .and_then(|s| s.to_str());
+    !room.over && room.save.is_some() && room.save.as_deref() == stem
+}
+
+impl Live {
+    /// The same session, which hosts rooms for games of several human players on the endpoint
+    /// `open` opens.
+    #[must_use]
+    pub fn hosting_with(
+        mut self,
+        open: impl FnMut(&Path) -> Result<Endpoint, vellum_link::LinkError> + Send + 'static,
+    ) -> Self {
+        self.hosting.open = Some(Box::new(open));
+        self
+    }
+
+    /// The same session, whose host waits on its guests as `timing` says and refuses a guest
+    /// whose release commit is not `version` (none accepts any).
+    #[must_use]
+    pub fn hosting_timing(mut self, timing: host::Timing, version: Option<String>) -> Self {
+        self.hosting.timing = timing;
+        self.hosting.version = version;
+        self
+    }
+
+    /// The reply to `command` when it is one of the host's room commands, or `None`.
+    pub(crate) fn host(&mut self, command: &SessionCommand) -> Option<Reply> {
+        let done = |result: Result<(), SessionError>| Some(Reply::Done(result));
+        match command {
+            SessionCommand::OpenRoom(room) => done(self.open_room(room)),
+            SessionCommand::ResumeRoom => done(self.resume_room()),
+            &SessionCommand::SeatAgent { seat, agent } => done(
+                self.hosting
+                    .hosting()
+                    .and_then(|h| h.set_agent(seat, agent)),
+            ),
+            &SessionCommand::RemoveGuest(seat) => {
+                done(self.hosting.hosting().and_then(|h| h.remove(seat)))
+            }
+            SessionCommand::StartRoom => Some(Reply::Started(self.start_room())),
+            SessionCommand::PlayAgain => done(self.hosting.hosting().and_then(Hosting::again)),
+            &SessionCommand::LetAgentPlay(seat) => {
+                done(self.hosting.hosting().and_then(|h| h.let_agent_play(seat)))
+            }
+            _ => None,
+        }
+    }
+
+    fn data(&self) -> Result<PathBuf, SessionError> {
+        (self.recovery_data_dir().map(Path::to_owned)).ok_or(SessionError::NotHost)
+    }
+
+    /// Opens a room on a new endpoint key, closing any room hosted before.
+    fn open_room(&mut self, open: &OpenRoom) -> Result<(), SessionError> {
+        let data = self.data()?;
+        let folder = data.join("multiplayer");
+        let key_file = (1..=u32::MAX)
+            .map(|n| format!("host-{n}.key"))
+            .find(|name| !folder.join(name).exists())
+            .ok_or(SessionError::Disconnected)?;
+        let name = if open.name.trim().is_empty() {
+            "Player"
+        } else {
+            open.name.trim()
+        };
+        let room = Room::open(
+            open.format.as_deref(),
+            open.seats,
+            &open.deck,
+            name,
+            key_file,
+        )
+        .map_err(|reason| SessionError::Deck {
+            reason: vellum_messages::Msg::error_cause(reason),
+        })?;
+        self.host_room(room, &data)
+    }
+
+    /// Opens the room kept in `room.json` with its own key, and resumes its game.
+    fn resume_room(&mut self) -> Result<(), SessionError> {
+        let data = self.data()?;
+        let room = Room::read(&data)
+            .filter(|room| !room.over)
+            .ok_or(SessionError::Ended)?;
+        let save = room.save.clone().ok_or(SessionError::Ended)?;
+        self.host_room(room, &data)?;
+        self.forget_quit();
+        let resumed = self.sessions().resume_save(&save);
+        let session = resumed?.session.ok_or(SessionError::Ended)?;
+        self.hosting.hosting()?.started(session, None);
+        self.give_cards();
+        Ok(())
+    }
+
+    fn host_room(&mut self, room: Room, data: &Path) -> Result<(), SessionError> {
+        self.hosting.end();
+        let folder = data.join("multiplayer");
+        std::fs::create_dir_all(&folder).map_err(|_| SessionError::Disconnected)?;
+        let open = self
+            .hosting
+            .open
+            .as_mut()
+            .ok_or(SessionError::Disconnected)?;
+        let endpoint = open(&folder.join(&room.key_file)).map_err(|error| {
+            host_warn("the host's endpoint did not open", &error);
+            SessionError::Disconnected
+        })?;
+        let hosting = Hosting::open(
+            room,
+            endpoint,
+            self.sessions(),
+            self.inbox(),
+            Some(data.to_owned()),
+            self.hosting.timing,
+            self.hosting.version.clone(),
+        );
+        *self
+            .hosting
+            .watch
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(hosting.shared());
+        self.hosting.current = Some(hosting);
+        Ok(())
+    }
+
+    /// Starts the hosted room's game once every guest is ready.
+    fn start_room(&mut self) -> Result<(), SessionError> {
+        let start = self
+            .hosting
+            .hosting()?
+            .start(crate::session::clock_seed())?;
+        self.forget_quit();
+        let sessions = self.sessions();
+        let session = sessions.start_game(&start, None)?;
+        let save = (sessions.status().replay)
+            .as_deref()
+            .and_then(Path::file_stem)
+            .and_then(|stem| stem.to_str())
+            .map(str::to_owned);
+        self.hosting.hosting()?.started(session, save);
+        self.give_cards();
+        Ok(())
+    }
+}
+
+fn host_warn(what: &str, error: &dyn std::fmt::Display) {
+    vellum_session::journal::warn(
+        "multiplayer",
+        what,
+        serde_json::json!({ "error": error.to_string() }),
+    );
 }

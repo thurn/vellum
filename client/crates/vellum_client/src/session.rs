@@ -288,6 +288,8 @@ pub struct Live {
     playground: Option<(SessionId, PlaygroundExample)>,
     /// The game joined as a guest, which takes the commands while it lasts.
     pub(crate) joining: crate::multiplayer::Joining,
+    /// The room this app hosts, if any.
+    pub(crate) hosting: crate::multiplayer::Hosts,
 }
 
 impl Live {
@@ -310,7 +312,10 @@ impl Live {
         let cards = CardFeed::new(inbox.clone());
         let by_view = Arc::new(AtomicBool::new(false));
         let (view_cards, named) = (cards.clone(), Arc::clone(&by_view));
+        let hosting = crate::multiplayer::Hosts::default();
+        let watch = hosting.watch();
         let emit = move |update: GameUpdate| {
+            watch.host_view(&update);
             let Some(update) = shown(update) else {
                 return;
             };
@@ -368,6 +373,7 @@ impl Live {
                 resumed,
             });
         });
+        hosting.install(&sessions);
         Self {
             sessions: Arc::new(sessions),
             inbox,
@@ -382,6 +388,7 @@ impl Live {
             by_view,
             playground: None,
             joining: crate::multiplayer::Joining::default(),
+            hosting,
         }
     }
 
@@ -394,7 +401,7 @@ impl Live {
 
     /// Removes the quit marker as a game starts or resumes, so that a crash in that game, or a
     /// library swap after it ends, resumes the newest game again at the next launch.
-    fn forget_quit(&self) {
+    pub(crate) fn forget_quit(&self) {
         if let Some(marker) = &self.quit_marker
             && let Err(error) = std::fs::remove_file(marker)
             && error.kind() != std::io::ErrorKind::NotFound
@@ -547,7 +554,7 @@ impl Live {
     /// Gives the client the card records of the game in progress when its decklists differ
     /// from those it was last given records for. The game's first views may reach the client
     /// before the records do; its cards then show their faces once the host has prepared them.
-    fn give_cards(&mut self) {
+    pub(crate) fn give_cards(&mut self) {
         self.by_view.store(false, Ordering::Relaxed);
         self.playground = None;
         let Some(replay) = self.sessions.current_replay() else {
@@ -629,6 +636,7 @@ impl Session for Live {
             resumed = restored.session.is_some();
         }
         self.give_cards();
+        crate::multiplayer::Hosts::offer(&self.inbox, self.data_dir.as_deref());
         let mut agents = self.offered.clone();
         agents.extend(vellum_session::agents());
         self.inbox.send(Input::Agents(agents));
@@ -648,6 +656,9 @@ impl Session for Live {
 
     fn run(&mut self, command: SessionCommand) -> Reply {
         if let Some(reply) = self.joining.run(&self.inbox, &command) {
+            return reply;
+        }
+        if let Some(reply) = self.host(&command) {
             return reply;
         }
         self.cancel_calibration_for(&command);
@@ -704,12 +715,17 @@ impl Session for Live {
                 Reply::PlaygroundStarted(self.start_playground(card, variant))
             }
             SessionCommand::Join(_) => unreachable!("joining answers it"),
-            // The host session is built by the tickets that follow the Multiplayer page. Until
-            // it lands, the page's buttons only log.
             SessionCommand::OpenRoom(_)
-            | SessionCommand::Rejoin { .. }
-            | SessionCommand::ResumeRoom => {
-                eprintln!("vellum: hosting is not built yet");
+            | SessionCommand::ResumeRoom
+            | SessionCommand::SeatAgent { .. }
+            | SessionCommand::RemoveGuest(_)
+            | SessionCommand::StartRoom
+            | SessionCommand::PlayAgain
+            | SessionCommand::LetAgentPlay(_) => unreachable!("hosting answers it"),
+            // Rejoining the last host is built with the guest's Multiplayer page. Until it
+            // lands, the page's button only logs.
+            SessionCommand::Rejoin { .. } => {
+                eprintln!("vellum: rejoining is not built yet");
                 Reply::Done(Ok(()))
             }
         }
@@ -733,6 +749,7 @@ impl Session for Live {
     /// still runs. A conceded game still saves its result first.
     fn end(&mut self) {
         self.joining.end();
+        self.hosting.end();
         self.calibration = None;
         self.sessions.close();
         // Only locally built desktop apps with `developer-filing` have a local filing queue.

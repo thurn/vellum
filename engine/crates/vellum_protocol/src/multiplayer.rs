@@ -82,8 +82,11 @@ pub enum Refusal {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct RoomView {
-    /// The format, by the same names as [`crate::StartRequest::format`].
+    /// The format: `"constructed"`, `"commander"` ([`crate::COMMANDER_FORMAT`]) or `"dandan"`.
     pub format: String,
+    /// The link that invites a player to the room (`vellum_link::Invite::link`), which the
+    /// room offers to copy. A guest gets it too: it carries no secret.
+    pub invite: String,
     /// Every seat, the host's first.
     pub seats: Vec<SeatView>,
     /// The index in `seats` of the player this view is for.

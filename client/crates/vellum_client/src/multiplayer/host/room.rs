@@ -1,0 +1,451 @@
+//! The room a host keeps: who plays each seat, with which deck, whether each guest is ready
+//! and connected, and whether the game has started. Nothing here sends or waits: `Hosting`
+//! calls these under its lock and sends what they return.
+//!
+//! The room is also what `<data>/multiplayer/room.json` holds, so that a hosted game left
+//! unfinished can be reopened with the same seats, the same guest keys and the same host key.
+
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use vellum_protocol::multiplayer::{Refusal, RoomState, RoomView, SeatPlayer, SeatView};
+use vellum_protocol::{COMMANDER_FORMAT, DECKS, SessionId};
+use vellum_session::{Format, Seat, StartGame};
+
+/// `RoomView::format` of a game of constructed decklists.
+pub const CONSTRUCTED: &str = "constructed";
+/// `RoomView::format` of a Dandân game, in which both players draw from one library.
+pub const DANDAN: &str = "dandan";
+
+/// The longest name a guest's seat shows, in characters. A longer one is cut.
+const NAME_CHARS: usize = 32;
+
+/// Who plays a seat, as the host records it: a guest by the endpoint key its transport
+/// authenticated.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Player {
+    Host { name: String },
+    Guest { name: String, key: Key },
+    Open,
+    Agent,
+}
+
+/// A guest's endpoint key, written in `room.json` as 64 hexadecimal digits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Key(pub [u8; 32]);
+
+impl Serialize for Key {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let hex = self.0.iter().fold(String::new(), |mut hex, byte| {
+            hex.push(char::from_digit(u32::from(byte >> 4), 16).unwrap_or('0'));
+            hex.push(char::from_digit(u32::from(byte & 15), 16).unwrap_or('0'));
+            hex
+        });
+        serializer.serialize_str(&hex)
+    }
+}
+
+impl<'de> Deserialize<'de> for Key {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let hex = String::deserialize(deserializer)?;
+        let mut key = [0; 32];
+        let digits = hex.as_bytes();
+        if digits.len() != 64 {
+            return Err(serde::de::Error::custom("a key has 64 hexadecimal digits"));
+        }
+        for (at, byte) in key.iter_mut().enumerate() {
+            let pair = std::str::from_utf8(&digits[2 * at..2 * at + 2]).unwrap_or("");
+            *byte = u8::from_str_radix(pair, 16)
+                .map_err(|_| serde::de::Error::custom("a key has 64 hexadecimal digits"))?;
+        }
+        Ok(Self(key))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Place {
+    pub player: Player,
+    pub deck: Option<String>,
+    #[serde(skip)]
+    pub ready: bool,
+    /// Whether a guest's link is up. The host and an agent always count as connected.
+    #[serde(skip)]
+    pub connected: bool,
+    /// Whether the host has handed this guest's seat to the AI during the game, so that the
+    /// guest takes it back when it reconnects.
+    #[serde(skip)]
+    pub handed: bool,
+}
+
+/// The room, and what `room.json` keeps of it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Room {
+    /// [`CONSTRUCTED`], [`COMMANDER_FORMAT`] or [`DANDAN`].
+    pub format: String,
+    /// Every seat, the host's first.
+    pub seats: Vec<Place>,
+    /// The file in `<data>/multiplayer/` that holds the host's endpoint key for this room.
+    pub key_file: String,
+    /// The stem of the replay file of the room's game, once one has started.
+    pub save: Option<String>,
+    /// Whether the room's game ended, so that there is nothing to resume.
+    #[serde(default)]
+    pub over: bool,
+    #[serde(skip)]
+    pub session: Option<SessionId>,
+}
+
+impl Room {
+    /// A room of `seats` seats for `format` (a `StartRequest::format`) and the host's `deck`,
+    /// whose key is in `key_file`.
+    ///
+    /// # Errors
+    ///
+    /// When the deck or the seat count does not suit the format.
+    pub fn open(
+        format: Option<&str>,
+        seats: u8,
+        deck: &str,
+        name: &str,
+        key_file: String,
+    ) -> Result<Self, String> {
+        let choice = (DECKS.iter())
+            .find(|choice| choice.key == deck)
+            .ok_or_else(|| format!("no deck is called {deck:?}"))?;
+        let format = match (format, choice.shared) {
+            (Some(COMMANDER_FORMAT), _) => COMMANDER_FORMAT,
+            (None, true) => DANDAN,
+            (None, false) => CONSTRUCTED,
+            (Some(other), _) => return Err(format!("no format is called {other:?}")),
+        };
+        if !deck_suits(format, deck) {
+            return Err(format!("{deck:?} is not a deck of {format}"));
+        }
+        if !engine_format(format).seats().contains(usize::from(seats)) {
+            return Err(format!("{format} does not seat {seats} players"));
+        }
+        let host = Place {
+            player: Player::Host {
+                name: name.to_owned(),
+            },
+            deck: Some(deck.to_owned()),
+            ready: true,
+            connected: true,
+            handed: false,
+        };
+        let open = Place {
+            player: Player::Open,
+            deck: None,
+            ready: false,
+            connected: false,
+            handed: false,
+        };
+        Ok(Self {
+            format: format.to_owned(),
+            seats: std::iter::once(host)
+                .chain(std::iter::repeat_n(open, usize::from(seats) - 1))
+                .collect(),
+            key_file,
+            save: None,
+            over: false,
+            session: None,
+        })
+    }
+
+    /// `<data>/multiplayer/room.json`.
+    pub fn path(data: &Path) -> PathBuf {
+        data.join("multiplayer").join("room.json")
+    }
+
+    /// The room kept in `data`, if one is and it can be read, with every guest disconnected
+    /// and no one ready.
+    pub fn read(data: &Path) -> Option<Self> {
+        let text = std::fs::read(Self::path(data)).ok()?;
+        let mut room: Self = serde_json::from_slice(&text).ok()?;
+        for place in &mut room.seats {
+            place.connected = matches!(place.player, Player::Host { .. } | Player::Agent);
+            place.ready = matches!(place.player, Player::Host { .. });
+        }
+        Some(room)
+    }
+
+    /// Writes the room to `room.json` in `data`, through a partial file so that a crash
+    /// leaves the previous one.
+    pub fn write(&self, data: &Path) -> std::io::Result<()> {
+        let path = Self::path(data);
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder)?;
+        }
+        let partial = path.with_extension("json.partial");
+        std::fs::write(&partial, serde_json::to_vec_pretty(self)?)?;
+        std::fs::rename(partial, path)
+    }
+
+    pub fn state(&self) -> RoomState {
+        match self.session {
+            _ if self.over => RoomState::Over,
+            Some(session) => RoomState::Playing { session },
+            None => RoomState::Gathering,
+        }
+    }
+
+    pub fn gathering(&self) -> bool {
+        self.state() == RoomState::Gathering
+    }
+
+    /// The room as the player in seat `you` sees it, with no invite: `Hosting` fills it in.
+    pub fn view(&self, you: u8) -> RoomView {
+        let seats = (self.seats.iter())
+            .map(|place| SeatView {
+                player: match &place.player {
+                    Player::Host { name } => SeatPlayer::Host { name: name.clone() },
+                    Player::Guest { name, .. } => SeatPlayer::Guest { name: name.clone() },
+                    Player::Open => SeatPlayer::Open,
+                    Player::Agent => SeatPlayer::Agent,
+                },
+                deck: place.deck.clone(),
+                ready: place.ready,
+                connected: place.connected,
+            })
+            .collect();
+        RoomView {
+            format: self.format.clone(),
+            invite: String::new(),
+            seats,
+            you,
+            state: self.state(),
+        }
+    }
+
+    /// The seat the guest with `key` holds, if any.
+    pub fn seat_of(&self, key: Key) -> Option<u8> {
+        let at = (self.seats.iter())
+            .position(|place| matches!(&place.player, Player::Guest { key: k, .. } if *k == key))?;
+        u8::try_from(at).ok()
+    }
+
+    /// Seats the guest with `key` and `name`: in the seat its key already holds, or before
+    /// the start in the lowest open seat. Returns the seat, or why the guest is refused.
+    pub fn admit(&mut self, key: Key, name: &str) -> Result<u8, Refusal> {
+        if let Some(seat) = self.seat_of(key) {
+            self.seats[usize::from(seat)].connected = true;
+            return Ok(seat);
+        }
+        if !self.gathering() {
+            return Err(Refusal::Started);
+        }
+        let at = (self.seats.iter())
+            .position(|place| place.player == Player::Open)
+            .ok_or(Refusal::Full)?;
+        let name: String = name.trim().chars().take(NAME_CHARS).collect();
+        self.seats[at] = Place {
+            player: Player::Guest { name, key },
+            deck: None,
+            ready: false,
+            connected: true,
+            handed: false,
+        };
+        Ok(u8::try_from(at).expect("a room has at most six seats"))
+    }
+
+    /// The guest in `seat` picks `deck`. False when the deck does not suit the room's format,
+    /// the game has started or the room has no deck choice (Dandân), and nothing changes.
+    pub fn pick_deck(&mut self, seat: u8, deck: &str) -> bool {
+        if !self.gathering() || self.format == DANDAN || !deck_suits(&self.format, deck) {
+            return false;
+        }
+        let place = &mut self.seats[usize::from(seat)];
+        place.deck = Some(deck.to_owned());
+        place.ready = false;
+        true
+    }
+
+    /// The guest in `seat` says whether it is ready. A guest with no deck yet can't be,
+    /// except in Dandân, where there is no deck to pick.
+    pub fn ready(&mut self, seat: u8, ready: bool) -> bool {
+        let Some(place) = self.seats.get(usize::from(seat)) else {
+            return false;
+        };
+        let can = self.gathering() && (!ready || self.format == DANDAN || place.deck.is_some());
+        if can {
+            self.seats[usize::from(seat)].ready = ready;
+        }
+        can
+    }
+
+    /// Before the start, the guest in `seat` leaves, or the host removes it, and the seat is
+    /// open again.
+    pub fn vacate(&mut self, seat: u8) -> bool {
+        let gathering = self.gathering();
+        let Some(place) = self.seats.get_mut(usize::from(seat)) else {
+            return false;
+        };
+        if !gathering || !matches!(place.player, Player::Guest { .. }) {
+            return false;
+        }
+        *place = Place {
+            player: Player::Open,
+            deck: None,
+            ready: false,
+            connected: false,
+            handed: false,
+        };
+        true
+    }
+
+    /// Before the start, the host switches the open seat `seat` to the AI, or the AI's seat
+    /// back to open.
+    pub fn set_agent(&mut self, seat: u8, agent: bool) -> bool {
+        if !self.gathering() {
+            return false;
+        }
+        let Some(place) = self.seats.get_mut(usize::from(seat)) else {
+            return false;
+        };
+        let (from, to) = if agent {
+            (Player::Open, Player::Agent)
+        } else {
+            (Player::Agent, Player::Open)
+        };
+        if place.player != from {
+            return false;
+        }
+        place.player = to;
+        place.connected = agent;
+        place.deck = None;
+        true
+    }
+
+    /// The game to start: every guest is ready, open seats become the AI's, which play the
+    /// host's deck (or the next Commander deck), and the humans are the host's seat followed
+    /// by the guests'. `None` while a guest is not ready.
+    pub fn start(&mut self, seed: u64) -> Option<StartGame> {
+        if !self.gathering() {
+            return None;
+        }
+        let guests_ready = (self.seats.iter())
+            .filter(|place| matches!(place.player, Player::Guest { .. }))
+            .all(|place| place.ready && place.connected);
+        if !guests_ready {
+            return None;
+        }
+        for place in &mut self.seats {
+            if place.player == Player::Open {
+                place.player = Player::Agent;
+                place.connected = true;
+            }
+        }
+        let humans: Vec<Seat> = (self.seats.iter().enumerate())
+            .filter(|(_, place)| matches!(place.player, Player::Host { .. } | Player::Guest { .. }))
+            .map(|(at, _)| Seat::ALL[at])
+            .collect();
+        let count = u8::try_from(self.seats.len()).expect("a room has at most six seats");
+        let agents = StartGame::others(count, &humans, vellum_search::CHAMPION);
+        let host_deck = self.seats[0].deck.clone().unwrap_or_default();
+        let (decks, sideboards) = self.decklists(&host_deck)?;
+        Some(StartGame {
+            seed,
+            format: engine_format(&self.format),
+            decks,
+            humans,
+            agents,
+            stops: vellum_protocol::StopsSetting::SMART,
+            sideboards,
+        })
+    }
+
+    /// Each seat's decklist and sideboard. A seat with no deck plays the host's, or in
+    /// Commander the next Commander deck after the host's, so that no two commanders repeat
+    /// while there are others.
+    fn decklists(&self, host: &str) -> Option<(Lists, Lists)> {
+        let owned = |list: &[(u8, &str)]| -> Vec<(u8, String)> {
+            list.iter()
+                .map(|&(count, name)| (count, name.to_owned()))
+                .collect()
+        };
+        if self.format == DANDAN {
+            let deck = vellum_cards::decks::named(host)?;
+            let sideboard = owned(deck.sideboard);
+            return Some((
+                vec![owned(deck.list), Vec::new()],
+                vec![sideboard.clone(), sideboard],
+            ));
+        }
+        let commanders: Vec<&str> = (DECKS.iter())
+            .filter(|choice| choice.format == Some(COMMANDER_FORMAT))
+            .map(|choice| choice.key)
+            .collect();
+        let mut spare = commanders
+            .iter()
+            .cycle()
+            .skip_while(|&&key| key != host)
+            .skip(1);
+        let (mut decks, mut sideboards) = (Vec::new(), Vec::new());
+        for place in &self.seats {
+            let key = match (&place.deck, self.format.as_str()) {
+                (Some(key), _) => key.as_str(),
+                (None, COMMANDER_FORMAT) => spare.next().copied().unwrap_or(host),
+                (None, _) => host,
+            };
+            let deck = vellum_cards::decks::named(key)?;
+            decks.push(owned(deck.list));
+            sideboards.push(match deck.commander {
+                // A Commander game's sideboard is its commander alone (`start_commander`).
+                Some(commander) if self.format == COMMANDER_FORMAT => {
+                    vec![(1, commander.to_owned())]
+                }
+                _ => owned(deck.sideboard),
+            });
+        }
+        Some((decks, sideboards))
+    }
+
+    /// The room's game ended: the room is over until the host plays again.
+    pub fn finish(&mut self) {
+        self.over = true;
+        for place in &mut self.seats {
+            place.handed = false;
+        }
+    }
+
+    /// Back to gathering with the same seats and decks, and every guest's Ready cleared.
+    pub fn again(&mut self) -> bool {
+        if !self.over {
+            return false;
+        }
+        self.over = false;
+        self.session = None;
+        self.save = None;
+        for place in &mut self.seats {
+            if matches!(place.player, Player::Guest { .. }) {
+                place.ready = false;
+            }
+        }
+        true
+    }
+}
+
+/// A decklist or sideboard for each seat: (count, card name).
+type Lists = Vec<Vec<(u8, String)>>;
+
+/// The engine's format of the room's `format`.
+fn engine_format(format: &str) -> Format {
+    match format {
+        COMMANDER_FORMAT => Format::COMMANDER,
+        DANDAN => Format::SHARED_DECK,
+        _ => Format::CONSTRUCTED,
+    }
+}
+
+/// Whether `deck` is a deck of `DECKS` that plays in `format`.
+fn deck_suits(format: &str, deck: &str) -> bool {
+    (DECKS.iter()).any(|choice| {
+        choice.key == deck
+            && match format {
+                COMMANDER_FORMAT => choice.format == Some(COMMANDER_FORMAT),
+                DANDAN => choice.shared,
+                _ => !choice.shared && choice.format.is_none(),
+            }
+    })
+}

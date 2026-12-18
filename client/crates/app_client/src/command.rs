@@ -58,6 +58,21 @@ pub enum SessionCommand {
     },
     /// Resume the hosted game that was left unfinished, with its original invite.
     ResumeRoom,
+    /// Before the start of the room this app hosts, play the open seat at this index with the
+    /// AI (`true`), or open the AI's seat again (`false`).
+    SeatAgent {
+        seat: u8,
+        agent: bool,
+    },
+    /// Before the start of the room this app hosts, remove the guest in this seat, which is
+    /// open again.
+    RemoveGuest(u8),
+    /// Start the game of the room this app hosts, once every guest is ready.
+    StartRoom,
+    /// After the hosted room's game, gather the room again with the same seats and decks.
+    PlayAgain,
+    /// Let the AI play the seat of this guest of the hosted game until the guest reconnects.
+    LetAgentPlay(u8),
 }
 
 /// The host setup's choices.

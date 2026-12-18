@@ -322,6 +322,11 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         | SessionCommand::OpenRoom(_)
         | SessionCommand::Rejoin { .. }
         | SessionCommand::ResumeRoom
+        | SessionCommand::SeatAgent { .. }
+        | SessionCommand::RemoveGuest(_)
+        | SessionCommand::StartRoom
+        | SessionCommand::PlayAgain
+        | SessionCommand::LetAgentPlay(_)
         | SessionCommand::PlaygroundFind(_)
         | SessionCommand::PlaygroundExamples(_)
         | SessionCommand::PlaygroundStart { .. } => return None,
@@ -337,7 +342,7 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         &SessionCommand::Cancel(decision) | &SessionCommand::Undo(decision) => {
             decided(decision, error)
         }
-        SessionCommand::Start(_) => Reply::Started(Err(error)),
+        SessionCommand::Start(_) | SessionCommand::StartRoom => Reply::Started(Err(error)),
         SessionCommand::PlaygroundFind(text) => Reply::PlaygroundFound(text.clone(), None),
         SessionCommand::PlaygroundExamples(_) => Reply::PlaygroundExamples(Err(error.to_string())),
         SessionCommand::PlaygroundStart { .. } => Reply::PlaygroundStarted(Err(error.to_string())),
@@ -350,7 +355,11 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         | SessionCommand::Join(_)
         | SessionCommand::OpenRoom(_)
         | SessionCommand::Rejoin { .. }
-        | SessionCommand::ResumeRoom => Reply::Done(Err(error)),
+        | SessionCommand::ResumeRoom
+        | SessionCommand::SeatAgent { .. }
+        | SessionCommand::RemoveGuest(_)
+        | SessionCommand::PlayAgain
+        | SessionCommand::LetAgentPlay(_) => Reply::Done(Err(error)),
     }
 }
 
