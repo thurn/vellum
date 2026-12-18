@@ -1257,18 +1257,18 @@ restore the old behavior.
   (FHDdnadkX70 6:12.5, GMOLhMTuijg 10:08.5, Qrd11-wXZrk 20:44.5).
 - **The result of a game won or lost.** In the Enhanced tier, when the result
   shows for a win or a loss, a thin flare flashes across the dimmed table in the
-  first 0.15 s, a spiked emblem (five spikes over a downward point) rises out of
-  it by 0.45 s while the title fades in at their middle, and both hold until
-  about 1.3 s and are gone by 1.9 s. They are gold for a win and violet for a
-  loss. A draw or a stopped game has none, and putting the result aside hides
-  it. The Baseline tier draws one flat burst that opens and fades over the same
-  time. The emblem is drawn as glowing strokes, not Arena's filled shape, and
-  the title does not yet move up as Arena's does after about 2 s. Arena flashes
-  a flare, raises a spiked emblem behind the title and fades both as the title
-  moves up and the rank panel arrives
-  (`Bucket_Prefab.VictoryMatchEndDisplayPrefab`). The defeat display has the
-  same shape in violet (UrGalw_f35w 51:13.0, UrGalw_f35w 1:03:20.0, UrGalw_f35w
-  38:07.0, XQi0k3X_Zu0 15:11.5, XQi0k3X_Zu0 8:01.5).
+  first 0.15 s, three concentric rings open out of it one after another by about
+  0.5 s while the title fades in at their middle, and both hold until about 1.3
+  s and are gone by 1.9 s. They are gold for a win and violet for a loss. A draw
+  or a stopped game has none, and putting the result aside hides it. The
+  Baseline tier draws one flat burst and three flat rings that open and fade
+  over the same times. Arena raises a spiked emblem where Vellum draws the
+  rings, because Vellum shows no Wizards of the Coast mark, and the title does
+  not yet move up as Arena's does after about 2 s. Arena flashes a flare, raises
+  a spiked emblem behind the title and fades both as the title moves up and the
+  rank panel arrives (`Bucket_Prefab.VictoryMatchEndDisplayPrefab`). The defeat
+  display has the same shape in violet (UrGalw_f35w 51:13.0, UrGalw_f35w
+  1:03:20.0, UrGalw_f35w 38:07.0, XQi0k3X_Zu0 15:11.5, XQi0k3X_Zu0 8:01.5).
 - **The Revealed Cards between reveals.** The opponent's reveals appear in a
   small pile at the upper left. The pile lists the effect's revealed library
   cards together, including cards that will move to the graveyard. Opening the

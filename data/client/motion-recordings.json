@@ -114,7 +114,8 @@
     "victory and defeat banner": [
       {"scene": "game-over", "vfx": "result_banner"},
       {"scene": "client:game-over/opponent/375x647", "vfx": "result_banner"},
-      {"scene": "client:story/game_table/lethal-combat-defeat/you/1728x1117@2", "vfx": "result_banner"}
+      {"scene": "client:story/game_table/lethal-combat-defeat/you/1728x1117@2", "vfx": "result_banner"},
+      {"scene": "client:story/game_table/result-rings-defeat/you/1728x1117@2", "vfx": "result_banner"}
     ],
     "eligible highlight": [{"scene": "marks", "vfx": "highlight_shimmer", "style": 0}, {"scene": "marks", "vfx": "highlight_pop", "style": 0}],
     "selected highlight": [

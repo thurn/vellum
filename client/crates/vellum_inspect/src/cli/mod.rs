@@ -670,22 +670,28 @@ fn open_recording(options: &Options) -> Result<Page, Usage> {
         .with_font_scale(options.font_scale))
 }
 
+/// How far past a recording's last moment a frame may be drawn, in nanoseconds. Some effects
+/// start as the last view settles and play on after it: the result banner behind a game's
+/// Victory or Defeat title runs for 2 s from the moment the result shows.
+const PAST_END: u64 = 3_000_000_000;
+
 /// The time of `moment` in `page`'s recording, in nanoseconds since its start.
 ///
 /// # Errors
 ///
-/// When the recording has no such moment, or the moment lies past the recording's end; the
-/// message names the moments it has.
+/// When the recording has no such moment, or the moment lies more than `PAST_END` past the
+/// recording's end; the message names the moments it has.
 pub fn time_of(page: &mut Scene, options: &Options, moment: &Moment) -> Result<u64, Usage> {
     let info = format!("`just client info {}` lists its moments", options.name());
     let time = page
         .time_of(moment)
         .map_err(|error| Usage(format!("{error}\n{info}")))?;
     let end = page.moments().last().map_or(0, |(_, at)| at.0);
-    if time > end {
+    if time > end + PAST_END {
         return Err(Usage(format!(
-            "{moment} is past the end of {}, which ends at {}ms. Write a time up to {}ms, or a \
-             moment's name such as end or view:1; {info}.",
+            "{moment} is past the end of {}, which ends at {}ms. Write a time up to {}ms (the \
+             end, or up to 3 s after it as end+3s), or a moment's name such as end or view:1; \
+             {info}.",
             options.name(),
             milliseconds(end),
             milliseconds(end),

@@ -15,7 +15,13 @@
     "burst_fade_from_s": 1.3,
     "burst_fade_s": 0.6,
     "burst_height": 0.12,
-    "burst_opacity": 0.8
+    "burst_opacity": 0.8,
+    "ring_radii": [0.058, 0.092, 0.126],
+    "ring_start_s": 0.1,
+    "ring_stagger_s": 0.06,
+    "ring_open_s": 0.3,
+    "ring_from": 0.55,
+    "ring_opacity": 0.45
   },
   "banner_gap": 12,
   "banner_ms": 2500,

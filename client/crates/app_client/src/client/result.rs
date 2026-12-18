@@ -1,10 +1,10 @@
-//! The flare and emblem behind the game's result.
+//! The flare and rings behind the game's result.
 
 use super::Show;
 use super::features;
 use kit_frame::frame::FrameBuilder;
 
-/// Writes the flare and emblem behind the game's result, when the table shows a game that has
+/// Writes the flare and rings behind the game's result, when the table shows a game that has
 /// ended and its result is not put aside.
 pub(super) fn write(
     show: &Show,

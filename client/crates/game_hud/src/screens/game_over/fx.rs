@@ -1,14 +1,15 @@
-//! The flare and emblem behind the result's title, after MTG Arena's end-of-game display
+//! The flare and rings behind the result's title, timed after MTG Arena's end-of-game display
 //! (`VictoryMatchEndDisplayPrefab`; `UrGalw_f35w` at 51:13.0 for a victory and 38:07.0 for a
 //! defeat).
 //!
-//! In Arena a thin flare flashes across the dimmed table, a spiked emblem rises out of it and the
-//! title fades in at its middle. The flare and emblem hold for about a second and a half, then
-//! fade. The tint is gold for a victory and violet for a defeat. Draws, a draw, and a stopped or
-//! stalled game show none.
+//! A thin flare flashes across the dimmed table, three concentric rings open out of it one after
+//! another, and the title fades in at their middle. The flare and rings hold for about a second
+//! and a half, then fade. Arena raises a spiked emblem where Vellum draws the rings, so that
+//! Vellum shows no Wizards of the Coast mark. The tint is gold for a victory and violet for a
+//! defeat. A draw and a stopped or stalled game show none.
 //!
 //! The Enhanced tier draws `Vfx::ResultBanner`. The Baseline tier draws one stretched burst
-//! sprite (no new texture sample) that fades over the same time.
+//! sprite and three ring sprites (no new texture) that open and fade over the same times.
 
 use std::cell::Cell;
 
@@ -21,10 +22,10 @@ use kit_base::geometry::plane::ScreenPlane;
 use kit_frame::frame::{Band, Draw, FrameBuilder, sprites};
 use vellum_protocol::protocol::{OutcomeView, Side};
 
-/// How long the banner lasts, in nanoseconds (the flare and emblem are gone at 1.9 s).
+/// How long the banner lasts, in nanoseconds (the flare and rings are gone at 1.9 s).
 pub const DURATION: u64 = 2_000_000_000;
 
-/// Arena's victory gold and defeat violet.
+/// The victory gold and the defeat violet.
 const GOLD: [u8; 4] = [255, 196, 92, 255];
 const VIOLET: [u8; 4] = [186, 92, 255, 255];
 
@@ -135,6 +136,35 @@ impl ResultFx {
             Band::LayerCover,
             Draw::glow(place(size), flat, sprites::BURST, 0.0),
         );
+        // Three flat rings that open one after another, then fade with the burst.
+        let tuning = &input.tuning;
+        for (index, radius) in tuning.ring_radii.into_iter().enumerate() {
+            #[expect(clippy::cast_precision_loss, reason = "one of three rings")]
+            let order = index as f32;
+            let open = ((seconds - tuning.ring_start_s - tuning.ring_stagger_s * order)
+                / tuning.ring_open_s)
+                .clamp(0.0, 1.0);
+            if open <= 0.0 {
+                continue;
+            }
+            let eased = 1.0 - (1.0 - open) * (1.0 - open);
+            let diameter =
+                2.0 * radius * width * (tuning.ring_from + (1.0 - tuning.ring_from) * eased);
+            let mut ring = tint;
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a share of a byte, clamped to 0 to 255"
+            )]
+            let alpha =
+                (f32::from(tint[3]) * tuning.burst_opacity * tuning.ring_opacity * fade * open)
+                    .round() as u8;
+            ring[3] = alpha;
+            builder.draw(
+                Band::LayerCover,
+                Draw::glow(place(Vec2::splat(diameter)), ring, sprites::RING, 0.0),
+            );
+        }
     }
 }
 

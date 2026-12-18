@@ -18,7 +18,7 @@ pub struct Hud {
     pub banner_gap: f32,
 }
 
-/// The flare and emblem behind the result's title (`hud.json`'s `result_banner`).
+/// The flare and rings behind the result's title (`hud.json`'s `result_banner`).
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ResultBanner {
@@ -26,8 +26,8 @@ pub struct ResultBanner {
     #[serde(deserialize_with = "positive_fraction")]
     pub width: f32,
     /// Its height as a share of its width. Must match what `fx/result.wgsl` expects: the
-    /// emblem's spikes and point reach 0.17 of the width over and under the middle at this
-    /// aspect.
+    /// outermost ring reaches 0.126 of the width from the middle, inside the quad's soft edge at
+    /// this aspect.
     #[serde(deserialize_with = "positive")]
     pub aspect: f32,
     /// The Baseline burst: how long it takes to open across the banner, in seconds, when it
@@ -43,6 +43,24 @@ pub struct ResultBanner {
     pub burst_height: f32,
     #[serde(deserialize_with = "positive_fraction")]
     pub burst_opacity: f32,
+    /// The Baseline rings: their radii as shares of the banner's width, inside out, which must
+    /// be those `fx/result.wgsl` opens its rings to.
+    pub ring_radii: [f32; 3],
+    /// When the first Baseline ring starts to open, how much later each next one starts and how
+    /// long each takes, in seconds, as in the shader.
+    #[serde(deserialize_with = "positive")]
+    pub ring_start_s: f32,
+    #[serde(deserialize_with = "positive")]
+    pub ring_stagger_s: f32,
+    #[serde(deserialize_with = "positive")]
+    pub ring_open_s: f32,
+    /// The size a ring opens from, as a share of its full size, as in the shader.
+    #[serde(deserialize_with = "positive_fraction")]
+    pub ring_from: f32,
+    /// The rings' opacity as a share of the burst's, so that the soft ring sprite reads as a
+    /// line behind the title rather than a band.
+    #[serde(deserialize_with = "positive_fraction")]
+    pub ring_opacity: f32,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]

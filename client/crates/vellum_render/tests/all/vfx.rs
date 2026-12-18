@@ -920,7 +920,7 @@ fn life_loss_flare_stays_inside_its_quad_runs_warm_and_is_gone_by_its_end() {
 }
 
 #[test]
-fn result_banner_flashes_a_flare_raises_an_emblem_and_is_gone_by_two_seconds() {
+fn result_banner_flashes_a_flare_opens_rings_and_is_gone_by_two_seconds() {
     let mut renderer = enhanced();
     let tf = Affine3A::from_scale_rotation_translation(
         Vec3::new(180.0, 65.0, 1.0),
@@ -941,7 +941,7 @@ fn result_banner_flashes_a_flare_raises_an_emblem_and_is_gone_by_two_seconds() {
         assert_eq!(opening.at(x, y), [0, 0, 0], "corner ({x},{y}) stays dark");
     }
     let held = channel_sums(&shade(0.9)).iter().sum::<u64>();
-    assert!(held > 0, "the emblem holds");
+    assert!(held > 0, "the rings hold");
     let late = channel_sums(&shade(1.99)).iter().sum::<u64>();
     assert!(late * 20 < held, "the banner is gone by its end");
 }
