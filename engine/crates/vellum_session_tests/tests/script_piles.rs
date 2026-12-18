@@ -684,9 +684,9 @@ fn simultaneous_hidden_picks_enter_in_one_beat_without_a_showcase() {
     }
 }
 
-/// Cabal Therapy reveals the target's hand to the caster (showcasing cards that stay in hand
-/// while discarded cards fly to the graveyard), and does not showcase the target's own hand
-/// back to them.
+/// Cabal Therapy reveals the target's hand to the caster, who sees the discarded cards fly to the
+/// graveyard and the rest face up in the target's hand row, not in Revealed Cards. It does not
+/// showcase the target's own hand back to them.
 #[test]
 fn cabal_therapy_reveals_targets_hand_to_caster_and_discards_named_cards() {
     use vellum_cards::names::{CABAL_THERAPY, PLAINS};
@@ -708,8 +708,8 @@ fn cabal_therapy_reveals_targets_hand_to_caster_and_discards_named_cards() {
 
     let [caster, target] = script(&THERAPY_REVEAL, 4);
     assert!(
-        caster.contains("showcase #257 (Portable Hole)"),
-        "caster should see un-discarded revealed card in Revealed Cards:\n{caster}"
+        !caster.contains("showcase"),
+        "the revealed hand stays in its row, not in Revealed Cards:\n{caster}"
     );
     assert!(
         caster.contains("(Counterspell) hand>graveyard discard"),

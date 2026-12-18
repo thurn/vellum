@@ -1273,15 +1273,19 @@ restore the old behavior.
   Nothing clears the pile after a time: it stays, across turns, until the player
   closes it with the cross on its pill or another effect's reveal takes its
   place. An opposing hand the player picks a card from is shown in that chooser
-  and is not held up in the pile. The opponent's four revealed cards appear in
-  one pile. Done returns from the centered viewer to the same pile. The pile
-  stays with no input for over 20 seconds and through the turn's end, and each
-  time it leaves, the cursor has just pressed the cross on its pill. A card the
-  opponent puts onto the battlefield from their hand with Show and Tell also
-  appears in the pile (krskVfn2v5Q 22:36.75, IHPV6yRaFlk 20:23.0, IHPV6yRaFlk
-  20:25.5, I3Te0m1bBFw 22:08.8, I3Te0m1bBFw 29:45.5, tovCPHl-gOM 26:30.0,
-  AhTcvQ-lQQQ 29:11.4, krskVfn2v5Q 45:42.0, krskVfn2v5Q 46:21.25, IHPV6yRaFlk
-  47:19.0).
+  and is not held up in the pile. An opposing hand revealed with no pick, as
+  Cabal Therapy reveals it, is not held up either: the cards that stay in it are
+  shown face up in its owner's hand row, as Arena shows a hand Grief revealed
+  once the pick is made. The opponent's four revealed cards appear in one pile.
+  Done returns from the centered viewer to the same pile. The pile stays with no
+  input for over 20 seconds and through the turn's end, and each time it leaves,
+  the cursor has just pressed the cross on its pill. A card the opponent puts
+  onto the battlefield from their hand with Show and Tell also appears in the
+  pile. After Grief's pick, the opponent's remaining cards show face up along
+  the top edge in their hand, and no pile is drawn (krskVfn2v5Q 22:36.75,
+  IHPV6yRaFlk 20:23.0, IHPV6yRaFlk 20:25.5, I3Te0m1bBFw 22:08.8, I3Te0m1bBFw
+  29:45.5, tovCPHl-gOM 26:30.0, AhTcvQ-lQQQ 29:11.4, krskVfn2v5Q 45:42.0,
+  3SEgIYXJgdQ 8:52.0, krskVfn2v5Q 46:21.25, IHPV6yRaFlk 47:19.0).
 - **The Ring and Ring-bearer.** When the Ring tempts a player, their Ring badge
   appears in their designation badges' row with the Ring's emblem and its
   current level (1 to 4). While they control at least one creature, the prompt

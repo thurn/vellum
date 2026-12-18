@@ -289,7 +289,8 @@ impl Builder<'_> {
     /// reveals a card's flight to a public zone shows its face. A card the seat's own effect reveals is
     /// not held up either: the seat already knows it, and the pile is for what the
     /// opponents are shown. An opposing hand the seat is asked to pick a card from is shown
-    /// by that chooser instead ([`choosing`]).
+    /// by that chooser instead ([`choosing`]), and a whole opposing hand revealed with no
+    /// chooser stays face up in its row ([`Self::whole_hand`]).
     pub(super) fn reveal(
         &mut self,
         i: usize,
@@ -364,6 +365,17 @@ impl Builder<'_> {
         if was.zone != ZoneName::Library && next.is_some_and(public) && !waits {
             return;
         }
+        // A whole opposing hand a resolving spell or ability reveals, as Cabal Therapy's, stays
+        // face up in that hand's row, where the seat reads it from now on. Arena's table keeps
+        // no pile of a revealed hand once its effect is over (`3SEgIYXJgdQ` 8:52.0, after
+        // Grief), so a card of it that stays in the hand is not also held up. A hand a free
+        // mulligan reveals is no effect's, and is held up until it goes back to the library.
+        if next.is_none()
+            && matches!(self.causes[i], Cause::Effect { .. })
+            && opposing_hand.is_some_and(|owner| self.whole_hand(owner))
+        {
+            return;
+        }
         let end = self.after.objects.get(&slot).filter(|_| kept);
         let (name, other_face) = if let Some(known) = was.name.is_some().then_some(was).or(end)
             && known.name.is_some()
@@ -384,6 +396,20 @@ impl Builder<'_> {
             ..was.clone()
         };
         self.showcase(object, cause);
+    }
+
+    /// Whether this view's events reveal every card in `owner`'s hand, as an effect that has a
+    /// player reveal their hand does, and not one card of it.
+    fn whole_hand(&self, owner: Side) -> bool {
+        let mut hand = (self.table.objects.iter())
+            .filter(|(_, o)| o.zone == ZoneName::Hand && o.owner == owner)
+            .map(|(&slot, _)| slot)
+            .peekable();
+        hand.peek().is_some()
+            && hand.all(|slot| {
+                (self.events.iter())
+                    .any(|event| matches!(*event, GameEvent::Reveal { slot: s, .. } if s == slot))
+            })
     }
 
     /// Holds `object` up to be read, if the seat knows its face: what the seat may not see
