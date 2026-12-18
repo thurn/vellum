@@ -59,7 +59,7 @@ ACCEPTED: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
         "",
         ("Ability::unearth_exile()",),
     ),
-    ("living end", "Suspend", 'Ability::suspend(3, mana("{2}{B}{B}"))', "", ()),
+    ("living end", "Suspend", 'Ability::suspend(3, mana("{2}{B}{B}"))', "", ("SUSPEND_UPKEEP", "SUSPEND_CAST")),
     ("karmic guide", "Echo", 'Ability::echo(mana("{3}{W}{W}"))', "", ()),
     (
         "a-armory veteran",
