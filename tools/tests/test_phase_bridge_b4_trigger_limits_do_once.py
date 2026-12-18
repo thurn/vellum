@@ -46,7 +46,7 @@ def test_the_constraint_is_read_and_only_the_optional_trigger_is_missing() -> No
     assert isinstance(nodes, list)
     with pytest.raises(Unsupported) as raised:
         triggers.abilities(copy.deepcopy(nodes[0]), Build())
-    assert raised.value.node_kind == "ability.condition"
+    assert raised.value.node_kind == "trigger.optional"
 
 
 def test_the_colors_of_that_spell_phase_drops_are_rejected() -> None:

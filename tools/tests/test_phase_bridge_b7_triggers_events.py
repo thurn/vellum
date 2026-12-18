@@ -158,7 +158,6 @@ def test_exert_links_the_next_ability(
     ("name", "index", "kind", "message"),
     [
         ("tireless tracker", 1, "", "unsupported type {'Subtype': 'Clue'}"),
-        ("vilis, broker of blood", 0, "amount:Ref", ""),
         ("webstrike elite", 0, "", "expected a top-level spell"),
         ("avian oddity", 0, "", "unsupported value 'flying'"),
         ("rattleback apothecary", 0, "", "unsupported on GainLife"),

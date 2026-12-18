@@ -87,9 +87,13 @@ def test_shared_saga_chapters_must_have_the_same_body() -> None:
 
 
 def test_counters_put_on_typed_subject() -> None:
-    with pytest.raises(Unsupported) as raised:
-        triggers.triggered(trigger("shalai and hallar"))
-    assert raised.value.node_kind == "amount:Ref"
+    assert triggers.triggered(trigger("shalai and hallar")).expression() == (
+        "Ability::triggered(&const { Trigger::counters_put(Some(CounterKind::PlusOne), "
+        "vellum_card::Subject::A(Filter::All(&[Filter::Types(Types::CREATURE), "
+        "Filter::Whose(&Players::You)]))).batched() })"
+        ".target(&TargetSpec::opponent()).effect(&Effect::DealDamage { "
+        "to: Recipients::Players(target_player()), amount: Amount::Carried })"
+    )
     assert triggers.triggered(trigger("enduring scalelord")).expression() == (
         "Ability::triggered(&const { Trigger::counters_put(Some(CounterKind::PlusOne), "
         "vellum_card::Subject::Another(Filter::All(&[Filter::Types(Types::CREATURE), "
