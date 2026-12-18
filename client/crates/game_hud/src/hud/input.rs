@@ -32,6 +32,8 @@ pub struct HudIn<'a> {
     /// shows and where each opponent's badge stands, which take the place of their orbs.
     pub pager: Option<&'a Pager>,
     pub prompt: Option<&'a PromptView>,
+    /// The choices in the Propose Shortcut modal, while it is open over the priority.
+    pub proposing: Option<&'a crate::prompts::router::Proposing>,
     pub browser_hidden: bool,
     /// The stops and full control preferences used to draw the game controls.
     pub stops: StopsSetting,

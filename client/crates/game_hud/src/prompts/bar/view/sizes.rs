@@ -60,18 +60,18 @@ impl PromptSlots<'_> {
         element
     }
 
-    /// The buttons that start the shortcuts the open priority offers, by offer number and words.
-    pub(super) fn shortcut_buttons(&self, shortcuts: &[(u16, String)]) -> Vec<Element> {
-        (shortcuts.iter())
-            .map(|shortcut| self.sized(super::super::shortcut::button_for(shortcut)))
+    /// The "Shortcut" button, if the open priority offers shortcuts, with its words.
+    pub(super) fn shortcut_buttons(&self, shortcut: &[String]) -> Vec<Element> {
+        (shortcut.iter())
+            .map(|label| self.sized(super::super::shortcut::button_for(label)))
             .collect()
     }
 
     /// About how large each of those buttons is.
     pub(super) fn shortcut_sizes<'a>(
         &'a self,
-        shortcuts: &'a [(u16, String)],
+        shortcut: &'a [String],
     ) -> impl Iterator<Item = (f32, f32)> + 'a {
-        (shortcuts.iter()).map(|(_, label)| (self.button_width(label), self.dock.height))
+        (shortcut.iter()).map(|label| (self.button_width(label), self.dock.height))
     }
 }

@@ -1,158 +1,173 @@
-//! The shortcuts the open priority offers (`DecisionView::shortcuts`). One that runs until
-//! the game is won starts at its button's press. One that runs a chosen number of times first
-//! asks "How many times?" with the number prompt's stepper: the router puts a number prompt of
-//! its own in the priority's place, which the session never sees, until the player confirms a
-//! count or cancels back to the priority.
+//! What the player has chosen in the Propose Shortcut modal, which the prompt bar's "Shortcut"
+//! button opens over a priority that offers shortcuts (`DecisionView::shortcuts`). The modal
+//! is the client's own: the session sees nothing until "Propose" sends the selected offer with
+//! its picks, count and opponent, and "Cancel" returns to the priority with nothing sent.
 
-use game_play::play::Show;
-use vellum_messages::Msg;
 use vellum_protocol::ipc::ProposeRequest;
-use vellum_protocol::prompt::{
-    ButtonId, ButtonKind, Click, PartName, PromptButton, PromptView, Purpose, ShapeBody,
-};
+use vellum_protocol::protocol::{DecisionId, ShortcutOffer, ShortcutRun};
 
 use super::Router;
 
-/// The count a shortcut asks for, standing in place of the priority `priority`.
-pub(super) struct Counting {
-    offer: u16,
-    priority: PromptView,
+/// The choices in the open Propose Shortcut modal, over the priority `decision`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Proposing {
+    pub decision: DecisionId,
+    /// The selected offer, by its index in `DecisionView::shortcuts`.
+    pub selected: usize,
+    /// One alternative index for each of the selected offer's options.
+    pub picks: Vec<u8>,
+    /// How many iterations a `Times` offer runs, from 1 to its `max`.
+    pub count: u32,
+    /// The chosen opponent, by its index in the selected offer's `opponents`.
+    pub opponent: u8,
+    /// Whether the opponent dropdown's list is open.
+    pub choosing_opponent: bool,
 }
 
-/// What a click did to the count a shortcut asks for.
-pub enum Counted {
-    /// It stepped the count or went back to the priority, and goes no further.
-    Kept,
-    /// It confirmed the count: the session runs the shortcut so many times.
-    Run(ProposeRequest),
+impl Proposing {
+    /// The selected offer `selected` of `offers` with its defaults: each option's first
+    /// alternative that works, the offer's default count and the first opponent.
+    fn new(decision: DecisionId, offers: &[ShortcutOffer], selected: usize) -> Self {
+        let offer = &offers[selected];
+        let picks = (offer.options.iter())
+            .map(|option| {
+                let works = option.alternatives.iter().position(|alt| alt.works);
+                u8::try_from(works.unwrap_or(0)).unwrap_or(0)
+            })
+            .collect();
+        let count = match offer.outcome {
+            ShortcutRun::Win => 0,
+            ShortcutRun::Times { default, max } => default.clamp(1, max.max(1)),
+        };
+        Self {
+            decision,
+            selected,
+            picks,
+            count,
+            opponent: 0,
+            choosing_opponent: false,
+        }
+    }
+}
+
+/// A press in the Propose Shortcut modal, or on the bar's button that opens it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShortcutMessage {
+    /// The bar's "Shortcut" button: opens the modal with the first offer selected.
+    Open,
+    /// Selects the offer at this index of `DecisionView::shortcuts`.
+    Select(u16),
+    /// Picks the alternative `alternative` of the selected offer's option `option`.
+    Pick { option: u8, alternative: u8 },
+    /// Adds this many iterations to the count, which stays from 1 to the offer's `max`.
+    Step(i32),
+    /// Opens or closes the opponent dropdown's list.
+    ToggleOpponents,
+    /// Chooses the opponent at this index of the selected offer's `opponents`.
+    Opponent(u8),
+    /// Sends the selected offer with its picks, count and opponent.
+    Propose,
+    /// Closes the modal, returning to the priority with nothing sent.
+    Cancel,
 }
 
 impl Router {
-    /// Whether the open prompt is the count a shortcut asks for.
+    /// The open Propose Shortcut modal's choices, while its priority is the open decision.
     #[must_use]
-    pub fn counting(&self) -> bool {
-        self.counting.is_some()
+    pub fn proposing(&self) -> Option<&Proposing> {
+        (self.proposing.as_ref()).filter(|proposing| Some(proposing.decision) == self.decision())
     }
 
-    /// Claims the start of the open decision's shortcut numbered `offer` that runs until the game
-    /// ends. The session ignores the count of such a shortcut.
-    pub fn run_shortcut(&mut self, offer: u16) -> Option<ProposeRequest> {
-        if self.counting.is_some() {
-            return None;
-        }
-        let decision = self.begin_decision_action(self.decision()?)?;
-        Some(ProposeRequest {
-            decision,
-            offer,
-            count: 0,
-            picks: Vec::new(),
-            opponent: None,
-        })
-    }
-
-    /// Asks how many times to run the open decision's shortcut numbered `offer`, from 1 to `max`,
-    /// starting at `default`. Returns whether the question opened.
-    pub fn ask_shortcut_count(
+    /// Takes a press in the Propose Shortcut modal, where `offers` are the open decision's
+    /// shortcuts. Returns whether the modal changed, and the request "Propose" sends.
+    pub fn shortcut(
         &mut self,
-        offer: u16,
-        (default, max): (u32, u32),
-        views: usize,
-        show: &Show,
-    ) -> bool {
-        let Some((decision, priority)) = self.prompt.clone().filter(|_| self.counting.is_none())
-        else {
-            return false;
+        message: ShortcutMessage,
+        offers: &[ShortcutOffer],
+    ) -> (bool, Option<ProposeRequest>) {
+        let Some(decision) = self.decision().filter(|_| !offers.is_empty()) else {
+            return (false, None);
         };
-        let value = default.clamp(1, max.max(1));
-        let button = |id, label, caption, primary| PromptButton {
-            id,
-            label,
-            caption,
-            enabled: true,
-            primary,
-            kind: ButtonKind::Other,
-        };
-        // The stepper of an X, with its value on the confirming button between the steps of
-        // one and of five, which suits a count that can run to many thousands. A `values` of
-        // one entry under `range_max` is the least value the stepper steps down to.
-        let mut count = PromptView::new(
-            Purpose::X,
-            PartName::Count,
-            Msg::hud_combo_times(),
-            vec![
-                button(ButtonId::Confirm, Msg::prompt_done(), times(value), true),
-                button(
-                    ButtonId::Cancel,
-                    Msg::prompt_cancel(),
-                    Msg::default(),
-                    false,
-                ),
-            ],
-            ShapeBody::Number {
-                values: vec![1],
-                range_max: Some(u64::from(max.max(1))),
-                value: u64::from(value),
-                detail: None,
-                symbols: Vec::new(),
-            },
-        );
-        count.revision = priority.revision;
-        count.words = priority.words.clone();
-        self.counting = Some(Counting { offer, priority });
-        self.set_prompt(Some((decision, count)), views, show);
-        true
-    }
-
-    /// Takes a click on the count a shortcut asks for, or none while no count is asked.
-    pub fn shortcut_click(&mut self, click: Click, views: usize, show: &Show) -> Option<Counted> {
-        let counting = self.counting.as_ref()?;
-        let (decision, count) = self.prompt.clone()?;
-        let ShapeBody::Number {
-            value, range_max, ..
-        } = count.body
-        else {
-            return Some(Counted::Kept);
-        };
-        match click {
-            Click::Number { n, .. } => {
-                let mut count = count;
-                let n = n.clamp(1, range_max.unwrap_or(1));
-                if let ShapeBody::Number { value, .. } = &mut count.body {
-                    *value = n;
-                }
-                for button in &mut count.buttons {
-                    if button.id == ButtonId::Confirm {
-                        button.caption = times(u32::try_from(n).unwrap_or(u32::MAX));
-                    }
-                }
-                self.set_prompt(Some((decision, count)), views, show);
+        if message == ShortcutMessage::Open {
+            let opens = self.proposing().is_none() && self.decision_action.is_none();
+            if opens {
+                self.proposing = Some(Proposing::new(decision, offers, 0));
             }
-            Click::Button {
-                button: ButtonId::Confirm,
-            } => {
-                let offer = counting.offer;
-                let decision = self.begin_decision_action(decision)?;
-                return Some(Counted::Run(ProposeRequest {
-                    decision,
-                    offer,
-                    count: u32::try_from(value).unwrap_or(u32::MAX),
-                    picks: Vec::new(),
-                    opponent: None,
-                }));
-            }
-            Click::Button {
-                button: ButtonId::Cancel,
-            } if self.decision_action.is_none() => {
-                let priority = self.counting.take().map(|counting| counting.priority);
-                self.set_prompt(priority.map(|priority| (decision, priority)), views, show);
-            }
-            _ => {}
+            return (opens, None);
         }
-        Some(Counted::Kept)
+        let Some(proposing) = self.proposing.as_mut().filter(|p| p.decision == decision) else {
+            return (false, None);
+        };
+        let Some(offer) = offers.get(proposing.selected) else {
+            self.proposing = None;
+            return (true, None);
+        };
+        match message {
+            ShortcutMessage::Open => (false, None),
+            ShortcutMessage::Select(index) => {
+                let index = usize::from(index);
+                let changes = index != proposing.selected && index < offers.len();
+                if changes {
+                    *proposing = Proposing::new(decision, offers, index);
+                }
+                (changes, None)
+            }
+            ShortcutMessage::Pick {
+                option,
+                alternative,
+            } => {
+                let works = (offer.options.get(usize::from(option)))
+                    .and_then(|view| view.alternatives.get(usize::from(alternative)))
+                    .is_some_and(|alt| alt.works);
+                let pick = proposing.picks.get_mut(usize::from(option));
+                match pick.filter(|pick| works && **pick != alternative) {
+                    Some(pick) => {
+                        *pick = alternative;
+                        (true, None)
+                    }
+                    None => (false, None),
+                }
+            }
+            ShortcutMessage::Step(by) => {
+                let ShortcutRun::Times { max, .. } = offer.outcome else {
+                    return (false, None);
+                };
+                let count = (i64::from(proposing.count) + i64::from(by))
+                    .clamp(1, i64::from(max.max(1)));
+                let count = u32::try_from(count).unwrap_or(1);
+                let changes = count != proposing.count;
+                proposing.count = count;
+                (changes, None)
+            }
+            ShortcutMessage::ToggleOpponents => {
+                proposing.choosing_opponent = !proposing.choosing_opponent;
+                (true, None)
+            }
+            ShortcutMessage::Opponent(index) => {
+                if usize::from(index) < offer.opponents.len() {
+                    proposing.opponent = index;
+                }
+                proposing.choosing_opponent = false;
+                (true, None)
+            }
+            ShortcutMessage::Cancel => {
+                self.proposing = None;
+                (true, None)
+            }
+            ShortcutMessage::Propose => {
+                let request = ProposeRequest {
+                    decision,
+                    offer: offer.offer,
+                    count: proposing.count,
+                    picks: proposing.picks.clone(),
+                    opponent: (!offer.opponents.is_empty()).then_some(proposing.opponent),
+                };
+                if self.begin_decision_action(decision).is_none() {
+                    return (false, None);
+                }
+                self.proposing = None;
+                (true, Some(request))
+            }
+        }
     }
-}
-
-/// What the stepper's button says under "Done": how many times the shortcut runs.
-fn times(count: u32) -> Msg {
-    Msg::hud_combo_count(i64::from(count))
 }

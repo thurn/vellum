@@ -1929,11 +1929,16 @@ recordings do not show them.
   plaque, a raised number has a bar above it and a lowered or damaged number has
   a bar below it.
 - **Combo shortcut.** At a priority where a loop of your cards can repeat, the
-  prompt bar shows a button per loop, "Combo: <card>", stacked over the pass
-  button. One that wins the game starts at its press, and Undo takes it back.
-  One that runs a chosen number of times first asks "How many times?" with X's
-  stepper, and Cancel goes back to the priority. Pressing nothing leaves the
-  loop to be offered again at the next priority. Arena has no combo shortcut.
+  prompt bar shows one "Shortcut" button stacked over the pass button, however
+  many loops it offers. It opens the Propose Shortcut modal, an Amethyst card
+  over the table as the game menu is: its body lists each loop with its card and
+  what one iteration does, and under the selected one a list for each choice the
+  loop asks, with the alternatives that would not work disabled, a dropdown of
+  opponents in a game of more than two, and the stepper that picks how many
+  times it runs, or "Until you win". The body scrolls when they overflow it.
+  "Propose" proposes the selected loop, and "Cancel" goes back to the priority.
+  Pressing nothing leaves the loops to be offered again at the next priority.
+  Arena has no shortcuts.
 - **Commander damage.** Each commander that has dealt a player combat damage
   gets a plate after that player's other badges, beside their life orb, showing
   the commander's card as a small picture and the total it has dealt. At 15 or

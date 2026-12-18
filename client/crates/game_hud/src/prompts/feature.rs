@@ -72,8 +72,10 @@ pub(super) enum Details {
         stops_right: Option<f32>,
         /// Whether the desktop game log column is open, which the table heading keeps clear of.
         log_open: bool,
-        /// The shortcuts the bar offers, by offer number, with their buttons' words.
-        shortcuts: Vec<(u16, String)>,
+        /// The words of the bar's "Shortcut" button, while the priority offers shortcuts.
+        shortcut: Option<String>,
+        /// The choices in the Propose Shortcut modal the bar draws while it is open.
+        proposing: Option<super::router::Proposing>,
     },
     Ways {
         faces: Vec<Option<FaceId>>,
@@ -154,8 +156,8 @@ pub enum Command {
     Choose(CandidateIndex),
     Undo,
     ToggleBrowser,
-    /// Starts the open decision's shortcut numbered so (`DecisionView::shortcuts`).
-    Shortcut(u16),
+    /// A press on the "Shortcut" button or in the Propose Shortcut modal it opens.
+    Shortcut(super::router::ShortcutMessage),
     /// Opens a viewer, which lets the player answer the prompt it was opened under.
     View(crate::inspect::Viewed),
 }

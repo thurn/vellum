@@ -4,7 +4,7 @@
 use glam::Vec2;
 use kit_base::data::profiles::SlotName;
 use vellum_protocol::DecisionId;
-use vellum_protocol::protocol::{ShortcutRun, Status};
+use vellum_protocol::protocol::Status;
 
 use super::Client;
 use super::features::{Features, Placement, ViewInputs};
@@ -445,6 +445,7 @@ impl Client {
             badges: self.features.shown_badges,
             pager: self.show.table().layout().pager.as_ref(),
             prompt: None,
+            proposing: self.features.prompts.proposing(),
             browser_hidden: self.features.prompts.browser_hidden(),
             stops: vellum_protocol::StopsSetting {
                 full_control: self.settings.full_control || self.full_control_held(),
@@ -504,6 +505,7 @@ impl Client {
                 .prompts
                 .current()
                 .filter(|_| !self.opening_spinning()),
+            proposing: self.features.prompts.proposing(),
             browser_hidden: self.features.prompts.browser_hidden(),
             full_control: self.settings.full_control,
             full_control_held: self.full_control_held(),
@@ -686,32 +688,16 @@ impl Client {
         }
     }
 
-    /// Starts the open decision's shortcut numbered `offer`: at once for one that runs
-    /// until the game is won, or by asking how many times for one that runs a chosen number of
-    /// times. Returns whether the prompt changed.
-    pub(super) fn start_shortcut(&mut self, offer: u16) -> bool {
-        let Some(run) = (self.open_decision())
-            .and_then(|decision| {
-                decision
-                    .shortcuts
-                    .iter()
-                    .find(|shortcut| shortcut.offer == offer)
-            })
-            .map(|shortcut| shortcut.outcome)
-        else {
-            return false;
-        };
-        match run {
-            ShortcutRun::Win => {
-                if let Some(request) = self.features.prompts.run_shortcut(offer) {
-                    self.commands.push_back(SessionCommand::Shortcut(request));
-                }
-                false
-            }
-            ShortcutRun::Times { default, max } => {
-                let views = self.views;
-                (self.features.prompts).ask_shortcut_count(offer, (default, max), views, &self.show)
-            }
+    /// Takes a press on the "Shortcut" button or in the Propose Shortcut modal it opens, and
+    /// sends the proposal its "Propose" makes. Returns whether the modal changed.
+    pub(super) fn shortcut(&mut self, message: game_hud::prompts::router::ShortcutMessage) -> bool {
+        let offers = (self.open_decision())
+            .map(|decision| decision.shortcuts.clone())
+            .unwrap_or_default();
+        let (changed, request) = self.features.prompts.shortcut(message, &offers);
+        if let Some(request) = request {
+            self.commands.push_back(SessionCommand::Shortcut(request));
         }
+        changed
     }
 }

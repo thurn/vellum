@@ -270,8 +270,8 @@ pub(super) fn is_info_card(name: &str) -> bool {
     kit_ui::widgets::amethyst::preferences::is_info_card(name)
 }
 
-/// Whether a button's name is a shortcut ("Combo: <card>"). Random play never presses
-/// one: it asks the engine to repeat a loop, and a player who answers the count prompts at
+/// Whether a button's name is the "Shortcut" button. Random play never presses it: its
+/// modal asks the engine to repeat a loop, and a player who proposes one at
 /// random keeps the loop going for the whole run. In a game of `legacy-omni-aluren` that
 /// recast Acererak the Archlich with Aluren over and over, so the game had not ended after
 /// `MOST_TICKS`. The shortcut buttons have their own tests (`app_client_tests`, `shortcut`).

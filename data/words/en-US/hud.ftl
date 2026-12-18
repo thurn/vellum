@@ -32,17 +32,30 @@ hud-badge-commander = Commander
 # its cards.
 hud-badge-count = x{ $count }
 
-# Composed: Arena has no combo shortcut. The button at a priority that repeats a loop of the
-# viewer's cards for them; `$card` is the name of the card the loop repeats.
-hud-combo = Combo: { $card }
-# Composed: as `hud-combo`, over the stepper that picks how many times the loop repeats.
-hud-combo-times = How many times?
-# Composed: as `hud-combo`, under "Done" on the stepper's button, as an X's says "X = 2".
-hud-combo-count =
+# Composed: Arena has no shortcuts. The button at a priority that offers loops of the viewer's
+# cards to repeat for them; it opens the Propose Shortcut modal.
+hud-shortcut = Shortcut
+# Composed: as `hud-shortcut`, the title of the modal that lists the offers and proposes one.
+hud-shortcut-propose-title = Propose Shortcut
+# Composed: as `hud-shortcut`, the modal's button that proposes the selected offer.
+hud-shortcut-propose = Propose
+# Composed: as `hud-shortcut`, over the stepper that picks how many times the loop repeats.
+hud-shortcut-times = How many times?
+# Composed: as `hud-shortcut`, between the stepper's buttons, as an X's says "X = 2".
+hud-shortcut-count =
     { $count ->
         [one] Once
        *[other] { $count } times
     }
+# Composed: as `hud-shortcut`, in place of the stepper for a loop that runs until the viewer
+# wins.
+hud-shortcut-until-win = Until you win
+# Composed: as `hud-shortcut`, over the dropdown of the opponents a loop may pick in a game of
+# more than two.
+hud-shortcut-opponent = Opponent
+# Composed: as `hud-shortcut`, an opponent the AI plays in that dropdown; `$n` is their place
+# in it, from 1.
+hud-shortcut-seat = Opponent { $n }
 
 # Composed: the title of the Ring's plate. It shows how many times the Ring has tempted the
 # player, 1 to 4.

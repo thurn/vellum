@@ -166,6 +166,8 @@ impl Client {
             || !self.show.settled()
             || prompts.waiting_for_reply()
             || prompts.browser_hidden()
+            // Space never passes priority behind the Propose Shortcut modal.
+            || prompts.proposing().is_some()
         {
             return None;
         }
