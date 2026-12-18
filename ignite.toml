@@ -408,10 +408,10 @@ enabled = true
 interval_hours = 6
 defer_after_minutes = 30
 switch_off_unattributed = true
-# A generation must pass its forced checks (builds, protected checks, checks whose own file the
-# train edits, earlier failures, displaced gate catches and witnesses, and checks whose regression
-# a landing in the train fixes) and the best-valued other checks that fit in this many minutes of
-# the roster's wall time. The rest are deferred and run after `master` moves, where the sweep runs
+# A generation must pass its forced checks (builds, checks `[rules] protected` names by their own
+# name rather than by family, checks whose own file the train edits, earlier failures, displaced
+# gate catches and witnesses, and checks whose regression a landing in the train fixes) and the
+# best-valued other checks that fit in this many minutes of the roster's wall time. The rest are deferred and run after `master` moves, where the sweep runs
 # every family in full at least once a day. Trains 3 to 6 took 4.5 to 10 hours from cut to
 # promotion, and train 7's first generation needed 2 h 35 min with 60. With 30, ranked by value
 # with each family's `severity`, a generation verifies the correctness checks first and then the

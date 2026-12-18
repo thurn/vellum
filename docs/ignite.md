@@ -4762,7 +4762,11 @@ the ratio last measured on the platform, in an earlier generation or train,
 until its own rounds are large enough to measure. Starting each generation at 1
 let the first rounds of trains 5 and 6 select about 188,000 macOS checks, which
 kept their first generations verifying for hours. The forced checks are build
-checks, protected checks, checks whose own file the train's commits edit,
+checks, protected checks (those `[rules] protected` names by their own name: an
+entry that names a family keeps upkeep from switching its checks off, but on
+train 8 it made all 25,088 `oracle` checks required, so a family's checks
+compete for the budget like any other), checks whose own file the train's
+commits edit,
 displaced gate catches and witnesses, the checks whose open regression a landing
 in the train fixes, and every check that failed earlier in the train or whose
 failure a repair in the train fixes, so a repair can never select a failure
@@ -4860,9 +4864,14 @@ every 5 minutes while the batch runs. A lease that is not renewed lapses, and a
 new generation revokes every lease, so the batch returns to the queue and the
 owner runs it if no helper does: a train never waits for a helper that is off.
 The owner keeps the obligations in its evidence and finds a helper's verdicts by
-looking up their exact result keys, as it finds any stored result. A helper is
-not in the roster, so it never stalls a train. `helpers = []` leaves each
-portable family to its owner alone.
+looking up their exact result keys, as it finds any stored result. It does so in
+the same round, after its own batches: a stored pass is the verdict, and a
+stored failure or a check no machine ran (its helper still holds the batch, or
+went offline holding it) runs again there once. Train 8's first generation
+needed three more rounds, 32 minutes in all, to find the helpers' results and
+confirm their failures, each round listing every family again for a few checks.
+A helper is not in the roster, so it never stalls a train. `helpers = []` leaves
+each portable family to its owner alone.
 
 A platform that still owes verdicts and has gained none for 30 minutes, counted
 from the start of the generation when it has gained none at all, is stalled.

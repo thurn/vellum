@@ -518,8 +518,9 @@ fn a_family_of_cheap_checks_pays_the_start_up_of_each_batch_it_needs() {
     assert_eq!(evidence.deferred.len(), checks.len() - fits);
 }
 
-/// Train 7's shape at a smaller scale. `oracle` is protected, so it is forced whatever its cost.
-/// `rust` and `script` (severity 10) have catches. A large interface family (severity 1, cheap
+/// Train 7's shape at a smaller scale. `[rules] protected` names the `oracle` family, which does
+/// not force its checks: at 100 CPU seconds each and no catches, they are deferred. `rust` and
+/// `script` (severity 10) have catches. A large interface family (severity 1, cheap
 /// checks, a higher failure rate) has its catches in its two narrow windows, and the four large
 /// windows never caught a defect. Within a one-minute budget (about 139 CPU seconds) the train
 /// takes every correctness check first, then every narrow-window check, and fills the rest with
@@ -603,7 +604,9 @@ fn a_train_selects_correctness_checks_first_and_then_the_windows_that_catch_most
     let narrow = |name: &str| name.ends_with("/375x647") || name.ends_with("/667x375@2");
     for check in &listed {
         let name = check.check.as_str();
-        if check.family != "ui" || narrow(name) {
+        if check.family == "oracle" {
+            assert!(!required.contains(name), "{name} was required");
+        } else if check.family != "ui" || narrow(name) {
             assert!(required.contains(name), "{name} was deferred");
         }
     }
@@ -616,7 +619,7 @@ fn a_train_selects_correctness_checks_first_and_then_the_windows_that_catch_most
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let fits = ((budget - 20.0 - 64.0) / 0.8) as usize;
     assert_eq!(wide.count(), fits, "{budget}");
-    assert_eq!(evidence.deferred.len(), 160 - fits);
+    assert_eq!(evidence.deferred.len(), 160 - fits + 5);
 }
 
 /// The hub starts the train's next generation on the same head between two rounds. The new
@@ -680,4 +683,38 @@ fn a_new_generation_on_the_same_head_is_charged_the_earlier_rounds() {
     assert_eq!(verify_remembering(&fleet, &memory), Exit::Success);
     assert_eq!(evidence(&fleet).deferred, [later.key]);
     let _ = std::fs::remove_file(&memory);
+}
+
+/// On release train 8, `[rules] protected` named the `oracle` family, and every one of its
+/// 25,088 checks was forced, outside the budget. A family entry no longer forces the family:
+/// only a check the train edits, or one the list names itself, is forced, and the family's
+/// other checks compete for the budget by value.
+#[test]
+fn a_whole_family_is_not_forced_by_one_edited_or_protected_check() {
+    let (mut fleet, _) = fleet(1);
+    fleet.linux.config.rules.protected = vec!["fam".into(), "fam:named".into()];
+    let edited = in_family("fam", "edited", 'a');
+    let named = in_family("fam", "named", 'b');
+    let other = in_family("fam", "other", 'c');
+    let mut edited_record = scored(&edited, 0.0, 200.0);
+    edited_record.edited = true;
+    *fleet.world.work.scoring.lock().unwrap() = Some(Scoring {
+        areas: vec!["src".to_owned()],
+        checks: vec![
+            edited_record,
+            scored(&named, 0.0, 200.0),
+            scored(&other, 0.1, 200.0),
+        ],
+    });
+    fleet.world.work.set_checks(
+        &commit(CUT),
+        vec![edited.clone(), named.clone(), other.clone()],
+    );
+    assert_eq!(verify(&fleet), Exit::Success);
+    let evidence = evidence(&fleet);
+    let mut required = evidence.required.clone();
+    required.sort_by(|a, b| a.check.cmp(&b.check));
+    assert_eq!(required, [edited.key, named.key]);
+    assert_eq!(evidence.deferred, [other.key]);
+    assert_eq!(fleet.active().phase, Phase::Promoting);
 }

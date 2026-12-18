@@ -2450,5 +2450,10 @@
     "label": "The client's table no longer works out, on every frame, the placement of each card that rests undrawn (as in a library) with no box or pile that shows it, and fits the phone layout's bands once per window instead of once per camera fit. Callgrind on 40 random `client-interface` checks fell 15.9% (29.25B to 24.59B instructions).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A release train round looks up the results helpers stored and reruns their failures and unrun batches before it reports, so a generation needs one round; and a family named in `[rules] protected` no longer forces all its checks outside the train's budget.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

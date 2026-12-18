@@ -32,6 +32,7 @@ mod propagate;
 mod refused;
 mod relist;
 mod select;
+mod settle;
 mod slices;
 mod spent;
 mod switched_off;

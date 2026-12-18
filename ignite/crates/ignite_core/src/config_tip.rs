@@ -151,6 +151,12 @@ impl Rules {
     pub fn freeze_after_seconds(&self) -> f64 {
         self.freeze_after_hours * 3600.0
     }
+    /// Whether `[rules] protected` names `check` itself. A release train forces only these: an
+    /// entry that names a family protects its checks from being switched off, but forcing every
+    /// check of it made train 8 require all 25,088 `oracle` checks whatever their value.
+    pub fn protects_by_name(&self, check: &str) -> bool {
+        self.protected.iter().any(|entry| entry == check)
+    }
     /// Whether `check`, named `family:name`, is protected by its own name or its family's.
     pub fn is_protected(&self, check: &str) -> bool {
         let family = check.split_once(':').map_or(check, |(family, _)| family);

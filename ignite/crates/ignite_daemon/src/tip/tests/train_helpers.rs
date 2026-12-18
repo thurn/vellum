@@ -2,7 +2,6 @@
 //! machine that asks, and the canonical host finishes whatever a lost helper leaves.
 
 use super::*;
-use ignite_core::tipround::shared::train::portable::LEASE_SECONDS;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const HELPER: &str = "helper";
@@ -104,9 +103,8 @@ fn a_train_with_a_helper_finishes_its_portable_batches_on_both_hosts() {
         let (_, outcome) = verifier.round(ctx, 0).unwrap().unwrap();
         assert_eq!(outcome, TipOutcome::TrainChecked);
     });
-    // The helper ran the family the owner had not claimed, so the owner's first round waits for
-    // nothing but the next lookup of its results.
-    assert!(matches!(owner_round(&fleet), TipOutcome::Waiting { .. }));
+    // The helper ran the family the owner had not claimed, and the owner's round finds its
+    // results after its own batches, so one round gives every obligation a verdict.
     assert_eq!(owner_round(&fleet), TipOutcome::TrainChecked);
     assert_eq!(fleet.active().phase, Phase::Promoting);
     let runs = runners(&fleet);
@@ -124,17 +122,15 @@ fn the_canonical_host_finishes_the_batch_of_a_helper_that_disappeared() {
         // The helper leases a batch and goes offline before it runs it.
         *kept.lock().unwrap() = verifier.portable_candidate(ctx);
     });
-    assert!(matches!(owner_round(&fleet), TipOutcome::Waiting { .. }));
+    // The owner's round finds no result for the helper's batch, so it runs those checks itself
+    // before it reports, and the train does not wait for the lease to lapse.
+    assert_eq!(owner_round(&fleet), TipOutcome::TrainChecked);
     let selected = taken
         .lock()
         .unwrap()
         .take()
         .expect("the helper took a batch");
     assert!(selected.portable);
-    assert!(runners(&fleet).iter().all(|(_, machine)| machine == "m-1"));
-
-    fleet.world.clock.advance(LEASE_SECONDS + 1.0);
-    assert_eq!(owner_round(&fleet), TipOutcome::TrainChecked);
     assert_eq!(fleet.active().phase, Phase::Promoting);
     let runs = runners(&fleet);
     assert_eq!(runs.len(), 2, "{runs:?}");
@@ -167,4 +163,39 @@ fn without_helpers_the_owner_runs_every_portable_batch() {
         families: Vec::new(),
     };
     assert!(train::send(&helper, take).is_err());
+}
+
+/// A helper fails a portable check. The owner's round finds the stored failure after its own
+/// batches and runs the check again there, so the failure is confirmed and the generation
+/// reaches repairing after that one round. On release train 8 such failures were confirmed one
+/// round later, and three extra rounds took 32 minutes.
+#[test]
+fn a_generation_whose_helper_found_a_failure_reaches_repairing_after_one_round() {
+    let (fleet, helper) = fleet(true);
+    let cut = commit(CUT);
+    for family in ["alpha", "beta"] {
+        fleet
+            .world
+            .work
+            .set_outcome(&cut, &name(&format!("{family}:{family}")), Outcome::Fail);
+    }
+    when_the_owner_starts(&fleet, &helper, |verifier, ctx| {
+        let (_, outcome) = verifier.round(ctx, 0).unwrap().unwrap();
+        assert_eq!(outcome, TipOutcome::TrainChecked);
+    });
+    assert!(matches!(owner_round(&fleet), TipOutcome::Failed { .. }));
+    assert_eq!(fleet.active().phase, Phase::Repairing);
+    let runs = runners(&fleet);
+    // The owner ran its own family, the helper the other, and the owner ran the helper's
+    // failure again.
+    assert_eq!(runs.len(), 3, "{runs:?}");
+    let by_helper: Vec<_> = runs
+        .iter()
+        .filter(|(_, machine)| machine == "m-3")
+        .collect();
+    assert_eq!(by_helper.len(), 1, "{runs:?}");
+    assert!(
+        runs.contains(&(by_helper[0].0.clone(), "m-1".to_owned())),
+        "{runs:?}"
+    );
 }

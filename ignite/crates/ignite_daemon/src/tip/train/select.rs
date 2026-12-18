@@ -6,6 +6,13 @@
 //! check with its part of its batch's start-up (see `with_startup`). Every other listed check is deferred: it never
 //! holds the train, the hub records it, and it runs after `master` moves.
 //!
+//! A protected check is forced only when `[rules] protected` names the check itself. An entry
+//! that names a family keeps upkeep from switching its checks off, but it does not force them:
+//! on release train 8 the family entries `oracle` and `native-app` made all 25,088 `oracle`
+//! checks and every `native-app` check required, outside the budget, and they took 19 of the
+//! first generation's 108 minutes. Their checks now compete for the budget by value like any
+//! other check.
+//!
 //! Past the deadline, the train ships what it has proved. Only builds, protected checks, checks
 //! whose own file the train edits and checks that failed at the current head are forced. Checks
 //! kept from earlier rounds that have no verdict yet, earlier generations' failures, witnesses and
@@ -320,7 +327,7 @@ impl TipVerifier {
                 Some("failed")
             } else if check.is_build() {
                 Some("builds")
-            } else if ctx.config.rules.is_protected(check.check.as_str()) {
+            } else if ctx.config.rules.protects_by_name(check.check.as_str()) {
                 Some("protected")
             } else if record.is_some_and(|r| r.edited) {
                 Some("edited")
@@ -334,7 +341,7 @@ impl TipVerifier {
             Some("builds")
         } else if check.witness() {
             Some("witnesses")
-        } else if ctx.config.rules.is_protected(check.check.as_str()) {
+        } else if ctx.config.rules.protects_by_name(check.check.as_str()) {
             Some("protected")
         } else if self.displaced_catches.contains(&check.check) {
             Some("displaced catches")

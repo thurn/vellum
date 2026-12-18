@@ -15,7 +15,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ignite_core::ids::{CheckName, Commit};
-use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{CachedResult, ResultKey};
 use ignite_core::tipround::shared::BuildRepair;
 use ignite_core::tipround::shared::train::{Action, Evidence};
@@ -156,21 +155,10 @@ impl TipVerifier {
             tally.ran = count(*ran + runs.len());
         }
         *ran += runs.len();
-        let admitted: HashMap<_, _> = plan
-            .recheck
-            .iter()
-            .chain(&plan.queued)
-            .map(|c| (&c.check, &c.key))
-            .collect();
-        for run in runs {
-            if let Some(&key) = admitted.get(&run.check)
-                && (run.outcome == Outcome::Incomplete
-                    || run.input_hash.as_ref() == Some(&key.hash))
-                && run.failure_key.as_ref().is_none_or(|failed| failed == key)
-            {
-                verdicts.insert(key.clone(), run);
-            }
-        }
+        let admitted = || plan.recheck.iter().chain(&plan.queued).copied();
+        super::settle::accept(runs, admitted(), verdicts);
+        *ran += self.settle_train(ctx, tip, admitted(), verdicts, tally)?;
+        tally.ran = count(*ran);
         Ok(())
     }
 
