@@ -105,6 +105,60 @@ fn a_failing_no_build_check_refuses_the_gate_before_any_build_starts() {
     assert_eq!(gated.run.outcomes, [(name("zlint:cap"), Outcome::Fail)]);
 }
 
+/// A change broke two families of the fast pre-pass, which build nothing. The pre-pass stopped
+/// at the first confirmed failure, so the refusal named one of them, and the agent found the
+/// other only on its next `ignite land`. Here `zrule` needs a product that is current and that
+/// the change does not touch, so it is in the pre-pass but waits until the families that need
+/// nothing have run, and the stop at `zlint`'s failure skipped it. Every pre-pass family now
+/// runs to its end, so one refusal names both, and still nothing builds and no heavier family
+/// is listed.
+#[test]
+fn one_refusal_names_every_failing_family_of_the_fast_pre_pass() {
+    const ENV: &str =
+        "[product.env]\nbuild = \"make env\"\ninputs = [\"data\"]\noutputs = [\"env\"]\n";
+    for stream in [false, true] {
+        let manifest = [
+            DEPS.to_owned(),
+            ENV.to_owned(),
+            family("unit", "\"deps\""),
+            family("zlint", ""),
+            family("zrule", "\"env\""),
+        ]
+        .join("\n");
+        let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+        world.ctx.config.gate.zero_extra_builds = stream;
+        world.ctx.config.gate.stream_fail_fast = stream;
+        world
+            .git
+            .set_object("data", Oid::new("d".repeat(40)).unwrap());
+        *world.launcher.listing.lock().unwrap() = "{\"check\": \"unit:a\"}\n\
+             {\"check\": \"zlint:cap\"}\n{\"check\": \"zrule:words\"}\n"
+            .to_owned();
+        for check in ["zlint:cap", "zrule:words"] {
+            world.launcher.script(check, &[Some("fail"), Some("fail")]);
+        }
+
+        let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+
+        let mut failed: Vec<&str> = gated
+            .run
+            .failures
+            .iter()
+            .filter(|f| f.outcome == Outcome::Fail)
+            .map(|f| f.check.as_str())
+            .collect();
+        failed.sort_unstable();
+        assert_eq!(failed, ["zlint:cap", "zrule:words"], "stream {stream}: {gated:?}");
+        assert_eq!(gated.run.skipped, 0, "stream {stream}: {gated:?}");
+        let built = world.builds.requests();
+        assert!(
+            !built.iter().any(|b| format!("{b:?}").contains("deps")),
+            "stream {stream}: {built:?}"
+        );
+        assert_eq!(gated.run.unlisted, ["unit"], "stream {stream}");
+    }
+}
+
 /// A check reports failures in both a fast family and a family that needs a build.
 #[test]
 fn check_reports_failures_across_fast_and_built_families() {

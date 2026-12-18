@@ -2,6 +2,16 @@
 //! product before starting heavy builds, so cheap failures (formatting, commit rules, source
 //! rules, line-cap checks) refuse a landing in seconds instead of after minutes of
 //! compilation.
+//!
+//! Every family of the pre-pass runs to its end, even after one of them has failed. The
+//! pre-pass once shared the rest of the gate's stop at the first confirmed failure, so a
+//! change that broke two of these families (a source rule and a client source rule, say) saw
+//! only the first refusal, fixed it, and found the second on its next `ignite land`. In the
+//! two days to December 18, 2026, the fleet's three machines refused 105 landings for failed
+//! checks, and 6 of them were a pre-pass family failing right after a refusal for another
+//! pre-pass family (5 times `source` and then `client-source`). These families build nothing
+//! and run in seconds, so finishing them costs little, and the refusal names every cheap
+//! failure at once.
 
 use std::collections::BTreeSet;
 
@@ -188,6 +198,25 @@ impl Checks {
         Ok((prepared, hits))
     }
 
+    /// Runs every check of `families` at once, each family on a thread of its own, with no
+    /// stop flag, so one family's failure neither cancels nor skips another's checks (see the
+    /// module's comment). What each found is added to `run` in the order given.
+    fn run_to_the_end(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        families: Vec<(String, Vec<super::gate::Item>)>,
+        options: &RunOptions,
+        run: &mut CheckRun,
+    ) {
+        let ran = super::prepare::on_threads(families, |(family, items), own| {
+            self.execute(ctx, tree, &family, items, options, own, None);
+        });
+        for ((), own) in ran {
+            run.absorb(own);
+        }
+    }
+
     /// Lists and runs `fast` before any family in `rest` is listed or built.
     #[allow(clippy::too_many_arguments)]
     fn run_fast_prepass(
@@ -233,7 +262,7 @@ impl Checks {
         let fast_key = |family: &str| fast_order.get(family).copied().unwrap_or(0.0);
         fast_families.sort_by(|a, b| fast_key(&a.0).total_cmp(&fast_key(&b.0)));
         let pre_running = Stopwatch::start(ctx);
-        self.run_families(ctx, tree, fast_families, options, run);
+        self.run_to_the_end(ctx, tree, fast_families, options, run);
         let running_s = pre_running.seconds(ctx);
         run.stage(ctx, "running", pre_running);
         if !run.passed() {

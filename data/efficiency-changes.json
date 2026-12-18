@@ -2480,5 +2480,10 @@
     "label": "`ignite test` answers a family from its newest listing, without building to list it, when every check it names is in that listing with a passing cached result; each build left out by this or by the gate's same rule is recorded as `build-skipped` and counted in the build report.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The landing gate's fast pre-pass (source rules, commit rules, formatting and other families that build nothing) runs every family to its end after a failure, so one refusal names every cheap failure and the agent does not find the next one with another `ignite land`.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

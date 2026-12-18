@@ -3204,6 +3204,15 @@ for listing faults, but runs every selected check after check failures:
   build fails, the landing is refused once those builds end, before any other
   family is listed or any check runs, and the reply names the faulty entries and
   the families it did not list. Otherwise the other families are listed at once.
+- Before any compiled product builds, it runs the fast pre-pass: the families in
+  the always set that compile nothing and need only products that are current
+  and untouched by the change, such as source rules, commit rules and
+  formatting. Every family of the pre-pass runs to its end, even after one of
+  them fails, so one refusal names every cheap failure. When the pre-pass
+  stopped at its first failure, a change that broke two of these families found
+  the second only on its next `ignite land`: in the two days to December 18,
+  2026, that was 6 of the 105 landings the fleet's three machines refused for
+  failed checks.
 - It starts every family at once, each on a thread of its own, in order of cost
   per expected failure, cheapest first, with families answered wholly from the
   cache first.

@@ -33,7 +33,7 @@ mod notes;
 pub(super) mod pricing;
 
 /// A check the gate chose, with its cached result when the plan takes it from the cache.
-type Item = (Keyed, Option<CachedResult>);
+pub(super) type Item = (Keyed, Option<CachedResult>);
 
 struct GateScope<'a> {
     run: CheckRun,
