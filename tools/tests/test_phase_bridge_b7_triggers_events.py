@@ -160,7 +160,7 @@ def test_exert_links_the_next_ability(
         ("webstrike elite", 0, "", "expected a top-level spell"),
         ("rattleback apothecary", 0, "", "unsupported on GainLife"),
         ("forsaken miner", 0, "effect.origin", ""),
-        ("malady invoker", 0, "amount:Quantity", ""),
+        ("malady invoker", 0, "qty:SelfPower", ""),
     ],
 )
 def test_fixture_reaches_inner_reader(
