@@ -198,7 +198,15 @@ pub enum TicketCommand {
     /// Clear a ticket's deferral.
     Undefer { id: String },
     /// Comment on a ticket.
-    Comment { id: String, text: String },
+    Comment {
+        id: String,
+        /// The comment text.
+        #[arg(required_unless_present = "message", conflicts_with = "message")]
+        text: Option<String>,
+        /// The comment text, as `git commit -m` takes it.
+        #[arg(short = 'm', long)]
+        message: Option<String>,
+    },
     /// Show a ticket's comments.
     Comments { id: String },
     /// Add, remove or list dependencies.

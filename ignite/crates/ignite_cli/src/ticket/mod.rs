@@ -106,6 +106,11 @@ fn mark_review_follow_up(hub: &Hub, op: &mut Value) -> Result<()> {
     Ok(())
 }
 
+/// The batch op for `ticket comment`, whose text is an argument or `-m <text>`.
+fn comment_op(id: &str, text: Option<&String>) -> Value {
+    build::single(json!({"op": "comment", "id": id, "text": text.map_or("", String::as_str)}))
+}
+
 pub fn execute(hub: &Hub, command: &TicketCommand) -> Result<Reply> {
     if let Some(reply) = lookup(hub, command)? {
         return Ok(reply);
@@ -166,10 +171,10 @@ pub fn execute(hub: &Hub, command: &TicketCommand) -> Result<Reply> {
             build::allow_unplaceable(&mut body, *allow_unplaceable);
             write(hub, &build::update_verb(id, fields), body)
         }
-        TicketCommand::Comment { id, text } => write(
+        TicketCommand::Comment { id, text, message } => write(
             hub,
             "commented on",
-            build::single(json!({"op": "comment", "id": id, "text": text})),
+            comment_op(id, text.as_ref().or(message.as_ref())),
         ),
         TicketCommand::Claim { id } => write(
             hub,

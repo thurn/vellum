@@ -109,7 +109,8 @@ fn ticket_shorthand(command: &Command) -> args::TicketCommand {
         },
         Command::Comment { id, text, message } => args::TicketCommand::Comment {
             id: id.clone(),
-            text: text.clone().or_else(|| message.clone()).unwrap_or_default(),
+            text: text.clone(),
+            message: message.clone(),
         },
         _ => unreachable!("only `show`, `list` and `comment` are ticket shorthands"),
     }
