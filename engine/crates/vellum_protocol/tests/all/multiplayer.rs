@@ -84,6 +84,8 @@ fn commands() -> Vec<SeatCommand> {
             decision: DECISION,
             offer: 1,
             count: 20,
+            picks: vec![1],
+            opponent: Some(2),
         }),
     ]
 }

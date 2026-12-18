@@ -8,6 +8,7 @@ use super::prelude::*;
 
 pub static SHORTCUT: ShortcutDef = ShortcutDef {
     card: Card::ExquisiteBlood,
+    summary: "Sanguine Bond makes the opponent lose the life you gain, and Exquisite Blood gains you the life they lose. The loop repeats until the opponent loses.",
     pieces: &[
         (Card::ExquisiteBlood, Zone::Battlefield),
         (Card::SanguineBond, Zone::Battlefield),
@@ -20,5 +21,6 @@ pub static SHORTCUT: ShortcutDef = ShortcutDef {
         purpose: Purpose::Target,
         pick: ShortcutPick::Opponent,
     }],
+    options: &[],
     outcome: ShortcutOutcome::Win,
 };

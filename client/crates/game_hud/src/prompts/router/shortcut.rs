@@ -45,6 +45,8 @@ impl Router {
             decision,
             offer,
             count: 0,
+            picks: Vec::new(),
+            opponent: None,
         })
     }
 
@@ -134,6 +136,8 @@ impl Router {
                     decision,
                     offer,
                     count: u32::try_from(value).unwrap_or(u32::MAX),
+                    picks: Vec::new(),
+                    opponent: None,
                 }));
             }
             Click::Button {

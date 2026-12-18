@@ -190,7 +190,12 @@ impl Timing {
                     });
                 }
             }
-            Status::Thinking | Status::Playing => {
+            // A shortcut proposal holds the game while players answer it: the match goes on
+            // with no prompt of the timed kind open.
+            Status::Thinking
+            | Status::Playing
+            | Status::Proposed { .. }
+            | Status::AwaitingResponses { .. } => {
                 self.ensure_match_running(now, telemetry, may_save);
                 self.prompt = None;
             }

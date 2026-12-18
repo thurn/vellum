@@ -200,6 +200,8 @@ impl Measure {
             Status::Playing => json!("playing"),
             Status::Stopped => json!("stopped"),
             Status::Over { .. } => json!("over"),
+            Status::Proposed { .. } => json!("proposed"),
+            Status::AwaitingResponses { .. } => json!("awaiting_responses"),
         }
     }
 

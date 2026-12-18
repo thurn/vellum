@@ -96,7 +96,11 @@ pub(super) fn publish_view(
     } else {
         match &view.status {
             Status::Thinking => ThreadState::Thinking,
-            Status::Deciding { .. } => ThreadState::WaitingForHuman,
+            // A shortcut proposal waits for a human: the one asked to answer it, or the
+            // others the proposer waits on.
+            Status::Deciding { .. }
+            | Status::Proposed { .. }
+            | Status::AwaitingResponses { .. } => ThreadState::WaitingForHuman,
             Status::Stopped | Status::Over { .. } => ThreadState::Stopped,
             Status::Idle | Status::Playing => ThreadState::Playing,
         }
@@ -197,6 +201,8 @@ fn view_kind(view: &PlayerView) -> &'static str {
         Status::Playing => "playing",
         Status::Stopped => "stopped",
         Status::Over { .. } => "over",
+        Status::Proposed { .. } => "proposed",
+        Status::AwaitingResponses { .. } => "awaiting_responses",
     }
 }
 

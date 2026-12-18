@@ -8,6 +8,7 @@ use super::prelude::*;
 
 pub static SHORTCUT: ShortcutDef = ShortcutDef {
     card: Card::AcererakTheArchlich,
+    summary: "Cast Acererak for free: it returns to your hand and you venture into Lost Mine of Phandelver, whose Dark Pool drains each opponent for 1. The loop repeats until they lose.",
     pieces: &[(Card::AcererakTheArchlich, Zone::Hand)],
     needs_one: &[
         (Card::Aluren, Zone::Battlefield),
@@ -41,5 +42,6 @@ pub static SHORTCUT: ShortcutDef = ShortcutDef {
             pick: ShortcutPick::Default,
         },
     ],
+    options: &[],
     outcome: ShortcutOutcome::Win,
 };

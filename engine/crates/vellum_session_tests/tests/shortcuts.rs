@@ -654,3 +654,40 @@ fn main_priority(view: &PlayerView) -> bool {
         && (decision(view).candidates.iter())
             .any(|c| matches!(c.option, Candidate::Activate { .. }))
 }
+
+#[test]
+fn answering_or_taking_back_a_proposal_none_made_is_refused() {
+    use std::sync::mpsc::channel;
+    use vellum_session::ipc::{CancelProposalRequest, RespondRequest};
+    use vellum_session::protocol::ShortcutResponse;
+    use vellum_session::{SessionError, Sessions};
+
+    let (sent, views) = channel();
+    let sessions =
+        Sessions::new(&CARDS, None, move |u| sent.send(u).unwrap()).with_shortcuts(SHORTCUTS);
+    let refused = Err(SessionError::NoProposal { proposal: 3 });
+    let respond = |response| RespondRequest {
+        proposal: 3,
+        response,
+    };
+    // With no game in progress, and then at the human's first decision of one.
+    assert_eq!(
+        sessions.respond_shortcut(respond(ShortcutResponse::Accept)),
+        refused
+    );
+    sessions
+        .start_game(&crate::sessions::start(2, StopsSetting::SMART), None)
+        .unwrap();
+    crate::sessions::to_decision(&views);
+    for response in [ShortcutResponse::Accept, ShortcutResponse::RespondAt(2)] {
+        assert_eq!(sessions.respond_shortcut(respond(response)), refused);
+    }
+    assert_eq!(
+        sessions.cancel_proposal(CancelProposalRequest { proposal: 3 }),
+        refused
+    );
+    assert_eq!(
+        sessions.respond_shortcut_as(Seat::P1, respond(ShortcutResponse::Accept)),
+        Err(SessionError::NotHuman { seat: 1 })
+    );
+}

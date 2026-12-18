@@ -7,6 +7,7 @@ use super::prelude::*;
 
 pub static SHORTCUT: ShortcutDef = ShortcutDef {
     card: Card::WalkingBallista,
+    summary: "Walking Ballista pings an opponent for 1, lifelink gains you 1, and Heliod puts the counter back. Each iteration costs the opponent 1 life, until they lose.",
     pieces: &[
         (Card::HeliodSunCrowned, Zone::Battlefield),
         (Card::WalkingBallista, Zone::Battlefield),
@@ -33,5 +34,6 @@ pub static SHORTCUT: ShortcutDef = ShortcutDef {
             pick: ShortcutPick::Named(Card::WalkingBallista),
         },
     ],
+    options: &[],
     outcome: ShortcutOutcome::Win,
 };

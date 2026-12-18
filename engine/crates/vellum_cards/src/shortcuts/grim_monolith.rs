@@ -6,6 +6,7 @@ use super::prelude::*;
 
 pub static SHORTCUT: ShortcutDef = ShortcutDef {
     card: Card::GrimMonolith,
+    summary: "Tap Grim Monolith for {C}{C}{C}, then untap it for {2} with Power Artifact. Each iteration nets {C}.",
     pieces: &[
         (Card::GrimMonolith, Zone::Battlefield),
         (Card::PowerArtifact, Zone::Battlefield),
@@ -26,8 +27,10 @@ pub static SHORTCUT: ShortcutDef = ShortcutDef {
         purpose: Purpose::Mana,
         pick: ShortcutPick::Default,
     }],
+    options: &[],
     outcome: ShortcutOutcome::Times {
         default: 100,
         max: 1_000_000,
+        finish: Finish::None,
     },
 };

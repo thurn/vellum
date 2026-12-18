@@ -67,7 +67,9 @@ pub enum Stop {
 /// until the entry on top of the stack when it began has left the stack, and with the stack
 /// empty there is nothing to wait for. Once the last step is taken, the next priority begins
 /// the next iteration, or ends the run with `count` done. Any other decision is answered by
-/// the first of [`ShortcutDef::answers`] for its purpose that names a candidate.
+/// the first answer for its purpose that names a candidate: those of the alternatives `picks`
+/// chose, one index for each of [`ShortcutDef::options`] in order (a missing or unknown index
+/// is the option's first alternative, its default), then [`ShortcutDef::answers`].
 ///
 /// # Errors
 ///
@@ -78,11 +80,17 @@ pub fn answer<L: Layout>(
     s: &State<L>,
     d: &Decision<L>,
     shortcut: &ShortcutDef,
+    picks: &[u8],
     count: Option<u32>,
     progress: &mut Progress,
 ) -> Result<Choice, Stop> {
     if d.kind != DecisionKind::Priority {
-        return (shortcut.answers.iter())
+        let chosen = shortcut.options.iter().enumerate().flat_map(|(i, option)| {
+            let pick = picks.get(i).map_or(0, |&p| usize::from(p));
+            (option.alternatives.get(pick).or(option.alternatives.first()))
+                .map_or(&[][..], |alternative| alternative.answers)
+        });
+        return (chosen.chain(shortcut.answers))
             .filter(|a| a.purpose == d.prompt.purpose)
             .find_map(|a| pick(t, s, d, a.pick))
             .ok_or(Stop::Failed);
@@ -332,7 +340,7 @@ fn play_on<L: Layout>(
         let c = if d.len() == 1 {
             Choice(0)
         } else if d.decider == me {
-            match answer(t, s, &d, shortcut, count, &mut progress) {
+            match answer(t, s, &d, shortcut, &[], count, &mut progress) {
                 Ok(c) => c,
                 Err(stop) => return Some(stop == Stop::Done),
             }
@@ -473,7 +481,7 @@ fn first_answer<L: Layout>(
     if shortcut.outcome != ShortcutOutcome::Win || !ready(t, s, d.decider, shortcut) {
         return None;
     }
-    answer(t, s, d, shortcut, None, &mut Progress::default()).ok()
+    answer(t, s, d, shortcut, &[], None, &mut Progress::default()).ok()
 }
 
 /// Lifts the decision budgets of `s` as a player game's are.

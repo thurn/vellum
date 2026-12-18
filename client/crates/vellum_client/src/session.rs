@@ -725,6 +725,12 @@ impl Session for Live {
                 request.decision,
                 sessions.shortcut(request.decision, request.offer, request.count),
             ),
+            SessionCommand::RespondShortcut(request) => {
+                Reply::Done(sessions.respond_shortcut(request))
+            }
+            SessionCommand::CancelProposal(request) => {
+                Reply::Done(sessions.cancel_proposal(request))
+            }
             SessionCommand::PassOn(decision) => Reply::Done(sessions.pass_on(decision)),
             SessionCommand::SetStops(session, stops) => {
                 Reply::Done(sessions.set_stops(session, stops))

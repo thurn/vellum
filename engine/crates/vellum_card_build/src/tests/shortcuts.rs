@@ -38,6 +38,13 @@ fn each_shortcut_file_is_a_module_in_the_table_and_its_card_names_are_constants(
         )
     );
     assert_eq!(source.matches("pub const Counterspell").count(), 1);
+    assert!(
+        source.contains(
+            "const _: () = shortcuts::a_loop::SHORTCUT.check();\n\
+             const _: () = shortcuts::b_loop::SHORTCUT.check();\n"
+        ),
+        "{source}"
+    );
     assert!(!source.contains("Island"), "{source}");
 }
 
