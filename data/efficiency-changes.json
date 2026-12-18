@@ -2430,5 +2430,10 @@
     "label": "The interface checks' focus listing (`Listing::with_cache`) keeps where a press reaches each element, and whether it is mostly covered, for every element that no changed element comes near since the previous checked frame, so a frame in which one card moves measures only the elements around it. On 12 checks of a crowded board the check binary ran 27.2 billion instructions before and 20.8 billion after (-24%); on 20 random interface checks, 11.3 billion before and 10.7 billion after (-6%).",
     "metric": "slow-ci.cpu-seconds-per-run",
     "expect": "down"
+  },
+  {
+    "label": "`client-test` leaves out four `vellum_inspect_tests` sweeps over the whole recording pack (card spec moments, planted faults, recorded scripts, written stories), which the scheduled family `client-test-sweeps` runs every 24 hours, and its export test exports one recording instead of the pack: a full run falls from about 6,838 to 2,880 billion instructions.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
