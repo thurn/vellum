@@ -16,6 +16,8 @@ mod evidence_tests;
 mod generations_tests;
 #[path = "train/portable_tests.rs"]
 mod portable;
+#[path = "train/relanded_tests.rs"]
+mod relanded;
 #[path = "train/slices_tests.rs"]
 mod slices;
 #[path = "train/switch_offs_tests.rs"]

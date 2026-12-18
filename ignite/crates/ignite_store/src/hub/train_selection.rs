@@ -205,11 +205,13 @@ fn groups(
     pending: &[AcceptedLanding],
     merge: Option<&Commit>,
 ) -> Result<Vec<LandingGroup>> {
-    let owners: HashMap<_, _> = crate::hub::tips::landed_commits(tx, history)?
+    // Each commit's own landing, not the ticket's latest one: a ticket reopened after it
+    // landed lands again, and its earlier commits keep the earlier landing's receipt.
+    let owners: HashMap<_, _> = crate::hub::tips::landings(tx, history)?
         .into_iter()
-        .map(|c| (c.commit, c.ticket))
+        .map(|(c, at)| (c.commit, (c.ticket, at)))
         .collect();
-    let mut ticket = tx.prepare("SELECT acceptance_id, landed_at FROM tickets WHERE id=?1")?;
+    let mut ticket = tx.prepare("SELECT acceptance_id FROM tickets WHERE id=?1")?;
     let mut members = Vec::new();
     let mut by_ticket = HashMap::new();
     let mut commits = Vec::new();
@@ -224,13 +226,13 @@ fn groups(
         }
         let mut tickets = Vec::new();
         for commit in &commits {
-            if let Some(id) = owners.get(commit) {
+            if let Some((id, at)) = owners.get(commit) {
                 if by_ticket.insert(id.clone(), members.len()) == Some(members.len()) {
                     continue;
                 }
-                let (acceptance, at): (Option<String>, Option<String>) =
-                    ticket.query_row([id.as_str()], |r| Ok((r.get(0)?, r.get(1)?)))?;
-                if commit != sha && at.as_deref() != Some(&receipt.accepted_at.to_string()) {
+                let acceptance: Option<String> =
+                    ticket.query_row([id.as_str()], |r| r.get(0))?;
+                if commit != sha && *at != receipt.accepted_at.to_string() {
                     return Err(reject("an earlier landing has no matching receipt"));
                 }
                 tickets.push((id.clone(), acceptance));

@@ -9,7 +9,7 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use ignite_core::config::Os;
 use ignite_core::ids::{Commit, MachineId, TicketId};
 use ignite_core::protocol::hub::{
-    LandedCommit, RegressionReport, TipCheckFailures, TipClaim, TipClaimReply, TipState,
+    RegressionReport, TipCheckFailures, TipClaim, TipClaimReply, TipState,
     TipUnclaimed, TipUnclaimedReply, TipVerified,
 };
 use ignite_core::time::Timestamp;
@@ -18,6 +18,8 @@ use crate::hub::{meta, results::parse};
 use crate::{Result, StoreError};
 
 use super::tip_candidate::{CANDIDATE_KEY, see_candidate};
+pub use super::landed::landed_commits;
+pub(crate) use super::landed::landings;
 pub use super::tip_candidate::{
     allow_newer_candidate, candidate, return_to_switched_off, update_candidate,
     update_legacy_candidate,
@@ -740,43 +742,6 @@ pub fn open_regressions(conn: &Connection) -> Result<Vec<(String, String)>> {
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(rows)
-}
-
-/// The ticket whose landing recorded each of `commits`, in the order asked, leaving out commits
-/// no landing recorded. A commit recorded by two landings belongs to the later one.
-pub fn landed_commits(conn: &Connection, commits: &[Commit]) -> Result<Vec<LandedCommit>> {
-    let wanted: Vec<&str> = commits.iter().map(Commit::as_str).collect();
-    let wanted = serde_json::to_string(&wanted).map_err(|e| StoreError::Invalid(e.to_string()))?;
-    let mut statement = conn.prepare(
-        "SELECT landed_commit.value, tickets.id, json_extract(tickets.landed, '$.gated_base')
-         FROM tickets, json_each(tickets.landed, '$.commits') AS landed_commit
-         WHERE tickets.landed IS NOT NULL
-           AND landed_commit.value IN (SELECT value FROM json_each(?1))
-         ORDER BY tickets.landed_at, tickets.id",
-    )?;
-    let mut owner: std::collections::HashMap<String, (String, Option<String>)> =
-        std::collections::HashMap::new();
-    for row in statement.query_map(params![wanted], |row| {
-        Ok((row.get(0)?, row.get(1)?, row.get(2)?))
-    })? {
-        let (commit, ticket, gated_base): (String, String, Option<String>) = row?;
-        owner.insert(commit, (ticket, gated_base));
-    }
-    commits
-        .iter()
-        .filter_map(|commit| {
-            owner.get(commit.as_str()).map(|(ticket, gated_base)| {
-                Ok(LandedCommit {
-                    commit: commit.clone(),
-                    ticket: parse("ticket", ticket)?,
-                    gated_base: gated_base
-                        .as_deref()
-                        .map(|base| parse("gated_base", base))
-                        .transpose()?,
-                })
-            })
-        })
-        .collect()
 }
 
 #[cfg(test)]
