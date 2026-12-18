@@ -233,11 +233,16 @@ pub trait Host: Send + Sync {
     /// Every session's latest outcome of every check on this machine recorded at or after
     /// `since`, oldest first (see `shared`).
     fn check_sightings(&self, since: Timestamp) -> Vec<CheckSighting>;
-    /// The commit the `green` branch points at; `None` when there is none (see `shared`).
-    fn green(&self) -> Option<String>;
-    /// Where `green` pointed when last fetched.
-    fn known_green(&self) -> Option<String> {
-        self.green()
+    /// The `staging` tip; `None` when it cannot be read (see `shared`).
+    fn staging_tip(&self) -> Option<String>;
+    /// Where the `staging` tip was when last fetched.
+    fn known_staging_tip(&self) -> Option<String> {
+        self.staging_tip()
+    }
+    /// The newest `staging` commit at which a tip round's build checks passed, as the hub
+    /// knows it; `None` when it does not say (see `shared`).
+    fn built(&self) -> Option<String> {
+        None
     }
     fn ending_ticket(&self, session: &SessionId) -> bool {
         self.command(session)

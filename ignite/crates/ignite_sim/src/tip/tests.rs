@@ -141,7 +141,7 @@ impl Run {
             .filter(|what| {
                 matches!(
                     what,
-                    Logged::GreenMoved { .. }
+                    Logged::BuildsPassed { .. }
                         | Logged::MasterMoved { .. }
                         | Logged::TipRoundEnded { .. }
                         | Logged::RegressionFiled { .. }
@@ -251,7 +251,7 @@ fn reverted(culprit: u32, revert: u32) -> Logged {
 }
 
 #[test]
-fn a_clean_tip_moves_green_then_master() {
+fn a_clean_tip_passes_its_builds_then_moves_master() {
     let mut run = Run::new(
         fixture(&[("unit:a", 34.0, false)]).build(),
         &Scenario::default(),
@@ -261,7 +261,7 @@ fn a_clean_tip_moves_green_then_master() {
     assert_eq!(
         run.moves(),
         [
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(0)
             },
             master(0),
@@ -281,7 +281,7 @@ fn a_clean_tip_moves_green_then_master() {
     assert!((billions - 34.0).abs() < 1e-9, "{billions}");
     assert!((waited - at.secs_since(run.at(1.0))).abs() < 1e-9);
     assert_eq!(run.state.master, Some(CommitId(0)));
-    assert_eq!(run.state.green, Some(CommitId(0)));
+    assert_eq!(run.state.built, Some(CommitId(0)));
 }
 
 #[test]
@@ -293,7 +293,7 @@ fn a_defect_before_master_holds_it_and_files_a_regression() {
     assert_eq!(
         run.moves(),
         [
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(0)
             },
             regression("unit:a", Some(0), 3),
@@ -338,7 +338,7 @@ fn a_defect_found_after_master_files_a_regression_without_holding_it() {
     assert_eq!(
         run.moves(),
         [
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(0)
             },
             master(0),
@@ -382,7 +382,7 @@ builds = true
         [
             reverted(0, 1),
             ended(0, false),
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(1)
             },
             master(1),
@@ -409,7 +409,7 @@ fn three_candidates_are_bisected_in_two_runs() {
     assert_eq!(
         run.moves(),
         [
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(2)
             },
             regression("unit:a", Some(0), 3),
@@ -428,7 +428,7 @@ fn a_stalled_master_reverts_a_proven_culprit_after_the_wait() {
     assert_eq!(
         run.moves(),
         [
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(0)
             },
             regression("unit:a", Some(0), 3),
@@ -454,7 +454,7 @@ fn on_regression_always_reverts_at_once() {
     assert_eq!(
         run.moves()[..3],
         [
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(0)
             },
             reverted(0, 1),
@@ -587,7 +587,7 @@ inputs = ["core"]
     assert_eq!(
         run.moves(),
         [
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(0)
             },
             master(0),
@@ -614,12 +614,12 @@ fn a_failed_round_moves_master_to_the_newest_ancestor_with_passing_results() {
     assert_eq!(
         run.moves(),
         [
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(0)
             },
             master(0),
             ended(0, true),
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(2)
             },
             regression("unit:a", Some(2), 4),

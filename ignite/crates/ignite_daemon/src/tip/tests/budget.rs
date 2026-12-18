@@ -634,11 +634,9 @@ fn an_active_peer_finishes_its_budget_before_master_and_catches_up_afterward() {
     let previous = world.master();
     let tip = commit("bbbb000");
     world.land(&tip);
-    world.git.set_tip("green", previous.clone());
 
     let (server, _, mut mac) = super::rounds::running_hub(&world, "native-budget");
     mac.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
-    mac.config.repository.green = Some("green".to_owned());
     mac.config.tip.seconds = 150.0 / DEFAULT_TIP_RATE;
     let mut windows =
         super::rounds::connect_machine(world.ctx("m-2"), &server, "windows", Os::Windows);
@@ -709,7 +707,6 @@ fn an_active_peer_finishes_its_budget_before_master_and_catches_up_afterward() {
         }
     );
     assert_eq!(world.master(), tip);
-    assert_eq!(world.git.tip("green").unwrap(), tip);
     assert!(mac_verifier.due(&mac, &tip));
 
     set_listing(Os::Macos);

@@ -307,8 +307,8 @@ pub struct Family {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub zero_extra_builds_only: bool,
     /// The family's checks fail when the code does not compile or type-check. A tip round runs
-    /// these build checks first, moves the green branch once they pass, and may revert the
-    /// landing that made one of them fail.
+    /// these build checks first, ends the round when one fails, and may revert the landing that
+    /// made one of them fail.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub builds: bool,
     /// Discovery or execution can compile code outside the declared products.

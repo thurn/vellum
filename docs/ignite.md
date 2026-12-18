@@ -262,9 +262,9 @@ This section names the parts. Each has its own section below.
   landing rebases the commits onto the newest commit and pushes them without
   checking again.
 - The **tip** is the newest commit on `staging`. **Tip verification** runs the
-  checks the gate left out. It runs the build checks first and moves the
-  **`green`** ref, where new tickets start, to a tip that compiles. Then it
-  moves `master` forward once the budgeted checks pass. A landing that broke the
+  checks the gate left out. It runs the build checks first, because code that
+  does not compile tells the other checks nothing. Then it moves `master`
+  forward once the budgeted checks pass. A landing that broke the
   build or caused a required check to stall `master` can be
   [**reverted**](#a-broken-build-is-reverted). Other failures get regression
   tickets and are fixed forward.
@@ -272,14 +272,13 @@ This section names the parts. Each has its own section below.
   remote branches (`refs/heads/staging` and `refs/heads/master`, tracked as
   `origin/staging` and `origin/master`), and the main checkout keeps local
   `staging` and `master` branches tracking them. Ignite's internal refs —
-  `green`, the **release ref** that daemons build Ignite from, and the saved
-  work of released tickets — live under `refs/ignite/` on the remote
-  (`refs/ignite/green`, `refs/ignite/release` and
-  `refs/ignite/tickets/<ticket>`, set in `ignite.toml`'s `[repository]`).
+  the **release ref** that daemons build Ignite from, and the saved work of
+  released tickets — live under `refs/ignite/` on the remote
+  (`refs/ignite/release` and `refs/ignite/tickets/<ticket>`, set in
+  `ignite.toml`'s `[repository]`).
   Because those live outside `refs/heads/`, GitHub lists only `master` and
   `staging` as branches, while git fetches and pushes the internal refs as it
-  does branches (copied to `origin/ignite/green`, `origin/ignite/release` and so
-  on). A push by hand to an internal ref names the full ref:
+  does branches (copied to `origin/ignite/release` and so on). A push by hand to an internal ref names the full ref:
   `git push origin <commit>:refs/ignite/release`.
 - A **worker** is a headless CLI session that implements a ticket. The **pool**
   is a machine's set of workers. A **hand-off** is a reservation used to start a
@@ -297,7 +296,7 @@ A ticket from claim to landing looks like this:
 ```text
 $ ignite start TQ44S.9.48
 ticket   TQ44S.9.48  Vellum 3D: counter names, untap lock
-tree     /Users/dthurn/vellum/.worktrees/tree-07  at green 8c1f2ab
+tree     /Users/dthurn/vellum/.worktrees/tree-07  at staging 8c1f2ab
 title    ⚒️ [TQ44S.9.48] Counter names, untap lock
 files    rust/vellum3d/crates/vellum_scene/src/table/badges.rs  (+4, below)
 needs    TQ44S.9.31 landed 2f0c1d9: "badges draw from one record pool"
@@ -330,8 +329,8 @@ next     nothing; wait for your next ticket
 
 The verbs an agent uses while working:
 
-- `ignite start <ticket>` claims the ticket, leases a build tree at `green` (the
-  newest tip known to compile), starts building it, and prints the ticket with
+- `ignite start <ticket>` claims the ticket, leases a build tree at the `staging`
+  tip, starts building it, and prints the ticket with
   what its dependencies left behind. `ignite start "<summary>"` files a ticket
   first, for a session that was given a task and no ticket.
 
@@ -454,8 +453,7 @@ The verbs an agent uses while working:
   reported step for 30 minutes, followed by 15 more minutes without progress. If
   the verb has no reported step, the first limit is 45 minutes from its start.
 
-- `ignite sync` rebases the tree's branch onto the tip, or onto `green` when
-  `repository.green` is set and the ref exists.
+- `ignite sync` rebases the tree's branch onto the `staging` tip.
 
 - `ignite land` lands the checked commits: it finds the tree's verdict (or runs
   the gate when there is none), rebases the commits onto the tip without a
@@ -817,14 +815,13 @@ How the executable is installed and kept current:
   A build opens a database newer than its last migration, applying nothing, when
   its last migration is at least that value, so a rollback to `bin/last-good`
   still starts after a release that added a table or column.
-- Landing by verdict has four settings: `[land] mode` (`"strict"`, the default,
+- Landing by verdict has three settings: `[land] mode` (`"strict"`, the default,
   or `"verdict"`, which this repository sets) with `max_base_age_hours` (default
-  12; see [Landing](#landing)), `repository.green` (unset by default; it must
-  differ from `staging` and `master`), which gives tip rounds a build step (see
-  [Tip verification](#tip-verification)), and `[revert]` settings `broken_build`
+  12; see [Landing](#landing)), and `[revert]` settings `broken_build`
   (default false), `replayed` (default false) and `stall_minutes` (unset by
   default, see [A broken build is reverted](#a-broken-build-is-reverted)). Their
-  defaults keep every landing checked on the exact tip.
+  defaults keep every landing checked on the exact tip. A config that names
+  `repository.green` is an error that says the key was removed.
 - A setting in `ignite.toml` takes effect when the process that uses it next
   starts and reads the file from the main checkout. `ignite.toml` is not
   Ignite's source, so a change to it builds no release and restarts nothing.
@@ -833,15 +830,14 @@ How the executable is installed and kept current:
   `ignite check` and tip round once the daemon has fast-forwarded the main
   checkout to the change, which it does every 30 seconds while the checkout has
   no local edits. The daemon reads it only when it starts, and it alone uses
-  `repository.green` for `ignite start` and `ignite sync`, resource definitions
-  for its scheduler's limits, and the refs the main checkout fast-forwards.
+  resource definitions for its scheduler's limits and the refs the main
+  checkout fast-forwards.
   Those take effect at the daemon's next restart, which the next release that
   changes the daemon's code brings about. That restart waits until the main
   checkout holds the release (see [Processes](#processes)), so a release that
   changes `ignite.toml` and the daemon's code together restarts the daemon onto
   the new file. Nothing reloads the daemon's copy. A verb process and its daemon
-  can therefore disagree for a while: a tip round that reads `green` from the
-  file pushes the ref even while the daemon still starts tickets at the tip.
+  can therefore disagree for a while about those settings.
 - A verdict is keyed by the tree ID of every file in the ticket tree, committed
   or not, the merge base of the tree's `HEAD` with the tip as the checkout last
   fetched it, and `verdict_settings`, a digest of the `[gate]` section that
@@ -1282,14 +1278,12 @@ Rules for trees:
   logical core count plus four ticket trees. At that ceiling, `ignite start`
   waits for a tree to become free. The daemon advertises existing free trees
   plus room for new ones to the hub. `ignite doctor` counts the trees present.
-- `ignite start` leases a free tree and checks out a branch at the tip. With
-  `repository.green` set and the ref present, the start is `green` instead,
-  except in two cases. When a dependency of the ticket landed at a commit that
-  `green` does not hold yet, the tree starts at the newest such commit, at once,
-  and the brief's `note` line says so. A regression ticket starts at the tip of
-  `staging`, because its failure is there. The `tree` line says
-  `at green <commit>`, `at <commit>, where <ticket> landed` or
-  `at staging <commit>`. For a ticket expected to compile Rust, it starts the
+- `ignite start` leases a free tree and checks out a branch at the `staging`
+  tip, which holds every landing, including those of the ticket's dependencies.
+  The brief's `tree` line says `at staging <commit>`. The tip may not compile
+  until a tip round finds the break and the
+  [`[revert] broken_build`](#a-broken-build-is-reverted) revert removes the
+  landing that caused it. For a ticket expected to compile Rust, it starts the
   usual builds at once, and the agent reads the ticket while the tree builds.
 - The choice of tree follows the ticket. A ticket expected to compile Rust gets
   the free tree that holds the build directories beside the files the ticket
@@ -1843,7 +1837,8 @@ Rules for cores:
 
 - A machine's derived tip build reserve is kept for the build checks of a tip
   round, whose commands carry `Reserve::TipBuild` in their `CommandSpec`. These
-  checks decide when `green` moves, and every new ticket waits on `green`. On
+  checks find a tip that does not compile, and every landing after it builds on
+  that tip until the revert. On
   2026-11-19, 8,053 of 9,692 commands started on one core, and every command of
   the slowest landing ran on one, because a higher class does not take cores
   from the running grants of a lower one. So the scheduler leaves the reserve
@@ -2318,11 +2313,11 @@ The fields:
   For any other change the family's checks are scored. See
   [The always set](#the-always-set).
 - `builds = true` marks a family whose checks fail when the code does not
-  compile or type-check, such as Clippy and Pyre. With `repository.green` set, a
-  tip round runs these build checks first and moves `green` once they pass (see
+  compile or type-check, such as Clippy and Pyre. A tip
+  round runs these build checks first and ends when one fails (see
   [Tip verification](#tip-verification)). Formatting and the source rules are
   not build checks, and neither is Ignite's own lint: a change to Ignite's
-  source lands checked on the exact tip, and `green` is not held back for it.
+  source lands checked on the exact tip, and a tip round does not wait on it.
 - `covered_by` names a family whose checks find every fault this family's checks
   find. Tip verification then runs the covering family only. See
   [How long a round takes](#how-long-a-round-takes).
@@ -3004,7 +2999,7 @@ A verdict removes the first two: the commits are checked once, in the tree that
 already holds their build, and a moved tip costs a rebase in the object database
 instead of a build. What strict checking guaranteed, that `staging` never holds
 a broken combination, is not needed: `master` is the branch that only holds
-verified commits, and `green` is the ref new work starts from (see
+verified commits, and new work starts at the `staging` tip (see
 [Tip verification](#tip-verification)).
 
 ### Landing by verdict
@@ -3033,9 +3028,7 @@ The steps, in order:
    failure as a regression whose first bad commit is in the base and whose fix
    landed after it and is on the tip, the landing skips the comparison at the
    base, which would build the base in a landing tree only to find the failures
-   there, and rebases onto the tip at once. (The reply once said to run
-   `ignite sync`, which rebases onto `green`, often the same old base, so
-   workers released finished tickets and the pool gave them to new workers.)
+   there, and rebases onto the tip at once.
    While the gate runs, the landing watches the `staging` tip (see
    [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When no
    verdict matches the key, the landing looks for the last verdict that this
@@ -3128,7 +3121,7 @@ that lands and then moves the release ref to it, which every daemon builds and
 restarts into. A rebased commit that nothing compiled could move the release ref
 to a build no daemon can make, and a broken Ignite cannot run the tip round that
 would revert it. For the same reason a tip round never reverts a change to
-Ignite, and `green` is not held back for one.
+Ignite, and a tip round does not wait on one.
 
 So that every change to Ignite stays an express landing, in verdict mode
 `ignite land` and `ignite check` refuse a change that mixes Ignite's own source
@@ -3650,8 +3643,8 @@ Tip verification runs the regression checks the gate left out once per tip.
 
 Since a change lands by the verdict it earned on its own base (see
 [Landing](#landing)), tip verification is also where two changes that each
-passed alone and fail together are found. A round first runs the build checks
-and moves `green`, the ref new tickets start from, to a tip that compiles. When
+passed alone and fail together are found. A round first runs the build checks,
+because code that does not compile tells the other checks nothing. When
 a build check fails or a required non-build check is still blocking `master`
 past the stall threshold, the round can revert the landing that caused it (see
 [A broken build is reverted](#a-broken-build-is-reverted)). Other failures are
@@ -3712,35 +3705,12 @@ How a daemon verifies a tip:
   requested no named resource. The larger default raises Jarvis's reserve from 4
   to 6 cores. The 6-core override on Cygnus still applies.
 
-- With `repository.green` set, the build checks (the checks of families declared
-  `builds = true`) are outside the budget and run first, before any other check
-  of the round, on the cores the machine sets aside for them. When every build
-  check of the tip has a pass, run or cached, and none waits, the round pushes
-  the tip to `green` and goes on with its other checks; whatever they find,
-  `green` stays. A refused push is fine when `green` already holds the tip. A
-  failing build check is blamed like any failure and ends the round as failed
-  without running its other checks. The failed tip leaves `green` where it was.
-  In train mode a round verifies a train's head, not the `staging` tip, so
-  `green` keeps up with `staging` through a round of its own. A canonical
-  verifier that no train needs (its platform has passed the generation, a repair
-  is being written, or no train is active) runs the build checks of the newest
-  `staging` tip, after the train's portable batches and before any sweep of
-  deferred checks. It runs this platform's build checks that have no cached
-  result, fills the other platforms' from the cache, and moves `green` to the
-  tip when every one has passed and no build family waits for a peer's listing.
-  Each platform's verifier runs the same round once per tip, so the last to
-  finish moves `green`. A failure is reported nowhere and leaves `green` where
-  it was, since the train that cuts the tip runs the same checks and blames it,
-  and the round yields between batches once a train needs the platform. `green`
-  also moves to the train head when a train promotes `master`. It never moves
-  backward: the round runs only when `green` is an ancestor of the `staging`
-  tip, and `master` still moves only by promotion. On December 16 train 4 was
-  stuck, and `green`, which then moved only by promotion, stayed for nine hours
-  at the `master` train 3 had shipped, so new tickets started without any
-  landing since. With `green` unset a round has no build step. The main checkout
-  fast-forwards its local `green` with `staging` and `master`, and
-  `ignite status` shows beside the tip round which commit `green` is at and how
-  many commits it is behind the tip.
+- The build checks (the checks of families declared `builds = true`) are outside
+  the budget and run first, before any other check of the round, on the cores
+  the machine sets aside for them. A failing build check is blamed like any
+  failure and ends the round as failed without running its other checks, because
+  code that does not compile tells them nothing. When every build check of the
+  tip passes, the round goes on with its other checks. A round pushes no ref.
 
 - It claims those checks from the hub in batches, so two machines do not run the
   same ones, then runs them in the `tip` class. Each family is listed once for
@@ -4214,10 +4184,10 @@ system that asks.
 
 A landing type-checks on the tree it was gated in, not on the exact tip, so two
 landings that each compile alone can leave a tip that does not compile. While it
-stays that way `green` cannot move, tip rounds build nothing, and later landings
-pile onto code nobody can compile. With `[revert] broken_build = true`, a tip
-round can remove such a landing. This applies to checks of a family declared
-`builds = true` when `repository.green` is set.
+stays that way, tip rounds end after their build checks, and new tickets and
+later landings start on code nobody can compile. With
+`[revert] broken_build = true`, a tip round can remove such a landing. This
+applies to checks of a family declared `builds = true`.
 
 A build check often never runs its own command at such a tip, because a product
 its family needs fails to build first. The check then fails with that build's
@@ -4707,10 +4677,10 @@ share a writer.
 | `[rules] freeze_after_hours`      | `6`; `12` at activation    | how long the oldest unshipped receipt may wait before the freeze   |
 
 `repository.train` is required when the train is enabled, and validation rejects
-a name that overlaps `staging`, `master`, `green`, `release` or the saved-work
+a name that overlaps `staging`, `master`, `release` or the saved-work
 prefix. The ref holds the train's mutable head, so no new branch appears on the
-remote. `green` still feeds new work and saved ticket refs still carry repair
-work.
+remote. New work starts at the `staging` tip and saved ticket refs still carry
+repair work.
 
 ### Cuts
 
@@ -4931,9 +4901,7 @@ the stall is added to that ticket instead.
 
 With `[train] sweep_deferred = true`, each canonical verifier sweeps the shipped
 `master` whenever no train needs its platform: after a promotion, while a repair
-is being written, and while other platforms finish a generation it has passed. A
-round that moves `green` to the newest `staging` tip goes first when one is due
-(see [Tip verification](#tip-verification)).
+is being written, and while other platforms finish a generation it has passed.
 
 - The sweep lists the checks at `master` as a train would and runs each of its
   platform's checks that has no verdict at its exact key there. After a
@@ -4946,7 +4914,7 @@ round that moves `green` to the newest `staging` tip goes first when one is due
   runs, it asks the hub whether a train needs its platform: a new cut, a
   generation it has not passed, or a promotion or reconciliation. If one does,
   the sweep stops there, a running batch at its next check, and the tip loop
-  starts the train's round at once. A round for `green` gives way the same way.
+  starts the train's round at once.
   The next sweep at the same `master` runs only the checks still without a
   verdict. A verifier that swept a `master` to the end does not sweep it again
   until `master` moves.
@@ -6182,11 +6150,11 @@ setup script, can download them.
   `npx wrangler r2 bucket lifecycle set vellum-build-cache --file tools/cloud/r2_lifecycle.json --force`.
   The call replaces every rule on the bucket. The rules are:
   - `cloud-target-` objects are deleted after 1 day. One pack of about 2.7 GB is
-    made per green commit, about 50 a day, and a reader only looks for a pack
+    made per `staging` tip, about 50 a day, and a reader only looks for a pack
     among the 30 first-parent commits before its checkout, which is less than a
     day of commits. A 3-day rule held about 460 GB.
-  - `ignite-linux-` objects are deleted after 7 days. They are made per green
-    commit too and found the same way, but each is only about 13 MiB, so a
+  - `ignite-linux-` objects are deleted after 7 days. They are made per `staging`
+    tip too and found the same way, but each is only about 13 MiB, so a
     longer window costs little.
   - Incomplete multipart uploads are aborted after 7 days, Cloudflare's default.
   - Other kinds, such as `oracles-`, never expire. Their newest artifact can be
@@ -6930,7 +6898,7 @@ stores its ID there with the model and branch it was made for. The routine's
 repository source names `[repository] staging` as its `revision`, so its
 sessions clone staging, not the default branch, which lags behind it by hours.
 The clone holds the hooks and `tools/cloud/setup.sh` a session starts with,
-while `ignite start` still leases the work's tree at the green ref. A routine
+while `ignite start` still leases the work's tree at the `staging` tip. A routine
 whose launches failed twice in a row is created again, and so is one whose
 stored model is not the tier's model in `ignite.toml` now, or is unknown, and
 one that clones another branch, since a routine fixes the model and branch of
@@ -7044,8 +7012,9 @@ container.
 **The build pack.** A container's first build of the engine's tests took 2,096 s
 on its 4 cores, so the cloud `ignite start` of a compiling ticket starts from a
 build that a fleet machine on the same operating system made. That machine
-builds each green commit with the container's Cargo settings and packs the
-shared Cargo units and test binaries in `target`, the engine's binaries and
+builds the newest `staging` tip on each run with the container's Cargo
+settings. A tip that does not compile fails its run, and the next run tries the
+newer tip. It packs the shared Cargo units and test binaries in `target`, the engine's binaries and
 private Clippy cache in `engine/target`, and the client's binaries in
 `client/target`. It leaves out `incremental/` and uploads the result as
 `cloud-target-<commit>.tar.zst`. Run `vl cloud-pack size` to see the compressed
@@ -7114,7 +7083,7 @@ outcome is a line on the command's output that starts with `ignite: checkout`.
 
 If the client build fails, the producer logs the failure and publishes the
 engine and count gate builds. Cloud checks that need the client can build it
-locally, and the producer tries the client build again on the next green commit.
+locally, and the producer tries the client build again on the next `staging` tip.
 
 The lease's pack can fall far behind before the worker's first build, and more
 so after `ignite land` or `ignite sync` rebases the tree onto a tip that has
@@ -7132,8 +7101,8 @@ build as it was and says why on the command's output.
 
 The pack's machine runs `cloud-pack.service` one minute after its last run ended
 (`tools/cloud/cloud-pack.timer`), and each run builds and uploads the pack
-before it builds and uploads the release `ignite` binary, so the pack of a green
-commit is not delayed by the 1 to 10 minute `ignite` build. On 2026-12-04 the
+before it builds and uploads the release `ignite` binary, so the pack of a
+`staging` tip is not delayed by the 1 to 10 minute `ignite` build. On 2026-12-04 the
 pack of `8555f9a` took 68 minutes to reach the hub: about 8 minutes waiting for
 the timer, 10 for the `ignite` build, 47 for the builds (the count gate's alone
 took 20), 2 for packing and the upload to the hub. The mirror's share is not in
@@ -7320,7 +7289,7 @@ the `ignite` command starts in its own process and stops when the verb ends:
 there is no login service and nothing is registered. That daemon is the machine
 `cloud-<session>`, running Linux and every family that runs there except those
 `[pool.cloud] skips` names. It reads the `[pool.cloud]` table from `staging`'s
-`ignite.toml`, or from `green`'s when `staging` has none, not from its own
+`ignite.toml`, or from the checkout's when `staging` has none, not from its own
 checkout, which may sit on an older saved commit: the landing rebases onto
 `staging`, so a skip added there already applies. Its one tree is the
 container's checkout, which is also where a landing gates. Its tree ceiling is `[pool.cloud] tree_ceiling_gb`, because a
@@ -7877,7 +7846,7 @@ harm, restore service, resume the fleet and verify the repair. The commander or
 the operator ends the emergency. Each mitigation on the incident ticket has the
 same root-cause requirement as a justiciar mitigation.
 
-When `master` stalls while `green` advances, the commander uses
+When `master` stalls while `staging` advances, the commander uses
 `ignite emergency declare <ticket> --landings-only`. The target is to move
 `master` within 30 minutes of declaring the incident. If slow checks on a
 secondary platform still hold promotion at that point,

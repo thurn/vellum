@@ -97,7 +97,7 @@ impl Landing {
         if noted.key.base == at.onto || noted.key.settings != verdict_settings(&ctx.config) {
             return None;
         }
-        let mut verdict = self
+        let verdict = self
             .gate
             .verdict(ctx, &noted.key)
             .filter(|v| v.key == noted.key && v.head == noted.head)
@@ -110,9 +110,6 @@ impl Landing {
         if !same_change(ctx, (&base, &verdict.head), (&at.onto, &at.head), changed).ok()? {
             return None;
         }
-        // The builds that passed did so on the earlier base only, so none of them is evidence
-        // for the commit this landing pushes.
-        verdict.verified_builds.clear();
         Some((verdict, Some(base)))
     }
 }

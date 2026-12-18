@@ -2,7 +2,7 @@
 //! checkout is the only ticket tree, and a landing gates in it because there is no landing tree
 //! (see `crate::land::passes`). No worktree is added and nothing is prebuilt. No other tree's
 //! build is copied in, since there is no other tree, but a cloud session's lease for a compiling
-//! ticket replaces the checkout's Cargo target directories with a packed build of a green commit
+//! ticket replaces the checkout's Cargo target directories with a packed build of a `staging` commit
 //! from the hub's mirror (`seed_pack.rs`, started by `crate::cloud_trees`). After that the
 //! checkout's own build directories are the build every check reuses.
 //!

@@ -144,44 +144,13 @@ fn without_the_setting_a_replay_compiles_nothing() {
     assert!(world.gate.checks_runs.lock().unwrap().is_empty());
 }
 
-fn enable_green(world: &mut World) {
+fn enable_candidate(world: &mut World) {
     world.ctx.config.candidate.enabled = true;
     world.ctx.config.candidate.revert_first = true;
-    world.ctx.config.repository.green = Some("green".into());
     world
         .hub
         .hub
         .insert_ticket(super::ticket_titled("t.1", "A change"));
-}
-
-#[test]
-fn a_fresh_exact_verdict_carries_build_proof_without_another_gate() {
-    for (enabled, machine, family, publish) in [
-        (false, "m-1", "unit", false),
-        (true, "m-1", "unit", true),
-        (true, "m-2", "unit", false),
-        (true, "m-1", "other", false),
-    ] {
-        let mut world = gated_ticket();
-        enable_green(&mut world);
-        world.ctx.config.gate.zero_extra_builds = enabled;
-        store_verdict(&world, &base_of(&world));
-        let key = super::key_now(&world, &base_of(&world));
-        let mut verdict = world.hub.verdict(&key).unwrap().unwrap();
-        verdict.machine = machine.to_owned();
-        verdict.verified_builds = vec![family.to_owned()];
-        world.hub.store_verdict(&verdict).unwrap();
-        let reply = world.land_as("tree-01", "local_a");
-        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-        assert!(world.gate.judged.lock().unwrap().is_empty());
-        assert!(world.gate.passes.lock().unwrap().is_empty());
-        assert_eq!(
-            !world.git.repo.lock().unwrap().branch_pushes.is_empty(),
-            publish,
-            "{}",
-            reply.text
-        );
-    }
 }
 
 #[test]
@@ -205,11 +174,7 @@ fn a_new_base_rechecks_a_previously_verified_build() {
     let mut world = gated_ticket();
     world.ctx.config.gate.zero_extra_builds = true;
     store_verdict(&world, &base_of(&world));
-    enable_green(&mut world);
-    let key = super::key_now(&world, &base_of(&world));
-    let mut verdict = world.hub.verdict(&key).unwrap().unwrap();
-    verdict.verified_builds = vec!["unit".to_owned()];
-    world.hub.store_verdict(&verdict).unwrap();
+    enable_candidate(&mut world);
     world.git.land_other(&[("b.txt", OLD_CALL)]);
     does_not_compile_with(&world, vec![("b.txt", OLD_CALL)]);
     let reply = world.land_as("tree-01", "local_a");
@@ -228,117 +193,6 @@ fn a_new_base_rechecks_a_previously_verified_build() {
 }
 
 #[test]
-fn only_exact_successful_builds_advance_green_in_candidate_mode() {
-    for (moved, enabled, recheck, broken, publish) in [
-        (true, true, true, false, true),
-        (false, true, true, false, false),
-        (true, false, true, false, false),
-        (true, true, false, false, false),
-        (true, true, true, true, false),
-    ] {
-        let mut world = gated_ticket();
-        enable_green(&mut world);
-        world.ctx.config.candidate.enabled = enabled;
-        world.ctx.config.land.recheck_builds = recheck;
-        store_verdict(&world, &base_of(&world));
-        if moved {
-            world.git.land_other(&[("b.txt", OLD_CALL)]);
-        }
-        if broken {
-            does_not_compile_with(&world, vec![("b.txt", OLD_CALL)]);
-        }
-        let reply = world.land_as("tree-01", "local_a");
-        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-        let tip = world.git.tip_now();
-        let published = world.git.repo.lock().unwrap().branch_pushes.clone();
-        let expected = if publish {
-            vec![("green".to_owned(), tip)]
-        } else {
-            vec![]
-        };
-        assert_eq!(published, expected, "{}", reply.text);
-    }
-}
-
-#[test]
-fn a_real_gate_on_the_exact_push_moves_green_in_either_landing_mode() {
-    for verdict in [false, true] {
-        let mut world = if verdict {
-            in_verdict_mode(world())
-        } else {
-            world()
-        };
-        enable_green(&mut world);
-        world.ctx.config.land.recheck_builds = false;
-        world.gate.builds.lock().unwrap().push("unit");
-        world.hold("tree-01", "t.1", "local_a", &[("a.txt", NEW_SIGNATURE)]);
-        let reply = world.land_as("tree-01", "local_a");
-        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-        let tip = world.git.tip_now();
-        assert_eq!(
-            world.git.repo.lock().unwrap().branch_pushes,
-            [("green".to_owned(), tip)]
-        );
-    }
-}
-
-#[test]
-fn an_unrelated_build_cannot_inherit_a_missing_foreign_result() {
-    for verdict in [false, true] {
-        for (reuse, proven_parent) in [(false, false), (false, true), (true, false), (true, true)] {
-            if reuse && !verdict {
-                continue;
-            }
-            let mut world = if verdict {
-                in_verdict_mode(world())
-            } else {
-                world()
-            };
-            enable_green(&mut world);
-            let proven = world.git.tip_now();
-            world
-                .git
-                .land_other(&[("mobile/phone.rs", "awaiting a different platform")]);
-            let green = if proven_parent {
-                world.git.tip_now()
-            } else {
-                proven
-            };
-            world
-                .git
-                .repo
-                .lock()
-                .unwrap()
-                .other_tips
-                .insert("green".to_owned(), green);
-            world.ctx.config.land.recheck_builds = true;
-            world.ctx.config.gate.zero_extra_builds = true;
-            world.gate.builds.lock().unwrap().push("unit");
-            world.hold("tree-01", "t.1", "local_a", &[("a.txt", NEW_SIGNATURE)]);
-            if reuse {
-                store_verdict(&world, &base_of(&world));
-                let key = super::key_now(&world, &base_of(&world));
-                let mut receipt = world.hub.verdict(&key).unwrap().unwrap();
-                receipt.machine = "m-1".into();
-                receipt.verified_builds = vec!["unit".into()];
-                world.hub.store_verdict(&receipt).unwrap();
-            }
-            let reply = world.land_as("tree-01", "local_a");
-            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-            if reuse {
-                assert!(world.gate.judged.lock().unwrap().is_empty());
-            }
-            assert_eq!(
-                !world.git.repo.lock().unwrap().branch_pushes.is_empty(),
-                proven_parent,
-                "{}",
-                reply.text
-            );
-        }
-    }
-}
-
-#[test]
 fn a_reverted_ticket_cannot_reuse_its_verdict_or_skip_a_missing_check() {
     for verdict in [false, true] {
         let mut world = if verdict {
@@ -346,7 +200,7 @@ fn a_reverted_ticket_cannot_reuse_its_verdict_or_skip_a_missing_check() {
         } else {
             world()
         };
-        enable_green(&mut world);
+        enable_candidate(&mut world);
         let mut detail = super::ticket_titled("t.1", "Fix the thing");
         detail.ticket.metadata.insert(
             "reverted".into(),
@@ -362,29 +216,8 @@ fn a_reverted_ticket_cannot_reuse_its_verdict_or_skip_a_missing_check() {
     }
 }
 
-#[test]
-fn publishing_green_rechecks_the_lease_and_staging_after_the_push() {
-    use crate::land::{Landing, lease};
-    use std::sync::atomic::Ordering;
-
-    for lost in [true, false] {
-        let mut world = gated_ticket();
-        enable_green(&mut world);
-        let tip = world.git.tip_now();
-        world.hub.steal_after_acquire.store(lost, Ordering::SeqCst);
-        let held = lease::try_acquire(&world.ctx, "landing", serde_json::Value::Null)
-            .unwrap()
-            .unwrap();
-        if !lost {
-            world.git.land_other(&[("other", "already pushed")]);
-        }
-        Landing::publish_green(&world.ctx, &tip, Some(&held), true);
-        assert!(world.git.repo.lock().unwrap().branch_pushes.is_empty());
-    }
-}
-
 /// The lease and the incident query both use the real paths of the replay.
-fn blocked_world(verdict: bool, green: bool) -> World {
+fn blocked_world(verdict: bool, broken: bool) -> World {
     use ignite_core::config::Os;
     use ignite_core::tipround::shared::{Command, Obstacle, Policy};
     use ignite_core::traits::Clock;
@@ -394,7 +227,7 @@ fn blocked_world(verdict: bool, green: bool) -> World {
     } else {
         world()
     };
-    enable_green(&mut w);
+    enable_candidate(&mut w);
     let master = w.git.tip_now();
     w.git.land_other(&[("other", "pending")]);
     let tip = w.git.tip_now();
@@ -429,7 +262,7 @@ fn blocked_world(verdict: bool, green: bool) -> World {
             staging: tip.clone(),
             history: vec![tip.clone()],
             platform: Os::Linux,
-            green: green.then_some(tip.clone()),
+            built: None,
             revert: false,
         };
         assert_eq!(
@@ -441,13 +274,13 @@ fn blocked_world(verdict: bool, green: bool) -> World {
             &Command::Blocked {
                 commit: tip,
                 platform: Os::Linux,
-                broken_build: green,
+                broken_build: broken,
                 omitted: 0,
                 obstacles: vec![Obstacle {
                     check: "unit:a".parse().unwrap(),
                     cause: "failed".into(),
                     inputs: vec!["a.txt".into()],
-                    broken_green: green,
+                    broken_build: broken,
                     infrastructure: false,
                     repair: None,
                 }],
@@ -462,13 +295,13 @@ fn blocked_world(verdict: bool, green: bool) -> World {
 #[test]
 fn candidate_recovery_holds_only_conflicting_inputs_under_both_leases() {
     for verdict in [true, false] {
-        for (green, delay) in [(true, 45.0 * 60.0), (false, 4.0 * 3600.0)] {
+        for (broken, delay) in [(true, 45.0 * 60.0), (false, 4.0 * 3600.0)] {
             for (path, late, refused) in [
                 ("a.txt", false, false),
                 ("a.txt", true, true),
                 ("b.txt", true, false),
             ] {
-                let w = blocked_world(verdict, green);
+                let w = blocked_world(verdict, broken);
                 w.hold("tree-01", "t.1", "local_a", &[(path, "edited")]);
                 w.clock
                     .advance(if late { delay + 1.0 } else { delay - 1.0 });
@@ -483,18 +316,6 @@ fn candidate_recovery_holds_only_conflicting_inputs_under_both_leases() {
                 }
             }
         }
-    }
-}
-
-#[test]
-fn a_disjoint_portable_build_cannot_clear_another_platforms_green_failure() {
-    for verdict in [true, false] {
-        let w = blocked_world(verdict, true);
-        w.gate.builds.lock().unwrap().push("unit");
-        w.hold("tree-01", "t.1", "local_a", &[("b.txt", "unrelated")]);
-        let reply = w.land_as("tree-01", "local_a");
-        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-        assert!(w.git.repo.lock().unwrap().branch_pushes.is_empty());
     }
 }
 
@@ -521,10 +342,10 @@ fn candidate_recovery_allows_the_repair_and_stops_holding_a_promoted_prefix() {
 }
 
 #[test]
-fn replay_does_not_compile_a_deferred_client_or_publish_its_green_proof() {
+fn replay_does_not_compile_a_deferred_client() {
     for moved in [false, true] {
         let mut world = gated_ticket();
-        enable_green(&mut world);
+        enable_candidate(&mut world);
         world.ctx.config.gate.zero_extra_builds = true;
         world.gate.builds.lock().unwrap().push("client");
         store_verdict(&world, &base_of(&world));
@@ -532,7 +353,6 @@ fn replay_does_not_compile_a_deferred_client_or_publish_its_green_proof() {
         let mut verdict = world.hub.verdict(&key).unwrap().unwrap();
         verdict.families.push("client".to_owned());
         verdict.deferred_builds.push("client".to_owned());
-        verdict.verified_builds = vec!["unit".to_owned()];
         verdict.displaced_catches = vec!["client:smoke".parse().unwrap()];
         world.hub.store_verdict(&verdict).unwrap();
         if moved {

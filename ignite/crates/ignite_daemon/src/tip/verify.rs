@@ -14,8 +14,8 @@ use super::families::{RunPhase, observe_failed_verdicts};
 use super::round::{master_reached, require_running};
 use super::state::FailedTip;
 use super::{
-    ListingPhase, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, ancestor, candidate, green,
-    meter, names_of, split,
+    ListingPhase, TipCheck, TipOutcome, TipRun, TipVerifier, ancestor, candidate, meter, names_of,
+    split,
 };
 use crate::server::Context;
 
@@ -49,14 +49,20 @@ impl TipVerifier {
             None => Ok(None),
         };
         let mut verdicts = HashMap::new();
-        let mut pending_green = None;
-        let mut exhausted = None;
-        let mut listing = if ctx.config.repository.green.is_some() {
+        let mut pending_builds = None;
+        let mut exhausted;
+        // The build checks run first: code that does not compile tells the other checks nothing
+        // (see `builds`).
+        let mut listing = {
             let mut builds = self.candidate_checks(ctx, tip, ListingPhase::Build)?;
             require_running()?;
             let repairs = builds.require_repairs(ctx, tip, self)?;
             self.record_listing(&builds);
-            self.start_checking(ctx, tip, scope);
+            // With no build check there is nothing to check yet: the round starts checking after
+            // the other families' listing, below.
+            if !builds.checks.is_empty() {
+                self.start_checking(ctx, tip, scope);
+            }
             let local = builds
                 .checks
                 .iter()
@@ -97,21 +103,12 @@ impl TipVerifier {
             if let Some(by) = replaced_fallback()? {
                 return Ok(TipOutcome::Superseded { by });
             }
-            if last != tip
-                && !green::advance_if_ready(self, ctx, tip, &checks, &unlisted, &verdicts)
-            {
-                pending_green = Some((checks, unlisted));
+            if last != tip && !self.builds_passed(ctx, tip, &checks, &unlisted, &verdicts) {
+                pending_builds = Some((checks, unlisted));
             }
             builds
-        } else {
-            TipSet::default()
         };
-        let phase = if ctx.config.repository.green.is_some() {
-            ListingPhase::Other
-        } else {
-            ListingPhase::All
-        };
-        let mut other = self.candidate_checks(ctx, tip, phase)?;
+        let mut other = self.candidate_checks(ctx, tip, ListingPhase::Other)?;
         let repairs = other.require_repairs(ctx, tip, self)?;
         self.record_listing(&other);
         self.start_checking(ctx, tip, scope);
@@ -138,7 +135,7 @@ impl TipVerifier {
             mut unlisted,
             mut deferred,
         } = scope.required(ctx, selected, listing.unlisted, &listing.defer_platforms)?;
-        let is_build = |check: &TipCheck| ctx.config.repository.green.is_some() && check.is_build();
+        let is_build = TipCheck::is_build;
         let before = verdicts.len();
         let mut plan = self.plan_runs(
             ctx,
@@ -150,19 +147,19 @@ impl TipVerifier {
             &mut verdicts,
         );
         tally.cached = tally.cached.saturating_add(count(verdicts.len() - before));
-        if let Some((builds, unlisted_builds)) = &pending_green {
+        if let Some((builds, unlisted_builds)) = &pending_builds {
             // A native verifier may have finished its checks while we listed the other families.
             Self::fill_from_cache(ctx, builds, &mut verdicts)?;
             require_running()?;
             if let Some(by) = candidate::ends_checks(ctx, tip, &self.replacement_grace) {
                 return Ok(TipOutcome::Superseded { by });
             }
-            if green::advance_if_ready(self, ctx, tip, builds, unlisted_builds, &verdicts) {
-                pending_green = None;
+            if self.builds_passed(ctx, tip, builds, unlisted_builds, &verdicts) {
+                pending_builds = None;
             }
         }
 
-        // Coverage and deferrals still decide which failures hold master. The green phase
+        // Coverage and deferrals still decide which failures hold master. The build step
         // considered build checks on their own, before any covering family could be listed.
         let broken = checks.iter().filter(|check| is_build(check)).any(|check| {
             verdicts
@@ -403,11 +400,11 @@ impl TipVerifier {
             }
             return Ok(TipOutcome::Superseded { by });
         }
-        if let Some((builds, unlisted_builds)) = pending_green {
+        if let Some((builds, unlisted_builds)) = pending_builds {
             Self::fill_from_cache(ctx, &builds, &mut verdicts)?;
             require_running()?;
             if replaced_fallback()?.is_none() {
-                green::advance_if_ready(self, ctx, tip, &builds, &unlisted_builds, &verdicts);
+                self.builds_passed(ctx, tip, &builds, &unlisted_builds, &verdicts);
             }
         }
         let mut checks = self.obligations(
@@ -658,9 +655,7 @@ impl TipVerifier {
                     allow_revert: if immediate {
                         recorded.is_ok() && unlisted.is_empty() && can_revert(check)
                     } else if check.is_build() {
-                        can_revert(check)
-                            && ctx.config.revert.broken_build
-                            && ctx.config.repository.green.is_some()
+                        can_revert(check) && ctx.config.revert.broken_build
                     } else {
                         (stalled && can_revert_non_build(check)) || replayed.contains(&check.check)
                     },

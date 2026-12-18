@@ -9,10 +9,8 @@ fn two_verifiers_keep_the_same_budget_while_verdicts_arrive() {
     let previous = world.master();
     let tip = commit("bbbb000");
     world.land(&tip);
-    world.git.set_tip("green", previous.clone());
     let mut mac = world.ctx("m-1");
     mac.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
-    mac.config.repository.green = Some("green".to_owned());
     mac.config.tip.seconds = 250.0 / DEFAULT_TIP_RATE;
     let mut windows = world.ctx("m-2");
     windows.config.clone_from(&mac.config);
@@ -104,13 +102,13 @@ fn two_verifiers_keep_the_same_budget_while_verdicts_arrive() {
         mac_verifier.verify(&mac, &tip).unwrap(),
         waiting(vec![build.check.clone()])
     );
-    assert_eq!(world.git.tip("green").unwrap(), previous);
+    assert_eq!(mac_verifier.built, None);
     world.store(&build.key, Outcome::Pass, "m-2");
     assert_eq!(
         mac_verifier.verify(&mac, &tip).unwrap(),
         TipOutcome::Verified
     );
-    assert_eq!(world.git.tip("green").unwrap(), tip);
+    assert_eq!(mac_verifier.built, Some(tip.clone()));
     assert_eq!(world.master(), tip);
     assert_eq!(
         ran_with_master(&world),

@@ -34,7 +34,7 @@ fn poll(conn: &mut Connection, platform: Os, history: &[&str], seconds: f64) -> 
             staging: sha(history.last().unwrap()),
             platform,
             history: history.iter().map(|name| sha(name)).collect(),
-            green: None,
+            built: None,
             revert: false,
         },
         Timestamp::EPOCH.plus_seconds(seconds),
@@ -196,7 +196,7 @@ fn each_urgent_event_cuts_only_after_both_searches_finish() {
         EarlyCut::Repair,
         EarlyCut::Revert,
         EarlyCut::Operator,
-        EarlyCut::GreenRestored,
+        EarlyCut::BuildRestored,
     ] {
         let mut conn = open_in_memory().unwrap();
         setup(&conn);
@@ -206,7 +206,7 @@ fn each_urgent_event_cuts_only_after_both_searches_finish() {
             Some(sha("bbbb"))
         );
         let history = ["bbbb", "cccc"];
-        if reason != EarlyCut::GreenRestored {
+        if reason != EarlyCut::BuildRestored {
             apply(
                 &mut conn,
                 &Command::Urgent {
@@ -228,7 +228,7 @@ fn each_urgent_event_cuts_only_after_both_searches_finish() {
                 staging: sha("cccc"),
                 history: history.iter().map(|c| sha(c)).collect(),
                 platform: Os::Linux,
-                green: (reason == EarlyCut::GreenRestored).then(|| sha("cccc")),
+                built: (reason == EarlyCut::BuildRestored).then(|| sha("cccc")),
                 revert: false,
             },
             Timestamp::EPOCH.plus_seconds(3.0),
@@ -280,7 +280,7 @@ fn an_out_of_date_poll_cannot_rewind_staging_or_reopen_promoted_work() {
         staging: sha("cccc"),
         history: vec![],
         platform: Os::Macos,
-        green: None,
+        built: None,
         revert: false,
     };
     assert!(
@@ -525,7 +525,7 @@ fn a_master_jump_requires_git_ancestry_and_closes_the_old_incident_without_ledge
             staging: master.clone(),
             history: Vec::new(),
             platform,
-            green: None,
+            built: None,
             revert: false,
         };
         let proof = apply(&mut conn, &updated, now).unwrap().watermark.unwrap();

@@ -1,5 +1,5 @@
-//! The green branch: a round runs its build checks first and moves `green` once they pass,
-//! whatever the rest of the round finds.
+//! The build step: a round runs its build checks first, ends when one fails, and pushes no ref
+//! but `master`.
 
 use std::sync::mpsc;
 use std::time::Duration;
@@ -30,16 +30,6 @@ fn world() -> (World, Commit) {
     (world, tip)
 }
 
-fn green_ctx(world: &World) -> Context {
-    green_ctx_for(world, "m-1")
-}
-
-fn green_ctx_for(world: &World, machine: &str) -> Context {
-    let mut ctx = world.ctx(machine);
-    ctx.config.repository.green = Some("green".to_owned());
-    ctx
-}
-
 /// The checks of each run, in the order they ran.
 fn run_order(world: &World) -> Vec<Vec<String>> {
     world
@@ -60,29 +50,28 @@ fn branches_pushed(world: &World) -> Vec<(String, Commit)> {
 }
 
 #[test]
-fn the_build_checks_run_first_and_green_moves_before_master() {
+fn the_build_checks_run_first_and_only_master_moves() {
     let (world, tip) = world();
 
-    let outcome = world.verifier().verify(&green_ctx(&world), &tip).unwrap();
+    let outcome = world.verifier().verify(&world.ctx("m-1"), &tip).unwrap();
 
     assert_eq!(outcome, TipOutcome::Verified);
     assert_eq!(run_order(&world), [vec!["vet:a"], vec!["unit:b"]]);
     assert_eq!(
         branches_pushed(&world),
-        [
-            ("green".to_owned(), tip.clone()),
-            ("master".to_owned(), tip.clone())
-        ]
+        [("master".to_owned(), tip.clone())]
     );
 }
 
-/// `green` says the tip compiles, and a failing test does not take that back.
+/// Passing build checks say the tip compiles, and a failing test does not take that back: the
+/// verifier remembers the tip as built, which its next poll tells the hub.
 #[test]
-fn green_moves_when_the_build_passes_although_another_check_fails() {
+fn a_passing_build_is_remembered_although_another_check_fails() {
     let (world, tip) = world();
     world.work.set_outcome(&tip, &name("unit:b"), Outcome::Fail);
+    let mut verifier = world.verifier();
 
-    let outcome = world.verifier().verify(&green_ctx(&world), &tip).unwrap();
+    let outcome = verifier.verify(&world.ctx("m-1"), &tip).unwrap();
 
     assert_eq!(
         outcome,
@@ -91,19 +80,19 @@ fn green_moves_when_the_build_passes_although_another_check_fails() {
             checks: vec![name("unit:b")]
         }
     );
-    assert_eq!(world.git.tip("green").unwrap(), tip);
+    assert_eq!(verifier.built, Some(tip));
+    assert!(branches_pushed(&world).is_empty());
     assert_eq!(world.master(), commit("aaaa000"));
 }
 
-/// A tip that does not compile moves neither branch, is blamed, and runs nothing past its
-/// build checks.
+/// A tip that does not compile moves no ref, is blamed, and runs nothing past its build checks.
 #[test]
-fn a_failing_build_check_moves_neither_branch() {
+fn a_failing_build_check_ends_the_round_and_pushes_no_ref() {
     let (world, tip) = world();
     world.work.add_landing("tk.40", &["bbbb000"], &["src/a"]);
     world.work.set_outcome(&tip, &name("vet:a"), Outcome::Fail);
 
-    let outcome = world.verifier().verify(&green_ctx(&world), &tip).unwrap();
+    let outcome = world.verifier().verify(&world.ctx("m-1"), &tip).unwrap();
 
     assert_eq!(
         outcome,
@@ -118,13 +107,13 @@ fn a_failing_build_check_moves_neither_branch() {
 }
 
 #[test]
-fn an_incomplete_build_check_keeps_green_where_it_is() {
+fn an_incomplete_build_check_pushes_no_ref() {
     let (world, tip) = world();
     world
         .work
         .set_outcome(&tip, &name("vet:a"), Outcome::Incomplete);
 
-    let outcome = world.verifier().verify(&green_ctx(&world), &tip).unwrap();
+    let outcome = world.verifier().verify(&world.ctx("m-1"), &tip).unwrap();
 
     assert_eq!(
         outcome,
@@ -136,23 +125,10 @@ fn an_incomplete_build_check_keeps_green_where_it_is() {
     assert!(branches_pushed(&world).is_empty());
 }
 
-/// Without a green branch configured, a build family is an ordinary family: no build step, the
-/// families run in their usual order, and only `master` moves.
+/// A landing that arrives during the round leaves the built tip at the one the round checked, and
+/// a newer tip that does not compile does not move it.
 #[test]
-fn without_green_a_round_runs_as_before() {
-    let (world, tip) = world();
-
-    let outcome = world.verifier().verify(&world.ctx("m-1"), &tip).unwrap();
-
-    assert_eq!(outcome, TipOutcome::Verified);
-    assert_eq!(run_order(&world), [vec!["unit:b"], vec!["vet:a"]]);
-    assert_eq!(branches_pushed(&world), [("master".to_owned(), tip)]);
-}
-
-/// A landing that arrives once `green` has moved leaves it at the tip the round built, and a
-/// newer tip that does not compile does not move it back or forward.
-#[test]
-fn a_newer_tip_does_not_undo_green() {
+fn a_newer_tip_that_does_not_compile_keeps_the_last_built_tip() {
     let (world, tip) = world();
     let newer = commit("cccc000");
     let git = world.git.clone();
@@ -161,11 +137,11 @@ fn a_newer_tip_does_not_undo_green() {
         "unit".to_owned(),
         Arc::new(move || git.set_tip("staging", landed.clone())),
     );
-    let ctx = green_ctx(&world);
+    let ctx = world.ctx("m-1");
     let mut verifier = world.verifier();
 
     assert_eq!(verifier.verify(&ctx, &tip).unwrap(), TipOutcome::Verified);
-    assert_eq!(world.git.tip("green").unwrap(), tip);
+    assert_eq!(verifier.built, Some(tip.clone()));
 
     world.work.before_batches.lock().unwrap().clear();
     world
@@ -184,7 +160,7 @@ fn a_newer_tip_does_not_undo_green() {
             checks: vec![name("vet:a")]
         }
     );
-    assert_eq!(world.git.tip("green").unwrap(), tip);
+    assert_eq!(verifier.built, Some(tip.clone()));
     assert_eq!(world.master(), tip);
 }
 
@@ -214,20 +190,14 @@ fn wait_for_ordinary_listing(phases: &mpsc::Receiver<ListingPhase>) {
 }
 
 /// Both verifiers share the result cache. Once both native builds pass, the second verifier
-/// can publish green while the first is still listing ordinary checks. Master still needs
+/// sees the build pass while the first is still listing ordinary checks. Master still needs
 /// the ordinary listing and its results from both platforms.
 #[test]
 #[allow(clippy::too_many_lines)]
-fn native_builds_publish_green_while_another_listing_is_held() {
+fn native_builds_pass_while_another_listing_is_held() {
     let (world, tip) = world();
-    let (server, _, mut mac) = running_hub(&world, "green-before-listing");
-    mac.config.repository.green = Some("green".to_owned());
-    let windows = connect_machine(
-        green_ctx_for(&world, "m-2"),
-        &server,
-        "windows",
-        Os::Windows,
-    );
+    let (server, _, mac) = running_hub(&world, "builds-before-listing");
+    let windows = connect_machine(world.ctx("m-2"), &server, "windows", Os::Windows);
     select(&mac, &tip);
     let windows_work = Arc::new(FakeWork::default());
     let previous = world.master();
@@ -288,7 +258,6 @@ fn native_builds_publish_green_while_another_listing_is_held() {
                 .unwrap()
         });
         wait_for_ordinary_listing(&windows_phases);
-        assert_eq!(world.git.tip("green").unwrap(), tip);
         assert_eq!(world.master(), previous);
         assert_eq!(windows_work.runs()[0].2, [name("vet:a")]);
 
@@ -330,8 +299,7 @@ fn native_builds_publish_green_while_another_listing_is_held() {
 #[test]
 fn master_still_honors_coverage_between_build_and_other_families() {
     let (world, tip) = world();
-    let (server, database, mut ctx) = running_hub(&world, "green-covered");
-    ctx.config.repository.green = Some("green".to_owned());
+    let (server, database, ctx) = running_hub(&world, "builds-covered");
     select(&ctx, &tip);
     world
         .work

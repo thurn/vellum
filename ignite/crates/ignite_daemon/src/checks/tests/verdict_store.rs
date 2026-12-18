@@ -310,37 +310,3 @@ fn check_formats_before_the_gate_unless_planning_or_opted_out() {
     assert_eq!(fs::read_to_string(&path).unwrap(), "after\n");
     assert!(reply.text.contains("rewrote src/a.py"), "{}", reply.text);
 }
-
-#[test]
-fn the_verdict_records_only_complete_build_families() {
-    let manifest = ALWAYS.replace("always = true", "always = true\nbuilds = true");
-    let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
-    *world.launcher.listing.lock().unwrap() = "{\"check\": \"unit:a\"}\n".to_owned();
-    world.git.set_tree_id(&world.dir, "tree-1");
-    let reply = check(&world);
-    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    assert!(
-        found(&world, &world.ctx)
-            .unwrap()
-            .verified_builds
-            .is_empty()
-    );
-    world.ctx.config.gate.zero_extra_builds = true;
-    assert_eq!(check(&world).exit, Exit::Success);
-    assert_eq!(found(&world, &world.ctx).unwrap().verified_builds, ["unit"]);
-
-    let mut gate = crate::checks::GateRun {
-        scoped: vec!["unit".into()],
-        ..Default::default()
-    };
-    assert!(gate.verified_builds(|_| true).is_empty());
-    gate.run
-        .outcomes
-        .push(("unit:a".parse().unwrap(), Outcome::Pass));
-    assert_eq!(gate.verified_builds(|_| true), ["unit"]);
-    gate.left_by_family.insert("unit".into(), 1);
-    assert!(gate.verified_builds(|_| true).is_empty());
-    gate.left_by_family.clear();
-    gate.run.outcomes[0].1 = Outcome::Flaky;
-    assert!(gate.verified_builds(|_| true).is_empty());
-}

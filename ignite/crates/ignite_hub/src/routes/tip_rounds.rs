@@ -521,7 +521,7 @@ mod shared_tests {
             staging: staging.clone(),
             history: vec![staging.clone()],
             platform: Os::Linux,
-            green: None,
+            built: None,
             revert: false,
         })
         .unwrap();

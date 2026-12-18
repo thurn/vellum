@@ -3,6 +3,7 @@
 pub mod action_runs;
 pub mod attachments;
 pub mod batch;
+pub mod build_names;
 pub mod build_report;
 pub mod capacity;
 pub mod capital_ids;
@@ -706,6 +707,11 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 123,
         sql: include_str!("dropped_finds.sql"),
         code: None,
+    },
+    Migration {
+        version: 124,
+        sql: "-- Copies the incidents' broken-build fields to their new names (see `build_names`).",
+        code: Some(build_names::rename),
     },
 ];
 

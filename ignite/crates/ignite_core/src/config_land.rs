@@ -264,7 +264,6 @@ impl Config {
             for other in [
                 Some(repo.staging.as_str()),
                 Some(repo.master.as_str()),
-                repo.green.as_deref(),
                 repo.release.as_deref(),
             ]
             .into_iter()
@@ -409,19 +408,15 @@ threshold = 0.004
         assert!(config.land.recheck_failures_first);
         assert!(!config.revert.broken_build);
         assert!(config.revert.preflight_checks.is_empty());
-        assert_eq!(config.repository.green, None);
     }
 
     #[test]
     fn the_new_sections_parse() {
-        let text = MINIMAL.replace(
-            "checks = \"checks\"",
-            "checks = \"checks\"\ngreen = \"green\"",
-        ) + "\n[land]\nmode = \"verdict\"\nmax_base_age_hours = 6\nrecheck_on_overlap = [\"lint:size\"]\nrecheck_builds = true\nrecheck_failures_first = false\n\n\
+        let text = MINIMAL.to_owned()
+            + "\n[land]\nmode = \"verdict\"\nmax_base_age_hours = 6\nrecheck_on_overlap = [\"lint:size\"]\nrecheck_builds = true\nrecheck_failures_first = false\n\n\
              [revert]\nbroken_build = true\npreflight_checks = [\"catalog:references\"]\n";
         let (config, unknown) = Config::parse_with_unknown("ignite.toml", &text).unwrap();
         assert!(unknown.is_empty(), "{unknown:?}");
-        assert_eq!(config.repository.green.as_deref(), Some("green"));
         assert_eq!(config.land.mode, super::LandMode::Verdict);
         assert!((config.land.max_base_age_hours - 6.0).abs() < f64::EPSILON);
         assert_eq!(
@@ -438,22 +433,14 @@ threshold = 0.004
     }
 
     #[test]
-    fn green_must_be_a_branch_of_its_own_and_the_base_age_positive() {
-        for branch in ["staging", "master"] {
-            let text = MINIMAL.replace(
-                "checks = \"checks\"",
-                &format!("checks = \"checks\"\ngreen = \"{branch}\""),
-            );
-            let error = Config::parse("ignite.toml", &text).unwrap_err();
-            assert_eq!(error.key, "repository.green");
-        }
-        // The same ref named two ways is still the same ref.
+    fn the_removed_green_key_is_an_error_and_the_base_age_positive() {
         let text = MINIMAL.replace(
             "checks = \"checks\"",
-            "checks = \"checks\"\ngreen = \"refs/heads/staging\"",
+            "checks = \"checks\"\ngreen = \"refs/ignite/green\"",
         );
         let error = Config::parse("ignite.toml", &text).unwrap_err();
         assert_eq!(error.key, "repository.green");
+        assert!(error.message.contains("was removed"), "{}", error.message);
         let text = format!("{MINIMAL}\n[land]\nmax_base_age_hours = 0\n");
         let error = Config::parse("ignite.toml", &text).unwrap_err();
         assert_eq!(error.key, "land.max_base_age_hours");
@@ -467,7 +454,7 @@ threshold = 0.004
             .replace("staging = \"staging\"", "staging = \"refs/ignite/staging\"")
             .replace(
                 "checks = \"checks\"",
-                "checks = \"checks\"\ngreen = \"refs/ignite/green\"\n\
+                "checks = \"checks\"\n\
                  release = \"refs/ignite/release\"\nsaved = \"refs/ignite/tickets/\"",
             );
         let (config, unknown) = Config::parse_with_unknown("ignite.toml", &text).unwrap();
@@ -501,7 +488,7 @@ threshold = 0.004
     fn a_train_needs_its_own_ref_and_valid_limits() {
         let text = MINIMAL.replace(
             "[repository]",
-            "[repository]\ngreen = 'refs/a/green'\nrelease = 'refs/a/release'\n\
+            "[repository]\nrelease = 'refs/a/release'\n\
              saved = 'refs/a/tickets/'",
         ) + "\n[train]\nenabled = true\n";
         let with_ref =
@@ -510,7 +497,6 @@ threshold = 0.004
             "",
             "master",
             "refs/heads/staging",
-            "refs/a/green",
             "refs/a/release",
             "refs/a/tickets/T1",
             "refs/a",

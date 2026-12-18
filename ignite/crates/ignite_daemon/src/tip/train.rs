@@ -197,7 +197,6 @@ impl TipVerifier {
                 pin: None,
                 recovery: None,
                 portable: false,
-                green: false,
             });
         }
         self.next_candidate(ctx)?
@@ -263,7 +262,7 @@ impl TipVerifier {
             (reply, response) = poll(&observed)?;
         }
         let Some(record) = &response.status.active else {
-            return Ok(self.green_or_sweep(ctx, &master));
+            return Ok(self.sweep_target(ctx, &master));
         };
         // A worker can disappear after the remote accepts its repair. A
         // canonical host can take over the expired lease to report the ref,
@@ -291,7 +290,7 @@ impl TipVerifier {
         // A repair is written by a worker, not a verifier, so the sweep may use the time.
         match (record.phase, &response.status.rollback) {
             (Phase::Verifying, None) => {}
-            (Phase::Repairing, None) => return Ok(self.green_or_sweep(ctx, &master)),
+            (Phase::Repairing, None) => return Ok(self.sweep_target(ctx, &master)),
             _ => return Ok(None),
         }
         super::work::check_cut(ctx, &response, &master, &history)?;

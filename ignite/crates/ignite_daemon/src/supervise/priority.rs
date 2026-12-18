@@ -445,7 +445,7 @@ mod tests {
                 staging: commit.clone(),
                 history: vec![commit],
                 platform: Os::Linux,
-                green: None,
+                built: None,
                 revert: false,
             },
             clock.now(),

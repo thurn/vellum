@@ -142,7 +142,6 @@ fn cloud_config_toml(skips: &str, refuse_paths: &str, with_mirror: bool) -> Stri
 remote = "origin"
 staging = "staging"
 master = "master"
-green = "refs/ignite/green"
 trees = ".trees"
 checks = "checks"
 
@@ -227,7 +226,6 @@ fn script_output(dir: &Path, name: &str, body: &str, exit: i32) -> RunResult {
 fn cloud_world(
     checkout_toml: &str,
     staging_toml: Option<&str>,
-    green_toml: Option<&str>,
 ) -> (World, Arc<FakeLauncher>, PathBuf) {
     let mut world = World::new();
     let launcher = Arc::new(FakeLauncher::default());
@@ -244,14 +242,9 @@ fn cloud_world(
     world.ctx.config = Config::parse("ignite.toml", checkout_toml).unwrap();
     world.ctx.machine = ignite_core::ids::MachineId::new("cloud-cse_1").unwrap();
     let staging = Commit::new("bbbbbbb222222222222222222222222222222222").unwrap();
-    let green = Commit::new("ccccccc333333333333333333333333333333333").unwrap();
     world.git.set_tip("staging", staging.clone());
-    world.git.set_tip("refs/ignite/green", green.clone());
     if let Some(toml) = staging_toml {
         world.git.set_file(&staging, "ignite.toml", toml);
-    }
-    if let Some(toml) = green_toml {
-        world.git.set_file(&green, "ignite.toml", toml);
     }
     (world, launcher, dir)
 }
@@ -270,7 +263,7 @@ fn run_start(world: &World, packs: Arc<FakePacks>, ticket_id: &str) -> Reply {
 #[test]
 fn passing_preflight_prints_verdict_and_unpacks_pack() {
     let toml = cloud_config_toml(r#"desktop = "needs fleet""#, r#""app/**""#, true);
-    let (world, launcher, dir) = cloud_world(&toml, Some(&toml), None);
+    let (world, launcher, dir) = cloud_world(&toml, Some(&toml));
     world
         .desk
         .add(ticket("T.1", "Update docs", "Edit `docs/readme.md`."));
@@ -317,7 +310,7 @@ fn passing_preflight_prints_verdict_and_unpacks_pack() {
 #[test]
 fn pack_fit_failure_releases_ticket_with_reason() {
     let toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
-    let (world, launcher, dir) = cloud_world(&toml, Some(&toml), None);
+    let (world, launcher, dir) = cloud_world(&toml, Some(&toml));
     world
         .desk
         .add(ticket("T.2", "Engine work", "Edit `core/lib.rs`."));
@@ -356,7 +349,7 @@ fn pack_fit_failure_releases_ticket_with_reason() {
 #[test]
 fn mismatched_count_runtime_fails_preflight_without_unpacking_and_releases() {
     let toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
-    let (world, launcher, dir) = cloud_world(&toml, Some(&toml), None);
+    let (world, launcher, dir) = cloud_world(&toml, Some(&toml));
     world
         .desk
         .add(ticket("T.3", "Check runtime", "Edit `docs/a.md`."));
@@ -399,10 +392,10 @@ fn mismatched_count_runtime_fails_preflight_without_unpacking_and_releases() {
 }
 
 #[test]
-fn staging_skips_take_precedence_over_lagging_green_and_checkout() {
+fn staging_skips_take_precedence_over_the_checkout() {
     let old_toml = cloud_config_toml("", "", true);
     let staging_toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
-    let (world, launcher, dir) = cloud_world(&old_toml, Some(&staging_toml), Some(&old_toml));
+    let (world, launcher, dir) = cloud_world(&old_toml, Some(&staging_toml));
     world
         .desk
         .add(ticket("T.4", "Resumed work", "Edit `docs/a.md`."));
@@ -438,10 +431,43 @@ fn staging_skips_take_precedence_over_lagging_green_and_checkout() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// Without an `ignite.toml` on `staging`, the session takes `[pool.cloud]` from its checkout.
+#[test]
+fn without_staging_the_checkouts_skips_apply() {
+    let checkout_toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
+    let (world, launcher, dir) = cloud_world(&checkout_toml, None);
+    world
+        .desk
+        .add(ticket("T.4", "Resumed work", "Edit `docs/a.md`."));
+    launcher.script(
+        &["list-meter"],
+        script_output(
+            &dir,
+            "meter.out",
+            r#"{"check":"meter:rollouts","inputs":[],"digest":"d3700cb3ecde9999"}"#,
+            0,
+        ),
+    );
+    launcher.script(&["list-desktop"], script_output(&dir, "desktop.out", "", 1));
+    let packs = FakePacks::fitting();
+
+    let reply = run_start(&world, packs, "T.4");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply
+            .text
+            .contains("gate     checkout: meter, unit (1 skipped)"),
+        "{}",
+        reply.text
+    );
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn required_skipped_family_fails_preflight_and_releases() {
     let toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
-    let (world, launcher, dir) = cloud_world(&toml, Some(&toml), None);
+    let (world, launcher, dir) = cloud_world(&toml, Some(&toml));
     let mut t = ticket("T.5", "Fix desktop check", "Repair the desktop family.");
     t.labels.push("check:desktop".to_owned());
     world.desk.add(t);
@@ -481,7 +507,7 @@ fn required_skipped_family_fails_preflight_and_releases() {
 #[test]
 fn refused_path_fails_preflight_and_releases() {
     let toml = cloud_config_toml(r#"desktop = "needs fleet""#, r#""app/**""#, true);
-    let (world, launcher, dir) = cloud_world(&toml, Some(&toml), None);
+    let (world, launcher, dir) = cloud_world(&toml, Some(&toml));
     world
         .desk
         .add(ticket("T.6", "Edit app", "Change `app/src/main.rs`."));
@@ -514,7 +540,7 @@ fn refused_path_fails_preflight_and_releases() {
 #[test]
 fn combined_failures_are_reported_in_one_verdict() {
     let toml = cloud_config_toml("", "", true);
-    let (world, launcher, dir) = cloud_world(&toml, Some(&toml), None);
+    let (world, launcher, dir) = cloud_world(&toml, Some(&toml));
     world.desk.add(ticket("T.7", "Docs", "Edit `docs/a.md`."));
     launcher.script(
         &["list-meter"],
@@ -567,9 +593,9 @@ fn combined_failures_are_reported_in_one_verdict() {
 }
 
 #[test]
-fn preflight_passes_green_commit_as_pack_fallback() {
+fn preflight_passes_the_staging_tip_as_pack_fallback() {
     let config = cloud_config_toml(r#"desktop = "no GPU""#, "", true);
-    let (world, launcher, dir) = cloud_world(&config, Some(&config), None);
+    let (world, launcher, dir) = cloud_world(&config, Some(&config));
     world.desk.add(ticket("T.8", "Resume", "Edit `docs/a.md`."));
     launcher.script(
         &["list-meter"],
@@ -586,7 +612,7 @@ fn preflight_passes_green_commit_as_pack_fallback() {
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(
         packs.last_fallback(),
-        Some(Commit::new("ccccccc333333333333333333333333333333333").unwrap())
+        Some(Commit::new("bbbbbbb222222222222222222222222222222222").unwrap())
     );
 
     let _ = fs::remove_dir_all(&dir);
@@ -599,7 +625,7 @@ fn preflight_passes_green_commit_as_pack_fallback() {
 #[test]
 fn listing_builds_the_non_compiling_products_its_family_needs_first() {
     let toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
-    let (mut world, launcher, dir) = cloud_world(&toml, Some(&toml), None);
+    let (mut world, launcher, dir) = cloud_world(&toml, Some(&toml));
     let builds = Arc::new(FakeBuilds::default());
     world.ctx.builds = builds.clone();
     world
@@ -628,7 +654,7 @@ fn listing_builds_the_non_compiling_products_its_family_needs_first() {
 #[test]
 fn a_listing_product_that_fails_to_build_releases_as_the_containers_failure() {
     let toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
-    let (mut world, launcher, dir) = cloud_world(&toml, Some(&toml), None);
+    let (mut world, launcher, dir) = cloud_world(&toml, Some(&toml));
     let builds = Arc::new(FakeBuilds::default());
     world.ctx.builds = builds.clone();
     world
@@ -675,7 +701,7 @@ fn a_listing_product_that_fails_to_build_releases_as_the_containers_failure() {
 #[test]
 fn a_gate_failure_releases_as_giving_up() {
     let toml = cloud_config_toml(r#"desktop = "needs fleet""#, r#""app/**""#, true);
-    let (world, _launcher, dir) = cloud_world(&toml, Some(&toml), None);
+    let (world, _launcher, dir) = cloud_world(&toml, Some(&toml));
     world
         .desk
         .add(ticket("T.10", "App work", "Edit `app/main.rs`."));
@@ -695,7 +721,7 @@ fn a_gate_failure_releases_as_giving_up() {
 #[test]
 fn runtime_probe_runs_the_leased_trees_own_listing() {
     let toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
-    let (world, launcher, dir) = cloud_world(&toml, Some(&toml), None);
+    let (world, launcher, dir) = cloud_world(&toml, Some(&toml));
     fs::create_dir_all(dir.join("checks")).unwrap();
     fs::write(
         dir.join("checks/families.toml"),

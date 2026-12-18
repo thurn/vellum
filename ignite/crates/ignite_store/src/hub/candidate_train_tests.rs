@@ -435,7 +435,7 @@ fn disabling_fences_legacy_commands_and_revokes_live_writers() {
         staging: sha("bbbb"),
         history: vec![sha("bbbb")],
         platform: Os::Linux,
-        green: None,
+        built: None,
         revert: false,
     };
     assert!(apply_by(&mut conn, &linux(), &legacy, NOW).is_err());

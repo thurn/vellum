@@ -1,5 +1,5 @@
 //! A waiver can defer an absent peer result until the assigned host returns.
-//! It cannot erase a failure, prove green, or discharge a regression witness.
+//! It cannot erase a failure, prove a build, or discharge a regression witness.
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use ignite_core::config::Os;

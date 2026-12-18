@@ -1,5 +1,5 @@
-//! What several parts read and write: tickets, sessions, the commits on `staging`, the positions
-//! of `green` and `master`, the check records, open regressions, the emergency in force and the
+//! What several parts read and write: tickets, sessions, the commits on `staging`, the newest
+//! commit whose build checks passed, the position of `master`, the check records, open regressions, the emergency in force and the
 //! scenario in force.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -251,7 +251,8 @@ pub struct State {
     pub tickets: BTreeMap<TicketId, SimTicket>,
     pub sessions: BTreeMap<SessionId, SimSession>,
     pub staging: Vec<SimCommit>,
-    pub green: Option<CommitId>,
+    /// The newest commit at which every tip platform passed the build checks.
+    pub built: Option<CommitId>,
     pub master: Option<CommitId>,
     pub checks: CheckBook,
     pub regressions: Vec<OpenRegression>,

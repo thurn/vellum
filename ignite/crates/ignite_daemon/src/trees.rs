@@ -147,16 +147,11 @@ impl TreeConfig {
             dir: repo.join(&config.repository.trees),
             remote: config.repository.remote.clone(),
             saved: config.repository.saved_prefix().to_owned(),
-            // `green`, when set, is fast-forwarded too, so that work started from it locally
-            // sees where it is. A branch missing locally is skipped.
-            branches: [
-                Some(config.repository.staging.clone()),
-                Some(config.repository.master.clone()),
-                config.repository.green.clone(),
-            ]
-            .into_iter()
-            .flatten()
-            .collect(),
+            // A branch missing locally is skipped.
+            branches: vec![
+                config.repository.staging.clone(),
+                config.repository.master.clone(),
+            ],
             ticket_tree_ceiling: derived.worker_ceiling.saturating_add(EXTRA_TICKET_TREES),
             landing_trees: derived.landing_trees,
             keep: keep.into(),

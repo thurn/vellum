@@ -1,6 +1,6 @@
 //! Gate the exact train head. Only the train journal can authorize this
-//! push or settle an interrupted one. Staging receipts drive green and
-//! self-deployment, so no train push goes through the staging outbox.
+//! push or settle an interrupted one. Staging receipts drive candidate cuts
+//! and self-deployment, so no train push goes through the staging outbox.
 
 use ignite_core::protocol::hub::TrainRepairTarget;
 use ignite_core::protocol::tickets::{RepairTarget, Status};

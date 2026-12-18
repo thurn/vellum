@@ -11,7 +11,7 @@ waiting on it accounts for every hour of the incident from that record.
    If ignite emergency shows one in force, such as upkeep's landings freeze,
    take it over with ignite emergency adopt <ticket>: it keeps its scope,
    allowances and end (a freeze still ends once master catches up).
-   Otherwise, when master stalls while green advances, run
+   Otherwise, when master stalls while staging advances, run
    ignite emergency declare <ticket> --landings-only
    Only new landings refuse (exit 6). For broken builds, hub or daemon faults
    or resource exhaustion, omit it to also pause hand-offs, heavy verbs and

@@ -162,13 +162,12 @@ pub fn machine_table(
 }
 
 /// The `ignite.toml` a cloud session takes its `[pool.cloud]` table from: the one at
-/// `repository.staging`, or at `repository.green` when `staging` cannot be resolved or its file
-/// is missing or does not parse. `None` when neither gives one.
+/// `repository.staging`. `None` when `staging` cannot be resolved or its file is missing or does
+/// not parse, and the caller then reads the checkout's own.
 ///
-/// Staging comes first because a cloud landing rebases onto it and gates there. On 2026-12-06 a
-/// Codex Cloud session read its skips from a `green` that lagged staging: the skip of the client
-/// frame counts was on staging but not yet on `green`, so its check listed a family the container
-/// cannot run, and the session gave its ticket back.
+/// The tip is the source because a cloud landing rebases onto it and gates there. A session
+/// that read its skips from an older commit would list a family the container cannot run, and
+/// give its ticket back.
 ///
 /// With `fetch`, each candidate branch is fetched from the remote first and falls back to its
 /// last-fetched tracking ref when the remote cannot be reached; without `fetch`, only the
@@ -187,9 +186,7 @@ pub fn cloud_tip_config(git: &dyn Git, repository: &Repository, fetch: bool) -> 
             .ok()
             .map(|(config, _)| config)
     };
-    tip(&repository.staging)
-        .and_then(read)
-        .or_else(|| repository.green.as_deref().and_then(tip).and_then(read))
+    tip(&repository.staging).and_then(read)
 }
 
 /// The `ignite.toml` at `root`, or `None` when there is no such file.
@@ -300,7 +297,7 @@ fn policy_changed(current: &Config, fresh: &Config) -> bool {
 }
 
 /// A landing or a tip round can run across a committed switch. A cached
-/// startup context must not publish green or push under an obsolete policy.
+/// startup context must not push under an obsolete policy.
 pub fn candidate_policy_changed(ctx: &crate::server::Context) -> bool {
     candidate_policy(ctx).is_some_and(|config| policy_changed(&ctx.config, &config))
 }

@@ -11,7 +11,7 @@ impl Landing {
             }
             let held = self.held_tree(ctx, false)?;
             let (tip, onto) =
-                crate::claim::green_or_tip(ctx).map_err(|e| Box::new(error_reply(&e)))?;
+                crate::claim::staging_tip(ctx).map_err(|e| Box::new(error_reply(&e)))?;
             Self::sync_onto(ctx, &held, &tip, &onto)
         };
         run().unwrap_or_else(|stop| *stop)

@@ -50,7 +50,7 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["python-env"]
 always = true
-# A build check: a failure means the code does not type-check, so `green` does not move.
+# A build check: a failure means the code does not type-check, so the tip round ends after it.
 builds = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.python list pyre"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.python run pyre {checks}"

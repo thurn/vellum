@@ -251,7 +251,7 @@ impl Host for E2eHost {
     fn check_sightings(&self, _since: Timestamp) -> Vec<CheckSighting> {
         Vec::new()
     }
-    fn green(&self) -> Option<String> {
+    fn staging_tip(&self) -> Option<String> {
         None
     }
     fn running_under(&self, _root: u32, _asker: Option<u32>) -> Option<Vec<u32>> {

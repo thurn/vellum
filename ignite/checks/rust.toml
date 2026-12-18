@@ -176,7 +176,7 @@ needs = ["python-env", "clippy"]
 # made a one-line card change build clippy (333 s) only to list one check per package.
 list_needs = ["python-env"]
 always = true
-# A build check: a failure means the code does not type-check, so `green` does not move.
+# A build check: a failure means the code does not type-check, so the tip round ends after it.
 builds = true
 # Running all pending packages in one Cargo invocation avoids repeating Cargo startup and
 # lock overhead across multiple tip batches.

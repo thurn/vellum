@@ -173,7 +173,7 @@ fn candidate_recovery_counts_actual_tip_runs_and_builds_but_no_cached_replay() {
             staging: tip.clone(),
             history: vec![tip.clone()],
             platform: Os::Linux,
-            green: None,
+            built: None,
             revert: false,
         },
         started,

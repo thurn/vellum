@@ -85,7 +85,6 @@ fn two_landings(output: PathBuf) -> (World, Context, Commit) {
     });
     let mut ctx = world.ctx("m-1");
     ctx.builds = builds;
-    ctx.config.repository.green = Some("green".to_owned());
     ctx.config.revert.broken_build = true;
     (world, ctx, tip)
 }

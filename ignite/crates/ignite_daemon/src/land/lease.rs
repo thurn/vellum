@@ -134,7 +134,7 @@ impl HeldLease {
         }
     }
 
-    /// An automatic revert or a green update requires a positive answer
+    /// An automatic revert requires a positive answer
     /// from the hub immediately before the push.
     pub(crate) fn confirmed(&self) -> bool {
         let reply = renew(self.hub.as_ref(), &self.name, &self.holder);

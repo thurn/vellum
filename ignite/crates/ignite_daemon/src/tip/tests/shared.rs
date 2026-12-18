@@ -411,7 +411,6 @@ fn an_immediate_revert_requires_a_fresh_adjacent_boundary_and_preflight() {
             .add_landing("tk.2", &["cccc001", tip.as_str()], &[path]);
         world.land(&tip);
         let (mut ctx, mut verifier, _) = recovery(&world);
-        ctx.config.repository.green = Some("green".into());
         let failing = check("a", 'a');
         let mut build = native("build", 'f');
         build.kind = TipCheckKind::Build;
@@ -560,8 +559,7 @@ fn a_disabled_build_requires_a_fresh_run_with_the_latest_landed_repair() {
             .add_landing("tk.1", &[repair.as_str()], &["src/a"]);
         world.work.add_landing("tk.2", &[tip.as_str()], &["other"]);
         world.land(&tip);
-        let (mut ctx, mut verifier, store) = recovery(&world);
-        ctx.config.repository.green = Some("green".into());
+        let (ctx, mut verifier, store) = recovery(&world);
         let mut build = native("compile", 'a');
         build.kind = TipCheckKind::Build;
         world

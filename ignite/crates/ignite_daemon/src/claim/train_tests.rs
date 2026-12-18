@@ -19,8 +19,6 @@ fn released_repairs_keep_their_work_and_follow_only_their_train() {
     let reference = "refs/builds/current";
     world.ctx.config.train.enabled = true;
     world.ctx.config.repository.train = Some(reference.into());
-    world.ctx.config.repository.green = Some("green".into());
-    world.git.set_tip("green", "aaaa".parse().unwrap());
     world.desk.add(ticket("Tq.1", "Repair", ""));
     world.desk.add(ticket("Tq.2", "Ordinary", ""));
     let start = |name: &str, worker: &str| {
@@ -78,5 +76,5 @@ fn released_repairs_keep_their_work_and_follow_only_their_train() {
         reply.text
     );
     assert_eq!(leased(), Some(next));
-    assert!(start("Tq.2", "local_c").text.contains("at green aaaa"));
+    assert!(start("Tq.2", "local_c").text.contains("at staging 8c1f2ab"));
 }

@@ -92,8 +92,8 @@ pub struct GateRun {
     /// incomplete families, and that base is older than the tip. A landing by verdict then
     /// rebases onto the tip and gates there, where a check fixed at the tip passes and a check
     /// failing at the tip too is filed as a regression and left out. Telling the worker to sync
-    /// instead looped: `ignite sync` rebases onto green, which was the old base again, so the
-    /// worker released the ticket and the pool gave it to another worker, which redid the work.
+    /// instead looped when `ignite sync` rebased onto an older commit than the tip: the worker
+    /// released the ticket and the pool gave it to another worker, which redid the work.
     pub fails_at_older_base: bool,
     /// The seconds the gate took, from opening the tree to its last check, which the `took`
     /// line splits into the stages recorded in `run.stages`.

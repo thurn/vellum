@@ -420,7 +420,7 @@ fn idle_dispatch_observable(sample: &MachineSnapshot) -> bool {
     // While a check fails the same way for several workers, the daemon deliberately starts only
     // tickets that hold master back, and the ready count still includes every other ticket. The
     // regression ticket for that check is the handler; the hold ends when the check passes,
-    // `green` moves, or the hold lapses.
+    // the build checks pass at a newer `staging` tip, or the hold lapses.
     let shared_failure = sample.start_block == Some(StartBlock::SharedFailure);
     // The ready count includes tickets whose providers the daemon does not offer yet, as for a
     // few minutes after every restart. A provider on a CLI hold files its own report.

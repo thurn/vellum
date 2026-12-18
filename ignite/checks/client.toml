@@ -447,7 +447,7 @@ needs = ["python-env", "client-clippy"]
 # `list` reads `cargo metadata` alone, not clippy's output.
 list_needs = ["python-env"]
 always = true
-# A build check: a failure means the code does not type-check, so `green` does not move.
+# A build check: a failure means the code does not type-check, so the tip round ends after it.
 builds = true
 # Running all pending packages in one Cargo invocation avoids repeating Cargo startup and
 # lock overhead across multiple tip batches.
@@ -563,7 +563,7 @@ needs = ["python-env", "client-windows-build"]
 # `list` only prints the single check name; it does not need the Windows build.
 list_needs = ["python-env"]
 always = true
-# In the original tip policy a failed build holds back `green`.
+# A build check: a failed build ends the tip round.
 builds = true
 single_batch = true
 always_when = [
@@ -643,8 +643,8 @@ platforms = ["macos"]
 dispatch_paths = ["tools/src/vellum_tools/ignite/client_phone.py"]
 needs = ["python-env"]
 always = true
-# A build check: a failure means the code does not type-check for a phone, so `green` does not
-# move.
+# A build check: a failure means the code does not type-check for a phone, so the tip round
+# ends after it.
 builds = true
 # Both checks run in one Cargo target directory, which Cargo locks for the whole of a run.
 single_batch = true

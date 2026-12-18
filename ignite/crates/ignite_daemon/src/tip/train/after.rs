@@ -69,7 +69,6 @@ impl TipVerifier {
             pin: None,
             recovery: None,
             portable: false,
-            green: false,
         })
     }
 
@@ -85,8 +84,7 @@ impl TipVerifier {
 
     /// The generation at `pin` when the hub `selected` its head for this platform. Otherwise
     /// the platform has passed it: it takes the train's portable batches while any is free (see
-    /// `portable`), since the train waits on them, then runs the build checks of the newest
-    /// `staging` tip for `green` (see `green`), and sweeps `master` while the others verify.
+    /// `portable`), since the train waits on them, and sweeps `master` while the others verify.
     pub(in crate::tip) fn verify_or_sweep(
         &self,
         ctx: &Context,
@@ -98,7 +96,7 @@ impl TipVerifier {
             .filter(|head| *head == pin.head)
             .map(|_| Selected::train(pin.clone(), None))
             .or_else(|| self.portable_candidate(ctx))
-            .or_else(|| self.green_or_sweep(ctx, master))
+            .or_else(|| self.sweep_target(ctx, master))
     }
 
     /// The head of a train that needs this platform now: one being cut, a generation this
@@ -150,9 +148,8 @@ impl TipVerifier {
         })
     }
 
-    /// The head of a train that needs this platform, asked once a sweep or a round for `green`
-    /// has listed its checks. Listing a new `master` can build products for many minutes, and
-    /// a train generation that began meanwhile waited until the first batch boundary after it.
+    /// The head of a train that needs this platform, asked once a sweep has listed its checks.
+    /// Listing a new `master` can build products for many minutes, and a train generation that began meanwhile waited until the first batch boundary after it.
     pub(in crate::tip) fn yield_to_train(
         &self,
         ctx: &Context,

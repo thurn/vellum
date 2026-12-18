@@ -425,7 +425,7 @@ pub struct Shared {
     next_file: AtomicU64,
     hits: OnceLock<Arc<dyn HitSink>>,
     before_family: OnceLock<BeforeFamily>,
-    /// The `ignite.toml` current on `green` (or `staging`), read once for a cloud machine.
+    /// The `ignite.toml` current on `staging`, read once for a cloud machine.
     cloud_config: OnceLock<Option<ignite_core::config::Config>>,
 }
 

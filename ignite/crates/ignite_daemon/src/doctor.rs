@@ -35,7 +35,7 @@ mod scanning;
 mod tip_round;
 mod trees;
 
-pub use tip_round::{GreenAt, TipRoundSection};
+pub use tip_round::TipRoundSection;
 
 pub(crate) use capacity::{CapacitySection, FleetSection, machine_facts};
 pub(crate) use host::command_output;

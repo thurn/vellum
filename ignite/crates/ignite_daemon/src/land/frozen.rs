@@ -149,7 +149,7 @@ impl Landing {
         ticket: &TicketId,
         paths: &[String],
         lease: Option<&super::lease::HeldLease>,
-    ) -> Result<bool, Stop> {
+    ) -> Result<(), Stop> {
         if crate::manifests::candidate_policy_changed(ctx) {
             return Err(super::stop(
                 Exit::Conflict,
@@ -160,10 +160,9 @@ impl Landing {
             ));
         }
         if !ctx.config.revert_first() {
-            return Ok(false);
+            return Ok(());
         }
         let io = |e| Box::new(crate::server::error_reply(&e));
-        let mut can_publish = !super::publish::is_cloud(ctx);
         // Train blockers have their own leases and repair owners. A stale
         // candidate incident cannot constrain staging paths in train mode.
         let issue = if ctx.config.effective_train().is_some() {
@@ -178,13 +177,9 @@ impl Landing {
             let now = ctx.clock.now();
             let master = ctx.git.tip(&ctx.config.repository.master).map_err(io)?;
             if !ctx.git.is_ancestor(&issue.oldest, &master).map_err(io)? {
-                // A portable gate cannot establish that another platform's
-                // failure has cleared. Only the verifier can close that gap.
-                can_publish &= issue.broken_commit.is_none()
-                    && !issue.obstacles.iter().any(|block| block.broken_green);
                 let stalled = now.seconds_since(issue.accepted_at) > 4.0 * 3600.0;
                 let broken = issue
-                    .green_broken_at
+                    .build_broken_at
                     .is_some_and(|at| now.seconds_since(at) > 45.0 * 60.0);
                 for block in &issue.obstacles {
                     if issue.ticket.as_deref() == Some(ticket.as_str())
@@ -196,12 +191,8 @@ impl Landing {
                     else {
                         continue;
                     };
-                    let reason = if broken
-                        && block.broken_green
-                        && let Some(branch) = &ctx.config.repository.green
-                        && Some(ctx.git.tip(branch).map_err(io)?) == issue.broken_commit
-                    {
-                        "green has failed to compile for more than 45 minutes"
+                    let reason = if broken && block.broken_build {
+                        "the staging tip has failed to compile for more than 45 minutes"
                     } else if stalled && block.repair.is_some() {
                         "a regression has held master for more than four hours"
                     } else {
@@ -240,7 +231,7 @@ impl Landing {
                 )],
             ));
         }
-        Ok(can_publish)
+        Ok(())
     }
 }
 

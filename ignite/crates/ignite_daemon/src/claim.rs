@@ -63,7 +63,7 @@ use ignite_store::local::{rows, shown, trees as tree_rows};
 
 use crate::server::{Context, Verb};
 
-pub use base::green_or_tip;
+pub use base::staging_tip;
 pub use watch::ClaimHook;
 
 use parse::{failure, parse_start};
@@ -467,7 +467,7 @@ impl Claims {
             },
             Target::Adhoc(_) => None,
         };
-        let base = match base::choose(ctx, self.desk.as_ref(), detail.as_ref()) {
+        let base = match base::choose(ctx, detail.as_ref()) {
             Ok(base) => base,
             Err(error) => return failure(&error, "cannot read the tip"),
         };
@@ -509,7 +509,6 @@ impl Claims {
             at: Some(&leased.at),
             resumed: leased.resumed.as_ref(),
             how: &base.how,
-            note: base.note.as_deref(),
             cli: session.is_cli(),
         };
         Reply {
@@ -667,7 +666,6 @@ impl Claims {
             at: held.at.as_ref(),
             resumed: None,
             how: &how,
-            note: None,
             cli: held.session.is_cli(),
         };
         Reply {

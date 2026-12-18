@@ -9,7 +9,7 @@
 //! checkout leaves its files and processes alone, since the session itself works there.
 //!
 //! A lease for a compiling ticket first replaces the checkout's Cargo target directories with
-//! the mirror's packed build of a green commit near the leased one (`crate::trees::seed_pack`).
+//! the mirror's packed build of a `staging` commit near the leased one (`crate::trees::seed_pack`).
 //! It does so before the lease returns, not on a thread of its own as a tree seed does, because
 //! the session's daemon ends with the command that started it: a thread still unpacking when
 //! `ignite start` exited would be killed with it.

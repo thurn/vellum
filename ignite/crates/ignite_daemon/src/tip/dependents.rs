@@ -3,7 +3,7 @@
 //!
 //! A revert undoes one landing on a tip that holds every landing since. A later landing can
 //! use a function the reverted landing added: then the revert lets the failing check pass, but
-//! the tree no longer compiles, and `green` and every tip round stop until someone reverts the
+//! the tree no longer compiles, and every new ticket and tip round is broken until someone reverts the
 //! later landing by hand. So before a revert is pushed, the round runs the build checks whose
 //! inputs the revert changes at the revert commit. A repository can also name checks for
 //! inputs needed to list required families. A revert can compile and still leave those

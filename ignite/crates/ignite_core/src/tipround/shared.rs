@@ -242,7 +242,11 @@ pub enum Command {
         staging: Commit,
         history: Vec<Commit>,
         platform: Os,
-        green: Option<Commit>,
+        /// The newest `staging` commit at which this verifier saw every build check pass. The
+        /// hub cuts early once it follows a commit whose build checks failed
+        /// ([`super::EarlyCut::BuildRestored`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        built: Option<Commit>,
         revert: bool,
     },
     /// Culprit probes and revert preflights are new executions, even
@@ -295,7 +299,7 @@ pub enum Command {
     },
     /// Read the hub's current diagnosis without joining the round.
     Recovery,
-    /// The exact required builds passed and green points at this pin.
+    /// The exact required build checks passed at this pin.
     Restored {
         commit: Commit,
         platform: Os,
@@ -353,6 +357,10 @@ pub struct Reply {
     pub displaced_catches: Option<std::collections::BTreeSet<CheckName>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recovery: Option<Recovery>,
+    /// The newest `staging` commit at which a verifier saw every build check pass, in a reply
+    /// to [`Command::Recovery`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub built: Option<Commit>,
     /// The latest finished tip if it failed and is still outside master. A newer
     /// candidate may already be running when status asks for recovery.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -450,7 +458,10 @@ pub struct Obstacle {
     pub check: CheckName,
     pub cause: String,
     pub inputs: Vec<String>,
-    pub broken_green: bool,
+    /// The check is a build check that failed at the `staging` tip. A report from a writer
+    /// that names the flag otherwise reads as `false`.
+    #[serde(default)]
+    pub broken_build: bool,
     pub infrastructure: bool,
     pub repair: Option<String>,
 }
@@ -479,7 +490,9 @@ pub struct Recovery {
     pub estimated_reserved_finish_at: Option<Timestamp>,
     pub empty_rounds: u32,
     pub ticket: Option<String>,
-    pub green_broken_at: Option<Timestamp>,
+    /// When a build check first failed at the candidate: the `staging` tip does not compile.
+    #[serde(default)]
+    pub build_broken_at: Option<Timestamp>,
     pub broken_commit: Option<Commit>,
     /// Reports outside the sample. Older hubs also counted other omitted causes.
     #[serde(default, skip_serializing_if = "is_zero")]

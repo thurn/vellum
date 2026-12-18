@@ -7,7 +7,8 @@
 //! - The hub coordinates batches of about a minute so machines share work.
 //!   Local checks go first. Families can run concurrently (see `families`).
 //! - Each round sends the hub a record of where its time went (see `meter`).
-//! - Build checks can advance `green` before the remaining checks run (see `green`).
+//! - Build checks run before the remaining checks, and a failing one ends the round (see
+//!   `builds`).
 //! - `master` moves to the tip once every check in its set has a pass on each platform it
 //!   needs. A failure or an `incomplete` check holds it. A cached failure is run once here
 //!   before it holds `master`, so a fault of one run, or of Ignite, heals.
@@ -34,6 +35,7 @@ use exceptions::settle_runs;
 mod ancestor;
 mod batch;
 mod bisect;
+mod builds;
 mod cache;
 mod candidate;
 mod coverage;
@@ -44,7 +46,6 @@ mod decisions;
 mod defer;
 mod dependents;
 mod families;
-pub(crate) mod green;
 mod held;
 mod held_filing;
 mod machines;
@@ -453,10 +454,6 @@ pub enum TipOutcome {
     /// that it could claim, and these failed (see `train::after`). `master` and every train are
     /// untouched.
     Swept { ran: u32, failed: Vec<CheckName> },
-    /// In train mode, the round ran the build checks of the newest `staging` tip for `green`
-    /// alone (see `green`). `moved` says whether `green` is now at the tip. `master` and every
-    /// train are untouched.
-    BuildsChecked { moved: bool },
 }
 
 /// Where a culprit search ended.
@@ -518,9 +515,10 @@ pub struct TipVerifier {
     /// The last `master` at which this verifier ran every deferred check to the end (see
     /// `train::after`). No sweep runs there again, and the next one searches from it.
     swept: Option<Commit>,
-    /// The last `staging` tip whose build checks a train-mode round ran for `green` (see
-    /// `green`). No such round runs there again, whether `green` moved or not.
-    greened: Option<Commit>,
+    /// The newest tip at which this verifier saw every build check pass (see `builds`). Each
+    /// poll tells the hub, which cuts a candidate early once it follows a commit that did not
+    /// compile.
+    built: Option<Commit>,
     attempt: Option<u64>,
     waivers: waiver::Waivers,
     exceptions: exceptions::Exceptions,
@@ -605,7 +603,7 @@ impl TipVerifier {
             train_conflicts: None,
             train_spent: None,
             swept: None,
-            greened: None,
+            built: None,
             attempt: None,
             waivers: waiver::Waivers::default(),
             exceptions: exceptions::Exceptions::default(),
@@ -763,8 +761,7 @@ impl TipVerifier {
             TipOutcome::TrainChecked
             | TipOutcome::Recovered
             | TipOutcome::Superseded { .. }
-            | TipOutcome::Swept { .. }
-            | TipOutcome::BuildsChecked { .. } => {}
+            | TipOutcome::Swept { .. } => {}
         }
         self.save(ctx);
         Ok(outcome)

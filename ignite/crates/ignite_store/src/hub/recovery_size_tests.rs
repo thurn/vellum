@@ -9,7 +9,7 @@ fn absent(i: usize) -> Obstacle {
             .unwrap(),
         cause: MISSING_RESULT.into(),
         inputs: vec![],
-        broken_green: false,
+        broken_build: false,
         infrastructure: false,
         repair: None,
     }
@@ -58,7 +58,7 @@ fn a_large_budget_shortfall_keeps_the_last_conflict_and_infrastructure_failure()
     let mut failure = absent(236_933);
     failure.check = "unit:last".parse().unwrap();
     failure.inputs = vec!["workspace/src".into()];
-    failure.broken_green = true;
+    failure.broken_build = true;
     failure.cause = "build failure".into();
     let mut infra = absent(236_934);
     infra.infrastructure = true;
@@ -194,7 +194,7 @@ fn revert_first_probes_are_admitted_past_budget_and_incidents_track_one_stall() 
                     cause: "failed check".into(),
                     inputs: Vec::new(),
                     infrastructure: false,
-                    broken_green: false,
+                    broken_build: false,
                     repair: None,
                 }],
                 omitted: 0,

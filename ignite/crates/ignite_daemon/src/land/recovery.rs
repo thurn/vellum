@@ -1,10 +1,8 @@
-//! Reopened tickets must pass the checks which caused their revert. A
-//! successful push can publish green only with builds of that exact SHA.
+//! Reopened tickets must pass the checks which caused their revert.
 
 use super::args::LandArgs;
 use super::by_verdict::Judged;
 use super::env::{CheckVerdict, GateTree};
-use super::lease::HeldLease;
 use super::{Landing, Rebase, Rebased, Stop, TicketTree, conflict, line, stop};
 use crate::checks::{GateRun, RunOptions};
 use crate::claim::off_checks::Held;
@@ -231,65 +229,5 @@ impl Landing {
         };
         let results = self.gate.run_checks(ctx, tree, &missing, &fresh);
         require_passes(&missing, &results)
-    }
-
-    pub(super) fn builds_passed(&self, ctx: &Context, gate: &GateRun) -> bool {
-        let builds = self.gate.build_families();
-        ctx.config.revert_first()
-            && !gate
-                .verified_builds(|name| builds.contains_key(name))
-                .is_empty()
-    }
-
-    /// A gate only checks this ticket's paths. Another ticket may have
-    /// changed a foreign build that has yet to pass on the staging branch.
-    pub(super) fn green_parent(ctx: &Context, parent: &Commit) -> bool {
-        ctx.config.revert_first()
-            && ctx
-                .config
-                .repository
-                .green
-                .as_ref()
-                .is_some_and(|branch| ctx.git.tip(branch).is_ok_and(|tip| tip == *parent))
-    }
-
-    /// Express commands only prove this release.
-    pub(super) fn express_green(
-        ctx: &Context,
-        changed: &[String],
-        run: &super::express::ExpressRun,
-    ) -> bool {
-        use crate::update::scope::{Source, checks_dir, ignite_change};
-        let checks = checks_dir(&ctx.config);
-        ctx.config.revert_first()
-            && ctx.config.land.recheck_builds
-            && run.passed()
-            && (!run.ran.is_empty() || run.reused_after_s.is_some())
-            && !run.carried
-            && run.reused_on.is_none()
-            && !changed.is_empty()
-            && changed
-                .iter()
-                .all(|path| ignite_change(Source::ignite(&checks), path))
-    }
-
-    pub(super) fn publish_green(
-        ctx: &Context,
-        head: &Commit,
-        lease: Option<&HeldLease>,
-        built: bool,
-    ) {
-        if ctx.config.revert_first()
-            && built
-            && ctx.config.repository.green.is_some()
-            && ctx
-                .git
-                .tip(&ctx.config.repository.staging)
-                .is_ok_and(|at| &at == head)
-            && !crate::manifests::candidate_policy_changed(ctx)
-            && lease.is_some_and(HeldLease::confirmed)
-        {
-            crate::tip::green::move_green(ctx, head);
-        }
     }
 }

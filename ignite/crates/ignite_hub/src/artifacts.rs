@@ -160,7 +160,7 @@ impl ArtifactFiles {
     /// kind past the newest `keep - 1`, since the upload becomes the newest. The budget does
     /// not count them. On 2026-12-03 a third `cloud-target` pack was refused as over the
     /// budget, although `artifact_keep = { cloud-target = 2 }` would have deleted the oldest
-    /// once it was stored, so the newest pack on the hub fell behind the green commit. They
+    /// once it was stored, so the newest pack on the hub fell behind the newest `staging` commit. They
     /// are deleted only after the upload is stored, so a failed upload loses nothing, and the
     /// directory may pass the budget by them while it runs.
     fn replaced_by(&self, name: &str) -> io::Result<Vec<String>> {

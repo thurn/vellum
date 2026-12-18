@@ -440,7 +440,7 @@ fn early_cuts_and_new_landings_never_displace_a_running_candidate() {
     for reason in [
         EarlyCut::Repair,
         EarlyCut::Revert,
-        EarlyCut::GreenRestored,
+        EarlyCut::BuildRestored,
         EarlyCut::Operator,
     ] {
         let mut window = CandidateWindow {
@@ -539,7 +539,7 @@ fn older_rounds_and_promotions_have_no_train_fields() {
     use shared::{Command, Policy, Reply, Status};
 
     let poll = json!({"poll":{"master":"aaaa","staging":"bbbb","history":["bbbb"],
-        "platform":"linux","green":null,"revert":false}});
+        "platform":"linux","revert":false}});
     assert_eq!(
         to_value(from_value::<Command>(poll.clone()).unwrap()).unwrap(),
         poll

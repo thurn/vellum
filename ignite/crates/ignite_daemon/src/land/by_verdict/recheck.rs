@@ -21,7 +21,7 @@ use crate::server::{Context, error_reply};
 use crate::steps;
 
 pub(super) enum Checked {
-    Ready(Vec<(String, String)>, bool),
+    Ready(Vec<(String, String)>),
     Moved(Commit),
 }
 
@@ -41,18 +41,6 @@ pub(super) struct Recheck<'a> {
 }
 
 impl Recheck<'_> {
-    /// Whether the replay proved that every family compiles. A check the replay did not run
-    /// has the result of the gated commit or of the tip, and the landing publishes the proof
-    /// only onto a tip already proven (see `Landing::green_parent`), so a family none of whose
-    /// checks ran counts as passed.
-    fn builds_passed(&self, replay: &[CheckVerdict]) -> bool {
-        !self.families.is_empty()
-            && replay
-                .iter()
-                .filter(|result| self.families.iter().any(|f| f == result.check.family()))
-                .all(|r| r.outcome == Outcome::Pass && !r.build_failed)
-    }
-
     pub(super) fn is_empty(&self) -> bool {
         self.checks.is_empty() && self.families.is_empty()
     }
@@ -216,7 +204,6 @@ impl Landing {
         if !recheck.repairs.is_empty() {
             super::super::recovery::require_passes(recheck.repairs, &replay)?;
         }
-        let builds_passed = recheck.builds_passed(&replay);
         let checks = &recheck.judged(&replay);
         if checks.iter().all(|check| {
             matches!(
@@ -224,17 +211,14 @@ impl Landing {
                 Some(Outcome::Pass | Outcome::Flaky)
             )
         }) {
-            return Ok(Checked::Ready(
-                vec![line(
-                    "recheck",
-                    format!(
-                        "{} passed on {}",
-                        recheck.describe(),
-                        short(&candidate.head)
-                    ),
-                )],
-                builds_passed,
-            ));
+            return Ok(Checked::Ready(vec![line(
+                "recheck",
+                format!(
+                    "{} passed on {}",
+                    recheck.describe(),
+                    short(&candidate.head)
+                ),
+            )]));
         }
 
         let failed: Vec<_> = checks
@@ -397,7 +381,7 @@ fn report_recheck(
         failures.push((check, outcome, message));
     }
     if failures.is_empty() {
-        return Ok(Checked::Ready(lines, false));
+        return Ok(Checked::Ready(lines));
     }
     let unresolved = regressions
         .unfiled

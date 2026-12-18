@@ -35,7 +35,7 @@ pub struct CommandSpec {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Reserve {
-    /// The build checks of a tip round, which decide whether the green branch moves:
+    /// The build checks of a tip round, which say whether the `staging` tip compiles:
     /// `tip_build_cores` on the machine. Served from the reserve first, and ahead of every
     /// class for the rest of what they ask for.
     TipBuild,

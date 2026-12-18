@@ -1,4 +1,4 @@
-//! The simulator's `tip` part: tip rounds, the moves of `green` and `master`, culprit searches,
+//! The simulator's `tip` part: tip rounds, passing build checks, moves of `master`, culprit searches,
 //! reverts and regression tickets. It follows "Tip verification", "Finding the culprit", "A
 //! broken build is reverted" and "Regression tickets" in `docs/ignite.md`, and the daemon's
 //! `ignite_daemon/src/tip/` (`verify.rs`, `split.rs`, `culprit.rs`, `revert.rs`), whose code
@@ -60,8 +60,8 @@
 //!   [`Defects::verdict`] applies `ignite_core::verdict` to the runs. Only `Fail` holds `master`;
 //!   a flaky verdict counts as a pass. Each verdict is added to the check book over the round's
 //!   areas, as the hub records runs.
-//! - **`green` and `master`** move to the newest commit every tip platform has passed: the build
-//!   checks for `green`, and all checks before `master` moves for `master`. The pre-master
+//! - **Passing builds and `master`** advance to the newest commit every tip platform has passed:
+//!   the build checks for the built commit, and all checks before `master` moves for `master`. The pre-master
 //!   instructions logged with a move are the checks of the round that passed at that commit.
 //! - **The checks after `master` moves** run one family at a time; a newer `staging` tip stops
 //!   the round before its next family.
@@ -202,7 +202,7 @@ pub struct Tip {
     ran: BTreeMap<String, Ran>,
     /// The newest commit each platform passed before `master` moves, and its build checks at.
     passed: BTreeMap<String, CommitId>,
-    green: BTreeMap<String, CommitId>,
+    built: BTreeMap<String, CommitId>,
     reverted: BTreeSet<CommitId>,
     /// The platform whose machines run the portable checks.
     portable: String,
@@ -259,7 +259,7 @@ impl Tip {
             frozen: None,
             ran: seed_ran(snapshot),
             passed: BTreeMap::new(),
-            green: BTreeMap::new(),
+            built: BTreeMap::new(),
             reverted: BTreeSet::new(),
             stalls: Vec::new(),
             schedule: BTreeMap::new(),

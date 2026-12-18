@@ -2550,5 +2550,10 @@
     "label": "A nightly exploration batch plays its failing checks again at the newer master before it reports them, and the hub files no ticket for a finding that passes there. In the week to Dec 18, 23 of 42 client-autoplay-explore tickets closed with nothing landed, most because the seed passed at the newest commit, and each cost a worker a claim, a build and a replay.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "New tickets and `ignite sync` start at the `staging` tip instead of `refs/ignite/green`, which moved only when a tip round's build checks passed. When a release train was slow, green stayed hours behind, and tickets that needed a fix already on staging set themselves aside: five Phase ingest tickets waited four hours on Dec 18.",
+    "metric": "bead.lead-minutes",
+    "expect": "down"
   }
 ]

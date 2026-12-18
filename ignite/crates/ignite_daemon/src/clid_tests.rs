@@ -176,7 +176,7 @@ impl Host for TestHost {
     fn check_sightings(&self, _since: Timestamp) -> Vec<ignite_store::local::rows::CheckSighting> {
         Vec::new()
     }
-    fn green(&self) -> Option<String> {
+    fn staging_tip(&self) -> Option<String> {
         None
     }
     fn running_under(&self, root: u32, _asker: Option<u32>) -> Option<Vec<u32>> {

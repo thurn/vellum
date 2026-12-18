@@ -22,7 +22,8 @@ pub struct AcceptedLanding {
 pub enum EarlyCut {
     Repair,
     Revert,
-    GreenRestored,
+    /// A `staging` commit whose build checks passed follows the one whose build checks failed.
+    BuildRestored,
     Operator,
 }
 

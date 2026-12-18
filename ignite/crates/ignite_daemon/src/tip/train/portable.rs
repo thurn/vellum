@@ -44,7 +44,6 @@ impl TipVerifier {
                 pin: Some(grant.pin),
                 recovery: None,
                 portable: true,
-                green: false,
             }),
             Err(error) => {
                 eprintln!("ignite: no portable train batch: {error}");

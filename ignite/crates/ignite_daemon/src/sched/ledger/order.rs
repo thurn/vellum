@@ -145,7 +145,7 @@ impl Ledger {
 /// to 15 agent sessions held the machine's cores. A tip build took its reserve at once but waited
 /// in `tip`, below `agent`, for the rest of what it asked for, so each round tested a tip that
 /// predated the fixes for the failures the round before had reported, and `master` stood still
-/// for 11 hours. A tip build decides when `green` moves, where every new ticket starts, so it now
+/// for 11 hours. A tip build says whether the `staging` tip, where every new ticket starts, compiles, so it now
 /// takes free cores before landings and agents do, makes their shrinking grants give cores back,
 /// and gives none back itself ([`Held::rank`]). It is still reported in `tip`.
 ///

@@ -104,7 +104,6 @@ pub(super) enum Judged {
         /// changing the change (see [`rebased`]); `None` when it is the branch's base now.
         on: Option<Commit>,
         families: Vec<String>,
-        verified_builds: Vec<String>,
         deferred_builds: Vec<String>,
         displaced_catches: Vec<CheckName>,
     },
@@ -292,13 +291,6 @@ impl Landing {
                     on,
                     families: verdict.families,
                     deferred_builds: verdict.deferred_builds,
-                    verified_builds: if ctx.config.gate.zero_extra_builds
-                        && verdict.machine == ctx.machine.as_str()
-                    {
-                        verdict.verified_builds
-                    } else {
-                        Vec::new()
-                    },
                     displaced_catches: verdict.displaced_catches,
                 };
             }
@@ -503,17 +495,6 @@ impl Landing {
             } else {
                 Vec::new()
             };
-            let mut green = at.head == replayed
-                && match &judged {
-                    Judged::Ran { gated, .. } => self.builds_passed(ctx, gated),
-                    Judged::Reused {
-                        verified_builds, ..
-                    } => {
-                        ctx.config.revert_first()
-                            && !verified_builds.is_empty()
-                            && *verified_builds == replay_builds
-                    }
-                };
             if at.head != replayed {
                 for check in &repairs {
                     if !named.contains(check) {
@@ -549,8 +530,7 @@ impl Landing {
                     landed_since,
                 };
                 match self.check_replay(ctx, &holder, &candidate, &recheck, &options, &switch_on)? {
-                    recheck::Checked::Ready(lines, builds_green) => {
-                        green |= builds_green;
+                    recheck::Checked::Ready(lines) => {
                         replay_lines = lines;
                     }
                     recheck::Checked::Moved(now) => {
@@ -581,16 +561,7 @@ impl Landing {
                     .join("\n"),
             };
             let files = ctx.git.changed(&onto, &replayed).map_err(io)?;
-            green &= Self::check_scope(ctx, &ticket, &files, Some(&lease))?;
-            green &= judged.deferred_builds().is_empty();
-            if green {
-                let judged_families = match &judged {
-                    Judged::Ran { gated, .. } if at.head == replayed => &gated.scoped,
-                    _ => &replay_builds,
-                };
-                green = Self::green_parent(ctx, &onto)
-                    && self.gate.builds_covered(ctx, &files, judged_families);
-            }
+            Self::check_scope(ctx, &ticket, &files, Some(&lease))?;
             let mut work = LandedWork {
                 bundle: Vec::new(),
                 commits: self
@@ -662,7 +633,6 @@ impl Landing {
                 // landing or the daemon's sender to settle.
                 Err(error) => return Err(io(error)),
             }
-            Self::publish_green(ctx, &replayed, Some(&lease), green);
             drop(lease);
             let settled = self.settle_parked(ctx, req, held, &record, &at.head);
             let mut lines = judged_lines(&judged, &gated_on);

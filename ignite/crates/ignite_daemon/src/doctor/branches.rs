@@ -251,7 +251,6 @@ mod tests {
             checks: PathBuf::from("ignite/checks"),
             release: Some("refs/ignite/release".to_owned()),
             release_family: Some("ignite".to_owned()),
-            green: Some("refs/ignite/green".to_owned()),
             train: None,
             saved: Some("refs/ignite/tickets/".to_owned()),
             test_paths: Vec::new(),

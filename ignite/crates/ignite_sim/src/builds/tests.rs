@@ -184,7 +184,7 @@ fn the_fit_recovers_known_costs_from_build_records() {
             commit_sha: format!("c{i}"),
             seen: snap.meta.warmup_from.plus_seconds(60.0 * i as f64),
             verified: None,
-            state: "green".to_owned(),
+            state: "verified".to_owned(),
         });
     }
     let (a, k) = (30.0, 12.5);

@@ -58,6 +58,8 @@ struct State {
     waiting_on_peers: BTreeSet<Os>,
     uncached_passes: BTreeMap<Os, Vec<ResultKey>>,
     broken: Option<Commit>,
+    /// The newest `staging` commit at which a verifier reported every build check passing.
+    built: Option<Commit>,
     reserved: BTreeMap<Os, BTreeSet<CheckName>>,
     retry_blocked: bool,
     urgent_after_pin: bool,
@@ -296,6 +298,26 @@ impl State {
         Ok(true)
     }
 
+    /// Remembers `built`, a commit where a verifier saw every build check pass, when it is newer
+    /// than the one remembered.
+    fn note_built(&mut self, built: Option<&Commit>, history: &[Commit]) {
+        let Some(built) = built else {
+            return;
+        };
+        let at = |commit: &Commit| history.iter().position(|sha| sha == commit);
+        let newer = self
+            .built
+            .as_ref()
+            .is_none_or(|known| match (at(known), at(built)) {
+                (Some(known), Some(built)) => built > known,
+                (None, Some(_)) => true,
+                _ => false,
+            });
+        if newer {
+            self.built = Some(built.clone());
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn poll(
         &mut self,
@@ -305,7 +327,7 @@ impl State {
         staging: &Commit,
         history: &[Commit],
         platform: Os,
-        green: Option<&Commit>,
+        built: Option<&Commit>,
         revert: bool,
     ) -> Result<Option<Commit>> {
         if !self.accept_history(conn, now, master, staging, history)? {
@@ -313,6 +335,7 @@ impl State {
         }
         let unavailable = retry::unavailable_platforms(conn, now)?;
         self.settle(&unavailable);
+        self.note_built(built, history);
         let s = &mut self.status;
         let offset = self
             .through
@@ -331,14 +354,14 @@ impl State {
             urgent = Some(EarlyCut::Revert);
         }
         if let Some(broken) = &self.broken
-            && let Some(green) = green
+            && let Some(built) = built
             && let (Some(bad), Some(good)) = (
                 history.iter().position(|c| c == broken),
-                history.iter().position(|c| c == green),
+                history.iter().position(|c| c == built),
             )
             && good > bad
         {
-            urgent = Some(EarlyCut::GreenRestored);
+            urgent = Some(EarlyCut::BuildRestored);
         }
         s.oldest_pending = pending.iter().map(|landing| landing.accepted_at).min();
         s.latest_pending = waiting.last().cloned();
@@ -378,7 +401,7 @@ impl State {
                 }
                 self.pin_history = witnesses::prefix(history, &commit);
                 self.through = Some(commit.clone());
-                if urgent == Some(EarlyCut::GreenRestored) {
+                if urgent == Some(EarlyCut::BuildRestored) {
                     self.broken = None;
                 }
                 self.waiting_on_peers.clear();
@@ -517,6 +540,7 @@ fn execute(
         };
         return Ok(Reply {
             recovery: incidents::current(conn)?.map(|issue| issue.view),
+            built: meta::get::<State>(conn, KEY)?.and_then(|state| state.built),
             failed_tip,
             unowned_failures,
             ..Reply::default()
@@ -676,7 +700,7 @@ fn dispatch(
             staging,
             history,
             platform,
-            green,
+            built,
             revert,
         } => {
             if state.assigned(*platform) {
@@ -687,7 +711,7 @@ fn dispatch(
                     staging,
                     history,
                     *platform,
-                    green.as_ref(),
+                    built.as_ref(),
                     *revert,
                 )?;
                 reply.pending_cut = state.status.urgent;

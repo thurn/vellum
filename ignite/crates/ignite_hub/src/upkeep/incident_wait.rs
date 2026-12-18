@@ -83,7 +83,7 @@ fn progress(
     let v = &issue.view;
     if !issue.running
         || now >= v.deadline
-        || v.green_broken_at.is_some()
+        || v.build_broken_at.is_some()
         || tips::candidate(conn)?.is_none_or(|tip| tip.commit != v.candidate)
     {
         return Ok(Progress::default());
@@ -132,7 +132,7 @@ fn progress(
 }
 
 fn actionable(block: &Obstacle) -> bool {
-    block.broken_green
+    block.broken_build
         || (block.repair.is_none()
             && !missing_result(&block.cause)
             && !incidents::is_transient_unreported(block))
@@ -153,7 +153,7 @@ fn verdict(
     block: &Obstacle,
     now: Timestamp,
 ) -> Result<Verdict> {
-    if block.broken_green || !(block.infrastructure || failed(&block.cause)) {
+    if block.broken_build || !(block.infrastructure || failed(&block.cause)) {
         return Ok(Verdict::Blocked);
     }
     let check = block.check.as_str();

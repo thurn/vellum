@@ -28,9 +28,6 @@ pub(super) struct Selected {
     /// The round runs the train's portable batches as a helper (see `train::portable`)
     /// instead of verifying the pin as its platform's canonical host.
     pub portable: bool,
-    /// In train mode, the round runs only the build checks of the newest `staging` tip and
-    /// moves `green` there when they pass (see `green`).
-    pub green: bool,
 }
 
 impl Selected {
@@ -53,7 +50,6 @@ impl Selected {
             pin: Some(pin),
             recovery,
             portable: false,
-            green: false,
         }
     }
 }
@@ -66,7 +62,6 @@ impl From<TipCandidate> for Selected {
             pin: None,
             recovery: None,
             portable: false,
-            green: false,
         }
     }
 }
@@ -208,10 +203,7 @@ impl TipVerifier {
         }
         let poll = Command::Poll {
             master: master.clone(),
-            green: repository
-                .green
-                .as_deref()
-                .and_then(|branch| ctx.git.known_tip(branch).ok()),
+            built: self.built.clone(),
             revert: is_revert(ctx, &staging),
             staging,
             history,

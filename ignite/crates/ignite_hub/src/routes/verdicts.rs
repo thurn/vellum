@@ -119,19 +119,17 @@ mod tests {
             left_to_tip: 2,
             always_not_run: Vec::new(),
             deferred_builds: Vec::new(),
-            verified_builds: vec!["unit".to_owned()],
             displaced_catches: Vec::new(),
         };
+        // An older writer also sent the build families that passed; the hub ignores them.
         let mut legacy = json!(&verdict);
-        legacy.as_object_mut().unwrap().remove("verified_builds");
+        legacy
+            .as_object_mut()
+            .unwrap()
+            .insert("verified_builds".to_owned(), json!(["unit"]));
         let old = request("/verdicts/store", &legacy, true);
         assert_eq!(handle(&mut conn, &old, now).unwrap().status, 200);
-        assert!(
-            lookup(&mut conn, &verdict.key)
-                .unwrap()
-                .verified_builds
-                .is_empty()
-        );
+        assert_eq!(lookup(&mut conn, &verdict.key), Some(verdict.clone()));
         let refused = handle(&mut conn, &request("/verdicts/store", &verdict, false), now);
         assert_eq!(refused.unwrap().status, 401, "a store needs a writer");
         let done = handle(&mut conn, &request("/verdicts/store", &verdict, true), now);

@@ -129,10 +129,6 @@ impl TipVerifier {
                 "master has not confirmed the exact promotion".into(),
             ));
         }
-        // Every check on every platform the train waits for passed on this exact commit, which is
-        // at least what the build-check rule requires, so new tickets may start from it. The push
-        // is a plain one, so it never moves `green` back past a newer commit.
-        crate::tip::green::move_green(ctx, target);
         claim.with_lease(ctx, |lease| {
             ctx.hub.tip_promoted(&VerifiedPrefix {
                 train: Some(Mutation {

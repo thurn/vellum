@@ -1,5 +1,5 @@
-//! One tip round on one machine: its steps, its verdicts, and the moves of `green` and `master`
-//! that a passed step makes.
+//! One tip round on one machine: its steps, its verdicts, and the passing builds and moves of
+//! `master` that a passed step records.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -323,7 +323,7 @@ impl Tip {
                 Phase::BuildChecks => {
                     round.phase = Phase::Before;
                     let before = std::mem::take(&mut round.before);
-                    self.pass_green(now, machine, commit, state, fx);
+                    self.pass_builds(now, machine, commit, state, fx);
                     before
                 }
                 Phase::Before => {
@@ -434,7 +434,7 @@ impl Tip {
             .min()
     }
 
-    fn pass_green(
+    fn pass_builds(
         &mut self,
         now: SimTime,
         machine: usize,
@@ -443,13 +443,13 @@ impl Tip {
         fx: &mut Effects,
     ) {
         let platform = self.machines[machine].platform.clone();
-        let entry = self.green.entry(platform).or_insert(commit);
+        let entry = self.built.entry(platform).or_insert(commit);
         *entry = (*entry).max(commit);
-        if let Some(target) = self.everywhere(&self.green)
-            && state.green.is_none_or(|g| g < target)
+        if let Some(target) = self.everywhere(&self.built)
+            && state.built.is_none_or(|g| g < target)
         {
-            state.green = Some(target);
-            fx.log(now, Logged::GreenMoved { commit: target });
+            state.built = Some(target);
+            fx.log(now, Logged::BuildsPassed { commit: target });
         }
     }
 

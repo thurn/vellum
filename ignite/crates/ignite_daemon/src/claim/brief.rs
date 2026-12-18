@@ -70,8 +70,6 @@ pub struct TreeView<'a> {
     pub resumed: Option<&'a Resumed>,
     /// How `at` was chosen.
     pub how: &'a super::base::How,
-    /// A line to print after the tree's, when the start needs explaining.
-    pub note: Option<&'a str>,
     /// Whether the session is a CLI worker, which has no title to set and is told to read the
     /// `cli-worker` guide.
     pub cli: bool,
@@ -261,9 +259,6 @@ pub fn render(brief: &TicketBrief, tree: &TreeView) -> String {
         rows.push((if retained { "deferred" } else { "reverted" }, line));
     }
     tree_lines(&mut rows, brief, tree);
-    if let Some(note) = tree.note {
-        rows.push(("note", note.to_owned()));
-    }
     if let Some(resumed) = tree.resumed {
         rows.push((
             "resumes",

@@ -163,13 +163,6 @@ impl TipVerifier {
             )?;
             return Ok(());
         }
-        let green = broken_build
-            && ctx
-                .config
-                .repository
-                .green
-                .as_ref()
-                .is_some_and(|name| ctx.git.tip(name).is_ok_and(|sha| &sha == tip));
         let mut obstacles = Vec::new();
         for check in failed.iter().filter(|c| c.runnable) {
             let cause = if check.is_build() {
@@ -181,7 +174,8 @@ impl TipVerifier {
                 check: check.check.clone(),
                 cause: cause.to_owned(),
                 inputs: check.inputs.to_vec(),
-                broken_green: green && check.is_build() && self.reverted.is_empty(),
+                // The tip does not compile, and no revert this round took the cause away.
+                broken_build: broken_build && check.is_build() && self.reverted.is_empty(),
                 infrastructure: false,
                 repair: None,
             });
@@ -213,7 +207,7 @@ impl TipVerifier {
                 check: check.clone(),
                 cause,
                 inputs: Vec::new(),
-                broken_green: false,
+                broken_build: false,
                 infrastructure: build.is_some()
                     || matches!(
                         reason,

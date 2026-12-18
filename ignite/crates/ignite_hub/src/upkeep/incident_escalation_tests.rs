@@ -41,7 +41,7 @@ fn pin(conn: &mut Connection, history: &[&str], now: Timestamp) {
         staging: staging.clone(),
         history: history.iter().map(|c| sha(c)).collect(),
         platform: Os::Linux,
-        green: None,
+        built: None,
         revert: false,
     };
     assert_eq!(
@@ -54,7 +54,7 @@ fn block_with(conn: &mut Connection, commit: &str, obstacle: Obstacle, now: Time
     let report = Command::Blocked {
         commit: sha(commit),
         platform: Os::Linux,
-        broken_build: obstacle.broken_green,
+        broken_build: obstacle.broken_build,
         omitted: 0,
         obstacles: vec![obstacle],
     };
@@ -66,7 +66,7 @@ fn failed_check(check: &str) -> Obstacle {
         check: CheckName::new(check).unwrap(),
         cause: FAILED_CHECK.into(),
         inputs: vec!["src/lib.rs".into()],
-        broken_green: false,
+        broken_build: false,
         infrastructure: false,
         repair: None,
     }
@@ -77,7 +77,7 @@ fn unreported(check: &str) -> Obstacle {
         check: CheckName::new(check).unwrap(),
         cause: "incomplete on local (Unreported)".into(),
         inputs: Vec::new(),
-        broken_green: false,
+        broken_build: false,
         infrastructure: false,
         repair: None,
     }

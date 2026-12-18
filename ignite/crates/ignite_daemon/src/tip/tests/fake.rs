@@ -310,10 +310,18 @@ impl TipWork for FakeWork {
         if let Some(error) = self.listing_errors.lock().unwrap().get(&ctx.machine) {
             return Err(error.clone());
         }
-        if phase != ListingPhase::PeerBuild {
+        let listing = self.listing(at, phase);
+        // The build step lists only the families declared `builds = true`, so with none there is
+        // no command to run.
+        let lists = match phase {
+            ListingPhase::PeerBuild => false,
+            ListingPhase::Build => listing.checks.iter().any(TipCheck::is_build),
+            ListingPhase::All | ListingPhase::Other => true,
+        };
+        if lists {
             Self::launch(ctx, "list");
         }
-        Ok(self.listing(at, phase))
+        Ok(listing)
     }
 
     /// Every check switched off at any commit is `Off` at the hub, as the hub's switch is not

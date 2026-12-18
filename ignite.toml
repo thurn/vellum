@@ -198,8 +198,8 @@ rules = [
   recheck_failures_first = true
 
 # Landing by verdict can leave a tip that does not compile: two changes that each build alone.
-# Until it is fixed `green` cannot move and later landings pile onto it, and a fix written by an
-# agent takes tens of minutes, so a tip round reverts the one landing that broke a build check.
+# Until it is fixed new tickets start on it and later landings pile onto it, and a fix written by
+# an agent takes tens of minutes, so a tip round reverts the one landing that broke a build check.
 # A confirmed culprit of a required check can also be reverted once master has been held back
 # for two hours, the same threshold upkeep uses to escalate master lag.
 # `replayed` lets a protected check or one with a recorded product catch revert its culprit
@@ -234,7 +234,7 @@ wordmark = "ignite/wordmark.html"
 # fetches the prebuilt oracles.
 public_url = "https://jarvis.tail4b0774.ts.net"
 # Cloud packs (`cloud-target-<commit>.tar.zst`) are over 2.6 GiB each and one is built per
-# green commit, so only the newest one stays on the hub; cloud workers fetch from the R2 mirror,
+# `staging` tip, so only the newest one stays on the hub; cloud workers fetch from the R2 mirror,
 # which keeps older packs until its lifecycle rules (`tools/cloud/r2_lifecycle.json`) delete
 # them, and keeping one on the hub leaves room for the next upload's temporary file on jarvis's
 # disk. The release `ignite`

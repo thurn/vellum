@@ -554,7 +554,7 @@ mod tests {
                 staging: bbbb.clone(),
                 history: vec![bbbb.clone()],
                 platform: Os::Macos,
-                green: None,
+                built: None,
                 revert: false,
             },
             at(2.0),

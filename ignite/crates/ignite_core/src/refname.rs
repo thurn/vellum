@@ -1,6 +1,6 @@
 //! What a ref named in `ignite.toml` is on the remote and in a local checkout.
 //!
-//! `[repository]` names the refs Ignite moves: `staging`, `master`, `green`, `release` and the
+//! `[repository]` names the refs Ignite moves: `staging`, `master`, `release`, `train` and the
 //! prefix of released tickets' saved work. A bare name such as `staging` is the branch
 //! `refs/heads/staging`. A full ref name such as `refs/ignite/staging` is that ref itself, which
 //! lets Ignite keep its refs on the shared remote without listing them as branches: GitHub
@@ -25,7 +25,7 @@ pub fn remote_ref(name: &str) -> String {
 }
 
 /// Whether `name` refers to a branch under `refs/heads/`: either a bare branch name such as
-/// `staging` or an explicit `refs/heads/<name>`. A custom ref such as `refs/ignite/green`
+/// `staging` or an explicit `refs/heads/<name>`. A custom ref such as `refs/ignite/release`
 /// returns `false`.
 pub fn is_branch(name: &str) -> bool {
     remote_ref(name).starts_with("refs/heads/")
@@ -88,7 +88,7 @@ mod tests {
     #[test]
     fn a_custom_ref_is_itself_and_tracks_under_the_remote() {
         assert!(!is_branch("refs/ignite/staging"));
-        assert!(!is_branch("refs/ignite/green"));
+        assert!(!is_branch("refs/ignite/release"));
         assert_eq!(remote_ref("refs/ignite/staging"), "refs/ignite/staging");
         assert_eq!(
             tracking_ref("origin", "refs/ignite/staging"),

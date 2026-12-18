@@ -1,4 +1,4 @@
-//! Tests for probing build packs and falling back to a newer commit (such as `repository.green`)
+//! Tests for probing build packs and falling back to a newer commit (such as the `repository.staging` tip)
 //! when a stale saved branch's pack is oversized or missing on the mirror.
 
 use super::*;
@@ -106,8 +106,8 @@ fn serve_pack_with_sizes(
     .unwrap();
 }
 
-/// Sets up a donor + clone where `saved_branch` forks from `old_base` while `green` advances
-/// `main`. The clone checks out `saved_branch` while keeping `green` in its object store.
+/// Sets up a donor + clone where `saved_branch` forks from `old_base` while `newer` advances
+/// `main`. The clone checks out `saved_branch` while keeping `newer` in its object store.
 fn stale_saved_branch_fixture(
     name: &str,
     serve_old_pack: bool,
@@ -139,14 +139,14 @@ fn stale_saved_branch_fixture(
         );
     }
 
-    // Advance `main` to a newer `green` commit whose pack shrank to 8 GB + 2 GB.
-    write(&donor.join("src/green.rs"), "pub fn green() -> i32 { 2 }\n");
-    let green = commit(&donor, "green");
+    // Advance `main` to a newer `newer` commit whose pack shrank to 8 GB + 2 GB.
+    write(&donor.join("src/newer.rs"), "pub fn newer() -> i32 { 2 }\n");
+    let newer = commit(&donor, "newer");
     serve_pack_with_sizes(
         &donor,
         &dir,
         &mirror,
-        &green,
+        &newer,
         &[("engine/target", 8 * GB), ("ignite/target", 2 * GB)],
     );
 
@@ -173,12 +173,12 @@ fn stale_saved_branch_fixture(
     let home = dir.join("home");
     fs::create_dir_all(&cargo_home).unwrap();
     fs::create_dir_all(&home).unwrap();
-    (mirror, clone, cargo_home, home, old_base, green)
+    (mirror, clone, cargo_home, home, old_base, newer)
 }
 
 #[test]
-fn stale_saved_branch_oversized_pack_falls_back_to_green() {
-    let (mirror, clone, cargo_home, home, _old_base, green) =
+fn stale_saved_branch_oversized_pack_falls_back_to_newer() {
+    let (mirror, clone, cargo_home, home, _old_base, newer) =
         stale_saved_branch_fixture("fallback-oversized", true);
     let url = format!("file://{}", mirror.display());
     let dirs = ["engine/target".to_owned(), "ignite/target".to_owned()];
@@ -204,7 +204,7 @@ fn stale_saved_branch_oversized_pack_falls_back_to_green() {
         "{without_fallback:?}"
     );
 
-    // With `green` as fallback, probe finds the smaller green pack and reports it fits.
+    // With `newer` as fallback, probe finds the smaller newer pack and reports it fits.
     let with_fallback = super::super::outside::probe(&Pack {
         url: &url,
         checkout: &clone,
@@ -215,20 +215,20 @@ fn stale_saved_branch_oversized_pack_falls_back_to_green() {
         built: None,
         required: &required,
         free: &free,
-        fallback: Some(&green),
+        fallback: Some(&newer),
     })
     .unwrap();
     assert_eq!(
         with_fallback,
         PackProbe::Fits {
-            commit: green.clone(),
+            commit: newer.clone(),
             behind: 0,
             shortfall: None,
         }
     );
 
-    // Unpacking with `green` as fallback unpacks `green`'s pack, keeps `src/kept.rs` at the
-    // pack's recorded time, and touches `src/changed.rs` (which differs from `green`).
+    // Unpacking with `newer` as fallback unpacks `newer`'s pack, keeps `src/kept.rs` at the
+    // pack's recorded time, and touches `src/changed.rs` (which differs from `newer`).
     let outcome = unpack(&Pack {
         url: &url,
         checkout: &clone,
@@ -239,7 +239,7 @@ fn stale_saved_branch_oversized_pack_falls_back_to_green() {
         built: None,
         required: &required,
         free: &free,
-        fallback: Some(&green),
+        fallback: Some(&newer),
     })
     .unwrap();
     let Outcome::Unpacked {
@@ -251,7 +251,7 @@ fn stale_saved_branch_oversized_pack_falls_back_to_green() {
     else {
         panic!("expected fallback unpack to succeed: {outcome:?}");
     };
-    assert_eq!(commit, green);
+    assert_eq!(commit, newer);
     assert_eq!(behind, 0);
     assert!(shortfall.is_none());
     assert!(clone.join("engine/target/debug/libkept.rlib").is_file());
@@ -260,8 +260,8 @@ fn stale_saved_branch_oversized_pack_falls_back_to_green() {
 }
 
 #[test]
-fn stale_saved_branch_missing_pack_falls_back_to_green() {
-    let (mirror, clone, cargo_home, home, _old_base, green) =
+fn stale_saved_branch_missing_pack_falls_back_to_newer() {
+    let (mirror, clone, cargo_home, home, _old_base, newer) =
         stale_saved_branch_fixture("fallback-missing", false);
     let url = format!("file://{}", mirror.display());
     let dirs = ["engine/target".to_owned(), "ignite/target".to_owned()];
@@ -287,7 +287,7 @@ fn stale_saved_branch_missing_pack_falls_back_to_green() {
         "{without_fallback:?}"
     );
 
-    // With `green` as fallback, both probe and unpack use `green`'s pack.
+    // With `newer` as fallback, both probe and unpack use `newer`'s pack.
     let probed = super::super::outside::probe(&Pack {
         url: &url,
         checkout: &clone,
@@ -298,13 +298,13 @@ fn stale_saved_branch_missing_pack_falls_back_to_green() {
         built: None,
         required: &required,
         free: &free,
-        fallback: Some(&green),
+        fallback: Some(&newer),
     })
     .unwrap();
     assert_eq!(
         probed,
         PackProbe::Fits {
-            commit: green.clone(),
+            commit: newer.clone(),
             behind: 0,
             shortfall: None,
         }
@@ -320,11 +320,11 @@ fn stale_saved_branch_missing_pack_falls_back_to_green() {
         built: None,
         required: &required,
         free: &free,
-        fallback: Some(&green),
+        fallback: Some(&newer),
     })
     .unwrap();
     assert!(
-        matches!(unpacked, Outcome::Unpacked { ref commit, behind: 0, .. } if commit == &green),
+        matches!(unpacked, Outcome::Unpacked { ref commit, behind: 0, .. } if commit == &newer),
         "{unpacked:?}"
     );
 }

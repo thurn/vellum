@@ -25,6 +25,8 @@ struct OneCheck {
     runs: Arc<AtomicUsize>,
     remote: Option<(Arc<Switch>, Handle)>,
     block_listing: bool,
+    /// The build step lists one build check, `build:a`, whose pass the test stores at the hub.
+    build: bool,
     platform: Option<Os>,
     fail_at: Option<Commit>,
     other_failure: bool,
@@ -46,6 +48,22 @@ fn the_check(platform: Option<Os>) -> TipCheck {
         reuse: true,
         machine_relative: false,
         kind: crate::tip::TipCheckKind::Other,
+    }
+}
+
+/// The build check of [`OneCheck::build`].
+pub(super) fn build_check() -> TipCheck {
+    let check = CheckName::new("build:a").unwrap();
+    TipCheck {
+        key: ResultKey {
+            check: check.clone(),
+            hash: InputHash::new("d".repeat(64)).unwrap(),
+            platform: None,
+        },
+        check,
+        family: "build".to_owned(),
+        kind: crate::tip::TipCheckKind::Build,
+        ..the_check(None)
     }
 }
 
@@ -101,7 +119,15 @@ impl OneCheck {
 impl TipWork for OneCheck {
     fn checks(&self, ctx: &Context, at: &Commit, phase: ListingPhase) -> Result<TipSet> {
         if !phase.includes(false) {
-            return Ok(TipSet::default());
+            let checks = if self.build && phase == ListingPhase::Build {
+                vec![build_check()]
+            } else {
+                Vec::new()
+            };
+            return Ok(TipSet {
+                checks,
+                ..TipSet::default()
+            });
         }
         if self.block_listing && self.command(ctx, at, &["cargo", "nextest", "list"]) != Some(0) {
             return Err(Error::Conflict("listing did not finish".to_owned()));
@@ -217,6 +243,7 @@ impl VerbStarter for RoundThreads {
                 runs: self.work.runs.clone(),
                 remote: Some((self.switch.clone(), handle.clone())),
                 block_listing: self.work.block_listing,
+                build: self.work.build,
                 platform: self.work.platform,
                 fail_at: self.work.fail_at.clone(),
                 other_failure: self.work.other_failure,

@@ -18,8 +18,7 @@
 //!   Evidence: the same documentation counts a median of 3 commits, and 21 at the 90th
 //!   percentile, reaching `staging` between a claim and its landing, which a base taken when
 //!   the gate starts would hide from `recheck_builds` and `recheck_on_overlap`. A new tree
-//!   starts at `green`, which may be older than the tip; the snapshot does not record where
-//!   `green` stood, so the tip stands for it.
+//!   starts at the tip.
 //! - **Revisions.** A ticket's revision starts at 0 and goes up after each gate that failed,
 //!   since the worker's fix loop changed its files. A strict re-gate after a stale landing keeps
 //!   the revision, so its passed families carry over.

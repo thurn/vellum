@@ -3,20 +3,17 @@ use crate::tip::CHECKING_GRACE_S;
 
 #[test]
 fn a_round_blocked_in_listing_yields_at_the_original_deadline_after_restart() {
-    let mut machine = TipMachine::with_work(
+    let machine = TipMachine::with_work(
         "replacement-grace-across-restart",
         OneCheck {
             block_listing: true,
+            build: true,
             ..OneCheck::default()
         },
     );
-    // The build phase has entered checking before the other family's listing starts.
-    Arc::get_mut(&mut machine.threads)
-        .unwrap()
-        .ctx
-        .config
-        .repository
-        .green = Some("green".to_owned());
+    // The build phase has entered checking before the other family's listing starts: its one
+    // build check has a pass at the hub, so it runs nothing.
+    store_build_pass(&machine);
     let ctx = machine.threads.ctx.clone();
     let target = machine.git.tip("staging").unwrap();
     let master = machine.git.tip("master").unwrap();
@@ -106,4 +103,22 @@ fn a_round_blocked_in_listing_yields_at_the_original_deadline_after_restart() {
     assert_eq!(turn.unwrap(), Some((newer, TipOutcome::Verified)));
     assert_eq!(machine.threads.started.load(Ordering::SeqCst), 2);
     let _ = cut.join();
+}
+
+/// Stores a pass of [`build_check`] at the machine's hub.
+fn store_build_pass(machine: &TipMachine) {
+    machine
+        .hub
+        .store(&[NewResult {
+            key: build_check().key,
+            outcome: Outcome::Pass,
+            machine: machine.threads.ctx.machine.clone(),
+            record: RecordId(1),
+            output: None,
+            tail: None,
+            cost: ResultCost::default(),
+            areas: Vec::new(),
+            stage: None,
+        }])
+        .unwrap();
 }

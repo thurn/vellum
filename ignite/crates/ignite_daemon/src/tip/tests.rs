@@ -734,6 +734,7 @@ fn a_failure_with_no_landing_between_the_commits_still_reports_the_range() {
 
 mod broken_build;
 mod budget;
+mod builds;
 mod confirm;
 mod coverage;
 mod culprit;
@@ -743,7 +744,6 @@ mod culprit_handoff;
 mod elsewhere;
 mod fallback;
 mod freeze;
-mod green;
 mod held;
 mod landings;
 mod memory;

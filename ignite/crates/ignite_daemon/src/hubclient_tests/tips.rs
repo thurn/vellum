@@ -175,14 +175,14 @@ fn recovery_can_read_a_large_legacy_incident_without_losing_the_last_input() {
                 .unwrap(),
             cause: "missing listing or peer result".into(),
             inputs: vec![],
-            broken_green: false,
+            broken_build: false,
             infrastructure: false,
             repair: None,
         })
         .collect();
     let last = obstacles.last_mut().unwrap();
     last.inputs.push("src".into());
-    last.broken_green = true;
+    last.broken_build = true;
 
     let recovery = serde_json::json!({
         "oldest":"bbbb", "master":"aaaa", "candidate":"bbbb",
@@ -206,7 +206,7 @@ fn recovery_can_read_a_large_legacy_incident_without_losing_the_last_input() {
     let view = reply.recovery.unwrap();
     assert_eq!(view.missing_results, 0);
     let last = view.obstacles.last().unwrap();
-    assert!(last.broken_green);
+    assert!(last.broken_build);
     assert_eq!(last.inputs, ["src"]);
     assert_eq!(hub.seen()[0].url, "/test/api/tips/shared");
 }

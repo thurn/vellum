@@ -71,7 +71,6 @@ fn stalled_landings(later_path: &str, later_line: &str) -> (World, Context, Comm
         });
     }
     let mut ctx = world.ctx("m-1");
-    ctx.config.repository.green = Some("green".to_owned());
     ctx.config.revert.stall_minutes = Some(120);
     world.clock.advance(121.0 * 60.0);
     (world, ctx, tip, failing)
@@ -275,7 +274,6 @@ fn immediate_recovery_builds_and_probes_only_the_affected_validator() {
             .add_landing("tk.1", &[tip.as_str()], &["src/a/lib.rs"]);
         world.land(&tip);
         let (mut ctx, mut verifier, _) = shared::recovery(&world);
-        ctx.config.repository.green = Some("green".into());
         let failing = check("a", 'a');
         let mut validator = check("corpus", 'c');
         validator.check = name("validator:corpus");

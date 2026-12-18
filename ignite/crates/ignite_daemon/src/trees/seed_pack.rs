@@ -1,9 +1,9 @@
-//! Seeding a cloud session's checkout from a packed build that a fleet machine made of a green
-//! commit and the hub copied to a public mirror (`[hub.mirror] url`).
+//! Seeding a cloud session's checkout from a packed build that a fleet machine made of a
+//! `staging` commit and the hub copied to a public mirror (`[hub.mirror] url`).
 //!
 //! A container starts with no build of the commit it leases, and on 2026-12-01 a container's
 //! first build of the engine's tests took 2,096 s on its 4 cores. A fleet machine on the same
-//! operating system keeps a build of each green commit with the container's Cargo settings and
+//! operating system keeps a build of the newest `staging` tip with the container's Cargo settings and
 //! packs it as `cloud-target-<commit>.tar.zst`: a `zstd` tar of the repository's Cargo target
 //! directories (without `incremental/`) and `cloud-pack.json`, which names the machine's
 //! checkout (`root`), its `CARGO_HOME`, its `rustc -V`, and the modification time of every file
@@ -156,7 +156,7 @@ pub struct Pack<'a> {
     /// The free bytes of the volume holding a path, `None` when unknown: [`free_bytes`] in the
     /// daemon, a fixed number in a test.
     pub free: &'a dyn Fn(&Path) -> Option<u64>,
-    /// Optional fallback commit (such as `repository.green` or `repository.staging`) to search
+    /// Optional fallback commit (such as the `repository.staging` tip) to search
     /// when `HEAD` and its first-parent ancestors have no usable pack (missing, incompatible, or
     /// too large for the free disk).
     pub fallback: Option<&'a Commit>,

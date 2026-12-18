@@ -11,7 +11,7 @@
 //! [`Verdict`] covering three checks:
 //!
 //! 1. **Gate families** under the `[pool.cloud]` table from [`crate::manifests::cloud_tip_config`]
-//!    (preferring `staging`, falling back to `green`, then the checkout), plus any family the
+//!    (from `staging`, falling back to the checkout), plus any family the
 //!    ticket requires that is skipped or unsupported on Linux, or any refused path.
 //! 2. **Calibrated runtime** for every `machine_relative` JSONL regression family in that
 //!    post-rebase gate list, by running its `list` command in the leased tree and verifying that it exits zero and
@@ -39,7 +39,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
-use ignite_core::config::{CloudPool, Config, Os};
+use ignite_core::config::{CloudPool, Os};
 use ignite_core::ids::{Commit, TreeId};
 use ignite_core::manifest::{Adapter, Kind, Manifest};
 use ignite_core::protocol::Class;
@@ -305,22 +305,14 @@ fn check_gate(
     (verdict, manifest, gate_families, cloud.repack_paths)
 }
 
-/// Picks `[pool.cloud]` from `cloud_tip_config` (staging, then green) or `ctx.config`, and
-/// labels which source it came from.
+/// Picks `[pool.cloud]` from `cloud_tip_config` (staging) or `ctx.config`, and labels which
+/// source it came from.
 fn resolve_cloud_config(ctx: &Context) -> (&'static str, Option<CloudPool>) {
     let repo = &ctx.config.repository;
     if let Some(tip) = cloud_tip_config(ctx.git.as_ref(), repo, true)
         && let Some(cloud) = tip.pool.cloud
     {
-        let from_staging = ctx
-            .git
-            .known_tip(&repo.staging)
-            .ok()
-            .and_then(|c| ctx.git.read_file(&c, "ignite.toml").ok().flatten())
-            .and_then(|text| Config::parse_with_unknown("ignite.toml", &text).ok())
-            .is_some_and(|(cfg, _)| cfg.pool.cloud.is_some());
-        let source = if from_staging { "staging" } else { "green" };
-        return (source, Some(cloud));
+        return ("staging", Some(cloud));
     }
     ("checkout", ctx.config.pool.cloud.clone())
 }
@@ -576,15 +568,10 @@ fn with_diagnostic(base: String, diagnostic: Option<&str>) -> String {
 }
 
 /// The commit whose build pack preflight falls back to when `HEAD` (for example, a saved ticket
-/// branch based on an older commit) has no usable pack on the mirror: `repository.green` when
-/// configured and resolvable, otherwise `repository.staging`.
+/// branch based on an older commit) has no usable pack on the mirror: the `repository.staging`
+/// tip.
 fn fallback_pack_commit(ctx: &Context) -> Option<Commit> {
     let repo = &ctx.config.repository;
-    if let Some(green) = &repo.green
-        && let Ok(commit) = ctx.git.tip(green).or_else(|_| ctx.git.known_tip(green))
-    {
-        return Some(commit);
-    }
     ctx.git
         .known_tip(&repo.staging)
         .or_else(|_| ctx.git.tip(&repo.staging))

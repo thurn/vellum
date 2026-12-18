@@ -526,7 +526,6 @@ fn verdicts_are_looked_up_and_stored_by_their_routes() {
         displaced_catches: Vec::new(),
         always_not_run: Vec::new(),
         deferred_builds: Vec::new(),
-        verified_builds: Vec::new(),
     };
     let reply = serde_json::to_string(&verdict).unwrap();
     let hub = FakeHttpHub::start(move |_, url, _| {

@@ -190,7 +190,7 @@ fn orphaned(
             found.insert(check, format!("{check} (closed ticket {ticket})"));
         } else if ignite_core::tipround::shared::failed(&obstacle.cause)
             && check_state::state(conn, check)? != Some(CheckState::Off)
-            && (obstacle.broken_green || !repaired_waiting(conn, check, failed_at, now)?)
+            && (obstacle.broken_build || !repaired_waiting(conn, check, failed_at, now)?)
         {
             found.insert(check, check.to_owned());
         }
@@ -220,7 +220,7 @@ fn all_obstacles_handled(conn: &Connection, issue: &Incident, now: Timestamp) ->
             continue;
         }
         if !obstacle.infrastructure
-            && !obstacle.broken_green
+            && !obstacle.broken_build
             && repaired_waiting(conn, obstacle.check.as_str(), failed_at, now)?
         {
             continue;

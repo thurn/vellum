@@ -337,7 +337,7 @@ pub(super) fn start(
                 estimated_reserved_finish_at: None,
                 empty_rounds: 0,
                 ticket: None,
-                green_broken_at: None,
+                build_broken_at: None,
                 broken_commit: None,
             },
             retried: false,
@@ -390,7 +390,7 @@ fn repairs(conn: &Connection) -> Result<HashMap<String, String>> {
 /// such as a check dropped when a verifier daemon restarted mid-round.
 pub fn is_transient_unreported(obstacle: &Obstacle) -> bool {
     !obstacle.infrastructure
-        && !obstacle.broken_green
+        && !obstacle.broken_build
         && !failed(&obstacle.cause)
         && !missing_result(&obstacle.cause)
         && obstacle.cause.ends_with("(Unreported)")
@@ -399,7 +399,7 @@ pub fn is_transient_unreported(obstacle: &Obstacle) -> bool {
 fn missing(block: &Obstacle) -> bool {
     missing_result(&block.cause)
         && block.inputs.is_empty()
-        && !block.broken_green
+        && !block.broken_build
         && !block.infrastructure
         && block.repair.is_none()
 }
@@ -493,11 +493,11 @@ pub(super) fn finished(
     let v = &mut issue.view;
     v.empty_rounds = v.empty_rounds.saturating_add(1);
     let mut obstacles = std::mem::take(&mut issue.pending);
-    if obstacles.iter().any(|o| o.broken_green) {
-        v.green_broken_at.get_or_insert(now);
+    if obstacles.iter().any(|o| o.broken_build) {
+        v.build_broken_at.get_or_insert(now);
         v.broken_commit = Some(commit.clone());
     } else {
-        obstacles.extend(v.obstacles.drain(..).filter(|o| o.broken_green));
+        obstacles.extend(v.obstacles.drain(..).filter(|o| o.broken_build));
     }
     v.obstacles = obstacles;
     issue.platforms = std::mem::take(&mut issue.pending_platforms);
@@ -600,16 +600,16 @@ pub fn observe_results(
 }
 
 /// A newer SHA alone cannot clear a broken workspace. The assigned
-/// verifier must first account for all build listings at the new green.
+/// verifier must first account for all build listings at the new candidate.
 pub(super) fn restored(conn: &Connection, commit: &Commit, now: Timestamp) -> Result<()> {
     if let Some(mut issue) = current(conn)?
         && &issue.view.candidate == commit
-        && issue.view.green_broken_at.is_some()
+        && issue.view.build_broken_at.is_some()
     {
-        issue.view.green_broken_at = None;
+        issue.view.build_broken_at = None;
         issue.view.broken_commit = None;
-        issue.view.obstacles.retain(|o| !o.broken_green);
-        issue.note(now, "All required builds passed on green.");
+        issue.view.obstacles.retain(|o| !o.broken_build);
+        issue.note(now, "All required build checks passed at the candidate.");
         issue.save(conn, ACTIVE)?;
     }
     Ok(())

@@ -65,7 +65,6 @@ pub(super) fn store_verdict(world: &World, base: &Commit) {
         displaced_catches: Vec::new(),
         always_not_run: Vec::new(),
         deferred_builds: Vec::new(),
-        verified_builds: Vec::new(),
     };
     world.hub.store_verdict(&verdict).unwrap();
 }

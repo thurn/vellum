@@ -234,7 +234,8 @@ pub enum Logged {
         ticket: TicketId,
         commit: CommitId,
     },
-    GreenMoved {
+    /// Every tip platform passed the build checks at `commit`.
+    BuildsPassed {
         commit: CommitId,
     },
     MasterMoved {

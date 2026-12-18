@@ -63,7 +63,7 @@ impl State {
     pub(super) fn note_obstacles(&mut self, obstacles: &[Obstacle], omitted: u32) {
         let failures = obstacles
             .iter()
-            .filter(|o| failed(&o.cause) || o.broken_green)
+            .filter(|o| failed(&o.cause) || o.broken_build)
             .count();
         self.pin_failed |= failures > 0;
         self.pin_missing = self

@@ -113,7 +113,6 @@ fn broken(failing: &TipCheck, paths: &[&str], revert: bool) -> (World, Context, 
         .git
         .set_subject(&tip, "feat: a change that does not compile");
     let mut ctx = world.ctx("m-1");
-    ctx.config.repository.green = Some("green".to_owned());
     ctx.config.revert.broken_build = revert;
     (world, ctx, tip)
 }
@@ -446,7 +445,6 @@ fn the_fourth_culprit_of_a_round_is_reported() {
     }
     world.work.set_checks(&tip, checks);
     let mut ctx = world.ctx("m-1");
-    ctx.config.repository.green = Some("green".to_owned());
     ctx.config.revert.broken_build = true;
 
     reverting(&world).verify(&ctx, &tip).unwrap();

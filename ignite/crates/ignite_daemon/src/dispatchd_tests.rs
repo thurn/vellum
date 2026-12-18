@@ -46,8 +46,10 @@ pub(super) struct FakeHost {
     pub(super) processes: Mutex<BTreeMap<u32, Vec<u32>>>,
     /// Each session's latest outcome of each check, as the result cache records them.
     pub(super) sightings: Mutex<Vec<CheckSighting>>,
-    /// Where `green` points; `None` when there is no `green` branch.
-    pub(super) green: Mutex<Option<String>>,
+    /// The `staging` tip; `None` when it cannot be read.
+    pub(super) tip: Mutex<Option<String>>,
+    /// The newest `staging` commit whose build checks passed, as the hub says.
+    pub(super) built: Mutex<Option<String>>,
 }
 
 pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -140,8 +142,12 @@ impl Host for FakeHost {
             .collect()
     }
 
-    fn green(&self) -> Option<String> {
-        lock(&self.green).clone()
+    fn staging_tip(&self) -> Option<String> {
+        lock(&self.tip).clone()
+    }
+
+    fn built(&self) -> Option<String> {
+        lock(&self.built).clone()
     }
 
     /// Saving frees the session's tree, as the real one does.

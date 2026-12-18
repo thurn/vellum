@@ -291,10 +291,6 @@ pub struct Repository {
     /// before that commit moves `release`. Unset, landings never move `release`.
     #[serde(default)]
     pub release_family: Option<String>,
-    /// The branch a tip round moves once the round's build checks pass at the tip, which new
-    /// trees start from. Unset, there is no such branch.
-    #[serde(default)]
-    pub green: Option<String>,
     /// The private ref for the current release train. Required only in train mode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub train: Option<String>,
@@ -545,6 +541,13 @@ impl Config {
                 key: String::new(),
                 message,
             })?;
+        if let Some(key) = unknown.iter().find(|key| REMOVED.contains(&key.as_str())) {
+            return Err(ConfigError {
+                file: file.to_owned(),
+                key: key.clone(),
+                message: "was removed: trees start at the staging tip; delete the key".to_owned(),
+            });
+        }
         config.validate().map_err(|(key, message)| ConfigError {
             file: file.to_owned(),
             key,
@@ -622,8 +625,8 @@ impl Config {
         missing
     }
 
-    /// `[repository]`'s refs and `[land]`: `staging`, `master` and `green` are three different
-    /// refs, however each is written, `saved` is not empty, and the base age is positive.
+    /// `[repository]`'s refs and `[land]`: `staging` and `master` are two different refs,
+    /// however each is written, `saved` is not empty, and the base age is positive.
     fn validate_landing(&self) -> Result<(), (String, String)> {
         let fail = |key: &str, message: &str| Err((key.to_owned(), message.to_owned()));
         if self
@@ -638,18 +641,6 @@ impl Config {
             == crate::refname::remote_ref(&self.repository.master)
         {
             return fail("repository.master", "must differ from repository.staging");
-        }
-        let same =
-            |a: &str, b: &str| crate::refname::remote_ref(a) == crate::refname::remote_ref(b);
-        if let Some(green) = &self.repository.green
-            && (green.trim().is_empty()
-                || same(green, &self.repository.staging)
-                || same(green, &self.repository.master))
-        {
-            return fail(
-                "repository.green",
-                "must name a branch other than repository.staging and repository.master",
-            );
         }
         if !positive(self.land.max_base_age_hours) {
             return fail("land.max_base_age_hours", "must be above zero");
@@ -777,6 +768,11 @@ impl Config {
 }
 
 /// Whether `value` is above zero; false for NaN.
+/// Keys that Ignite once read and now refuses, because a file that still sets one expects
+/// behavior that is gone. `repository.green` named a ref that tip rounds moved and new trees
+/// started from; trees now start at the `staging` tip.
+const REMOVED: &[&str] = &["repository.green"];
+
 fn positive(value: f64) -> bool {
     value > 0.0
 }

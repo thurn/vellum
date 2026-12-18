@@ -29,9 +29,9 @@
 //! - A check past the budget whose newest result on its platform, at any input hash, is older
 //!   than [`ignite_core::tipround::STALE_S`] (or `HELD_STALE_S` while `master` is held back) at the round's start runs before `master` moves, oldest first, within a
 //!   quarter of the budget (see `ignite_core::tipround::select`).
-//! - With `repository.green` set, the checks of families declared `builds = true` (the build
-//!   checks, which fail when the code does not compile or type-check) are a group of their own,
-//!   outside the budget, which the round runs before any other check (see `green`).
+//! - The checks of families declared `builds = true` (the build checks, which fail when the
+//!   code does not compile or type-check) are a group of their own, outside the budget, which
+//!   the round runs before any other check (see `builds`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 

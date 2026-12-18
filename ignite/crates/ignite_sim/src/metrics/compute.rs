@@ -411,7 +411,7 @@ pub fn measure_with(log: &[LogRow], from: SimTime, to: SimTime, facts: &Facts) -
             Logged::GateEnded { ticket, .. } => {
                 first_gate.entry(*ticket).or_insert(t);
             }
-            Logged::GreenMoved { .. } | Logged::TicketFiled { .. } => {}
+            Logged::BuildsPassed { .. } | Logged::TicketFiled { .. } => {}
         }
     }
     #[allow(unused_assignments)]

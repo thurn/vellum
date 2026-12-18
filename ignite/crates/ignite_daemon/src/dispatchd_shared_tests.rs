@@ -1,6 +1,6 @@
 //! A shared failure, one check failing the same way for several workers here, stops ordinary
 //! hand-offs, messages each running worker once, is reported once, survives a restart and ends
-//! when the check passes, `green` moves or two hours pass.
+//! when the check passes, the build checks pass at a newer `staging` tip or two hours pass.
 
 use ignite_core::ids::Commit;
 use ignite_core::protocol::hub::OpenRegression;
@@ -17,7 +17,7 @@ const CHECK: &str = "rust:alpha::tests";
 
 /// `session`'s latest outcome of [`CHECK`], recorded `ago` seconds before the rig's clock.
 fn sighting(rig: &Rig, session: &str, outcome: &str, first_line: &str, ago: f64) {
-    let head = lock(&rig.host.green).clone();
+    let head = lock(&rig.host.tip).clone();
     sighting_on(rig, session, outcome, first_line, ago, head.as_deref());
 }
 
@@ -170,7 +170,7 @@ fn failures_further_apart_than_fifteen_minutes_are_not_shared() {
 #[test]
 fn sessions_whose_branches_carry_the_same_unlanded_patch_are_one_witness() {
     let (rig, fake) = pool();
-    *lock(&rig.host.green) = Some("aaaa".to_owned());
+    *lock(&rig.host.tip) = Some("aaaa".to_owned());
     // The same commit on two branches, rebased so that it has another hash on the second.
     rig.git
         .set_patch_ids(&Commit::new("bbbb").unwrap(), &["p-about", "p-one"]);
@@ -224,7 +224,7 @@ fn a_cached_failure_on_the_same_inputs_counts_as_the_same_failure() {
 #[test]
 fn a_pass_of_the_check_ends_it() {
     let (rig, fake) = pool();
-    *lock(&rig.host.green) = Some("bbbb".to_owned());
+    *lock(&rig.host.tip) = Some("bbbb".to_owned());
     sighting(&rig, "cli-claude-00000001", "fail", "boom", 120.0);
     sighting(&rig, "cli-claude-00000002", "fail", "boom", 60.0);
     messages(&rig, &fake);
@@ -243,9 +243,9 @@ fn a_pass_of_the_check_ends_it() {
 fn a_historical_pass_does_not_hide_current_shared_failures() {
     let (rig, fake) = pool();
     let older = Commit::new("aaaa").unwrap();
-    let green = Commit::new("bbbb").unwrap();
-    rig.git.set_not_ancestor(&green, &older);
-    *lock(&rig.host.green) = Some(green.to_string());
+    let tip = Commit::new("bbbb").unwrap();
+    rig.git.set_not_ancestor(&tip, &older);
+    *lock(&rig.host.tip) = Some(tip.to_string());
     sighting(&rig, "cli-claude-00000001", "fail", "boom", 120.0);
     sighting(&rig, "cli-claude-00000002", "fail", "boom", 60.0);
     sighting_on(&rig, "cli-claude-00000003", "pass", "", 0.0, Some("aaaa"));
@@ -257,9 +257,9 @@ fn a_historical_pass_does_not_hide_current_shared_failures() {
 fn a_historical_pass_leaves_the_hold_until_a_descendant_passes() {
     let (rig, fake) = pool();
     let older = Commit::new("aaaa").unwrap();
-    let green = Commit::new("bbbb").unwrap();
-    rig.git.set_not_ancestor(&green, &older);
-    *lock(&rig.host.green) = Some(green.to_string());
+    let tip = Commit::new("bbbb").unwrap();
+    rig.git.set_not_ancestor(&tip, &older);
+    *lock(&rig.host.tip) = Some(tip.to_string());
     sighting(&rig, "cli-claude-00000001", "fail", "boom", 120.0);
     sighting(&rig, "cli-claude-00000002", "fail", "boom", 60.0);
     assert!(master_only(&rig, &fake));
@@ -274,15 +274,22 @@ fn a_historical_pass_leaves_the_hold_until_a_descendant_passes() {
 }
 
 #[test]
-fn green_moving_ends_it_and_old_failures_do_not_start_it_again() {
+fn passing_builds_at_a_newer_tip_end_it_and_old_failures_do_not_start_it_again() {
     let (rig, _) = pool();
-    *lock(&rig.host.green) = Some("aaaa".to_owned());
+    *lock(&rig.host.tip) = Some("aaaa".to_owned());
+    *lock(&rig.host.built) = Some("aaaa".to_owned());
     sighting(&rig, "cli-claude-00000001", "fail", "boom", 120.0);
     sighting(&rig, "cli-claude-00000002", "fail", "boom", 60.0);
     tick(&rig);
     assert!(rig.headless_dispatch.shared_failure().is_some());
 
-    *lock(&rig.host.green) = Some("bbbb".to_owned());
+    // A newer tip alone says nothing about the failure.
+    *lock(&rig.host.tip) = Some("bbbb".to_owned());
+    rig.clock.advance(10.0);
+    tick(&rig);
+    assert!(rig.headless_dispatch.shared_failure().is_some());
+
+    *lock(&rig.host.built) = Some("bbbb".to_owned());
     rig.clock.advance(10.0);
     tick(&rig);
     assert!(rig.headless_dispatch.shared_failure().is_none());
@@ -300,10 +307,10 @@ fn failures_reported_late_from_older_trees_leave_ordinary_dispatch_available() {
     let older = Commit::new("aaaa").unwrap();
     let newer = Commit::new("bbbb").unwrap();
     rig.git.set_not_ancestor(&newer, &older);
-    *lock(&rig.host.green) = Some(older.to_string());
+    *lock(&rig.host.tip) = Some(older.to_string());
     tick(&rig);
 
-    *lock(&rig.host.green) = Some(newer.to_string());
+    *lock(&rig.host.tip) = Some(newer.to_string());
     tick(&rig);
     rig.clock.advance(120.0);
     sighting_on(
@@ -339,7 +346,10 @@ fn failures_reported_late_from_older_trees_leave_ordinary_dispatch_available() {
         0.0,
         Some("cccc"),
     );
-    assert!(master_only(&rig, &fake), "both trees include current green");
+    assert!(
+        master_only(&rig, &fake),
+        "both trees include the current tip"
+    );
     assert!(rig.headless_dispatch.shared_failure().is_some());
 }
 

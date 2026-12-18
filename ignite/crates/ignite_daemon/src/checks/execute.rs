@@ -752,10 +752,7 @@ impl Checks {
             tree: Some(tree.id.clone()),
             ticket: options.ticket.clone(),
             hang_limit_s: Some(hang_limit_s(slowest)),
-            reserve: if options.class == Class::Tip
-                && ctx.config.repository.green.is_some()
-                && family.builds
-            {
+            reserve: if options.class == Class::Tip && family.builds {
                 Some(Reserve::TipBuild)
             } else {
                 options.reserve

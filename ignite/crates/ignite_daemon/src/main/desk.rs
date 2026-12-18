@@ -637,22 +637,28 @@ impl Host for DaemonHost {
         ignite_store::local::results::sightings_since(&conn, &since.to_string()).unwrap_or_default()
     }
 
-    fn green(&self) -> Option<String> {
-        let green = self.ctx.config.repository.green.as_ref()?;
+    fn staging_tip(&self) -> Option<String> {
+        let staging = &self.ctx.config.repository.staging;
         self.ctx
             .git
-            .tip(green)
+            .tip(staging)
             .ok()
             .map(|commit| commit.to_string())
     }
 
-    fn known_green(&self) -> Option<String> {
-        let green = self.ctx.config.repository.green.as_ref()?;
+    fn known_staging_tip(&self) -> Option<String> {
+        let staging = &self.ctx.config.repository.staging;
         self.ctx
             .git
-            .known_tip(green)
+            .known_tip(staging)
             .ok()
             .map(|commit| commit.to_string())
+    }
+
+    fn built(&self) -> Option<String> {
+        let read = ignite_core::tipround::shared::Command::Recovery;
+        let reply = self.ctx.hub.candidate_round(&read).ok()?;
+        reply.built.map(|commit| commit.to_string())
     }
 
     fn release(

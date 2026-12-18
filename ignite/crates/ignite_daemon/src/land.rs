@@ -519,17 +519,7 @@ impl Landing {
             }
             let ignite_only = || crate::emergency::ignite_only(ctx, &held.path, &changed);
             let heard = self.refuse_if_frozen(ctx, held, &session, &ticket, true, &ignite_only)?;
-            let green = Self::check_scope(ctx, &ticket, &changed, lease.as_ref())?
-                && Self::green_parent(ctx, &rebased.onto)
-                && match &expressed {
-                    Some(run) => {
-                        matches!(verdict, Some(Ok(()))) && Self::express_green(ctx, &changed, run)
-                    }
-                    None => {
-                        self.builds_passed(ctx, &gated)
-                            && self.gate.builds_covered(ctx, &changed, &gated.scoped)
-                    }
-                };
+            Self::check_scope(ctx, &ticket, &changed, lease.as_ref())?;
 
             let note = match &args.note {
                 Some(note) => note.clone(),
@@ -594,7 +584,6 @@ impl Landing {
                     record.pushed(ctx.clock.now());
                     self.records.write(&record).map_err(io)?;
                     drop(critical);
-                    Self::publish_green(ctx, &rebased.head, lease.as_ref(), green);
                 }
                 // Nothing was pushed, so the landing may be stopped again while it goes back
                 // to rebase.

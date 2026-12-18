@@ -1,6 +1,6 @@
 //! The tip reserve: cores kept for the work of a tip round before `master` moves, first of all
-//! its build checks, which decide when the green branch moves and which every new ticket waits
-//! for.
+//! its build checks, which say whether the `staging` tip that every new ticket starts from
+//! compiles.
 //!
 //! On 2026-11-19 on one machine, 8,053 of 9,692 commands started on one core, and every command
 //! of the slowest landing ran on one core, because a higher class does not take cores from the

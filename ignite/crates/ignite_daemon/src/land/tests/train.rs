@@ -128,7 +128,6 @@ fn repair() -> (World, TicketId, Pin) {
     );
     w.ctx.config.train.enabled = true;
     w.ctx.config.repository.train = Some(REF.into());
-    w.ctx.config.repository.green = Some("green".into());
     w.ctx.config.land.mode = LandMode::Verdict;
     let (mut db, id) = database();
     let cut = w.git.tip_now();

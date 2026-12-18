@@ -24,8 +24,7 @@ pub enum Branch {
     Diverged,
     /// The checkout has no local branch of that name.
     Missing,
-    /// The remote has no branch of that name. A branch that a tip round creates, such as
-    /// `repository.green`, is absent until the first round pushes it.
+    /// The remote has no branch of that name, such as one Ignite creates by its first push.
     NotOnRemote,
 }
 

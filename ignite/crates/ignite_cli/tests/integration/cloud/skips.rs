@@ -1,16 +1,15 @@
 //! A cloud session's `check` and `land` use the `[pool.cloud] skips` that are current on
 //! `repository.staging`, even when the session's tree (for example one resumed from an older saved
-//! commit) and `repository.green` have an `ignite.toml` that lacks that skip.
+//! commit) has an `ignite.toml` that lacks that skip.
 
 use super::*;
 
-fn config_with_green(url: &str, skips: &str) -> String {
+fn config_with_skips(url: &str, skips: &str) -> String {
     format!(
         r#"[repository]
 remote = "origin"
 staging = "staging"
 master = "master"
-green = "refs/ignite/green"
 trees = ".trees"
 checks = "checks"
 saved = "refs/ignite/tickets/"
@@ -46,7 +45,7 @@ inputs = ["crate:alpha"]
 
 #[test]
 fn a_cloud_tree_whose_ignite_toml_lacks_a_staging_skip_still_skips_that_family() {
-    let cloud = Cloud::new("green-skips");
+    let cloud = Cloud::new("staging-skips");
     let url = {
         let toml = std::fs::read_to_string(cloud.root.join("seed/ignite.toml")).unwrap();
         toml.lines()
@@ -58,12 +57,11 @@ fn a_cloud_tree_whose_ignite_toml_lacks_a_staging_skip_still_skips_that_family()
             .to_owned()
     };
 
-    // Replace `staging` with a commit whose `ignite.toml` has `green = "refs/ignite/green"` and
-    // NO skip for `native`, and whose `native` family fails if listed.
+    // Replace `staging` with a commit whose `ignite.toml` has NO skip for `native`, and whose `native` family fails if listed.
     let work = clone(&cloud.root, &cloud.remote, "prep");
     identify(&work);
     let (_, command, _) = crate::fixture::adapter("core-checks");
-    std::fs::write(work.join("ignite.toml"), config_with_green(&url, "")).unwrap();
+    std::fs::write(work.join("ignite.toml"), config_with_skips(&url, "")).unwrap();
     std::fs::write(
         work.join("checks/families.toml"),
         FAILING_NATIVE_MANIFEST.replace("{adapter}", command),
@@ -90,13 +88,12 @@ fn a_cloud_tree_whose_ignite_toml_lacks_a_staging_skip_still_skips_that_family()
         ],
     );
 
-    // Advance `staging` with a commit whose `ignite.toml` skips `native`, and leave
-    // `refs/ignite/green` at the older commit without the skip, as when green lags staging. Both
-    // `check` and `land` operate on a tree whose own `ignite.toml` lacks the skip.
+    // Advance `staging` with a commit whose `ignite.toml` skips `native`. Both `check` and `land`
+    // operate on a tree whose own `ignite.toml` lacks the skip.
     git(&work, &["checkout", "-q", "HEAD~1"]);
     std::fs::write(
         work.join("ignite.toml"),
-        config_with_green(&url, r#"native = "runs only on the fleet""#),
+        config_with_skips(&url, r#"native = "runs only on the fleet""#),
     )
     .unwrap();
     git(
@@ -104,7 +101,6 @@ fn a_cloud_tree_whose_ignite_toml_lacks_a_staging_skip_still_skips_that_family()
         &["commit", "-q", "-am", "chore: skip native on staging"],
     );
     git(&work, &["push", "-q", "origin", "HEAD:staging"]);
-    git(&work, &["push", "-q", "origin", "HEAD~1:refs/ignite/green"]);
 
     // Start the cloud session: it resumes the saved commit whose `ignite.toml` lacks the skip.
     let session = cloud.container("box");

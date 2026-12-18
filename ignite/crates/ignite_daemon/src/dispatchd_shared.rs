@@ -10,15 +10,16 @@
 //!   [`SAME_WINDOW_S`] in `ignite test`, `check` or `land`. Two failures are the same when their
 //!   messages have the same first line, or when they ran on the same inputs (a session that
 //!   finds the failure in the result cache has no message of its own). The two sessions' heads
-//!   must share no patch beyond `green`: two branches stacked on the same unlanded commit fail
-//!   because of that commit, not because the check is broken for everyone;
+//!   must share no patch beyond the `staging` tip their trees started from: two branches
+//!   stacked on the same unlanded commit fail because of that commit, not because the check
+//!   is broken for everyone;
 //! - a session gave its ticket back after its landing was refused because the check's result at
 //!   the tip could not be found or run (the last case of `ignite guide blocked`).
 //!
 //! The outcomes come from each session's latest outcome of each check, which the result cache
-//! records on this machine ([`Host::check_sightings`]). When `green` exists, an outcome counts
-//! only if the tested tree included that commit. Culprit searches can report passes on older
-//! revisions while the check still fails at `green`.
+//! records on this machine ([`Host::check_sightings`]). An outcome counts only if the tested
+//! tree included the `staging` tip at the time the hold started. Culprit searches can report
+//! passes on older revisions while the check still fails at the tip.
 //!
 //! While it lasts, the hub is asked only for tickets that hold `master` back, as it is while
 //! commands wait long for cores (see `work`); `ignite status` and `ignite pool list` say why;
@@ -33,8 +34,9 @@
 //! because the tip's result could not be found or run keeps holding, since such landings are
 //! refused.
 //!
-//! It ends when an eligible pass arrives on this machine, when the `green` branch moves, or after
-//! [`LAPSE_S`], whichever is first. Only failures seen after the end can start the next one. The
+//! It ends when an eligible pass arrives on this machine, when a tip round's build checks pass at
+//! a `staging` tip newer than the one it started at ([`Host::built`]), or after [`LAPSE_S`],
+//! whichever is first. Only failures seen after the end can start the next one. The
 //! daemon persists the hold with the dispatch queue (see `store`), so it survives a restart.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -75,8 +77,9 @@ pub(super) struct SharedFailure {
     /// could not be found or run.
     pub(super) tip_unknown: bool,
     pub(super) since: Timestamp,
-    /// Where `green` pointed when it started; `None` when there is no `green` branch.
-    pub(super) green: Option<String>,
+    /// The `staging` tip when it started; `None` when it could not be read.
+    #[serde(default)]
+    pub(super) tip: Option<String>,
     /// The workers already sent the message.
     pub(super) messaged: BTreeSet<String>,
     /// Reported to the hub, or covered by an open regression ticket.
@@ -147,16 +150,16 @@ fn detect(
     ctx: &Context,
     sightings: &[CheckSighting],
     holders: &BTreeSet<String>,
-    green: Option<&str>,
+    tip: Option<&str>,
 ) -> Option<(String, Option<String>, Vec<String>, bool)> {
     let mut by_check: BTreeMap<&str, Vec<&CheckSighting>> = BTreeMap::new();
-    let mut includes_green = BTreeMap::new();
+    let mut includes_tip = BTreeMap::new();
     let mut patches = BTreeMap::new();
     for sighting in sightings {
         let head = sighting.head.as_deref();
-        if !*includes_green
+        if !*includes_tip
             .entry(head)
-            .or_insert_with(|| tested_green(ctx, head, green))
+            .or_insert_with(|| tested_tip(ctx, head, tip))
         {
             continue;
         }
@@ -186,7 +189,7 @@ fn detect(
                 })
                 .collect();
             let sessions: BTreeSet<&str> = same.iter().map(|s| s.session.as_str()).collect();
-            if sessions.len() >= 2 && apart(ctx, &same, green, &mut patches) {
+            if sessions.len() >= 2 && apart(ctx, &same, tip, &mut patches) {
                 let first_line = same.iter().find_map(|s| s.first_line.clone());
                 let sessions = sessions.into_iter().map(str::to_owned).collect();
                 return Some((check.to_owned(), first_line, sessions, false));
@@ -209,24 +212,25 @@ fn detect(
     None
 }
 
-/// The patch IDs of each head's commits beyond `green`, by head; `None` when they could not be
-/// read.
+/// The patch IDs of each head's commits beyond the `staging` tip, by head; `None` when they could
+/// not be read.
 type Patches<'a> = BTreeMap<&'a str, Option<BTreeSet<String>>>;
 
 /// Whether two of `same`, from different sessions, are separate witnesses: their heads share no
-/// patch beyond `green`. Sessions whose branches carry the same unlanded commit, even as a
-/// rebased or cherry-picked copy under another hash, fail for that commit's sake, so together
-/// they are one witness. When there is no `green`, or a head's patches cannot be read, two
+/// patch beyond the `staging` tip their trees started from. Every landing is on the tip, so the
+/// commits beyond it are each session's own. Sessions whose branches carry the same unlanded
+/// commit, even as a rebased or cherry-picked copy under another hash, fail for that commit's
+/// sake, so together they are one witness. When the tip or a head's patches cannot be read, two
 /// sessions count as separate.
 fn apart<'a>(
     ctx: &Context,
     same: &[&&'a CheckSighting],
-    green: Option<&str>,
+    tip: Option<&str>,
     patches: &mut Patches<'a>,
 ) -> bool {
     for (i, one) in same.iter().enumerate() {
         for other in &same[i + 1..] {
-            if one.session != other.session && !share_patch(ctx, one, other, green, patches) {
+            if one.session != other.session && !share_patch(ctx, one, other, tip, patches) {
                 return true;
             }
         }
@@ -238,14 +242,14 @@ fn share_patch<'a>(
     ctx: &Context,
     one: &'a CheckSighting,
     other: &'a CheckSighting,
-    green: Option<&str>,
+    tip: Option<&str>,
     patches: &mut Patches<'a>,
 ) -> bool {
-    let (Some(green), Some(one), Some(other)) = (green, one.head.as_deref(), other.head.as_deref())
+    let (Some(tip), Some(one), Some(other)) = (tip, one.head.as_deref(), other.head.as_deref())
     else {
         return false;
     };
-    let Ok(base) = Commit::new(green) else {
+    let Ok(base) = Commit::new(tip) else {
         return false;
     };
     for head in [one, other] {
@@ -260,20 +264,35 @@ fn share_patch<'a>(
     }
 }
 
-fn tested_green(ctx: &Context, head: Option<&str>, green: Option<&str>) -> bool {
-    let Some(green) = green else {
+/// Whether the tree a sighting tested, at `head`, included `tip`. Every sighting counts when the
+/// tip could not be read.
+fn tested_tip(ctx: &Context, head: Option<&str>, tip: Option<&str>) -> bool {
+    let Some(tip) = tip else {
         return true;
     };
     let Some(head) = head else {
         return false;
     };
-    if head == green {
+    if head == tip {
         return true;
     }
-    match (Commit::new(green), Commit::new(head)) {
-        (Ok(green), Ok(head)) => ctx.git.is_ancestor(&green, &head).unwrap_or(false),
+    match (Commit::new(tip), Commit::new(head)) {
+        (Ok(tip), Ok(head)) => ctx.git.is_ancestor(&tip, &head).unwrap_or(false),
         _ => false,
     }
+}
+
+/// Whether `built`, where a tip round's build checks passed, is a `staging` tip newer than
+/// `tip`, where a shared failure started.
+fn built_past(ctx: &Context, built: Option<&str>, tip: Option<&str>) -> bool {
+    let (Some(built), Some(tip)) = (built, tip) else {
+        return false;
+    };
+    built != tip
+        && match (Commit::new(tip), Commit::new(built)) {
+            (Ok(tip), Ok(built)) => ctx.git.is_ancestor(&tip, &built).unwrap_or(false),
+            _ => false,
+        }
 }
 
 impl HeadlessDispatch {
@@ -289,13 +308,13 @@ impl HeadlessDispatch {
         }
         let holders: BTreeSet<String> = state.held.keys().map(ToString::to_string).collect();
         // Read the remote branch only when the locally known revision has a candidate.
-        let known = self.host.known_green();
+        let known = self.host.known_staging_tip();
         let candidate = detect(ctx, &sightings, &holders, known.as_deref())?;
-        let green = self.host.green().or_else(|| known.clone());
-        let (check, first_line, sessions, tip_unknown) = if green == known {
+        let tip = self.host.staging_tip().or_else(|| known.clone());
+        let (check, first_line, sessions, tip_unknown) = if tip == known {
             candidate
         } else {
-            detect(ctx, &sightings, &holders, green.as_deref())?
+            detect(ctx, &sightings, &holders, tip.as_deref())?
         };
         eprintln!(
             "ignite: a shared failure of {check} started; only tickets that hold master back start"
@@ -306,29 +325,27 @@ impl HeadlessDispatch {
             sessions,
             tip_unknown,
             since: now,
-            green,
+            tip,
             messaged: BTreeSet::new(),
             reported: false,
             covered: false,
         })
     }
 
-    /// Ends the shared failure in force after a pass on a tree including `green`, a `green`
-    /// move or a lapse. Starts a hold when the sightings support one and tells each running
+    /// Ends the shared failure in force after a pass on a tree including the tip it started at,
+    /// passing build checks at a newer tip, or a lapse. Starts a hold when the sightings support one and tells each running
     /// worker about it once.
     pub(super) fn watch_shared(&self, ctx: &Context, state: &mut State, now: Timestamp) {
         if let Some(current) = &state.shared.current {
             let lapsed = now.seconds_since(current.since) >= LAPSE_S;
-            let green = self.host.green().or_else(|| self.host.known_green());
-            let moved = green
-                .as_deref()
-                .is_some_and(|green| current.green.as_deref() != Some(green));
+            let moved =
+                !lapsed && built_past(ctx, self.host.built().as_deref(), current.tip.as_deref());
             let passed = !lapsed
                 && !moved
                 && self.host.check_sightings(current.since).iter().any(|s| {
                     s.check_name == current.check
                         && s.outcome == "pass"
-                        && tested_green(ctx, s.head.as_deref(), current.green.as_deref())
+                        && tested_tip(ctx, s.head.as_deref(), current.tip.as_deref())
                 });
             if lapsed || moved || passed {
                 state.shared = Watch {
@@ -414,7 +431,8 @@ impl HeadlessDispatch {
                 details: format!(
                     "{}.\n\nSessions: {}. First line: {}.\n\nSince {} the daemon on {host} \
                      starts only tickets that hold master back. That ends when the check passes \
-                     for a session on {host}, when green moves, or two hours after it started.",
+                     for a session on {host}, when the build checks pass at a newer staging tip, or two \
+                     hours after it started.",
                     current.reason(),
                     current.sessions.join(", "),
                     current.first_line.as_deref().unwrap_or("(none recorded)"),

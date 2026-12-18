@@ -26,7 +26,7 @@ fn tip_commands(run: &Run) -> Vec<(CommandSpec, SimTime, SimTime)> {
 
 fn clean_round() -> [Logged; 3] {
     [
-        Logged::GreenMoved {
+        Logged::BuildsPassed {
             commit: CommitId(0),
         },
         master(0),
@@ -154,12 +154,12 @@ fn a_repair_closed_without_landing_ends_its_failure_at_the_tip() {
     assert_eq!(
         run.moves(),
         [
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(0)
             },
             regression("unit:a", Some(0), 3),
             ended(0, false),
-            Logged::GreenMoved {
+            Logged::BuildsPassed {
                 commit: CommitId(1)
             },
             master(1),

@@ -36,7 +36,7 @@ fn pin(conn: &mut Connection, history: &[&str], now: Timestamp) -> Command {
         staging: staging.clone(),
         history: history.iter().map(|c| sha(c)).collect(),
         platform: Os::Linux,
-        green: None,
+        built: None,
         revert: false,
     };
     assert_eq!(
@@ -56,7 +56,7 @@ fn fail(conn: &mut Connection, commit: &str, infrastructure: bool, now: Timestam
             check: CheckName::new("compile:all").unwrap(),
             cause: "machine build failure".into(),
             inputs: vec!["workspace".into()],
-            broken_green: true,
+            broken_build: true,
             infrastructure,
             repair: None,
         }],
@@ -229,7 +229,7 @@ fn recent_result_evidence_keeps_long_rounds_running_without_dispatch() {
 }
 
 #[test]
-fn repeated_broken_green_keeps_the_first_deadline_until_a_later_sha_builds() {
+fn repeated_broken_build_keeps_the_first_deadline_until_a_later_sha_builds() {
     let now = start().now();
     let mut conn = hub();
     pin(&mut conn, &["bbbb"], now);
@@ -238,7 +238,7 @@ fn repeated_broken_green_keeps_the_first_deadline_until_a_later_sha_builds() {
     pin(&mut conn, &["bbbb", "cccc"], later);
     fail(&mut conn, "cccc", false, later);
     let issue = incidents::current(&conn).unwrap().unwrap();
-    assert_eq!(issue.view.green_broken_at, Some(now));
+    assert_eq!(issue.view.build_broken_at, Some(now));
     assert_eq!(issue.view.broken_commit, Some(sha("cccc")));
     pin(&mut conn, &["bbbb", "cccc", "dddd"], later);
     let restored = |commit: &str| Command::Restored {
@@ -248,7 +248,7 @@ fn repeated_broken_green_keeps_the_first_deadline_until_a_later_sha_builds() {
     assert!(candidate_round::apply(&mut conn, &restored("bbbb"), later).is_err());
     candidate_round::apply(&mut conn, &restored("dddd"), later).unwrap();
     let issue = incidents::current(&conn).unwrap().unwrap();
-    assert!(issue.view.green_broken_at.is_none());
+    assert!(issue.view.build_broken_at.is_none());
     assert!(issue.view.obstacles.is_empty());
 }
 
@@ -347,7 +347,7 @@ fn a_round_missing_every_listing_keeps_a_bounded_incident() {
                 check: CheckName::new(format!("test:case_{n}")).unwrap(),
                 cause: "missing listing or peer result".into(),
                 inputs: Vec::new(),
-                broken_green: false,
+                broken_build: false,
                 infrastructure: false,
                 repair: None,
             })
@@ -382,7 +382,7 @@ fn a_sampled_report_counts_the_missing_results_it_left_out() {
                 check: CheckName::new(format!("test:case_{n}")).unwrap(),
                 cause: "no result: not run on cygnus, past the candidate's CPU budget".into(),
                 inputs: Vec::new(),
-                broken_green: false,
+                broken_build: false,
                 infrastructure: false,
                 repair: None,
             })
@@ -668,7 +668,7 @@ fn fail_round(
             check: key.check.clone(),
             cause: "failed".into(),
             inputs: vec!["engine/cards".into()],
-            broken_green: false,
+            broken_build: false,
             infrastructure: false,
             repair: None,
         }],

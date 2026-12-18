@@ -8,7 +8,7 @@ use ignite_core::ids::Commit;
 use ignite_git::refs;
 
 /// How many first-parent ancestors of the leased commit are tried for a pack after the commit
-/// itself: the fleet machine packs a green commit about every 10 minutes, so a pack this many
+/// itself: the fleet machine packs the `staging` tip about every 10 minutes, so a pack this many
 /// commits back still leaves little to build.
 pub(super) const ANCESTORS: usize = 30;
 
