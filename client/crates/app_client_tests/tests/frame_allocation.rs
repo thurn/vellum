@@ -448,7 +448,9 @@ fn a_badged_table_allocates_nothing(tier: Tier) {
             Tier::Enhanced => draw.is_vfx() && draw.uv[0] == Vfx::SicknessSmoke as u16,
         })
         .count();
-    assert_eq!(sickness, cards, "one sickness effect on each card drawn");
+    // Baseline draws a near and a far halo round each card, Enhanced one smoke quad.
+    let per_card = if tier == Tier::Baseline { 2 } else { 1 };
+    assert_eq!(sickness, per_card * cards, "the sickness effect on each card drawn");
 
     assert_eq!(
         after - before,

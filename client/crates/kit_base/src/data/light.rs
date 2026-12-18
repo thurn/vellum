@@ -403,20 +403,21 @@ pub struct BlockerFx {
 
 /// The dark smoke round a summoning-sick creature. The Enhanced tier draws it with
 /// `fx/summoning_sickness.wgsl` on the card grown by `SICKNESS_SMOKE_PAD`; the Baseline tier
-/// draws a dark `HALO` round the card that breathes in and out.
+/// draws two dark `HALO`s round the card that breathe in turn.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SicknessSmoke {
-    /// The Baseline halo's size over the size of the halo that fits the card exactly.
+    /// Each Baseline halo's size over the size of the halo that fits the card exactly. Below 1,
+    /// the halo's opaque inner rim lies on the card's black frame.
     #[serde(deserialize_with = "positive")]
     pub baseline_reach: f32,
-    /// How much the Baseline halo grows and shrinks, as a share of its size.
+    /// How much each Baseline halo grows and shrinks, as a share of its size.
     #[serde(deserialize_with = "interior")]
     pub baseline_breath: f32,
-    /// The Baseline halo's maximum opacity.
+    /// Each Baseline halo's maximum opacity.
     #[serde(deserialize_with = "interior")]
     pub baseline_opacity: f32,
-    /// Seconds per breath of the Baseline halo.
+    /// Seconds per breath of the Baseline halos.
     #[serde(deserialize_with = "positive")]
     pub period_s: f32,
 }

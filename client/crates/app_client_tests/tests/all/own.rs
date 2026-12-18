@@ -270,7 +270,12 @@ fn the_sickness_smoke_rings_the_card_and_clears_with_the_state() {
                 .enumerate()
                 .filter(|(_, draw)| is_sickness(draw));
             let (index, effect) = effects.next().expect("a creature in play has the effect");
-            assert!(effects.next().is_none(), "one draw per creature");
+            // Enhanced draws one smoke quad, Baseline a near and a far halo.
+            let draws = match tier {
+                Tier::Baseline => 2,
+                Tier::Enhanced => 1,
+            };
+            assert_eq!(effects.count() + 1, draws, "the draws per creature");
             assert_eq!(sick.band(index), Some(Band::TableMarks));
             assert!(sick.ambient_motion);
             assert_ne!(client.display_wake(), client.wake());
