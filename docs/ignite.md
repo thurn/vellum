@@ -4933,11 +4933,11 @@ round that moves `green` to the newest `staging` tip goes first when one is due
   rounds leaves portable families to the Macs: until December 18 that list kept
   cygnus from sweeping `client-interface` and `script`.
 - A canonical host that is also a helper (each canonical host is, once
-  `[train] helpers` is set) sweeps the portable checks of its `families` as
-  well as its own platform's, claiming their batches the same way. Trains give
-  every portable family to the macOS host, so cygnus, the canonical Linux host,
-  swept none of them, and `script` went 60 hours without a verdict at `master`
-  while cygnus was idle and the macOS host verified trains.
+  `[train] helpers` is set) sweeps the portable checks of its `families` as well
+  as its own platform's, claiming their batches the same way. Trains give every
+  portable family to the macOS host, so cygnus, the canonical Linux host, swept
+  none of them, and `script` went 60 hours without a verdict at `master` while
+  cygnus was idle and the macOS host verified trains.
 - A sweep claims its batches with `/tips/claim`, outside any train lease. The
   hub refuses such a claim only at the head of a train that is being prepared,
   verified or repaired, whose batches go through the verifier lease. Until
