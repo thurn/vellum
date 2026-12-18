@@ -44,7 +44,7 @@ def entry(card: card_store.Json, name: str) -> object:
 
 def test_keywords_and_property_are_registered() -> None:
     assert "Decayed" in KEYWORDS and "Enlist" in KEYWORDS
-    assert "WithKeyword" in PROPERTIES
+    assert "WithKeyword" in PROPERTIES and "WithoutKeyword" in PROPERTIES
 
 
 def test_coalition_skyknight_has_enlist(phase: dict[str, card_store.Json]) -> None:
@@ -121,20 +121,68 @@ def test_decayed_with_a_parameter_is_rejected() -> None:
     assert raised.value.node_kind == "keyword:Decayed"
 
 
-def test_with_keyword_other_than_decayed_is_rejected() -> None:
+def target_filter(card: card_store.Json) -> Node:
+    ability = cast(list[card_store.Json], card["abilities"])[0]
+    effect_json = cast(card_store.Json, ability["effect"])
+    node = Node(effect_json["target"], "filter")
+    assert node.take("type") == "Typed"
+    return node
+
+
+def test_pierce_the_sky_target_with_flying(phase: dict[str, card_store.Json]) -> None:
+    assert filter_of(target_filter(phase["pierce_the_sky"]), Build()) == (
+        "Filter::All(&[Filter::Types(Types::CREATURE), Filter::Keywords(Keywords::FLYING)])"
+    )
+
+
+def test_roast_target_without_flying(phase: dict[str, card_store.Json]) -> None:
+    assert filter_of(target_filter(phase["roast"]), Build()) == (
+        "Filter::All(&[Filter::Types(Types::CREATURE), "
+        "Filter::Not(&Filter::Keywords(Keywords::FLYING))])"
+    )
+
+
+def keyword_filter(kind: str, value: object) -> Node:
     node = Node(
         {
             "type": "Typed",
             "type_filters": ["Creature"],
             "controller": "You",
-            "properties": [{"type": "WithKeyword", "value": "Flying"}],
+            "properties": [{"type": kind, "value": value}],
         },
         "filter",
     )
     assert node.take("type") == "Typed"
+    return node
+
+
+@pytest.mark.parametrize(
+    ("value", "constant"),
+    [
+        ("Horsemanship", "HORSEMANSHIP"),
+        ("Defender", "DEFENDER"),
+        ("FirstStrike", "FIRST_STRIKE"),
+        ({"Landwalk": "Island"}, "ISLANDWALK"),
+    ],
+)
+def test_keyword_names_map_to_constants(value: object, constant: str) -> None:
+    drafted = filter_of(keyword_filter("WithKeyword", value), Build())
+    assert drafted.endswith(f"Filter::Keywords(Keywords::{constant})])")
+
+
+@pytest.mark.parametrize(
+    ("kind", "value"),
+    [
+        ("WithKeyword", "Cascade"),
+        ("WithoutKeyword", "Cascade"),
+        ("WithKeyword", {"Partner": {"type": "DoctorsCompanion"}}),
+        ("WithoutKeyword", {"Landwalk": "Wastes"}),
+    ],
+)
+def test_keyword_without_constant_is_rejected(kind: str, value: object) -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
-        filter_of(node, Build())
-    assert raised.value.node_kind == "target_property:WithKeyword.value"
+        filter_of(keyword_filter(kind, value), Build())
+    assert raised.value.node_kind == f"target_property:{kind}.value"
 
 
 def test_decayed_zombie_with_wrong_stats_is_rejected() -> None:

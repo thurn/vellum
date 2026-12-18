@@ -224,19 +224,19 @@
     "rulings": [
       {
         "date": "2022-09-09",
-        "text": "The attacking player chooses whether to tap a creature for an enlist ability immediately after they tap the creatures that they have chosen to attack with. You can\u2019t choose to enlist a creature later."
+        "text": "The attacking player chooses whether to tap a creature for an enlist ability immediately after they tap the creatures that they have chosen to attack with. You can’t choose to enlist a creature later."
       },
       {
         "date": "2022-09-09",
-        "text": "To enlist a creature, that creature must be untapped, it must not be attacking (even if it has vigilance), and it must have haste or have been under that attacking player\u2019s control since the beginning of their current turn."
+        "text": "To enlist a creature, that creature must be untapped, it must not be attacking (even if it has vigilance), and it must have haste or have been under that attacking player’s control since the beginning of their current turn."
       },
       {
         "date": "2022-09-09",
-        "text": "When a player taps a creature for an attacking creature\u2019s enlist ability, that attacking creature gets +X/+0 until end of turn, where X is the tapped creature\u2019s power. This is a triggered ability that goes on the stack immediately after attackers have been declared in the declare attackers step."
+        "text": "When a player taps a creature for an attacking creature’s enlist ability, that attacking creature gets +X/+0 until end of turn, where X is the tapped creature’s power. This is a triggered ability that goes on the stack immediately after attackers have been declared in the declare attackers step."
       },
       {
         "date": "2022-09-09",
-        "text": "You may tap only one creature for an enlist ability of an attacking creature, and a single creature can\u2019t be tapped for more than one enlist ability."
+        "text": "You may tap only one creature for an enlist ability of an attacking creature, and a single creature can’t be tapped for more than one enlist ability."
       }
     ]
   },
@@ -268,7 +268,7 @@
     },
     "loyalty": null,
     "defense": null,
-    "oracle_text": "Trample\nDecayed (This creature can't block. When it attacks, sacrifice it at end of combat.)\nRenew \u2014 {X}{B}{B}, Exile this card from your graveyard: Put a decayed counter on each of X target creatures. Activate only as a sorcery.",
+    "oracle_text": "Trample\nDecayed (This creature can't block. When it attacks, sacrifice it at end of combat.)\nRenew — {X}{B}{B}, Exile this card from your graveyard: Put a decayed counter on each of X target creatures. Activate only as a sorcery.",
     "non_ability_text": null,
     "flavor_name": null,
     "keywords": [
@@ -319,7 +319,7 @@
         },
         "sub_ability": null,
         "duration": null,
-        "description": "Renew \u2014 {X}{B}{B}, Exile this card from your graveyard: Put a decayed counter on each of X target creatures. Activate only as a sorcery.",
+        "description": "Renew — {X}{B}{B}, Exile this card from your graveyard: Put a decayed counter on each of X target creatures. Activate only as a sorcery.",
         "target_prompt": null,
         "sorcery_speed": true,
         "activation_restrictions": [
@@ -356,8 +356,168 @@
     "rulings": [
       {
         "date": "2025-04-04",
-        "text": "If a card with a renew ability is put into your graveyard during your turn, you can activate that ability if it\u2019s legal to do so before any other player can take any actions."
+        "text": "If a card with a renew ability is put into your graveyard during your turn, you can activate that ability if it’s legal to do so before any other player can take any actions."
       }
+    ]
+  },
+  "pierce_the_sky": {
+    "name": "Pierce the Sky",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Pierce the Sky deals 7 damage to target creature with flying.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Fixed",
+            "value": 7
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "WithKeyword",
+                "value": "Flying"
+              }
+            ]
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Pierce the Sky deals 7 damage to target creature with flying.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "7e4504c1-4349-408d-8fdf-0c44efdd3f56",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DOM",
+      "PLST"
+    ]
+  },
+  "roast": {
+    "name": "Roast",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Roast deals 5 damage to target creature without flying.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Fixed",
+            "value": 5
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "WithoutKeyword",
+                "value": "Flying"
+              }
+            ]
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Roast deals 5 damage to target creature without flying.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "b5e60a85-2f31-47ec-a95b-2e69b2d2c00e",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DTK",
+      "F15",
+      "PA1",
+      "PLST",
+      "PRM"
     ]
   }
 }
