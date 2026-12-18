@@ -6,6 +6,11 @@ Every card goes to one `vellum_scenario generated` process, which prints a line 
 card. A card with no generated scenarios is rejected as `no-scenarios`. One with a surviving
 mutant is rejected as `generated`, once for each kind of node that survived
 (`generated:Amount`), so the buckets count the vocabulary each kind of failure comes from.
+
+The process prints each card's line as it finishes, so when it crashes (a panic in the rules
+engine on a draft) the first card without a line is the one that crashed it. That card is
+rejected as `generated:crashed` and its file deleted, since the oracle dump would crash on it
+too, and the rest run again in a new process.
 """
 
 from __future__ import annotations
@@ -39,6 +44,15 @@ def command(names: list[str]) -> list[str]:
     ]
 
 
+def crash(output: str) -> str:
+    """What a crashed process said: its panic's place and message, else its error."""
+    said = output.splitlines()
+    for i, line in enumerate(said):
+        if "panicked at" in line:
+            return "\n".join(said[i : i + 2]).strip()
+    return card_check.first_error(output)
+
+
 def lines(stdout: str) -> dict[str, Json]:
     """Each card's report among what the command printed, by card name."""
     found: dict[str, Json] = {}
@@ -55,13 +69,26 @@ class Generated:
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         if not cards:
             return []
-        result = card_check.command(command([c.name for c in cards]))
-        found = lines(result.stdout)
-        error = card_check.first_error(result.stdout + result.stderr)
+        found: dict[str, Json] = {}
+        crashed: dict[Card, str] = {}
+        error = ""
+        remaining = list(cards)
+        while remaining:
+            result = card_check.command(command([c.name for c in remaining]))
+            found.update(lines(result.stdout))
+            error = card_check.first_error(result.stdout + result.stderr)
+            missing = [c for c in remaining if c.name not in found]
+            if not missing or result.returncode == 0:
+                break
+            crashed[missing[0]] = crash(result.stdout + result.stderr)
+            missing[0].remove()
+            remaining = missing[1:]
         passed: list[Card] = []
         for card in cards:
             entry = found.get(card.name)
-            if entry is None:
+            if card in crashed:
+                report.reject(card, "generated", crashed[card], "generated:crashed")
+            elif entry is None:
                 report.reject(card, "generated", error, "generated:no-report")
             elif "failures" in entry:
                 failures = cast(list[str], entry["failures"])

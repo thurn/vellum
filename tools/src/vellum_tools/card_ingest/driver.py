@@ -18,8 +18,8 @@ read it. `verify` then runs `STEPS` in the landing rule's order:
 
 A card that fails a step is not written: its file is deleted. One that passes them all stays
 in the tree as outcome `kept`. `--measure` runs every step on every card (a card stops only
-at `build` or `render`, after which nothing can run), so the report holds every reason each
-card fails, and then deletes every file the run wrote. `--dry-run` drafts and reports which
+at `build`, `render` or a crash in `generated`, after which nothing can run), so the report
+holds every reason each card fails, and then deletes every file the run wrote. `--dry-run` drafts and reports which
 cards have a complete draft and writes no card file. The report goes to
 `$VELLUM_CACHE/phase/ingest-<crates>.json` unless `--report` names another path.
 
@@ -107,6 +107,10 @@ def verify(cards: list[Card], report: Report, measure: bool) -> list[Card]:
         passed = step.run(alive, report, measure)
         if not measure or step.name in STOPPING:
             alive = passed
+        else:
+            # A step deletes the file of a card nothing later can run, such as one whose
+            # generated scenarios crash the engine.
+            alive = [c for c in alive if c.path.is_file()]
     return [c for c in alive if not report.failed(c)]
 
 

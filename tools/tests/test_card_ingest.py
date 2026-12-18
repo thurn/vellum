@@ -44,7 +44,8 @@ BARE = "Bare Bear"
 WEAK = "Weak Bear"
 FAILING = "Failing Bear"
 OLD = "Old Bear"
-ALL: list[str] = [KEPT, *BROKEN, WORDY, BARE, WEAK, FAILING, OLD]
+CRASHING = "Crashing Bear"
+ALL: list[str] = [KEPT, *BROKEN, WORDY, BARE, WEAK, FAILING, OLD, CRASHING]
 
 
 class Commands:
@@ -99,7 +100,12 @@ class Commands:
             )
         elif "generated" in args:
             names = [args[i + 1] for i, a in enumerate(args) if a == "--card"]
-            out = "".join(json.dumps(self.generated(n)) + "\n" for n in names)
+            for n in names:
+                if n == CRASHING:
+                    code = 101
+                    err = "thread 'main' panicked at mana.rs:1:1:\nmakes one kind\n"
+                    break
+                out += json.dumps(self.generated(n)) + "\n"
         elif "oracle" in args:
             names = args[args.index("oracle") + 1 : args.index("--no-sim")]
             full = {
@@ -222,13 +228,14 @@ def test_ingest_keeps_only_the_card_that_passes_every_step(
         WEAK: "generated",
         FAILING: "oracle",
         OLD: "oracle",
+        CRASHING: "generated",
     }
     assert report["counts"] == {
         "kept": 1,
         "build": 2,
         "render": 1,
         "no-scenarios": 1,
-        "generated": 1,
+        "generated": 2,
         "oracle": 2,
     }
     # Only the kept card's file is left beside the one ingest did not write.
@@ -241,14 +248,21 @@ def test_ingest_keeps_only_the_card_that_passes_every_step(
         "render:'a card' -> 'two cards'",
         "no-scenarios",
         "generated:Amount",
+        "generated:crashed",
         "oracle:xmage:failed",
         "oracle:xmage:no exporter",
         "oracle:forge:no exporter",
     }
     # One build per broken card, each naming only the first, and the build that passed.
     assert sum("build" in args for args in commands.ran) == 3
-    # The later steps ran each card in one process.
-    assert sum("generated" in args for args in commands.ran) == 1
+    # The later steps ran every card in one process, but for a crash, after which the cards
+    # it never reached ran again.
+    assert sum("generated" in args for args in commands.ran) == 2
+    cards = report["cards"]
+    assert isinstance(cards, dict)
+    assert cards[CRASHING]["failures"][0]["detail"] == (
+        "thread 'main' panicked at mana.rs:1:1:\nmakes one kind"
+    )
     assert sum("oracle" in args for args in commands.ran) == 1
 
 
@@ -304,6 +318,8 @@ def test_measure_deletes_everything_and_records_every_failure(
     assert isinstance(buckets, dict)
     assert buckets["oracle:xmage:failed"] == {"cards": 2, "alone": 1}
     assert buckets["generated:Amount"] == {"cards": 1, "alone": 0}
+    # The card that crashed the engine went no further.
+    assert len(cards[CRASHING]["failures"]) == 1
     assert report["measure"] is True
 
 

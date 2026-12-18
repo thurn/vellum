@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from ... import card_check, card_store, paths
+from .generated import crash
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -86,7 +87,7 @@ class Oracles:
             except (OSError, ValueError):
                 full = None
         if full is None:
-            error = card_check.first_error(result.stdout + result.stderr)
+            error = crash(result.stdout + result.stderr)
             for card in cards:
                 report.reject(card, "oracle", error, "oracle:could not run")
             return []
