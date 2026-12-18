@@ -16,9 +16,9 @@ opponent", read as `TriggerEvent::DealsDamage { dealing, to }`.
 
 Phase writes the damaged creature of the effect ("destroy that creature") as `ParentTarget`.
 Under a creature recipient that is `Objects::TriggeredOn`. Under any other damage trigger it
-is rejected as `target:ParentTarget@DamageDone`. Under an ability with one target it is
-`Objects::Target(0)` for the listed wordings (`SAME_PERMANENT`), and every other use is
-`target:ParentTarget@<gap>` (`GAPS`), so that the coverage report says what is missing.
+is rejected as `target:ParentTarget@DamageDone`. In any other ability, `parent_target` reads
+it from the chain of links (see its docstring) and rejects what the chain cannot say as
+`target:ParentTarget@<gap>`.
 """
 
 from __future__ import annotations
@@ -144,40 +144,38 @@ def damage_done(node: Node, build: Build) -> list[Ability]:
     return [ability(node.take("execute"), build, head)]
 
 
-# The Oracle texts in which `ParentTarget` is the one target of the ability, still on the
-# battlefield: counters on it and then more on, an untap of, or a phase out of "it" or "that
-# creature". Each frame names no second target, no condition and no replacement.
-SAME_PERMANENT: re.Pattern[str] = re.compile(
-    r"^(?:Put [^.]*? counters? on target [^.]*"
-    r"|[^.]*? deals \d+ damage to target creature)"
-    r"\. (?:Untap it|It phases out|Put an? [^.]*? counter on that creature)\.$"
-    r"|^Put an? [^.]*? counter and an? [^.]*? counter on target creature\.$"
-)
-
-# Why a `ParentTarget` that the frames above do not read cannot be said yet, each as the
-# `@<gap>` of its kind, in the order they are tried.
+# Why a `ParentTarget` cannot be read, whatever the chain: each is the `@<gap>` of its kind,
+# in the order they are tried. Phase names only the first of two targets, and the effect of
+# the second clause acts on the other one ("It deals damage equal to its power to target
+# creature"); a replacement ("if that creature would die this turn, exile it instead") and a
+# condition on a later clause ("If a creature dealt damage this way ...") change what "it" is.
 GAPS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    # Phase names only the first of two targets, and the effect of the second clause acts
-    # on the other one ("It deals damage equal to its power to target creature").
     ("SecondTarget", re.compile(r"\btarget\b.*\btarget\b", re.I | re.DOTALL)),
-    # A replacement ("if that creature would die this turn, exile it instead").
     ("Replacement", re.compile(r"\b(?:would|instead)\b")),
-    # The object moved in an earlier clause, so it is a new object now (CR 400.7).
-    (
-        "Moved",
-        re.compile(r"\b(?:exile|return|countered|destroy|dies|sacrifice)\b", re.I),
-    ),
-    # The controller or owner of the object, whose last known information is needed.
-    ("Controller", re.compile(r"\b(?:controller|owner)\b")),
-    # A condition on a later clause ("If a creature dealt damage this way ...").
     ("Conditional", re.compile(r"\bif\b", re.I)),
 )
 
+# "Its controller", "that land's controller", "their owner": the player behind the target,
+# for an effect that acts on players. Phase writes both this and "it" as `ParentTarget`.
+PLAYER_OF_TARGET: re.Pattern[str] = re.compile(
+    r"\b(?:its|their|that [\w -]+?['\u2019]s) (?:controller|owner)\b"
+)
+# "Return that card to the battlefield", "return it", "return them": the cards an earlier
+# link exiled.
+RETURN_EXILED: re.Pattern[str] = re.compile(
+    r"\breturn (?:that card|those cards|it|them)\b", re.I
+)
+# The effects whose `ParentTarget` may be the player behind the target.
+ACTS_ON_PLAYERS: frozenset[str] = frozenset({"DealDamage", "LoseLife", "GainLife"})
+
 
 def parent_target(node: Node, build: Build, up_to: int) -> Target:
-    """`ParentTarget`: the damaged creature of a creature-recipient damage trigger, or the one
-    target of the ability when its text is a listed frame. Every other use is rejected as
-    `target:ParentTarget@<what is missing>`."""
+    """`ParentTarget`: the damaged creature of a creature-recipient damage trigger, or the
+    one target the ability's earlier links named. `build.moved` says whether an earlier link
+    moved that target off the battlefield: while it has not, `target()` is still the object;
+    once it has, the object is a new one (CR 400.7), so the effect reads the player behind
+    it by last known information (CR 608.2h) or, after an exile, the card by `those()`.
+    Every other use is rejected as `target:ParentTarget@<what is missing>`."""
     text = build.description
     if TO_A_CREATURE.match(text):
         return Target(objects="that_card()")
@@ -186,20 +184,41 @@ def parent_target(node: Node, build: Build, up_to: int) -> Target:
             "target: ParentTarget of a damage trigger without a creature recipient",
             "target:ParentTarget@DamageDone",
         )
-    if len(build.targets) == 1 and SAME_PERMANENT.match(text):
-        return Target(objects="target()")
     if not text:
         raise Unsupported(
             "target.type: unsupported value 'ParentTarget'", "target:ParentTarget"
         )
+    player = PLAYER_OF_TARGET.search(text) is not None
     if not build.targets:
         gap = "NoTarget"
     else:
-        gap = next((name for name, found in GAPS if found.search(text)), "Unlisted")
-    raise Unsupported(
-        f"target: ParentTarget the reader cannot say ({gap})",
-        f"target:ParentTarget@{gap}",
-    )
+        gap = next((name for name, found in GAPS if found.search(text)), "")
+        if gap == "Conditional" and player:
+            # "If you win, it deals damage to that creature's controller": Phase loses
+            # which of the two the later clause acts on.
+            gap = "Controller"
+    if gap or len(build.targets) != 1:
+        gap = gap or "SecondTarget"
+        raise Unsupported(
+            f"target: ParentTarget the reader cannot say ({gap})",
+            f"target:ParentTarget@{gap}",
+        )
+    consumer = build.consumer
+    if player and consumer in ACTS_ON_PLAYERS:
+        return Target(players="controller_of(target())", kind="Parent")
+    if (
+        build.moved == "exiled"
+        and consumer == "ChangeZone"
+        and RETURN_EXILED.search(text)
+    ):
+        return Target(objects="those()", kind="Parent")
+    if build.moved or player:
+        gap = "Moved" if build.moved else "Controller"
+        raise Unsupported(
+            f"target: ParentTarget the reader cannot say ({gap})",
+            f"target:ParentTarget@{gap}",
+        )
+    return Target(objects="target()", kind="Parent")
 
 
 TRIGGERS.register("DamageDone", damage_done)

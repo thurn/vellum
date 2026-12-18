@@ -103,6 +103,17 @@ def sacrifice(code: Node, build: Build) -> str:
     if kind == "SelfRef" and count == 1 and not scope.all_players:
         chosen.finish()
         return "sacrifice(this())"
+    if (
+        kind == "ParentTarget"
+        and build.unless_pay
+        and not build.targets
+        and count == 1
+        and not scope.all_players
+    ):
+        # "When this enters, sacrifice it unless you pay {1}": the trigger reader checked the
+        # wording, so "it" is the permanent with the ability.
+        chosen.finish()
+        return "sacrifice(this())"
     if kind != "Typed":
         raise Unsupported(
             f"target.type: unsupported value {kind!r} for Sacrifice",

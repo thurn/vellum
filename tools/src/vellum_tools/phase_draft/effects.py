@@ -54,6 +54,7 @@ def effect(
     if up_to > 1 and kind != "Pump":
         raise Unsupported(f"ability.multi_target: unsupported on {kind}")
     build.scope = Scope(duration, up_to, keyword, all_players, distribute, multi_target)
+    build.consumer = kind
     result = reader(code, build)
     code.finish()
     build.chain.append(kind)
@@ -141,6 +142,10 @@ def object_effect(kind: str) -> Reader:
                 )
         if kind == "Bounce":
             code.expect("destination", None)
+        if kind in ("Destroy", "Bounce", "Counter") and subject.spec:
+            # The object has left the battlefield (or the stack), so a later link that
+            # names it reads its last known information (CR 608.2h).
+            build.moved = "left"
         return targeted(build, subject, f"{builder}({subject.objects})")
 
     return read
@@ -163,7 +168,7 @@ def unless_its_controller_pays(value: object, subject: Target, build: Build) -> 
 
 def deal_damage(code: Node, build: Build) -> str:
     subject = affected(code, build, "DealDamage")
-    if not subject.spec:
+    if not (subject.spec or subject.kind == "Parent"):
         raise unsupported("DealDamage")
     # The recipient of damage is never the creature whose power sizes it, so an amount
     # that reads "its power" must not take the recipient as its target.
@@ -176,7 +181,7 @@ def deal_damage(code: Node, build: Build) -> str:
         result = f"deal_damage_to_any_target({amount})"
     elif subject.players:
         result = f"deal_damage_to({subject.players}, {amount})"
-    elif subject.kind == "Permanent":
+    elif subject.kind in ("Permanent", "Parent"):
         result = (
             f"Effect::DealDamage {{ to: Recipients::Permanents({subject.objects}), "
             f"amount: Amount::Fixed({amount}) }}"
@@ -193,7 +198,7 @@ def deal_dynamic(subject: Target, count: object, build: Build) -> str:
         recipients = "Recipients::target(SpecIx::new(0))"
     elif subject.players:
         recipients = f"Recipients::Players({subject.players})"
-    elif subject.kind == "Permanent":
+    elif subject.kind in ("Permanent", "Parent"):
         recipients = f"Recipients::Permanents({subject.objects})"
     else:
         raise Unsupported("effect.target: expected a damage recipient")
@@ -257,12 +262,23 @@ def change_zone(code: Node, build: Build) -> str:
     for flag in (
         "owner_library",
         "enter_transformed",
-        "under_your_control",
         "enter_tapped",
         "enters_attacking",
     ):
         code.expect(flag, False)
+    under_yours = code.take("under_your_control", False)
     destination = code.take("destination")
+    if destination == "Battlefield" and subject.objects == "those()":
+        return return_exiled(under_yours, build)
+    if under_yours is not False:
+        raise Unsupported(
+            "effect.under_your_control: unsupported here",
+            code.field_kind("under_your_control"),
+        )
+    if subject.spec and destination != "Battlefield":
+        # CR 400.7: it is a new object after the move, so a later link names it by
+        # `those()` (a flicker) or by last known information.
+        build.moved = "exiled" if destination == "Exile" else "left"
     if duration is None and destination == "Hand":
         return targeted(build, subject, f"return_to_hand({subject.objects})")
     if destination == "Exile" and duration == "UntilHostLeavesPlay":
@@ -271,6 +287,25 @@ def change_zone(code: Node, build: Build) -> str:
         return targeted(build, subject, f"exile({subject.objects})")
     raise Unsupported(
         f"effect.destination: unsupported {destination!r} with duration {duration!r}"
+    )
+
+
+def return_exiled(under_yours: object, build: Build) -> str:
+    """ "Exile target creature, then return that card to the battlefield [under your
+    control]": the card the earlier link exiled, which is a new object (CR 400.7) that
+    `those()` names."""
+    said = bool(re.search(r"\bunder your control\b", build.description))
+    if type(under_yours) is not bool or under_yours != said:
+        raise Unsupported(
+            "effect.under_your_control: differs from the text",
+            "effect:ChangeZone.under_your_control",
+        )
+    if not under_yours:
+        return "return_to_battlefield(those())"
+    build.uses.add("use vellum_card::PutOnto;")
+    return (
+        "put_onto_battlefield(&PutOnto { objects: those(), under: Some(you()), "
+        "tapped: false, linked: false, attacking: None, counters: None })"
     )
 
 

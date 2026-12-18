@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from vellum_tools.phase_draft import Build, Unsupported, triggers
+from vellum_tools.phase_draft.compose import ability
 from vellum_tools.phase_draft.bridge import b1_damage_trigger
 from vellum_tools.phase_draft.node import Node
 
@@ -103,8 +104,9 @@ def spell_reading(card: str, targets: int = 1) -> tuple[Build, str]:
     return build, build.description
 
 
-def parent_kind(card: str, targets: int = 1) -> str:
+def parent_kind(card: str, targets: int = 1, moved: str = "") -> str:
     build, _ = spell_reading(card, targets)
+    build.moved = moved
     with pytest.raises(Unsupported) as raised:
         b1_damage_trigger.parent_target(
             Node({"type": "ParentTarget"}, "target"), build, 0
@@ -136,11 +138,13 @@ def test_a_parent_target_with_a_second_target_is_a_gap_of_its_own() -> None:
 
 
 def test_a_parent_target_of_an_object_that_moved_is_a_gap_of_its_own() -> None:
-    assert parent_kind("blur") == "target:ParentTarget@Moved"
+    assert parent_kind("blur", moved="left") == "target:ParentTarget@Moved"
 
 
 def test_a_parent_target_of_a_destroyed_object_is_moved() -> None:
-    assert parent_kind("consign to the pit") == "target:ParentTarget@Moved"
+    assert (
+        parent_kind("consign to the pit", moved="left") == "target:ParentTarget@Moved"
+    )
 
 
 def test_a_parent_target_of_a_controller_is_a_gap_of_its_own() -> None:
@@ -154,3 +158,52 @@ def test_a_parent_target_under_a_replacement_is_a_gap_of_its_own() -> None:
 
 def test_a_parent_target_with_no_target_before_it_is_a_gap_of_its_own() -> None:
     assert parent_kind("slip out the back", 0) == "target:ParentTarget@NoTarget"
+
+
+def chain(card: str, links: int | None = None) -> tuple[str, ...]:
+    """The effects of the card's spell, cut to its first `links` links when given."""
+    abilities = CARDS[card]["abilities"]
+    assert isinstance(abilities, list)
+    value = copy.deepcopy(abilities[0])
+    link = value
+    for _ in range((links or 0) - 1):
+        link = link["sub_ability"]
+    if links:
+        link["sub_ability"] = None
+    return ability(value, Build()).effects
+
+
+def test_a_target_that_stays_is_named_again_by_target() -> None:
+    # Act of Aggression: gain control, then untap that creature. The haste link after them
+    # is a different gap, so the chain is cut after the untap.
+    assert chain("act of aggression", 2) == (
+        "modify(target(), &[Modification::Control], Duration::EndOfTurn)",
+        "Effect::Untap(target())",
+    )
+
+
+def test_the_controller_of_a_destroyed_target_is_read_by_last_known_information() -> (
+    None
+):
+    assert chain("peak eruption") == (
+        "destroy(target())",
+        "deal_damage_to(controller_of(target()), 3)",
+    )
+
+
+def test_a_flicker_returns_what_the_exile_moved_by_those() -> None:
+    assert chain("cloudshift")[1].startswith(
+        "put_onto_battlefield(&PutOnto { objects: those(), under: Some(you()),"
+    )
+
+
+def test_a_sacrifice_unless_the_controller_pays_wraps_the_sacrifice() -> None:
+    node, build = trigger("rupture spire")
+    (drafted,) = triggers.abilities(node, build)
+    assert drafted.effects == ('unless_pays(&sacrifice(this()), you(), mana("{1}"))',)
+
+
+def test_a_sacrifice_unless_something_else_is_done_stays_rejected() -> None:
+    # Phase has no `unless_pay` for "unless you return a basic land card", so the
+    # sacrifice would read as unconditional.
+    assert rejection("harvest wurm") == "target:ParentTarget"

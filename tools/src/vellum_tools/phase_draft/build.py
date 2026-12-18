@@ -115,6 +115,18 @@ class Build:
     trigger_mode: str = ""
     # The Phase `type` of each effect already read in the ability being built, in order.
     chain: list[str] = field(default_factory=list)
+    # Where the ability's one target went, once an earlier link moved it: "" while it is
+    # still where it was targeted, "exiled" after an exile and "left" after any other move
+    # off the battlefield (destroy, sacrifice, return to hand, counter). A later link that
+    # reads `ParentTarget` decides from this whether `target()` still names the object.
+    moved: str = ""
+    # The Phase `type` of the effect being read, so that a target reader knows what acts on
+    # the target it returns.
+    consumer: str = ""
+    # The mana cost of a trigger's `unless_pay` ("sacrifice it unless you pay {1}") while the
+    # trigger's effect is read, or "". The effect reader that Phase left without a target
+    # ("Sacrifice" of `ParentTarget`) names the permanent with the ability.
+    unless_pay: str = ""
     # The `type` of each cost of the activated ability being built, and whether its cost has {X}.
     cost_types: list[str] = field(default_factory=list)
     cost_has_x: bool = False
@@ -136,6 +148,8 @@ class Build:
         """Starts the targets of the next top-level ability."""
         self.targets = []
         self.chain = []
+        self.moved = ""
+        self.consumer = ""
         self.cost_types = []
         self.cost_has_x = False
         self.subject = None
