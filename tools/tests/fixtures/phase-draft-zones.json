@@ -306,12 +306,16 @@
  "mana_counted": {
   "condition": null,
   "cost": null,
-  "description": "Add {R} for each creature you control.",
+  "description": "{T}: Add X mana of any one color, where X is the number of Allies you control.",
   "duration": null,
   "effect": {
    "produced": {
     "color_options": [
-     "Red"
+     "White",
+     "Blue",
+     "Black",
+     "Red",
+     "Green"
     ],
     "count": {
      "qty": {
@@ -320,7 +324,9 @@
        "properties": [],
        "type": "Typed",
        "type_filters": [
-        "Creature"
+        {
+         "Subtype": "Ally"
+        }
        ]
       },
       "type": "ObjectCount"

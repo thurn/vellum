@@ -158,9 +158,11 @@ def test_translates_a_hand_to_battlefield_choice_and_rejects_a_targeted_one() ->
 
 
 def test_translates_a_counted_amount_of_mana() -> None:
+    # The fixture is a tap ability's effect moved into a spell, since a counted amount in
+    # a mana ability has no vocabulary (`ManaSet` holds a fixed amount).
     assert phase_draft.ability(node("mana_counted")).expression() == (
         "Ability::spell().effect(&add_mana_of_one_color(you(), "
-        "Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::CREATURE), "
+        "Amount::Count(&permanents(Filter::All(&[Filter::Subtype(Subtype::Ally), "
         "Filter::Whose(&Players::You)])))))"
     )
 
