@@ -320,3 +320,57 @@ fn three_identical_conflicts_back_off_until_a_retry_or_new_generation() {
     assert_eq!(round().unwrap(), Some((pin.head, TipOutcome::TrainChecked)));
     assert_eq!(fleet.active().blocked, None);
 }
+
+/// A round selected before the train's deadline ends after the slice in which the deadline
+/// passes, so the next round selects again under the deadline's rule. Train 11's third
+/// generation began 11 minutes before its deadline, and its one round went on running 17,163
+/// kept checks for about two hours past it.
+#[test]
+fn a_round_ends_after_the_slice_in_which_the_deadline_passes() {
+    let mut fleet = setup(false);
+    fleet.linux.config.train.deadline_minutes = 10;
+    let world = &fleet.world;
+    let pin = fleet.active().pin;
+    let tip = &pin.head;
+    let mut checks = vec![check("a", 'a'), check("b", 'b'), check("c", 'c')];
+    checks[0].reuse = false;
+    checks[0].kind = TipCheckKind::Build;
+    *world.work.scoring.lock().unwrap() = Some(Scoring {
+        checks: checks
+            .iter()
+            .zip([25., 25., 90.])
+            .map(|(c, s)| priced(c, s))
+            .collect(),
+        areas: vec![],
+    });
+    world.work.set_checks(tip, checks.clone());
+    let clock = world.clock.clone();
+    let once = std::sync::atomic::AtomicBool::new(false);
+    let hook: fake::BeforeBatches = Arc::new(move || {
+        if !once.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            clock.advance(11.0 * 60.0);
+        }
+    });
+    world
+        .work
+        .before_batches
+        .lock()
+        .unwrap()
+        .insert("unit".into(), hook);
+    let outcome = fleet.local().verify(&fleet.linux, tip).unwrap();
+    let ran: Vec<_> = world
+        .work
+        .runs()
+        .into_iter()
+        .flat_map(|run| run.2)
+        .collect();
+    assert!(
+        !ran.contains(&checks[2].check),
+        "the round ran a slice after the deadline: {ran:?}, {outcome:?}"
+    );
+    assert!(
+        matches!(outcome, TipOutcome::Waiting { .. }),
+        "{outcome:?}"
+    );
+    assert_eq!(fleet.active().phase, Phase::Verifying);
+}

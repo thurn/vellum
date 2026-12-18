@@ -59,6 +59,15 @@ impl TipVerifier {
         } = slices;
         let mut first = true;
         let mut ran = 0;
+        // The round's obligations were selected when it began (see `select_train`). Past the
+        // deadline a selection forces only builds, protected, edited and failing checks, but one
+        // made before it keeps every earlier obligation. Train 11's third generation began 11
+        // minutes before its deadline, kept 25,281 checks, and its round went on running the
+        // 17,163 without a verdict for about two hours past the deadline. A round selected before
+        // the deadline now ends after the slice in which it passes, and the next round selects
+        // again under the deadline's rule, keeping every verdict.
+        let deadline = self.train.as_ref().and_then(|attempt| attempt.deadline);
+        let selected_past = super::select::past_deadline(deadline, ctx.clock.now());
         let mut estimated: Vec<CheckName> = Vec::new();
         loop {
             let settled = settled_keys(evidence);
@@ -115,6 +124,14 @@ impl TipVerifier {
                 eprintln!(
                     "ignite: train {} generation {}: the evidence of a slice was not taken, so \
                      the round ends: {error}",
+                    evidence.pin.train.0, evidence.pin.generation
+                );
+                return Ok(waiting);
+            }
+            if !selected_past && super::select::past_deadline(deadline, ctx.clock.now()) {
+                eprintln!(
+                    "ignite: train {} generation {} passed its deadline during the round, so the \
+                     round ends and the next one selects its obligations again",
                     evidence.pin.train.0, evidence.pin.generation
                 );
                 return Ok(waiting);
