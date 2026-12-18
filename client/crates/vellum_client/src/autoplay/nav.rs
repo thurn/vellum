@@ -14,9 +14,12 @@
 //! decline a creature waiting to be aimed. A confirm is left out when focus is not in the group
 //! the cycle went to, so that it never presses a control such as undo that the moves overshot
 //! into. Every few cycles end with `Cancel` twice (the first leaves a text field, the second
-//! closes a sheet or declines the prompt a card opened) and a primary press on what is left. It reads the client's focus
-//! targets (`Client::focus_targets`), the same list the navigation keys move among, and the
-//! role of each target's element in the latest frame, and nothing else.
+//! closes a sheet or declines the prompt a card opened) and a primary press on what is left.
+//! A cancel with nothing left to close opens the game menu, as Escape does in Arena, so while a
+//! sheet such as the game menu is open the policy presses `Cancel` until it closes, as a player
+//! would, before it goes on with its plan. It reads the client's focus targets
+//! (`Client::focus_targets`), the same list the navigation keys move among, the role of each
+//! target's element in the latest frame, and whether a sheet is open (`Client::sheet_open`).
 
 use std::collections::VecDeque;
 
@@ -61,6 +64,14 @@ pub(super) struct Navigator {
 impl Navigator {
     /// The next event to give the client, planning a new cycle when the last is done.
     pub(super) fn next(&mut self, client: &Client) -> Nav {
+        // While the game menu is open every other action goes to it, and its primary press
+        // and group jumps answer nothing on the table. One of a pair of cancels spent on
+        // something else, such as a card that a cancel puts back, leaves the other to open the
+        // menu, and the next pair then closes and opens it again, so it would stay open for
+        // the rest of the game. The plan waits until the menu is closed.
+        if client.sheet_open() {
+            return Nav::Cancel;
+        }
         if held(client) && self.queue.front() != Some(&Nav::Confirm) {
             const MOVES: [Nav; 4] = [Nav::Right, Nav::Down, Nav::Left, Nav::Up];
             self.queue.clear();
