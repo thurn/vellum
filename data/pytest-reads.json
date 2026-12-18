@@ -541,6 +541,9 @@
     "tools/tests/test_phase_draft.py": [
       "tools/tests/fixtures/phase-draft.json"
     ],
+    "tools/tests/test_phase_effects_players.py": [
+      "tools/tests/fixtures/phase-effects-players.json"
+    ],
     "tools/tests/test_phase_draft_triggers.py": [
       "tools/tests/fixtures/phase-triggers.json"
     ],

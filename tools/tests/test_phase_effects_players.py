@@ -1,0 +1,157 @@
+"""Pinned Phase entries for the player, damage, counter, mana and control effects."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+from vellum_tools.phase_draft import Build, Json, Node, Unsupported
+from vellum_tools.phase_draft.effects import effect
+
+FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-effects-players.json"
+CARDS: dict[str, Json] = json.loads(FIXTURE.read_text(encoding="utf-8"))
+CREATURES = "Filter::Types(Types::CREATURE)"
+
+
+def read(name: str, index: int = 0) -> tuple[str, Build]:
+    card = CARDS[name]
+    raw = cast(list[Json], card["abilities"])[index:][:1]
+    raw = raw[0] if raw else cast(Json, cast(list[Json], card["triggers"])[0]["execute"])
+    build = Build()
+    build.description = str(raw.get("description") or "")
+    result = effect(Node(raw["effect"], "effect"), build, raw.get("duration"))
+    return result, build
+
+
+def rejected(name: str, index: int = 0) -> str:
+    with pytest.raises(Unsupported) as error:
+        read(name, index)
+    return str(error.value)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("damnation", f"destroy_without_regeneration(permanents({CREATURES}))"),
+        (
+            "citywide bust",
+            f"destroy(permanents(Filter::All(&[{CREATURES}, toughness_at_least(4)])))",
+        ),
+        (
+            "consume the meek",
+            "destroy_without_regeneration(permanents(Filter::All(&["
+            f"{CREATURES}, mana_value_at_most(3)])))",
+        ),
+        (
+            "blasphemous act",
+            "Effect::DealDamage { to: Recipients::Permanents("
+            f"permanents({CREATURES})), amount: Amount::Fixed(13) }}",
+        ),
+        (
+            "delayed blast fireball",
+            "Effect::DealDamage { to: Recipients::Both(each_opponent(), permanents("
+            f"Filter::All(&[{CREATURES}, Filter::Whose(&Players::EachOpponent)]))), "
+            "amount: Amount::Fixed(5) }",
+        ),
+        (
+            "flame rift",
+            "Effect::DealDamage { to: Recipients::Players(each_player()), "
+            "amount: Amount::Fixed(4) }",
+        ),
+        (
+            "akroan phalanx",
+            "modify(permanents(Filter::All(&["
+            f"{CREATURES}, Filter::Whose(&Players::You)])), "
+            "&[Modification::ModifyPt(1, 0)], Duration::EndOfTurn)",
+        ),
+    ],
+)
+def test_effects_on_every_permanent_or_player(name: str, expected: str) -> None:
+    result, build = read(name)
+    assert result == expected
+    assert build.targets == []
+
+
+def test_gain_control_is_the_controllers_for_the_duration() -> None:
+    result, build = read("act of aggression")
+    assert result == "modify(target(), &[Modification::Control], Duration::EndOfTurn)"
+    assert len(build.targets) == 1
+
+
+def test_gain_control_without_a_duration_the_text_names_is_rejected() -> None:
+    raw = cast(list[Json], CARDS["act of aggression"]["abilities"])[0]
+    build = Build()
+    build.description = "Gain control of target creature until end of turn."
+    with pytest.raises(Unsupported, match="duration"):
+        effect(Node(raw["effect"], "effect"), build, None)
+
+
+def test_every_kind_of_counter() -> None:
+    assert read("contagion")[0] == (
+        "add_counters(target(), CounterKind::MinusTwoMinusOne, 2)"
+    )
+    assert read("boon of safety")[0] == (
+        "add_counters(target(), CounterKind::Shield, 1)"
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        (
+            "nylea's disciple",
+            "Effect::GainLife { player: you(), amount: "
+            "Amount::Devotion { players: Players::You, colors: Colors::GREEN } }",
+        ),
+        (
+            "lifestream's blessing",
+            "Effect::Draw { player: you(), count: Amount::Greatest(Stat::Power, "
+            f"&permanents(Filter::All(&[{CREATURES}, Filter::Whose(&Players::You)])))"
+            " }",
+        ),
+    ],
+)
+def test_variable_amounts(name: str, expected: str) -> None:
+    assert read(name)[0] == expected
+
+
+def test_variable_life_loss_of_a_target_player_adds_its_target() -> None:
+    result, build = read("essence harvest")
+    assert result.startswith("Effect::LoseLife { player: target_player(), amount: ")
+    assert build.targets == ["TargetSpec::player()"]
+
+
+@pytest.mark.parametrize(
+    ("name", "index", "expected"),
+    [
+        ("dark ritual", 0, "add_mana(you(), ManaSet::of(ManaColor::Black, 3))"),
+        (
+            "abstergo entertainment",
+            0,
+            "add_mana(you(), ManaSet::of(ManaColor::Colorless, 1))",
+        ),
+        (
+            "abandoned outpost",
+            1,
+            "add_mana_of_one_color(you(), Amount::Fixed(1))",
+        ),
+    ],
+)
+def test_mana_effects(name: str, index: int, expected: str) -> None:
+    assert read(name, index)[0] == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "index", "kind"),
+    [
+        ("channel the suns", 0, "effect:Mana.produced.colors"),
+        ("arms of hadar", 0, "target.controller"),
+        ("breath weapon", 0, "target.type_filters"),
+        ("drill too deep", 0, "target.type_filters"),
+    ],
+)
+def test_neighbouring_shapes_are_rejected(name: str, index: int, kind: str) -> None:
+    assert kind in rejected(name, index)
