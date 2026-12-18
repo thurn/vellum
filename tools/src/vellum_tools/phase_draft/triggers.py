@@ -54,12 +54,14 @@ def abilities(value: object, build: Build | None = None) -> list[Ability]:
         return result
     build.trigger_mode = mode if isinstance(mode, str) else ""
     try:
-        return read_trigger(node, build, TRIGGERS.reader(mode))
+        return read_trigger(node, build, TRIGGERS.reader(mode), mode)
     finally:
         build.trigger_mode = ""
 
 
-def read_trigger(node: Node, build: Build, reader: TriggerReader) -> list[Ability]:
+def read_trigger(
+    node: Node, build: Build, reader: TriggerReader, mode: object
+) -> list[Ability]:
     node.take("description")
     # A step trigger's constraint says whose step it is, so its reader takes it.
     constraint = None if mode in READS_CONSTRAINT else node.take("constraint")
