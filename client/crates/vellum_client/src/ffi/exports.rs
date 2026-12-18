@@ -17,6 +17,7 @@ use super::{
     VELLUM_WINDOW_WAYLAND, VELLUM_WINDOW_WIN32, VELLUM_WINDOW_XLIB, VellumClient, VellumInsets,
     VellumKey, VellumKeyCode, VellumPointer, VellumRequest, VellumWake, key_from_c, key_from_code,
     optional, pointer_from_c, report, request_to_c, shielded, surface_from_c, with_client,
+    with_setup_client,
 };
 
 /// What `vellum_client_frame` returns for a failed client: no frame is wanted.
@@ -221,7 +222,7 @@ pub unsafe extern "C" fn vellum_client_surface(
 ) -> u32 {
     // SAFETY: `app` is the host's pointer from `vellum_client_new`, used on one thread.
     unsafe {
-        with_client(app, VELLUM_STATUS_FAILED, |app| {
+        with_setup_client(app, VELLUM_STATUS_FAILED, |app| {
             let Some(layer) = NonNull::new(native_surface) else {
                 return VELLUM_STATUS_FAILED;
             };
@@ -259,7 +260,7 @@ pub unsafe extern "C" fn vellum_client_surface_window(
 ) -> u32 {
     // SAFETY: `app` is the host's pointer from `vellum_client_new`, used on one thread.
     unsafe {
-        with_client(app, VELLUM_STATUS_FAILED, |app| {
+        with_setup_client(app, VELLUM_STATUS_FAILED, |app| {
             let native = match (kind, NonNull::new(handle), NonNull::new(handle2)) {
                 (VELLUM_WINDOW_APPKIT_VIEW, Some(layer), _) => Native::MetalLayer(layer),
                 (VELLUM_WINDOW_WIN32, Some(hwnd), Some(hinstance)) => {
@@ -650,7 +651,7 @@ pub unsafe extern "C" fn vellum_client_offscreen(
 ) -> u32 {
     // SAFETY: `app` is the host's pointer from `vellum_client_new`, used on one thread.
     unsafe {
-        with_client(app, VELLUM_STATUS_FAILED, |app| {
+        with_setup_client(app, VELLUM_STATUS_FAILED, |app| {
             let drawn = app.surface_host.offscreen(width, height);
             if let Err(error) = &drawn {
                 report(error);

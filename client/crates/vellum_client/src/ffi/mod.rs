@@ -211,13 +211,55 @@ unsafe fn with_client<T>(
     body: impl FnOnce(&mut VellumClient) -> T,
 ) -> T {
     // SAFETY: the caller's promise.
+    unsafe { run_client(app, fallback, vellum_telemetry::hang::RESTART_AFTER, body) }
+}
+
+/// As [`with_client`], for a call that makes the renderer, which the watchdog gives longer
+/// before it restarts the app (`vellum_telemetry::hang::SETUP_RESTART_AFTER`).
+///
+/// # Safety
+///
+/// As for [`with_client`].
+#[allow(unsafe_code)]
+#[track_caller]
+unsafe fn with_setup_client<T>(
+    app: *mut VellumClient,
+    fallback: T,
+    body: impl FnOnce(&mut VellumClient) -> T,
+) -> T {
+    // SAFETY: the caller's promise.
+    unsafe {
+        run_client(
+            app,
+            fallback,
+            vellum_telemetry::hang::SETUP_RESTART_AFTER,
+            body,
+        )
+    }
+}
+
+/// Runs `body` as `with_client` does, marked to restart after `restart_after`.
+///
+/// # Safety
+///
+/// As for [`with_client`].
+#[allow(unsafe_code)]
+#[track_caller]
+unsafe fn run_client<T>(
+    app: *mut VellumClient,
+    fallback: T,
+    restart_after: std::time::Duration,
+    body: impl FnOnce(&mut VellumClient) -> T,
+) -> T {
+    // SAFETY: the caller's promise.
     let Some(client) = (unsafe { app.as_mut() }) else {
         return fallback;
     };
     if client.failed {
         return fallback;
     }
-    let _running = vellum_telemetry::hang::enter(std::panic::Location::caller());
+    let _running =
+        vellum_telemetry::hang::enter_within(std::panic::Location::caller(), restart_after);
     let caught = catch_unwind(AssertUnwindSafe(|| {
         #[cfg(feature = "tools")]
         assert!(

@@ -11,7 +11,8 @@
 //! of the binaries they fall in, which Sentry symbolicates from the uploaded debug files. Reading
 //! a stack's addresses copies no other memory, so no player data leaves with them.
 //!
-//! At [`RESTART_AFTER`] the app saves the call site for recovery and exits, even when crash
+//! At [`RESTART_AFTER`] (or [`SETUP_RESTART_AFTER`] for the call that makes the renderer) the app
+//! saves the call site for recovery and exits, even when crash
 //! reporting is disabled.
 //!
 //! The watchdog counts how long a call has run, not how long since the last frame: the host draws
@@ -44,6 +45,12 @@ pub const HANG_AFTER: Duration = Duration::from_secs(10);
 /// How long a single call may run before the app restarts in recovery mode.
 pub const RESTART_AFTER: Duration = Duration::from_secs(20);
 
+/// How long a call that makes the renderer may run before the app restarts in recovery mode.
+/// The first surface or offscreen call creates the GPU device and compiles every shader, which on
+/// a machine with a cold shader cache or one starved of CPU can take longer than
+/// [`RESTART_AFTER`] without being stuck. The freeze report is still written at [`HANG_AFTER`].
+pub const SETUP_RESTART_AFTER: Duration = Duration::from_secs(120);
+
 /// The longest the watchdog waits between looks at the mark.
 const POLL: Duration = Duration::from_millis(500);
 
@@ -55,6 +62,7 @@ const PAUSED_SLACK: Duration = Duration::from_secs(2);
 static BUSY: Busy = Busy {
     since_ms: AtomicU64::new(0),
     call: AtomicPtr::new(std::ptr::null_mut()),
+    restart_ms: AtomicU64::new(0),
     generation: AtomicU64::new(0),
     #[cfg(target_os = "macos")]
     thread: std::sync::atomic::AtomicU32::new(0),
@@ -69,6 +77,8 @@ struct Busy {
     since_ms: AtomicU64,
     /// Where in the library the running call came in.
     call: AtomicPtr<Location<'static>>,
+    /// How long the running call may run before the app restarts, in milliseconds.
+    restart_ms: AtomicU64,
     /// Counts calls, so that the watchdog reports a call once and can tell one call from the
     /// next.
     generation: AtomicU64,
@@ -86,6 +96,16 @@ fn now_ms() -> u64 {
 /// while another runs, on the same thread, restores the outer call's mark when it returns.
 #[must_use]
 pub fn enter(call: &'static Location<'static>) -> Call {
+    enter_within(call, RESTART_AFTER)
+}
+
+/// As [`enter`], for a call that may run for `restart_after` before the app restarts.
+#[must_use]
+pub fn enter_within(call: &'static Location<'static>, restart_after: Duration) -> Call {
+    let previous_restart = BUSY.restart_ms.swap(
+        u64::try_from(restart_after.as_millis()).unwrap_or(u64::MAX),
+        Ordering::Relaxed,
+    );
     let previous_call = BUSY
         .call
         .swap(std::ptr::from_ref(call).cast_mut(), Ordering::Relaxed);
@@ -96,6 +116,7 @@ pub fn enter(call: &'static Location<'static>) -> Call {
     Call {
         previous_since,
         previous_call,
+        previous_restart,
     }
 }
 
@@ -103,12 +124,15 @@ pub fn enter(call: &'static Location<'static>) -> Call {
 pub struct Call {
     previous_since: u64,
     previous_call: *mut Location<'static>,
+    previous_restart: u64,
 }
 
 impl Drop for Call {
     fn drop(&mut self) {
         BUSY.since_ms.store(self.previous_since, Ordering::Release);
         BUSY.call.store(self.previous_call, Ordering::Relaxed);
+        BUSY.restart_ms
+            .store(self.previous_restart, Ordering::Relaxed);
         BUSY.generation.fetch_add(1, Ordering::Relaxed);
     }
 }
@@ -216,6 +240,7 @@ impl Timer {
         now: Duration,
         poll: Duration,
         after: Duration,
+        restart_after: Duration,
         generation: u64,
         started: Option<Duration>,
     ) -> (Option<Duration>, Action) {
@@ -234,7 +259,7 @@ impl Timer {
         let action = if running >= after && self.reported.is_none() {
             self.reported = Some((generation, start));
             Action::Report(running)
-        } else if running >= RESTART_AFTER {
+        } else if running >= restart_after {
             Action::Restart
         } else {
             Action::Wait
@@ -266,11 +291,13 @@ fn watch(
         drop(held);
         let generation = BUSY.generation.load(Ordering::Acquire);
         let since = BUSY.since_ms.load(Ordering::Acquire);
+        let restart_after = Duration::from_millis(BUSY.restart_ms.load(Ordering::Relaxed));
         let started = since.checked_sub(1).map(Duration::from_millis);
         let (returned, action) = timer.check(
             Duration::from_millis(now_ms()),
             poll,
             after,
+            restart_after,
             generation,
             started,
         );
@@ -386,7 +413,14 @@ mod tests {
     fn tick(timer: &mut Timer, clock: &FakeClock, generation: u64, started: Duration) -> Action {
         clock.advance(POLL);
         timer
-            .check(clock.now(), POLL, HANG_AFTER, generation, Some(started))
+            .check(
+                clock.now(),
+                POLL,
+                HANG_AFTER,
+                RESTART_AFTER,
+                generation,
+                Some(started),
+            )
             .1
     }
 
@@ -401,6 +435,29 @@ mod tests {
                 _ => Action::Wait,
             };
             assert_eq!(tick(&mut timer, &clock, 1, Duration::ZERO), expected);
+        }
+    }
+
+    #[test]
+    fn a_setup_call_is_reported_at_ten_seconds_and_restarts_only_at_two_minutes() {
+        let clock = FakeClock::default();
+        let mut timer = Timer::new(clock.now());
+        for i in 1..=240 {
+            clock.advance(POLL);
+            let (_, action) = timer.check(
+                clock.now(),
+                POLL,
+                HANG_AFTER,
+                SETUP_RESTART_AFTER,
+                1,
+                Some(Duration::ZERO),
+            );
+            let expected = match i {
+                20 => Action::Report(HANG_AFTER),
+                240 => Action::Restart,
+                _ => Action::Wait,
+            };
+            assert_eq!(action, expected, "tick {i}");
         }
     }
 
@@ -437,7 +494,7 @@ mod tests {
             Action::Report(HANG_AFTER)
         );
         assert_eq!(
-            timer.check(clock.now(), POLL, HANG_AFTER, 3, None),
+            timer.check(clock.now(), POLL, HANG_AFTER, RESTART_AFTER, 3, None),
             (Some(HANG_AFTER), Action::Wait)
         );
     }
