@@ -564,7 +564,13 @@ fn a_check_switched_back_on_by_a_landing_the_train_lacks_is_not_switched_off_aga
     .unwrap();
     list_check(&mut conn, "unit:one");
     list_check(&mut conn, "unit:held");
-    let lease = report(&mut conn, &train.pin, &[], &["unit:one", "unit:held"], &clock);
+    let lease = report(
+        &mut conn,
+        &train.pin,
+        &[],
+        &["unit:one", "unit:held"],
+        &clock,
+    );
     write(&mut conn, |tx| {
         train::set_phase(tx, &lease, Phase::Repairing, clock.now())
     });
@@ -575,7 +581,11 @@ fn a_check_switched_back_on_by_a_landing_the_train_lacks_is_not_switched_off_aga
     upkeep.pass(&mut conn, clock.now()).unwrap();
     assert_eq!(state_of(&conn, "unit:one"), "off");
     assert_eq!(state_of(&conn, "unit:held"), "on");
-    assert_eq!(active(&conn).pin, train.pin, "`unit:held` holds the generation");
+    assert_eq!(
+        active(&conn).pin,
+        train.pin,
+        "`unit:held` holds the generation"
+    );
     let triage_tickets = |conn: &Connection| -> Vec<String> {
         conn.prepare("SELECT id FROM tickets WHERE title='Triage switched-off unit checks'")
             .unwrap()
@@ -611,7 +621,11 @@ fn a_check_switched_back_on_by_a_landing_the_train_lacks_is_not_switched_off_aga
         upkeep.pass(&mut conn, clock.now()).unwrap();
     }
 
-    assert_eq!(state_of(&conn, "unit:one"), "on", "left as the landing set it");
+    assert_eq!(
+        state_of(&conn, "unit:one"),
+        "on",
+        "left as the landing set it"
+    );
     assert_eq!(triage_tickets(&conn), filed, "no second triage ticket");
     assert_eq!(
         switch_offs::entries(&conn, train.pin.train).unwrap().len(),

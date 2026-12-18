@@ -5015,11 +5015,11 @@ without a confirmed landing" owns:
   rest of the train too: it neither switches it off again nor files another
   triage ticket for it, even while the generation that failed it is still held
   by another check. On train 8 two held checks kept generation 1 from being
-  recut, and upkeep switched the same three `pytest` checks off four times in
-  an hour, once after each fix landed on `staging` and switched them back on.
-  If a check the train switched off fails again in
-  a later generation, the verifier ignored the lease, and every new generation
-  would fail it again, so upkeep escalates the train at once as an Ignite fault.
+  recut, and upkeep switched the same three `pytest` checks off four times in an
+  hour, once after each fix landed on `staging` and switched them back on. If a
+  check the train switched off fails again in a later generation, the verifier
+  ignored the lease, and every new generation would fail it again, so upkeep
+  escalates the train at once as an Ignite fault.
 - A check with a product catch, one in `[rules] protected` or a build check
   keeps holding the train. Its failure already has an open repair ticket, so
   upkeep files no other ticket: it comments once on the repair ticket that the
