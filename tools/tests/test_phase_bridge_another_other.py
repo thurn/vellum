@@ -1,5 +1,6 @@
 """Phase's `Another` property where it means "other than this object": `Objects::Other` in
-conditions, counts and mass effects, and `TargetSpec::other()` on a permanent's target."""
+conditions, counts and mass effects, and `TargetSpec::other()` on a permanent's target.
+"""
 
 import copy
 import json
@@ -77,6 +78,5 @@ def test_destroy_all_other_with_a_dropped_exception_is_rejected() -> None:
 def test_another_on_a_spells_first_target_stays_rejected() -> None:
     value = copy.deepcopy(CARDS["Fall of the Hammer"]["abilities"][0])
     assert (
-        rejected(lambda: phase_draft.ability(value))
-        == "target_property:Another@first"
+        rejected(lambda: phase_draft.ability(value)) == "target_property:Another@first"
     )
