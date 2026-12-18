@@ -65,13 +65,14 @@ class Outcome:
 
 
 def command(
-    args: list[str], cwd: Path = paths.ENGINE
+    args: list[str], cwd: Path = paths.ENGINE, env: dict[str, str] | None = None
 ) -> subprocess.CompletedProcess[str]:
-    """Runs a step's command with the binaries' target directory, capturing what it says."""
+    """Runs a step's command with the binaries' target directory and the variables in `env`,
+    capturing what it says."""
     return subprocess.run(
         args,
         cwd=cwd,
-        env=paths.run_env(),
+        env={**paths.run_env(), **(env or {})},
         capture_output=True,
         text=True,
         check=False,

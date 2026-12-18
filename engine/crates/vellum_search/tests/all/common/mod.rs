@@ -41,7 +41,7 @@ pub fn fixed_game(seed: u64) -> (GameTable, State) {
 
 /// The game `seed` deals from `t`, under the exact profile on even seeds and smart stops on
 /// odd ones.
-fn dealt(t: GameTable, seed: u64) -> (GameTable, State) {
+pub fn dealt(t: GameTable, seed: u64) -> (GameTable, State) {
     let profile = if seed.is_multiple_of(2) {
         Profile::EXACT
     } else {

@@ -136,7 +136,7 @@ fn pool_deck_from(seed: u64, cards: &[&'static CardDef]) -> Vec<(u8, &'static st
 const FUZZ_DECK: usize = 40;
 
 /// Nonbasic cards in a fuzz deck at most, about a deck's spells and nonbasic lands.
-const FUZZ_NONBASICS: usize = 23;
+pub const FUZZ_NONBASICS: usize = 23;
 
 /// A legal 40-card deck of the cards implemented so far, for random play: up to 23 nonbasic
 /// cards chosen by `seed`, each at most once as in a draft, and basic lands in turn for
@@ -191,7 +191,8 @@ pub fn shared_deck(
 
 /// A card's place in `seed`'s fuzz deck order: a 64-bit FNV-1a hash of its name, mixed with
 /// `seed` through `SplitMix64` so that every seed orders the cards differently.
-fn rank(seed: u64, name: &str) -> u64 {
+#[must_use]
+pub fn rank(seed: u64, name: &str) -> u64 {
     let hash = name.bytes().fold(0xCBF2_9CE4_8422_2325_u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01B3)
     });

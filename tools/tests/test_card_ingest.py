@@ -64,11 +64,17 @@ class Commands:
         )
 
     def __call__(
-        self, args: list[str], cwd: Path = paths.ENGINE
+        self,
+        args: list[str],
+        cwd: Path = paths.ENGINE,
+        env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         self.ran.append(args)
         out, err, code = "", "", 0
-        if "build" in args:
+        if "batch::" in args:
+            # The fuzz games: none fails (`test_card_ingest_fuzz.py` covers failures).
+            Path((env or {})["VELLUM_FUZZ_REPORT"]).write_text("")
+        elif "build" in args:
             broken = [n for n in BROKEN if self.path(n).is_file()]
             if broken:
                 code = 101
