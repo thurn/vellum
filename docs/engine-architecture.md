@@ -2303,10 +2303,10 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
   their own way.
 - Of a card's generated scenarios (`vellum_cards::derive`), the dump exports
   only its witnesses (`vellum_cards::mutation::witnesses`): a greedy cover of
-  the mutants they kill that its hand-written scenarios don't, as the oracles see
-  a kill, and one scenario for each ability or casting option no other exported
-  scenario exercises. Every hand-written scenario is exported. A generated
-  scenario that adds neither tells an oracle little about the card's
+  the mutants they kill that its hand-written scenarios don't, as the oracles
+  see a kill, and one scenario for each ability or casting option no other
+  exported scenario exercises. Every hand-written scenario is exported. A
+  generated scenario that adds neither tells an oracle little about the card's
   definition, and each one exported costs a run in both engines.
 - The dump adds 100 generated scenarios (`vellum_cards::generate`, filed under
   "Generated"): a seeded turn 3 main phase of random lands, permanents and cards
