@@ -166,7 +166,10 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
             &among,
             options,
             &mut run,
-            Some(&|name, family| prices.defer_listing(name, family)),
+            Some(&super::prepare::Gating {
+                cold: &|name, family| prices.defer_listing(name, family),
+                defer: &|run| prices.defer_refused(run),
+            }),
             &prices.scopes,
             None,
         )

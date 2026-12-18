@@ -33,6 +33,8 @@ struct Meter {
     whole: BTreeSet<String>,
     packages: BTreeMap<String, Vec<String>>,
     current: BTreeSet<String>,
+    /// Each product the meter refused to build, with the output its refusal names.
+    refused: Mutex<BTreeSet<(String, PathBuf)>>,
 }
 
 impl Meter {
@@ -50,6 +52,42 @@ impl Meter {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    /// A failed build of `product` that never started, whose output says why the meter did
+    /// not build it.
+    fn refuse(&self, product: &str) -> BuildResult {
+        let output = self
+            .outputs
+            .join(format!("stale-gate-{}-{product}.txt", std::process::id()));
+        // Only a product that was current when the gate planned its builds can have had its
+        // inputs change since. On 2026-12-17 every refusal said that the product's inputs
+        // changed during the gate, and three landings that touched none of them failed.
+        let why = if self.current.contains(product) {
+            format!(
+                "{product} was current when the gate planned its builds and is not current now; \
+                 its inputs may have changed during the gate. Run the gate again."
+            )
+        } else {
+            format!(
+                "the gate planned no build of {product}, so the checks that need it are left to \
+                 tip verification."
+            )
+        };
+        let reason = format!("{}{why}", crate::build::NOT_STARTED);
+        if let Err(error) =
+            std::fs::create_dir_all(&self.outputs).and_then(|()| std::fs::write(&output, &reason))
+        {
+            eprintln!("{reason} {error}");
+        }
+        self.refused
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert((product.to_owned(), output.clone()));
+        BuildResult::Failed {
+            output,
+            usage: Usage::default(),
+        }
+    }
+
     fn run_build(
         &self,
         tree: &TreeId,
@@ -63,27 +101,13 @@ impl Meter {
                 !packages.is_empty() && packages.iter().all(|name| edited.contains(name))
             });
             if sealed || !approved {
-                // The planning proof can expire if inputs change. Never turn an
-                // optional request into a build while serving the checks.
+                // The planning proof can expire if inputs change. Never turn an optional request
+                // into a build while serving the checks. A listing that meets this refusal is
+                // left to tip verification (`Prices::defer_refused`), not read as a fault.
                 return if self.builds.current(tree, product, packages) {
                     BuildResult::Current
                 } else {
-                    let output = self
-                        .outputs
-                        .join(format!("stale-gate-{}-{product}.txt", std::process::id()));
-                    let reason = format!(
-                        "{}the inputs of {product} changed during the gate. Run the gate again.",
-                        crate::build::NOT_STARTED
-                    );
-                    if let Err(error) = std::fs::create_dir_all(&self.outputs)
-                        .and_then(|()| std::fs::write(&output, &reason))
-                    {
-                        eprintln!("{reason} {error}");
-                    }
-                    BuildResult::Failed {
-                        output,
-                        usage: Usage::default(),
-                    }
+                    self.refuse(product)
                 };
             }
         }
@@ -281,6 +305,7 @@ impl Prices {
             whole,
             packages,
             current,
+            refused: Mutex::default(),
         });
         let mut ctx = ctx.clone();
         ctx.builds = meter.clone();
@@ -302,6 +327,39 @@ impl Prices {
                 && needs.iter().any(|need| {
                     !self.meter.whole.contains(need) && !self.meter.current.contains(need)
                 })
+    }
+
+    /// Leaves to tip verification each family whose listing failed only because the meter
+    /// refused to build a product for it, and drops those refusals from the run's faults. The
+    /// gate decides which families to list from what was current when it priced the landing
+    /// ([`Self::defer_listing`]); a product can stop being current before a listing asks for
+    /// it, and the gate then builds nothing it did not plan to, so the family is cold.
+    pub(in crate::checks) fn defer_refused(&self, run: &mut CheckRun) {
+        let refused = self
+            .meter
+            .refused
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if refused.is_empty() {
+            return;
+        }
+        run.build_failures
+            .retain(|failure| !refused.contains(failure));
+        // A product that also failed a build the gate did start is a fault of the change.
+        let deferred = |product: &String| {
+            refused.iter().any(|(p, _)| p == product)
+                && !run.build_failures.iter().any(|(p, _)| p == product)
+        };
+        let (cold, failed): (Vec<_>, Vec<_>) = std::mem::take(&mut run.listing_build_failures)
+            .into_iter()
+            .partition(|(_, product)| deferred(product));
+        run.listing_build_failures = failed;
+        for (family, _) in cold {
+            if !run.cold_families.contains(&family) {
+                run.cold_families.push(family);
+            }
+        }
     }
 
     pub(in crate::checks) fn plan(
@@ -405,6 +463,14 @@ impl Prices {
     }
 
     pub(in crate::checks) fn describe(&self, plan: &mut GatePlan, run: &CheckRun) {
+        let refused: BTreeSet<String> = self
+            .meter
+            .refused
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .map(|(product, _)| product.clone())
+            .collect();
         if let Some(price) = &mut plan.pricing {
             for name in &run.cold_families {
                 if let Some(products) = self.families.get(name) {
@@ -412,7 +478,8 @@ impl Prices {
                         products
                             .iter()
                             .filter(|p| {
-                                !self.meter.current.contains(*p) && !self.meter.whole.contains(*p)
+                                !self.meter.whole.contains(*p)
+                                    && (!self.meter.current.contains(*p) || refused.contains(*p))
                             })
                             .cloned(),
                     );

@@ -22,6 +22,14 @@ use super::time_lines::Stopwatch;
 
 /// The landing gate's test for a family it leaves unlisted, given its name and declaration.
 pub(crate) type Cold<'a> = &'a dyn Fn(&str, &Family) -> bool;
+
+/// How the landing gate lists: `cold` says which families it leaves unlisted before listing,
+/// and `defer` moves to `run.cold_families` each family whose listing failed only because the
+/// gate would not build a product for it, so that refusal is not read as a fault.
+pub(crate) struct Gating<'a> {
+    pub(crate) cold: Cold<'a>,
+    pub(crate) defer: &'a dyn Fn(&mut CheckRun),
+}
 use super::{
     BeforeFamily, CheckRun, Checks, Final, Keyed, ListError, OpenTree, Prepared, RunOptions,
 };
@@ -158,7 +166,10 @@ impl Checks {
             among,
             options,
             run,
-            Some(cold),
+            Some(&Gating {
+                cold,
+                defer: &|_| {},
+            }),
             &BTreeMap::new(),
             None,
         )
@@ -188,11 +199,11 @@ impl Checks {
         among: &[(&str, &Family)],
         options: &RunOptions,
         run: &mut CheckRun,
-        gate: Option<Cold<'_>>,
+        gate: Option<&Gating<'_>>,
         scopes: &BTreeMap<String, Vec<String>>,
         only: Option<&HashSet<CheckName>>,
     ) -> Vec<Prepared> {
-        let fail_fast = gate.is_some();
+        let defer = gate.map(|gate| gate.defer);
         // Every family's listing hash from one reading of the tree, and one request for every
         // kept listing, so a hub that cannot be reached costs its timeout once, not once per
         // family.
@@ -231,10 +242,10 @@ impl Checks {
             .collect();
         run.slow(ctx, "comparing newest listings by package", reusing);
         let mut among = among.to_vec();
-        if let Some(cold) = gate {
+        if let Some(gate) = gate {
             among.retain(|&(name, family)| {
                 let whole = matches!(reuse.get(name), Some(Reuse::Whole(_)));
-                let unlisted = !kept.contains_key(name) && !whole && cold(name, family);
+                let unlisted = !kept.contains_key(name) && !whole && (gate.cold)(name, family);
                 if unlisted {
                     run.cold_families.push(name.to_owned());
                 }
@@ -255,7 +266,7 @@ impl Checks {
                 reuse: reuse.remove(name),
             })
             .collect();
-        if !fail_fast {
+        let Some(defer) = defer else {
             let prepared = self.prepare_at_once(ctx, tree, work, options, run, only);
             if options.class == Class::Tip {
                 self.share_platform_listings(
@@ -265,7 +276,7 @@ impl Checks {
                 );
             }
             return prepared;
-        }
+        };
         // The families that build nothing to be listed are listed first, at once, while the
         // products the others need to be listed build.
         let (free, building): (Vec<FamilyWork>, Vec<FamilyWork>) =
@@ -288,12 +299,16 @@ impl Checks {
             }
         }
         let mut prepared = self.list_while_building(ctx, tree, free, &products, options, run);
+        // A product the gate would not build is no fault: the families that need it to be
+        // listed meet the same refusal below, and are left to tip verification.
+        defer(run);
         if known_fault(&prepared, run) {
             run.unlisted
                 .extend(building.iter().map(|w| w.name.to_owned()));
             return prepared;
         }
         prepared.extend(self.prepare_at_once(ctx, tree, building, options, run, only));
+        defer(run);
         prepared
     }
 

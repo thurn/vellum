@@ -160,7 +160,10 @@ impl Checks {
                 families,
                 options,
                 run,
-                Some(cold),
+                Some(&super::prepare::Gating {
+                    cold,
+                    defer: &|run| prices.defer_refused(run),
+                }),
                 &prices.scopes,
                 None,
             )
