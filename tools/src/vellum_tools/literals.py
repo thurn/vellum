@@ -26,6 +26,7 @@ ALLOWLIST: Path = paths.REPO / "data" / "literals-allowlist.json"
 
 SCOPE: tuple[str, ...] = (
     "engine/crates/vellum_session",
+    "engine/crates/vellum_view",
     "engine/crates/vellum_protocol",
     "client/crates/game_hud",
     "client/crates/app_screens",
