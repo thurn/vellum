@@ -446,6 +446,21 @@ fn a_canonical_host_that_owns_no_portable_family_sweeps_them_as_a_helper() {
         .canonical_hosts
         .insert(Os::Macos, "mac".into());
     assert_eq!(linux.config.portable_verifier("zeta"), Some(Os::Macos));
+    // cygnus lists a portable family it does not own from the owner's listing, with every
+    // check not runnable here. Its sweep cut its batches from the runnable checks alone, so it
+    // cut none and ran nothing.
+    let cut = commit(CUT);
+    let listed = fleet.world.work.listed(&cut);
+    fleet.world.work.set_checks(
+        &cut,
+        listed
+            .into_iter()
+            .map(|mut check| {
+                check.runnable = false;
+                check
+            })
+            .collect(),
+    );
     let (_, outcome) = owner.round(&linux, 0).unwrap().unwrap();
     assert_eq!(
         outcome,

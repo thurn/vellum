@@ -226,8 +226,8 @@ impl TipVerifier {
         )?;
         let mut pending = Vec::new();
         let mut failed_before = Vec::new();
-        // The scope marks a portable check runnable only on its family's owner. A helper runs
-        // every one of its families that it lists, and so does a canonical host that helps.
+        // The scope marks a portable check runnable only on its family's owner (see
+        // `Scope::this_round`), but `sweep_scope` kept the ones this host sweeps.
         let runnable = |check: &TipCheck| match platform {
             Some(_) => check.runnable || helps(ctx, &host, check),
             None => runs_on(ctx, &host, &check.family),
@@ -413,22 +413,42 @@ impl TipVerifier {
     }
 }
 
-/// Keeps the checks of `listing` that `host`'s sweep runs: a helper's portable checks, or a
-/// canonical host's own platform's checks. A canonical host that is also a `[train] helpers`
-/// machine keeps the portable checks of its `families` as well. cygnus is the canonical Linux
-/// host, but trains give every portable family to macOS, so its sweeps listed none of them, and
-/// `script` went 60 hours without a verdict at `master` while cygnus sat idle.
+/// Keeps the checks of `listing` that `host`'s sweep runs, and marks them runnable here: a
+/// helper's portable checks, or a canonical host's own platform's checks. A canonical host that
+/// is also a `[train] helpers` machine keeps the portable checks of its `families` as well.
+/// cygnus is the canonical Linux host, but trains give every portable family to macOS, so its
+/// sweeps listed none of them, and `script` went 60 hours without a verdict at `master` while
+/// cygnus sat idle.
+///
+/// The listing marks a portable check runnable only on its family's owner, and the sweep cuts
+/// its batches from the runnable checks alone (see `record_listing`). On December 18 cygnus's
+/// sweeps at `master` set out to run 285,000 portable checks, cut no batch from them, and ran
+/// nothing, so `client-interface` went more than a day without a verdict there. Checks switched
+/// off are marked too, because every machine cuts its batches over them and must cut the same
+/// batches to claim them from the hub.
 fn sweep_scope(ctx: &Context, host: &str, platform: Option<Os>, listing: &mut TipSet) {
     let Some(platform) = platform else {
         listing.portable_only();
+        for check in listing.checks.iter_mut().chain(listing.off.iter_mut()) {
+            check.runnable = runs_on(ctx, host, &check.family);
+        }
         return;
     };
-    let (helped, rest): (Vec<TipCheck>, Vec<TipCheck>) = std::mem::take(&mut listing.checks)
-        .into_iter()
-        .partition(|check| helps(ctx, host, check));
-    listing.checks = rest;
+    let mut helped = Vec::new();
+    for list in [&mut listing.checks, &mut listing.off] {
+        let (mut ours, rest): (Vec<TipCheck>, Vec<TipCheck>) = std::mem::take(list)
+            .into_iter()
+            .partition(|check| helps(ctx, host, check));
+        for check in &mut ours {
+            check.runnable = true;
+        }
+        *list = rest;
+        helped.push(ours);
+    }
     listing.train_platform(ctx, platform);
-    listing.checks.extend(helped);
+    let mut helped = helped.into_iter();
+    listing.checks.extend(helped.next().into_iter().flatten());
+    listing.off.extend(helped.next().into_iter().flatten());
 }
 
 /// Whether `check` is a portable check that `host` sweeps as a `[train] helpers` machine.

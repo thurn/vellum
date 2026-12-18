@@ -4942,7 +4942,11 @@ round that moves `green` to the newest `staging` tip goes first when one is due
   as its own platform's, claiming their batches the same way. Trains give every
   portable family to the macOS host, so cygnus, the canonical Linux host, swept
   none of them, and `script` went 60 hours without a verdict at `master` while
-  cygnus was idle and the macOS host verified trains.
+  cygnus was idle and the macOS host verified trains. The sweep marks those
+  checks runnable on the host, because its listing marks a portable check
+  runnable only on the family's owner and the sweep cuts batches from runnable
+  checks alone. Until December 18, cygnus's sweeps set out to run about 285,000
+  portable checks at `master`, cut no batch, and ran nothing.
 - A sweep claims its batches with `/tips/claim`, outside any train lease. The
   hub refuses such a claim only at the head of a train that is being prepared,
   verified or repaired, whose batches go through the verifier lease. Until
