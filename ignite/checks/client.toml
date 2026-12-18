@@ -957,7 +957,8 @@ test_limit = 600
 # (docs/ignite.md, "Observed inputs").
 # The filterset leaves out the packages of `client-platform-test`. It is written without spaces,
 # since Ignite splits the command on whitespace.
-list = "cargo nextest list --locked --cargo-quiet {packages} --cargo-message-format json-render-diagnostics --message-format json -E !(package(vellum_client)|package(vellum_desktop)|package(vellum_host)|package(vellum_render)|package(vellum_pictures)|package(vellum_telemetry)|package(vellum_update))"
+# The filterset also leaves out the whole-pack sweeps that `client-test-sweeps` runs every 24 hours.
+list = "cargo nextest list --locked --cargo-quiet {packages} --cargo-message-format json-render-diagnostics --message-format json -E !(package(vellum_client)|package(vellum_desktop)|package(vellum_host)|package(vellum_render)|package(vellum_pictures)|package(vellum_telemetry)|package(vellum_update)&!(package(vellum_inspect_tests)&(test(=specs::every_card_spec_moment_opens_and_plays_to_its_end)|test(=differential::the_check_times_find_every_planted_fault)|test(=recorded::every_recorded_script_finds_what_its_steps_name)|test(=stories::a_written_story_replays_a_moment_of_every_fixture)))"
 # Runtime tuning and recording inputs affect test results. Re-list only packages whose
 # source, Cargo configuration or observed compile inputs can change their test names.
 listing_uses_compile_inputs = true
@@ -1026,6 +1027,71 @@ vellum_inspect = [
   "data/audio/loops.json",
   "data/client/test-faults/**",
 ]
+vellum_inspect_tests = [
+  "crate:vellum_record",
+  "data/client/corpus.txt",
+  "docs/sample-decks/**",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
+  "tools/src/vellum_tools/ignite/client_validation.py",
+  "tools/src/vellum_tools/ignite/client_windows.py",
+  "tools/src/vellum_tools/windows_cross.py",
+  "data/client/*.json",
+  "data/client/effects/**",
+  "data/client/profiles/**",
+  "data/design-tokens.json",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/set-groups.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/words/**",
+  "data/audio/manifest.json",
+  "data/audio/loops.json",
+  "data/client/conventions/**",
+  "data/client/test-faults/**",
+]
+
+# The four whole-pack sweeps of `vellum_inspect_tests`, moved out of `client-test` so that a
+# landing gate or a release train does not run them, and run here once every 24 hours. On
+# 2026-12-17 the median costs per run on the hub were 1,337 billion instructions for
+# `specs::every_card_spec_moment_opens_and_plays_to_its_end`, 910 for
+# `differential::the_check_times_find_every_planted_fault`, 614 for
+# `recorded::every_recorded_script_finds_what_its_steps_name` and 571 for
+# `stories::a_written_story_replays_a_moment_of_every_fixture`: together half of the 6,838 billion
+# that all 1,472 `client-test` checks cost. Each one replays every recording, card spec moment or
+# fixture in the pack to check one property of all of them, and a change that breaks one
+# recording is still caught by that recording's own tests in `client-test` (`replay`, `verbs_zones`
+# and the per-fixture tests), so the sweep adds coverage of the rest of the pack, which a day's
+# delay costs little.
+[family.client-test-sweeps]
+stage = "nightly"
+# About 3,400 billion instructions, at 17 billion a CPU-second, is 3.4 CPU-minutes.
+cpu_minutes = 5.0
+native_tier = "scheduled"
+schedule_hours = 24
+kind = "regression"
+adapter = "nextest"
+platforms = "any"
+needs = ["client-tests", "python-env", "client-headless"]
+list_needs = ["client-tests"]
+# The sweeps use the inspector runner's growing grant, as in `client-test`.
+grows = true
+# The filterset names exactly the tests `client-test` leaves out. It is written without spaces,
+# since Ignite splits the command on whitespace.
+list = "cargo nextest list --locked --cargo-quiet {packages} --cargo-message-format json-render-diagnostics --message-format json -E package(vellum_inspect_tests)&(test(=specs::every_card_spec_moment_opens_and_plays_to_its_end)|test(=differential::the_check_times_find_every_planted_fault)|test(=recorded::every_recorded_script_finds_what_its_steps_name)|test(=stories::a_written_story_replays_a_moment_of_every_fixture))"
+listing_uses_compile_inputs = true
+listing_ignores_comments = true
+run = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client tests cargo nextest run --locked --cargo-quiet {packages} --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
+inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  "crate-closure",
+  ".config/nextest.toml",
+]
+
+# The same run-time reads as `vellum_inspect_tests` in `client-test`, for the same reasons.
+[family.client-test-sweeps.package_inputs]
 vellum_inspect_tests = [
   "crate:vellum_record",
   "data/client/corpus.txt",

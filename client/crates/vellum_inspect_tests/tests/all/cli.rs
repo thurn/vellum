@@ -528,7 +528,15 @@ fn two_timeline_runs_print_identical_bytes() {
 fn export_writes_the_messages_find_gives_after_the_own_timings() {
     use vellum_protocol::ipc::{FixtureMessage, STAGE_TIMINGS};
     let directory = std::env::temp_dir().join(format!("client-export-{}", std::process::id()));
-    let printed = ok(&["export", directory.to_str().unwrap()]);
+    // `--only` exports the one recording the test reads. Exporting the whole pack cost about
+    // 530 billion instructions a run, a twelfth of the `client-test` family, to read one file;
+    // `replay::every_script_replays_to_its_view` already opens every recording in the pack.
+    let printed = ok(&[
+        "export",
+        directory.to_str().unwrap(),
+        "--only",
+        RECORDING,
+    ]);
     let file = directory.join(format!("{RECORDING}.you.json"));
     let read: Vec<FixtureMessage> = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
     let found = vellum_inspect::recordings::find(RECORDING, vellum_protocol::Seat::P0).unwrap();
