@@ -25,8 +25,8 @@ SELF: Json = {"type": "SelfRef"}
 ATTACHED: Json = {"type": "AttachedTo"}
 ANOTHER: Json = {"type": "Another"}
 FACE_DOWN: Json = {"type": "FaceDown"}
-BATTLEFIELD = ["Battlefield"]
-GRAVEYARD = ["Graveyard"]
+BATTLEFIELD: list[str] = ["Battlefield"]
+GRAVEYARD: list[str] = ["Graveyard"]
 
 # Phase's step for each `TurnStep`.
 STEPS: dict[str, str] = {
@@ -260,7 +260,7 @@ def event_trigger(event: str, zones_of: dict[str, list[str]]) -> TriggerReader:
     return read
 
 
-CONSTANTS = {
+CONSTANTS: dict[str, str] = {
     "Enters": "ENTERS",
     "Dies": "DIES",
     "Leaves": "LEAVES",
