@@ -119,6 +119,81 @@ def deal_damage(fallback: Reader) -> Reader:
     return read
 
 
+# What the description must say about who receives the damage. Phase writes `Any` for
+# "target artifact creature" and "target player or planeswalker" too, and `Controller`
+# for "you or this creature", so the node's `target` alone proves nothing.
+PREVENT_TO: dict[str, re.Pattern[str]] = {
+    "Any": re.compile(
+        r"\bPrevent the next \d+ damage that would be dealt to any target this turn(?:\.|$)",
+        re.I,
+    ),
+    "Typed": re.compile(
+        r"\bPrevent the next \d+ damage that would be dealt to target creature this turn(?:\.|$)",
+        re.I,
+    ),
+    "Controller": re.compile(
+        r"\bPrevent the next \d+ damage that would be dealt to you this turn(?:\.|$)",
+        re.I,
+    ),
+}
+
+
+def prevent_damage(code: Node, build: Build) -> str:
+    """ "Prevent the next [n] damage that would be dealt to [any target, target creature or
+    you] this turn" as `prevent_next_damage`. Phase drops the damage side and the source
+    filters, so every shape the description does not spell out is rejected."""
+    scope = build.scope
+    # The prevention lasts this turn whether or not Phase writes the duration.
+    if (
+        scope.all_players
+        or scope.distribute is not None
+        or scope.duration not in (None, "UntilEndOfTurn")
+    ):
+        raise reject("PreventDamage", "scope", "an ability scope")
+    amount_node = code.take("amount")
+    if not (
+        isinstance(amount_node, dict)
+        and set(amount_node) == {"Next"}
+        and isinstance(amount_node["Next"], int)
+        and 1 <= amount_node["Next"] <= 255
+    ):
+        raise Unsupported("effect:PreventDamage@amount", "effect:PreventDamage@amount")
+    if code.take("scope") != "AllDamage":
+        raise Unsupported("effect:PreventDamage@scope", "effect:PreventDamage@scope")
+    raw = code.fields.get("target")
+    name = tag(raw)
+    if name is None or name not in PREVENT_TO:
+        label = "effect:PreventDamage@target"
+        raise Unsupported(f"{label}: unsupported", label)
+    shape = ""
+    if name == "Typed":
+        node = Node(raw, "PreventDamage.target")
+        filters = node.fields
+        shape = (
+            ""
+            if filters.get("type_filters") == ["Creature"]
+            and filters.get("controller") is None
+            and not filters.get("properties")
+            else "target"
+        )
+    if shape or not PREVENT_TO[name].search(build.description):
+        label = f"effect:PreventDamage@{shape or 'target'}"
+        raise Unsupported(f"{label}: unsupported", label)
+    # `affected` rejects a duration on most effects, and this one has just checked it.
+    subject = (
+        affected(code, build, "PreventDamage")
+        if scope.duration is None
+        else (target(code.take("target"), build, scope.up_to))
+    )
+    if subject.players:
+        to = f"Recipients::Players({subject.players})"
+    elif subject.spec:
+        to = recipients(subject, build)
+    else:
+        raise unsupported("PreventDamage")
+    return f"prevent_next_damage({to}, {amount_node['Next']})"
+
+
 def counter_name(value: object) -> str:
     """The `CounterKind` variant of Phase's `counter_type`."""
     # The bridge module is imported when a translation runs, as it imports this package.
@@ -391,6 +466,7 @@ for _kind, _reader in (
     ("ChangeZoneAll", change_zone_all),
     ("GainControl", gain_control),
     ("Mana", mana),
+    ("PreventDamage", prevent_damage),
 ):
     EFFECTS.register(_kind, _reader)
 assert set(FIELDS) <= set(PLAYER_COUNTS)

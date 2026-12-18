@@ -211,3 +211,45 @@ def test_counters_on_each_other_creature_exclude_the_source() -> None:
 )
 def test_moves_of_other_zones_are_rejected(name: str, kind: str) -> None:
     assert kind in rejected(name)
+
+
+@pytest.mark.parametrize(
+    ("name", "index", "expected", "targets"),
+    [
+        (
+            "abuna acolyte",
+            0,
+            "prevent_next_damage(Recipients::target(SpecIx::new(0)), 1)",
+            1,
+        ),
+        (
+            "kei takahashi",
+            0,
+            "prevent_next_damage(Recipients::Permanents(target()), 2)",
+            1,
+        ),
+        ("conservator", 0, "prevent_next_damage(Recipients::Players(you()), 2)", 0),
+    ],
+)
+def test_prevent_the_next_damage(
+    name: str, index: int, expected: str, targets: int
+) -> None:
+    result, build = read(name, index)
+    assert result == expected
+    assert len(build.targets) == targets
+
+
+@pytest.mark.parametrize(
+    ("name", "index", "kind"),
+    [
+        ("abuna acolyte", 1, "target"),  # "target artifact creature"
+        ("samite alchemist", 0, "target"),  # "target creature you control"
+        ("collector protector", 0, "target"),  # "you or this creature"
+        ("decorated griffin", 0, "scope"),  # combat damage only
+        ("cephalid illusionist", 0, "amount"),  # "all", and to and by
+    ],
+)
+def test_prevent_damage_rejects_every_other_shape(
+    name: str, index: int, kind: str
+) -> None:
+    assert f"effect:PreventDamage@{kind}" in rejected(name, index)

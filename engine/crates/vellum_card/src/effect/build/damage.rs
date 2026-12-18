@@ -64,6 +64,18 @@ pub const fn prevent_next_damage_to_any_target(n: u8) -> Effect {
     }
 }
 
+/// [`Effect::PreventDamage`] of the next `n` damage that would be dealt to `to` this turn:
+/// "prevent the next [n] damage that would be dealt to [recipients] this turn".
+pub const fn prevent_next_damage(to: Recipients, n: u8) -> Effect {
+    Effect::PreventDamage {
+        to,
+        prevention: Prevention::Next(n),
+        from: None,
+        side: PreventSide::To,
+        combat_only: false,
+    }
+}
+
 /// [`Effect::PreventDamage`] of the next damage a source of the controller's choice that
 /// `filter` accepts would deal to `players`: "the next time a red source of your choice would
 /// deal damage to you this turn, prevent that damage".
