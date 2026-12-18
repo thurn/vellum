@@ -429,7 +429,9 @@ def mana(code: Node, build: Build) -> str:
         raise unsupported("Mana")
     produced = Node(code.take("produced"), "Mana.produced")
     kind = produced.take("type")
-    count = fixed(produced.take("count"), 1, 255) if kind != "Fixed" else 0
+    raw = produced.take("count") if kind != "Fixed" else None
+    # Only a one-color amount has an `Amount` in the vocabulary; colorless mana is fixed.
+    count = fixed(raw, 1, 255) if kind == "Colorless" else 0
     if kind == "Fixed":
         colors = items(produced.take("colors"))
         names = {color for color in colors if isinstance(color, str)}
@@ -445,7 +447,7 @@ def mana(code: Node, build: Build) -> str:
         options = items(produced.take("color_options"))
         if sorted(map(str, options)) != sorted(c for c in COLORS if c != "Colorless"):
             raise reject("Mana", "produced.color_options", "not all five colors")
-        result = f"add_mana_of_one_color(you(), Amount::Fixed({count}))"
+        result = f"add_mana_of_one_color(you(), {amount(raw, build)})"
     else:
         label = f"effect:Mana.produced:{kind}"
         raise Unsupported(f"{label}: unsupported", label)

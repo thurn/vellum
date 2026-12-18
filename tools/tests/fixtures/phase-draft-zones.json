@@ -149,6 +149,37 @@
   "sub_ability": null,
   "target_prompt": null
  },
+ "dig_x": {
+  "condition": null,
+  "cost": null,
+  "description": "Look at the top X cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "qty": {
+     "name": "X",
+     "type": "Variable"
+    },
+    "type": "Ref"
+   },
+   "destination": "Hand",
+   "filter": {
+    "type": "Any"
+   },
+   "keep_count": 1,
+   "rest_destination": "Library",
+   "reveal": false,
+   "type": "Dig",
+   "up_to": false
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
  "discard": {
   "activation_restrictions": [
    {
@@ -267,6 +298,42 @@
   "forward_result": false,
   "kind": "Activated",
   "optional": true,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "mana_counted": {
+  "condition": null,
+  "cost": null,
+  "description": "Add {R} for each creature you control.",
+  "duration": null,
+  "effect": {
+   "produced": {
+    "color_options": [
+     "Red"
+    ],
+    "count": {
+     "qty": {
+      "filter": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "ObjectCount"
+     },
+     "type": "Ref"
+    },
+    "type": "AnyOneColor"
+   },
+   "type": "Mana"
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
   "optional_targeting": false,
   "sorcery_speed": false,
   "sub_ability": null,
