@@ -1761,10 +1761,11 @@ inputs = [
   "tools/src/vellum_tools/xmage_classes.py",
 ]
 
-# The landing gate's half of `client-corpus`: for each card crate a change edits, records that
-# crate's spec moments and fails when a recording's signature is missing from
-# `data/client/corpus.txt`. A card recording used to land without a representative, and only the
-# daily sweep noticed, by which time newer cards had landed and no master passed all 44 crates.
+# The landing gate's half of `client-corpus`: for each card crate a change edits (every crate when
+# it edits the scenario generator, which can add a recording to any card), records that crate's
+# spec moments and fails when a recording's signature is missing from `data/client/corpus.txt`.
+# A card recording used to land without a representative, and only the daily sweep noticed, by
+# which time newer cards had landed and no master passed all 44 crates.
 # It computes signatures only (`client corpus --against --signatures`) and never runs the
 # interface replay, so interface faults stay in the daily sweep. It records only audited cards:
 # a draft that `just card ingest` wrote (`card_ingest/marker.py`) never has a corpus entry.
@@ -1777,9 +1778,11 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["python-env", "client-headless"]
 list_needs = ["python-env"]
-# Listing reads the crate directories only.
+# Listing reads the crate directories, and names the scenario generator as an input of every
+# crate's check.
 list_inputs = [
   "tools/src/vellum_tools/ignite/client_corpus.py",
+  "tools/src/vellum_tools/ignite/recording_references.py",
   "tools/src/vellum_tools/client/corpus.py",
 ]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-corpus-coverage list"
@@ -1813,6 +1816,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/client.py",
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_corpus.py",
+  "tools/src/vellum_tools/ignite/recording_references.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/client/__init__.py",
   "tools/src/vellum_tools/client/corpus.py",
@@ -1892,6 +1896,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/client.py",
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_corpus.py",
+  "tools/src/vellum_tools/ignite/recording_references.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/client/__init__.py",
   "tools/src/vellum_tools/client/corpus.py",
