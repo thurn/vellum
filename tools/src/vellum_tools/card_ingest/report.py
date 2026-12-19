@@ -23,12 +23,21 @@ if TYPE_CHECKING:
 # How many of the largest buckets the command prints.
 SHOWN = 25
 
+# Buckets that a step puts every card past it in when it fails for the whole run (the build
+# or the interface sweep could not start, or the oracle run produced no report). Such a bucket
+# holds all the cards that reached the step, whatever else is wrong with each, so counting it
+# made every other bucket's `alone` 0. `alone` leaves these out.
+WHOLE_RUN_BUCKETS = frozenset({"layout:sweep", "oracle:could not run", "ui:build"})
+
 
 @dataclass
 class Report:
     crates: list[str]
     phase_release: str = ""
     measure: bool = False
+    # The commit the run started at, so that shard reports are merged only when they judged
+    # the same engine and card tree.
+    start_commit: str = ""
     # Each card's failures in the order the steps found them, by card name.
     failures: dict[str, list[dict[str, object]]] = field(default_factory=dict)
     # Each card's outcome when it failed nothing: `kept`, `passed` or `drafted`.
@@ -86,8 +95,9 @@ class Report:
         for found in self.failures.values():
             buckets = {str(f["bucket"]) for f in found}
             cards.update(buckets)
-            if len(buckets) == 1:
-                alone.update(buckets)
+            real = buckets - WHOLE_RUN_BUCKETS
+            if len(real) == 1:
+                alone.update(real)
         return {
             bucket: {"cards": n, "alone": alone[bucket] if self.measure else None}
             for bucket, n in sorted(cards.items(), key=lambda item: (-item[1], item[0]))
@@ -98,6 +108,7 @@ class Report:
             "crates": self.crates,
             "phase_release": self.phase_release,
             "measure": self.measure,
+            "start_commit": self.start_commit,
             "counts": self.counts(),
             "old_rule": self.old_rule(),
             "cards": {
@@ -111,9 +122,21 @@ class Report:
             "notes": self.notes,
         }
 
+    def summary(self) -> dict[str, object]:
+        """The packet without the per-card list, small enough for a ticket comment."""
+        packet = self.packet()
+        del packet["cards"]
+        del packet["notes"]
+        packet["seconds"] = self.notes.get("seconds", {})
+        return packet
+
     def write(self, path: Path) -> None:
+        """Writes the report, and beside it `<name>.summary.json`, the summary."""
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(self.packet(), indent=1) + "\n")
+        summary_path(path).write_text(
+            json.dumps(self.summary(), separators=(",", ":")) + "\n"
+        )
 
     def lines(self) -> list[str]:
         """What the command prints: the counts and the largest buckets."""
@@ -132,3 +155,79 @@ class Report:
                 said = f", {alone} alone" if alone is not None else ""
                 out.append(f"  {figures['cards']:5}  {bucket}{said}")
         return out
+
+
+def summary_path(report: Path) -> Path:
+    return report.with_name(report.stem + ".summary.json")
+
+
+def load(path: Path) -> Report:
+    """Reads a report that `Report.write` wrote."""
+    packet = json.loads(path.read_text())
+    report = Report(
+        list(packet["crates"]),
+        str(packet["phase_release"]),
+        bool(packet["measure"]),
+        str(packet.get("start_commit", "")),
+    )
+    for name, found in packet["cards"].items():
+        report.failures[name] = list(found["failures"])
+        if not found["failures"]:
+            report.outcomes[name] = str(found["outcome"])
+    report.notes = dict(packet["notes"])
+    return report
+
+
+def merge_notes(parts: list[object]) -> object:
+    """Adds up the figures of each shard: numbers sum, and mappings sum key by key."""
+    if all(isinstance(p, dict) for p in parts):
+        keys = sorted({k for p in parts for k in p})  # type: ignore[attr-defined]
+        return {
+            k: merge_notes([p[k] for p in parts if k in p])  # type: ignore[index,operator]
+            for k in keys
+        }
+    if all(isinstance(p, (int, float)) and not isinstance(p, bool) for p in parts):
+        total = sum(parts)  # type: ignore[arg-type]
+        return round(total, 1) if isinstance(total, float) else total
+    return parts[0]
+
+
+def merge(reports: list[Report]) -> Report:
+    """Combines the reports of disjoint crate sets made from one Phase release and one start
+    commit into the report one run over all of them would have made. `alone` is known only
+    when every input is a `--measure` report. Raises `ValueError` for reports that differ in
+    release or commit or that share a crate or a card."""
+    if not reports:
+        raise ValueError("no reports to merge")
+    first = reports[0]
+    for other in reports[1:]:
+        if other.phase_release != first.phase_release:
+            raise ValueError(
+                f"reports are from different Phase releases: {first.phase_release!r} "
+                f"and {other.phase_release!r}"
+            )
+        if other.start_commit != first.start_commit:
+            raise ValueError(
+                f"reports started at different commits: {first.start_commit!r} "
+                f"and {other.start_commit!r}"
+            )
+    seen: set[str] = set()
+    for one in reports:
+        shared = seen & set(one.crates)
+        if shared:
+            raise ValueError(f"crates in more than one report: {sorted(shared)}")
+        seen.update(one.crates)
+    merged = Report(
+        sorted(seen),
+        first.phase_release,
+        all(r.measure for r in reports),
+        first.start_commit,
+    )
+    for one in reports:
+        for name, found in one.failures.items():
+            if name in merged.failures:
+                raise ValueError(f"card {name!r} is in more than one report")
+            merged.failures[name] = found
+        merged.outcomes.update(one.outcomes)
+    merged.notes = dict(merge_notes([r.notes for r in reports]))  # type: ignore[call-overload]
+    return merged

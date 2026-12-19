@@ -36,9 +36,26 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         help="where to write the JSON report (default $VELLUM_CACHE/phase/ingest-<crates>.json)",
     )
     p.set_defaults(func=run)
+    m = commands.add_parser(
+        "ingest-merge",
+        help="combine the reports of ingest runs over disjoint crates into one report",
+    )
+    m.add_argument("--report", required=True, help="where to write the merged report")
+    m.add_argument(
+        "reports",
+        nargs="+",
+        help="the shard reports, from one Phase release and commit",
+    )
+    m.set_defaults(func=merge)
 
 
 def run(args: argparse.Namespace) -> int:
     from . import driver
 
     return driver.ingest(args)
+
+
+def merge(args: argparse.Namespace) -> int:
+    from . import driver
+
+    return driver.merge(args)

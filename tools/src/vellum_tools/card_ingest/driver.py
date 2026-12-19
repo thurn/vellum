@@ -34,6 +34,7 @@ Ingest never edits a file it did not write, and never adds an entry to an allowl
 from __future__ import annotations
 
 import argparse
+import subprocess
 import tempfile
 import time
 from collections import Counter
@@ -57,7 +58,8 @@ from .. import (
     store_cards,
 )
 from . import marker
-from .report import Report
+from .report import Report, load, summary_path
+from .report import merge as merge_reports
 from .steps import agree, build, fuzz, generated, oracles, render, ui, unmutated
 
 Json = card_store.Json
@@ -229,6 +231,17 @@ class Timer:
         seconds[self.key] = round(time.monotonic() - self.start, 1)
 
 
+def head_commit() -> str:
+    """The commit the run starts at, or an empty string outside a git checkout."""
+    done = subprocess.run(
+        ["git", "-C", str(paths.REPO), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
 def report_path(crates: Sequence[str]) -> Path:
     return paths.cache_root() / "phase" / f"ingest-{'-'.join(crates)}.json"
 
@@ -236,7 +249,7 @@ def report_path(crates: Sequence[str]) -> Path:
 def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
     crates = list(args.crate)
     destination = Path(args.report) if args.report else report_path(crates)
-    report = Report(crates, phase_coverage.release_of(), args.measure)
+    report = Report(crates, phase_coverage.release_of(), args.measure, head_commit())
     with Timer(report, "total"):
         run(args, crates, report, sources)
     return finish(report, destination)
@@ -287,5 +300,15 @@ def finish(report: Report, destination: Path) -> int:
     if isinstance(seconds, dict) and "total" in seconds:
         minutes, rest = divmod(int(seconds["total"]), 60)
         print(f"card ingest: took {minutes} min {rest} s")
-    print(f"card ingest: wrote {destination}")
+    print(f"card ingest: wrote {destination} and {summary_path(destination).name}")
     return 0
+
+
+def merge(args: argparse.Namespace) -> int:
+    """`card ingest-merge`: combines shard reports and prints what `ingest` prints."""
+    try:
+        merged = merge_reports([load(Path(p)) for p in args.reports])
+    except ValueError as error:
+        print(f"card ingest-merge: {error}")
+        return 1
+    return finish(merged, Path(args.report))
