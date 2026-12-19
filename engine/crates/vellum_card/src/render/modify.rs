@@ -214,18 +214,7 @@ impl Ctx {
             });
         }
         let plural = self.is_plural(objects);
-        let mut who = self.objects(objects);
-        // A permanent set that names its controller omits "all", as a static ability's does:
-        // "Creatures you control get +1/+1 until end of turn."
-        if let Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        } = objects
-            && super::references::mentions_owner(filter)
-            && let Some(rest) = who.strip_prefix("all ")
-        {
-            who = rest.to_owned();
-        }
+        let who = self.modified_objects(objects);
         let becoming = becomes_one_thing(modifications);
         let mut clauses = Vec::new();
         let mut predicates = Vec::new();

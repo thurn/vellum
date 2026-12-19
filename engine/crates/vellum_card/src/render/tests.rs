@@ -549,11 +549,11 @@ fn creature_token_filters_render_in_oracle_order() {
     assert_eq!(subject(Filter::Token).as_deref(), Some("a token"));
     assert_eq!(
         render_ability(&Ability::static_ability(&TOKEN_BUFF)),
-        "All creature tokens get +1/+1."
+        "Creature tokens get +1/+1."
     );
     assert_eq!(
         render_ability(&Ability::static_ability(&NONTOKEN_BUFF)),
-        "All nontoken creatures get +1/+1."
+        "Nontoken creatures get +1/+1."
     );
 }
 
@@ -904,5 +904,61 @@ fn a_returned_permanents_controller_renders_as_entered_under_control() {
         "Whenever this creature attacks, exile up to one other target nonland permanent. \
          At the beginning of the next end step, return that card to the battlefield under its owner's control. \
          If it entered under your control, put a +1/+1 counter on this creature."
+    );
+}
+
+#[test]
+fn group_modifiers_render_bare_restricted_subjects_and_keep_explicit_all() {
+    use crate::characteristics::{Colors, Keywords};
+    use crate::continuous::Duration;
+    use crate::effect::build::{creature, modify};
+
+    static ATTACKING_CREATURES: Filter = Filter::All(&[creature(), Filter::Attacking]);
+    static BLACK_CREATURES: Filter = Filter::All(&[creature(), Filter::Colors(Colors::BLACK)]);
+    static NONBLACK_CREATURES: Filter =
+        Filter::All(&[creature(), Filter::Not(&Filter::Colors(Colors::BLACK))]);
+
+    static AKKI_COALFLINGER: Ability = Ability::activated(Cost::of(mana("{R}"), &[CostPart::TAP]))
+        .effect(&modify(
+            permanents(ATTACKING_CREATURES),
+            &[Modification::AddKeywords(Keywords::FIRST_STRIKE)],
+            Duration::EndOfTurn,
+        ));
+    static FESTERGLOOM: Effect = modify(
+        permanents(NONBLACK_CREATURES),
+        &[Modification::ModifyPt(-1, -1)],
+        Duration::EndOfTurn,
+    );
+    static BAD_MOON: LayerSpec = LayerSpec {
+        affected: permanents(BLACK_CREATURES),
+        condition: None,
+        modifications: &[Modification::ModifyPt(1, 1)],
+    };
+    static BITE: Effect = modify(
+        permanents(creature()),
+        &[Modification::ModifyPt(-2, -2)],
+        Duration::EndOfTurn,
+    );
+    static DESTROY_ATTACKERS: Effect = destroy(permanents(ATTACKING_CREATURES));
+
+    assert_eq!(
+        render_ability(&AKKI_COALFLINGER),
+        "{R}, {T}: Attacking creatures gain first strike until end of turn."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&FESTERGLOOM)),
+        "Nonblack creatures get -1/-1 until end of turn."
+    );
+    assert_eq!(
+        render_ability(&Ability::static_ability(&BAD_MOON)),
+        "Black creatures get +1/+1."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&BITE)),
+        "All creatures get -2/-2 until end of turn."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&DESTROY_ATTACKERS)),
+        "Destroy all attacking creatures."
     );
 }

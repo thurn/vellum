@@ -51,6 +51,24 @@ impl Ctx {
         format!("all {}", self.every_object(zone, filter, true))
     }
 
+    /// The subject of a continuous or temporary modification: bare plural when `objects`
+    /// is a battlefield set restricted beyond its card type, subtype, or chosen value
+    /// ("creatures you control", "black creatures", "attacking creatures", "nonblack
+    /// creatures"), and [`Ctx::objects`] otherwise ("all creatures", "all Sliver
+    /// creatures").
+    pub(super) fn modified_objects(&mut self, objects: Objects) -> String {
+        if let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = objects
+            && filter.reads_amount().is_none()
+            && super::filters::is_bare_subject(filter)
+        {
+            return self.every_object(Zone::Battlefield, filter, true);
+        }
+        self.objects(objects)
+    }
+
     pub(super) fn every_object(
         &mut self,
         zone: Zone,

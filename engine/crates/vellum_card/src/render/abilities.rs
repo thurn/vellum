@@ -358,7 +358,7 @@ impl Ctx {
     /// What a static ability's continuous effect does to its affected objects
     /// ([CR 611.3](https://yawgatog.com/resources/magic-rules/#R6113)).
     pub(super) fn layered(&mut self, layer: &LayerSpec) -> String {
-        let (mut who, plural) = if let Objects::Other(&Objects::All {
+        let (who, plural) = if let Objects::Other(&Objects::All {
             zone: Zone::Battlefield,
             filter,
         }) = layer.affected
@@ -380,21 +380,11 @@ impl Ctx {
             let card = Kind::Card(Some(zone));
             (self.noun(filter, card).plural(card), true)
         } else {
-            (self.objects(layer.affected), self.is_plural(layer.affected))
+            (
+                self.modified_objects(layer.affected),
+                self.is_plural(layer.affected),
+            )
         };
-        // A permanent set that names its controller omits "all". Setting the types of
-        // nonbasic lands also uses the bare plural, as in "Nonbasic lands are Mountains."
-        if let Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        } = layer.affected
-            && (super::references::mentions_owner(filter)
-                || (filter == crate::phrases::nonbasic_land()
-                    && matches!(layer.modifications, [Modification::SetLandTypeWords(_)])))
-            && let Some(rest) = who.strip_prefix("all ")
-        {
-            who = rest.to_owned();
-        }
         let mut clauses = Vec::new();
         let mut predicates = Vec::<String>::new();
         let mut after_keywords = false;

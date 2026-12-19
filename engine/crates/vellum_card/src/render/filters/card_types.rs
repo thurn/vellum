@@ -59,3 +59,55 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::EnteredThisTurn => None,
     }
 }
+
+/// Whether a battlefield filter in a continuous or temporary modification takes a bare plural
+/// subject ("attacking creatures", "black creatures", "nonblack creatures", "creatures you
+/// control") rather than `"all ..."` ("all creatures", "all Sliver creatures", "all
+/// permanents").
+pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
+    match filter {
+        Filter::Any
+        | Filter::Types(_)
+        | Filter::SubtypeWord(_)
+        | Filter::Chosen(_)
+        | Filter::InZone(_) => false,
+        Filter::All(filters) => filters.iter().any(|&f| is_bare_subject(f)),
+        Filter::AnyOf(filters) => {
+            !filters.is_empty() && filters.iter().all(|&f| is_bare_subject(f))
+        }
+        Filter::Supertypes(_)
+        | Filter::Keywords(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::Colored
+        | Filter::SharesColorWithThis
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::Tapped
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::SameNameAs(_)
+        | Filter::Stat { .. }
+        | Filter::ManaCostIs(_)
+        | Filter::Not(_)
+        | Filter::Attacking
+        | Filter::Unblocked
+        | Filter::EnteredThisTurn
+        | Filter::Renowned
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
+        | Filter::Targets { .. } => true,
+    }
+}
