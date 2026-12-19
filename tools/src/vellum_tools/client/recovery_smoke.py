@@ -20,7 +20,7 @@ from . import app, live, paths
 HOST_NAME: str = "vellum_desktop.exe" if sys.platform == "win32" else "vellum_desktop"
 LIBRARY_EXT: str = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
 LIBRARY_NAME: str = (
-    "vellum_client" if sys.platform == "win32" else "libvellum_client"
+    "vellum_client_cdylib" if sys.platform == "win32" else "libvellum_client_cdylib"
 ) + LIBRARY_EXT
 
 RECOVERY_MARKER_JSON = '{"reason":"asked","detail":"smoke recovery","at":"2026-12-14T00:00:00Z","version":"smoke"}\n'
@@ -49,36 +49,26 @@ def finish_recovery_smoke(label: str, log: str | None, png: Path) -> int:
     return 0
 
 
+# Selecting the hack crate, whose dependencies carry the whole client's features, gives both
+# builds the units of the client's shared build (`SHARED_BUILD` in ignite/client_build.py), so
+# they compile only what `test-hooks` changes and link. The game library comes from
+# `vellum_client_cdylib`, whose manifest says why it is a package of its own.
+UNIFY: list[str] = ["-p", "client_workspace_hack"]
+HOST_BUILD: list[str] = [
+    *["cargo", "build", "--profile", "test", "-p", "vellum_desktop", *UNIFY],
+    *["--features", "vellum_desktop/test-hooks"],
+]
+LIBRARY_BUILD: list[str] = [
+    *["cargo", "build", "--profile", "test", "-p", "vellum_client_cdylib", *UNIFY],
+    *["--message-format", "json-render-diagnostics"],
+]
+
+
 def build_recovery_smoke() -> Path:
     """Build the desktop host and game library for the recovery smokes."""
-    subprocess.run(
-        [
-            "cargo",
-            "build",
-            "--profile",
-            "test",
-            "-p",
-            "vellum_desktop",
-            "--features",
-            "test-hooks",
-        ],
-        cwd=paths.WORKSPACE,
-        check=True,
-    )
+    subprocess.run(HOST_BUILD, cwd=paths.WORKSPACE, check=True)
     built = subprocess.run(
-        [
-            "cargo",
-            "rustc",
-            "-p",
-            "vellum_client",
-            "--features",
-            "tools",
-            "--lib",
-            "--crate-type",
-            "cdylib",
-            "--message-format",
-            "json-render-diagnostics",
-        ],
+        LIBRARY_BUILD,
         cwd=paths.WORKSPACE,
         stdout=subprocess.PIPE,
         text=True,
@@ -92,11 +82,7 @@ def build_recovery_smoke() -> Path:
         if message.get("reason") == "compiler-artifact":
             for filename in message.get("filenames", ()):
                 library = Path(filename)
-                if (
-                    library.suffix == LIBRARY_EXT
-                    and "vellum_client" in library.name
-                    and library.is_file()
-                ):
+                if library.name == LIBRARY_NAME and library.is_file():
                     return library
     raise FileNotFoundError(f"cargo built no {LIBRARY_NAME} game library")
 

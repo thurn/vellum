@@ -87,6 +87,7 @@ inputs = [
   "crate-lib:vellum_inspect",
   "crate-lib:vellum_record",
   "crate-lib:vellum_desktop",
+  "crate-lib:vellum_client_cdylib",
   "crate-lib:vellum_pictures",
   "crate-lib:client_workspace_hack",
   "data/client/*.json",

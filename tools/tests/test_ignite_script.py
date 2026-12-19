@@ -94,7 +94,9 @@ def test_native_app_runs_only_requested_smokes_and_shares_the_recovery_build(
     calls: list[str] = []
     library_path: Path = tmp_path / recovery_smoke.LIBRARY_NAME
 
-    def smoke() -> int:
+    def smoke(*, no_build: bool) -> int:
+        # The `client` product the family needs has built the binary already.
+        assert no_build
         calls.append("smoke")
         return 0
 
@@ -141,7 +143,7 @@ def test_native_app_reports_recovery_build_failure_for_each_requested_check(
     monkeypatch.setattr(recovery_smoke.subprocess, "run", cargo)
     checks = ["native-app:recovery-reload", "native-app:frame-hang"]
     assert native_app.main(["run", "native-app", *checks]) == 1
-    assert cargo_commands == (["build"] if host_build_fails else ["build", "rustc"])
+    assert cargo_commands == (["build"] if host_build_fails else ["build", "build"])
     message = "vellum_desktop" if host_build_fails else recovery_smoke.LIBRARY_NAME
     reports = results_of(results)
     assert [(line["check"], line["outcome"]) for line in reports] == [

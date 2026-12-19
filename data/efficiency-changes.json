@@ -2580,5 +2580,10 @@
     "label": "A host's scheduled native sweep that needs a new pin shares the commit of the host's newest sweep pin set within two hours, instead of whatever `master` is at its own claim. The host's sweeps take half-hour turns in a landing tree, and with a different pin each, every turn rebuilt the family's products at another commit: from Dec 16 to Dec 19, 2026, idle `client-headless` and `client-tests` builds for sweeps took 23.8 core-hours on two macOS hosts (84 `client-headless` builds at 9 commits on one), and 7.9 of them directly followed a sweep build at another commit in the same tree. Expected saving: most of those 7.9 core-hours in three days, about 15 core-hours a week, plus the landings' and tip rounds' rebuilds back to `staging` after a sweep (7.0 core-hours in the same three days).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `native-app` candidate checks reuse the `client` product's compiled units instead of compiling the client twice more. The smoke had built `vellum` for `vellum_client` alone, and the recovery smokes had built the game library with `cargo rustc` in the dev profile, both without the client hack crate's features: on jarvis from Dec 16 to Dec 19, 2026, a candidate run cost up to 2,500 CPU-seconds (about 600 for the smoke and 940 for the recovery smokes). The smoke now runs the product's binary, and the game library comes from the new `vellum_client_cdylib` package, so after a client edit the three checks cost about 14 CPU-seconds, saving most of the lane's 19 core-hours a week.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

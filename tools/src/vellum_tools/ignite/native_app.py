@@ -33,7 +33,11 @@ CHECK_ERRORS: tuple[type[BaseException], ...] = (
 
 
 def desktop() -> None:
-    if app.smoke() != 0:
+    # The family needs the `client` product, whose shared build (`SHARED_BUILD`) links the same
+    # `vellum` binary with the libraries the client families already compiled. `app.build()`
+    # names only `vellum_client`, which leaves out its dev-dependency on the hack crate that
+    # unifies features, so it compiled about 250 crates a second time with other features.
+    if app.smoke(no_build=True) != 0:
         raise RuntimeError("native desktop smoke failed")
 
 

@@ -8,6 +8,7 @@ import sys
 import pytest
 
 from vellum_tools import workspace_hack
+from vellum_tools.client import recovery_smoke
 
 
 def test_a_feature_moving_from_the_host_to_the_target_changes_the_resolution() -> None:
@@ -75,6 +76,41 @@ def test_every_client_package_alone_has_the_whole_workspaces_features() -> None:
         " workspace: run `just workspace-hack`, which lists any that are workspace"
         " packages' own features\n" + "\n".join(workspace_hack.describe(found))
     )
+
+
+@pytest.mark.parametrize(
+    ("command", "own"),
+    [
+        (recovery_smoke.LIBRARY_BUILD, {"vellum_client_cdylib"}),
+        (recovery_smoke.HOST_BUILD, {"vellum_desktop", "vellum_update"}),
+    ],
+)
+def test_the_recovery_smoke_builds_reuse_the_shared_builds_units(
+    command: list[str], own: set[str]
+) -> None:
+    """Built for one package, the desktop host and game library for the recovery smokes resolved
+    `libc`, `serde` and others differently from the client's shared build, so every candidate
+    compiled about 650 crates a second time. Only the packages that `test-hooks` changes, and
+    the library's own, may differ."""
+    if sys.platform not in workspace_hack.NATIVE_TARGETS:
+        pytest.skip("the hack crate lists macOS, Windows and Linux dependencies")
+    assert command[command.index("--profile") + 1] == "test"
+    selection = [
+        word
+        for flag, value in zip(command, command[1:], strict=False)
+        if flag in {"-p", "--features"}
+        for word in (flag, value)
+    ]
+    built = workspace_hack.feature_tree(
+        selection, tests=False, workspace=workspace_hack.CLIENT_DIR
+    )
+    shared = workspace_hack.client_features()
+    found = {
+        key: (shared.get(key), features)
+        for key, features in built.items()
+        if key[1].split(" ")[0] not in own and shared.get(key) != features
+    }
+    assert found == {}, f"the shared build's features, then this build's: {found}"
 
 
 def test_a_package_with_several_locked_versions_is_named_by_its_compatible_series() -> (

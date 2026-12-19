@@ -151,7 +151,8 @@ check_inputs = [
 # Smoke tests and packaging can invoke a compiler even when Python is current.
 [family.native-app]
 stage = "candidate"
-cpu_minutes = 10.0
+# The builds it compiles itself are the desktop host's `test-hooks` crates and a link.
+cpu_minutes = 1.0
 legacy_stage = "gate"
 compiles_in_adapter = true
 # The adapter lists the fixed desktop smoke names.
@@ -162,7 +163,16 @@ adapter = "jsonl"
 platforms = ["macos", "windows"]
 defer_platforms = ["windows"]
 dispatch_paths = []
-needs = ["python-env"]
+# The smoke runs the `vellum` binary of the `client` product, which `client-autoplay` also needs
+# on the candidate, and the recovery smokes build the desktop host and `vellum_client_cdylib`
+# with that product's units (`recovery_smoke.HOST_BUILD`, `LIBRARY_BUILD`). Before, the adapter
+# built `vellum` for `vellum_client` alone and the game library with `cargo rustc` in the dev
+# profile; both resolved their dependencies without the client hack crate, a dev-dependency, and
+# so compiled them again beside the product's. On jarvis from Dec 16 to Dec 19 a candidate run
+# cost up to 2,500 CPU-seconds in two invocations, the smoke (about 600) and the recovery smokes
+# (about 940). After an edit to `kit_text` and a fresh product, all three checks now take about
+# 14 CPU-seconds.
+needs = ["python-env", "client"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app list native-app"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app run native-app {checks}"
 inputs = [
@@ -173,6 +183,8 @@ inputs = [
   # Hash the packages this build reaches, without their Rust integration tests.
   "crate-lib:vellum_client",
   "crate-lib:vellum_desktop",
+  "crate-lib:vellum_client_cdylib",
+  "crate-lib:client_workspace_hack",
   # app_client/build.rs collects the story catalog from every client crate.
   "client/crates/*/Cargo.toml",
   "client/crates/**/stories/**",

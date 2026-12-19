@@ -1,0 +1,37 @@
+[package]
+name = "vellum_client_cdylib"
+version = "0.1.0"
+description = "The game library as a C dynamic library in the test profile, for the desktop recovery smokes"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+# The desktop recovery smokes load the game library as a C dynamic library. Built with
+# `cargo rustc -p vellum_client --crate-type cdylib`, it compiled in the dev profile, and with
+# only that one package selected and no dev-dependencies, so with other features for `libc`,
+# `serde`, `objc2-foundation` and others than the client's shared build (`SHARED_BUILD` in
+# tools/src/vellum_tools/ignite/client_build.py): every candidate compiled about 650 crates
+# again. `cargo rustc --profile test` would compile a test harness instead. As a package of its
+# own, `cargo build --profile test -p vellum_client_cdylib -p client_workspace_hack` links the
+# `vellum_client` library the shared build compiled. The shared build also selects this package,
+# so it is usually built already.
+[lib]
+path = "lib.rs"
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# The game library this crate exports, with the features the shared build gives it.
+vellum_client = { path = "../vellum_client", features = ["tools"] }
+# The shared build selects `vellum_host` itself, which turns on its default features. The game
+# library already links it.
+vellum_host = { path = "../vellum_host", features = ["default"] }
+
+[dev-dependencies]
+# Unifies shared dependency features so building this package alone reuses the workspace's build
+# (client_workspace_hack).
+client_workspace_hack.workspace = true

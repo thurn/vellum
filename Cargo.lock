@@ -7612,6 +7612,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_client_cdylib"
+version = "0.1.0"
+dependencies = [
+ "client_workspace_hack",
+ "vellum_client",
+ "vellum_host",
+]
+
+[[package]]
 name = "vellum_console"
 version = "0.1.0"
 dependencies = [

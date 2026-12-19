@@ -24,6 +24,7 @@ members = [
     "engine/crates/*",
     "engine/cards/*",
     "client/crates/vellum_client",
+    "client/crates/vellum_client_cdylib",
     "client/crates/vellum_desktop",
     "client/crates/vellum_assets",
     "client/crates/vellum_host",
