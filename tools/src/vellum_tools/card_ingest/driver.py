@@ -288,6 +288,17 @@ def check_writable(destination: Path) -> None:
 
 
 def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
+    expected = args.expect_start_commit
+    if expected is not None and not args.measure:
+        print("card ingest: --expect-start-commit requires --measure")
+        return 1
+    start_commit = head_commit()
+    if expected is not None and (not start_commit or expected != start_commit):
+        actual = start_commit or "(unavailable)"
+        print(
+            f"card ingest: expected start commit {expected or '(empty)'}, found {actual}"
+        )
+        return 1
     crates = list(args.crate)
     destination = destination_of(args.report, crates)
     try:
@@ -295,7 +306,7 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
     except OSError as error:
         print(f"card ingest: cannot write the report to {destination}: {error}")
         return 1
-    report = Report(crates, phase_coverage.release_of(), args.measure, head_commit())
+    report = Report(crates, phase_coverage.release_of(), args.measure, start_commit)
     with Timer(report, "total"):
         run(args, crates, report, sources)
     return finish(report, destination)

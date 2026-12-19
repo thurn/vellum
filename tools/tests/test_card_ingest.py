@@ -12,7 +12,7 @@ from typing import cast
 import pytest
 
 from vellum_tools import card, card_check, card_store, draft, paths, progress
-from vellum_tools.card_ingest import driver, marker
+from vellum_tools.card_ingest import driver, marker, register
 from vellum_tools.card_ingest.steps import ui
 from vellum_tools.client import corpus
 
@@ -239,6 +239,7 @@ def ingest(sources: card.Sources, tmp_path: Path, **flags: object) -> dict[str, 
         limit=None,
         dry_run=False,
         measure=False,
+        expect_start_commit=None,
         report=str(tmp_path / "report.json"),
     )
     for key, value in flags.items():
@@ -353,9 +354,15 @@ def test_the_kept_file_carries_the_marker_line(
 
 
 def test_measure_deletes_everything_and_records_every_failure(
-    sources: card.Sources, commands: Commands, tmp_path: Path
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    report = ingest(sources, tmp_path, measure=True)
+    commit = "a" * 40
+    monkeypatch.setattr(driver, "head_commit", lambda: commit)
+    report = ingest(sources, tmp_path, measure=True, expect_start_commit=commit)
+    assert report["start_commit"] == commit
     assert lea(sources) == ["written_bear.rs"]
     cards = report["cards"]
     assert isinstance(cards, dict)
@@ -704,6 +711,44 @@ def test_an_oracle_run_that_fails_without_a_panic_is_not_split(
     }
 
 
+@pytest.mark.parametrize(
+    ("expected", "actual"),
+    [("b" * 40, "a" * 40), ("a" * 7, "a" * 40), ("a" * 40, "")],
+)
+def test_measure_rejects_the_wrong_revision_before_card_work_or_report_writes(
+    expected: str,
+    actual: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def unexpected(*_: object) -> None:
+        pytest.fail("ingest opened the report destination or started card work")
+
+    monkeypatch.setattr(driver, "head_commit", lambda: actual)
+    monkeypatch.setattr(driver, "check_writable", unexpected)
+    monkeypatch.setattr(driver, "run", unexpected)
+    parser = argparse.ArgumentParser()
+    register(parser.add_subparsers())
+    args = parser.parse_args(
+        [
+            "ingest",
+            "--measure",
+            "--expect-start-commit",
+            expected,
+            "--crate",
+            "cards_1993",
+            "--report",
+            str(tmp_path / "new" / "report.json"),
+        ]
+    )
+    assert args.func(args) == 1
+    output = capsys.readouterr().out
+    assert f"expected start commit {expected}" in output
+    assert f"found {actual or '(unavailable)'}" in output
+    assert not (tmp_path / "new").exists()
+
+
 def test_an_unwritable_report_fails_before_any_step(
     sources: card.Sources,
     tmp_path: Path,
@@ -722,6 +767,7 @@ def test_an_unwritable_report_fails_before_any_step(
         limit=None,
         dry_run=False,
         measure=False,
+        expect_start_commit=None,
         report=str(blocker / "sub" / "r.json"),
     )
     assert driver.ingest(args, sources) == 1

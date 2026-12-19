@@ -3,11 +3,13 @@ one run, with `alone` recomputed and the whole-run buckets left out of it."""
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
 import pytest
 
+from vellum_tools.card_ingest import register
 from vellum_tools.card_ingest import report as reports
 from vellum_tools.card_ingest.report import Report
 
@@ -90,3 +92,31 @@ def test_written_reports_round_trip_and_the_summary_has_no_cards(
     summary = json.loads(reports.summary_path(path).read_text())
     assert "cards" not in summary
     assert summary["buckets"] == {"build:x": {"cards": 1, "alone": 1}}
+
+
+@pytest.mark.parametrize("second_commit", ["a" * 40, "b" * 40])
+def test_ingest_merge_checks_the_revisions_in_the_shard_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], second_commit: str
+) -> None:
+    first_commit = "a" * 40
+    first = tmp_path / "first.json"
+    second = tmp_path / "second.json"
+    destination = tmp_path / "merged.json"
+    shard("cards_a", {"A": []}, commit=first_commit).write(first)
+    shard("cards_b", {"B": []}, commit=second_commit).write(second)
+    parser = argparse.ArgumentParser()
+    register(parser.add_subparsers())
+    args = parser.parse_args(
+        ["ingest-merge", "--report", str(destination), str(first), str(second)]
+    )
+    if second_commit == first_commit:
+        assert args.func(args) == 0
+        merged = reports.load(destination)
+        assert merged.start_commit == first_commit
+        assert merged.counts() == {"passed": 2}
+    else:
+        assert args.func(args) == 1
+        output = capsys.readouterr().out
+        assert "reports started at different commits" in output
+        assert first_commit in output and second_commit in output
+        assert not destination.exists()

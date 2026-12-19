@@ -13,6 +13,14 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     p = commands.add_parser(
         "ingest",
         help="write the cards Phase drafts completely and keep those the landing rule passes",
+        epilog=(
+            "For a sharded measurement, the coordinator chooses one commit with "
+            "git rev-parse HEAD in the checkout to measure. Check out that commit "
+            "in every shard's clean tree and pass the same full hash to each command, "
+            "for example: just card ingest --measure --expect-start-commit FULL_COMMIT "
+            "--crate cards_1993 --report shard-1.json. Give each shard disjoint "
+            "crates and its own report path. Combine the reports with card ingest-merge."
+        ),
     )
     p.add_argument(
         "--crate",
@@ -30,6 +38,11 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         "--measure",
         action="store_true",
         help="run every step on every card, then delete every file the run wrote",
+    )
+    p.add_argument(
+        "--expect-start-commit",
+        metavar="COMMIT",
+        help="with --measure, require this full Git commit hash before starting the run",
     )
     p.add_argument(
         "--report",
