@@ -3,7 +3,7 @@ name: gameplay-backgrounds
 description: Design, build, or review reactive 3D gameplay backgrounds for Vellum. Use for a new setting from scratch or a theme, in-game concept art, portrait and landscape layouts, resolution changes, physical materials, and scenery that responds to cards and touch.
 ---
 
-# Make a place worth spending an hour in
+# Start with reactivity
 
 Design the place through its reactions. What stays familiar as the screen
 turns, four players sit down, a row fills, the board clears, or a player
