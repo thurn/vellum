@@ -43,7 +43,9 @@
 /* Since 2.11 the desktop host supports --crash-monitor relaunch <pid>. */
 /* Since 2.13 the desktop host supports --check-resume <save> <data> <version>. */
 /* Since 2.14 the library exports vellum_client_invite. */
-#define VELLUM_INTERFACE_MINOR 14
+/* Since 2.15 VellumConfig has device_model and memory_bytes, and vellum_client_lifecycle
+ * takes the VELLUM_THERMAL_ states. */
+#define VELLUM_INTERFACE_MINOR 15
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -129,6 +131,13 @@ typedef struct {
      * "client-failed", "frame-hang", "crash-loop", "repeated-panic" or "asked"), UTF-8,
      * or NULL for a normal start. */
     const char *recovery_reason;
+    /* Added in minor 15, as was the field after it. A phone's hardware identifier, UTF-8,
+     * such as "iPhone15,2" on iOS (utsname.machine) or the manufacturer and model joined by
+     * a space on Android. NULL on desktop, or when the host does not know. */
+    const char *device_model;
+    /* The device's physical memory in bytes, or 0 when the host does not say. A desktop
+     * host leaves it 0, since the library reads the memory itself there. */
+    uint64_t memory_bytes;
 } VellumConfig;
 
 /* The parts of the surface that system bars or a notch cover, in points. */
@@ -159,6 +168,12 @@ enum {
     VELLUM_LOW_MEMORY = 2,
     VELLUM_UNFOCUSED = 3,
     VELLUM_FOCUSED = 4,
+    /* Added in minor 15: the system's thermal state, which a phone's host sends at start
+     * and whenever it changes. */
+    VELLUM_THERMAL_NOMINAL = 5,
+    VELLUM_THERMAL_FAIR = 6,
+    VELLUM_THERMAL_SERIOUS = 7,
+    VELLUM_THERMAL_CRITICAL = 8,
 };
 
 enum {
@@ -469,7 +484,8 @@ VELLUM_API uint32_t vellum_client_text_preedit(VellumClient *app, const char *ut
 VELLUM_API uint32_t vellum_client_paste(VellumClient *app, const char *utf8);
 
 /* VELLUM_SUSPENDED, VELLUM_RESUMED or VELLUM_LOW_MEMORY. Desktop window focus
- * is VELLUM_UNFOCUSED or VELLUM_FOCUSED, added in interface 2.3. */
+ * is VELLUM_UNFOCUSED or VELLUM_FOCUSED, added in interface 2.3. A phone's thermal
+ * state is one of the VELLUM_THERMAL_ values, added in interface 2.15. */
 VELLUM_API uint32_t vellum_client_lifecycle(VellumClient *app, uint32_t event);
 
 /* Draws one frame if one is wanted at now_nanoseconds, the monotonic clock's time.

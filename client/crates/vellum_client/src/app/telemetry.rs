@@ -63,7 +63,7 @@ use crate::tier::Tiered;
 mod check;
 mod errors;
 mod frames;
-pub(crate) mod host;
+pub mod host;
 mod matches;
 #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
 mod native;
@@ -76,8 +76,8 @@ pub use check::crash_test;
 pub use errors::{ErrorCounts, Kind, write_code, write_failed};
 use errors::{Errors, WRITES, Writes, stall_code};
 pub use frames::Reason;
-use matches::{PendingMatch, StartedGame, game_finished_event};
-use reports::build_commit;
+use matches::{Heat, PendingMatch, StartedGame, game_finished_event};
+use reports::{build_commit, urls};
 pub use silence::AI_SILENT_AFTER;
 use silence::Silence;
 use timing::Timing;
@@ -150,6 +150,8 @@ pub struct Hooks {
     low_memory: bool,
     /// The display's refresh rate, once the host has opened.
     display_hz: f32,
+    /// The thermal state a phone's host reports, for `thermal_state` and `max_thermal_state`.
+    heat: Heat,
     errors: Errors,
     game_errors: ErrorCounts,
     writes: Writes,
@@ -184,6 +186,7 @@ impl Hooks {
             tier: None,
             low_memory: false,
             display_hz: 0.0,
+            heat: Heat::default(),
             errors: Errors::default(),
             game_errors: ErrorCounts::default(),
             writes: Writes::default(),
@@ -460,7 +463,7 @@ impl Hooks {
     }
 
     /// Notes what an input says about the run: the kind of device the player last used, the
-    /// display's size, low memory, a session starting (`match_started`), and a phone's
+    /// display's size, low memory, a phone's thermal state, a session starting (`match_started`), and a phone's
     /// suspension, after which the system may end the app without a word, so that the run counts
     /// as ended cleanly until it resumes.
     pub fn input(&mut self, input: &Input) {
@@ -483,6 +486,7 @@ impl Hooks {
                 resumed,
             } => {
                 self.remember_game(*session, game.clone());
+                self.heat.game_started();
                 if let Some(telemetry) = &self.telemetry {
                     self.timing
                         .game_started(Some(telemetry), self.consent.gameplay_logs);
@@ -542,6 +546,10 @@ impl Hooks {
                 });
             }
             DeviceInput::Lifecycle(Lifecycle::LowMemory) => self.low_memory = true,
+            DeviceInput::Lifecycle(Lifecycle::Thermal(state)) => {
+                self.heat.report(*state);
+                telemetry.update_facts(|facts| facts.set_thermal_state(state.word()));
+            }
             DeviceInput::Lifecycle(Lifecycle::Suspended) => {
                 self.timing
                     .suspended(Some(telemetry), self.consent.gameplay_logs);
@@ -669,6 +677,7 @@ impl Hooks {
         }
         let game_errors = std::mem::take(&mut self.game_errors);
         let (game, duration_s) = self.take_game(session);
+        let hottest = self.heat.take_hottest();
         let Some(telemetry) = &self.telemetry else {
             return;
         };
@@ -682,6 +691,7 @@ impl Hooks {
             measures,
             game_errors,
             game,
+            hottest,
         ));
     }
 
@@ -748,26 +758,6 @@ impl Hooks {
             eprintln!("vellum: the telemetry marker could not be changed: {error}");
         }
     }
-}
-
-/// Where a run sends: the build's destinations, except that a tools build takes the Sentry DSN,
-/// `PostHog` host and Worker origin from `VELLUM_SENTRY_DSN`, `VELLUM_POSTHOG_HOST` and
-/// `VELLUM_WORKER_BASE` when set, so a test can point them at a stub or a closed port.
-fn urls() -> Urls {
-    #[cfg_attr(
-        not(feature = "tools"),
-        expect(unused_mut, reason = "tools builds change it")
-    )]
-    let mut urls = Urls::from_constants();
-    #[cfg(feature = "tools")]
-    for (name, url) in [
-        ("VELLUM_SENTRY_DSN", &mut urls.sentry_dsn),
-        ("VELLUM_POSTHOG_HOST", &mut urls.posthog_host),
-        ("VELLUM_WORKER_BASE", &mut urls.worker_base),
-    ] {
-        *url = std::env::var(name).unwrap_or_else(|_| std::mem::take(url));
-    }
-    urls
 }
 
 /// The word the frame log and the events use for `tier`.

@@ -3,7 +3,8 @@
 //!
 //! [`Facts::machine`] fills what this crate can read itself (the platform, the operating
 //! system version, the processor's brand string, the core count and the memory). The app
-//! supplies the rest through the setters. A fact that is not known is omitted from
+//! supplies the rest through the setters, including a phone's model and memory, which its host
+//! passes, and the thermal state the phone's host reports. A fact that is not known is omitted from
 //! [`Facts::properties`]. Nothing here reads a serial number, a MAC address or a host name.
 
 use serde_json::{Map, Value, json};
@@ -12,13 +13,14 @@ use crate::constants::platform;
 
 /// The names [`Facts::properties`] gives its keys, in order. Every event carries these that
 /// are known.
-pub const KEYS: [&str; 18] = [
+pub const KEYS: [&str; 20] = [
     "commit",
     "channel",
     "host_commit",
     "host_interface",
     "platform",
     "os_version",
+    "device_model",
     "cpu_brand",
     "cores",
     "memory_gb",
@@ -31,6 +33,7 @@ pub const KEYS: [&str; 18] = [
     "tier",
     "locale",
     "input_kind",
+    "thermal_state",
 ];
 
 /// The display's size in physical pixels, its scale and its refresh rate.
@@ -53,6 +56,9 @@ pub struct Facts {
     pub host_interface: Option<String>,
     pub platform: String,
     pub os_version: Option<String>,
+    /// A phone's hardware identifier, such as `iPhone15,2`, as its host passed it. Unset on
+    /// desktop, where `cpu_brand` and `adapter_name` identify the machine.
+    pub device_model: Option<String>,
     pub cpu_brand: Option<String>,
     pub cores: Option<u32>,
     pub memory_gb: Option<u64>,
@@ -62,6 +68,8 @@ pub struct Facts {
     pub tier: Option<String>,
     pub locale: Option<String>,
     pub input_kind: Option<String>,
+    /// `nominal`, `fair`, `serious` or `critical`, as a phone's host last reported it.
+    pub thermal_state: Option<String>,
 }
 
 impl Facts {
@@ -93,6 +101,22 @@ impl Facts {
         self.host_interface =
             (interface != 0).then(|| format!("{}.{}", interface >> 16, interface & 0xffff));
         self.host_commit = commit.map(str::to_owned);
+    }
+
+    /// The device's model and its memory in bytes, as a phone's host passed them. An unknown
+    /// model (`None`) or memory (0) leaves what is known, such as the memory a desktop reads.
+    pub fn set_device(&mut self, model: Option<&str>, memory_bytes: u64) {
+        if let Some(model) = model {
+            self.device_model = Some(model.to_owned());
+        }
+        if memory_bytes > 0 {
+            self.memory_gb = Some(gigabytes(memory_bytes));
+        }
+    }
+
+    /// `nominal`, `fair`, `serious` or `critical`.
+    pub fn set_thermal_state(&mut self, state: &str) {
+        self.thermal_state = Some(state.to_owned());
     }
 
     /// The graphics adapter's name and backend.
@@ -153,6 +177,7 @@ impl Facts {
         );
         put("platform", Some(json!(self.platform)));
         put("os_version", self.os_version.as_ref().map(|v| json!(v)));
+        put("device_model", self.device_model.as_ref().map(|v| json!(v)));
         put("cpu_brand", self.cpu_brand.as_ref().map(|v| json!(v)));
         put("cores", self.cores.map(|v| json!(v)));
         put("memory_gb", self.memory_gb.map(|v| json!(v)));
@@ -168,6 +193,10 @@ impl Facts {
         put("tier", self.tier.as_ref().map(|v| json!(v)));
         put("locale", self.locale.as_ref().map(|v| json!(v)));
         put("input_kind", self.input_kind.as_ref().map(|v| json!(v)));
+        put(
+            "thermal_state",
+            self.thermal_state.as_ref().map(|v| json!(v)),
+        );
         map
     }
 }
@@ -438,8 +467,8 @@ fn parse_meminfo_bytes(text: &str) -> Option<u64> {
     None
 }
 
-/// Android and iOS: the processor and memory are not read yet. The hosts could supply them
-/// later, and the properties omit them until then.
+/// Android and iOS: the processor and memory are not read here. The hosts pass the memory and
+/// the device model (`Facts::set_device`) instead, and the processor stays unknown.
 #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
 fn read_hardware() -> Hardware {
     Hardware {
@@ -473,6 +502,8 @@ mod tests {
         facts.set_tier("enhanced");
         facts.set_locale("en-US");
         facts.set_input_kind("mouse");
+        facts.set_device(Some("iPhone15,2"), 0);
+        facts.set_thermal_state("fair");
         facts
     }
 
@@ -490,6 +521,24 @@ mod tests {
     fn unknown_facts_are_omitted() {
         let properties = Facts::default().properties();
         assert_eq!(properties.keys().collect::<Vec<_>>(), ["platform"]);
+    }
+
+    #[test]
+    fn a_hosts_device_sets_the_model_and_memory_and_an_unknown_one_keeps_what_is_known() {
+        let mut facts = Facts {
+            memory_gb: Some(16),
+            ..Facts::default()
+        };
+        facts.set_device(None, 0);
+        assert_eq!(
+            (facts.device_model.as_deref(), facts.memory_gb),
+            (None, Some(16))
+        );
+        facts.set_device(Some("Google Pixel 8"), 8_000_000_000);
+        assert_eq!(
+            (facts.device_model.as_deref(), facts.memory_gb),
+            (Some("Google Pixel 8"), Some(7))
+        );
     }
 
     #[test]

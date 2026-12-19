@@ -50,12 +50,14 @@ FACT_KEYS: frozenset[str] = frozenset(
         "channel",
         "platform",
         "os_version",
+        "device_model",
         "cpu_brand",
         "cores",
         "memory_gb",
         "tier",
         "locale",
         "input_kind",
+        "thermal_state",
     }
 )
 FACT_PREFIXES = ("adapter_", "display_", "host_")

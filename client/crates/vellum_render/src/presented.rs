@@ -6,7 +6,8 @@
 //! through the drawable (`MTLDrawable`'s `presentedTime` and `addPresentedHandler:`), but wgpu
 //! keeps the drawable to itself. So on Apple platforms the surface changes its `CAMetalLayer`'s
 //! class to a subclass whose `nextDrawable` adds a presented handler to every drawable the layer
-//! hands wgpu. Other platforms report no presentations, and their hosts count submissions.
+//! hands wgpu. Other platforms, and the iOS simulator, whose drawables have no presented
+//! handlers, report no presentations, and their hosts count submissions.
 
 use std::time::Instant;
 
@@ -46,7 +47,9 @@ mod apple {
 
     use block2::RcBlock;
     use objc2::rc::Retained;
-    use objc2::runtime::{AnyClass, AnyObject, ClassBuilder, ProtocolObject, Sel};
+    use objc2::runtime::{
+        AnyClass, AnyObject, ClassBuilder, NSObjectProtocol, ProtocolObject, Sel,
+    };
     use objc2::{ClassType, msg_send, sel};
     use objc2_metal::MTLDrawable;
     use objc2_quartz_core::{CACurrentMediaTime, CAMetalDrawable, CAMetalLayer};
@@ -190,6 +193,12 @@ mod apple {
     }
 
     fn observe(layer: usize, drawable: &ProtocolObject<dyn CAMetalDrawable>) {
+        // The iOS simulator's drawables lack `addPresentedHandler:`, and sending it panicked
+        // the phone smoke. There the surface reports no presentations, as other platforms do.
+        static HANDLES: OnceLock<bool> = OnceLock::new();
+        if !*HANDLES.get_or_init(|| drawable.respondsToSelector(sel!(addPresentedHandler:))) {
+            return;
+        }
         let number = drawable.drawableID() as u64;
         ACQUIRED.set(Some((layer, number)));
         let handler = RcBlock::new(move |shown: NonNull<ProtocolObject<dyn MTLDrawable>>| {

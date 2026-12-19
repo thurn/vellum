@@ -52,23 +52,14 @@ fn run_client_cycle(dir: &Path, generation: u64) {
         fixture: std::ptr::null(),
         data_dir: path.as_ptr(),
         stand_in: c"random".as_ptr(),
-        stand_in_deck: std::ptr::null(),
         stand_in_opponent: c"random".as_ptr(),
         stand_in_seed: generation,
         display_hz: 60.0,
         wake: Some(record_wake),
         context: std::ptr::from_ref(&recorder).cast_mut().cast(),
         mode: VELLUM_MODE_COMPUTER,
-        version_dir: std::ptr::null(),
-        handoff: std::ptr::null(),
-        handoff_len: 0,
         wake_generation: generation,
-        channel: std::ptr::null(),
-        host_commit: std::ptr::null(),
-        host_interface: 0,
-        launch_wait_ms: 0,
-        host_ms: 0,
-        recovery_reason: std::ptr::null(),
+        ..unset()
     };
     // SAFETY: `config` and its strings live for the call, and `recorder` outlives `close`.
     let app = unsafe { vellum_client_new(&raw const config) };
@@ -190,23 +181,14 @@ fn closing_a_failed_client_stops_all_workers_and_wakes() {
         fixture: std::ptr::null(),
         data_dir: path.as_ptr(),
         stand_in: c"random".as_ptr(),
-        stand_in_deck: std::ptr::null(),
         stand_in_opponent: c"random".as_ptr(),
         stand_in_seed: generation,
         display_hz: 60.0,
         wake: Some(record_wake),
         context: std::ptr::from_ref(&recorder).cast_mut().cast(),
         mode: VELLUM_MODE_COMPUTER,
-        version_dir: std::ptr::null(),
-        handoff: std::ptr::null(),
-        handoff_len: 0,
         wake_generation: generation,
-        channel: std::ptr::null(),
-        host_commit: std::ptr::null(),
-        host_interface: 0,
-        launch_wait_ms: 0,
-        host_ms: 0,
-        recovery_reason: std::ptr::null(),
+        ..unset()
     };
     // SAFETY: `config` and its strings live for the call, and `recorder` outlives `close`.
     let app = unsafe { vellum_client_new(&raw const config) };
@@ -337,6 +319,8 @@ fn closing_a_person_client_spools_its_analytics_and_marks_a_clean_exit() {
         launch_wait_ms: 0,
         host_ms: 0,
         recovery_reason: std::ptr::null(),
+        device_model: std::ptr::null(),
+        memory_bytes: 0,
     };
     let marker = app_dir.join("telemetry").join("running");
     let spool = Spool::new(&app_dir, Caps::default());
@@ -383,4 +367,11 @@ fn closing_a_person_client_spools_its_analytics_and_marks_a_clean_exit() {
         events.iter().any(|event| event == "app_started"),
         "the batch recorded before close reached the spool: {events:?}"
     );
+}
+
+/// A config whose every other field is zero or NULL, which the library reads as unset.
+#[allow(unsafe_code)]
+fn unset() -> VellumConfig {
+    // SAFETY: zero is a valid value of every field: a NULL pointer, `None`, a zero number.
+    unsafe { std::mem::zeroed() }
 }

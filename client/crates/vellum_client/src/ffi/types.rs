@@ -25,7 +25,7 @@ use kit_ui::input::{
 pub const VELLUM_INTERFACE_MAJOR: u32 = 2;
 /// The interface's minor version: raised for each new function. A host looks up every function
 /// added after minor 0 by name, so it works with a library of a higher minor.
-pub const VELLUM_INTERFACE_MINOR: u32 = 14;
+pub const VELLUM_INTERFACE_MINOR: u32 = 15;
 
 /// Returned by a function that did what it was asked.
 pub const VELLUM_STATUS_OK: u32 = 0;
@@ -127,6 +127,12 @@ pub struct VellumConfig {
     /// `"client-failed"`, `"frame-hang"`, `"crash-loop"`, `"repeated-panic"`, or `"asked"`),
     /// UTF-8, or NULL for a normal start.
     pub recovery_reason: *const c_char,
+    /// Added in minor 15. A phone's hardware identifier, UTF-8, such as `iPhone15,2`, or NULL
+    /// on desktop or when the host does not know. Analytics events carry it as `device_model`.
+    pub device_model: *const c_char,
+    /// Added in minor 15. The device's physical memory in bytes, or 0 when the host does not
+    /// say. Analytics events carry it as `memory_gb` where the library cannot read it itself.
+    pub memory_bytes: u64,
 }
 
 /// The parts of the surface that system bars or a notch cover, in points.
@@ -159,6 +165,11 @@ pub const VELLUM_RESUMED: u32 = 1;
 pub const VELLUM_LOW_MEMORY: u32 = 2;
 pub const VELLUM_UNFOCUSED: u32 = 3;
 pub const VELLUM_FOCUSED: u32 = 4;
+/// Added in minor 15: a phone's thermal state, from coolest to hottest.
+pub const VELLUM_THERMAL_NOMINAL: u32 = 5;
+pub const VELLUM_THERMAL_FAIR: u32 = 6;
+pub const VELLUM_THERMAL_SERIOUS: u32 = 7;
+pub const VELLUM_THERMAL_CRITICAL: u32 = 8;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

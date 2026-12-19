@@ -3,6 +3,7 @@
 package com.playvellum
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.content.res.Configuration
@@ -10,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.system.Os
 import android.util.Log
@@ -63,6 +65,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private var callbackCount = 0L
     private val rect = FloatArray(4)
     private lateinit var requests: PlatformRequests
+    /** The PowerManager.OnThermalStatusChangedListener of API 29 and later, while registered. */
+    private var thermalListener: Any? = null
     private val choreographer by lazy { Choreographer.getInstance() }
 
     @Suppress("DEPRECATION") // Keep the window and display calls for API 24.
@@ -85,9 +89,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
             Os.setenv("XDG_CACHE_HOME", cacheDir.path, false)
             val recoveryReason = detectRecoveryReason(filesDir)
             recordPhoneLaunch(filesDir)
+            val memory = ActivityManager.MemoryInfo()
+            getSystemService(ActivityManager::class.java)?.getMemoryInfo(memory)
             Library.app = Native.create(
                 fixture, filesDir.path, standIn, standInDeck, standInOpponent, standInSeed,
                 displayHz, Library.waker, recoveryReason,
+                "${Build.MANUFACTURER} ${Build.MODEL}", memory.totalMem,
             )
             if (Library.app != 0L) {
                 Native.language(Library.app, java.util.Locale.getDefault().toLanguageTag())
@@ -95,6 +102,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         }
         sendReduceMotion()
         sendInvite(intent)
+        watchThermal()
 
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false)
@@ -369,6 +377,29 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         lowMemory()
     }
 
+    /** Reports the thermal state now and whenever it changes. Android has it from API 29. */
+    private fun watchThermal() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val power = getSystemService(PowerManager::class.java) ?: return
+        sendThermal(power.currentThermalStatus)
+        val listener = PowerManager.OnThermalStatusChangedListener { sendThermal(it) }
+        power.addThermalStatusListener(listener)
+        thermalListener = listener
+    }
+
+    /** Folds Android's seven thermal statuses into the library's four states. */
+    private fun sendThermal(status: Int) {
+        if (app == 0L) return
+        val state = when (status) {
+            PowerManager.THERMAL_STATUS_NONE, PowerManager.THERMAL_STATUS_LIGHT ->
+                Native.THERMAL_NOMINAL
+            PowerManager.THERMAL_STATUS_MODERATE -> Native.THERMAL_FAIR
+            PowerManager.THERMAL_STATUS_SEVERE -> Native.THERMAL_SERIOUS
+            else -> Native.THERMAL_CRITICAL
+        }
+        Native.lifecycle(app, state)
+    }
+
     private fun lowMemory() {
         if (app != 0L) Native.lifecycle(app, Native.LOW_MEMORY)
         requestFrame()
@@ -376,6 +407,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
 
     override fun onDestroy() {
         requests.unregisterTestReceiver()
+        if (Build.VERSION.SDK_INT >= 29) {
+            val listener = thermalListener as? PowerManager.OnThermalStatusChangedListener
+            if (listener != null) {
+                getSystemService(PowerManager::class.java)?.removeThermalStatusListener(listener)
+            }
+            thermalListener = null
+        }
         if (Library.activity === this) Library.activity = null
         super.onDestroy()
     }

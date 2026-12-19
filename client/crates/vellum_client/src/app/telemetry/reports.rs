@@ -1,8 +1,30 @@
-//! Queuing saved bug reports for the Worker.
+//! Where a run's reports go, and queuing saved bug reports for the Worker.
 
 use std::path::Path;
 
+use vellum_telemetry::Urls;
+
 use super::Hooks;
+
+/// Where a run sends: the build's destinations, except that a tools build takes the Sentry DSN,
+/// `PostHog` host and Worker origin from `VELLUM_SENTRY_DSN`, `VELLUM_POSTHOG_HOST` and
+/// `VELLUM_WORKER_BASE` when set, so a test can point them at a stub or a closed port.
+pub(super) fn urls() -> Urls {
+    #[cfg_attr(
+        not(feature = "tools"),
+        expect(unused_mut, reason = "tools builds change it")
+    )]
+    let mut urls = Urls::from_constants();
+    #[cfg(feature = "tools")]
+    for (name, url) in [
+        ("VELLUM_SENTRY_DSN", &mut urls.sentry_dsn),
+        ("VELLUM_POSTHOG_HOST", &mut urls.posthog_host),
+        ("VELLUM_WORKER_BASE", &mut urls.worker_base),
+    ] {
+        *url = std::env::var(name).unwrap_or_else(|_| std::mem::take(url));
+    }
+    urls
+}
 
 /// The commit this build was made from, without the `-dirty` mark.
 pub(super) fn build_commit() -> &'static str {

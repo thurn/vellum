@@ -371,7 +371,8 @@ impl Client {
             DeviceInput::Lifecycle(Lifecycle::Resumed) => {
                 self.features.background.suspended = false;
             }
-            DeviceInput::FileDropped { .. } => {}
+            // Only telemetry reads the thermal state; the screen does not change with heat.
+            DeviceInput::FileDropped { .. } | DeviceInput::Lifecycle(Lifecycle::Thermal(_)) => {}
             DeviceInput::ReduceMotion(reduced) => self.system_motion(reduced),
             DeviceInput::Language(tag) => {
                 let before = self.locale();

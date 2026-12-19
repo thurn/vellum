@@ -49,6 +49,7 @@ mod swap;
 mod sweep;
 mod sync;
 mod telemetry;
+mod telemetry_device;
 mod telemetry_timing;
 mod update_notice;
 mod write_failures;

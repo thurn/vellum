@@ -151,6 +151,8 @@ impl Client {
             recovery_reason: recovery_reason
                 .as_ref()
                 .map_or(std::ptr::null(), |text| text.as_ptr()),
+            device_model: std::ptr::null(),
+            memory_bytes: 0,
         };
         let language =
             crate::language::system_language().map(|tag| CString::new(tag).unwrap_or_default());

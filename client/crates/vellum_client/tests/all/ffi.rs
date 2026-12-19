@@ -144,6 +144,9 @@ fn the_header_test_calls_every_function_and_its_valid_inputs_arrive() {
             &InputLine::Lifecycle {
                 event: "LowMemory".to_owned()
             },
+            &InputLine::Lifecycle {
+                event: "Thermal(Serious)".to_owned()
+            },
             &InputLine::OpenConsole {},
         ]
     );
@@ -199,7 +202,7 @@ fn header_constant(header: &str, name: &str) -> u32 {
 }
 
 #[test]
-fn the_minor_7_constants_are_the_headers() {
+fn the_constants_added_since_minor_7_are_the_headers() {
     let header =
         vellum_test_files::read_to_string("client/crates/vellum_client/include/vellum_client.h")
             .expect("the header reads");
@@ -218,6 +221,22 @@ fn the_minor_7_constants_are_the_headers() {
         ("VELLUM_CURSOR_GRABBING", VELLUM_CURSOR_GRABBING),
         ("VELLUM_CURSOR_NOT_ALLOWED", VELLUM_CURSOR_NOT_ALLOWED),
         ("VELLUM_CURSOR_HIDDEN", VELLUM_CURSOR_HIDDEN),
+        (
+            "VELLUM_THERMAL_NOMINAL",
+            vellum_client::ffi::VELLUM_THERMAL_NOMINAL,
+        ),
+        (
+            "VELLUM_THERMAL_FAIR",
+            vellum_client::ffi::VELLUM_THERMAL_FAIR,
+        ),
+        (
+            "VELLUM_THERMAL_SERIOUS",
+            vellum_client::ffi::VELLUM_THERMAL_SERIOUS,
+        ),
+        (
+            "VELLUM_THERMAL_CRITICAL",
+            vellum_client::ffi::VELLUM_THERMAL_CRITICAL,
+        ),
     ];
     for (name, value) in ours {
         assert_eq!(header_constant(&header, name), value, "{name}");
@@ -297,6 +316,8 @@ fn replay_config(data_dir: &CString) -> VellumConfig {
         launch_wait_ms: 0,
         host_ms: 0,
         recovery_reason: std::ptr::null(),
+        device_model: std::ptr::null(),
+        memory_bytes: 0,
     }
 }
 
@@ -827,6 +848,8 @@ fn panic_on_next_call_emits_recovery_reload_and_starts_in_recovery_mode() {
             fixture: std::ptr::null(),
             mode: VELLUM_MODE_COMPUTER,
             recovery_reason: reason_c.as_ptr(),
+            device_model: std::ptr::null(),
+            memory_bytes: 0,
             ..replay_config(&path)
         };
         let recovered = vellum_client_new(&raw const recovery_config);

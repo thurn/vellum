@@ -63,28 +63,32 @@ final class TableController: UIViewController {
                 withOptionalCString(standInDeck) { standInDeck in
                     withOptionalCString(standInOpponent) { standInOpponent in
                         withOptionalCString(recoveryReason) { recoveryReason in
-                            documents.path.withCString { dir in
-                                var config = VellumConfig(
-                                    size: UInt32(MemoryLayout<VellumConfig>.size),
-                                    fixture: fixture, data_dir: dir, stand_in: standIn,
-                                    stand_in_deck: standInDeck, stand_in_opponent: standInOpponent,
-                                    stand_in_seed: standInSeed,
-                                    display_hz: Float(UIScreen.main.maximumFramesPerSecond),
-                                    wake: { context, _ in
-                                        // Any thread: ask for a frame soon, on the main thread. The
-                                        // controller lives as long as the app.
-                                        guard let context else { return }
-                                        let controller = Unmanaged<TableController>.fromOpaque(context)
-                                            .takeUnretainedValue()
-                                        DispatchQueue.main.async { controller.resume() }
-                                    },
-                                    context: context,
-                                    mode: UInt32(VELLUM_MODE_MOBILE), version_dir: nil, handoff: nil,
-                                    handoff_len: 0, wake_generation: 0, channel: nil, host_commit: nil,
-                                    host_interface: UInt32(
-                                        VELLUM_INTERFACE_MAJOR << 16 | VELLUM_INTERFACE_MINOR),
-                                    launch_wait_ms: 0, host_ms: 0, recovery_reason: recoveryReason)
-                                return vellum_client_new(&config)
+                            deviceModel().withCString { model in
+                                documents.path.withCString { dir in
+                                    var config = VellumConfig(
+                                        size: UInt32(MemoryLayout<VellumConfig>.size),
+                                        fixture: fixture, data_dir: dir, stand_in: standIn,
+                                        stand_in_deck: standInDeck, stand_in_opponent: standInOpponent,
+                                        stand_in_seed: standInSeed,
+                                        display_hz: Float(UIScreen.main.maximumFramesPerSecond),
+                                        wake: { context, _ in
+                                            // Any thread: ask for a frame soon, on the main
+                                            // thread. The controller lives as long as the app.
+                                            guard let context else { return }
+                                            let controller = Unmanaged<TableController>.fromOpaque(context)
+                                                .takeUnretainedValue()
+                                            DispatchQueue.main.async { controller.resume() }
+                                        },
+                                        context: context,
+                                        mode: UInt32(VELLUM_MODE_MOBILE), version_dir: nil, handoff: nil,
+                                        handoff_len: 0, wake_generation: 0, channel: nil, host_commit: nil,
+                                        host_interface: UInt32(
+                                            VELLUM_INTERFACE_MAJOR << 16 | VELLUM_INTERFACE_MINOR),
+                                        launch_wait_ms: 0, host_ms: 0, recovery_reason: recoveryReason,
+                                        device_model: model,
+                                        memory_bytes: ProcessInfo.processInfo.physicalMemory)
+                                    return vellum_client_new(&config)
+                                }
                             }
                         }
                     }
@@ -96,6 +100,7 @@ final class TableController: UIViewController {
         }
         recordPhoneLaunch(in: documents)
         reduceMotionChanged()
+        thermalStateChanged()
         let link = CADisplayLink(target: self, selector: #selector(tick))
         active = UIApplication.shared.applicationState == .active
         link.isPaused = !active
@@ -111,6 +116,9 @@ final class TableController: UIViewController {
         center.addObserver(
             self, selector: #selector(foreground),
             name: UIApplication.willEnterForegroundNotification, object: nil)
+        center.addObserver(
+            self, selector: #selector(thermalStateChangedOffMain),
+            name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
         center.addObserver(
             self, selector: #selector(lowMemory),
             name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
@@ -362,6 +370,25 @@ final class TableController: UIViewController {
         resume()
     }
 
+    /// The notification may come on any thread, and the library is called on the main one.
+    @objc private func thermalStateChangedOffMain() {
+        DispatchQueue.main.async { [weak self] in self?.thermalStateChanged() }
+    }
+
+    /// Reports the thermal state, which analytics events carry.
+    private func thermalStateChanged() {
+        guard let app else { return }
+        let state: UInt32
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: state = UInt32(VELLUM_THERMAL_NOMINAL)
+        case .fair: state = UInt32(VELLUM_THERMAL_FAIR)
+        case .serious: state = UInt32(VELLUM_THERMAL_SERIOUS)
+        case .critical: state = UInt32(VELLUM_THERMAL_CRITICAL)
+        @unknown default: state = UInt32(VELLUM_THERMAL_CRITICAL)
+        }
+        vellum_client_lifecycle(app, state)
+    }
+
     @objc private func lowMemory() {
         guard let app else { return }
         vellum_client_lifecycle(app, UInt32(VELLUM_LOW_MEMORY))
@@ -398,6 +425,19 @@ final class TableController: UIViewController {
 }
 
 /// Calls `body` with `string` as a C string, or with nil when there is none.
+/// The hardware identifier, such as "iPhone15,2" (utsname.machine). The simulator reports the
+/// Mac's processor there, so it names the device it simulates instead.
+private func deviceModel() -> String {
+    if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
+        return simulated
+    }
+    var system = utsname()
+    uname(&system)
+    return withUnsafeBytes(of: &system.machine) { bytes in
+        String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+    }
+}
+
 private func withOptionalCString<Result>(
     _ string: String?, _ body: (UnsafePointer<CChar>?) -> Result
 ) -> Result {

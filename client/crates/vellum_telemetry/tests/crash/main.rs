@@ -532,6 +532,7 @@ fn plant_events(telemetry: &Telemetry, game: &str, planted: &Planted) {
         decision_thinking_ms: None,
         decision_wall_ms: None,
         peak_memory_mb: None,
+        max_thermal_state: None,
         errors: BTreeMap::new(),
         game: Some(game.to_owned()),
     });

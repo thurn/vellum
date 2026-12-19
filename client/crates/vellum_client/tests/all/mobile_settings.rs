@@ -175,6 +175,8 @@ fn play_and_press(dir: &Path, points: &[Vec2]) {
         launch_wait_ms: 0,
         host_ms: 0,
         recovery_reason: std::ptr::null(),
+        device_model: std::ptr::null(),
+        memory_bytes: 0,
     };
     // SAFETY: the config's strings live for the call, and the callback's sender outlives the
     // app, which is closed below.

@@ -232,8 +232,10 @@ impl Drop for Detach {
 }
 
 /// `vellum_client_new`, with the recording's name or null for a live game, the app's files folder,
-/// the stand-in agent or null, the display's highest rate and an object whose `void wake()`
-/// asks for a frame soon. Returns the app as a `long`, or 0.
+/// the stand-in agent or null, the display's highest rate, an object whose `void wake()`
+/// asks for a frame soon, the recovery reason or null, and the device's model (or null) and
+/// physical memory in bytes (or 0), which analytics events carry. Returns the app as a `long`,
+/// or 0.
 ///
 /// # Safety
 ///
@@ -253,6 +255,8 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_create(
     display_hz: jfloat,
     waker: jobject,
     recovery_reason: jstring,
+    device_model: jstring,
+    memory_bytes: jlong,
 ) -> jlong {
     shielded(0, || {
         if env.is_null() {
@@ -271,6 +275,12 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_create(
                 optional(env, recovery_reason),
             )
         };
+        // SAFETY: as above.
+        let device_model = unsafe { optional(env, device_model) }.filter(|m| !m.is_empty());
+        crate::app::telemetry::host::set_device(
+            device_model,
+            u64::try_from(memory_bytes).unwrap_or(0),
+        );
         let wake = waker.map(|waker| Arc::new(move || waker.wake()) as Wakeup);
         let stand_in = stand_in.map(|agent| crate::app::StandIn {
             agent,

@@ -23,7 +23,7 @@ pub const INTERFACE_MAJOR: u32 = 2;
 
 /// The interface minor this host was built against, which it reports to the library in
 /// `VellumConfig.host_interface` so that a later library knows what this host can do.
-pub const INTERFACE_MINOR: u32 = 14;
+pub const INTERFACE_MINOR: u32 = 15;
 
 pub const VELLUM_STATUS_FAILED: u32 = 1;
 
@@ -248,6 +248,10 @@ pub struct VellumConfig {
     pub launch_wait_ms: u64,
     pub host_ms: u64,
     pub recovery_reason: *const c_char,
+    /// A phone's model and memory, which a desktop host leaves NULL and 0: the library reads
+    /// the machine itself.
+    pub device_model: *const c_char,
+    pub memory_bytes: u64,
 }
 
 #[repr(C)]
@@ -717,7 +721,7 @@ mod tests {
     #[test]
     fn the_structs_have_the_headers_sizes() {
         // Sizes on a 64-bit target, as the header's fields lay out in C.
-        assert_eq!(size_of::<VellumConfig>(), 168);
+        assert_eq!(size_of::<VellumConfig>(), 184);
         assert_eq!(size_of::<VellumWake>(), 24);
         assert_eq!(size_of::<VellumWindowSettings>(), 12);
         assert_eq!(size_of::<VellumPadTuning>(), 24);

@@ -13,7 +13,8 @@ object Native {
      * when the recording cannot be read. `standIn` names an agent that plays for the person
      * (debug builds only), with optional `standInDeck`, `standInOpponent` and `standInSeed`
      * (0 for the clock). `displayHz` is the display's highest rate, and `waker.wake()` is
-     * called from any thread when the app wants a frame soon.
+     * called from any thread when the app wants a frame soon. `deviceModel` and `memoryBytes`
+     * (0 when unknown) describe the phone for analytics events.
      */
     external fun create(
         fixture: String?,
@@ -25,6 +26,8 @@ object Native {
         displayHz: Float,
         waker: Any,
         recoveryReason: String?,
+        deviceModel: String?,
+        memoryBytes: Long,
     ): Long
     external fun surface(
         app: Long,
@@ -96,4 +99,8 @@ object Native {
     const val SUSPENDED = 0
     const val RESUMED = 1
     const val LOW_MEMORY = 2
+    const val THERMAL_NOMINAL = 5
+    const val THERMAL_FAIR = 6
+    const val THERMAL_SERIOUS = 7
+    const val THERMAL_CRITICAL = 8
 }

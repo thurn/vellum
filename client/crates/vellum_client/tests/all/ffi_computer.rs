@@ -357,6 +357,8 @@ pub(super) fn computer_config(
         launch_wait_ms: 0,
         host_ms: 0,
         recovery_reason: std::ptr::null(),
+        device_model: std::ptr::null(),
+        memory_bytes: 0,
     }
 }
 

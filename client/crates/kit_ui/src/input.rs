@@ -461,6 +461,33 @@ pub enum Lifecycle {
     /// The window gained (`true`) or lost (`false`) focus. Only the desktop host sends it:
     /// a phone's app is suspended instead.
     Focused(bool),
+    /// The system's thermal state changed, or the phone's host reports it at start. Only the
+    /// phone hosts send it.
+    Thermal(Thermal),
+}
+
+/// How hot the system says the device is, from coolest to hottest, in iOS's four steps.
+/// Android's seven thermal statuses are folded into these by its host.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Thermal {
+    Nominal,
+    Fair,
+    /// The system has begun to slow the device down.
+    Serious,
+    Critical,
+}
+
+impl Thermal {
+    /// The word analytics events use for the state.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Nominal => "nominal",
+            Self::Fair => "fair",
+            Self::Serious => "serious",
+            Self::Critical => "critical",
+        }
+    }
 }
 
 /// An event from the window, input devices or graphics host.

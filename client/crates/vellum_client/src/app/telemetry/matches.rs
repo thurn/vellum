@@ -3,6 +3,8 @@
 use std::collections::BTreeMap;
 use std::time::Instant;
 
+use kit_ui::input::Thermal;
+
 use vellum_protocol::{DECKS, StartRequest};
 use vellum_session::SessionId;
 use vellum_session::protocol::{LossReason, OutcomeView, Side};
@@ -41,7 +43,35 @@ pub(super) struct StartedGame {
     pub started_at: Instant,
 }
 
-/// Builds the `game_finished` event from the game's outcome, measures, and error counts.
+/// The thermal state a phone's host last reported, and the hottest since the current game
+/// started. A desktop host reports none.
+#[derive(Default)]
+pub(super) struct Heat {
+    now: Option<Thermal>,
+    hottest: Option<Thermal>,
+}
+
+impl Heat {
+    pub(super) fn report(&mut self, state: Thermal) {
+        self.now = Some(state);
+        self.hottest = self.hottest.max(self.now);
+    }
+
+    /// A game starts as hot as the device is now.
+    pub(super) fn game_started(&mut self) {
+        self.hottest = self.now;
+    }
+
+    /// The hottest state of the game that ended, for `max_thermal_state`.
+    pub(super) fn take_hottest(&mut self) -> Option<&'static str> {
+        let hottest = self.hottest.map(Thermal::word);
+        self.hottest = self.now;
+        hottest
+    }
+}
+
+/// Builds the `game_finished` event from the game's outcome, measures, error counts and the
+/// hottest thermal state reported during it.
 pub(super) fn game_finished_event(
     outcome: &OutcomeView,
     turns: u32,
@@ -49,6 +79,7 @@ pub(super) fn game_finished_event(
     measures: Option<&GameMeasures>,
     game_errors: ErrorCounts,
     game: Option<String>,
+    max_thermal_state: Option<&str>,
 ) -> Event {
     let mut errors = BTreeMap::new();
     for kind in Kind::ALL {
@@ -78,6 +109,7 @@ pub(super) fn game_finished_event(
             .and_then(|m| m.ai_wall_ms)
             .map(|p| [p.p50, p.p95, p.p99, p.max]),
         peak_memory_mb: measures.and_then(|m| m.peak_memory_bytes).map(megabytes),
+        max_thermal_state: max_thermal_state.map(str::to_owned),
         errors,
         game,
     }

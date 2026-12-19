@@ -68,6 +68,7 @@ HARDWARE_TAGS: tuple[str, ...] = (
     "cpu_brand",
     "adapter_name",
     "memory_gb",
+    "device_model",
     "os_version",
     "cpu.brand",
     "gpu.name",

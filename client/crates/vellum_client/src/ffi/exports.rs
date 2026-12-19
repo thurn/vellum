@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 
 use glam::Vec2;
 use kit_frame::frame::Wake;
-use kit_ui::input::Lifecycle;
+use kit_ui::input::{Lifecycle, Thermal};
 use vellum_render::Native;
 
 use super::{
@@ -92,6 +92,10 @@ impl VellumClient {
             VELLUM_LOW_MEMORY => Lifecycle::LowMemory,
             super::VELLUM_UNFOCUSED => Lifecycle::Focused(false),
             super::VELLUM_FOCUSED => Lifecycle::Focused(true),
+            super::VELLUM_THERMAL_NOMINAL => Lifecycle::Thermal(Thermal::Nominal),
+            super::VELLUM_THERMAL_FAIR => Lifecycle::Thermal(Thermal::Fair),
+            super::VELLUM_THERMAL_SERIOUS => Lifecycle::Thermal(Thermal::Serious),
+            super::VELLUM_THERMAL_CRITICAL => Lifecycle::Thermal(Thermal::Critical),
             _ => return,
         };
         self.surface_host.lifecycle(lifecycle);
@@ -321,7 +325,8 @@ pub unsafe extern "C" fn vellum_client_reduce_motion(app: *mut VellumClient, red
 }
 
 /// Reports suspension (`VELLUM_SUSPENDED`), resumption (`VELLUM_RESUMED`), low memory
-/// (`VELLUM_LOW_MEMORY`), or window focus (`VELLUM_FOCUSED` and `VELLUM_UNFOCUSED`).
+/// (`VELLUM_LOW_MEMORY`), window focus (`VELLUM_FOCUSED` and `VELLUM_UNFOCUSED`), or a phone's
+/// thermal state (`VELLUM_THERMAL_NOMINAL` to `VELLUM_THERMAL_CRITICAL`).
 ///
 /// # Safety
 ///

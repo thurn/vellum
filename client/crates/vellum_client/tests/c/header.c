@@ -72,6 +72,8 @@ static VellumConfig config_for(const char *data_dir) {
     config.handoff_len = 0;
     config.wake_generation = 0;
     config.channel = NULL;
+    config.device_model = "iPhone15,2";
+    config.memory_bytes = 6442450944u;
     return config;
 }
 
@@ -196,6 +198,9 @@ int vellum_client_header_test(const char *data_dir, const char *short_dir) {
     }
     if (vellum_client_lifecycle(app, VELLUM_LOW_MEMORY) != VELLUM_STATUS_OK) {
         return 13;
+    }
+    if (vellum_client_lifecycle(app, VELLUM_THERMAL_SERIOUS) != VELLUM_STATUS_OK) {
+        return 52;
     }
     if (vellum_client_open_console(app) != VELLUM_STATUS_OK) {
         return 51;

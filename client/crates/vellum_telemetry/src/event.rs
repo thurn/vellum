@@ -102,6 +102,10 @@ pub enum Event {
         /// The most memory the process held, in megabytes, where the platform says.
         #[serde(skip_serializing_if = "Option::is_none")]
         peak_memory_mb: Option<u64>,
+        /// The hottest thermal state a phone's host reported during the game (`nominal`,
+        /// `fair`, `serious` or `critical`), so that the frame times can be read against heat.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        max_thermal_state: Option<String>,
         /// How many errors of each kind the game had.
         errors: BTreeMap<String, u32>,
         /// The replay file's name without extension, when available.

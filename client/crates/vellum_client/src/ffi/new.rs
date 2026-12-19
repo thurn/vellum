@@ -509,6 +509,9 @@ pub(super) unsafe fn start_from_config(
         // SAFETY: as above; a host of minor 5 or lower leaves both fields zero.
         let host_commit = unsafe { optional(config.host_commit) }.filter(|c| !c.is_empty());
         crate::app::telemetry::host::set_host(config.host_interface, host_commit);
+        // SAFETY: as above; a host of minor 14 or lower leaves both fields zero.
+        let device_model = unsafe { optional(config.device_model) }.filter(|m| !m.is_empty());
+        crate::app::telemetry::host::set_device(device_model, config.memory_bytes);
         crate::field::set_launch(config.launch_wait_ms, config.host_ms);
         if let Some(dir) = version_dir.as_deref() {
             // The audio thread finds its files through this folder, so a missing one is
@@ -616,6 +619,29 @@ mod tests {
         assert_eq!(read.mode, VELLUM_MODE_COMPUTER, "earlier fields are read");
         assert_eq!(read.host_interface, 0);
         assert!(read.host_commit.is_null());
+    }
+
+    #[test]
+    #[allow(unsafe_code)]
+    fn a_host_of_minor_14_reads_as_an_unknown_device() {
+        let commit = CString::new("abc").unwrap();
+        let model = CString::new("iPhone15,2").unwrap();
+        let mut config = full(&commit);
+        config.device_model = model.as_ptr();
+        config.memory_bytes = 6 << 30;
+        // SAFETY: the config is whole and lives for the read.
+        let read = unsafe { read_config(&raw const config) }.unwrap();
+        assert_eq!(
+            (read.device_model, read.memory_bytes),
+            (model.as_ptr(), 6 << 30)
+        );
+        // A host of minor 14 sent the config up to and including `recovery_reason`.
+        config.size = u32::try_from(std::mem::offset_of!(VellumConfig, device_model)).unwrap();
+        // SAFETY: as above; fewer bytes are read.
+        let read = unsafe { read_config(&raw const config) }.unwrap();
+        assert_eq!(read.host_interface, 2 << 16 | 6, "earlier fields are read");
+        assert!(read.device_model.is_null());
+        assert_eq!(read.memory_bytes, 0);
     }
 
     #[test]

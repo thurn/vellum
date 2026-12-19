@@ -48,6 +48,8 @@ fn fill_facts(telemetry: &Telemetry) {
         facts.set_tier("enhanced");
         facts.set_locale("english");
         facts.set_input_kind("mouse");
+        facts.set_device(Some("iPhone15,2"), 0);
+        facts.set_thermal_state("nominal");
     });
 }
 
@@ -176,6 +178,7 @@ fn match_started_and_game_finished_omit_none_properties() {
         decision_thinking_ms: None,
         decision_wall_ms: None,
         peak_memory_mb: None,
+        max_thermal_state: None,
         errors: std::collections::BTreeMap::new(),
         game: Some("100-1".to_owned()),
     });
@@ -195,6 +198,7 @@ fn match_started_and_game_finished_omit_none_properties() {
         "decision_thinking_ms",
         "decision_wall_ms",
         "peak_memory_mb",
+        "max_thermal_state",
     ] {
         assert!(!finished.as_object().unwrap().contains_key(absent));
     }

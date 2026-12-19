@@ -3,7 +3,7 @@
 
 use app_client::Input;
 use app_client::command::Request;
-use kit_ui::input::{Input as Device, Lifecycle, TextChange};
+use kit_ui::input::{Input as Device, Lifecycle, TextChange, Thermal};
 
 #[derive(Debug, PartialEq, Eq)]
 enum HandledBy {
@@ -109,6 +109,12 @@ fn device_input(device: &Device) -> HandledBy {
             } else {
                 "vellum_client_lifecycle / VELLUM_UNFOCUSED"
             }),
+            Lifecycle::Thermal(thermal) => Interface(match thermal {
+                Thermal::Nominal => "vellum_client_lifecycle / VELLUM_THERMAL_NOMINAL",
+                Thermal::Fair => "vellum_client_lifecycle / VELLUM_THERMAL_FAIR",
+                Thermal::Serious => "vellum_client_lifecycle / VELLUM_THERMAL_SERIOUS",
+                Thermal::Critical => "vellum_client_lifecycle / VELLUM_THERMAL_CRITICAL",
+            }),
         },
         Device::Fullscreen(_) => Interface("vellum_client_fullscreen"),
         Device::WindowSize { .. } => Interface("vellum_client_window_size"),
@@ -137,6 +143,10 @@ fn requests_and_inputs_have_a_host_route() {
     assert!(header.contains("vellum_client_invite"));
     for device in [
         Device::Lifecycle(Lifecycle::Focused(false)),
+        Device::Lifecycle(Lifecycle::Thermal(Thermal::Nominal)),
+        Device::Lifecycle(Lifecycle::Thermal(Thermal::Fair)),
+        Device::Lifecycle(Lifecycle::Thermal(Thermal::Serious)),
+        Device::Lifecycle(Lifecycle::Thermal(Thermal::Critical)),
         Device::Fullscreen(true),
         Device::ReduceMotion(true),
         Device::OpenConsole,
