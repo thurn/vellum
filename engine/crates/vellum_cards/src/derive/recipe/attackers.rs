@@ -1,0 +1,53 @@
+//! Recipes for a spell or ability that targets an attacking or blocking creature.
+
+use vellum_card::{Ability, AbilityKind, Behavior, Effect, Filter, Node, Seat};
+use vellum_engine::{TurnStep, Zone};
+
+use super::{CombatAction, Recipe};
+use crate::derive::position::Place;
+
+/// Try a spell or activated ability that targets an attacker or a blocker during each
+/// player's combat.
+/// For a prevention shield, observe the game after combat damage has been dealt.
+pub(super) fn attacker_target_recipes(
+    place: Place,
+    ability: &Ability,
+    index: usize,
+) -> impl Iterator<Item = Recipe> {
+    let action = match (place, ability.kind()) {
+        (Place::Hand, AbilityKind::Spell) => Some(CombatAction::Cast),
+        (Place::Battlefield(_), AbilityKind::Activated)
+            if ability.zones().contains(Zone::Battlefield) =>
+        {
+            u8::try_from(index).ok().map(CombatAction::Activate)
+        }
+        _ => None,
+    };
+    let through_damage = matches!(ability.body(), Behavior::Data(effect) if effect.any(
+        &|instruction| matches!(instruction, Effect::PreventDamage { .. })
+    ));
+    let (mut attacking, mut blocking) = (false, false);
+    for target in ability.targets() {
+        target.filter.walk(&mut |node| match node {
+            Node::Filter(Filter::Attacking) => attacking = true,
+            Node::Filter(Filter::Blocking | Filter::Blocked) => blocking = true,
+            _ => {}
+        });
+    }
+    let step = if blocking {
+        TurnStep::DeclareBlockers
+    } else {
+        TurnStep::DeclareAttackers
+    };
+    action
+        .filter(|_| attacking || blocking)
+        .into_iter()
+        .flat_map(move |action| {
+            [Seat::P0, Seat::P1].map(|attacker| Recipe::TargetAttacker {
+                attacker,
+                action,
+                step,
+                through_damage,
+            })
+        })
+}

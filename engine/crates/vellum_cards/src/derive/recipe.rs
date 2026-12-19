@@ -7,8 +7,8 @@ use vellum_card::mana::Kinds;
 use vellum_card::{
     Ability, AbilityCost, AbilityKind, AbilitySources, Act, Amount, Behavior, CardDef, CastNumber,
     ChosenKind, Comparison, Condition, CounterKind, DealtTo, Designation, Draws, Effect, Filter,
-    Governed, ManaChange, Node, Objects, Players, Replaced, Rewrite, Seat, SpellCost, Subject,
-    Taken, TargetKind, Trigger, TriggerEvent,
+    Governed, ManaChange, Objects, Players, Replaced, Rewrite, Seat, SpellCost, Subject, Taken,
+    TargetKind, Trigger, TriggerEvent,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Counters, P0, P1};
@@ -18,6 +18,7 @@ use super::position::Place;
 mod ability_costs;
 mod acts;
 mod attached_bans;
+mod attackers;
 mod battles;
 mod delayed;
 mod designation;
@@ -28,10 +29,14 @@ mod replacement;
 mod spells;
 mod stack;
 
+use attackers::attacker_target_recipes;
 pub(super) use delayed::next_delayed_step;
 use graveyard::{graveyard, graveyard_grants, graveyard_recipe};
 use opening::open_recipe;
-pub(super) use opening::{Opening, priced_mana_openings, spent_kind_openings, spent_mana_openings, unblocked_return_openings};
+pub(super) use opening::{
+    Opening, priced_mana_openings, spent_kind_openings, spent_mana_openings,
+    unblocked_return_openings,
+};
 pub(super) use permanents::add as add_permanent_openings;
 use replacement::replacement;
 pub(super) use stack::openings as stack_openings;
@@ -442,9 +447,7 @@ fn recipes(def: &'static CardDef, place: Place) -> Vec<Recipe> {
                         || matches!(triggered.event, TriggerEvent::Dies | TriggerEvent::Leaves)))
         {
             recipes.extend(trigger(*triggered));
-            if place == Place::Hand {
-                recipes.extend(paid_removal(face, ability, triggered));
-            }
+            recipes.extend(paid_removal(place, face, ability, triggered));
         }
         if let Some(replaced) = ability.replacement() {
             let works_here = if matches!(replaced.rewrite, Rewrite::Dredge(_)) {
@@ -510,9 +513,15 @@ fn recipes(def: &'static CardDef, place: Place) -> Vec<Recipe> {
 }
 
 /// A trigger on the source leaving or dying that works only if a cost was paid for it ("if
-/// its blitz cost was paid") needs the source cast for that cost before it leaves.
-fn paid_removal(face: &vellum_card::Face, ability: &Ability, trigger: &Trigger) -> Option<Recipe> {
-    if !matches!(trigger.event, TriggerEvent::Dies | TriggerEvent::Leaves)
+/// its blitz cost was paid") needs the source cast from hand for that cost before it leaves.
+fn paid_removal(
+    place: Place,
+    face: &vellum_card::Face,
+    ability: &Ability,
+    trigger: &Trigger,
+) -> Option<Recipe> {
+    if place != Place::Hand
+        || !matches!(trigger.event, TriggerEvent::Dies | TriggerEvent::Leaves)
         || !matches!(trigger.subject, Subject::This)
     {
         return None;
@@ -520,7 +529,10 @@ fn paid_removal(face: &vellum_card::Face, ability: &Ability, trigger: &Trigger) 
     let Some(&Condition::Paid(kind)) = ability.condition() else {
         return None;
     };
-    let index = face.casting.iter().position(|option| option.kind() == Some(kind))?;
+    let index = face
+        .casting
+        .iter()
+        .position(|option| option.kind() == Some(kind))?;
     u8::try_from(index).ok().map(Recipe::RemoveSourceCastFor)
 }
 
@@ -708,52 +720,6 @@ fn window_recipes(face: &vellum_card::Face) -> impl Iterator<Item = Recipe> + '_
             action: CombatAction::CastWith(index),
             step: TurnStep::DeclareBlockers,
             through_damage: true,
-        })
-}
-
-/// Try a spell or activated ability that targets an attacker or a blocker during each
-/// player's combat.
-/// For a prevention shield, observe the game after combat damage has been dealt.
-fn attacker_target_recipes(
-    place: Place,
-    ability: &Ability,
-    index: usize,
-) -> impl Iterator<Item = Recipe> {
-    let action = match (place, ability.kind()) {
-        (Place::Hand, AbilityKind::Spell) => Some(CombatAction::Cast),
-        (Place::Battlefield(_), AbilityKind::Activated)
-            if ability.zones().contains(Zone::Battlefield) =>
-        {
-            u8::try_from(index).ok().map(CombatAction::Activate)
-        }
-        _ => None,
-    };
-    let through_damage = matches!(ability.body(), Behavior::Data(effect) if effect.any(
-        &|instruction| matches!(instruction, Effect::PreventDamage { .. })
-    ));
-    let (mut attacking, mut blocking) = (false, false);
-    for target in ability.targets() {
-        target.filter.walk(&mut |node| match node {
-            Node::Filter(Filter::Attacking) => attacking = true,
-            Node::Filter(Filter::Blocking | Filter::Blocked) => blocking = true,
-            _ => {}
-        });
-    }
-    let step = if blocking {
-        TurnStep::DeclareBlockers
-    } else {
-        TurnStep::DeclareAttackers
-    };
-    action
-        .filter(|_| attacking || blocking)
-        .into_iter()
-        .flat_map(move |action| {
-            [Seat::P0, Seat::P1].map(|attacker| Recipe::TargetAttacker {
-                attacker,
-                action,
-                step,
-                through_damage,
-            })
         })
 }
 

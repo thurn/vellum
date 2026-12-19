@@ -712,9 +712,7 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
             out
         }
         Recipe::RemoveSource => super::spells::target_source(def, place, source, P1),
-        Recipe::RemoveSourceCastFor(option) => {
-            super::spells::target_source_cast_for(def, place, source, option)
-        }
+        Recipe::RemoveSourceCastFor(i) => super::spells::paid_removal(def, place, source, i),
         Recipe::TargetSource(player) => super::spells::target_source(def, place, source, player),
         Recipe::ReturnCreature => {
             let mut out = new("return a creature from exile");

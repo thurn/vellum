@@ -29,7 +29,12 @@ pub(in crate::derive) fn spent_kind_openings(def: &'static CardDef) -> Vec<Openi
         for ability in def.face(face).abilities {
             if ability.kind() == AbilityKind::Mana
                 && ability.cost().mana.is_zero()
-                && let [Term { kinds: Kinds::Fixed(colors), .. }] = ability.product()
+                && let [
+                    Term {
+                        kinds: Kinds::Fixed(colors),
+                        ..
+                    },
+                ] = ability.product()
             {
                 kinds |= colors;
             }
@@ -70,7 +75,10 @@ fn one_symbol_card(def: &CardDef, color: ManaColor) -> Option<&'static str> {
         .filter(|card| card.name != def.name && card.faces.len() == 1 && card.front().cost == cost)
         .min_by_key(|card| {
             let front = card.front();
-            (!front.types.contains(Types::CREATURE), front.abilities.len())
+            (
+                !front.types.contains(Types::CREATURE),
+                front.abilities.len(),
+            )
         })
         .map(|card| card.name)
 }
