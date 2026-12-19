@@ -218,7 +218,11 @@ impl Hosting {
     /// Whether `invite` reaches this room: its endpoint key is the room's. The relay part
     /// can differ between links to one room, so only the key is compared.
     pub(crate) fn owns(&self, invite: &Invite) -> bool {
-        Invite::parse(&self.shared.invite).is_ok_and(|own| own.key == invite.key)
+        // Until the endpoint opens the invite is unset, and no invite reaches the room yet.
+        self.shared
+            .invite
+            .get()
+            .is_some_and(|own| Invite::parse(own).is_ok_and(|own| own.key == invite.key))
     }
 
     /// Shows the host the room again, as when it opens.
