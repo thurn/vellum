@@ -182,6 +182,25 @@ pub struct RunOptions {
     pub stage: RunStage,
 }
 
+impl RunOptions {
+    /// The stage whose manifest the run resolves its families' commands from. A tip round lists
+    /// its checks at [`stage_of`]`(Class::Tip)` before `master` moves, and a family whose `list`
+    /// or `run` names `{stage}` keys each result by the resolved command. A tip run after the
+    /// move is still recorded as [`RunStage::TipAfter`], but it resolves the commands its
+    /// listing used, so its results land at the keys the round asked for. On 2026-12-19 the
+    /// sweep at the shipped `master` listed `oracle`, `client-interface` and `client-source`
+    /// with `--stage author` and ran them with `--stage nightly`: none of the 290,000 results
+    /// matched a listed key, so the sweep never finished and upkeep saw `oracle` checks go
+    /// more than a day without a verdict.
+    pub(crate) fn manifest_stage(&self) -> RunStage {
+        if self.class == Class::Tip && self.stage == RunStage::TipAfter {
+            stage_of(Class::Tip)
+        } else {
+            self.stage
+        }
+    }
+}
+
 /// The stage of a run that only knows its class: a build for whoever asked, or a listing. A tip
 /// round's listing comes before `master` can move, so the `tip` class means
 /// [`RunStage::TipBefore`].

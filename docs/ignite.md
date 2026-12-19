@@ -4934,6 +4934,11 @@ is being written, and while other platforms finish a generation it has passed.
   starts the train's round at once. The next sweep at the same `master` runs
   only the checks still without a verdict. A verifier that swept a `master` to
   the end does not sweep it again until `master` moves.
+- A tip round lists before `master` moves and runs its checks with the commands
+  that listing resolved, though a run after the move is recorded in the
+  `tipafter` stage. A family whose `list` or `run` names `{stage}` keys its
+  results by that command, so a run that resolved another stage's command would
+  store every result at a key the sweep never asked for, and never finish.
 - A failure files a regression ticket through the ordinary regression path. The
   culprit search covers the commits between the last `master` the platform swept
   to the end and the failing one, or, before its first complete sweep, the base

@@ -78,7 +78,7 @@ impl Checks {
         callbacks: &BatchCallbacks<'_>,
     ) -> (CheckRun, usize) {
         let mut run = CheckRun::default();
-        let (checks, mut tree) = match self.open_for(ctx, tree, options.stage) {
+        let (checks, mut tree) = match self.open_for(ctx, tree, options.manifest_stage()) {
             Ok(opened) => opened,
             Err(error) => {
                 for name in batches.iter().flat_map(|(_, names)| names) {

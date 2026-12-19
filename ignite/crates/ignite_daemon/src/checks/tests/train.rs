@@ -277,3 +277,75 @@ fn a_witness_a_complete_listing_no_longer_names_is_dropped_but_a_failed_listing_
     let names: Vec<_> = failed.unlisted.iter().map(|u| u.name.clone()).collect();
     assert_eq!(names, [name("unit:listing")]);
 }
+
+/// The sweep at a shipped `master` lists its checks as a train does, before the move, and runs
+/// them after it. A family whose `list` names `{stage}` keys its results by that command, so a
+/// run that resolved `--nightly` stored every result at a key the listing never had. On
+/// 2026-12-19 none of the sweep's 290,000 results matched, and it never finished. A tip run
+/// after the move now resolves the listing's command and is still recorded as `tipafter`.
+#[test]
+fn a_tip_run_after_master_moves_stores_its_results_at_the_listed_keys() {
+    let mut world = world(MANIFEST, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.family_shares = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    world.hub.set_open_regressions(Vec::new());
+    let tree = TreeId::new("tree-01").unwrap();
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:sample"}"#.into();
+    let listed = world
+        .checks
+        .regression_with_witnesses(
+            &world.ctx,
+            &tree,
+            ListingPhase::All,
+            &std::collections::BTreeSet::new(),
+            &std::collections::BTreeSet::new(),
+        )
+        .unwrap();
+    let key = listed
+        .checks
+        .iter()
+        .find(|c| c.check == name("unit:sample"))
+        .map(|c| c.key.clone())
+        .unwrap();
+
+    let after = RunOptions {
+        class: Class::Tip,
+        stage: RunStage::TipAfter,
+        ..options(false)
+    };
+    let (run, ran) = world.checks.run_batches(
+        &world.ctx,
+        &tree,
+        "unit",
+        &[(0, vec![name("unit:sample")])],
+        &after,
+        &super::BatchCallbacks {
+            claim: &|_| true,
+            failed: &|_| {},
+            stop: None,
+            passed: &|_| {},
+        },
+    );
+    assert_eq!(ran, 1);
+    assert_eq!(outcome(&run, "unit:sample"), Outcome::Pass);
+    assert!(
+        world
+            .launcher
+            .commands("lister")
+            .iter()
+            .all(|args| args[1] == "--author"),
+        "{:?}",
+        world.launcher.commands("lister")
+    );
+    let stored = world.hub.stored_results();
+    let sample: Vec<_> = stored
+        .iter()
+        .filter(|r| r.key.check == name("unit:sample"))
+        .collect();
+    assert_eq!(sample.len(), 1, "{stored:?}");
+    assert_eq!(sample[0].key, key);
+    assert_eq!(sample[0].stage, Some(RunStage::TipAfter));
+}
