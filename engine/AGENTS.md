@@ -127,15 +127,20 @@ Each of these checks explains itself when it fails.
 - `just oracle <card names>` plays a card's generated, rules-library and
   hand-written scenarios against XMage and Forge. It needs `just oracle-setup`
   once per machine. Cloud workers don't build the oracles:
-  `tools/cloud/setup.sh` downloads the archive that `vl oracle-pack` builds in
-  the Linux VM, and an oracle check on Linux that finds the oracles missing
-  downloads it then, since setup's time budget can run out first. The archive is
-  keyed by each oracle's pin and build arguments in `oracles.py`, not by the
-  Java harnesses, which every oracle run compiles. A change to a pin or build
-  argument needs `vl oracle-pack` run on a fleet machine (then
-  `ignite artifact put` of the file it prints) for cloud workers to get the
-  oracles. Until then they lack them and the two oracle families are incomplete
-  there.
+  `tools/cloud/setup.sh` downloads the archive that `vl oracle-pack` builds, and
+  an oracle check on Linux that finds the oracles missing downloads it then,
+  since setup's time budget can run out first. A container may have no route to
+  Maven Central, so Maven runs `--offline` in an unpacked archive, and the
+  archive holds every Maven artifact an oracle run needs; `vl oracle-pack`
+  proves that by running `oracle_pack.py probe` on a copy unpacked from it, and
+  setup runs the same probe and fails its `oracles` step with the reason. The
+  archive is keyed by each oracle's pin and build arguments in `oracles.py` and
+  by `PACK_FORMAT` in `oracle_pack.py`, not by the Java harnesses, which every
+  oracle run compiles. Raise `PACK_FORMAT` when the archive must hold something
+  new. After a change to the key, the fleet's cloud pack producer
+  (`cloud_pack.py`) builds and uploads the new archive on its next round;
+  `vl oracle-pack` and `ignite artifact put` of the file it prints do the same
+  by hand.
 - Rules engine code cites the Comprehensive Rules by linking to
   https://yawgatog.com/resources/magic-rules/ and quoting the relevant text from
   the rules release pinned in `data/rules-version.json`. In a doc comment, cite

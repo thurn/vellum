@@ -862,8 +862,9 @@ def test_a_new_staging_commit_that_changes_the_script_runs_the_new_script(
     git(origin, "config", "user.email", "a@b.c")
     git(origin, "config", "user.name", "x")
     (origin / script).write_text(source)
-    builds = "tools/src/vellum_tools/cloud_builds.py"
-    (origin / builds).write_text((REPO / builds).read_text())
+    for builds in ("cloud_builds.py", "oracle_pack.py"):
+        builds = f"tools/src/vellum_tools/{builds}"
+        (origin / builds).write_text((REPO / builds).read_text())
     git(origin, "add", ".")
     git(origin, "commit", "-qm", "old")
     old = subprocess.run(

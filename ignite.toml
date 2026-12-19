@@ -709,9 +709,12 @@ refuse_paths = []
 # for the session. Every fleet machine has them (jarvis, multivac and cygnus), so none lists
 # `arena` in `lacks`.
 # `oracle` through the prebuilt XMage and Forge that `tools/cloud/setup.sh` downloads from
-# `public_url` as `oracles-<key>.tar.zst`, keyed by the oracles' pins and build arguments: a
-# change to those needs `vl oracle-pack` and `ignite artifact put` from a fleet machine before
-# cloud workers have the oracles again (engine/AGENTS.md).
+# `public_url` as `oracles-<key>.tar.zst`, keyed by the oracles' pins, build arguments and pack
+# format. The fleet's cloud pack producer uploads the archive for a new key on its next round
+# (engine/AGENTS.md). Setup probes the unpacked oracles offline and fails its `oracles` step
+# with the reason, which the session's first line repeats. Until 2026-12-19 the archive lacked
+# a Maven plugin that each oracle run needs, so no container's oracle run gave a verdict while
+# this list still offered `oracle`.
 # The Japanese font pack (`data/fonts/ja/`) is downloaded by the same code as `just fonts ja`, in
 # `tools/cloud/setup.sh`, so the `/japanese` client check variants run in a container.
 offers = ["arena", "oracle"]
