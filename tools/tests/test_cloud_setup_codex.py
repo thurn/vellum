@@ -201,7 +201,13 @@ class Fixture:
             "sort",
             "grep",
         ):
-            found = shutil.which(name) or shutil.which(name, path="/sbin:/usr/sbin")
+            # The standard system folders come first: a container can put a wrapper
+            # (such as an rm guard) first on PATH that only works with the full PATH.
+            found = (
+                shutil.which(name, path="/bin:/usr/bin")
+                or shutil.which(name, path="/sbin:/usr/sbin")
+                or shutil.which(name)
+            )
             if found:
                 self.shims.mkdir(parents=True, exist_ok=True)
                 (self.shims / name).symlink_to(found)
@@ -798,6 +804,23 @@ def test_package_download_uses_private_indexes_when_system_has_none(
     second = fixture.run(FAKE_APT_NO_INDEX="1")
     assert second.returncode == 0, second.stderr + second.stdout
     assert "refreshing signed APT metadata" not in second.stdout
+
+
+def test_system_commands_ignore_a_wrapper_first_on_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A cloud container puts an rm guard first on PATH. It exits 127 unless it finds
+    # another rm on PATH, which the fixture's one-folder PATH never has.
+    guard = tmp_path / "guard"
+    guard.mkdir()
+    executable(guard / "rm", "#!/bin/sh\nexit 127\n")
+    monkeypatch.setenv("PATH", f"{guard}:{os.environ['PATH']}")
+    root = tmp_path / "fixture-root"
+    root.mkdir()
+    fixture = Fixture(root)
+    assert (fixture.shims / "rm").resolve() != (guard / "rm").resolve()
+    result = fixture.run()
+    assert result.returncode == 0, result.stderr + result.stdout
 
 
 def test_missing_command_is_named(fixture: Fixture) -> None:
