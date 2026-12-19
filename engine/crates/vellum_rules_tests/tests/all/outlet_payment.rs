@@ -1,5 +1,6 @@
 //! Payments with outlets: mana abilities whose cost sacrifices or taps a permanent their
-//! controller chooses. On seeded boards of outlets, artifacts, creatures and lands, whether a
+//! controller chooses. On seeded boards of outlets, artifacts, creatures and lands, some of them
+//! tapped and some with a mana ability that has a mana price or the untap symbol {Q}, whether a
 //! cost can be paid agrees with the brute force over every sequence of mana abilities, and every
 //! sequence of the options a payment offers ends with the spell cast, under each payment mode.
 
@@ -166,6 +167,24 @@ static ELF: CardDef = CardDef {
     tokens: &[],
 };
 
+/// A creature with "{2}, {T}: Add one mana of any color."
+pub(super) static PRICED_CREATURE: CardDef = CardDef {
+    name: "Outlet Lamplighter",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::mana(
+            Cost::of(vellum_card::mana("{2}"), &[CostPart::TAP]),
+            ManaSet::any_color(1),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 /// Sorceries of the costs the boards are asked to pay.
 static SPELL_3: CardDef = CardDef {
     name: "Outlet Spell 3",
@@ -224,6 +243,8 @@ static CARDS: CardTable = CardTable::new(&[
     &THOPTER,
     &ELF,
     &SPAWN,
+    &PRICED_CREATURE,
+    &UNTAP_CREATURE,
     &SPELL_3,
     &SPELL_5,
     &SPELL_2U,
@@ -231,7 +252,7 @@ static CARDS: CardTable = CardTable::new(&[
 ]);
 
 const OUTLETS: [&str; 3] = ["Outlet Ironworks", "Outlet Altar", "Outlet Drum"];
-const OTHERS: [&str; 8] = [
+const OTHERS: [&str; 10] = [
     "Test Land",
     "Test Island",
     "Outlet Rock",
@@ -240,6 +261,8 @@ const OTHERS: [&str; 8] = [
     "Outlet Thopter",
     "Outlet Elf",
     "Outlet Spawn",
+    "Outlet Lamplighter",
+    "Outlet Scarecrow",
 ];
 const SPELLS: [&str; 4] = [
     "Outlet Spell 3",
@@ -261,6 +284,8 @@ fn table() -> GameTable {
         (3, "Outlet Thopter"),
         (3, "Outlet Elf"),
         (3, "Outlet Spawn"),
+        (3, "Outlet Lamplighter"),
+        (3, "Outlet Scarecrow"),
         (3, "Outlet Spell 3"),
         (3, "Outlet Spell 5"),
         (3, "Outlet Spell 2U"),
@@ -281,13 +306,31 @@ fn place(
     player: crate::facade::Seat,
     name: &str,
     zone: Zone,
-) -> bool {
-    let Some(&slot) = (s.library(player).iter()).find(|&&slot| s.definition_name(t, slot) == name)
-    else {
-        return false;
-    };
+) -> Option<crate::facade::ids::Slot> {
+    let &slot = (s.library(player).iter()).find(|&&slot| s.definition_name(t, slot) == name)?;
     s.board().place(slot, zone).unwrap();
-    true
+    Some(slot)
+}
+
+/// Puts a card of `name` onto `player`'s battlefield, tapped one time in four, and records it in
+/// `placed`.
+fn place_permanent(
+    t: &GameTable,
+    s: &mut State,
+    rng: &mut SplitMix64,
+    player: crate::facade::Seat,
+    name: &'static str,
+    placed: &mut Vec<String>,
+) {
+    let Some(slot) = place(t, s, player, name, Zone::Battlefield) else {
+        return;
+    };
+    if rng.below(4) == 0 {
+        s.board().set_tapped(slot, true);
+        placed.push(format!("{name} (tapped)"));
+    } else {
+        placed.push(name.to_owned());
+    }
 }
 
 /// Plays every sequence of answers from the decision now, a spell's cast under way, until the
@@ -328,7 +371,7 @@ fn every_sequence_casts(
     }
 }
 
-/// On 200 seeded boards of outlets, artifacts, creatures and lands, `rich::pays` (through
+/// On 200 seeded boards of outlets, artifacts, creatures and lands, some tapped, `rich::pays` (through
 /// `Funds::pays_for` and `mana::payable`) agrees with the brute force over every sequence of
 /// mana abilities, a spell is offered exactly when it can be paid, and every sequence of the
 /// options its payment offers ends with it cast, under each of the three payment modes.
@@ -339,6 +382,7 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
     let mut rng = SplitMix64::new(0x0071_E7ED);
     let mut payable = 0;
     let mut through_outlets = 0;
+    let mut tapped_untappers = 0;
     for board in 0..200 {
         let mut s = State::new(&t, board + 1, Profile::EXACT).unwrap();
         super::begin(&t, &mut s);
@@ -346,16 +390,13 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
         let mut placed = Vec::new();
         for _ in 0..=rng.below(2) {
             let name = OUTLETS[rng.below(OUTLETS.len() as u64) as usize];
-            if place(&t, &mut s, p, name, Zone::Battlefield) {
-                placed.push(name);
-            }
+            place_permanent(&t, &mut s, &mut rng, p, name, &mut placed);
         }
         for _ in 0..rng.below(6) {
             let name = OTHERS[rng.below(OTHERS.len() as u64) as usize];
-            if place(&t, &mut s, p, name, Zone::Battlefield) {
-                placed.push(name);
-            }
+            place_permanent(&t, &mut s, &mut rng, p, name, &mut placed);
         }
+        tapped_untappers += usize::from(placed.iter().any(|n| n == "Outlet Scarecrow (tapped)"));
         let spell = SPELLS[rng.below(SPELLS.len() as u64) as usize];
         place(&t, &mut s, p, spell, Zone::Hand);
         let mut pool = ManaPool::default();
@@ -432,6 +473,10 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
     assert!(
         through_outlets > 60,
         "too few costs needed an outlet: {through_outlets}"
+    );
+    assert!(
+        tapped_untappers > 5,
+        "too few boards had a tapped Scarecrow to untap with {{Q}}: {tapped_untappers}"
     );
 }
 

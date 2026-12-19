@@ -3,30 +3,12 @@
 //! already in the pool.
 
 use super::LAND;
-use super::outlet_payment::{SAC_CREATURE, UNTAP_CREATURE, check_payment};
-use crate::facade::card::{Ability, CardDef, Cost, CostPart, Face, ManaSet, Types};
+use super::outlet_payment::{PRICED_CREATURE, SAC_CREATURE, UNTAP_CREATURE, check_payment};
+use crate::facade::card::CardDef;
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, Profile};
-
-/// A creature with "{2}, {T}: Add one mana of any color."
-static PRICED_CREATURE: CardDef = CardDef {
-    name: "Outlet Lamplighter",
-    shape: vellum_card::definition::Shape::Single,
-    faces: &[Face {
-        types: Types::CREATURE,
-        power: Some(1),
-        toughness: Some(1),
-        abilities: &[Ability::mana(
-            Cost::of(vellum_card::mana("{2}"), &[CostPart::TAP]),
-            ManaSet::any_color(1),
-        )],
-        has_mana_cost: true,
-        ..Face::EMPTY
-    }],
-    tokens: &[],
-};
 
 static CARDS: CardTable =
     CardTable::new(&[&LAND, &UNTAP_CREATURE, &PRICED_CREATURE, &SAC_CREATURE]);

@@ -98,10 +98,12 @@ fixed in the same session. Newest first.
   sources into its pool while such a price is larger than the pool, the step it
   already took for a {Q} ability after an outlet tapped the permanent.
   Prevention: `a_sacrificed_permanent_pays_its_own_price_from_the_other_sources`
-  and `a_sacrificed_creature_pays_its_tap_ability_price_from_the_other_sources`,
-  which compare the check with the outlet reference, beside the seeded boards of
-  `outlet_payments_agree_with_the_reference_on_200_seeded_boards`, whose cards
-  have no priced mana ability.
+  and `a_sacrificed_creature_pays_its_tap_ability_price_from_the_other_sources`
+  compare the check with the outlet reference on this board. The seeded boards of
+  `outlet_payments_agree_with_the_reference_on_200_seeded_boards` now include
+  both creatures ("{2}, {T}" and "{2}, {Q}: Add one mana of any color") and tap
+  one permanent in four, so they reach this class (a priced or {Q} mana ability
+  beside an outlet, on a tapped or untapped permanent) on every seed.
 
 - **A player with Springleaf Drum, an untapped Pili-Pala and two Forests was not
   offered a {W}{W} spell.** The Drum can tap Pili-Pala for white mana, and then
