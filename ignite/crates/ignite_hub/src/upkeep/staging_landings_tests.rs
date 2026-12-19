@@ -229,6 +229,7 @@ fn a_cloud_session_release_closes_the_ticket_as_landed_when_staging_has_its_comm
             program: "claude".to_owned(),
             listener: None,
             delegates: BTreeMap::new(),
+            runs: None,
             codex: None,
         }),
         ..Routing::default()

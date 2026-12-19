@@ -118,6 +118,7 @@ fn a_routine_starts_sessions_on_its_tiers_model_without_the_extra_tools() {
         program: "claude".to_owned(),
         listener: None,
         delegates: std::collections::BTreeMap::default(),
+        runs: None,
         codex: None,
     };
     let body = routine_body(&cloud, "light", "model-1", "staging", "u-1");

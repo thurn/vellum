@@ -59,6 +59,7 @@ fn job(args: &[&str]) -> DelegationJob {
         args: args.iter().map(|s| (*s).to_owned()).collect(),
         ticket: TicketId::new("T1").unwrap(),
         session: CloudSessionId::new("cse_aaaaaaaaaaaaaaaaaaaa").unwrap(),
+        run: None,
     }
 }
 

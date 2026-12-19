@@ -160,6 +160,11 @@ pub enum Command {
         /// stuck only when it writes no new line to `IGNITE_PROGRESS_FILE` for 30 minutes.
         #[arg(long)]
         hang_limit: Option<String>,
+        /// In a cloud session, a run whose hang limit is over two hours runs on a fleet machine,
+        /// which sends back the files the command changed, added or deleted under each of these
+        /// paths (relative to the checkout's root). Elsewhere the files are written in place.
+        #[arg(long, value_name = "PATH")]
+        keep: Vec<String>,
         /// The command, after `--`.
         #[arg(last = true, required = true)]
         command: Vec<String>,
@@ -478,6 +483,15 @@ pub enum HubCommand {
 /// The subcommands of `ignite internal`, which Ignite runs on itself.
 #[derive(Debug, Subcommand)]
 pub enum InternalCommand {
+    /// Run a command, copying the last line of the file `IGNITE_PROGRESS_FILE` names into
+    /// `file` while it runs, so a fleet machine running a cloud session's long `ignite run` can
+    /// send its progress to the session.
+    RelayProgress {
+        file: std::path::PathBuf,
+        /// The command, after `--`.
+        #[arg(last = true, required = true)]
+        command: Vec<String>,
+    },
     /// Parse `ignite.toml` and the check manifests and migrate a copy of `daemon.db`, as a
     /// daemon starting now would; exit 0 if all of it works.
     Selftest,

@@ -39,6 +39,7 @@ fn cloud() -> CloudPool {
         program: "claude".to_owned(),
         listener: None,
         delegates: BTreeMap::new(),
+        runs: None,
         codex: None,
     }
 }

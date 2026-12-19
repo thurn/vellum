@@ -9,6 +9,8 @@
 //!
 //! [`session`] holds the cloud session's side: sending the request and waiting for the result.
 
+pub mod cloud_run;
+pub mod fleet_run;
 pub mod session;
 
 use std::io::Read as _;
@@ -136,6 +138,7 @@ impl Runner {
                 )
             }),
             files,
+            deleted: Vec::new(),
             machine: String::new(),
         };
         (result, contents)

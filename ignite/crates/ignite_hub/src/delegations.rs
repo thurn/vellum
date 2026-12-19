@@ -9,6 +9,11 @@
 //! Limits keep a session from filling the hub's memory or a fleet machine's queue: each session
 //! may have [`MAX_PENDING_PER_SESSION`] commands not yet read, the hub holds [`MAX_JOBS`] in all,
 //! and the results held at once take at most [`MAX_STORED_BYTES`].
+//!
+//! A fleet run (a request with a [`FleetRun`]) runs for hours, so it has its own times: it may
+//! wait [`RUN_QUEUED_FOR_S`] for a machine, runs as long as its machine reports progress at least
+//! every [`RUN_SILENT_FOR_S`], and its result is kept [`RUN_KEPT_FOR_S`], because the session
+//! reads it in waits of under two hours each and may be between two of them.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -19,7 +24,7 @@ use ignite_core::config::delegate::{MAX_DELEGATE_ARG_BYTES, MAX_DELEGATE_ARGS, i
 use ignite_core::ids::{CloudSessionId, TicketId};
 use ignite_core::protocol::delegation::{
     DelegationJob, DelegationPending, DelegationRequest, DelegationResult, DelegationState,
-    MAX_RESULT_BYTES, encode,
+    FleetRun, MAX_PROGRESS_BYTES, MAX_RESULT_BYTES, RUN_DELEGATE, encode,
 };
 use ignite_core::time::Timestamp;
 
@@ -41,6 +46,17 @@ pub const RUNNING_FOR_S: f64 = 300.0;
 
 /// How long a result is kept for its session to read.
 pub const KEPT_FOR_S: f64 = 600.0;
+
+/// How long a fleet run waits for a machine to take it. Every machine that runs them may be busy
+/// with another, so this is longer than [`QUEUED_FOR_S`].
+pub const RUN_QUEUED_FOR_S: f64 = 600.0;
+
+/// How long a machine running a fleet run may go without reporting progress before the hub
+/// fails the run. The machine reports every minute whether or not the command printed progress.
+pub const RUN_SILENT_FOR_S: f64 = 600.0;
+
+/// How long a fleet run's result is kept for its session to read.
+pub const RUN_KEPT_FOR_S: f64 = 4.0 * 3600.0;
 
 /// How long a machine counts as serving a delegate after it last asked for one. A machine that
 /// runs a command asks again only when the command ends, so this is longer than
@@ -94,6 +110,21 @@ struct Job {
     session: CloudSessionId,
     since: Timestamp,
     stage: Stage,
+    /// Set for a fleet run.
+    run: Option<FleetRun>,
+    /// A fleet run's last progress line.
+    progress: Option<String>,
+}
+
+impl Job {
+    /// How long it may wait for a machine, go without word from its machine, and keep its result.
+    fn limits(&self) -> (f64, f64, f64) {
+        if self.run.is_some() {
+            (RUN_QUEUED_FOR_S, RUN_SILENT_FOR_S, RUN_KEPT_FOR_S)
+        } else {
+            (QUEUED_FOR_S, RUNNING_FOR_S, KEPT_FOR_S)
+        }
+    }
 }
 
 enum Stage {
@@ -172,11 +203,28 @@ impl Delegations {
                 request.name
             )));
         }
-        if request.args.len() > MAX_DELEGATE_ARGS
-            || request
-                .args
-                .iter()
-                .any(|a| a.len() > MAX_DELEGATE_ARG_BYTES)
+        match &request.run {
+            Some(run) if request.name == RUN_DELEGATE => {
+                run.check(&request.args).map_err(Refused::Invalid)?;
+            }
+            Some(_) => {
+                return Err(Refused::Invalid(format!(
+                    "a fleet run's delegate name is `{RUN_DELEGATE}`"
+                )));
+            }
+            None if request.name == RUN_DELEGATE => {
+                return Err(Refused::Invalid(format!(
+                    "`{RUN_DELEGATE}` is the name of fleet runs, which need a `run`"
+                )));
+            }
+            None => {}
+        }
+        if request.run.is_none()
+            && (request.args.len() > MAX_DELEGATE_ARGS
+                || request
+                    .args
+                    .iter()
+                    .any(|a| a.len() > MAX_DELEGATE_ARG_BYTES))
         {
             return Err(Refused::Invalid(format!(
                 "give at most {MAX_DELEGATE_ARGS} arguments of at most \
@@ -216,6 +264,8 @@ impl Delegations {
                 session: session.clone(),
                 since: now,
                 stage: Stage::Queued,
+                run: request.run.clone(),
+                progress: None,
             },
         );
         Ok(id)
@@ -241,7 +291,37 @@ impl Delegations {
             args: job.args.clone(),
             ticket: job.ticket.clone(),
             session: job.session.clone(),
+            run: job.run.clone(),
         })
+    }
+
+    /// Records `line` as the progress of the fleet run `id` that `machine` runs, which also
+    /// tells the hub the machine is still running it.
+    pub fn progress(
+        &self,
+        id: &str,
+        machine: &str,
+        line: &str,
+        now: Timestamp,
+    ) -> Result<(), NotTaken> {
+        let mut state = lock(&self.state);
+        state.expire(now);
+        let job = state.jobs.get_mut(id).ok_or(NotTaken::Unknown)?;
+        if job.run.is_none() || !matches!(&job.stage, Stage::Running { machine: m } if m == machine)
+        {
+            return Err(NotTaken::Unknown);
+        }
+        let line = line.lines().next().unwrap_or_default().trim();
+        if !line.is_empty() {
+            let mut end = line.len().min(MAX_PROGRESS_BYTES);
+            while !line.is_char_boundary(end) {
+                end -= 1;
+            }
+            job.progress = Some(line[..end].to_owned());
+        }
+        job.since = now;
+        self.finished.notify_all();
+        Ok(())
     }
 
     /// Keeps `body`, the result of command `id` that `machine` runs, for its session to read.
@@ -294,10 +374,12 @@ impl Delegations {
                 Stage::Queued => DelegationPending {
                     state: DelegationState::Queued,
                     machine: None,
+                    progress: None,
                 },
                 Stage::Running { machine } => DelegationPending {
                     state: DelegationState::Running,
                     machine: Some(machine.clone()),
+                    progress: job.progress.clone(),
                 },
             };
             let left = deadline.saturating_duration_since(Instant::now());
@@ -349,10 +431,17 @@ impl State {
     /// Whether a machine asked for `name` recently enough to still be serving it. A machine busy
     /// with a command asks again when it ends, at most [`RUNNING_FOR_S`] later, which
     /// [`SERVED_FOR_S`] covers.
+    ///
+    /// A machine running a fleet run asks again only when the run ends, hours later, so a machine
+    /// that runs a command of `name` now also serves it.
     fn serves(&self, name: &str, now: Timestamp) -> bool {
         self.served
             .values()
             .any(|s| now.seconds_since(s.at) < SERVED_FOR_S && s.names.iter().any(|n| n == name))
+            || self
+                .jobs
+                .values()
+                .any(|job| job.name == name && matches!(job.stage, Stage::Running { .. }))
     }
 
     fn stored_bytes(&self) -> u64 {
@@ -370,16 +459,17 @@ impl State {
     fn expire(&mut self, now: Timestamp) {
         self.jobs.retain(|_, job| {
             let age = now.seconds_since(job.since);
+            let (queued_for, running_for, kept_for) = job.limits();
             let error = match &job.stage {
-                Stage::Done { .. } => return age < KEPT_FOR_S,
-                Stage::Queued if age >= QUEUED_FOR_S => format!(
-                    "no fleet machine that runs `{}` took the command within {QUEUED_FOR_S} \
-                     seconds: none that offers its capability is running now",
+                Stage::Done { .. } => return age < kept_for,
+                Stage::Queued if age >= queued_for => format!(
+                    "no fleet machine that runs `{}` took the command within {queued_for} \
+                     seconds: none that offers its capability is free now",
                     job.name
                 ),
-                Stage::Running { machine } if age >= RUNNING_FOR_S => format!(
-                    "{machine} took the command but sent no result within {RUNNING_FOR_S} \
-                     seconds"
+                Stage::Running { machine } if age >= running_for => format!(
+                    "{machine} took the command but sent no result or progress within \
+                     {running_for} seconds"
                 ),
                 _ => return true,
             };

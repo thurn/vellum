@@ -20,6 +20,20 @@ fn request(name: &str) -> DelegationRequest {
     DelegationRequest {
         name: name.to_owned(),
         args: vec!["find".to_owned(), "abc".to_owned()],
+        run: None,
+    }
+}
+
+fn fleet_run(hang_limit_s: u64) -> DelegationRequest {
+    DelegationRequest {
+        name: RUN_DELEGATE.to_owned(),
+        args: vec!["sh".to_owned(), "-c".to_owned(), "x".repeat(1000)],
+        run: Some(FleetRun {
+            commit: ignite_core::ids::Commit::new("a".repeat(40)).unwrap(),
+            class: "batch".to_owned(),
+            hang_limit_s,
+            keep: vec!["cards".to_owned()],
+        }),
     }
 }
 
@@ -216,4 +230,74 @@ fn a_hub_that_just_started_does_not_count_a_delegate_as_unserved() {
     // Nobody has asked yet, but the hub has only just started listening.
     hub.submit(&ticket(), &a, &request("video"), &[], at(0.0))
         .unwrap();
+}
+
+#[test]
+fn a_fleet_run_lives_on_its_progress_and_its_result_is_kept_for_hours() {
+    let hub = Delegations::default();
+    let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
+    hub.note_ask(&names(&[RUN_DELEGATE]), "mac", at(0.0));
+    assert!(matches!(
+        hub.submit(&ticket(), &a, &fleet_run(3600), &[], at(1.0)),
+        Err(Refused::Invalid(_))
+    ));
+    let mut unnamed = fleet_run(6 * 3600);
+    unnamed.name = "video".to_owned();
+    assert!(matches!(
+        hub.submit(&ticket(), &a, &unnamed, &[], at(1.0)),
+        Err(Refused::Invalid(_))
+    ));
+    let id = hub
+        .submit(&ticket(), &a, &fleet_run(6 * 3600), &[], at(1.0))
+        .expect("a long command is a fleet run, with arguments longer than a delegate's");
+    assert!(hub.take(&names(&[RUN_DELEGATE]), "mac", at(400.0)).is_some());
+    assert_eq!(
+        hub.progress(&id, "mac2", "game 1", at(500.0)),
+        Err(NotTaken::Unknown)
+    );
+    // Hours of running, with progress every few minutes, keep it alive.
+    let mut now = 400.0;
+    for game in 0..40 {
+        now += 300.0;
+        hub.progress(&id, "mac", &format!("game {game} of 40\nmore"), at(now))
+            .unwrap();
+    }
+    assert_eq!(
+        hub.read(&id, &a, Duration::ZERO, at(now + 1.0)),
+        Read::Pending(DelegationPending {
+            state: DelegationState::Running,
+            machine: Some("mac".to_owned()),
+            progress: Some("game 39 of 40".to_owned()),
+        })
+    );
+    // A busy machine asks again only when the run ends, so the hub still counts it as serving.
+    let second = session("cse_bbbbbbbbbbbbbbbbbbbb");
+    assert!(
+        hub.submit(&ticket(), &second, &fleet_run(6 * 3600), &[], at(now + 1.0))
+            .is_ok()
+    );
+    let done = DelegationResult {
+        exit: Some(0),
+        deleted: vec!["cards/old.rs".to_owned()],
+        ..DelegationResult::default()
+    };
+    hub.finish(&id, "mac", encode(&done, &[]), at(now + 2.0))
+        .unwrap();
+    assert_eq!(
+        result_of(hub.read(&id, &a, Duration::ZERO, at(now + 3.0 * 3600.0))),
+        done
+    );
+}
+
+#[test]
+fn a_fleet_run_whose_machine_goes_silent_fails() {
+    let hub = Delegations::default();
+    let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
+    let id = hub
+        .submit(&ticket(), &a, &fleet_run(6 * 3600), &[], at(0.0))
+        .unwrap();
+    hub.take(&names(&[RUN_DELEGATE]), "mac", at(1.0)).unwrap();
+    hub.progress(&id, "mac", "game 1", at(300.0)).unwrap();
+    let failed = result_of(hub.read(&id, &a, Duration::ZERO, at(300.0 + RUN_SILENT_FOR_S)));
+    assert!(failed.error.unwrap().contains("mac took the command"));
 }

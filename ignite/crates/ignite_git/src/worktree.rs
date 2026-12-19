@@ -30,6 +30,16 @@ pub fn add(repo: &Path, path: &Path, branch: &str, at: &Commit) -> Result<()> {
     Ok(())
 }
 
+/// Adds a worktree at `path` with `at` checked out and no branch, after pruning the
+/// registrations of deleted worktrees as [`add`] does.
+pub fn add_detached(repo: &Path, path: &Path, at: &Commit) -> Result<()> {
+    cmd::run(repo, ["worktree", "prune"])?;
+    let mut command = cmd::git(repo, ["worktree", "add", "--quiet", "--detach"]);
+    command.arg(path).arg(at.as_str());
+    cmd::checked(&mut command)?;
+    Ok(())
+}
+
 /// Puts an existing tree back to a clean checkout of `branch` at `at`.
 ///
 /// Any rebase or merge in progress is aborted, edits to tracked files are discarded, and every

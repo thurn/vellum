@@ -185,6 +185,30 @@ fn is_number(arg: &str) -> bool {
 }
 
 /// Checks `[pool.cloud.delegates]` against the declared capabilities.
+/// Checks `[pool.cloud.runs]`: its capability is declared, and no delegate takes the name of
+/// fleet runs.
+pub(super) fn validate_runs(
+    cloud: &super::CloudPool,
+    declares: impl Fn(&str) -> bool,
+) -> Result<(), (String, String)> {
+    use crate::protocol::delegation::RUN_DELEGATE;
+    if let Some(runs) = &cloud.runs
+        && !declares(&runs.capability)
+    {
+        return Err((
+            "pool.cloud.runs.capability".to_owned(),
+            "names an undeclared capability".to_owned(),
+        ));
+    }
+    if cloud.delegates.contains_key(RUN_DELEGATE) {
+        return Err((
+            format!("pool.cloud.delegates.{RUN_DELEGATE}"),
+            "is the name of fleet runs, so no delegate may take it".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn validate(
     delegates: &BTreeMap<String, Delegate>,
     declares: impl Fn(&str) -> bool,

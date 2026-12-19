@@ -14,9 +14,10 @@ Rules, and why:
   verbs report progress every five minutes, which keeps your claim active.
   The work token expires 24 hours after claim, even with progress.
 - Other commands have a two-hour allowance from the start of your turn.
-  Release with a note before starting one that would exceed it.
-- Never use nohup, setsid, & or a sleep loop. Detached commands die with the
-  turn and nothing reports their results.
+  Release with a note before starting one that would exceed it, except
+  ignite run --hang-limit over 2h: it runs on a fleet machine at your committed
+  HEAD, --keep <path> returns its files, and on exit 5 you ignite wait it.
+- Never use nohup, setsid, & or a sleep loop: they die unreported with the turn.
 - A stalled command's last line names what it waits for: comment it.
 - Never ask a person. Decide, act, and record the choice and why on the ticket.
 - Land, close or release before you end the turn. End a ticket with nothing to
@@ -32,9 +33,8 @@ Rules, and why:
 
 ignite tell and ignite ticket show, comment, create and attachment work on any
 ticket, as on a fleet machine; other ticket verbs do not.
-A command in [pool.cloud.delegates] of ignite.toml reads files only fleet
-machines have: ignite delegate <name> <verb> [args...] runs it on one and saves
-the files it names here. Try one before releasing.
+ignite delegate <name> <verb> [args...] runs a [pool.cloud.delegates] command on
+a fleet machine and saves the files it names here; try one before releasing.
 
 When the ticket needs something this container lacks (the iOS Simulator,
 Windows or macOS behavior, a GPU, wall-clock timing, the fleet's private data),

@@ -90,6 +90,7 @@ inputs = ["bench/**"]
             program: "claude".to_owned(),
             listener: Some("https://hub.example:8444".to_owned()),
             delegates: std::collections::BTreeMap::default(),
+            runs: None,
             codex: None,
         }),
     }

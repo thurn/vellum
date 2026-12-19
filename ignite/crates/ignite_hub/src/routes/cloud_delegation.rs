@@ -10,8 +10,8 @@ use std::time::Duration;
 use serde_json::json;
 
 use ignite_core::protocol::delegation::{
-    DELEGATIONS_ROUTE, DelegationAsk, DelegationQueued, DelegationRequest, MAX_RESULT_BYTES,
-    MAX_WAIT_S, NEXT_ROUTE, decode,
+    DELEGATIONS_ROUTE, DelegationAsk, DelegationQueued, DelegationRequest, MAX_PROGRESS_BYTES,
+    MAX_RESULT_BYTES, MAX_WAIT_S, NEXT_ROUTE, PROGRESS_SUFFIX, decode,
 };
 use ignite_core::time::Timestamp;
 use ignite_store::hub::cloud_tokens::Grant;
@@ -82,8 +82,9 @@ pub fn cloud(
     }
 }
 
-/// `POST /delegations/next` and `PUT /delegations/<id>` on the private listener, which need a
-/// machine's token. `None` for any other path.
+/// `POST /delegations/next`, `PUT /delegations/<id>` and a fleet run's
+/// `PUT /delegations/<id>/progress` on the private listener, which need a machine's token.
+/// `None` for any other path.
 pub fn private(delegations: &Delegations, request: &Request, now: Timestamp) -> Option<Response> {
     if !is_delegation(&request.path) || request.path == DELEGATIONS_ROUTE {
         return None;
@@ -100,6 +101,17 @@ pub fn private(delegations: &Delegations, request: &Request, now: Timestamp) -> 
             }
             Err(error) => failure(400, &format!("invalid ask: {error}")),
         },
+        ("PUT", path) if path.ends_with(PROGRESS_SUFFIX) => {
+            let id = &path["/delegations/".len()..path.len() - PROGRESS_SUFFIX.len()];
+            if request.body.len() > 4 * MAX_PROGRESS_BYTES {
+                return Some(failure(413, "the progress line is too long"));
+            }
+            let line = String::from_utf8_lossy(&request.body);
+            match delegations.progress(id, machine, &line, now) {
+                Ok(()) => Response::json(200, &json!({ "stored": true })),
+                Err(_) => failure(404, "this machine runs no fleet run with this id"),
+            }
+        }
         ("PUT", path) => {
             let id = &path["/delegations/".len()..];
             if request.body.len() as u64 > MAX_RESULT_BYTES {

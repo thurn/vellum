@@ -22,14 +22,15 @@ Rules, and why:
 - Pass ignite check before ignite land, following each failure's next line and
   passing ignite test on it. The container keeps finished checks' results, so
   land, or a rerun of a command stopped at 2 hours, redoes only the rest.
-- When a tool is missing, comment the setup record on your ticket: the file
-  tools/cloud/setup.sh names RECORD, with each step's outcome and seconds.
+- When a tool is missing, comment the setup record (RECORD in
+  tools/cloud/setup.sh), with each step's outcome and seconds, on your ticket.
 
 ignite tell and ignite ticket show, comment, create and attachment work on any
 ticket, as on a fleet machine; other ticket verbs do not.
-A command in [pool.cloud.delegates] of ignite.toml reads files only fleet
-machines have: ignite delegate <name> <verb> [args...] runs it on one and saves
-the files it names here. Try one before releasing.
+ignite delegate <name> <verb> [args...] runs a [pool.cloud.delegates] command on
+a fleet machine and saves the files it names here; try one before releasing.
+ignite run --hang-limit over 2h also runs on one, at your committed HEAD;
+--keep <path> returns its files, and on exit 5 run ignite wait fleet-<id>.
 
 When the ticket needs something this container lacks:
   What `offers` under [pool.cloud] in ignite.toml lists is here, even when the
@@ -40,9 +41,8 @@ When the ticket needs something this container lacks:
 
     ignite release --needs <capability> -m <note>
 
-  naming bench (stable timing for benchmarks, tournaments, model trials),
-  fleet (the hub's private data, fleet commands, Ignite's refs), gpu, or
-  another [capabilities] entry of ignite.toml that `offers` does not list.
+  naming bench (stable timing), fleet (the hub's private data, fleet commands,
+  Ignite's refs), gpu, or another [capabilities] entry `offers` does not list.
   The note says what was missing and what you finished. The ticket then carries
   a needs: label, so the cloud is never offered it again. Do not guess at a
   capability: a ticket that merely builds slowly is not a reason to release.

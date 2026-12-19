@@ -9,10 +9,12 @@ use std::time::{Duration, Instant};
 use ignite_core::config::Delegate;
 use ignite_core::protocol::cloud::CloudSessionFile;
 use ignite_core::protocol::delegation::{
-    DELEGATIONS_ROUTE, DelegationPending, DelegationQueued, DelegationRequest, DelegationResult,
-    MAX_RESULT_BYTES, MAX_WAIT_S, decode, is_relative_file,
+    DELEGATIONS_ROUTE, DelegationQueued, DelegationRequest, DelegationResult, MAX_RESULT_BYTES,
+    MAX_WAIT_S, decode, is_relative_file,
 };
 use ignite_core::traits::{Error, Result};
+
+use super::cloud_run::Poll;
 
 /// The longest a session waits for one command, from its request to its result: the hub's wait
 /// for a machine to take it, then for the machine to run it, and some slack.
@@ -49,13 +51,35 @@ pub fn run(
     args: &[String],
     root: &Path,
 ) -> Result<Finished> {
-    let agent = crate::cloud::agent(&session.listener, Some(REQUEST_TIMEOUT));
-    let bearer = format!("Bearer {}", session.tokens.work_token);
     let request = DelegationRequest {
         name: name.to_owned(),
         args: args.to_vec(),
+        run: None,
     };
-    let body = serde_json::to_vec(&request).map_err(|e| Error::Invalid(e.to_string()))?;
+    let id = submit(session, &request)?;
+    let deadline = Instant::now() + WAIT_FOR;
+    loop {
+        match read(session, &id)? {
+            Poll::Done(body) => return save(&body, root),
+            Poll::Pending(pending) if Instant::now() >= deadline => {
+                let at = pending
+                    .machine
+                    .map_or_else(String::new, |m| format!(" on {m}"));
+                return Err(Error::Unreachable(format!(
+                    "the command{at} sent no result within {} seconds",
+                    WAIT_FOR.as_secs()
+                )));
+            }
+            Poll::Pending(_) => {}
+        }
+    }
+}
+
+/// Queues `request` at the hub's cloud listener and returns its id.
+pub fn submit(session: &CloudSessionFile, request: &DelegationRequest) -> Result<String> {
+    let agent = crate::cloud::agent(&session.listener, Some(REQUEST_TIMEOUT));
+    let bearer = format!("Bearer {}", session.tokens.work_token);
+    let body = serde_json::to_vec(request).map_err(|e| Error::Invalid(e.to_string()))?;
     let url = session.url(DELEGATIONS_ROUTE);
     let mut response = agent
         .post(&url)
@@ -70,43 +94,39 @@ pub fn run(
     }
     let queued: DelegationQueued = serde_json::from_str(&text)
         .map_err(|error| Error::Invalid(format!("the hub's reply: {error}")))?;
+    Ok(queued.id)
+}
+
+/// One read of command `id`'s result, which waits up to [`MAX_WAIT_S`] for it.
+pub fn read(session: &CloudSessionFile, id: &str) -> Result<Poll> {
+    let agent = crate::cloud::agent(&session.listener, Some(REQUEST_TIMEOUT));
+    let bearer = format!("Bearer {}", session.tokens.work_token);
     let url = format!(
-        "{}/{}?wait={MAX_WAIT_S}",
-        session.url(DELEGATIONS_ROUTE),
-        queued.id
+        "{}/{id}?wait={MAX_WAIT_S}",
+        session.url(DELEGATIONS_ROUTE)
     );
-    let deadline = Instant::now() + WAIT_FOR;
-    loop {
-        let mut response = agent
-            .get(&url)
-            .header("Authorization", &bearer)
-            .call()
+    let mut response = agent
+        .get(&url)
+        .header("Authorization", &bearer)
+        .call()
+        .map_err(|error| Error::Unreachable(format!("{url}: {error}")))?;
+    let status = response.status().as_u16();
+    if status == 200 {
+        let body = response
+            .body_mut()
+            .with_config()
+            .limit(MAX_RESULT_BYTES + 1)
+            .read_to_vec()
             .map_err(|error| Error::Unreachable(format!("{url}: {error}")))?;
-        let status = response.status().as_u16();
-        if status == 200 {
-            let body = response
-                .body_mut()
-                .with_config()
-                .limit(MAX_RESULT_BYTES + 1)
-                .read_to_vec()
-                .map_err(|error| Error::Unreachable(format!("{url}: {error}")))?;
-            return save(&body, root);
-        }
-        let text = read_text(&mut response, &url)?;
-        if status != 202 {
-            return Err(refusal(status, &text));
-        }
-        if Instant::now() >= deadline {
-            let pending: Option<DelegationPending> = serde_json::from_str(&text).ok();
-            let at = pending
-                .and_then(|p| p.machine)
-                .map_or_else(String::new, |m| format!(" on {m}"));
-            return Err(Error::Unreachable(format!(
-                "the command{at} sent no result within {} seconds",
-                WAIT_FOR.as_secs()
-            )));
-        }
+        return Ok(Poll::Done(body));
     }
+    let text = read_text(&mut response, &url)?;
+    if status != 202 {
+        return Err(refusal(status, &text));
+    }
+    serde_json::from_str(&text)
+        .map(Poll::Pending)
+        .map_err(|error| Error::Invalid(format!("the hub's reply: {error}")))
 }
 
 /// Saves the files of the result `body` under `root`.

@@ -114,23 +114,27 @@ pub struct RunVerb;
 /// The lines of a command's output that `ignite run` prints, from its end.
 const TAIL_LINES: usize = 30;
 
-/// `ignite run`'s arguments:
-/// `[--class C] [--ticket ID] [--cores N] [--grows] [--hang-limit T] -- <command>`.
+/// `ignite run`'s arguments: `[--class C] [--ticket ID] [--cores N] [--grows] [--hang-limit T]
+/// [--keep PATH]... -- <command>`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct RunArgs {
-    class: Class,
-    ticket: Option<TicketId>,
-    cores: Option<u32>,
+pub struct RunArgs {
+    pub class: Class,
+    pub ticket: Option<TicketId>,
+    pub cores: Option<u32>,
     /// The command rereads `IGNITE_CORES_FILE` while it runs, so its grant may grow.
-    grows: bool,
+    pub grows: bool,
     /// Seconds after which the command is ended as hung.
-    hang_limit_s: u64,
+    pub hang_limit_s: u64,
     /// Whether `--hang-limit` was given, which makes the run judged by its progress.
-    declared: bool,
-    command: Vec<String>,
+    pub declared: bool,
+    /// Paths relative to the checkout's root whose files a run on a fleet machine sends back
+    /// (see `crate::delegate::cloud_run`). A run here writes them in place, so it ignores them.
+    pub keep: Vec<String>,
+    pub command: Vec<String>,
 }
 
-fn parse_run_args(args: &[String]) -> Result<RunArgs, String> {
+/// Parses `ignite run`'s arguments as the daemon receives them.
+pub fn parse_run_args(args: &[String]) -> Result<RunArgs, String> {
     let mut parsed = RunArgs {
         class: Class::Agent,
         ticket: None,
@@ -138,6 +142,7 @@ fn parse_run_args(args: &[String]) -> Result<RunArgs, String> {
         grows: false,
         hang_limit_s: DEFAULT_HANG_LIMIT_S,
         declared: false,
+        keep: Vec::new(),
         command: Vec::new(),
     };
     let mut rest = args.iter();
@@ -172,13 +177,14 @@ fn parse_run_args(args: &[String]) -> Result<RunArgs, String> {
                     .ok_or_else(|| format!("not a time such as 5400, 90m or 8h: {n}"))?;
                 parsed.declared = true;
             }
+            "--keep" => parsed.keep.push(value()?),
             other => return Err(format!("unexpected argument: {other}")),
         }
     }
     if parsed.command.is_empty() {
         return Err(
-            "usage: ignite run [--class C] [--ticket ID] [--cores N] [--grows] [--hang-limit T] -- \
-             <command>"
+            "usage: ignite run [--class C] [--ticket ID] [--cores N] [--grows] [--hang-limit T] \
+             [--keep PATH]... -- <command>"
                 .into(),
         );
     }

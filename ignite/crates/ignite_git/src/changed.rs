@@ -291,6 +291,43 @@ pub fn uncommitted(root: &Path) -> Result<Vec<String>> {
     Ok(paths.into_iter().collect())
 }
 
+/// The files under `paths` (relative to `root`) in the checkout at `root` that differ from its
+/// `HEAD`: [`WorktreeChanges::paths`] holds those changed or added, untracked ones that git does
+/// not ignore included, and [`WorktreeChanges::deleted`] those deleted. Both sorted. No paths
+/// means no files.
+pub fn uncommitted_under(root: &Path, paths: &[String]) -> Result<WorktreeChanges> {
+    if paths.is_empty() {
+        return Ok(WorktreeChanges {
+            paths: Vec::new(),
+            deleted: Vec::new(),
+        });
+    }
+    let pathspecs = || paths.iter().map(|path| format!(":(literal){path}"));
+    let mut diff = cmd::git(root, ["diff", "--name-status", "-z", "--no-renames", "HEAD", "--"]);
+    diff.args(pathspecs());
+    let diff = cmd::checked(&mut diff)?;
+    let mut untracked = cmd::git(root, ["ls-files", "-z", "--others", "--exclude-standard", "--"]);
+    untracked.args(pathspecs());
+    let untracked = cmd::checked(&mut untracked)?;
+    let mut changed: BTreeSet<String> = untracked
+        .split_terminator('\0')
+        .map(str::to_owned)
+        .collect();
+    let mut deleted = BTreeSet::new();
+    let mut entries = diff.split_terminator('\0');
+    while let (Some(status), Some(path)) = (entries.next(), entries.next()) {
+        if status == "D" {
+            deleted.insert(path.to_owned());
+        } else {
+            changed.insert(path.to_owned());
+        }
+    }
+    Ok(WorktreeChanges {
+        paths: changed.into_iter().collect(),
+        deleted: deleted.into_iter().collect(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -331,6 +368,31 @@ mod tests {
                 "restored.txt"
             ]
         );
+    }
+
+    #[test]
+    fn uncommitted_under_names_only_changes_inside_the_paths() {
+        let root = ignite_core::test_files::temp_dir().join("uncommitted-under");
+        std::fs::create_dir_all(root.join("cards/a")).unwrap();
+        let git = |args: &[&str]| cmd::run(&root, args).unwrap();
+        git(&["init", "--quiet", "-b", "integration"]);
+        git(&["config", "user.name", "Test"]);
+        git(&["config", "user.email", "test@example.com"]);
+        for path in ["cards/a/kept.rs", "cards/a/gone.rs", "cards/ab.rs", "other.rs"] {
+            std::fs::write(root.join(path), path).unwrap();
+        }
+        git(&["add", "."]);
+        git(&["commit", "--quiet", "-m", "base"]);
+        std::fs::write(root.join("cards/a/kept.rs"), "changed").unwrap();
+        std::fs::write(root.join("cards/a/new.rs"), "new").unwrap();
+        std::fs::remove_file(root.join("cards/a/gone.rs")).unwrap();
+        std::fs::write(root.join("cards/ab.rs"), "changed").unwrap();
+        std::fs::write(root.join("other.rs"), "changed").unwrap();
+
+        let changed = uncommitted_under(&root, &["cards/a".to_owned()]).unwrap();
+        assert_eq!(changed.paths, ["cards/a/kept.rs", "cards/a/new.rs"]);
+        assert_eq!(changed.deleted, ["cards/a/gone.rs"]);
+        assert!(uncommitted_under(&root, &[]).unwrap().paths.is_empty());
     }
 
     #[test]

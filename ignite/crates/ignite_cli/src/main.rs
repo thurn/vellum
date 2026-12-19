@@ -11,6 +11,7 @@ mod delegate;
 mod emergency;
 mod flaky;
 mod fleet;
+mod fleet_run;
 mod import;
 mod ledger;
 mod manifest;
@@ -195,6 +196,12 @@ fn answer(cli: &Cli, raw: &[String]) -> Reply {
         Command::RustcWrap(pass) => exit_reply(ignite_daemon::wrap::rustc_wrap(&pass.args)),
         Command::Runner(pass) => exit_reply(ignite_daemon::wrap::runner(&pass.args)),
         Command::Internal {
+            command: InternalCommand::RelayProgress { file, command },
+        } => match ignite_daemon::delegate::fleet_run::relay(file, command) {
+            Ok(code) => std::process::exit(code),
+            Err(error) => Reply::text(Exit::Usage, format!("failed   {error}")),
+        },
+        Command::Internal {
             command: InternalCommand::Selftest,
         } => exit_reply(ignite_daemon::update::selftest::command(&current_dir())),
         Command::Internal {
@@ -254,6 +261,15 @@ fn to_daemon(cli: &Cli, raw: &[String], verb: &str) -> Reply {
                      without --detach, {how}"
                 ),
             );
+        }
+        // A run longer than the container holds a command goes to a fleet machine, and a wait
+        // for one reads it from the hub.
+        Ok(Some(session)) if verb == "run" && fleet_run::goes_to_fleet(&request.args) => {
+            return fleet_run::start(&session, &request.args, &request.cwd);
+        }
+        Ok(Some(session)) if verb == "wait" && request.args.iter().any(|a| fleet_run::is_handle(a)) => {
+            let handle = request.args.iter().find(|a| fleet_run::is_handle(a));
+            return fleet_run::wait(&session, handle.map_or("", String::as_str), &request.cwd);
         }
         Ok(Some(session)) => {
             let steps = !cli.json && client::SHOWS_STEPS.contains(&verb);

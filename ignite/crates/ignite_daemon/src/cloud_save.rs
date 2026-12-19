@@ -17,7 +17,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use ignite_core::ids::TreeId;
+use ignite_core::ids::{Commit, TreeId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 
 use crate::cloud_hub::{BundleFailure, CloudHub};
@@ -44,56 +44,84 @@ impl CloudSaver {
         let ticket = self.hub.ticket_id();
         let config = self.trees.config();
         let base = ignite_core::refname::tracking_ref(&config.remote, &self.staging);
-        let head = match ignite_git::refs::local_ref(&path, "HEAD") {
-            Ok(Some(head)) => head,
-            Ok(None) => return None,
-            Err(error) => return Some(format!("its HEAD could not be read: {error}")),
-        };
-        let sent = self.sent_file();
-        if std::fs::read_to_string(&sent).is_ok_and(|last| last.trim() == head.as_str()) {
-            return None;
+        let branch = config.save_branch(ticket);
+        match save_head(&self.hub, &path, &branch, &base, &self.scratch) {
+            Ok(HeadSaved::Already(_)) => None,
+            Ok(HeadSaved::Sent {
+                commit,
+                commits,
+                saved,
+            }) => Some(format!(
+                "sent its committed work ({commits} commits up to {commit}) to {saved}"
+            )),
+            Err(error) => Some(error),
         }
-        if let Err(error) = std::fs::create_dir_all(&self.scratch) {
-            return Some(format!("{}: {error}", self.scratch.display()));
-        }
-        let file = self.scratch.join(format!(
-            "ignite-{ticket}-{}-committed.bundle",
-            std::process::id()
-        ));
-        let line = self.send(&path, &config.save_branch(ticket), &base, &file);
-        let _ = std::fs::remove_file(&file);
-        line
     }
+}
 
-    fn send(&self, path: &Path, branch: &str, base: &str, file: &Path) -> Option<String> {
-        let (saved, commits) = match ignite_git::save::bundle_committed(path, branch, base, file) {
+/// How [`save_head`] made sure the hub has a checkout's `HEAD`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HeadSaved {
+    /// The hub confirmed this `HEAD` before, or it has no commits the integration branch lacks.
+    Already(Commit),
+    /// It was sent now: `commits` commits up to `commit`, pushed to the ref `saved`.
+    Sent {
+        commit: Commit,
+        commits: u32,
+        saved: String,
+    },
+}
+
+/// Sends the committed work of the checkout at `path` to the hub as the ticket's saved work on
+/// `branch`, the commits after `base`, unless the hub already confirmed its `HEAD`. The last
+/// confirmed `HEAD` is kept in a file in `scratch`, where the bundle is written while it is
+/// sent. An error says, as a phrase about "its" work, why the work was not saved.
+pub fn save_head(
+    hub: &CloudHub,
+    path: &Path,
+    branch: &str,
+    base: &str,
+    scratch: &Path,
+) -> Result<HeadSaved, String> {
+    let head = match ignite_git::refs::local_ref(path, "HEAD") {
+        Ok(Some(head)) => head,
+        Ok(None) => return Err("its HEAD names no commit".to_owned()),
+        Err(error) => return Err(format!("its HEAD could not be read: {error}")),
+    };
+    let sent = scratch.join(format!("ignite-{}-sent", hub.ticket_id()));
+    if std::fs::read_to_string(&sent).is_ok_and(|last| last.trim() == head.as_str()) {
+        return Ok(HeadSaved::Already(head));
+    }
+    std::fs::create_dir_all(scratch).map_err(|error| format!("{}: {error}", scratch.display()))?;
+    let file = scratch.join(format!(
+        "ignite-{}-{}-committed.bundle",
+        hub.ticket_id(),
+        std::process::id()
+    ));
+    let bundled = ignite_git::save::bundle_committed(path, branch, base, &file);
+    let result = (|| {
+        let (saved, commits) = match bundled {
             Ok(Some(bundled)) => bundled,
-            Ok(None) => return None,
-            Err(error) => return Some(format!("its committed work was not bundled: {error}")),
+            Ok(None) => return Ok(HeadSaved::Already(head)),
+            Err(error) => return Err(format!("its committed work was not bundled: {error}")),
         };
-        let bytes = match std::fs::read(file) {
-            Ok(bytes) => bytes,
-            Err(error) => return Some(format!("{}: {error}", file.display())),
-        };
-        match self.hub.send_bundle(&bytes) {
+        let bytes = std::fs::read(&file).map_err(|error| format!("{}: {error}", file.display()))?;
+        match hub.send_bundle(&bytes) {
             Ok(stored) => {
-                let _ = std::fs::write(self.sent_file(), saved.commit.as_str());
-                Some(format!(
-                    "sent its committed work ({commits} commits up to {}) to {}",
-                    saved.commit, stored.saved
-                ))
+                let _ = std::fs::write(&sent, saved.commit.as_str());
+                Ok(HeadSaved::Sent {
+                    commit: saved.commit,
+                    commits,
+                    saved: stored.saved,
+                })
             }
             Err(BundleFailure::NotSaved(reason) | BundleFailure::Unconfirmed(reason)) => {
-                Some(format!("its committed work was not saved: {reason}"))
+                Err(format!("its committed work was not saved: {reason}"))
             }
         }
-    }
-
-    /// The file that holds the last `HEAD` the hub confirmed for this session's ticket.
-    fn sent_file(&self) -> PathBuf {
-        self.scratch
-            .join(format!("ignite-{}-sent", self.hub.ticket_id()))
-    }
+    })();
+    let _ = std::fs::remove_file(&file);
+    result
 }
 
 /// A verb of a cloud session that saves the session's committed work when it ends: `check`

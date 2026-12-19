@@ -39,6 +39,7 @@ fn reserved() -> (Connection, TicketId) {
             program: "claude".to_owned(),
             listener: Some("https://hub.example:8444".to_owned()),
             delegates: BTreeMap::new(),
+            runs: None,
             codex: None,
         }),
         ..Routing::default()

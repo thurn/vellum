@@ -64,6 +64,9 @@ const METRICS_STALL_AFTER: Duration = Duration::from_hours(1);
 const MAIN_STALLS_AFTER: Duration = Duration::from_mins(10);
 /// A round of the delegated commands' loop runs one command, which is killed after four minutes.
 const DELEGATES_STALL_AFTER: Duration = Duration::from_mins(15);
+/// A round of the fleet runs' loop runs one fleet run, which ends at its hang limit (at most a
+/// day) or a quarter of an hour after it.
+const FLEET_RUNS_STALL_AFTER: Duration = Duration::from_hours(25);
 /// A round of the ticket mirror is one long poll of the feed or one page of a copy.
 const MIRROR_STALLS_AFTER: Duration = Duration::from_mins(30);
 /// The pause after a round of the ticket mirror that failed or found nothing, so a hub that
@@ -134,6 +137,7 @@ impl Parts {
         self.spawn_mirror();
         self.spawn_overdue_stops(server.clone());
         self.spawn_delegates();
+        self.spawn_fleet_runs();
         if let Some(cli) = &self.cli {
             cli.spawn(self);
         }
@@ -385,6 +389,39 @@ impl Parts {
                     runner
                         .round(client.as_ref())
                         .map_err(|error| format!("delegated command not run: {error}"))
+                });
+                if ran != Some(true) {
+                    thread::sleep(crate::delegate::ASK_EVERY);
+                }
+            }
+        });
+    }
+
+    /// Runs the fleet runs of cloud sessions, when this machine offers the capability of
+    /// `[pool.cloud.runs]` (see [`crate::delegate::fleet_run`]). One at a time, since each holds
+    /// cores for hours.
+    fn spawn_fleet_runs(&self) {
+        if !crate::delegate::fleet_run::serves(&self.ctx.config, &self.hostname) {
+            return;
+        }
+        let Ok(ignite) = std::env::current_exe().and_then(ignite_os::paths::canonicalize) else {
+            eprintln!("ignite: this executable's path is unknown, so no fleet runs run");
+            return;
+        };
+        let runner = crate::delegate::fleet_run::FleetRunner {
+            repo: self.ctx.repo.clone(),
+            remote: self.ctx.config.repository.remote.clone(),
+            machine: self.hostname.clone(),
+            scratch: self.home.root.join("fleet-runs"),
+            ignite,
+        };
+        let client = self.client.clone();
+        self.start_loop("ignite-fleet-runs", FLEET_RUNS_STALL_AFTER, move |ticker| {
+            loop {
+                let ran = ticker.round(|| {
+                    runner
+                        .round(client.as_ref())
+                        .map_err(|error| format!("fleet run not run: {error}"))
                 });
                 if ran != Some(true) {
                     thread::sleep(crate::delegate::ASK_EVERY);

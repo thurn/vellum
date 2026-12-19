@@ -181,10 +181,24 @@ pub struct CloudPool {
     /// (see [`super::Delegate`]).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub delegates: BTreeMap<String, super::Delegate>,
+    /// `[pool.cloud.runs]`: which fleet machines run a cloud session's `ignite run` that would
+    /// outlast its container (see [`FleetRuns`]). Without it such a run is refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<FleetRuns>,
     /// `[pool.cloud.codex]`: the native Codex Cloud driver, which only the operator's manual
     /// launch uses. Without it, a manual launch for Codex is refused as unavailable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codex: Option<CodexDriver>,
+}
+
+/// `[pool.cloud.runs]`: a cloud session's `ignite run` whose hang limit is longer than a
+/// container holds a command (`ignite_core::protocol::delegation::CONTAINER_COMMAND_LIMIT_S`)
+/// runs on a fleet machine that offers `capability`, in a checkout of the session's committed
+/// work, and the files it writes under the paths the session names come back to the session.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FleetRuns {
+    pub capability: String,
 }
 
 /// An output outside the checkout that a cloud check can restore or rebuild on demand.
@@ -501,6 +515,7 @@ impl super::Config {
                 );
             }
         }
+        super::delegate::validate_runs(cloud, |c| capabilities.declares(c))?;
         super::delegate::validate(&cloud.delegates, |c| capabilities.declares(c))
     }
 }

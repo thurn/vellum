@@ -818,6 +818,15 @@ session = ["--json", "--no-ingest", "--ticket", "--since", "--where", "--epic", 
 [pool.cloud.delegates.efficiency.first_words]
 sql = ["select", "with"]
 
+# A cloud session's `ignite run` whose `--hang-limit` is longer than the 2 hours a container
+# holds a command runs on a fleet machine instead, in a checkout of the session's committed work,
+# and the files it writes under the session's `--keep` paths come back to the session (see
+# "Fleet runs" in docs/ignite.md). On 2026-12-18 a cloud session's 6-hour ingest run was killed
+# at 2 hours 17 minutes, and the ticket then waited for a fleet machine to claim it. `fleet`,
+# because the run holds a fleet machine's cores for hours and a checkout of the session's work.
+[pool.cloud.runs]
+capability = "fleet"
+
 # What a machine may offer and a ticket may need beyond check families. A fleet machine offers
 # every capability unless its `[machine.<name>]` table lists it in `lacks`, so every machine
 # lists `person` there: a ticket that needs a person, by its own label or an ancestor's, goes to
