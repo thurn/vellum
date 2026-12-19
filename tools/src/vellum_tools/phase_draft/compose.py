@@ -15,6 +15,7 @@ from .effects import effect
 from .node import COLORS, Json, Node, Unsupported, fixed, items, node_kind, tag
 from .registry import EFFECTS, FOLDS, GATES, PRODUCED, REPLACEMENTS, Fold
 from .heads import read_head
+from .hoist import hoisted_trigger
 from .targets import filter_of
 
 # "Target" naming one of an ability's targets, and not "the target of" or "can't be the
@@ -120,31 +121,6 @@ def gated(condition: object, build: Build, expression: str) -> str:
         return expression
     reader = GATES.reader(tag(condition))
     return reader(Node(condition, "condition"), build, expression)
-
-
-CONST_TRIGGER = "Ability::triggered(&const { "
-
-
-def hoisted_trigger(head: str, build: Build) -> str:
-    """The trigger head `head`, with a `&const { Trigger::.. }` block that holds a slice
-    (`&[..]`) moved into a card-local `const`. A reference to a slice nested in a call's
-    arguments is not promoted to a static, so it would not outlive the block (E0716);
-    a `const` item's initializer is promoted whole."""
-    if not head.startswith(CONST_TRIGGER) or "&[" not in head:
-        return head
-    depth = 1
-    end = -1
-    for index in range(len(CONST_TRIGGER), len(head)):
-        depth += {"{": 1, "}": -1}.get(head[index], 0)
-        if depth == 0:
-            end = index
-            break
-    if end < 0:
-        raise Unsupported("trigger: unbalanced const block")
-    inner = head[len(CONST_TRIGGER) : end].strip()
-    name = f"TRIGGER_{len(build.statics)}"
-    build.statics.append(f"const {name}: Trigger = {inner};")
-    return f"Ability::triggered(&{name}{head[end + 1 :]}"
 
 
 def ability(

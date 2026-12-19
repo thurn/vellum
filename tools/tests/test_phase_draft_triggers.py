@@ -10,7 +10,7 @@ import pytest
 
 from vellum_tools import card_store, phase_draft
 from vellum_tools.phase_draft.build import Build
-from vellum_tools.phase_draft.compose import hoisted_trigger
+from vellum_tools.phase_draft.hoist import hoisted_trigger
 from vellum_tools.phase_draft.node import Unsupported
 from vellum_tools.phase_draft.triggers import abilities
 
