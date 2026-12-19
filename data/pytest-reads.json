@@ -166,6 +166,9 @@
     "tools/src/vellum_tools/publish/page.py": [
       "data/site"
     ],
+    "tools/src/vellum_tools/rulings.py": [
+      "data/rulings-groups.json"
+    ],
     "tools/src/vellum_tools/scale_workspace.py": [
       "Cargo.lock",
       "Cargo.toml",
