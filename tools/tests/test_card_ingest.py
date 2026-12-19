@@ -694,9 +694,9 @@ def test_dump_panics_are_isolated_before_one_combined_playback(
         driver.Card(f"Card {n}", tmp_path / f"card_{n}.rs", "cards_1993", None, {})  # type: ignore[arg-type]
         for n in range(16)
     ]
-    names = [c.name for c in cards]
-    panicking = {"Card 3", "Card 12"}
-    panic = (
+    names: list[str] = [c.name for c in cards]
+    panicking: set[str] = {"Card 3", "Card 12"}
+    panic: str = (
         "thread 'main' panicked at engine/crates/vellum_cards/src/derive/mod.rs:88:5:\n"
         "no scenario for this cost"
     )
