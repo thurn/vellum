@@ -105,7 +105,10 @@ impl Run<'_> {
             title: Some(format!("Verify {id}'s acceptance")),
             body: Some(format!(
                 "Every other child of epic {id} is closed. Measure the epic's acceptance, \
-                 quoted below, and record the numbers on {id} as a comment.\n\
+                 quoted below, and record the numbers on {id} as a comment. Where the epic ships \
+                 something people use, exercise it in a build made as the shipped product is built, \
+                 not only through tests; an item the session cannot exercise (no network, no device) \
+                 is filed as missing work and does not hold.\n\
                  - If it holds, close this ticket, which closes {id}.\n\
                  - If it does not, file the missing work as children of {id} with agent-minute \
                  estimates, then close this ticket. When that work closes, another verify ticket is filed.\n\n\

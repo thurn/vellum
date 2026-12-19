@@ -33,6 +33,8 @@ Every ticket stands alone:
 - A description, acceptance an agent can check on the day it is worked,
   the files it needs by path, and a tier label.
 - A dependency only where it needs another ticket's result.
+- A ticket about something people use states its acceptance as what they see
+  when they use the shipped build, not as the code to change.
 
 Stay in scope:
 - Do not start unrelated refactors.
