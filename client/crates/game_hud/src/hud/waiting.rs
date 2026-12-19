@@ -165,6 +165,8 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
         // it, rather than the edge of the orb's art, whose glow reaches some way past the rim. In a
         // game of four players on a small window an opponent's back row begins just under the
         // art, so a line below the art would cover all but a sliver of a tapped land there.
+        // The story `waiting-for-guest-as-guest` at 1024x640 holds this: its reachable check fails
+        // when the line covers that land.
         let units = input.profile.data().play.life.orb_scale;
         let face = orb_point(waiting.side, input.profile)
             + Vec2::Y * orb::face_offset(waiting.side) * units;
