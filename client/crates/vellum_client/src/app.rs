@@ -32,6 +32,7 @@ mod feeds;
 mod game;
 mod installed;
 pub mod journal;
+mod process;
 mod run;
 mod saved;
 pub mod swap;
@@ -233,7 +234,8 @@ impl AppFeed {
         console.attach_frame_thread();
         #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
         {
-            self.console_socket = run::start_console_socket(&console, socket_inbox);
+            let claim = process::ProcessClaim::sole();
+            self.console_socket = run::start_console_socket(&console, socket_inbox, claim);
         }
         self.console = Some(console);
         Ok(())
@@ -401,15 +403,16 @@ impl Feed for AppFeed {
     #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     fn retired(&mut self, inbox: Inbox) {
         // A library that a live update prepared opens what one process can hold only once,
-        // now that the old library is closed: its crash handler and its console endpoint.
-        self.telemetry.retired();
+        // now that the old library is closed (`process`).
+        let claim = process::ProcessClaim::retired();
+        self.telemetry.retired(claim);
         let Some(handle) = self.console.as_ref().and_then(ConsoleService::handle) else {
             return;
         };
         let (send, receive) = std::sync::mpsc::channel();
         self.opening_socket = Some(receive);
         vellum_host::spawn_named("bind console", move || {
-            let socket = run::open_socket(handle, inbox.clone());
+            let socket = run::open_socket(handle, inbox.clone(), claim);
             let _ = send.send(socket);
             inbox.send(Input::Nudge);
         });

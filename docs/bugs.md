@@ -5085,7 +5085,11 @@ fixed in the same session. Newest first.
   console endpoint already did. A comment in `surface_live_feed`
   (`client/crates/vellum_client/src/app/feeds.rs`) lists every resource that
   function opens and says why each one is either deferred or safe to share.
-  Guards:
+  Prevention: each function that opens something one process can hold only once
+  (the crash monitor, the console endpoint, sending from the spool) takes a
+  `ProcessClaim` (`client/crates/vellum_client/src/app/process.rs`). A staged
+  library gets one only from the host's report that the old library retired, so
+  opening such a resource early no longer compiles. Guards:
   `after_a_live_swap_the_new_client_saves_settings_and_answers_the_console` in
   `client/crates/vellum_client/tests/all/live_swap.rs` performs the swap in one
   process. `a_held_uploader_spools_but_sends_only_once_released` in

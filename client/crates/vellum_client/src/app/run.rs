@@ -21,6 +21,8 @@ use vellum_shell::Dirs;
 #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
 use super::LIVE_SOCKET;
 use super::installed::Installed;
+#[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+use super::process::ProcessClaim;
 use super::{
     AppFeed, Exit, Finish, Finished, IMAGES_STARTED, Logged, SIZE, Source, WINDOWLESS_HZ, game,
     journal, saved, telemetry,
@@ -397,14 +399,16 @@ fn pause_at(options: &Options) -> Result<Option<u64>, String> {
 pub(super) fn start_console_socket(
     console: &crate::console::ConsoleService,
     inbox: Inbox,
+    claim: ProcessClaim,
 ) -> Option<crate::console::socket::ConsoleSocket> {
-    open_socket(console.handle()?, inbox)
+    open_socket(console.handle()?, inbox, claim)
 }
 
 #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
 pub(super) fn open_socket(
     handle: crate::console::ConsoleHandle,
     inbox: Inbox,
+    _claim: ProcessClaim,
 ) -> Option<crate::console::socket::ConsoleSocket> {
     let pid = std::process::id();
     let dir = crate::console::socket::socket_dir();

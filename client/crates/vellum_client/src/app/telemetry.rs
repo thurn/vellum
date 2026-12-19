@@ -56,6 +56,7 @@ use vellum_telemetry::{
     Telemetry, Urls,
 };
 
+use super::process::ProcessClaim;
 use crate::field::GameMeasures;
 use crate::options::Options;
 use crate::tier::Tiered;
@@ -221,7 +222,7 @@ impl Hooks {
             urls,
             Arc::new(SystemClock::default()),
             channel,
-            false,
+            Some(ProcessClaim::sole()),
         )
     }
 
@@ -234,7 +235,14 @@ impl Hooks {
         urls: Urls,
         clock: Arc<dyn Clock>,
     ) -> Self {
-        Self::start_with(data, settings, urls, clock, None, false)
+        Self::start_with(
+            data,
+            settings,
+            urls,
+            clock,
+            None,
+            Some(ProcessClaim::sole()),
+        )
     }
 
     fn start_with(
@@ -243,7 +251,7 @@ impl Hooks {
         urls: Urls,
         clock: Arc<dyn Clock>,
         channel: Option<&str>,
-        held: bool,
+        claim: Option<ProcessClaim>,
     ) -> Self {
         let channel = channel
             .filter(|channel| !channel.is_empty())
@@ -257,7 +265,7 @@ impl Hooks {
             urls,
             TelemetryOptions {
                 clock: Arc::clone(&clock),
-                held,
+                held: claim.is_none(),
                 ..TelemetryOptions::default()
             },
         );
@@ -322,7 +330,7 @@ impl Hooks {
             return Self::off();
         };
         let mut hooks = Self::start(dirs.data, settings, urls());
-        hooks.watch_native_crashes(&[]);
+        hooks.watch_native_crashes(&[], ProcessClaim::sole());
         check::panic_if_asked(check.as_deref());
         hooks
     }
@@ -330,7 +338,7 @@ impl Hooks {
     // The desktop's versions are in `native`; the phones report Rust panics only.
     #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
     #[expect(clippy::unused_self, reason = "no monitor of native crashes runs here")]
-    fn watch_native_crashes(&mut self, _args: &[&std::ffi::OsStr]) {}
+    fn watch_native_crashes(&mut self, _args: &[&std::ffi::OsStr], _: ProcessClaim) {}
 
     #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
     #[expect(clippy::unused_self, reason = "no monitor of native crashes runs here")]
@@ -349,7 +357,7 @@ impl Hooks {
         channel: Option<&str>,
         relaunch: bool,
         monitor_version: Option<(&Path, &Path)>,
-        staged: bool,
+        claim: Option<ProcessClaim>,
     ) -> Self {
         if stand_in {
             return Self::off();
@@ -357,7 +365,7 @@ impl Hooks {
         // A library that a live update prepares sends nothing until the old library, whose
         // uploader runs over the same spool, retires (`TelemetryOptions::held`).
         let clock = Arc::new(SystemClock::default());
-        let mut hooks = Self::start_with(data.clone(), settings, urls(), clock, channel, staged);
+        let mut hooks = Self::start_with(data.clone(), settings, urls(), clock, channel, claim);
         hooks.hangs = HangWatch::start(hooks.reporter.as_ref(), move |call| {
             crate::recovery::frame_hang(&data, call, relaunch);
         });
@@ -365,10 +373,9 @@ impl Hooks {
             let args = [data_dir.as_os_str(), version.as_os_str()];
             // A library that a live update prepares starts its monitor after the old library
             // retires, as `native` explains.
-            if staged {
-                hooks.defer_native_crashes(&args);
-            } else {
-                hooks.watch_native_crashes(&args);
+            match claim {
+                Some(claim) => hooks.watch_native_crashes(&args, claim),
+                None => hooks.defer_native_crashes(&args),
             }
         }
         hooks

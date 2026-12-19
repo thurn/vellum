@@ -9,14 +9,16 @@
 //! found when it attached, which removes the replacement's, so native crashes went unreported
 //! until the next launch. Worse, the replacement's handler would have chained to the old
 //! library's code after that library was unloaded. So a prepared library attaches its handler
-//! in `Hooks::retired`, which the host calls once the old library has been closed. Until then
-//! the old library's handler reports a crash. Between its detaching and the new one attaching,
-//! while the new monitor starts (well under a second), a native crash goes unreported.
+//! in `Hooks::retired`, which takes the `ProcessClaim` made when the host reports that the old
+//! library has been closed (`crate::app::process`). Until then the old library's handler
+//! reports a crash. Between its detaching and the new one attaching, while the new monitor
+//! starts (well under a second), a native crash goes unreported.
 
 use std::ffi::OsString;
 use std::sync::mpsc::{Receiver, channel};
 
 use super::{Hooks, Native};
+use crate::app::process::ProcessClaim;
 
 /// The crash monitor of a library that a live update prepared, which starts after the old
 /// library retires.
@@ -42,7 +44,7 @@ impl Hooks {
     /// Starts the monitor of native crashes and attaches the crash handler, before the window
     /// is created. A shipped desktop host receives the base and version directories after its
     /// monitor flag and socket, so it can load the same validated version in the child.
-    pub(super) fn watch_native_crashes(&mut self, args: &[&std::ffi::OsStr]) {
+    pub(super) fn watch_native_crashes(&mut self, args: &[&std::ffi::OsStr], _: ProcessClaim) {
         let Some(telemetry) = &self.telemetry else {
             return;
         };
@@ -63,7 +65,7 @@ impl Hooks {
     /// held, and starts the crash monitor that [`Hooks::defer_native_crashes`] kept back.
     /// Starting the monitor waits for its process to listen, so a worker does it, and
     /// [`Hooks::poll_native`] takes the result.
-    pub fn retired(&mut self) {
+    pub(crate) fn retired(&mut self, _: ProcessClaim) {
         let Some(telemetry) = &self.telemetry else {
             return;
         };

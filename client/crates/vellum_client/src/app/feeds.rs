@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use vellum_host::{Feed, Inbox};
 
+use super::process::ProcessClaim;
 use super::{AppFeed, Exit, Finish, Installed, Source, StandIn, game, journal, swap, telemetry};
 use crate::audio::Audio;
 use crate::bugs::Bugs;
@@ -162,9 +163,9 @@ pub(crate) fn surface_live_feed(
     let quit_marker = (computer && stand_in.is_none()).then(|| dirs.quit_marker());
     // A library that a live update prepares (`staged`) builds all of this while the old library
     // still runs. The old library closes only after the new one is activated. What one process
-    // can hold only once waits for `AppFeed::retired`: the console endpoint
-    // (`start_live_console`), the crash handler, and sending from the telemetry spool
-    // (`telemetry::Hooks::retired`). The settings writer takes its lock again at each save
+    // can hold only once waits for `AppFeed::retired`, where it takes a `ProcessClaim`: the
+    // console endpoint, the crash handler and sending from the telemetry spool (`process`
+    // lists them). The settings writer takes its lock again at each save
     // (`settings::Saver::open`). The rest can be shared for that moment. The journal and the
     // ledger are appended one line at a time. A swap waits for no game to be in progress, so
     // the old library adds no game to the ledger and leaves no pending record for the new one's
@@ -172,6 +173,7 @@ pub(crate) fn surface_live_feed(
     // The audio output is a second stream on the same device, and the old library's music
     // plays on only until the new one takes it over (`Audio::hand_over`). The multiplayer host
     // key in `<data>/multiplayer/` is opened only when the player hosts or resumes a room.
+    let claim = ProcessClaim::at_start(staged);
     journal::open_player_dirs(&dirs);
     journal::report_write_failures(inbox.clone());
     let telemetry = telemetry::Hooks::for_surface(
@@ -181,7 +183,7 @@ pub(crate) fn surface_live_feed(
         channel.as_deref(),
         computer,
         monitor_version,
-        staged,
+        claim,
     );
     let calibrate = installed.is_some();
     let resolved = stand_in.map(resolve_stand_in);
@@ -256,7 +258,7 @@ pub(crate) fn surface_live_feed(
         replays_dir,
         host_interface,
         recovery_reason,
-        staged,
+        claim,
     );
     let parts = Parts {
         finish: Finish::AtSuspend,
@@ -313,7 +315,7 @@ fn start_live_console(
     replays_dir: PathBuf,
     host_interface: u32,
     recovery_reason: Option<String>,
-    staged: bool,
+    claim: Option<ProcessClaim>,
 ) -> LiveConsole {
     #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
     let socket_inbox = inbox.clone();
@@ -321,13 +323,10 @@ fn start_live_console(
     service.set_recovery_reason(recovery_reason);
     service.attach_host(host_interface);
     #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
-    let socket = if staged {
-        None
-    } else {
-        super::run::start_console_socket(&service, socket_inbox)
-    };
+    let socket =
+        claim.and_then(|claim| super::run::start_console_socket(&service, socket_inbox, claim));
     #[cfg(any(target_os = "ios", target_os = "android"))]
-    let _ = staged;
+    let _ = claim;
     LiveConsole {
         service,
         #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
