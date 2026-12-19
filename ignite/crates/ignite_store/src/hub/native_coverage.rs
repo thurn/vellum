@@ -306,7 +306,7 @@ fn accept(
     row.stalled = !(complete || failed.is_some() || (*total > 0 && *passed > row.passed));
     // A report without a listing never started its checks (no tree was free), and a stopped
     // one ended with its turn. Neither shows that the pin cannot finish.
-    row.stuck = row.stalled && *total > 0 && !stopped && !missing_manifest;
+    row.set_stuck(row.stalled && *total > 0 && !stopped && !missing_manifest);
     row.end_turn(now);
     // A report without a listing (no tree was free, or the manifest was unreadable) measured
     // nothing, and a stopped attempt may have checked fewer exact keys than an earlier one on
@@ -351,7 +351,7 @@ fn accept(
         row.target = None;
         row.started = None;
     } else {
-        row.next_try = now.plus_seconds(300.0);
+        row.next_try = now.plus_seconds(row.retry_after());
         // A confirmed failure needs another master before a repair
         // can pass. An interruption resumes at the pinned commit.
         if failed.is_some() || *missing_manifest {

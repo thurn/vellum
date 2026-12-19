@@ -15,6 +15,10 @@ pub const TURN_S: f64 = 1800.0;
 /// How long a native-sweep stall ticket that a worker closed may stay closed while the sweep
 /// is still overdue: one turn for the fix to be tried, plus two hours for the sweep to finish.
 pub const STALL_GRACE_S: f64 = TURN_S + 2.0 * 3600.0;
+/// How long an attempt that did not finish waits before the sweep is offered again.
+pub const RETRY_S: f64 = 300.0;
+/// The longest wait before retrying a sweep whose attempts are stuck in a row.
+pub const STUCK_RETRY_MAX_S: f64 = 4.0 * 3600.0;
 /// The window over which [`Coverage::native_s`] counts the native time a sweep got.
 const NATIVE_WINDOW_S: f64 = 86_400.0;
 
@@ -87,6 +91,12 @@ pub struct Coverage {
     /// repeat it, so the next claim moves the pin to master (see the hub's `stale_pin`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stuck: bool,
+    /// How many reported attempts in a row were `stuck`. Each one after the first doubles the
+    /// wait before the next retry, up to [`STUCK_RETRY_MAX_S`] (see [`Coverage::retry_after`]).
+    /// An attempt that passes more checks or reaches a verdict resets it. One that found no
+    /// free tree or ended with its turn leaves it as it was.
+    #[serde(default, skip_serializing_if = "super::budget::is_zero")]
+    pub stuck_streak: u32,
     pub passed: u32,
     pub total: u32,
     pub failure: Option<String>,
@@ -119,12 +129,32 @@ impl Coverage {
             claimed: None,
             stalled: false,
             stuck: false,
+            stuck_streak: 0,
             passed: 0,
             total: 0,
             failure: None,
             unfinished: None,
             turns: Vec::new(),
         }
+    }
+    /// Record whether the latest reported attempt was `stuck`, and count it in `stuck_streak`.
+    /// Call it after setting `stalled` for the same attempt.
+    pub fn set_stuck(&mut self, stuck: bool) {
+        self.stuck = stuck;
+        if stuck {
+            self.stuck_streak = self.stuck_streak.saturating_add(1);
+        } else if !self.stalled {
+            self.stuck_streak = 0;
+        }
+    }
+    /// Seconds from an unfinished attempt's report until the sweep is offered again. A stuck
+    /// attempt gives no verdict however soon it is retried, and the retry starts from a new pin
+    /// only once `master` moves, so its retries back off: on jarvis in December 2026 a
+    /// `client-interface-frame-limits` sweep that was killed at its 900-second hang limit was
+    /// retried every five minutes, about 50 times and 12 core-hours a day.
+    pub fn retry_after(&self) -> f64 {
+        let doublings = self.stuck_streak.saturating_sub(1).min(16);
+        (RETRY_S * f64::from(1u32 << doublings)).min(STUCK_RETRY_MAX_S)
     }
     pub fn overdue(&self, now: Timestamp) -> f64 {
         now.seconds_since(self.due).max(0.0)

@@ -87,6 +87,48 @@ fn a_sweep_whose_attempt_made_no_progress_moves_to_master() {
     assert_eq!(moved.started, Some(now(1_300.)));
 }
 
+/// On jarvis in December 2026, `client-interface-frame-limits` was killed at its 900-second
+/// hang limit and offered again five minutes later, all day. Stuck attempts in a row now wait
+/// twice as long each time, up to four hours, and an attempt that progresses resets the wait.
+#[test]
+fn stuck_attempts_in_a_row_back_off_until_one_progresses() {
+    let (mut conn, host, _) = setup();
+    let mut at = 0.;
+    let mut waits = Vec::new();
+    for master in ["aaaa", "bbbb", "cccc", "dddd", "eeee", "ffff", "abab", "acac"] {
+        let job = apply(&mut conn, &host, &claim(master), now(at))
+            .unwrap()
+            .job
+            .unwrap();
+        assert_eq!(job.target.as_ref().unwrap().as_str(), master);
+        at += 900.;
+        apply(&mut conn, &host, &interrupt_at(&job, 0), now(at)).unwrap();
+        let row = active(&conn).unwrap().remove(0);
+        waits.push(row.next_try.seconds_since(now(at)));
+        // Not offered before its wait is over.
+        assert!(apply(&mut conn, &host, &claim(master), now(at + waits.last().unwrap() - 1.))
+            .unwrap()
+            .job
+            .is_none());
+        at += waits.last().unwrap();
+    }
+    assert_eq!(
+        waits,
+        [300., 600., 1_200., 2_400., 4_800., 9_600., 14_400., 14_400.]
+    );
+
+    // An attempt that passes a check is progress: the next unfinished attempt waits five
+    // minutes again.
+    let job = apply(&mut conn, &host, &claim("adad"), now(at))
+        .unwrap()
+        .job
+        .unwrap();
+    apply(&mut conn, &host, &interrupt_at(&job, 1), now(at + 60.)).unwrap();
+    let row = active(&conn).unwrap().remove(0);
+    assert_eq!(row.stuck_streak, 0);
+    assert_eq!(row.next_try, now(at + 360.));
+}
+
 #[test]
 fn a_sweep_that_found_no_tree_or_ended_its_turn_keeps_its_pin() {
     let (mut conn, host, _) = setup();

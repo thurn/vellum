@@ -5549,10 +5549,18 @@ work.
   `list` on a pinned `master` commit. After six hours overdue it can borrow one
   core and a preemptible tree. An interruption keeps the pin until it has been
   held for a whole `schedule_hours` interval, and at least a day, while `master`
-  moved on. The next claim then pins the current `master`, so a change to the
-  family's listing reaches a sweep that could not finish, and passes with
-  unchanged inputs are reused from the cache. Only a nonempty inventory with a
-  pass for every check starts the next 24-hour interval.
+  moved on, unless the attempt was stuck (it ran its listing but was killed as
+  hung or failed before any verdict, and passed no more checks) or the family's
+  `cpu_minutes` changed since the pin. The next claim then pins the current
+  `master`, so a change to the family's listing reaches a sweep that could not
+  finish, and passes with unchanged inputs are reused from the cache. Only a
+  nonempty inventory with a pass for every check starts the next 24-hour
+  interval.
+- An attempt that did not finish is retried after five minutes. Each stuck
+  attempt after the first in a row doubles that wait, up to four hours, so a
+  sweep that cannot finish on `master` costs a few of its hang limits a day
+  rather than one every 20 minutes. An attempt that passes more checks or
+  reaches a verdict resets the wait.
 - A host runs one scheduled sweep at a time, and due sweeps take turns: the one
   whose last turn began longest ago goes next. After 30 minutes a running sweep
   is stopped if another family is due, and later resumes on its pin and keeps

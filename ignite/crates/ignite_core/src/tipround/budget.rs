@@ -99,7 +99,7 @@ pub struct RoundBudget {
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // serde passes the field by reference.
-fn is_zero(count: &u32) -> bool {
+pub(super) fn is_zero(count: &u32) -> bool {
     *count == 0
 }
 
