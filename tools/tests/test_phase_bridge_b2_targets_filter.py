@@ -25,7 +25,10 @@ def phase() -> dict[str, card_store.Json]:
 
 def drafted(card: card_store.Json) -> str:
     """The ability the card's one trigger becomes, read with its face's Oracle lines."""
-    build = Build(oracle_lines=cast(str, card["oracle_text"]).split("\n"))
+    build = Build(
+        oracle_lines=cast(str, card["oracle_text"]).split("\n"),
+        made_tokens=lambda: cast(list[card_store.Json], card.get("tokens", [])),
+    )
     return phase_draft.triggered(copy.deepcopy(card["trigger"]), build).expression()
 
 
@@ -182,6 +185,56 @@ def test_a_cast_trigger_reads_subtypes_and_lists(
     phase: dict[str, card_store.Json], name: str, trigger: str
 ) -> None:
     assert drafted(phase[name]).startswith(f"Ability::triggered(&{trigger})")
+
+
+def test_alela_creates_a_token_for_an_artifact_or_enchantment_spell(
+    phase: dict[str, card_store.Json],
+) -> None:
+    assert drafted(phase["alela_artful_provocateur"]) == (
+        "Ability::triggered(&Trigger::casts(Players::You, "
+        "Filter::AnyOf(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::ENCHANTMENT)])))"
+        ".effect(&create_tokens(you(), &FAERIE, 1))"
+    )
+
+
+def test_steelburr_champion_gets_a_counter_for_an_opponents_noncreature_spell(
+    phase: dict[str, card_store.Json],
+) -> None:
+    assert drafted(phase["steelburr_champion"]) == (
+        "Ability::triggered(&Trigger::casts(Players::EachOpponent, noncreature()))"
+        ".effect(&add_counters(this(), CounterKind::PlusOne, 1))"
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "field", "value"),
+    [
+        ("alela_artful_provocateur", "filters", []),
+        ("alela_artful_provocateur", "controller", "You"),
+        ("steelburr_champion", "type_filters", ["Card"]),
+        ("steelburr_champion", "properties", [{"type": "HasColor", "color": "Blue"}]),
+    ],
+)
+def test_a_cast_trigger_rejects_a_missing_or_extra_spell_qualification(
+    phase: dict[str, card_store.Json], name: str, field: str, value: object
+) -> None:
+    card = copy.deepcopy(phase[name])
+    trigger = cast(dict[str, card_store.Json], card["trigger"])
+    trigger["valid_card"][field] = value
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        drafted(card)
+    assert raised.value.node_kind == "trigger:SpellCast"
+
+
+def test_a_cast_trigger_rejects_the_wrong_caster(
+    phase: dict[str, card_store.Json],
+) -> None:
+    card = copy.deepcopy(phase["alela_artful_provocateur"])
+    trigger = cast(card_store.Json, card["trigger"])
+    trigger["valid_target"] = None
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        drafted(card)
+    assert raised.value.node_kind == "trigger:SpellCast"
 
 
 def test_a_cast_trigger_with_a_subtype_the_filter_lacks_is_rejected(

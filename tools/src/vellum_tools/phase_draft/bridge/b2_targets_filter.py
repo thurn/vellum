@@ -14,9 +14,9 @@ caster, "you") and a `valid_card` `Typed` filter whose properties hold `Targets`
 - a `SpellCast` trigger whose spell filter has one of those properties, for "you". The
   face's Oracle line starting "Heroic — " adds `.heroic()`;
 - a plain `SpellCast` trigger: "Whenever you cast / a player casts / an opponent casts" a
-  spell with at most one describing word (noncreature, a card type, a color, colorless,
-  multicolored, "instant or sorcery"), read from the description and checked against
-  Phase's `valid_card` and `valid_target`. Phase drops "colorless" and "multicolored".
+  spell described by a quality, a card type or subtype, or a list joined by "or", read
+  from the description and checked against Phase's `valid_card` and `valid_target`.
+  Phase drops "colorless" and "multicolored".
   A phrasing the vocabulary has no filter for is refused with a kind that names the gap,
   `trigger:SpellCast@<what is missing>`; an optional ("you may") trigger is refused with
   the field kind `trigger.optional`, as the other trigger readers do; a disagreement between words and node keeps
@@ -166,7 +166,13 @@ def plain_spell(word: str | None, valid_card: object) -> str | None:
             else None
         )
     if word == "noncreature":
-        return "noncreature()" if typed(valid_card, [{"Non": "Creature"}], []) else None
+        noncreature: list[object] = [{"Non": "Creature"}]
+        # Phase sometimes includes "Card" as the base type of a noncreature spell.
+        if typed(valid_card, noncreature, []) or typed(
+            valid_card, ["Card", *noncreature], []
+        ):
+            return "noncreature()"
+        return None
     if word in SPELL_TYPES:
         types: list[object] = [word.capitalize()]
         return (
@@ -188,9 +194,15 @@ def listed_spell(words: str, valid_card: object, build: Build) -> str | None:
     names = words.split(" or ")
     members: list[object] = [valid_card]
     if len(names) > 1:
-        if not isinstance(valid_card, dict) or valid_card.get("type") != "Or":
+        alternatives = (
+            valid_card.get("filters") if isinstance(valid_card, dict) else None
+        )
+        if not isinstance(alternatives, list) or valid_card != {
+            "type": "Or",
+            "filters": alternatives,
+        }:
             return None
-        members = list(valid_card.get("filters") or [])
+        members = alternatives
     if len(members) != len(names):
         return None
     filters: list[str] = []
@@ -231,7 +243,7 @@ def cast_who(who: str, valid_target: object) -> str | None:
 
 
 def plain_cast(node: Node, build: Build) -> str:
-    """ "Whenever [whose] cast[s] a [word] spell", with no other condition."""
+    """Read an unqualified spell or one described by a quality, type or list of types."""
     matched = CAST_PHRASE.match(build.description.split(", ")[0])
     if not matched:
         raise Unsupported(
@@ -240,24 +252,15 @@ def plain_cast(node: Node, build: Build) -> str:
     phrase = matched.group(3)
     spell = PLAIN_SPELL.match(phrase)
     listed = LISTED_SPELL.match(phrase)
-    if not spell and listed:
-        filter_code = listed_spell(listed.group(1), node.take("valid_card"), build)
-        whose = cast_who(matched.group(2), node.take("valid_target"))
-        if filter_code is None or whose is None:
-            raise Unsupported(
-                "trigger: SpellCast disagrees with its words",
-                node_kind("trigger", "SpellCast"),
-            )
-        return f"Trigger::casts({whose}, {filter_code})"
-    if not spell:
+    if not spell and not listed:
         for pattern, reason in GAPS:
             if pattern.search(phrase):
                 raise gap(reason)
         raise gap("spell phrasing")
-    filter_code = plain_spell(
-        spell.group(1),
-        node.take("valid_card"),
-    )
+    valid_card = node.take("valid_card")
+    filter_code = plain_spell(spell.group(1), valid_card) if spell else None
+    if filter_code is None and listed:
+        filter_code = listed_spell(listed.group(1), valid_card, build)
     whose = cast_who(matched.group(2), node.take("valid_target"))
     if filter_code is None or whose is None:
         raise Unsupported(
