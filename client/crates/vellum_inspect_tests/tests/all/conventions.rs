@@ -58,26 +58,25 @@ fn every_entry_names_a_recording_or_is_open() {
         .into_iter()
         .map(|(name, _)| name)
         .collect();
+    // Collect every problem, so that one repair fixes all the entries whose recording was renamed.
+    let mut problems = Vec::new();
     for (kind, name, entry) in entries() {
         let label = format!("conventions/{kind}.json: {name}");
         if let Some(recording) = entry["recording"].as_str() {
-            assert!(
-                known.contains(recording),
-                "{label}: unknown recording {recording:?}"
-            );
-            assert!(
-                entry["at"].as_str().is_some_and(|s| !s.is_empty()),
-                "{label} names no `at`"
-            );
-            assert!(
-                entry["shows"].as_str().is_some_and(|s| !s.is_empty()),
-                "{label} names no `shows`"
-            );
-        } else {
-            assert!(
-                entry["open"].as_str().is_some_and(|why| !why.is_empty()),
+            if !known.contains(recording) {
+                problems.push(format!("{label}: unknown recording {recording:?}"));
+            }
+            if !entry["at"].as_str().is_some_and(|s| !s.is_empty()) {
+                problems.push(format!("{label} names no `at`"));
+            }
+            if !entry["shows"].as_str().is_some_and(|s| !s.is_empty()) {
+                problems.push(format!("{label} names no `shows`"));
+            }
+        } else if !entry["open"].as_str().is_some_and(|why| !why.is_empty()) {
+            problems.push(format!(
                 "{label} is neither {{\"recording\", \"at\", \"shows\"}} nor {{\"open\"}}"
-            );
+            ));
         }
     }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
