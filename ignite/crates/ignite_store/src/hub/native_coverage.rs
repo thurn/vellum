@@ -448,9 +448,8 @@ fn claim(
             r.get(0)
         })?;
         // The cloud dispatcher owns its job for the nightly window.
-        // An ordinary daemon lease only has to span its retry interval.
-        row.next_try =
-            night_end.unwrap_or_else(|| now.plus_seconds(ignite_core::tipround::native::TURN_S));
+        // An ordinary daemon lease spans the sweep's turn, which is longer for a stalled one.
+        row.next_try = night_end.unwrap_or_else(|| now.plus_seconds(row.turn_s()));
         row.claimed = Some(now);
         if row.rotation {
             row.started.get_or_insert(now);

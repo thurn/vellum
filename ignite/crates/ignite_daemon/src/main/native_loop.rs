@@ -128,6 +128,8 @@ impl NativeSweep {
     /// from the checks that passed on its pin: on cygnus, day-overdue `client-corpus` and
     /// `client-interface-nightly` sweeps that ran to their end for hours kept every other
     /// family there, such as `client-windows-build`, from a turn for over a day.
+    /// A sweep whose last attempt made no progress has a longer turn
+    /// ([`native::STALLED_TURN_S`]), so a command longer than an ordinary turn can finish.
     pub(crate) fn yielding(ctx: &Context, running: &Coverage) -> Result<Option<native::Request>> {
         let now = ctx.clock.now();
         if !running.turn_over(now) || (running.repair(now) && running.total == 1) {

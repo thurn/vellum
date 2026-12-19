@@ -5566,6 +5566,11 @@ work.
   is stopped if another family is due, and later resumes on its pin and keeps
   its deadline. On resume, a check that passed there with the same inputs is not
   run again, unless an audit made it uncached or the family samples each commit.
+  A stop discards the command in flight, so a sweep whose last attempt passed
+  no more checks than before (`stalled`) gets a 90-minute turn instead. In
+  December 2026, `client-windows-test` on cygnus compiled its Windows test
+  binaries on one reserved core for longer than a turn. Every 30-minute turn
+  ended mid-command with nothing stored, and the sweep stayed a day overdue.
 - When a host's Linux sweep is a day overdue, no fleet Linux machine is active
   and the cloud can take work, upkeep files a `machine:cloud` ticket for that
   one family, if `[pool.cloud] skips` does not name it and `[pool.cloud] offers`

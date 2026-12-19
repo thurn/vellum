@@ -12,6 +12,14 @@ pub const REPAIR_AFTER_S: f64 = 24.0 * 3600.0;
 /// A daemon lease lasts as long: a sweep past its turn asks for the next family, and a
 /// stopped matrix resumes on its pin from the checks that already passed there.
 pub const TURN_S: f64 = 1800.0;
+/// The turn of a sweep whose latest attempt made no progress ([`Coverage::stalled`]). A stop
+/// discards the command in flight, so a sweep whose commands each take longer than a turn
+/// never passes a check. On cygnus in December 2026, `client-windows-test` built the product
+/// it needs for ten minutes and then compiled its Windows test binaries on one reserved core
+/// for up to its 40-minute hang limit. Every 30-minute turn ended mid-command with nothing
+/// stored, so the sweep stayed stalled and a day overdue. A turn this long lets a command that
+/// starts within its first 50 minutes run to its hang limit and store its verdicts.
+pub const STALLED_TURN_S: f64 = 3.0 * TURN_S;
 /// How long a native-sweep stall ticket that a worker closed may stay closed while the sweep
 /// is still overdue: one turn for the fix to be tried, plus two hours for the sweep to finish.
 pub const STALL_GRACE_S: f64 = TURN_S + 2.0 * 3600.0;
@@ -215,10 +223,15 @@ impl Coverage {
             ),
         }
     }
+    /// How long this sweep's turn and its daemon lease last: [`TURN_S`], or [`STALLED_TURN_S`]
+    /// for a sweep that made no progress on its last attempt.
+    pub fn turn_s(&self) -> f64 {
+        if self.stalled { STALLED_TURN_S } else { TURN_S }
+    }
     /// Whether a running sweep has had its turn and should yield to another due family.
     pub fn turn_over(&self, now: Timestamp) -> bool {
         self.claimed
-            .is_some_and(|claimed| now.seconds_since(claimed) >= TURN_S)
+            .is_some_and(|claimed| now.seconds_since(claimed) >= self.turn_s())
     }
 }
 
@@ -347,4 +360,33 @@ pub fn schedules(
         }
     }
     schedules
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A stop discards the command in flight. A sweep whose last attempt passed nothing gets
+    /// the longer turn, so a command longer than an ordinary turn can store its verdicts.
+    #[test]
+    fn a_stalled_sweep_keeps_its_slot_for_a_longer_turn() {
+        let schedule = Schedule {
+            family: "matrix".into(),
+            platform: Os::Linux,
+            host: Some("host".into()),
+            hours: 24,
+            cloud: false,
+            reserved: true,
+            cpu_minutes: None,
+        };
+        let mut sweep = Coverage::new(schedule, Timestamp::EPOCH);
+        sweep.claimed = Some(Timestamp::EPOCH);
+        let at = |seconds: f64| Timestamp::EPOCH.plus_seconds(seconds);
+        assert!(!sweep.turn_over(at(TURN_S - 1.0)));
+        assert!(sweep.turn_over(at(TURN_S)));
+        sweep.stalled = true;
+        assert!(!sweep.turn_over(at(TURN_S)));
+        assert!(!sweep.turn_over(at(STALLED_TURN_S - 1.0)));
+        assert!(sweep.turn_over(at(STALLED_TURN_S)));
+    }
 }
