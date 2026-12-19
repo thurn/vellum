@@ -3,9 +3,10 @@
 //! record says, so they need no span and no step: each is drawn while the record the table
 //! draws the card from says so, and changes as the step that carries a new record begins.
 //!
-//! - Summoning sickness: dark smoke churns round the outside of the card while the creature is on
-//!   the battlefield, as in MTG Arena (`g_Oit-lEcs4` at 2:38). The Baseline tier draws a dark
-//!   halo round the card that breathes in and out.
+//! - Summoning sickness: smoke churns round the outside of the card while the creature is on the
+//!   battlefield, as in MTG Arena (`g_Oit-lEcs4` at 2:38). Arena's smoke is dark on a light
+//!   table; Vellum's is pale, since dark smoke barely shows on Vellum's dark table. The Baseline
+//!   tier draws a pale halo round the card that breathes in and out.
 //! - A token: a coin at the bottom left, where the web's `.card-counters` row puts its label.
 //! - A permanent its owner does not control gets no mark. MTG Arena draws none: a Coveted Jewel
 //!   the player has taken shows nothing when tapped and only the pale "playable" outline the
@@ -499,7 +500,7 @@ impl<'b, 'f> Marks<'b, 'f> {
         past_edge(self.card, self.own.lift, edge, out, size, turn)
     }
 
-    /// The dark smoke round a summoning-sick creature's card, `card` large.
+    /// The pale smoke round a summoning-sick creature's card, `card` large.
     fn sickness(&mut self, slot: usize, now: u64, card: Vec2) {
         let seed = unit_hash(slot, 11);
         let tuning = self.own.sickness_smoke;
@@ -517,7 +518,7 @@ impl<'b, 'f> Marks<'b, 'f> {
             };
             write_state_loop(self.builder, self.place(Vec2::ZERO, size, 0.0), &fx);
         } else {
-            // Two dark halos breathe in turn, so the smoke thickens and thins round the card
+            // Two pale halos breathe in turn, so the smoke thickens and thins round the card
             // rather than reading as a printed border. Each starts just inside the card's black
             // frame, where its opaque inner rim does not show.
             let time_s = if self.builder.reduced_motion() {

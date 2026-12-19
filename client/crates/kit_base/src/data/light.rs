@@ -402,9 +402,9 @@ pub struct BlockerFx {
     pub height_edge_max: f32,
 }
 
-/// The dark smoke round a summoning-sick card. The Enhanced tier draws it with
+/// The pale smoke round a summoning-sick card. The Enhanced tier draws it with
 /// `fx/summoning_sickness.wgsl` on the card grown by `SICKNESS_SMOKE_PAD`; the Baseline tier
-/// draws two dark `HALO`s round the card that breathe in turn.
+/// draws two pale `HALO`s round the card that breathe in turn.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SicknessSmoke {
