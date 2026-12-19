@@ -560,7 +560,8 @@ STATED_DURATION: re.Pattern[str] = re.compile(
 
 def indefinite(value: object, build: Build) -> str:
     """Phase's `Permanent`: an effect whose text gives no end lasts for good (CR 611.2a:
-    "If no duration is stated, it lasts until the end of the game."). A sentence that states one is rejected."""
+    "If no duration is stated, it lasts until the end of the game."). A sentence that states one is rejected.
+    """
     if not build.description or STATED_DURATION.search(build.description):
         raise Unsupported(
             "duration: Permanent in text that states a duration", "duration:Permanent"
