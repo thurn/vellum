@@ -561,3 +561,68 @@ fn a_single_player_game_saved_after_the_hosted_game_is_the_one_continued() {
     assert_eq!(again.launch(), (Some(Continuable::Solo), true));
     again.live.end();
 }
+
+#[test]
+fn a_reopened_seat_is_taken_by_a_new_key_with_its_latest_view_and_the_old_key_is_refused() {
+    let data = tempfile::tempdir().unwrap();
+    let (mut host, guest) = started(data.path());
+    drop(guest);
+    host.room(|room| !room.seats[1].connected);
+    assert_eq!(
+        host.live.run(SessionCommand::ReopenSeat(1)),
+        Reply::Done(Ok(()))
+    );
+    let other = host.dial(2, "Cy");
+    let (seat, room) = welcomed(&other);
+    assert_eq!(seat, 1);
+    assert_eq!(
+        room.seats[1].player,
+        SeatPlayer::Guest { name: "Bo".into() }
+    );
+    // The seat's latest view arrives, and the new guest decides for its seat.
+    let Message::Update(update) = until(&other, |m| matches!(m, Message::Update(_))) else {
+        unreachable!();
+    };
+    if let Status::Deciding { decision } = update.view.status {
+        let command = SeatCommand::Choose(ChooseRequest {
+            decision: decision.id,
+            index: CandidateIndex(0),
+            continuation: None,
+        });
+        other
+            .outbox()
+            .send(&Message::Command { n: 1, command })
+            .unwrap();
+        let Message::Reply { reply, .. } = until(&other, |m| matches!(m, Message::Reply { .. }))
+        else {
+            unreachable!();
+        };
+        assert_eq!(
+            reply,
+            SeatReply::DecisionAction {
+                decision: decision.id,
+                result: Ok(())
+            }
+        );
+    }
+    host.room(|room| room.seats[1].connected);
+    // The old key no longer holds the seat.
+    let old = host.dial(1, "Bo");
+    assert!(matches!(next(&old), Message::Refused(_)));
+    let again = host.dial(2, "Cy");
+    assert_eq!(welcomed(&again).0, 1);
+    host.live.end();
+}
+
+#[test]
+fn only_a_disconnected_guests_seat_can_be_reopened() {
+    let data = tempfile::tempdir().unwrap();
+    let (mut host, guest) = started(data.path());
+    host.room(|room| room.seats[1].connected);
+    let refused = Reply::Done(Err(SessionError::NotHost));
+    assert_eq!(host.live.run(SessionCommand::ReopenSeat(1)), refused);
+    assert_eq!(host.live.run(SessionCommand::ReopenSeat(0)), refused);
+    assert_eq!(host.live.run(SessionCommand::ReopenSeat(5)), refused);
+    drop(guest);
+    host.live.end();
+}
