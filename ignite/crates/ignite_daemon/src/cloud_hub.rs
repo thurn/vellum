@@ -539,6 +539,24 @@ impl Hub for CloudHub {
         Err(local_only("verify tips"))
     }
 
+    fn gate_regressions(
+        &self,
+        ticket: &TicketId,
+    ) -> Result<Vec<ignite_core::protocol::hub::OpenRegression>> {
+        self.own(ticket)?;
+        let reply: ignite_core::protocol::hub::OpenRegressions = self.get("/regressions/open")?;
+        Ok(reply.regressions)
+    }
+
+    fn restore_regressions(
+        &self,
+        proof: &ignite_core::protocol::hub::RegressionRestore,
+    ) -> Result<()> {
+        self.own(&proof.ticket)?;
+        let _: serde_json::Value = self.post("/regressions/restore", proof)?;
+        Ok(())
+    }
+
     fn regression(&self, _report: &RegressionReport) -> Result<RegressionFiled> {
         Err(local_only("file regressions"))
     }
@@ -645,6 +663,7 @@ impl TicketDesk for CloudHub {
         _machine: &MachineId,
         _session: &SessionId,
         reason: &str,
+        _allow_off: bool,
     ) -> Result<()> {
         self.own(ticket)?;
         let _: serde_json::Value = self.post(

@@ -259,3 +259,83 @@ fn a_check_unowned_for_an_hour_files_an_alert() {
     clock.advance(1800.0);
     assert!(alert_unowned(&mut conn, clock.now()).unwrap().is_empty());
 }
+
+#[test]
+fn only_a_current_staging_gate_restores_held_checks_through_two_upkeep_passes() {
+    use crate::routes::dispatch::tests::{claim, post};
+    use crate::routes::{Request, checks};
+    use serde_json::json;
+
+    let mut conn = hub::open_in_memory().unwrap();
+    let clock = start();
+    let names = ["pytest:one", "pytest:two"];
+    for name in names {
+        off(&mut conn, name, "train", &clock);
+    }
+    let owner = restore(&mut conn, clock.now()).unwrap().remove(0);
+    conn.execute(
+        "UPDATE regressions SET platform='linux' WHERE check_name='pytest:two'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        post(&mut conn, "/claims", &claim(&owner, "local_a"), clock.now()).0,
+        200
+    );
+    let close =
+        json!({"ticket": owner, "machine": "m-1", "session": "local_a", "reason": "already fixed"});
+    for commit in ["aaaa", "bbbb"] {
+        clock.advance(1.0);
+        hub::candidate_round::accept(&conn, &commit.parse().unwrap(), clock.now(), false).unwrap();
+    }
+    let prove = |conn: &mut Connection, staging: &str, passes: serde_json::Value| {
+        let request = Request {
+            method: "POST".into(),
+            path: "/regressions/restore".into(),
+            query: vec![],
+            headers: vec![],
+            writer: Some(crate::auth::Writer {
+                machine: "m-1".parse().unwrap(),
+                actor: "local_a".into(),
+            }),
+            body: serde_json::to_vec(
+                &json!({"ticket":owner,"session":"local_a","staging":staging,"passes":passes}),
+            )
+            .unwrap(),
+        };
+        checks::handle(conn, &request, clock.now()).unwrap().status
+    };
+    let one = json!({"check":names[0], "hash":"a".repeat(64), "platform":null});
+    let two = json!({"check":names[1], "hash":"b".repeat(64), "platform":"linux"});
+    let mut wrong = two.clone();
+    wrong["platform"] = json!("macos");
+    for (commit, passes) in [
+        ("aaaa", json!([one, two])),
+        ("bbbb", json!([])),
+        ("bbbb", json!([one])),
+        ("bbbb", json!([one, wrong])),
+    ] {
+        assert_eq!(prove(&mut conn, commit, passes), 409);
+        assert_eq!(post(&mut conn, "/close", &close, clock.now()).0, 409);
+        assert!(restore(&mut conn, clock.now()).unwrap().is_empty());
+        for name in names {
+            assert_eq!(holder(&conn, name).as_ref(), Some(&owner));
+            assert_eq!(
+                hub::check_state::state(&conn, name).unwrap(),
+                Some(CheckState::Off)
+            );
+        }
+    }
+    assert_eq!(prove(&mut conn, "bbbb", json!([one, two])), 200);
+    assert_eq!(post(&mut conn, "/close", &close, clock.now()).0, 200);
+    for _ in 0..2 {
+        assert!(restore(&mut conn, clock.now()).unwrap().is_empty());
+        for name in names {
+            assert_eq!(holder(&conn, name), None);
+            assert_eq!(
+                hub::check_state::state(&conn, name).unwrap(),
+                Some(CheckState::On)
+            );
+        }
+    }
+}

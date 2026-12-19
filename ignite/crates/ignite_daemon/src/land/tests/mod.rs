@@ -117,6 +117,7 @@ fn world_with(
         moves_to: Mutex::new(None),
         emergency_down: AtomicBool::new(false),
     });
+    hub.hub.set_open_regressions(Vec::new());
     let git = Arc::new(TestGit::with_clock(
         &[("a.txt", "a"), ("b.txt", "b"), ("c.txt", "c")],
         Some(clock.clone()),

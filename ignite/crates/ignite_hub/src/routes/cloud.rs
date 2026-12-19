@@ -218,6 +218,22 @@ pub fn handle(
             };
             checks::lookup(conn, &request, now).unwrap_or_else(|response| response)
         }
+        CloudRouteKind::GateRegressions => {
+            super::check_page::open_regressions(conn, Some(grant.ticket.as_str()), true)
+                .unwrap_or_else(|response| response)
+        }
+        CloudRouteKind::RestoreRegressions => {
+            let Ok(proof) =
+                serde_json::from_slice::<ignite_core::protocol::hub::RegressionRestore>(call.body)
+            else {
+                return failure(400, "expected a staging gate report");
+            };
+            if proof.ticket != grant.ticket || proof.session.as_str() != grant.session.as_str() {
+                return failure(403, "the gate must belong to this session and ticket");
+            }
+            super::dispatch::closing::restore(conn, &cloud_writer(grant), &proof, now)
+                .unwrap_or_else(|response| response)
+        }
         CloudRouteKind::CheckStats => {
             super::check_page::stats(conn, call.query, now).unwrap_or_else(|response| response)
         }

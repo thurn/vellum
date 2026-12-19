@@ -213,6 +213,7 @@ pub fn close_for_cloud(
             machine: worker.machine.clone(),
             session: worker.session.clone(),
             reason,
+            allow_off: false,
         };
         super::close(conn, &close, now)
     })();

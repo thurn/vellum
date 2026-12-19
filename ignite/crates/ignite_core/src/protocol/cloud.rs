@@ -125,6 +125,9 @@ cloud_routes! {
     // private `POST /results/lookup` answers. The session only reads it: its own results stay in
     // the container, because the fleet does not trust what an unwatched container reports.
     LookupResults => ("POST", "/results/lookup", Some(TokenScope::Work)),
+    // A gate reads only the regressions held by the work token's ticket.
+    GateRegressions => ("GET", "/regressions/open", Some(TokenScope::Work)),
+    RestoreRegressions => ("POST", "/regressions/restore", Some(TokenScope::Work)),
     // A family's check history, as the private `GET /checks/stats` answers, by which the gate
     // scores the checks it may leave to tip verification.
     CheckStats => ("GET", "/checks/stats", Some(TokenScope::Work)),

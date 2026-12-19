@@ -186,19 +186,20 @@ impl Landing {
             .collect()
     }
 
-    /// The checks the hub has switched off that `ticket`'s regression holds, plus any explicit
-    /// check retirements requested on `args` (see [`crate::claim::off_checks`]): none when a
-    /// record on disk says the landing has already pushed, or may have.
-    pub(super) fn off_checks(&self, ctx: &Context, ticket: &TicketId, args: &LandArgs) -> Held {
-        if matches!(self.records.get(ticket), Ok(Some(_))) {
-            return Held::default();
-        }
+    /// Read ownership after resolving any previous push, so even a retry that
+    /// needs a new gate must account for all the ticket's held checks.
+    pub(super) fn off_checks(
+        ctx: &Context,
+        ticket: &TicketId,
+        args: &LandArgs,
+    ) -> Result<Held, Stop> {
         if args.allow_off && args.retire.is_empty() {
-            return Held::default();
+            return Ok(Held::default());
         }
-        let (off, all_open) = crate::claim::off_checks::ticket_regressions(ctx, ticket);
+        let (off, all_open) = crate::claim::off_checks::ticket_regressions(ctx, ticket)
+            .map_err(|e| Box::new(error_reply(&e)))?;
         let checks = if args.allow_off { Vec::new() } else { off };
-        Held::new(checks, all_open, args.retire.clone())
+        Ok(Held::new(checks, all_open, args.retire.clone()))
     }
 
     pub(super) fn require_repairs(

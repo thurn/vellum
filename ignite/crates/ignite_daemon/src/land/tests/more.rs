@@ -614,8 +614,8 @@ fn a_landing_with_no_commits_and_a_still_listed_check_retires_nothing() {
 }
 
 #[test]
-fn a_landing_with_no_commits_and_no_retirement_has_nothing_to_land() {
-    let world = regression_world(&[]);
+fn a_landing_with_no_commits_and_no_held_checks_has_nothing_to_land() {
+    let world = world();
     world.hold("tree-01", "t.1", "local_a", &[]);
 
     let reply = world.land_as("tree-01", "local_a");

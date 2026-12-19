@@ -146,6 +146,8 @@ pub struct Close {
     pub machine: MachineId,
     pub session: SessionId,
     pub reason: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub allow_off: bool,
 }
 
 /// Why a ticket was released. The hub counts a release that says something about the ticket

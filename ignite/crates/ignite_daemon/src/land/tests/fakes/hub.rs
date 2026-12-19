@@ -350,6 +350,20 @@ impl Hub for LeaseHub {
             reply => Ok(reply?.regressions),
         }
     }
+    fn restore_regressions(
+        &self,
+        proof: &ignite_core::protocol::hub::RegressionRestore,
+    ) -> Result<()> {
+        let mut open = self.open_regressions()?;
+        for key in &proof.passes {
+            open.iter_mut()
+                .find(|r| r.ticket == proof.ticket && r.check == key.check && r.off)
+                .unwrap()
+                .off = false;
+        }
+        self.hub.set_open_regressions(open);
+        Ok(())
+    }
     fn retire_regression(
         &self,
         retire: &ignite_core::protocol::hub::RegressionRetire,

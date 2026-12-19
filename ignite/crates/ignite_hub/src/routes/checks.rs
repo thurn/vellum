@@ -87,6 +87,7 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         | "/regressions/attribution"
         | "/regressions/attribution/current"
         | "/regressions/move"
+        | "/regressions/restore"
         | "/regressions/retire"
         | "/reverted"
         | "/records"
@@ -138,7 +139,9 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         "/checks/deletions" => super::check_page::deletions(conn, &request.query),
         "/checks/replay" => super::check_page::replay(conn, &request.query, now),
         "/checks/fix-outcomes" => fixes(conn, &request.query, now),
-        "/regressions/open" => super::check_page::open_regressions(conn, request.param("gate")),
+        "/regressions/open" => {
+            super::check_page::open_regressions(conn, request.param("gate"), false)
+        }
         "/regressions/closed" => closed_regressions(conn),
         "/tips/candidate" => {
             let candidate = tips::candidate(conn).map_err(|e| store_failure(&e))?;
@@ -526,6 +529,9 @@ fn regression(
                 to: moved.to,
             };
             Ok(Response::json(200, &json!(reply)))
+        }
+        (_, "/regressions/restore") => {
+            super::dispatch::closing::restore(conn, writer, &body(request)?, now)
         }
         (_, "/regressions/retire") => {
             let asked: RegressionRetire = body(request)?;

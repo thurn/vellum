@@ -376,9 +376,13 @@ impl Claims {
             }
         }
         let title = brief::title_of(held.brief.as_ref(), &held.ticket);
-        let closed = self
-            .desk
-            .close(&held.ticket, &ctx.machine, &held.session, &reason);
+        let closed = self.desk.close(
+            &held.ticket,
+            &ctx.machine,
+            &held.session,
+            &reason,
+            allow_off,
+        );
         let ended = match closed {
             Ok(()) => Ended::Taken,
             Err(error) => match self.refused_as_not_held(&held, &error) {

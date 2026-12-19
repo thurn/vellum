@@ -26,7 +26,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::ids::{CheckName, TicketId};
-use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::{Exit, Reply};
 
 use crate::checks::verbs::render;
@@ -43,18 +42,20 @@ pub const ALLOW: &str = "--allow-off-checks";
 /// checks that the tip's listing still had (see `crate::tip::promotion`).
 pub const RETIRE: &str = "--retire-check";
 
-/// The checks whose regression `ticket` holds, still unfixed, that the hub has switched off.
-/// Empty when the hub cannot be reached: the landing's own hub calls report that.
+/// The close route rechecks ownership in its write transaction, even if this
+/// preliminary lookup fails.
 pub fn on_ticket(ctx: &Context, ticket: &TicketId) -> Vec<CheckName> {
-    ticket_regressions(ctx, ticket).0
+    ticket_regressions(ctx, ticket).unwrap_or_default().0
 }
 
-/// The open regressions `ticket` holds: `(switched_off, all_open)`. Empty when the hub cannot be
-/// reached: the landing's own hub calls report that.
-pub fn ticket_regressions(ctx: &Context, ticket: &TicketId) -> (Vec<CheckName>, Vec<CheckName>) {
+/// A failed lookup cannot tell the gate that the ticket has no repairs to prove.
+pub fn ticket_regressions(
+    ctx: &Context,
+    ticket: &TicketId,
+) -> ignite_core::traits::Result<(Vec<CheckName>, Vec<CheckName>)> {
     let mut off = Vec::new();
     let mut all = Vec::new();
-    for open in ctx.hub.gate_regressions(ticket).unwrap_or_default() {
+    for open in ctx.hub.gate_regressions(ticket)? {
         if &open.ticket == ticket && !open.retiring {
             if open.off {
                 off.push(open.check.clone());
@@ -62,7 +63,7 @@ pub fn ticket_regressions(ctx: &Context, ticket: &TicketId) -> (Vec<CheckName>, 
             all.push(open.check);
         }
     }
-    (off, all)
+    Ok((off, all))
 }
 
 /// How a landing settles its ticket's regression checks with the hub.
@@ -109,15 +110,16 @@ impl Held {
         }
     }
 
-    /// Notes each held check that `run`, a gate that passed, ran and passed, and updates the
-    /// authoritative family listings observed on the candidate. A landing notes every pass,
-    /// because a later pass does not run again a family it carries over.
+    /// The gate merges the exact keys of carried families before this call. A pass
+    /// from an earlier candidate alone cannot restore a check after a rebase.
     pub fn note(&mut self, run: &CheckRun) {
-        for (check, outcome) in &run.outcomes {
-            if matches!(outcome, Outcome::Pass | Outcome::Flaky) && self.checks.contains(check) {
-                self.passed.insert(check.clone());
-            }
-        }
+        self.failing_at_base.clear();
+        self.passed = run
+            .passed_keys
+            .iter()
+            .filter(|key| self.checks.contains(&key.check))
+            .map(|key| key.check.clone())
+            .collect();
         for (family, listed) in &run.authoritative_listings {
             self.listings.insert(family.clone(), listed.clone());
         }
@@ -277,9 +279,8 @@ pub fn refusal(verb: &str, ticket: &TicketId, checks: &[CheckName]) -> Option<Re
         )
     } else {
         (
-            "No gate runs them, so",
-            "for a check this change fixes, run `ignite flaky on <check> -m \"<what you \
-             changed>\"`",
+            "They still need a passing gate, so",
+            "run `ignite land` to verify the checks, even when the fix already reached staging",
             "for a check intentionally deleted at the verified tip, run `ignite ticket regression \
              retire <check> -m \"<why>\"`",
         )

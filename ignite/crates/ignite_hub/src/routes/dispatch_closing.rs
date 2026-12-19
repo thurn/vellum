@@ -6,11 +6,11 @@ use ignite_core::protocol::tickets::{
     CULPRIT_AFFINITY_KEY, LandedWork, Operation, REVERTED_KEY, Status, Ticket, TicketFields,
 };
 
-use rusqlite::Transaction;
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 use serde_json::json;
 
 use ignite_core::ids::CheckName;
-use ignite_core::protocol::hub::{CheckState, Landed, LandedReply};
+use ignite_core::protocol::hub::{CheckState, Landed, LandedReply, RegressionRestore, ResultKey};
 use ignite_core::protocol::reverted::Mark;
 use ignite_core::time::Timestamp;
 use ignite_store::hub::check_state::{self, Switch};
@@ -18,7 +18,10 @@ use ignite_store::hub::fix_outcomes::LandingFix;
 use ignite_store::hub::retirements::{self, Retirement};
 use ignite_store::hub::{findings, fleet, tips};
 
-use super::{Response, SAVED_BRANCH, SAVED_FILES, apply_in, load, queue, store_failure};
+use super::{
+    Response, SAVED_BRANCH, SAVED_FILES, apply_in, conflict, load, queue, sql_failure,
+    store_failure,
+};
 use crate::upkeep::last_holder;
 
 /// The operations that close `ticket` with `reason` and forget its saved branch, which the
@@ -90,16 +93,35 @@ pub(super) fn partly_fixed(
 /// another check pushed. The ticket closed, and the hang stayed switched off and unowned until a
 /// justiciar noticed it an hour later.
 fn unproven_off_checks(tx: &Transaction, ticket: &str) -> Result<Vec<String>, Response> {
-    let fail = |e: ignite_store::StoreError| store_failure(&e);
-    let mut off = Vec::new();
-    for (check, holder) in tips::open_regressions(tx).map_err(fail)? {
-        if holder == ticket
-            && check_state::state(tx, &check).map_err(fail)? == Some(CheckState::Off)
-        {
-            off.push(check);
-        }
+    let mut stmt = tx
+        .prepare(
+            "SELECT r.check_name FROM regressions r JOIN checks c ON c.name = r.check_name
+         WHERE r.ticket = ?1 AND r.state IN (?2, ?3) AND c.state = 'off' ORDER BY r.check_name",
+        )
+        .map_err(sql_failure)?;
+    stmt.query_map(params![ticket, tips::OPEN, tips::REOPENED], |row| {
+        row.get(0)
+    })
+    .map_err(sql_failure)?
+    .collect::<rusqlite::Result<Vec<_>>>()
+    .map_err(sql_failure)
+}
+
+/// Recheck the claim and its checks together. A daemon can have an outdated
+/// list or no list at all when a worker sends a close.
+pub(super) fn guard_close(
+    tx: &Transaction,
+    ticket: &Ticket,
+    close: &ignite_core::protocol::hub::Close,
+) -> Result<(), Response> {
+    super::holds(ticket, &close.session)?;
+    if !close.allow_off && !unproven_off_checks(tx, ticket.id.as_str())?.is_empty() {
+        return Err(conflict(
+            "the ticket still holds switched-off checks. Run ignite land to verify them on staging",
+            Some(ticket),
+        ));
     }
-    Ok(off)
+    Ok(())
 }
 
 /// The operations that land `work` under a regression ticket that still holds switched-off
@@ -426,21 +448,30 @@ pub(super) fn switch_on_fixed(
     landed: &Landed,
     now: Timestamp,
 ) -> Result<(), Response> {
-    if landed.switch_on.is_empty() {
+    // A replay verdict describes the inputs before the replay. Only a gate on
+    // the commit actually pushed can put a held check back into service.
+    if landed.switch_on.is_empty()
+        || landed.work.gated_base.is_some()
+        || landed.work.commits.is_empty()
+    {
         return Ok(());
     }
-    let fail = |e: ignite_store::StoreError| store_failure(&e);
-    let open = tips::open_regressions(tx).map_err(fail)?;
+    let ticket = load(tx, landed.ticket.as_str())?;
+    let families = super::family_platforms(tx).map_err(|e| store_failure(&e))?;
     for check in &landed.switch_on {
-        let check = check.as_str();
-        let held = open
-            .iter()
-            .any(|(name, ticket)| name == check && ticket == landed.ticket.as_str());
-        if !held || check_state::state(tx, check).map_err(fail)? != Some(CheckState::Off) {
+        if landed.still_failing.contains(check) {
             continue;
         }
+        let Some(key) = landed
+            .work
+            .repair_passes
+            .iter()
+            .find(|key| key.check == *check)
+        else {
+            continue;
+        };
         let switch = Switch {
-            check,
+            check: check.as_str(),
             state: CheckState::On,
             actor: landed.session.as_str(),
             machine: landed.machine.as_str(),
@@ -448,7 +479,127 @@ pub(super) fn switch_on_fixed(
             ticket: Some(landed.ticket.as_str()),
             at: now,
         };
-        check_state::switch(tx, &switch).map_err(fail)?;
+        switch_proven(tx, &ticket, key, &families, &switch)?;
     }
     Ok(())
+}
+
+/// A named pass must belong to the current owner and cover the platform that failed.
+/// A new triage row may have no recorded failure. Use the family's platform in that case.
+fn switch_proven(
+    tx: &Transaction,
+    ticket: &Ticket,
+    key: &ResultKey,
+    families: &BTreeMap<String, ignite_core::manifest::Platforms>,
+    switch: &Switch<'_>,
+) -> Result<bool, Response> {
+    let recorded: Option<Option<String>> = tx
+        .query_row(
+            "SELECT r.platform FROM regressions r JOIN checks c ON c.name = r.check_name
+         WHERE r.ticket = ?1 AND r.check_name = ?2 AND r.state IN (?3, ?4) AND c.state = 'off'",
+            params![
+                ticket.id.as_str(),
+                key.check.as_str(),
+                tips::OPEN,
+                tips::REOPENED
+            ],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(sql_failure)?;
+    let Some(recorded) = recorded else {
+        return Ok(false);
+    };
+    let required = recorded
+        .as_deref()
+        .or_else(|| ticket.needs_os.map(ignite_core::config::Os::as_str));
+    let matches = match required {
+        Some(os) if !os.is_empty() => key.platform.is_some_and(|p| p.as_str() == os),
+        _ => match families.get(key.check.family()) {
+            Some(family) if !family.is_any() => key.platform.is_some_and(|os| family.supports(os)),
+            _ => key.platform.is_none(),
+        },
+    };
+    if matches {
+        check_state::switch(tx, switch).map_err(|e| store_failure(&e))?;
+    }
+    Ok(matches)
+}
+
+/// Settle a gate run on staging without a push. The daemon re-reads the remote
+/// after the gate. Check the latest receipt again under the landing write lock
+/// so a landing accepted in the meantime invalidates the report.
+pub(crate) fn restore(
+    conn: &mut Connection,
+    writer: &crate::auth::Writer,
+    proof: &RegressionRestore,
+    now: Timestamp,
+) -> Result<Response, Response> {
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(sql_failure)?;
+    let id = proof.ticket.as_str();
+    let ticket = load(&tx, id)?;
+    super::holds(&ticket, &proof.session)?;
+    if ticket.machine.as_ref() != Some(&writer.machine) {
+        return Err(conflict(
+            "the gate must run on the machine holding the ticket",
+            Some(&ticket),
+        ));
+    }
+    let latest: Option<String> = tx
+        .query_row(
+            "SELECT commit_sha FROM candidate_receipts WHERE accepted_at IS NOT NULL
+         ORDER BY accepted_at DESC, commit_sha DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(sql_failure)?;
+    if latest.as_deref() != Some(proof.staging.as_str()) {
+        return Err(conflict(
+            "the gate needs the latest accepted staging commit. Run ignite land again",
+            Some(&ticket),
+        ));
+    }
+    if proof.passes.is_empty() {
+        return Err(conflict(
+            "the gate reported no passing checks",
+            Some(&ticket),
+        ));
+    }
+    let families = super::family_platforms(&tx).map_err(|e| store_failure(&e))?;
+    for key in &proof.passes {
+        let note = format!(
+            "The gate passed on staging {} with input hash {}.",
+            proof.staging, key.hash
+        );
+        let switch = Switch {
+            check: key.check.as_str(),
+            state: CheckState::On,
+            actor: proof.session.as_str(),
+            machine: writer.machine.as_str(),
+            note: &note,
+            ticket: Some(id),
+            at: now,
+        };
+        if !switch_proven(&tx, &ticket, key, &families, &switch)? {
+            return Err(conflict(
+                &format!(
+                    "{} needs a pass on its owner's required platform",
+                    key.check
+                ),
+                Some(&ticket),
+            ));
+        }
+        tips::regression_fixed(&tx, key.check.as_str()).map_err(|e| store_failure(&e))?;
+    }
+    if !unproven_off_checks(&tx, id)?.is_empty() {
+        return Err(conflict(
+            "the gate did not prove every held check. Run ignite land again",
+            Some(&ticket),
+        ));
+    }
+    tx.commit().map_err(sql_failure)?;
+    Ok(super::done())
 }

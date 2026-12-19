@@ -41,6 +41,15 @@ pub struct ResultKey {
     pub platform: Option<Os>,
 }
 
+/// A gate with no commits to push reports the exact checks it passed on staging.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RegressionRestore {
+    pub ticket: TicketId,
+    pub session: crate::ids::SessionId,
+    pub staging: Commit,
+    pub passes: Vec<ResultKey>,
+}
+
 /// The checks a failed tip still fails and the commits it verified.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TipFailure {

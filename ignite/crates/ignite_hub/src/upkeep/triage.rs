@@ -190,8 +190,8 @@ of its family contains, or if it has caught no product bug in 30 days and anothe
 the same behavior. `ignite why <check>` prints its record.\n\
 2. **Rewrite it** to be faster or deterministic if it covers something no other check does.\n\
 3. **Fix the product** if its failure is a real bug.\n\n\
-A check goes back on only through a landing that changes the test or the product, whose gate \
-then runs and passes it. Switching it back on by hand with no change is not an outcome. The \
+Run `ignite land` to verify the checks. If the fix already reached staging, the same command \
+runs the gate there without a new commit. After it restores the checks, run `ignite close`. The \
 ticket cannot close while one of its checks is still off. The comments below name each check, \
 who switched it off and why, and each check the weekly deletion batch proposes to retire.";
 

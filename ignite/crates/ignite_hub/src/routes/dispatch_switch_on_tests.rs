@@ -49,6 +49,8 @@ fn a_landing_switches_on_its_own_off_checks_and_leaves_other_off_checks_alone() 
     // The gate passed `unit:a`; `unit:b` is named too, but another ticket holds it.
     let mut body = landed(mine, "local_a", "fixed a");
     body["switch_on"] = serde_json::json!(["unit:a", "unit:b"]);
+    body["work"]["repair_passes"] =
+        json!([{"check": "unit:a", "hash": "1".repeat(64), "platform": null}]);
 
     let (status, reply) = post(&mut conn, "/landed", &body, at(1.0));
 
@@ -213,6 +215,8 @@ fn a_landing_with_checks_still_failing_releases_its_ticket_instead_of_closing_it
     );
     let mut body = landed(mine, "local_a", "fixed a");
     body["switch_on"] = serde_json::json!(["unit:a"]);
+    body["work"]["repair_passes"] =
+        json!([{"check": "unit:a", "hash": "1".repeat(64), "platform": null}]);
     body["still_failing"] = serde_json::json!(["unit:d"]);
 
     let (status, reply) = post(&mut conn, "/landed", &body, at(1.0));
@@ -280,6 +284,8 @@ fn a_landing_whose_gate_did_not_run_an_off_check_on_its_ticket_releases_the_tick
     // The gate ran and passed `unit:a`; `unit:added` joined the ticket after the gate began.
     let mut body = landed(mine, "local_a", "fixed a");
     body["switch_on"] = serde_json::json!(["unit:a"]);
+    body["work"]["repair_passes"] =
+        json!([{"check": "unit:a", "hash": "1".repeat(64), "platform": null}]);
 
     let (status, reply) = post(&mut conn, "/landed", &body, at(1.0));
 
@@ -549,7 +555,9 @@ fn restored_orphaned_check_stays_open_until_gate_switches_it_on() {
     );
 
     // Landing without running the off check releases the ticket instead of closing it.
-    let body = landed(owner, "local_a", "unrelated");
+    let mut body = landed(owner, "local_a", "unrelated");
+    // A name alone from an older daemon does not prove a pass on this commit.
+    body["switch_on"] = json!(["pkg:orphan"]);
     assert_eq!(post(&mut conn, "/landed", &body, at(5.0)).0, 200);
     assert_eq!(
         ignite_store::hub::tickets::load(&conn, owner)
@@ -563,7 +571,25 @@ fn restored_orphaned_check_stays_open_until_gate_switches_it_on() {
         Some(CheckState::Off)
     );
 
-    // Reclaiming and landing with switch_on restores the check and closes the ticket.
+    // A replay can carry the old gate's key while the check's inputs have changed.
+    assert_eq!(
+        post(&mut conn, "/claims", &claim(owner, "local_retry"), at(5.1)).0,
+        200
+    );
+    let mut replay = landed(owner, "local_retry", "replayed");
+    replay["work"]["commits"] = json!(["dddd0000"]);
+    replay["work"]["gated_base"] = json!("cccc");
+    replay["work"]["repair_passes"] =
+        json!([{"check": "pkg:orphan", "hash": "1".repeat(64), "platform": null}]);
+    replay["switch_on"] = json!(["pkg:orphan"]);
+    assert_eq!(post(&mut conn, "/landed", &replay, at(5.2)).0, 200);
+    assert_eq!(
+        check_state::state(&conn, "pkg:orphan").unwrap(),
+        Some(CheckState::Off)
+    );
+    assert!(restore(&mut conn, at(5.3)).unwrap().is_empty());
+
+    // Reclaiming and landing with a gate on the pushed inputs restores the check.
     assert_eq!(
         post(&mut conn, "/claims", &claim(owner, "local_b"), at(6.0)).0,
         200
@@ -571,6 +597,8 @@ fn restored_orphaned_check_stays_open_until_gate_switches_it_on() {
     let mut fixed = landed(owner, "local_b", "fixed pkg:orphan");
     fixed["work"]["commits"] = serde_json::json!(["dddd1111"]);
     fixed["switch_on"] = serde_json::json!(["pkg:orphan"]);
+    fixed["work"]["repair_passes"] =
+        json!([{"check": "pkg:orphan", "hash": "1".repeat(64), "platform": null}]);
     assert_eq!(post(&mut conn, "/landed", &fixed, at(7.0)).0, 200);
     assert_eq!(
         ignite_store::hub::tickets::load(&conn, owner)

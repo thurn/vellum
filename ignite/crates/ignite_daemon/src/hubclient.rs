@@ -544,6 +544,14 @@ impl Hub for HubClient {
         Ok(reply.regressions)
     }
 
+    fn restore_regressions(
+        &self,
+        proof: &ignite_core::protocol::hub::RegressionRestore,
+    ) -> Result<()> {
+        let _: serde_json::Value = self.post("/regressions/restore", proof)?;
+        Ok(())
+    }
+
     fn retire_regression(&self, retire: &RegressionRetire) -> Result<RegressionRetired> {
         self.post("/regressions/retire", retire)
     }

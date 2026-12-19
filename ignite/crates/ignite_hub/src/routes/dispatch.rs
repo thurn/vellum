@@ -88,7 +88,7 @@ pub mod cloud_manual;
 mod landing_move;
 
 #[path = "dispatch_closing.rs"]
-mod closing;
+pub(super) mod closing;
 
 #[path = "dispatch_release_queue.rs"]
 mod release_queue;
@@ -595,7 +595,7 @@ fn close(conn: &mut Connection, close: &Close, now: Timestamp) -> Answer {
         .map_err(sql_failure)?;
     let ticket = load(&tx, id)?;
     if !(ticket.status == Status::Closed && ticket.session.as_ref() == Some(&close.session)) {
-        holds(&ticket, &close.session)?;
+        closing::guard_close(&tx, &ticket, close)?;
         slices::refuse_companion(&tx, id)?;
         stacks::release(&tx, &ticket, now)?;
         slices::release(&tx, id, close.session.as_str(), now)?;

@@ -19,6 +19,7 @@ mod express;
 mod fail_fast;
 mod flaky;
 mod hardening;
+mod held;
 mod large_change;
 mod listings;
 mod named;

@@ -172,7 +172,6 @@ impl Landing {
         steps::set_class(Class::Land);
         steps::set_ticket(&ticket, Some(&session));
         let mut timeline = Timeline::start(ctx, self.gate.as_ref(), &ticket);
-        let mut off = self.off_checks(ctx, &ticket, args);
 
         // A landing already pushed but not yet told to the hub is never pushed again, and one
         // whose push was cut short landed only if its commit is in the tip's history.
@@ -194,8 +193,14 @@ impl Landing {
             }
             None => {}
         }
+        let mut off = Self::off_checks(ctx, &ticket, args)?;
+        // A replay may change the inputs of a check we would switch back on.
+        // Gate these repairs on the exact commit that will be pushed.
+        if off.any() && !start.changed.is_empty() {
+            return self.land_at(ctx, req, args, held);
+        }
         if start.changed.is_empty() {
-            return self.retire_without_commits(ctx, args, held, &mut off);
+            return self.settle_without_commits(ctx, args, held, &mut off);
         }
         // Landing by verdict asks about an emergency at its start and its push as a checked
         // landing does. Before it did, a cloud session, whose daemon hears no heartbeat, landed
@@ -242,7 +247,7 @@ impl Landing {
             steps::step(format!("rebasing onto {staging} {}", short(&tip)));
             at = Self::rebase(ctx, held, &tip)?;
             if at.head == at.onto {
-                return self.retire_without_commits(ctx, args, held, &mut off);
+                return self.settle_without_commits(ctx, args, held, &mut off);
             }
             changed = ctx.git.changed(&at.onto, &at.head).map_err(io)?;
         }

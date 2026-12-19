@@ -59,3 +59,44 @@ fn a_session_closes_its_own_ticket_and_no_other() {
         401
     );
 }
+
+#[test]
+fn a_cloud_gate_sees_only_its_own_checks_and_cannot_close_them_on_a_cached_pass() {
+    use ignite_core::protocol::hub::CheckState;
+    use ignite_store::hub::checks;
+    let hubs = Hubs::start("held");
+    let id = hubs.create("Repair checks", None);
+    let other = hubs.create("Other checks", None);
+    let tokens = hubs.session(&id);
+    let work = Some(tokens.work.as_str());
+    let claimed = hubs.cloud("POST", "/claim", work, br#"{"tree":"checkout"}"#);
+    assert_eq!(claimed.status, 200, "{}", claimed.text());
+    let conn = hubs.db();
+    for (check, ticket) in [("pytest:a", &id), ("pytest:b", &other)] {
+        checks::set_state(&conn, check, CheckState::Off).unwrap();
+        conn.execute(
+            "INSERT INTO regressions(check_name,ticket,first_bad,last_good,state)
+            VALUES (?1,?2,'aaaa','bbbb','open')",
+            [check, ticket],
+        )
+        .unwrap();
+    }
+    let reply = hubs.cloud("GET", "/regressions/open", work, b"");
+    assert_eq!(
+        reply.json()["regressions"],
+        json!([{"check":"pytest:a","ticket":id,"off":true}])
+    );
+    let close = json!({"ticket":id,"reason":"a cached pass"}).to_string();
+    assert_eq!(
+        hubs.cloud("POST", "/close", work, close.as_bytes()).status,
+        409
+    );
+    assert_eq!(ticket(&hubs, &id)["status"], "in_progress");
+    let spoofed =
+        json!({"ticket":other,"session":SESSION,"staging":"aaaa","passes":[]}).to_string();
+    assert_eq!(
+        hubs.cloud("POST", "/regressions/restore", work, spoofed.as_bytes())
+            .status,
+        403
+    );
+}

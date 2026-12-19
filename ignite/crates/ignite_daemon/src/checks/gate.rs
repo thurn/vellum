@@ -10,7 +10,7 @@ use ignite_core::budget::billions_text;
 use ignite_core::family_budget::Place;
 use ignite_core::gate::{GatePlan, cost_of};
 use ignite_core::ids::{CheckName, TicketId, TreeId};
-use ignite_core::manifest::{Family, Kind};
+use ignite_core::manifest::Family;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::CachedResult;
 
@@ -236,16 +236,7 @@ impl Checks {
         let catches =
             plan::GateCatches::read(self, ctx, tree, changes.paths, options.ticket.as_ref());
         let required = required_families(&catches, options);
-        // A repair must run its check even when the changed paths would skip the family.
-        let regression: Vec<(&str, &Family)> = self
-            .families()
-            .filter(|(_, f)| f.kind == Kind::Regression)
-            .filter(|(name, f)| {
-                (!f.scheduled(&ctx.config) && f.gate_admits(changes.paths))
-                    || required.contains(name)
-            })
-            .collect();
-        let (mut among, left_out) = self.scope_with_deletions(ctx, tree, &regression, &mut changes);
+        let (mut among, left_out) = self.gate_scope(ctx, tree, &mut changes, &catches, options);
         run.touched_families = among.iter().map(|(name, _)| (*name).to_owned()).collect();
         tree.select_gate_paths(ctx, &mut among, &changes, &required);
         run.out_of_scope = left_out;
@@ -505,14 +496,7 @@ impl Checks {
     /// running stage took, so the next budget's seconds convert at the load of the moment (see
     /// `spent`).
     ///
-    /// The rate is taken from every gate that ran all it chose, which is one where no check
-    /// failed, since a failure stops the rest. On 2026-11-19 two gates of a one-card change
-    /// on one machine both reported a check incomplete because a file was missing from the
-    /// machine's cache, so neither recorded its rate; the last one went stale, and the second
-    /// gate planned at the hub's daily rate, 5.7 billion a second, and ran 232 s against a 60 s
-    /// budget. The seconds are those that passed while the families ran at once, not the sum
-    /// of their commands' seconds, which was 512 s in that gate, because the budget is
-    /// seconds of waiting.
+    /// Measure elapsed time across parallel families only if the gate ran all its checks.
     fn remember_rate(
         &self,
         ctx: &Context,

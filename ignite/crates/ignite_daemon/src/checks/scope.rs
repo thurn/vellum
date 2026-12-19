@@ -64,6 +64,7 @@ use crate::server::Context;
 /// a deleted path, and a family's listing might itself need a cold build.
 #[derive(Default)]
 pub(super) struct GateChanges<'a> {
+    repair_families: BTreeSet<String>,
     pub paths: &'a [String],
     pub deleted: &'a [String],
     pub deleted_input_families: BTreeSet<String>,
@@ -112,6 +113,34 @@ impl Checks {
         )
     }
 
+    /// A ticket must prove its own checks even when its fix already reached staging
+    /// and there are no changed paths. Recent catches still follow ordinary path scope.
+    pub(super) fn gate_scope<'a>(
+        &'a self,
+        ctx: &Context,
+        tree: &OpenTree,
+        changes: &mut GateChanges<'_>,
+        catches: &plan::GateCatches,
+        options: &super::RunOptions,
+    ) -> (Vec<(&'a str, &'a Family)>, Vec<String>) {
+        changes.repair_families = catches
+            .regressions
+            .iter()
+            .filter(|(_, ticket)| options.ticket.as_ref() == Some(*ticket))
+            .map(|(check, _)| check.family().to_owned())
+            .collect();
+        let required = super::gate::required_families(catches, options);
+        let regression: Vec<_> = self
+            .families()
+            .filter(|(_, f)| f.kind == ignite_core::manifest::Kind::Regression)
+            .filter(|(name, f)| {
+                (!f.scheduled(&ctx.config) && f.gate_admits(changes.paths))
+                    || required.contains(name)
+            })
+            .collect();
+        self.scope_with_deletions(ctx, tree, &regression, changes)
+    }
+
     pub(super) fn scope_with_deletions<'a>(
         &self,
         ctx: &Context,
@@ -143,7 +172,11 @@ impl Checks {
                 self.note_deleted_inputs(ctx, tree, (name, family), previous, &deleted, changes);
             }
             let in_scope = match listing {
-                _ if changes.deleted_input_families.contains(name) => true,
+                _ if changes.deleted_input_families.contains(name)
+                    || changes.repair_families.contains(name) =>
+                {
+                    true
+                }
                 // A family without a kept listing cannot be judged from what its checks
                 // printed. When the express paths cover the whole change, the family's
                 // declared inputs are judged instead, unless it is in the always set, whose

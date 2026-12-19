@@ -284,3 +284,58 @@ fn a_cloud_push_keeps_the_host_sample_for_a_delivery_retry() {
     assert_eq!(sample.min_free_bytes, Some(123));
     assert_eq!(sample.at.millis() - sample.started.millis(), 514_000);
 }
+
+#[test]
+fn a_cloud_gate_proves_the_held_checks_on_the_pushed_inputs() {
+    let mut container = Container::new(
+        Fixture::checkout_only(1),
+        vec![("unit:a", vec!["a.txt"]), ("unit:b", vec!["b.txt"])],
+    );
+    container.ctx.config.land.mode = LandMode::Verdict;
+    *container.hub.regression_db.lock().unwrap() = None;
+    container.hub.hub.set_open_regressions(
+        ["unit:a", "unit:b"]
+            .map(|name| ignite_core::protocol::hub::OpenRegression {
+                ticket: "T.1".parse().unwrap(),
+                check: name.parse().unwrap(),
+                off: true,
+                retiring: false,
+            })
+            .to_vec(),
+    );
+    let path = &container.lease.path;
+    Fixture::edit(path, &[("a.txt", "the fix")], "fix");
+    container
+        .f
+        .land_other(&[("b.txt", "changed input")], "another landing");
+    let reply = container.land();
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let landed = &container.hub.hub.landings()[0];
+    assert_eq!(landed.work.gated_base, None);
+    assert_eq!(landed.switch_on.len(), 2);
+    assert_eq!(landed.work.repair_passes.len(), 2);
+    for (name, file) in [("unit:a", "a.txt"), ("unit:b", "b.txt")] {
+        let expected = super::fakes::key(&container.ctx, path, name, &[file]);
+        assert!(landed.work.repair_passes.contains(&expected));
+    }
+}
+
+#[test]
+fn a_gate_on_staging_restores_without_a_push() {
+    use ignite_core::traits::Hub;
+    let container = Container::new(Fixture::checkout_only(1), vec![("unit:a", vec!["a.txt"])]);
+    *container.hub.regression_db.lock().unwrap() = None;
+    container
+        .hub
+        .hub
+        .set_open_regressions(vec![ignite_core::protocol::hub::OpenRegression {
+            ticket: "T.1".parse().unwrap(),
+            check: "unit:a".parse().unwrap(),
+            off: true,
+            retiring: false,
+        }]);
+    let reply = container.land();
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(!container.hub.open_regressions().unwrap()[0].off);
+    assert!(container.hub.hub.landings().is_empty());
+}

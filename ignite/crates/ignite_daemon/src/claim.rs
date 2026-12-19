@@ -139,6 +139,7 @@ pub trait TicketDesk: Send + Sync {
         machine: &MachineId,
         session: &SessionId,
         reason: &str,
+        allow_off: bool,
     ) -> Result<()>;
 }
 

@@ -134,12 +134,14 @@ impl TicketDesk for HubDesk {
         machine: &MachineId,
         session: &SessionId,
         reason: &str,
+        allow_off: bool,
     ) -> Result<()> {
         self.hub.close(&Close {
             ticket: ticket.clone(),
             machine: machine.clone(),
             session: session.clone(),
             reason: reason.to_owned(),
+            allow_off,
         })
     }
 }

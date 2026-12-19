@@ -310,6 +310,7 @@ impl TicketDesk for FakeDesk {
         _machine: &MachineId,
         session: &SessionId,
         reason: &str,
+        _allow_off: bool,
     ) -> Result<()> {
         self.refuse_not_held(ticket, session)?;
         lock(&self.holders).remove(ticket);

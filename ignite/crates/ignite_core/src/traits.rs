@@ -357,6 +357,10 @@ pub trait Hub: Send + Sync {
     fn gate_regressions(&self, _ticket: &TicketId) -> Result<Vec<OpenRegression>> {
         self.open_regressions()
     }
+    /// Restores checks passed by a gate on the current staging commit.
+    fn restore_regressions(&self, _proof: &crate::protocol::hub::RegressionRestore) -> Result<()> {
+        Err(not_supported("restore switched-off checks"))
+    }
     /// Retires a deleted check's regression (`POST /regressions/retire`). With
     /// `retire.listed_at` set, a landing's own listing is the evidence, for a landing that has no
     /// commit of its own to push.

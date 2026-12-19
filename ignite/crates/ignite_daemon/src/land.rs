@@ -243,7 +243,7 @@ impl Landing {
         held: &TicketTree,
     ) -> Result<Reply, Stop> {
         let isolated = ctx.tree.as_ref() != Some(&held.tree);
-        let mut off = self.off_checks(ctx, &held.ticket, args);
+        let mut held_checks = None;
         let ticket = held.ticket.clone();
         let session = held.session.clone().ok_or_else(|| {
             stop(
@@ -316,11 +316,15 @@ impl Landing {
                 // The interrupted push never landed: start again from nothing.
                 self.records.remove(&record.landed.ticket).map_err(io)?;
             }
+            let off = match &mut held_checks {
+                Some(checks) => checks,
+                None => held_checks.insert(Self::off_checks(ctx, &ticket, args)?),
+            };
             steps::step(format!("rebasing onto {staging} {}", short(&tip)));
             let mut rebased = Self::rebase(ctx, held, &tip)?;
             first_landed_since.get_or_insert(rebased.landed_since);
             if rebased.head == rebased.onto {
-                return self.retire_without_commits(ctx, args, held, &mut off);
+                return self.settle_without_commits(ctx, args, held, off);
             }
             passes += 1;
             undone::refuse(ctx, &rebased.onto, &rebased.head)?;

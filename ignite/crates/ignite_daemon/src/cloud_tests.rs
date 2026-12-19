@@ -444,3 +444,19 @@ fn a_one_comment_batch_is_posted_as_a_cloud_comment() {
     assert_eq!(sent.id.as_deref(), Some("T1.2"));
     assert!(sent.text.starts_with("Landing pass 1"), "{}", sent.text);
 }
+
+#[test]
+fn a_cloud_gate_reads_its_held_checks_with_the_work_token() {
+    use ignite_core::traits::Hub as _;
+    let answer = r#"{"regressions":[{"check":"pytest:one","ticket":"T1.2","off":true}]}"#;
+    let hub = FakeHttpHub::start(in_turn(vec![(200, answer.to_owned())]));
+    let cloud = cloud_hub(hub.port);
+    let held = cloud.gate_regressions(&"T1.2".parse().unwrap()).unwrap();
+    assert_eq!(held[0].check.as_str(), "pytest:one");
+    assert!(held[0].off);
+    assert!(cloud.gate_regressions(&"T2".parse().unwrap()).is_err());
+    let seen = hub.seen.lock().unwrap();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].url, "/cloud/v1/regressions/open");
+    assert_eq!(seen[0].authorization.as_deref(), Some("Bearer igcw_00ff"));
+}

@@ -197,6 +197,7 @@ pub(super) fn builds(
 pub(super) fn open_regressions(
     conn: &Connection,
     gate: Option<&str>,
+    own_only: bool,
 ) -> Result<Response, Response> {
     let rows = tips::open_regression_states(conn).map_err(|e| store_failure(&e))?;
     let regressions = rows
@@ -218,6 +219,10 @@ pub(super) fn open_regressions(
     if let Some(ticket) = gate {
         crate::upkeep::regressions::native::include_gate(conn, ticket, &mut regressions)
             .map_err(|e| store_failure(&e))?;
+    }
+    if own_only {
+        regressions.retain(|row| Some(row.ticket.as_str()) == gate);
+        return Ok(Response::json(200, &json!(OpenRegressions { regressions })));
     }
     for pending in retirements::unconfirmed(conn).map_err(|e| store_failure(&e))? {
         regressions.push(OpenRegression {
