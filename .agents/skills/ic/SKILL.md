@@ -40,7 +40,7 @@ procedure. If the CLI is down, read
   new one. The emergency keeps its scope, its allowances and its end: a
   freeze still ends by itself once `master` catches up, and upkeep keeps
   renewing it.
-- When `master` stalls while `green` advances, run
+- When `master` stalls while `staging` advances, run
   `ignite emergency declare <incident ID> --landings-only` to pause new
   landings to `staging`. Workers can still claim tickets, build and run checks.
   Use `ignite emergency allow <repair-ticket> land` to let a repair land during

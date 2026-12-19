@@ -1,7 +1,7 @@
 """`vl cloud-pack`: prebuilt engine, client and Ignite builds for cloud workers.
 
 A cloud container's first `rust-tests` build took 2,096 s from cold. Cygnus runs Ubuntu, the
-same OS as a container, so it keeps one warm build of the green commit (`refs/ignite/green`)
+same OS as a container, so it keeps one warm build of the newest `staging` tip
 with the container's Cargo settings, packs `target`, `engine/target` and `client/target` as
 `cloud-target-<commit>.tar.zst`, and uploads it to the hub (`ignite artifact put`), which
 mirrors it to R2. A cloud lease unpacks it and builds only what changed.
@@ -10,7 +10,7 @@ Cargo decides freshness from file modification times and recorded absolute paths
 also holds `cloud-pack.json`: the checkout's root and `CARGO_HOME`, the `rustc -V` it was built
 with, and the modification time of every tracked file and directory, which unpacking sets again.
 
-`build` keeps its own clone at `$HOME/cloud-pack/vellum`, which fetches the green commit from
+`build` keeps its own clone at `$HOME/cloud-pack/vellum`, which fetches the `staging` tip from
 the public repository, and returns at once when the hub already has that commit's pack, so the
 systemd timer that `install` sets up (`tools/cloud/cloud-pack.timer`) runs it one minute
 after the last run ends. The timer runs this file from that clone, never from a working
@@ -22,7 +22,7 @@ the `counts` checks without compiling the benchmarks, which took 7 minutes on cy
 `bench.count_script` builds) and which owner stamp to write, so that the gate's script does not
 run `cargo clean` on it.
 
-It also builds the release `ignite` of the green commit and uploads it as
+It also builds the release `ignite` of the `staging` tip and uploads it as
 `ignite-linux-<commit>.tar.zst`, which `tools/cloud/setup.sh` downloads instead of building.
 Every build runs as `ignite run --class batch`, so the daemon accounts for its cores.
 """
@@ -68,7 +68,7 @@ def scripts_hash(folder: Path) -> str:
     return digest.hexdigest()
 
 
-# The hash of the scripts as Python loaded them. `build_once` checks out a new green commit after
+# The hash of the scripts as Python loaded them. `build_once` checks out a new `staging` tip after
 # the script starts, which can replace the files on disk, so the running code is remembered.
 RUNNING_HASH: str = scripts_hash(Path(__file__).parent)
 # Set to the commit a process was re-executed for, so it never re-executes twice for one commit.
@@ -164,7 +164,7 @@ def git(*args: str, cwd: Path = CLONE) -> str:
 
 def repository_url(root: Path) -> str:
     """`[pool.cloud] repository` in `ignite.toml`: the public address cloud containers clone,
-    which publishes `refs/ignite/green`."""
+    which publishes the `staging` branch."""
     ignite = tomllib.loads((root / "ignite.toml").read_text())
     return ignite["pool"]["cloud"]["repository"]
 
@@ -181,8 +181,8 @@ def has_missing_alternates(clone: Path) -> bool:
     return any(not (clone / ".git" / "objects" / line).is_dir() for line in paths)
 
 
-def green_commit() -> str:
-    """Makes the pack's clone if it is missing and fetches `refs/ignite/green` into it.
+def staging_commit() -> str:
+    """Makes the pack's clone if it is missing and fetches `staging` into it.
 
     The clone copies its first objects from this checkout's repository and then keeps its
     own (`--reference` with `--dissociate`), so garbage collection there cannot delete a
@@ -199,16 +199,16 @@ def green_commit() -> str:
         clone = ["git", "clone", "--quiet", "--reference", common, "--dissociate"]
         subprocess.run([*clone, "--no-checkout", common, str(CLONE)], check=True)
         git("remote", "set-url", "origin", repository_url(REPO))
-    git("fetch", "--quiet", "origin", "refs/ignite/green")
+    git("fetch", "--quiet", "origin", "refs/heads/staging")
     return git("rev-parse", "FETCH_HEAD")
 
 
 def reexec_if_changed(commit: str) -> None:
     """Replaces this process with the checked-out `cloud_pack.py` when it or a file it imports
-    ([`SCRIPTS`]) differs from the code that is running. The service starts this file from the pack's clone before `green_commit`
-    moves the clone to the new green commit, so without this a change to the file took effect
-    one green commit late: on 2026-12-04 a build failed with "`ignite run` is still running"
-    because the fix that waits for it was already on green but not in the running code. The
+    ([`SCRIPTS`]) differs from the code that is running. The service starts this file from the pack's clone before
+    `staging_commit` moves the clone to the new `staging` tip, so without this a change to the file took effect
+    one run late: on 2026-12-04 a build failed with "`ignite run` is still running"
+    because the fix that waits for it was already on `staging` but not in the running code. The
     new process starts over with the same arguments and finds the clone already at `commit`.
     It does nothing when this process was already re-executed for `commit`."""
     checked_out = CLONE / "tools/src/vellum_tools/cloud_pack.py"
@@ -635,10 +635,10 @@ def pack(root: Path, out: Path, folders: tuple[str, ...]) -> None:
 
 
 def build_once() -> str | None:
-    """Builds, packs and uploads the green commit's pack, and its release `ignite` when the
+    """Builds, packs and uploads the pack of the `staging` tip, and its release `ignite` when the
     hub lacks it. Returns the pack's name, or None when the hub already has it."""
     try:
-        commit = green_commit()
+        commit = staging_commit()
         name = pack_name(commit)
         have_pack, have_ignite = hub_has(name), hub_has(ignite_name(commit))
         if have_pack and have_ignite:
@@ -648,7 +648,7 @@ def build_once() -> str | None:
         reexec_if_changed(commit)
     except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as e:
         output = getattr(e, "stderr", None) or ""
-        raise Failed(f"fetching the green commit: {e}", str(output).splitlines())
+        raise Failed(f"fetching the `staging` tip: {e}", str(output).splitlines())
     if have_pack:
         upload_ignite(CLONE, commit)
         return None
@@ -744,11 +744,11 @@ def build(_args: argparse.Namespace) -> int:
 
 
 def install(_args: argparse.Namespace) -> int:
-    """Makes the pack's clone at the green commit, copies the service and timer to
+    """Makes the pack's clone at the `staging` tip, copies the service and timer to
     `~/.config/systemd/user/` and enables the timer. The service runs this file from the
-    clone, and re-executes itself when the green commit it checks out changes the file.
+    clone, and re-executes itself when the `staging` tip it checks out changes the file.
     """
-    git("checkout", "--quiet", "--force", "--detach", green_commit())
+    git("checkout", "--quiet", "--force", "--detach", staging_commit())
     units = Path.home() / ".config/systemd/user"
     units.mkdir(parents=True, exist_ok=True)
     for unit in UNITS:
@@ -767,7 +767,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     )
     verbs = p.add_subparsers(dest="verb", required=True)
     verbs.add_parser(
-        "build", help="build the green commit and upload its pack"
+        "build", help="build the `staging` tip and upload its pack"
     ).set_defaults(func=build)
     verbs.add_parser(
         "size", help="list the compressed sizes of published cloud packs"

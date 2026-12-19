@@ -316,7 +316,7 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
     monkeypatch.setattr(cloud_pack, "CLONE", root)
     monkeypatch.setattr(cloud_pack, "CLEAN_SIZE", tmp_path / "clean-bytes")
     monkeypatch.setattr(cloud_pack, "GATE_TARGET", tmp_path / cloud_pack.GATE_PACKED)
-    monkeypatch.setattr(cloud_pack, "green_commit", lambda: commit)
+    monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
     monkeypatch.setattr(
         cloud_pack, "hub_has", lambda name: name == cloud_pack.ignite_name(commit)
     )
@@ -392,7 +392,7 @@ def test_failed_upload_retries_with_engine_and_count_gate(
     packs: list[tuple[str, ...]] = []
     uploads: list[str] = []
     monkeypatch.setattr(cloud_pack, "CLONE", root)
-    monkeypatch.setattr(cloud_pack, "green_commit", lambda: commit)
+    monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
     monkeypatch.setattr(
         cloud_pack, "hub_has", lambda name: name == cloud_pack.ignite_name(commit)
     )
@@ -839,19 +839,19 @@ def test_the_count_gate_build_is_the_one_a_landing_runs() -> None:
         assert bench_name in command
 
 
-def test_a_new_green_commit_that_changes_the_script_runs_the_new_script(
+def test_a_new_staging_commit_that_changes_the_script_runs_the_new_script(
     tmp_path: Path,
 ) -> None:
-    """The pack's clone holds the previous green commit when the service starts the script. A
-    run that fetches a green commit changing the script must run that commit's version for the
+    """The pack's clone holds the previous `staging` commit when the service starts the script. A
+    run that fetches a `staging` commit changing the script must run that commit's version for the
     build, not the old one. Runs the real script from a clone at an old commit, against an
-    origin whose green commit changes it, with a fake `ignite` whose hub lacks the pack on
+    origin whose `staging` commit changes it, with a fake `ignite` whose hub lacks the pack on
     its first two listings (the pack's and the release `ignite`'s) and has both afterwards.
     """
     source = Path(cloud_pack.__file__).read_text()
     changed = source.replace(
-        "    try:\n        commit = green_commit()",
-        '    print("NEW SCRIPT RUNS", flush=True)\n    try:\n        commit = green_commit()',
+        "    try:\n        commit = staging_commit()",
+        '    print("NEW SCRIPT RUNS", flush=True)\n    try:\n        commit = staging_commit()',
         1,
     )
     assert changed != source
@@ -871,10 +871,10 @@ def test_a_new_green_commit_that_changes_the_script_runs_the_new_script(
     ).stdout.strip()
     (origin / script).write_text(changed)
     git(origin, "commit", "-qam", "new")
-    green = subprocess.run(
+    tip = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=origin, capture_output=True, text=True
     ).stdout.strip()
-    git(origin, "update-ref", "refs/ignite/green", green)
+    git(origin, "update-ref", "refs/heads/staging", tip)
 
     home = tmp_path / "home"
     clone = home / "cloud-pack" / "vellum"
@@ -889,8 +889,8 @@ def test_a_new_green_commit_that_changes_the_script_runs_the_new_script(
         "#!/bin/sh\n"
         f'n=$(cat "{tmp_path}/n" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "{tmp_path}/n"\n'
         'if [ "$n" -lt 3 ]; then echo \'{"artifacts": []}\'; exit 0; fi\n'
-        f'echo \'{{"artifacts": [{{"name": "cloud-target-{green}.tar.zst"}},'
-        f'{{"name": "ignite-linux-{green}.tar.zst"}}]}}\'\n'
+        f'echo \'{{"artifacts": [{{"name": "cloud-target-{tip}.tar.zst"}},'
+        f'{{"name": "ignite-linux-{tip}.tar.zst"}}]}}\'\n'
     )
     fake.chmod(0o755)
     env = {

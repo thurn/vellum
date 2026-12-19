@@ -156,18 +156,15 @@ def resolve_path(raw: str, repo: Path, cwd: Path) -> str:
 
 
 def file_exists_in_repo(repo: Path, rel: str) -> bool:
-    """Whether `rel` exists on disk in `repo` or in Ignite's newest fetched refs."""
+    """Whether `rel` exists on disk in `repo` or at the fetched `staging` tip."""
     if (repo / rel).is_file():
         return True
-    for ref in ("origin/ignite/green", "origin/staging"):
-        probe = subprocess.run(
-            ["git", "-C", str(repo), "cat-file", "-e", f"{ref}:{rel}"],
-            capture_output=True,
-            check=False,
-        )
-        if probe.returncode == 0:
-            return True
-    return False
+    probe = subprocess.run(
+        ["git", "-C", str(repo), "cat-file", "-e", f"origin/staging:{rel}"],
+        capture_output=True,
+        check=False,
+    )
+    return probe.returncode == 0
 
 
 def _windows_editor_arguments(command: str) -> list[str]:

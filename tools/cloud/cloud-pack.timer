@@ -1,5 +1,5 @@
 # Runs cloud-pack.service one minute after the last run ended, so a long build is never started
-# twice and a commit that turns green is packed within a minute of the build in progress ending.
+# twice and a new `staging` tip is packed within a minute of the build in progress ending.
 # A run that finds the hub already holds the pack costs one `ignite artifact list`. At a 10 minute
 # gap the pack of 8555f9a waited 8 minutes for the timer.
 [Unit]
