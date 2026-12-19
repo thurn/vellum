@@ -76,6 +76,9 @@ pub enum SessionCommand {
     PlayAgain,
     /// Let the AI play the seat of this guest of the hosted game until the guest reconnects.
     LetAgentPlay(u8),
+    /// During the hosted game, open the seat of this guest, whose app is disconnected, for a
+    /// guest on another device. The next guest whose key the room does not know takes the seat.
+    ReopenSeat(u8),
     /// As a guest before the start, play the deck with this key from `DECKS`.
     PickDeck(String),
     /// As a guest before the start, say whether this player is ready.

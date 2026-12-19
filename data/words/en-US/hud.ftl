@@ -91,3 +91,6 @@ hud-waiting-for = Waiting for { $name }
 # Composed: as `hud-waiting-for`, the host's button under it that hands the player's seat to the
 # AI until the player's app connects again.
 hud-let-ai-play = Let AI play
+# Composed: as `hud-waiting-for`, the host's button beside Let AI play that opens the player's seat
+# to a guest on another device, whose app the room does not know yet.
+hud-open-seat = Open seat

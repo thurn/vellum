@@ -274,6 +274,9 @@ impl Live {
             &SessionCommand::LetAgentPlay(seat) => {
                 done(self.hosting.hosting().and_then(|h| h.let_agent_play(seat)))
             }
+            &SessionCommand::ReopenSeat(seat) => {
+                done(self.hosting.hosting().and_then(|h| h.reopen(seat)))
+            }
             _ => None,
         }
     }

@@ -40,12 +40,24 @@ impl Client {
             (self.commands).push_back(super::SessionCommand::LetAgentPlay(seat));
             self.show_screen();
             self.wake = kit_frame::frame::Wake::Now;
+        } else if let Some(&game_hud::hud::waiting::Message::OpenSeat(seat)) =
+            action.downcast_ref::<game_hud::hud::waiting::Message>()
+        {
+            self.reopen_seat(seat);
+            self.show_screen();
+            self.wake = kit_frame::frame::Wake::Now;
         } else if let Some(&press) = action.downcast_ref::<app_screens::failure::Press>() {
             self.press_failure(press);
         } else if action.downcast_ref::<DismissMenu>().is_some() {
             self.dismiss_menu();
             self.wake = kit_frame::frame::Wake::Now;
         }
+    }
+
+    /// Asks the session to open the seat of the disconnected guest in `seat` (the Open seat
+    /// button, and the console's `reopen-seat`).
+    pub fn reopen_seat(&mut self, seat: u8) {
+        (self.commands).push_back(super::SessionCommand::ReopenSeat(seat));
     }
 
     /// Shows opponent `side`'s board on the phone pager (`Show::choose_focus`), as a press on

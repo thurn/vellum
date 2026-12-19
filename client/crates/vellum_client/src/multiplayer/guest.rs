@@ -381,6 +381,7 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         | SessionCommand::StartRoom
         | SessionCommand::PlayAgain
         | SessionCommand::LetAgentPlay(_)
+        | SessionCommand::ReopenSeat(_)
         | SessionCommand::PickDeck(_)
         | SessionCommand::Ready(_)
         | SessionCommand::LeaveRoom
@@ -417,6 +418,7 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         | SessionCommand::RemoveGuest(_)
         | SessionCommand::PlayAgain
         | SessionCommand::LetAgentPlay(_)
+        | SessionCommand::ReopenSeat(_)
         | SessionCommand::PickDeck(_)
         | SessionCommand::Ready(_)
         | SessionCommand::LeaveRoom => Reply::Done(Err(error)),

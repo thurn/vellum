@@ -727,7 +727,8 @@ impl Session for Live {
             | SessionCommand::RemoveGuest(_)
             | SessionCommand::StartRoom
             | SessionCommand::PlayAgain
-            | SessionCommand::LetAgentPlay(_) => unreachable!("hosting answers it"),
+            | SessionCommand::LetAgentPlay(_)
+            | SessionCommand::ReopenSeat(_) => unreachable!("hosting answers it"),
             // Only a guest picks a deck, says it is ready or leaves, and `joining` answered
             // these while this app was joined to a game.
             SessionCommand::PickDeck(_) | SessionCommand::Ready(_) | SessionCommand::LeaveRoom => {

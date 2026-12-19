@@ -25,10 +25,20 @@ const NAME_CHARS: usize = 32;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Player {
-    Host { name: String },
-    Guest { name: String, key: Key },
+    Host {
+        name: String,
+    },
+    Guest {
+        name: String,
+        key: Key,
+    },
     Open,
     Agent,
+    /// A guest's seat, opened during the game after that guest's device was lost: the next
+    /// guest with a key the room does not know takes it and keeps the name.
+    Reserved {
+        name: String,
+    },
 }
 
 /// A guest's endpoint key, written in `room.json` as 64 hexadecimal digits.
@@ -231,7 +241,10 @@ impl Room {
             .map(|place| SeatView {
                 player: match &place.player {
                     Player::Host { name } => SeatPlayer::Host { name: name.clone() },
-                    Player::Guest { name, .. } => SeatPlayer::Guest { name: name.clone() },
+                    // Other guests see a reserved seat as its guest, who is not connected.
+                    Player::Guest { name, .. } | Player::Reserved { name } => {
+                        SeatPlayer::Guest { name: name.clone() }
+                    }
                     Player::Open => SeatPlayer::Open,
                     Player::Agent => SeatPlayer::Agent,
                 },
@@ -262,6 +275,22 @@ impl Room {
         if let Some(seat) = self.seat_of(key) {
             self.seats[usize::from(seat)].connected = true;
             return Ok(seat);
+        }
+        if let RoomState::Playing { .. } = self.state()
+            && !self.starting
+            && let Some(at) = (self.seats.iter())
+                .position(|place| matches!(place.player, Player::Reserved { .. }))
+        {
+            // A guest on a new device takes a seat the host reopened during the game.
+            let Player::Reserved { name: kept } = &self.seats[at].player else {
+                return Err(Refusal::Started);
+            };
+            self.seats[at].player = Player::Guest {
+                name: kept.clone(),
+                key,
+            };
+            self.seats[at].connected = true;
+            return Ok(u8::try_from(at).expect("a room has at most six seats"));
         }
         if !self.gathering() {
             return Err(Refusal::Started);
@@ -323,6 +352,24 @@ impl Room {
             handed: false,
         };
         true
+    }
+
+    /// During the game, the host opens the seat of the disconnected guest in `seat` for a guest
+    /// on another device. Returns the old guest's key, which the room must refuse from then on,
+    /// as `Reopened::Freed`, or `None` when the seat is not a disconnected guest's. A seat
+    /// already reserved stays so (`Reopened::Already`).
+    pub fn reopen(&mut self, seat: u8) -> Option<Reopened> {
+        let playing = matches!(self.state(), RoomState::Playing { .. }) && !self.starting;
+        let place = self.seats.get_mut(usize::from(seat))?;
+        match &place.player {
+            Player::Reserved { .. } if playing => Some(Reopened::Already),
+            Player::Guest { name, key } if playing && !place.connected => {
+                let (name, key) = (name.clone(), *key);
+                place.player = Player::Reserved { name };
+                Some(Reopened::Freed(key))
+            }
+            _ => None,
+        }
     }
 
     /// Before the start, the host switches the open seat `seat` to the AI, or the AI's seat
@@ -477,12 +524,30 @@ impl Room {
         self.session = None;
         self.save = None;
         for place in &mut self.seats {
+            if matches!(place.player, Player::Reserved { .. }) {
+                // A seat nobody took before the game ended is open to anyone again.
+                *place = Place {
+                    player: Player::Open,
+                    deck: None,
+                    ready: false,
+                    connected: false,
+                    handed: false,
+                };
+            }
             if matches!(place.player, Player::Guest { .. }) {
                 place.ready = false;
             }
         }
         true
     }
+}
+
+/// What `Room::reopen` did.
+pub(crate) enum Reopened {
+    /// The guest's seat is reserved now, and the guest's key must be refused from here on.
+    Freed(Key),
+    /// The seat was reserved already.
+    Already,
 }
 
 /// A decklist or sideboard for each seat: (count, card name).

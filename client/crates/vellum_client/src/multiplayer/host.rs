@@ -32,7 +32,7 @@ use vellum_session::{Seat, Sessions, StartGame};
 
 pub(crate) use room::Room;
 pub use room::{CONSTRUCTED, DANDAN};
-use room::{Key, Place, Player};
+use room::{Key, Place, Player, Reopened};
 
 use super::guest::PINGS;
 
@@ -248,6 +248,19 @@ impl Hosting {
         state.removed.push(key);
         if let Some(linked) = state.links[usize::from(seat)].take() {
             linked.outbox.close();
+        }
+        state.broadcast(&self.shared, None);
+        Ok(())
+    }
+
+    /// During the game, opens the seat of the disconnected guest in `seat` for a guest on
+    /// another device, which the next unknown key takes. The old guest's key is refused from
+    /// then on.
+    pub(crate) fn reopen(&self, seat: u8) -> Result<(), SessionError> {
+        let mut state = self.shared.lock();
+        let key = state.room.reopen(seat).ok_or(SessionError::NotHost)?;
+        if let Reopened::Freed(key) = key {
+            state.removed.push(key);
         }
         state.broadcast(&self.shared, None);
         Ok(())

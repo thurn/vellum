@@ -62,6 +62,20 @@ impl AppFeed {
                 client.reset_ui();
                 let _ = cmd.reply.send(vellum_console::Reply::ok_text("UI reset"));
             }
+            "reopen-seat" => {
+                let seat = match cmd.command.args.first() {
+                    Some(&vellum_console::ParsedArg::Int(seat)) => u8::try_from(seat).ok(),
+                    _ => None,
+                };
+                let reply = match seat {
+                    Some(seat) => {
+                        client.reopen_seat(seat);
+                        vellum_console::Reply::ok_text(format!("opening seat {seat}"))
+                    }
+                    None => vellum_console::Reply::err("usage: reopen-seat <seat>"),
+                };
+                let _ = cmd.reply.send(reply);
+            }
             "update check" => {
                 let reply = match &self.swap {
                     Some(swap) => {

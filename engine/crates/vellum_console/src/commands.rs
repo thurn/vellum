@@ -702,6 +702,18 @@ pub const ALL_SPECS: &[CommandSpec] = &[
         tier: Tier::Player,
     },
     CommandSpec {
+        name: "reopen-seat",
+        summary: "Open a disconnected guest's seat for a guest on another device",
+        args: &[ArgSpec {
+            name: "seat",
+            kind: ArgKind::Int { min: 1, max: 5 },
+            optional: false,
+        }],
+        flags: &[],
+        scope: Scope::Client,
+        tier: Tier::Player,
+    },
+    CommandSpec {
         name: "update check",
         summary: "Check for a newer version now instead of at the next half-hour poll",
         args: &[],

@@ -1,7 +1,9 @@
 //! The line under the orb of a player whose app has lost its link to a game that several
 //! people's apps play: "Waiting for <name>", since the host's game waits at that player's
 //! decisions until their app connects again. On the host's app a Let AI play button stands
-//! under it, which hands the seat to the AI until the player is back (`Hosting::let_agent_play`).
+//! under it, which hands the seat to the AI until the player is back (`Hosting::let_agent_play`),
+//! and an Open seat button beside it, which lets a guest on another device take the seat
+//! (`Hosting::reopen`).
 //!
 //! MTG Arena has no game of several human players, so this is listed under "Not seen in Arena".
 //! It is a tooltip's label and an action button, as the life total's counters tip and the
@@ -19,10 +21,12 @@ use kit_base::tokens::{size, space};
 use kit_ui::element::{Align, Anchor, Element, Justify, row};
 use kit_ui::widgets::{button, tip_label};
 
-/// A press on Let AI play under a waiting player's orb, for their seat in the room.
+/// A press on Let AI play or Open seat under a waiting player's orb, for their seat in the room.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Message {
     LetAgentPlay(u8),
+    /// Open the seat for the player's guest on another device.
+    OpenSeat(u8),
 }
 
 /// The room of the game this app plays with other people's apps, as the host last sent it, and
@@ -161,6 +165,9 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
         .children(hosts.then(|| {
             button(&words.format(&Msg::hud_let_ai_play()))
                 .on_press(Message::LetAgentPlay(waiting.seat))
+        }))
+        .children(hosts.then(|| {
+            button(&words.format(&Msg::hud_open_seat())).on_press(Message::OpenSeat(waiting.seat))
         }));
     // On the phone pager the opponent's board lies under the badges' strip, so the line stands
     // in the middle band between the two boards instead.
