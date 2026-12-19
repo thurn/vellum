@@ -62,6 +62,8 @@ class Commands:
         self.cards = cards
         self.report = report
         self.ran: list[list[str]] = []
+        # The cards each fuzz run was given, in order.
+        self.fuzzed: list[list[str]] = []
 
     def path(self, name: str) -> Path:
         return (
@@ -78,6 +80,8 @@ class Commands:
         out, err, code = "", "", 0
         if "batch::" in args:
             # The fuzz games: none fails (`test_card_ingest_fuzz.py` covers failures).
+            listed = Path((env or {})["VELLUM_FUZZ_CARDS"]).read_text()
+            self.fuzzed.append(listed.splitlines())
             Path((env or {})["VELLUM_FUZZ_REPORT"]).write_text("")
         elif "build" in args:
             broken = [n for n in BROKEN if self.path(n).is_file()]
@@ -373,6 +377,31 @@ def test_measure_deletes_everything_and_records_every_failure(
     ]
     assert buckets["unmutated:Players::ThatPlayer"] == {"cards": 1, "alone": 0}
     assert report["measure"] is True
+
+
+def test_measure_runs_ui_and_fuzz_only_over_cards_that_failed_nothing(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A card that failed an earlier step cannot land, so `--measure` spends the two slowest
+    steps only on the cards still clean, as a run without it does."""
+    swept: list[list[str]] = []
+
+    def sweep(names: list[str]) -> ui.Layout:
+        swept.append(list(names))
+        return ui.Layout(corpus.Sweep([], [], len(names)), len(names))
+
+    monkeypatch.setattr(ui, "swept", sweep)
+    measured = ingest(sources, tmp_path, measure=True)
+    assert cast(dict[str, int], measured["counts"])["passed"] == 1
+    assert commands.fuzzed == [[KEPT]]
+    assert swept == [[KEPT]]
+    cards = measured["cards"]
+    assert isinstance(cards, dict)
+    # The steps before `ui` still record every failure of a card that goes on.
+    assert len(cards[LOOSE]["failures"]) == 2
 
 
 def test_a_run_says_each_step_and_times_it(

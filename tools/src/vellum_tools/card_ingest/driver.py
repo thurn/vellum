@@ -18,9 +18,16 @@ read it. `verify` then runs `STEPS` in the landing rule's order:
 8. `fuzz`: random games that include it raise no invariant.
 
 A card that fails a step is not written: its file is deleted. One that passes them all stays
-in the tree as outcome `kept`. `--measure` runs every step on every card (a card stops only
-at `build`, `render` or a crash in `generated`, after which nothing can run), so the report
-holds every reason each card fails, and then deletes every file the run wrote. `--dry-run` drafts and reports which
+in the tree as outcome `kept`. `--measure` runs every step through `oracles` on every card (a
+card stops only at `build`, `render` or a crash in `generated`, after which nothing can run),
+so the report holds every reason each card fails at those steps, and then deletes every file
+the run wrote. It runs `ui` and `fuzz` only over the cards that passed every earlier step,
+since a card that already failed cannot land in this run: these two steps took most of a
+measuring run's time while changing none of its figures. The counts by outcome and every
+bucket of the steps through `oracles` are as if `ui` and `fuzz` had run on every card, but the
+`ui` and `fuzz` buckets hold only the cards that reached them clean, and an `alone` count can
+be higher than a full run would give for a card that would also have failed `ui` or `fuzz`.
+`--dry-run` drafts and reports which
 cards have a complete draft and writes no card file. The report goes to
 `$VELLUM_CACHE/phase/ingest-<crates>.json` unless `--report` names another path. Its note
 `seconds` gives the wall time of selecting, writing, each step and the whole run, and each of
@@ -106,17 +113,26 @@ STEPS: tuple[Step, ...] = (
 # The steps after whose failure nothing later can run, so even `--measure` stops a card there.
 STOPPING: frozenset[str] = frozenset({"build", "render"})
 
+# The steps that `--measure` runs only over the cards that passed every earlier step. They are
+# the slowest and come last, and a card that already failed cannot land, so running them over
+# it would only add buckets to the report at most of the run's cost.
+CLEAN_ONLY: frozenset[str] = frozenset({"ui", "fuzz"})
+
 
 def verify(cards: list[Card], report: Report, measure: bool) -> list[Card]:
     """Runs `STEPS` on `cards` and returns those that passed all of them. Without `measure`
-    a card stops at its first failure."""
+    a card stops at its first failure. With it, a card goes on after a failure, except to the
+    steps of `CLEAN_ONLY`."""
     for found in cards:
         report.add(found.name)
     alive = list(cards)
     for i, step in enumerate(STEPS, 1):
-        progress.say(f"ingest step {i}/{len(STEPS)} {step.name}: {len(alive)} cards")
+        given = alive
+        if measure and step.name in CLEAN_ONLY:
+            given = [c for c in alive if not report.failed(c)]
+        progress.say(f"ingest step {i}/{len(STEPS)} {step.name}: {len(given)} cards")
         with Timer(report, step.name):
-            passed = step.run(alive, report, measure)
+            passed = step.run(given, report, measure)
         if not measure or step.name in STOPPING:
             alive = passed
         else:
