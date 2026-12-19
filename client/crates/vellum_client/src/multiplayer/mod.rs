@@ -227,7 +227,10 @@ pub(crate) fn newest_is_hosted(data: &Path) -> bool {
         return false;
     };
     let newest = vellum_session::newest_save(&data.join("replays"));
-    let stem = newest.as_deref().and_then(Path::file_stem).and_then(|s| s.to_str());
+    let stem = newest
+        .as_deref()
+        .and_then(Path::file_stem)
+        .and_then(|s| s.to_str());
     room.save.is_some() && room.save.as_deref() == stem
 }
 

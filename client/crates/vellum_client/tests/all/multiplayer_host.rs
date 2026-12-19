@@ -211,7 +211,10 @@ pub(super) fn next(connection: &Connection<Message>) -> Message {
 }
 
 /// The next message the guest receives that `wanted` accepts.
-pub(super) fn until(connection: &Connection<Message>, wanted: impl Fn(&Message) -> bool) -> Message {
+pub(super) fn until(
+    connection: &Connection<Message>,
+    wanted: impl Fn(&Message) -> bool,
+) -> Message {
     loop {
         let message = next(connection);
         if wanted(&message) {

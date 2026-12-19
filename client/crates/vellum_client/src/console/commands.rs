@@ -401,7 +401,11 @@ fn resume(
     // The newest game is a hosted room's: it resumes with its room open, so that its guests
     // can reconnect, and never as a single-player game. Only the session thread opens a
     // room, so the client is asked to send it `SessionCommand::ResumeRoom`.
-    if named.is_none() && ctx.data_dir().is_some_and(crate::multiplayer::newest_is_hosted) {
+    if named.is_none()
+        && ctx
+            .data_dir()
+            .is_some_and(crate::multiplayer::newest_is_hosted)
+    {
         ctx.clear_recovery();
         ctx.send_input(app_client::Input::ResumeRoom);
         return Reply::ok_text("resuming the hosted game with its room open");
