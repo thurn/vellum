@@ -9,9 +9,9 @@ use app_client::driver::{Page, Recording};
 use game_probe::story::{Body, Story};
 use kit_base::data::profiles::SizeClass;
 use kit_frame::frame::{ElementId, Frame, Role};
-use kit_scene::hit::{contains, hit, is_within, visible_bounds};
+use kit_scene::hit::{hit, is_within, visible_bounds};
 use kit_scene::targets::{Group, Target};
-use kit_ui::input::{Size, Window};
+use kit_ui::input::{Rect, Size, Window};
 use vellum_protocol::protocol::Side;
 
 /// The same table in a story for each layout, so that the interface checks see it in both.
@@ -174,7 +174,7 @@ fn a_compact_table_merges_what_one_press_reaches() {
         .and_then(visible_bounds)
         .expect("the aura is drawn");
     assert!(
-        contains(host.rect, aura),
+        host.rect.encloses(aura, Rect::ROUNDING),
         "the creature's target covers the aura's edge\n{about}"
     );
     // A phone's lands are too small to press by themselves, and each is still a target.

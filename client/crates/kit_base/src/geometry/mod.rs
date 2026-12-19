@@ -19,6 +19,20 @@ pub struct Rect {
 }
 
 impl Rect {
+    /// The slack for float rounding when two edges are computed by different paths that should
+    /// meet: a hundredth of a logical point.
+    pub const ROUNDING: f32 = 0.01;
+
+    /// Whether `inner` lies wholly inside the rectangle, letting each edge of `inner` stick out
+    /// by up to `slack` (`Rect::ROUNDING` for rounding alone, `0.0` for none).
+    #[must_use]
+    pub fn encloses(self, inner: Self, slack: f32) -> bool {
+        inner.x >= self.x - slack
+            && inner.y >= self.y - slack
+            && inner.right() <= self.right() + slack
+            && inner.bottom() <= self.bottom() + slack
+    }
+
     /// The point halfway across and halfway down the rectangle.
     #[must_use]
     pub fn centre(self) -> Vec2 {

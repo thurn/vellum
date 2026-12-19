@@ -6,7 +6,7 @@ use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
 use super::seen::{in_or_under, opaque};
 use kit_frame::frame::{Frame, Place, Role};
-use kit_scene::hit::{bounds, contains, intersection};
+use kit_scene::hit::{bounds, intersection};
 use kit_ui::input::Rect;
 
 /// Text fits: no laid-out line of text reaches outside its element's box, as a line wider than
@@ -45,11 +45,12 @@ pub fn text_fits(frame: &Frame, context: &Context) -> Vec<Fault> {
             let kept_safe = element.place == Place::Layer
                 && opaque(frame, context, line.element)
                 && !in_or_under(frame, line.element, |element| element.role == Role::Card);
-            let place = if !contains(bounds(element), line.rect) {
+            let place = if !bounds(element).encloses(line.rect, Rect::ROUNDING) {
                 "its box"
-            } else if shown.is_some_and(|shown| !contains(window, shown)) {
+            } else if shown.is_some_and(|shown| !window.encloses(shown, Rect::ROUNDING)) {
                 "the window"
-            } else if kept_safe && shown.is_some_and(|shown| !contains(safe, shown)) {
+            } else if kept_safe && shown.is_some_and(|shown| !safe.encloses(shown, Rect::ROUNDING))
+            {
                 "the safe area"
             } else {
                 return None;

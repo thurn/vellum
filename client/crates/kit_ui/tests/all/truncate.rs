@@ -1,7 +1,7 @@
 //! Text cut to its box with an ellipsis, laid out and written by the flat layer.
 
 use glam::{Affine3A, Vec2};
-use kit_base::geometry::{Window, plane::ScreenPlane};
+use kit_base::geometry::{Rect, Window, plane::ScreenPlane};
 use kit_frame::frame::{Frame, FrameBuilder, TextLine};
 use kit_ui::element::{Element, column, text};
 use kit_ui::input::Tier;
@@ -32,11 +32,14 @@ fn inside(frame: &Frame, line: &TextLine) -> bool {
     let corners = frame.resolved[line.element as usize].corners;
     let min = corners.into_iter().reduce(Vec2::min).unwrap();
     let max = corners.into_iter().reduce(Vec2::max).unwrap();
-    let rect = line.rect;
-    rect.x >= min.x - 0.01
-        && rect.y >= min.y - 0.01
-        && rect.right() <= max.x + 0.01
-        && rect.bottom() <= max.y + 0.01
+    let size = max - min;
+    let element = Rect {
+        x: min.x,
+        y: min.y,
+        width: size.x,
+        height: size.y,
+    };
+    element.encloses(line.rect, Rect::ROUNDING)
 }
 
 fn shown(words: Element) -> Frame {

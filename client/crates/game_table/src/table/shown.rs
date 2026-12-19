@@ -15,7 +15,7 @@ use super::{Camera, Table};
 use kit_base::pose::between;
 use kit_base::pose::{Curve, Pose};
 use kit_frame::frame::{ScreenClip, ShowPlacement};
-use kit_scene::hit::{contains, corner_bounds, intersection};
+use kit_scene::hit::{corner_bounds, intersection};
 use kit_ui::input::Rect;
 
 /// Where a card stands in the box that shows it and how much of that box is visible.
@@ -196,7 +196,7 @@ impl Table {
             pose,
             visible: clip.is_none_or(|clip| intersection(clip.bounds, bounds).is_some()),
             clip,
-            clipped_at_rest: clip.is_some_and(|clip| !contains(clip.bounds, bounds)),
+            clipped_at_rest: clip.is_some_and(|clip| !clip.bounds.encloses(bounds, Rect::ROUNDING)),
         }
     }
 

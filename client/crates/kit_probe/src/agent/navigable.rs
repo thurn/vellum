@@ -13,8 +13,9 @@ use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
 use kit_frame::frame::{ElementId, Frame, Place, Role};
 use kit_scene::focus_search::{Direction, jump_group, nearest, next_group};
-use kit_scene::hit::{Overlaps, bounds, contains, hit, hit_with_overlaps, is_within};
+use kit_scene::hit::{Overlaps, bounds, hit, hit_with_overlaps, is_within};
 use kit_scene::targets::{Group, Target};
+use kit_ui::input::Rect;
 
 /// A pointer may press the visible part of a scrolled row. A shown keyboard
 /// or controller highlight needs the whole control, even when the visible
@@ -28,7 +29,7 @@ pub fn clipped_focus(frame: &Frame, id: ElementId, context: &Context) -> Option<
         .enumerate()
         .find(|(_, element)| element.place == Place::Layer && element.id == id)?;
     let clip = element.clip?;
-    if contains(clip, bounds(element)) {
+    if clip.encloses(bounds(element), Rect::ROUNDING) {
         return None;
     }
     let control = subject(frame, index as u32);

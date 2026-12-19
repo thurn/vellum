@@ -6,9 +6,9 @@
 use app_client::Input;
 use app_client::command::SessionCommand;
 use kit_frame::frame::Role;
-use kit_scene::hit::{bounds, contains, free_rect};
+use kit_scene::hit::{bounds, free_rect};
 use kit_ui::input::Input as DeviceInput;
-use kit_ui::input::{Insets, PointerKind, Size};
+use kit_ui::input::{Insets, PointerKind, Rect, Size};
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{
     Click, ClickRequest, Marked, Pile, PlaceName, PromptView, Purpose, ShapeBody,
@@ -111,7 +111,7 @@ fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
                 })
                 .unwrap_or_else(|| panic!("no {name} rim with {case}"));
             assert!(
-                contains(safe, rim),
+                safe.encloses(rim, Rect::ROUNDING),
                 "{name} rim {rim:?} leaves {safe:?} with {case}"
             );
         }
@@ -123,7 +123,7 @@ fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
         for &slot in &dealt {
             let at = bounds(&frame.resolved[card(slot)]);
             assert!(
-                contains(safe, at),
+                safe.encloses(at, Rect::ROUNDING),
                 "card {at:?} leaves {safe:?} with {case}"
             );
         }
@@ -140,7 +140,7 @@ fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
         assert_eq!(boxes.len(), 2, "{case}");
         for area in &boxes {
             assert!(
-                contains(safe, *area),
+                safe.encloses(*area, Rect::ROUNDING),
                 "drop box {area:?} leaves {safe:?} with {case}"
             );
         }

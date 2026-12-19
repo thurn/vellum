@@ -75,9 +75,8 @@ fn every_named_slot_fits_in_each_test_window() {
                 };
                 let slot = profile.slot(name).expect("declared slot").rect;
                 assert!(slot.width > 0.0 && slot.height > 0.0, "{name}: {slot:?}");
-                assert!(slot.x >= bounds.x && slot.y >= bounds.y, "{name}: {slot:?}");
                 assert!(
-                    slot.right() <= bounds.right() && slot.bottom() <= bounds.bottom(),
+                    bounds.encloses(slot, 0.0),
                     "{name}: {slot:?} outside {bounds:?}"
                 );
             }
@@ -150,7 +149,7 @@ fn a_tray_narrower_than_a_card_keeps_its_cards_and_drops_inside_the_band() {
     use game_table::table::{Held, Table, TrayKind, landing, tray_area, tray_boxes};
     use glam::Vec2;
     use kit_base::data::profiles::Profiles;
-    use kit_scene::hit::{contains, corner_bounds};
+    use kit_scene::hit::corner_bounds;
     use vellum_protocol::protocol::ObjectId;
 
     let mut data = (*crate::test_data::data()).clone();
@@ -175,7 +174,10 @@ fn a_tray_narrower_than_a_card_keeps_its_cards_and_drops_inside_the_band() {
         let areas = tray_boxes(&held, space, size);
         assert_eq!(areas.len(), 2);
         for (pile, area) in areas.iter().enumerate() {
-            assert!(contains(band, *area), "{area:?} is inside {band:?}");
+            assert!(
+                band.encloses(*area, Rect::ROUNDING),
+                "{area:?} is inside {band:?}"
+            );
             let middle = area.centre();
             assert_eq!(
                 landing(&held, space, size, middle, ObjectId(1)),
@@ -186,8 +188,11 @@ fn a_tray_narrower_than_a_card_keeps_its_cards_and_drops_inside_the_band() {
         let poses = table.tray_poses(&held);
         let rect = corner_bounds(camera.card_corners(poses.cards[0].1.transform()));
         assert!(rect.width > 0.0);
-        assert!(contains(band, rect), "{rect:?} is inside {band:?}");
-        assert!(contains(tray_boxes(&held, space, size)[1], rect));
+        assert!(
+            band.encloses(rect, Rect::ROUNDING),
+            "{rect:?} is inside {band:?}"
+        );
+        assert!(tray_boxes(&held, space, size)[1].encloses(rect, Rect::ROUNDING));
         assert_eq!(
             landing(
                 &held,

@@ -25,21 +25,10 @@ fn options(frame: &Frame) -> Vec<(String, bool)> {
         .expect("the chooser is open");
     (frame.resolved.iter())
         .filter(|element| element.role == Role::Button && element.opacity > 0.0)
-        .filter(|element| {
-            let at = bounds(element);
-            at.x >= modes.x
-                && at.right() <= modes.right() + 0.5
-                && at.y >= modes.y
-                && at.bottom() <= modes.bottom() + 0.5
-        })
+        .filter(|element| modes.encloses(bounds(element), 0.5))
         .map(|element| {
             let at = bounds(element);
-            let shows_face = faces.iter().any(|face| {
-                face.x >= at.x - 0.5
-                    && face.right() <= at.right() + 0.5
-                    && face.y >= at.y - 0.5
-                    && face.bottom() <= at.bottom() + 0.5
-            });
+            let shows_face = faces.iter().any(|face| at.encloses(*face, 0.5));
             (frame.name(element.name).to_owned(), shows_face)
         })
         .collect()

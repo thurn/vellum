@@ -27,10 +27,7 @@ use crate::prompts::feature::Details;
 use kit_base::tokens::{color, ratio, size, space, type_style};
 use kit_frame::frame::ElementId;
 use kit_scene::hit::PRESS_MARGIN;
-use kit_scene::{
-    Slot,
-    hit::{contains, intersection},
-};
+use kit_scene::{Slot, hit::intersection};
 
 use kit_ui::element::{Align, Anchor, AnchorTarget, Element, TextAlign, column, row, text};
 use kit_ui::input::Rect;
@@ -207,7 +204,7 @@ fn player_share_bounds(
         .chain(alongside_steppers)
         .chain(past_controls)
         .filter(|&bounds| {
-            contains(stage, bounds)
+            stage.encloses(bounds, Rect::ROUNDING)
                 && steppers
                     .iter()
                     .all(|&stepper| intersection(stepper, bounds).is_none())
@@ -388,7 +385,7 @@ fn edge_stepper(
         .chain(beside)
         .enumerate()
         .filter(|&(_, bounds)| {
-            contains(safe, bounds)
+            safe.encloses(bounds, Rect::ROUNDING)
                 && steppers
                     .iter()
                     .all(|&placed| intersection(placed, bounds).is_none())
@@ -430,7 +427,7 @@ fn beside(
         .into_iter()
         .flat_map(|x| tops.map(|top| rect(x, top, width, target)))
         .filter(|&bounds| {
-            contains(safe.rect, bounds)
+            safe.rect.encloses(bounds, Rect::ROUNDING)
                 && steppers
                     .iter()
                     .all(|&placed| intersection(placed, bounds).is_none())

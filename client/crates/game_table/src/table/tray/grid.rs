@@ -7,7 +7,7 @@ use kit_frame::frame::{
     ElementId, FrameBuilder, NameRef, Place, Resolved, Role, StateBits, TRAY_CARD_BOX_IDS,
     TRAY_GRID_IDS,
 };
-use kit_scene::hit::{contains, intersection};
+use kit_scene::hit::intersection;
 use kit_ui::scroll::Viewport;
 use vellum_protocol::protocol::ObjectId;
 
@@ -232,7 +232,7 @@ impl Table {
         if self.tray.share(self.tray.now).is_some() {
             let (_, pose) = *self.tray.poses.get(grid.cards.start + index)?;
             let pose = grid.pose_of(self.camera(), index, pose);
-            if contains(clip, self.grid_box(pose)) {
+            if clip.encloses(self.grid_box(pose), Rect::ROUNDING) {
                 return None;
             }
         }

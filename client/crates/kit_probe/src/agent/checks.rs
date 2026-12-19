@@ -14,7 +14,7 @@ use kit_frame::frame::{
     AnchorBox, Draw, Frame, Missing, NodeRef, Place, Ring, Role, ShapeAnchor, StateBits,
     outline_corners,
 };
-use kit_scene::hit::{Scratch, bounds, contains, intersection, is_within, visible_bounds};
+use kit_scene::hit::{Scratch, bounds, intersection, is_within, visible_bounds};
 use kit_ui::input::{Rect, Size};
 
 pub use super::reachable::{ReachableReuse, reachable, reachable_with};
@@ -170,7 +170,7 @@ pub fn on_screen(frame: &Frame, context: &Context) -> Vec<Fault> {
                 let overlap_y = safe.bottom().min(rect.bottom()) - safe.y.max(rect.y);
                 overlap_x < side.min(rect.width) || overlap_y < side.min(rect.height)
             } else {
-                !contains(safe, rect)
+                !safe.encloses(rect, Rect::ROUNDING)
             }
         })
         .map(|index| {
@@ -478,7 +478,7 @@ fn outline_problem(line: Rect, target: Rect, tolerance: f32) -> Option<String> {
         width: line.width + 2.0 * tolerance,
         height: line.height + 2.0 * tolerance,
     };
-    (!contains(around, target)).then(|| "does not go round its target".to_owned())
+    (!around.encloses(target, Rect::ROUNDING)).then(|| "does not go round its target".to_owned())
 }
 
 /// The rectangle on the window, in logical points, that bounds the line `ring`'s outline is

@@ -658,16 +658,6 @@ pub fn is_within(frame: &Frame, index: u32, ancestor: u32) -> bool {
     false
 }
 
-/// Whether `inner` lies wholly inside `outer`, allowing for rounding.
-#[must_use]
-pub fn contains(outer: Rect, inner: Rect) -> bool {
-    const SLACK: f32 = 0.01;
-    inner.x >= outer.x - SLACK
-        && inner.y >= outer.y - SLACK
-        && inner.right() <= outer.right() + SLACK
-        && inner.bottom() <= outer.bottom() + SLACK
-}
-
 /// The area two rectangles share, as a rectangle, or `None` when they only touch or are apart.
 #[must_use]
 pub fn intersection(a: Rect, b: Rect) -> Option<Rect> {

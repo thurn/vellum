@@ -219,13 +219,7 @@ fn a_hybrid_symbol_is_two_discs_inside_its_box() {
     assert_eq!(symbol.discs.len(), 2);
     let outer = symbol.rect;
     for (disc, _) in &symbol.discs {
-        assert!(
-            disc.x >= outer.x - 1e-3
-                && disc.y >= outer.y - 1e-3
-                && disc.right() <= outer.right() + 1e-3
-                && disc.bottom() <= outer.bottom() + 1e-3,
-            "{disc:?} inside {outer:?}"
-        );
+        assert!(outer.encloses(*disc, 1e-3), "{disc:?} inside {outer:?}");
     }
     assert_ne!(symbol.discs[0].1, symbol.discs[1].1);
     assert_eq!(block.glyphs.len(), 2, "one glyph for each half");
