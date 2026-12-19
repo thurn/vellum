@@ -317,6 +317,28 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 ..
             }
         ) | (
+            // "Counter target spell, then proliferate."
+            Effect::Counter(_),
+            Effect::Proliferate
+        ) | (
+            // "Discard a card at random, then draw two cards."
+            Effect::DiscardAtRandom { .. },
+            Effect::Draw { .. }
+        ) | (
+            // "Mill two cards, then you may return a permanent card from your graveyard to your
+            // hand." The optional step must be the milling player's own and must not name a
+            // target, since Oracle's choice happens on resolution.
+            Effect::Mill {
+                player: Players::You,
+                ..
+            },
+            Effect::May {
+                player: Players::You,
+                effect: Effect::ReturnToHand(
+                    Objects::Matching(..) | Objects::CardsIn { .. } | Objects::Those
+                ),
+            }
+        ) | (
             // "Exile Jace, then return him to the battlefield transformed".
             Effect::Exile(Objects::This),
             Effect::ReturnTransformed {

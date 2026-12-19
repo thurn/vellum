@@ -21,6 +21,7 @@ mod graveyards;
 mod keywords;
 mod land_plays;
 mod library;
+mod then_joins;
 mod life;
 mod mana;
 mod opening;
