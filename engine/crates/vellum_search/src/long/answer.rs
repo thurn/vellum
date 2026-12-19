@@ -234,7 +234,8 @@ impl<L: Layout> LongSearch<L> {
 /// chooses which creatures that they control, if any, will attack"), any choice of up to
 /// a number of objects, and picks from the player's own hand except for mulligan bottoms.
 /// At priority, hold against a cast or activation scored at 0 or less by the rollout policy,
-/// regardless of greedy's answer, with the same `never_cast` exemption.
+/// regardless of greedy's answer, with the same `never_cast` exemption, and against passing
+/// when greedy's answer is a land play.
 ///
 /// With [`Options::combat`], hold the planner's answer at combat declarations and targets.
 /// With [`Options::expert`], hold the default at every decision.
@@ -273,6 +274,12 @@ pub fn guarded<L: Layout>(
             Some(action @ (Opt::Cast { slot, .. } | Opt::Activate { slot, .. })) => {
                 eligible(slot) && policy.view(t, obs, d.player, false).action(action) <= 0
             }
+            // A land play the rollout policy scores above passing is held against passing:
+            // the turn's land drop is gone once the turn ends ([CR 305.2](https://yawgatog.com/resources/magic-rules/#R3052): "A player
+            // can normally play one land during their turn"), and a search that sees every
+            // line win eventually scores passing and the land play alike, so a tiny lead
+            // for passing is noise. Passing then needs the anchor's margin to win.
+            Some(Opt::Pass) => matches!(d.candidates.option(default), Some(Opt::PlayLand(_))),
             _ => false,
         },
         DecisionKind::Attacker | DecisionKind::ChooseUpTo => true,

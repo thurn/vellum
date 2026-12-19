@@ -656,3 +656,79 @@ fn doomsday_that_finds_every_card_unasked_orders_cards_its_caster_knows() {
         assert_eq!(d, question);
     }
 }
+
+/// Turn 14 of a goldfish game of the champion with `prove` and `goals`, when it passed with
+/// Underground Sea and Swamp in hand: five lands out, a hand of Dark Ritual, Daze, two
+/// Force of Will and Edge of Autumn, and the opponent a goldfish.
+fn idle_position() -> Scenario {
+    const MINE: [&str; 7] = [
+        DARK_RITUAL,
+        DAZE,
+        UNDERGROUND_SEA,
+        SWAMP,
+        EDGE_OF_AUTUMN,
+        FORCE_OF_WILL,
+        FORCE_OF_WILL,
+    ];
+    const OUT: [&str; 5] = [
+        UNDERCITY_SEWERS,
+        UNDERGROUND_SEA,
+        UNDERGROUND_SEA,
+        ISLAND,
+        UNDERGROUND_SEA,
+    ];
+    let mut owned = MINE.to_vec();
+    owned.extend(OUT);
+    Scenario::new("Turn 14 with two lands in hand and nothing to cast")
+        .at(14, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &OUT)
+        .hand(P0, &MINE)
+        .library(P0, rest_of(LEGACY_DOOMSDAY, &owned).leak())
+        .hand(P1, &MINE)
+        .library(P1, rest_of(LEGACY_DOOMSDAY, &MINE).leak())
+}
+
+/// The champion's search can find passing a hair better than playing a land when every line
+/// wins in the end, as on this goldfish turn. The guard holds the land play against passing,
+/// so passing has to win by the anchor's margin, but it does not hold a pass against a pass.
+#[test]
+fn the_guard_holds_a_land_play_against_passing() {
+    let (t, mut s) = vellum_scenario::position(&CARDS, &idle_position()).unwrap();
+    let mut x = Scratch::new();
+    let Step::Decide(d): Step<Small> = next(&mut s, &t, &mut x, &mut Replay) else {
+        panic!("the game is over before it starts");
+    };
+    let pass = vellum_engine::Choice(0);
+    let lands: Vec<_> = (0..d.len() as u16)
+        .map(vellum_engine::Choice)
+        .filter(|&c| matches!(d.candidates.option(c), Some(Opt::PlayLand(_))))
+        .collect();
+    assert_eq!(d.candidates.option(pass), Some(Opt::Pass));
+    assert_eq!(lands.len(), 2, "Underground Sea and Swamp");
+    let options = Options {
+        prove: true,
+        goals: true,
+        ..DEEP_SEARCHER.options
+    };
+    let policy = RolloutPolicy::with_rules(
+        &t,
+        Knowledge::Tuned,
+        Rules {
+            hold: true,
+            waste: true,
+            walker: true,
+            goals: true,
+        },
+    );
+    let obs = observe(&s, &t, &mut x, P0);
+    for land in lands {
+        assert!(
+            vellum_search::guarded(&t, &policy, obs, &d, land, pass, options),
+            "passing replaced the land play by a margin of noise"
+        );
+        assert!(
+            !vellum_search::guarded(&t, &policy, obs, &d, pass, land, options),
+            "a land play is held against nothing when the default is to pass"
+        );
+    }
+}
