@@ -73,7 +73,7 @@ pub(super) fn declare<L: Layout>(
             _ => false,
         }),
     };
-    pos.map(|i| Choice(i as u16))
+    pos.map(Choice::at)
 }
 
 /// The answer to the question that follows declaring `d`: what it attacks or blocks.
@@ -157,5 +157,5 @@ pub(super) fn option<L: Layout>(d: &Decision<L>, want: Opt<L>) -> Option<Choice>
             _ => None,
         },
     }
-    .map(|i| Choice(i as u16))
+    .map(Choice::at)
 }

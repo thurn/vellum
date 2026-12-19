@@ -87,6 +87,10 @@ Each of these checks explains itself when it fails.
   counters, damage, mana) through `bounded::Quantity` (`.quantity()` or
   `.quantity_i64()`), never `to_i64` or `to_i32_saturating`, so no score's
   arithmetic can overflow in a `Large` game.
+- `choice-position`: engine code outside tests builds an answer from a
+  candidate's position with `Choice::at(position)`, never `Choice(i as u16)` or
+  `u16::try_from`. A cast would wrap a position that is too large round to a
+  different candidate; `Choice::at` makes it an answer the engine refuses.
 - `clippy`'s `disallowed_methods` (`engine/clippy.toml`): `vellum_rules` and
   `vellum_search` read an object's characteristics through `State` queries, not
   through `CardDef::face`, `CardDef::front`, `Definition::face` or

@@ -113,7 +113,7 @@ impl Declare {
                 continue;
             };
             let mut copy = ahead::forced(table.s);
-            let choice = Choice(u16::try_from(i).expect("at most 64 candidates"));
+            let choice = Choice::at(i);
             let aim = ahead::answer(table, &mut copy, choice)
                 .filter(|next| next.prompt.purpose == purpose && next.prompt.part == Part::Aim);
             let targets = aim.map_or_else(Vec::new, |aim| aims(table, &aim));

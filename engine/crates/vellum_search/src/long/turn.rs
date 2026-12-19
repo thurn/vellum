@@ -86,7 +86,7 @@ fn search<L: Layout>(
     let mut proposal_rng = SplitMix64::new(seeds.next_u64());
     let mut scoring_rng = SplitMix64::new(seeds.next_u64());
     let proposal_limit = agent.settings.work / 8;
-    let mut roots: Vec<_> = (0..d.len()).map(|i| Choice(i as u16)).collect();
+    let mut roots: Vec<_> = (0..d.len()).map(Choice::at).collect();
     roots.sort_by_key(|&c| (c != default, d.candidates.option(c) != Some(Opt::Pass)));
     // Proposals have an eighth of the steps, and so of a deadline's time.
     let sight = agent.settings.family.sight;
@@ -553,7 +553,7 @@ impl<L: Layout> TurnSearch<'_, L> {
             let mut child = self.copy(&line);
             child.regret += scores[i].map_or(10_000, |s| i64::from(best) - i64::from(s));
             child.path.push((obs, actions[i]));
-            self.apply(&mut child, d, Choice(i as u16));
+            self.apply(&mut child, d, Choice::at(i));
             if can_widen::<L>() && ran_out(&child.state) {
                 return false;
             }
@@ -640,10 +640,7 @@ impl<L: Layout> TurnSearch<'_, L> {
             });
             let planned = seen.as_ref().and_then(|(obs, actions, _)| {
                 let want = policy?.get(obs)?;
-                actions
-                    .iter()
-                    .position(|a| a == want)
-                    .map(|i| Choice(i as u16))
+                actions.iter().position(|a| a == want).map(Choice::at)
             });
             if ours && planned.is_none() && policy.take().is_some() {
                 self.report.fallbacks += 1;

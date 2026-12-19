@@ -458,7 +458,7 @@ impl<L: Layout> LongSearch<L> {
             .each_ref()
             .map(|l| l.load(Ordering::Relaxed));
         let quiet = if d.kind == DecisionKind::Priority {
-            d.candidates.option(Choice(leader as u16)) == Some(Opt::Pass)
+            d.candidates.option(Choice::at(leader)) == Some(Opt::Pass)
         } else {
             anchor.is_none_or(|g| usize::from(g.index()) == leader)
         };

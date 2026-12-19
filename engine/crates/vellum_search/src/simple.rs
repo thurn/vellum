@@ -19,7 +19,7 @@ impl RandomAgent {
 
 impl<L: Layout> Agent<L> for RandomAgent {
     fn choose(&mut self, _obs: Observation<'_, L>, d: &Decision<L>, at: AgentDecision) -> Choice {
-        Choice(at.rng(self.seed).below(d.len() as u64) as u16)
+        Choice::at(at.rng(self.seed).below(d.len() as u64))
     }
 }
 
@@ -34,6 +34,6 @@ impl<L: Layout> Agent<L> for PassAgent {
             .candidates
             .options()
             .position(|o| matches!(o, Opt::Keep | Opt::Pass | Opt::No | Opt::Done));
-        Choice(declines.unwrap_or(0) as u16)
+        Choice::at(declines.unwrap_or(0))
     }
 }

@@ -45,7 +45,7 @@ pub fn add_previews<L: Layout>(
 
 /// The candidate at `i` as a choice.
 fn choice(i: usize) -> Choice {
-    Choice(u16::try_from(i).expect("at most 64 candidates"))
+    Choice::at(i)
 }
 
 /// The attackers each candidate of `d`, the open decision in `s`, may block, by slot, in

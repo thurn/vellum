@@ -44,6 +44,7 @@ from .. import (
     card_leaves,
     card_names,
     check_inputs,
+    choice_position,
     citations,
     conventions,
     discarded_push,
@@ -453,6 +454,12 @@ CHECKS: tuple[Check, ...] = (
         "source",
         lambda root: bounded_quantity.check(root),
         (*tree(bounded_quantity.SCANNED), module("bounded_quantity")),
+    ),
+    Check(
+        "choice-position",
+        "source",
+        lambda root: choice_position.check(root),
+        (*tree(choice_position.SCANNED), module("choice_position")),
     ),
     Check(
         "card-leaves",

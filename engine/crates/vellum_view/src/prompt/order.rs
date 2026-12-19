@@ -168,5 +168,5 @@ pub fn trigger_to_stack<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
     let (last, _) = (triggers(d).iter().enumerate())
         .max_by_key(|&(_, &opt)| resolves(s, t, opt))
         .expect("a decision has a candidate");
-    Choice(u16::try_from(last).expect("a choice names its candidate"))
+    Choice::at(last)
 }

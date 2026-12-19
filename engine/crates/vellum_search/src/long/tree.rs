@@ -422,7 +422,7 @@ impl<L: Layout> Tree<L> {
         if self.family.options.prior {
             let scores = scores(&mut self.x);
             let i = prior::pick(&self.nodes, &children, |i| scores[candidate_index(i)]);
-            return (children[i], Choice(candidate_index(i) as u16));
+            return (children[i], Choice::at(candidate_index(i)));
         }
         let unplayed = || {
             children
@@ -443,7 +443,7 @@ impl<L: Layout> Tree<L> {
                 unplayed().nth(pick)
             }
             .expect("a fresh child");
-            return (c, Choice(candidate_index(i) as u16));
+            return (c, Choice::at(candidate_index(i)));
         }
         // Equal bounds are broken at random: by index, the first candidate (passing, in a
         // priority decision) would take every tie, and with flat rewards the root's visits
@@ -469,7 +469,7 @@ impl<L: Layout> Tree<L> {
                 std::cmp::Ordering::Less => {}
             }
         }
-        (children[best.0], Choice(candidate_index(best.0) as u16))
+        (children[best.0], Choice::at(candidate_index(best.0)))
     }
 
     /// The child of `node` for the action `key`, added if it lacks one, counted as available.
@@ -577,7 +577,7 @@ pub(super) fn keys<L: Layout>(
 ) -> Vec<u64> {
     let mut bases = Vec::with_capacity(d.len());
     for i in 0..d.len() {
-        let c = Choice(i as u16);
+        let c = Choice::at(i);
         let mut h = DefaultHasher::new();
         d.player.hash(&mut h);
         d.kind.hash(&mut h);

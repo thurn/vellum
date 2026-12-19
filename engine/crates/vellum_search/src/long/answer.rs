@@ -173,7 +173,7 @@ impl<L: Layout> LongSearch<L> {
             capture.finish(&mut trees);
         }
         let (visits, rewards) = totals(&trees);
-        let best = Choice(self.pick(&trees) as u16);
+        let best = Choice::at(self.pick(&trees));
         let means = crate::mcts::tree_means(visits.len(), root_stats(&trees));
         let anchor = default.and_then(|g| {
             let search = checked.or(guards(best).then_some(best))?;

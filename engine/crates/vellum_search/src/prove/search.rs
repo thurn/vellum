@@ -320,7 +320,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         order: &mut Vec<Choice>,
     ) {
         order.clear();
-        let all = (0..d.len()).map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)));
+        let all = (0..d.len()).map(Choice::at);
         match role {
             Role::Pick if self.picks.len() - ctx.open >= ctx.free => {
                 order.extend(all.min_by_key(|&c| self.rank(s, d, c)));
@@ -468,7 +468,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
 /// candidate.
 pub(crate) fn passive<L: Layout>(d: &Decision<L>) -> Choice {
     (0..d.len())
-        .map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)))
+        .map(Choice::at)
         .find(|&c| {
             matches!(
                 d.candidates.option(c),

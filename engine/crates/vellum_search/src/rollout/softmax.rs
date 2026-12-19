@@ -73,12 +73,12 @@ impl Softmax<'_> {
             if w > 0.0 {
                 last = i;
                 if u < w {
-                    return Choice(i as u16);
+                    return Choice::at(i);
                 }
                 u -= w;
             }
         }
         // Rounding left the draw past the last weight.
-        Choice(last as u16)
+        Choice::at(last)
     }
 }

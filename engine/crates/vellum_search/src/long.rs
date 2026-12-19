@@ -390,12 +390,12 @@ impl<L: Layout> LongSearch<L> {
                 if b == g && cede {
                     // No challenger leads after the free rounds, so none gets the paired
                     // check, and the default is played whatever the last rounds find.
-                } else if b == g || !guards(Choice(b as u16)) {
+                } else if b == g || !guards(Choice::at(b)) {
                     if settled(trees, &plan, ROUNDS).is_none() {
                         self.rounds(trees, &plan, FREE_ROUNDS + 1..=ROUNDS, Stop::Settled);
                     }
                 } else if self.settings.family.options.paired {
-                    checked = Some(Choice(b as u16));
+                    checked = Some(Choice::at(b));
                 } else {
                     for tree in trees.iter_mut() {
                         tree.allowed = Some([b, g]);
@@ -404,7 +404,7 @@ impl<L: Layout> LongSearch<L> {
                     for tree in trees.iter_mut() {
                         tree.allowed = None;
                     }
-                    checked = Some(Choice(b as u16));
+                    checked = Some(Choice::at(b));
                 }
             }
         }

@@ -84,9 +84,7 @@ pub fn prompt_view<L: Layout>(
     // creature, enchantment, or land card onto the battlefield?" over Decline and Submit 0
     // (`sybcO8S7x6A 26:33.5`, `nBj2ikeYCtk 17:02.5`).
     let takes_none = d.prompt.purpose == Purpose::Look
-        && (0..d.len()).any(|i| {
-            u16::try_from(i).is_ok_and(|i| d.candidates.option(Choice(i)) == Some(Opt::Done))
-        });
+        && (0..d.len()).any(|i| d.candidates.option(Choice::at(i)) == Some(Opt::Done));
     let worded_as = if takes_none {
         d.prompt.part(Part::Whether)
     } else {

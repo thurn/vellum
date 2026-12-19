@@ -362,7 +362,7 @@ impl<L: Layout> Mcts<L> {
         let rollouts = self.grow(&mut trees, true);
         let work = trees.iter().map(Tree::steps).sum::<u64>() - before;
         let (visits, rewards) = totals(&trees);
-        let mut choice = Choice(leader(&visits) as u16);
+        let mut choice = Choice::at(leader(&visits));
         // A deadline that passed before every candidate had an iteration (`crate::stop`).
         if crate::stop::starved(visits.iter().copied()) {
             choice = self.policy.choose(&self.table, obs, d);

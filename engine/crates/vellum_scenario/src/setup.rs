@@ -363,7 +363,7 @@ fn arrange<L: Layout>(
         };
         debug_assert_eq!(d.kind, DecisionKind::PlayOrDraw);
         let play = (0..d.len())
-            .map(|i| Choice(u16::try_from(i).expect("choice fits in u16")))
+            .map(Choice::at)
             .find(|&c| d.candidates.option(c) == Some(Opt::Play))
             .expect("PlayOrDraw offers Play");
         apply(&mut s, t, &mut x, &mut Replay, play);

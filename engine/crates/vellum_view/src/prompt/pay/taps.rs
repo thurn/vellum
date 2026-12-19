@@ -73,7 +73,7 @@ fn alike<L: Layout>(s: &State<L>, offered: L::Slot, wanted: L::Slot) -> bool {
 
 /// The candidate at `i` as a choice.
 fn choice(i: usize) -> Choice {
-    Choice(u16::try_from(i).expect("at most 64 candidates"))
+    Choice::at(i)
 }
 
 /// Whether `cost` is of mana; otherwise the prompt counts it.

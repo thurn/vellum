@@ -600,7 +600,7 @@ fn plain_plan<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Option
     let mut sacrifices = false;
     let mut least: Option<(u32, Choice)> = None;
     for i in 0..d.len() {
-        let choice = Choice(u16::try_from(i).expect("at most 64 plans"));
+        let choice = Choice::at(i);
         let mut copy = crate::prompt::forced(s);
         apply(&mut copy, t, &mut scratch, &mut Replay, choice);
         if !(s.battlefield().iter()).all(|&slot| copy.is_current(s.object_ref(slot))) {

@@ -37,7 +37,7 @@ pub fn run(catalog: &'static Catalog, args: &[String]) -> Result<String, String>
         candidates
             .iter()
             .position(|candidate| candidate == name)
-            .map(|index| Choice(index as u16))
+            .map(Choice::at)
             .ok_or_else(|| {
                 format!(
                     "unknown choice {name:?}. Choices: {}",

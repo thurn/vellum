@@ -139,7 +139,7 @@ impl<L: Layout> Tree<L> {
             let child = self.select(node);
             path[depth] = child;
             depth += 1;
-            let choice = Choice((child - self.nodes[node as usize].first) as u16);
+            let choice = Choice::at(child - self.nodes[node as usize].first);
             apply(&mut s, t, &mut self.x, &mut Replay, choice);
             if node == self.root {
                 smart(&mut s);
@@ -201,7 +201,7 @@ impl<L: Layout> Tree<L> {
                 outcome = Some(over);
                 break;
             }
-            let c = Choice((child - self.nodes[node as usize].first) as u16);
+            let c = Choice::at(child - self.nodes[node as usize].first);
             game.apply(t, c);
             if depth == 0 {
                 game.smart();

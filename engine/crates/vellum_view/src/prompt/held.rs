@@ -565,7 +565,7 @@ impl Run {
                 self.steps.pop_front();
             }
             if let Some(i) = found {
-                return Some(Choice(u16::try_from(i).expect("at most 64 candidates")));
+                return Some(Choice::at(i));
             }
         }
         None

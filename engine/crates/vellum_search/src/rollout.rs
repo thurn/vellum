@@ -283,7 +283,7 @@ impl RolloutPolicy {
                 bottom = (i, s);
             }
         }
-        Choice(bottom.0 as u16)
+        Choice::at(bottom.0)
     }
 
     /// The policy's answer to `d` without its shortcut rule, as the opponents block in the
@@ -341,7 +341,7 @@ pub(crate) fn best<L: Layout>(
         }
     };
     for_each(d, &mut consider);
-    Choice(top.0 as u16)
+    Choice::at(top.0)
 }
 
 /// How a decision's scores become a choice.
@@ -395,7 +395,7 @@ fn beyond_library<L: Layout>(obs: Observation<'_, L>, d: &Decision<L>) -> Option
             first = Some(i);
         }
     });
-    beyond.then(|| Choice(first.unwrap_or(0) as u16))
+    beyond.then(|| Choice::at(first.unwrap_or(0)))
 }
 
 /// Whether `slot` is a creature token `me` controls with power 1 or less, the only permanent

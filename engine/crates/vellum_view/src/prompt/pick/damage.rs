@@ -112,7 +112,7 @@ impl Damage {
         self.after.insert(key, left);
         for (i, kind) in offered {
             let mut copy = s.clone();
-            let choice = Choice(u16::try_from(i).expect("at most 64 candidates"));
+            let choice = Choice::at(i);
             let Some(next) = ahead::answer(table, &mut copy, choice) else {
                 continue;
             };

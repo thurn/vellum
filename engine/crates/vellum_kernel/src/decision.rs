@@ -56,6 +56,18 @@ pub const fn Choice(index: u16) -> Choice {
 }
 
 impl Choice {
+    /// The answer that picks the candidate at `position` in a decision's candidates: the
+    /// `position`th object in ascending slot order, or the `position`th option. Every answer
+    /// built from a position goes through here, never through an `as u16` cast (the
+    /// `choice-position` source check refuses one). A position that does not fit a `u16`
+    /// becomes `u16::MAX`, which no decision's candidates reach (see the assertion below), so
+    /// [`Candidates::option`] refuses the answer. A cast would instead wrap round to a
+    /// different candidate, a legal answer that nobody chose.
+    #[inline]
+    pub fn at(position: impl TryInto<u16>) -> Choice {
+        Choice::Index(position.try_into().unwrap_or(u16::MAX))
+    }
+
     /// The index of an enumerated answer.
     pub fn index(self) -> u16 {
         match self {
@@ -137,6 +149,13 @@ impl<L: Layout> std::hash::Hash for Decision<L> {
 /// With 63 the candidates are 256 and the decision 312, as it was before decisions named the
 /// player who answers them.
 pub const OPTIONS: usize = 63;
+
+// `Choice::at` turns a position past `u16::MAX` into `u16::MAX`, which must name no candidate:
+// a decision has at most `OPTIONS` options, a catalog page `OPTIONS` numbers, and a pick among
+// objects one candidate per slot.
+const _: () = assert!(OPTIONS < u16::MAX as usize);
+const _: () = assert!(<crate::ids::LargeSlot as crate::ids::SlotId>::COUNT < u16::MAX as usize);
+const _: () = assert!(<crate::ids::Slot as crate::ids::SlotId>::COUNT < u16::MAX as usize);
 
 // A decision is copied with the state: the prompt and its object set take the bytes the
 // question each card once had its own variant for took, and no more.

@@ -216,7 +216,7 @@ pub fn answer<L: Layout>(
 
 /// The candidates of `d`, in order.
 fn choices<L: Layout>(d: &Decision<L>) -> impl Iterator<Item = Choice> + Clone {
-    (0..d.len()).map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)))
+    (0..d.len()).map(Choice::at)
 }
 
 /// The first candidate of `d` that is `wanted`. A decision among objects, such as the target

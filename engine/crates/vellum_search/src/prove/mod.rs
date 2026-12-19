@@ -221,7 +221,7 @@ impl<'t, L: Layout> Prover<'t, L> {
 /// The candidate of `d` that `answer` names, if any: the same option, the same object slot,
 /// or the same index for [`Answer::Index`].
 pub fn find<L: Layout>(d: &Decision<L>, answer: &Answer<L>) -> Option<Choice> {
-    let choices = (0..d.len()).map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)));
+    let choices = (0..d.len()).map(Choice::at);
     match *answer {
         Answer::Option(option) => choices
             .into_iter()

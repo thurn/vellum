@@ -526,7 +526,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
                 top = (i, score);
             }
         }
-        Some(Choice(top.0 as u16))
+        Some(Choice::at(top.0))
     }
 
     /// The score of declaring `plan` at decision `d`, with `pending` answering the

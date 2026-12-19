@@ -344,7 +344,7 @@ pub fn preferred_damage<L: Layout>(
             return None;
         };
         Some((
-            Choice(u16::try_from(i).expect("at most one lethal choice per recipient")),
+            Choice::at(i),
             lethal_damage(s, slot, deathtouch),
             s.derived(slot).power,
         ))

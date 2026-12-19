@@ -123,7 +123,7 @@ impl<L: Layout> Plan<L> {
         card: usize,
     ) -> Option<(Choice, L::Slot)> {
         (0..d.len()).find_map(|i| {
-            let c = Choice(u16::try_from(i).ok()?);
+            let c = Choice::at(i);
             let slot = candidate_slot(d, c)?;
             let fits = obs.knows(slot)
                 && obs.shown().definition(slot).key().index() == card
@@ -154,7 +154,7 @@ fn alike<L: Layout>(
 ) -> Option<(Choice, L::Slot)> {
     let slot = answer.slot()?;
     (0..d.len()).find_map(|i| {
-        let c = Choice(u16::try_from(i).ok()?);
+        let c = Choice::at(i);
         let other = candidate_slot(d, c)?;
         let fits = other != slot
             && interchangeable(obs.shown(), slot, other)

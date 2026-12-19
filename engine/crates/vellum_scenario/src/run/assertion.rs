@@ -245,7 +245,7 @@ impl<L: Layout> Runner<L> {
             ));
         }
         let offered = (0..d.len()).any(|i| {
-            matches!(d.candidates.option(vellum_engine::Choice(u16::try_from(i).unwrap())),
+            matches!(d.candidates.option(vellum_engine::Choice::at(i)),
                 Some(vellum_engine::Opt::Cast { slot, .. })
                     if self.s.object(slot).zone() == zone && self.name(slot) == card)
         });
@@ -276,7 +276,7 @@ impl<L: Layout> Runner<L> {
             ));
         }
         let offered = (0..d.len()).any(|i| {
-            matches!(d.candidates.option(vellum_engine::Choice(u16::try_from(i).unwrap())),
+            matches!(d.candidates.option(vellum_engine::Choice::at(i)),
             Some(vellum_engine::Opt::Activate { slot, ability })
                 if self.s.object(slot).zone() == vellum_engine::Zone::Battlefield
                     && self.s.controller(slot) == player
