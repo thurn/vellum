@@ -313,11 +313,12 @@ def return_exiled(under_yours: object, build: Build) -> str:
             "effect.under_your_control: differs from the text",
             "effect:ChangeZone.under_your_control",
         )
-    if not under_yours:
-        return "return_to_battlefield(those())"
+    # The hand-written flicker uses `put_onto_battlefield`: only that effect renders as
+    # one sentence, "Exile target creature, then return it to the battlefield".
     build.uses.add("use vellum_card::PutOnto;")
+    under = "Some(you())" if under_yours else "None"
     return (
-        "put_onto_battlefield(&PutOnto { objects: those(), under: Some(you()), "
+        f"put_onto_battlefield(&PutOnto {{ objects: those(), under: {under}, "
         "tapped: false, linked: false, attacking: None, counters: None })"
     )
 
