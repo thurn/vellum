@@ -9,7 +9,7 @@
 //! queues the views it emitted and the command's reply for the client to take (`take`). A game
 //! is then a function of its seed and the commands sent.
 //!
-//! It keeps no replays, ledger or bug reports, as `Live::new` keeps none without data folders.
+//! It keeps no replays, ledger or bug reports, as a `Live` keeps none without data folders.
 
 use std::cell::OnceCell;
 use std::sync::Arc;
@@ -22,7 +22,7 @@ use vellum_search::Budget;
 use vellum_session::{Progress, Seat, Sessions};
 use vellum_shell::Dirs;
 
-use crate::session::{Live, Session};
+use crate::session::{Live, Session, Setup};
 
 /// The search budget of every agent in a `SyncSession`'s games: one tree on the calling thread,
 /// so that a search draws only on its seed, and few rollouts, so that a whole game plays in
@@ -70,7 +70,11 @@ impl SyncSession {
         start.humans = vec![seat];
         start.agents = vellum_session::StartGame::others(start.seats(), &start.humans, opponent);
         let (replies, queued) = channel();
-        let live = Live::new(None, Inbox::new(replies.clone(), || true))
+        // Built as every app builds its session, with no data folder so that a run keeps
+        // nothing and repeats exactly, and with no telemetry or calibration, which need an
+        // installed app and a window.
+        let live = Setup::default()
+            .build(Inbox::new(replies.clone(), || true))
             .on_calling_thread(BUDGET)
             .playing(start);
         let mut session = Self {
@@ -118,7 +122,12 @@ impl SyncSession {
         start.humans = vec![Seat::P0];
         start.agents = vellum_session::StartGame::others(start.seats(), &start.humans, opponent);
         let (replies, queued) = channel();
-        let live = Live::new(Some(dirs), Inbox::new(replies.clone(), || true))
+        let setup = Setup {
+            data: Some(dirs),
+            ..Setup::default()
+        };
+        let live = setup
+            .build(Inbox::new(replies.clone(), || true))
             .on_calling_thread(BUDGET)
             .playing(start);
         let mut session = Self {

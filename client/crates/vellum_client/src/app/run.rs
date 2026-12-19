@@ -27,10 +27,9 @@ use super::{
 };
 #[cfg(feature = "tools")]
 use crate::fixture::Fixture;
-use crate::multiplayer::connect_iroh;
 use crate::options::{Options, Window};
 use crate::places::frames_dir;
-use crate::session::{self, Live};
+use crate::session;
 
 /// Runs the app as `options` say, until its window closes or `--for` has passed.
 ///
@@ -342,49 +341,40 @@ pub(super) fn source(
     }
     #[cfg(not(feature = "tools"))]
     let _ = options;
-    let resume = options.replay.clone();
     // A resumed replay or table, like a game an agent plays, keeps no replay or ledger.
     let data = journal::folders_for(options, || dirs.cloned().or_else(saved::data_dirs));
     journal::report_write_failures(inbox.clone());
-    let played_by = options.agent.as_ref().map(|agent| {
-        (
-            agent.clone(),
-            options.opponent.clone(),
-            options.deck.clone(),
-            options.seed,
-        )
-    });
-    let offer = options.offer.clone();
-    let calibrate = window != Window::None && data.is_some();
-    let settings = settings.cloned();
-    let analytics = telemetry.weak_telemetry();
-    let replays = telemetry.replays();
+    let data_kept = data.is_some();
+    let setup = session::Setup {
+        data,
+        replays: telemetry.replays(),
+        // Safe mode is the installed app's, after it crashed. A run from the command line starts
+        // as it is told.
+        recovery: false,
+        // Only the command line can name agents to offer, with `--offer`.
+        offered: options.offer.clone(),
+        // Only the command line can resume a replay file, with `--replay`. The installed app
+        // resumes its newest game from the data folder.
+        resume: options.replay.clone(),
+        // `--agent` plays a fresh game for the viewer, as the installed app's stand-in does.
+        played_by: options.agent.as_ref().map(|agent| session::PlayedBy {
+            agent: agent.clone(),
+            opponent: options.opponent.clone(),
+            deck: options.deck.clone(),
+            seed: options.seed,
+        }),
+        // Measuring needs a window that shows the start screen, and a data folder to save the
+        // result in. The installed app always has both.
+        calibration: (window != Window::None && data_kept).then(|| session::Calibration {
+            settings: settings.cloned(),
+            telemetry: telemetry.weak_telemetry(),
+        }),
+    };
     Ok(Source::Live(session::spawn(
         options.search_class,
         {
             let inbox = inbox.clone();
-            move || {
-                let mut live = Live::new(data.clone(), inbox.clone())
-                    .offering(&offer)
-                    .uploading(replays.clone());
-                if let Some(path) = resume.clone() {
-                    live = live.resuming(path);
-                }
-                live = connect_iroh(live, data.as_ref().map(|dirs| dirs.data.clone()));
-                if calibrate {
-                    live = live.calibrating(
-                        settings.as_ref(),
-                        analytics.clone(),
-                        Box::new(|| Some(crate::calibration::measure())),
-                    );
-                }
-                match &played_by {
-                    Some((agent, opponent, deck, seed)) => live
-                        .played_by(agent, opponent, deck, *seed)
-                        .expect("validated deck"),
-                    None => live,
-                }
-            }
+            move || setup.build(inbox.clone())
         },
         inbox,
     )))

@@ -1,6 +1,6 @@
-//! An app built as `app/feeds.rs` builds it (a `Live` connected through `multiplayer::connect`)
-//! opens a room on `SessionCommand::OpenRoom`, and a second app built the same way joins it on
-//! `SessionCommand::Join`, over `MemoryLink` in place of iroh. Before the two apps shared that
+//! An app built as every app builds its session (`session::Setup`, which connects its `Live`
+//! through `multiplayer::connect`) opens a room on `SessionCommand::OpenRoom`, and a second app
+//! built the same way joins it on `SessionCommand::Join`, over `MemoryLink` in place of iroh. Before the two apps shared that
 //! function, the installed app's `Live` was never given hosting or joining, so both commands
 //! failed with `SessionError::Disconnected`.
 
@@ -13,16 +13,19 @@ use std::time::{Duration, Instant};
 use app_client::Input;
 use app_client::command::{OpenRoom, Reply, SessionCommand};
 use vellum_client::multiplayer::{Endpoint, Guest, connect};
-use vellum_client::session::{Live, Session};
+use vellum_client::session::{Session, Setup};
 use vellum_host::Inbox;
 use vellum_link::{Invite, Link, LinkError, memory};
 use vellum_shell::{Dirs, Profile};
 
 const WAIT: Duration = Duration::from_secs(30);
 
-fn app(data: &Path, inbox: Inbox) -> Live {
-    let dirs = Dirs::new(data, data.join("logs"), &Profile::default());
-    Live::new(Some(dirs), inbox)
+/// The setup of an installed app whose data folder is `data`.
+fn app(data: &Path) -> Setup {
+    Setup {
+        data: Some(Dirs::new(data, data.join("logs"), &Profile::default())),
+        ..Setup::default()
+    }
 }
 
 #[test]
@@ -62,28 +65,30 @@ fn an_app_connected_the_way_the_installed_app_is_hosts_and_joins() {
     let (guest_sender, _guest_inputs) = channel();
     let host_data = data.path().join("host");
     let guest_data = data.path().join("guest");
-    let mut host = connect(
-        app(&host_data, Inbox::new(host_sender, || true)),
-        Some(host_data.clone()),
-        open,
-        |_| unreachable!("the host does not join"),
-    );
-    let mut guest = connect(
-        app(&guest_data, Inbox::new(guest_sender, || true)),
-        Some(guest_data.clone()),
-        |_| unreachable!("the guest does not host"),
-        move |data: Option<PathBuf>| {
-            let links = links.clone();
-            let dial = move |_: &Invite| -> Result<Box<dyn Link>, LinkError> {
-                let (guest, host) = memory::pair();
-                links
-                    .send(Box::new(host.with_peer_key([1; 32])))
-                    .map_err(|_| LinkError::Closed)?;
-                Ok(Box::new(guest))
+    let mut host = app(&host_data)
+        .build_connected(Inbox::new(host_sender, || true), |live, data| {
+            connect(live, data, open, |_| unreachable!("the host does not join"))
+        });
+    let mut guest =
+        app(&guest_data).build_connected(Inbox::new(guest_sender, || true), |live, data| {
+            let join = move |data: Option<PathBuf>| {
+                let links = links.clone();
+                let dial = move |_: &Invite| -> Result<Box<dyn Link>, LinkError> {
+                    let (guest, host) = memory::pair();
+                    links
+                        .send(Box::new(host.with_peer_key([1; 32])))
+                        .map_err(|_| LinkError::Closed)?;
+                    Ok(Box::new(guest))
+                };
+                Guest::new(String::new(), data, Box::new(dial))
             };
-            Guest::new(String::new(), data, Box::new(dial))
-        },
-    );
+            connect(
+                live,
+                data,
+                |_| unreachable!("the guest does not host"),
+                join,
+            )
+        });
 
     let open = OpenRoom {
         format: None,

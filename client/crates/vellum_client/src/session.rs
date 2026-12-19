@@ -28,6 +28,7 @@ mod guard;
 #[cfg(not(feature = "tools"))]
 mod no_playground;
 mod searched;
+mod setup;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -51,6 +52,7 @@ pub use decklist::decklist_records;
 #[cfg(not(feature = "tools"))]
 use no_playground as playground;
 pub use searched::{Searched, search_report};
+pub use setup::{Calibration, PlayedBy, Setup};
 
 /// Handle to the session thread's current [`Sessions`], updated whenever the session thread
 /// builds or rebuilds its [`Live`] session.
@@ -514,31 +516,6 @@ impl Live {
     /// Where the game in progress stands, when it plays on the calling thread.
     pub(crate) fn progress(&self) -> Option<vellum_session::Progress> {
         self.sessions.progress()
-    }
-
-    /// The same sessions, which start a fresh game of `deck` (default `options::DECK`) against
-    /// `opponent` (default `options::OPPONENT`), with the agent `name` answering the person's
-    /// decisions in their place: for a phone's unattended runs, which measure drawing while
-    /// the AI searches. The seed is `seed`, or the clock's when `None`, as `Sessions::start`
-    /// deals one.
-    ///
-    /// # Errors
-    ///
-    /// When `deck` is not a known key, naming the valid keys.
-    pub fn with_stand_in(
-        self,
-        name: &str,
-        deck: Option<&str>,
-        opponent: Option<&str>,
-        seed: Option<u64>,
-    ) -> Result<Self, String> {
-        let seed = seed.unwrap_or_else(clock_seed);
-        self.played_by(
-            name,
-            opponent.unwrap_or(crate::options::OPPONENT),
-            deck.unwrap_or(crate::options::DECK),
-            seed,
-        )
     }
 }
 

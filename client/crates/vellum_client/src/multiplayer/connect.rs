@@ -1,6 +1,6 @@
-//! The one place that connects a `Live` session to multiplayer. Both the standalone `vellum`
-//! binary (`app/run.rs`) and the library that `Vellum.app` loads (`app/feeds.rs`) build their
-//! `Live` through this, so that neither can host or join without the other: a `Live` without
+//! The one place that connects a `Live` session to multiplayer. Every app builds its `Live`
+//! through `session::Setup`, which connects it here, so that none can host or join without the
+//! others: a `Live` without
 //! `hosting_with` refuses `OpenRoom`, and one without `joining_as` refuses `Join` and `Rejoin`,
 //! each with `SessionError::Disconnected`.
 

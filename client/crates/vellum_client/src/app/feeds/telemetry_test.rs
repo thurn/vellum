@@ -25,7 +25,7 @@ use vellum_host::{Class, Draw, FrameLoop, Handle, Inbox, Opened, Shown, Ticks, s
 use vellum_protocol::{DECKS, GameUpdate, Status};
 use vellum_telemetry::{Consent, FakeClock, Headers, Kind, Telemetry, Urls, identity};
 
-use super::{Finish, Live, Parts, Saver, Source, surface_app_feed};
+use super::{Finish, Parts, Saver, Source, surface_app_feed};
 use crate::bugs::Bugs;
 use crate::session;
 use crate::tier::Tiered;
@@ -88,7 +88,7 @@ impl PlayedMatch {
                 let dirs = dirs.clone();
                 let inbox = inbox.clone();
                 move || {
-                    Live::new(Some(dirs.clone()), inbox.clone())
+                    session::Live::new(Some(dirs.clone()), inbox.clone())
                         .offering(&["random".to_owned()])
                         .on_calling_thread(crate::sync::BUDGET)
                         .uploading(replays.clone())

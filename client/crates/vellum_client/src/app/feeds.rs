@@ -13,9 +13,8 @@ use crate::bugs::Bugs;
 use crate::console::ConsoleService;
 use crate::fixture::Fixture;
 use crate::frame_log::Run;
-use crate::multiplayer::connect_iroh;
 use crate::places::{checkout, now_ms};
-use crate::session::{self, Live};
+use crate::session;
 use crate::settings::Saver;
 
 /// The feed of a phone's app (`vellum_client`'s C functions): it replays `fixture`, the recording
@@ -183,9 +182,7 @@ pub(crate) fn surface_live_feed(
         monitor_version,
         staged,
     );
-    let replays = telemetry.replays();
-    let calibrate = installed.is_some() && stand_in.is_none();
-    let analytics = telemetry.weak_telemetry();
+    let calibrate = installed.is_some();
     let resolved = stand_in.map(resolve_stand_in);
     let game = resolved.as_ref().map(|(agent, deck, opponent, seed)| {
         game::description(agent, opponent, deck, *seed, vellum_host::Class::Default)
@@ -218,30 +215,34 @@ pub(crate) fn surface_live_feed(
     let replays_dir = dirs.data.join("replays");
     let console_history_path = Some(load_console_history(&dirs.data, &inbox));
     let console_inbox = inbox.clone();
-    let in_recovery = recovery.is_some();
+    let setup = session::Setup {
+        data: Some(dirs.clone()),
+        replays: telemetry.replays(),
+        recovery: recovery.is_some(),
+        // Only the command line can name agents to offer (`--offer`).
+        offered: Vec::new(),
+        // Only the command line can resume a replay file (`--replay`). This app resumes its
+        // newest game from the data folder.
+        resume: None,
+        played_by: resolved.map(|(agent, deck, opponent, seed)| session::PlayedBy {
+            agent,
+            opponent,
+            deck,
+            seed,
+        }),
+        // An installed app has saved settings to keep the result in. A phone's unattended
+        // runs, which have none, measure nothing.
+        calibration: calibrate.then(|| session::Calibration {
+            settings: settings.clone(),
+            telemetry: telemetry.weak_telemetry(),
+        }),
+    };
     let recovery_reason = recovery.map(|marker| marker.reason.as_str().to_owned());
     let commands = session::spawn(
         vellum_host::Class::Default,
         {
             let inbox = inbox.clone();
-            move || {
-                // Connected in every mode: hosting and joining cost nothing until used.
-                let live = Live::new(Some(dirs.clone()), inbox.clone())
-                    .uploading(replays.clone())
-                    .with_recovery_mode(in_recovery);
-                let live = connect_iroh(live, Some(dirs.data.clone()));
-                match &resolved {
-                    Some((agent, deck, opponent, seed)) => live
-                        .with_stand_in(agent, Some(deck), Some(opponent), Some(*seed))
-                        .expect("validated stand-in deck"),
-                    None if calibrate && !in_recovery => live.calibrating(
-                        settings.as_ref(),
-                        analytics.clone(),
-                        Box::new(|| Some(crate::calibration::measure())),
-                    ),
-                    None => live,
-                }
-            }
+            move || setup.build(inbox.clone())
         },
         inbox,
     );
