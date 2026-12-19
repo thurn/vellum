@@ -321,3 +321,34 @@ fn bowed_and_vertical_verb_segments_over_the_same_spot_are_tracked() {
     assert!(!straight_track.acted(200 * MS), "settle is not a verb act");
     assert!(straight_track.acted(300 * MS), "verb has begun");
 }
+
+/// A beat of `set`s gives a card one segment that takes no time for each `set`, all beginning
+/// together, and only the last of them decides its pose. A full track drops the others before
+/// any segment that ended, so the card still stands where it started and its slide still moves
+/// it until the beat begins.
+#[test]
+fn a_full_track_drops_segments_that_begin_with_the_new_one_first() {
+    let mut track = Track::default();
+    track.push(segment(0, 0, at(0.0), at(0.0)), 0).unwrap();
+    track
+        .push(segment(100 * MS, 50 * MS, at(0.0), at(5.0)), 0)
+        .unwrap();
+    for i in 2..SEGMENTS {
+        track.append(segment(300 * MS, 0, at(i as f32), at(i as f32 + 1.0)));
+    }
+    assert_eq!(track.segments().len(), SEGMENTS);
+    track.append(segment(300 * MS, 0, at(16.0), at(40.0)));
+    let starts: Vec<u64> = track.segments().iter().map(|s| s.start / MS).collect();
+    assert_eq!(starts, vec![0, 100, 300]);
+    assert_eq!(
+        track.pose_at(50 * MS),
+        at(0.0),
+        "it stands where it started"
+    );
+    assert_eq!(track.pose_at(200 * MS), at(5.0), "the slide still moves it");
+    assert_eq!(
+        track.pose_at(300 * MS),
+        at(40.0),
+        "and the last set places it"
+    );
+}

@@ -201,17 +201,21 @@ impl Track {
 
     /// Adds `segment` after every segment that starts no later than it, so that of two that
     /// start together the one added last decides the pose. When the track is full it first
-    /// drops the segments that only changed how high the object lies and ended by `now`, except
-    /// the first (`drop_layers`), and then those that ended by `now`, all but the latest of
-    /// them: that one still gives the pose until the next begins, and no time from `now` on
-    /// can reach the others, because a later segment has begun. A segment that has not ended
-    /// is never dropped, since a script laid out ahead of time holds segments that lie in the
-    /// future, so with none ended a full track refuses the new one.
+    /// drops the segments that `segment` supersedes (`drop_superseded`), then the segments that
+    /// only changed how high the object lies and ended by `now`, except the first
+    /// (`drop_layers`), and then those that ended by `now`, all but the latest of them: that
+    /// one still gives the pose until the next begins, and no time from `now` on can reach the
+    /// others, because a later segment has begun. A segment that has not ended is never
+    /// dropped, since a script laid out ahead of time holds segments that lie in the future, so
+    /// with none ended a full track refuses the new one.
     ///
     /// # Errors
     ///
     /// `Full` when the track holds `SEGMENTS` segments and at most one of them has ended.
     pub fn push(&mut self, segment: Segment, now: u64) -> Result<(), Full> {
+        if self.segments.is_full() {
+            self.drop_superseded(segment.start);
+        }
         if self.segments.is_full() {
             self.drop_layers(now);
         }
@@ -234,13 +238,17 @@ impl Track {
         Ok(())
     }
 
-    /// Appends to a track already cut to the start of `segment`.
+    /// Appends to a track already cut to the start of `segment`. A full track makes room as
+    /// `push` does, and if no segment has ended, starts over from `segment`.
     pub fn append(&mut self, segment: Segment) {
         debug_assert!(
             self.segments()
                 .last()
                 .is_none_or(|last| last.start <= segment.start)
         );
+        if self.segments.is_full() {
+            self.drop_superseded(segment.start);
+        }
         if self.segments.is_full() {
             self.drop_layers(segment.start);
         }
@@ -278,6 +286,27 @@ impl Track {
         self.segments
             .truncate(self.segments.partition_point(|s| s.start <= t));
         true
+    }
+
+    /// Drops every segment after the first that starts at `start`, which a segment added at
+    /// `start` supersedes: from `start` on the segment added last decides the pose, and before
+    /// `start` none of them has begun, so the pose at no time changes. The first segment stays,
+    /// since it gives the pose before any segment begins.
+    ///
+    /// A `set` step lands each card it places again where it now rests, with a segment that
+    /// takes no time. A beat of fifteen `set`s that each clear one token's summoning sickness
+    /// gives every card of the token's row fifteen such segments at the same moment. Without
+    /// this, they filled the card's track. `drop_ended` then dropped the segment that held the
+    /// card where it rested before the script and the slide of an earlier untap, so until the
+    /// beat began the card stood where one of its `set`s left it: a pile of tokens at full size
+    /// covered a card of the same row still drawn at the smaller size of the steps before.
+    fn drop_superseded(&mut self, start: u64) {
+        let mut index = 0;
+        self.segments.retain(|s| {
+            let retain = index == 0 || s.start != start;
+            index += 1;
+            retain
+        });
     }
 
     /// Drops every segment after the first that ended by `now` and only changed how high the

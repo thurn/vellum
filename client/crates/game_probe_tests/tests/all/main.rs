@@ -28,6 +28,7 @@ mod stories;
 mod table_attachments;
 mod table_compact;
 mod table_compact_picks;
+mod table_untap_piles;
 mod verbs_fly_draw;
 mod verbs_leaving;
 mod verbs_lift;
