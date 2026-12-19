@@ -1,7 +1,8 @@
 //! Neighbouring values of damage and prevention instructions.
 
-use vellum_card::{Amount, Effect, Filter, PreventSide, Prevention, Recipients};
+use vellum_card::{Amount, Effect, Filter, Players, PreventSide, Prevention, Recipients};
 
+use super::super::super::operands::{self, recipient_players};
 use super::{Kind, Neighbours, amounts, objects, players};
 
 pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -20,7 +21,7 @@ pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind,
         );
         return;
     }
-    for (name, to) in recipients(to) {
+    for (name, to) in recipients(to, operands::recipients) {
         add(
             Kind::DamageRecipients,
             name,
@@ -47,7 +48,7 @@ pub(super) fn preventing(
         side,
         combat_only,
     };
-    for (name, to) in recipients(to) {
+    for (name, to) in recipients(to, shielded) {
         if side == PreventSide::To || matches!(to, Recipients::Permanents(_)) {
             add(
                 Kind::DamageRecipients,
@@ -107,21 +108,34 @@ pub(super) fn preventing(
     }
 }
 
+/// Giving both players a shield would still protect the player targeted. Move that
+/// protection to an opponent instead, so a shield cast on yourself no longer protects you.
+fn shielded(who: Players) -> Neighbours<Players> {
+    if matches!(who, Players::Target(_)) {
+        operands::alternative(who, Players::EachOpponent)
+    } else {
+        players(who)
+    }
+}
+
 /// The neighbours of who is dealt damage: other players or objects, and for both, only the
 /// players or only the permanents of the two.
-fn recipients(to: Recipients) -> Neighbours<Recipients> {
+fn recipients(
+    to: Recipients,
+    alternatives: fn(Players) -> Neighbours<Players>,
+) -> Neighbours<Recipients> {
+    let mut out = recipient_players(to, alternatives);
     match to {
-        Recipients::Players(p) => players(p)
-            .into_iter()
-            .map(|(n, p)| (n, Recipients::Players(p)))
-            .collect(),
-        Recipients::Permanents(o) => objects(o)
-            .into_iter()
-            .map(|(n, o)| (n, Recipients::Permanents(o)))
-            .collect(),
-        Recipients::Both(p, o) => vec![
+        Recipients::Players(_) => {}
+        Recipients::Permanents(o) => out.extend(
+            objects(o)
+                .into_iter()
+                .map(|(n, o)| (n, Recipients::Permanents(o))),
+        ),
+        Recipients::Both(p, o) => out.extend([
             ("only players".to_owned(), Recipients::Players(p)),
             ("only permanents".to_owned(), Recipients::Permanents(o)),
-        ],
+        ]),
     }
+    out
 }

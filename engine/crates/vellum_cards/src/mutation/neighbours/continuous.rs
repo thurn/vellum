@@ -275,18 +275,16 @@ fn replacement_events(
             },
         ));
     }
-    if let Replaced::Tokens { players } = replacement.replaces {
-        for (name, players) in operands::players(players) {
-            out.push((
-                "replacement event",
-                Kind::ReplacementEvent,
-                name,
-                Replacement {
-                    replaces: Replaced::Tokens { players },
-                    ..*replacement
-                },
-            ));
-        }
+    for (name, replaces) in operands::replacement_players(replacement.replaces) {
+        out.push((
+            "replacement event",
+            Kind::ReplacementEvent,
+            name,
+            Replacement {
+                replaces,
+                ..*replacement
+            },
+        ));
     }
     if let Replaced::Counters {
         objects,
@@ -431,7 +429,12 @@ fn you_control(n: u8, filter: &'static Filter) -> impl Iterator<Item = (String, 
 
 pub(super) fn rules(rule: &RuleChange) -> Vec<(Kind, String, RuleChange)> {
     let mut out = Vec::new();
-    for (name, players) in operands::players(rule.players) {
+    let alternatives = if rule.players == vellum_card::Players::ThatPlayer {
+        operands::alternative(rule.players, vellum_card::Players::You)
+    } else {
+        operands::players(rule.players)
+    };
+    for (name, players) in alternatives {
         out.push((
             Kind::RulePlayers,
             format!("rule players {name}"),

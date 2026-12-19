@@ -32,6 +32,7 @@ mod turn;
 pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
     let mut out: Vec<(Kind, String, Effect)> = Vec::new();
     let mut add = |kind, name: String, changed: Effect| out.push((kind, name, changed));
+    super::operands::instruction_players(*effect, &mut add);
     match *effect {
         Effect::Keyword(effect) => keyword::keyword(*effect, &mut add),
         Effect::Subgame => add(Kind::SequenceStep, "skip".to_owned(), Effect::NOTHING),
@@ -144,7 +145,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 count,
                 prompt,
             };
-            player_count(player, count, build, &mut add);
+            for (name, count) in amounts(count) {
+                add(Kind::Amount, name, build(player, count));
+            }
             for (name, among) in objects(among) {
                 let changed = Effect::ChooseCards {
                     player,
@@ -166,15 +169,6 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::LookAt { player, cards } => {
             for (name, player) in chooser(player) {
                 add(Kind::EffectPlayers, name, Effect::LookAt { player, cards });
-            }
-        }
-        Effect::ChooseValue { player, .. } => {
-            for (name, who) in chooser(player) {
-                let mut changed = *effect;
-                if let Effect::ChooseValue { player, .. } = &mut changed {
-                    *player = who;
-                }
-                add(Kind::EffectPlayers, name, changed);
             }
         }
         Effect::CounterInto { spells, zone } => {
@@ -558,7 +552,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::AddManaOfKind { .. }
         | Effect::AddManaUntilEndOfCombat { .. }
         | Effect::AddManaOfOneColor { .. }
-        | Effect::AddManaInAnyCombination { .. } => mana::amount(effect, &mut add),
+        | Effect::AddManaInAnyCombination { .. } => mana::neighbours(effect, &mut add),
         Effect::Modify { .. } => modify::modify(effect, &mut add),
         Effect::ChangeText { .. } => modify::change_text(effect, &mut add),
         Effect::ExchangeControl(first, second) => {
@@ -757,6 +751,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::DoubleCounters { .. }
         | Effect::Monstrosity(_)
         | Effect::Adapt(_)
+        | Effect::ChooseValue { .. }
         | Effect::FlipCoin(_)
         | Effect::MarkAbilityUsed
         | Effect::Proliferate

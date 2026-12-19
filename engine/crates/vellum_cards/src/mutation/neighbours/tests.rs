@@ -1,19 +1,21 @@
 //! The nodes [`unmutated`] reports, on real cards.
 
-use super::{lines, unmutated, unmutated_except};
+use vellum_card::{Amount, Behavior, Effect, Objects, Players, Recipients};
+
+use super::{lines, mutants, unmutated, unmutated_except};
 use crate::CARDS;
+use crate::mutation::{cards_with_mutant, result};
 
 fn card(name: &str) -> &'static vellum_card::CardDef {
     CARDS.get(name).expect("the card has a definition")
 }
 
-/// Hypnotic Specter's "that player discards a card at random" names the damaged player, for
-/// which the mutation code has no neighbour.
+/// A mana ability must add the mana it advertises to its controller.
 #[test]
 fn a_player_with_no_neighbour_is_reported() {
-    let found = unmutated(card("Hypnotic Specter"));
+    let found = unmutated(card("Llanowar Elves"));
     assert!(
-        found.contains(&"ability 0: Players::ThatPlayer".to_owned()),
+        found.contains(&"ability 0: Players::You".to_owned()),
         "{found:?}"
     );
 }
@@ -26,24 +28,65 @@ fn a_card_whose_every_node_has_a_neighbour_reports_nothing() {
 
 #[test]
 fn a_listed_value_is_left_out() {
-    let listed = [("Players::ThatPlayer", "a reason")];
-    let found = unmutated_except(card("Hypnotic Specter"), &listed);
+    let listed = [("Players::You", "a reason")];
+    let found = unmutated_except(card("Llanowar Elves"), &listed);
     assert!(
-        !found
-            .iter()
-            .any(|line| line.ends_with("Players::ThatPlayer")),
+        !found.iter().any(|line| line.ends_with("Players::You")),
         "{found:?}"
     );
 }
 
-/// Dark Ritual's "add {B}{B}{B}" adds mana to you. Its neighbours change the mana, and no
-/// neighbour code asks for the player's, so the player is a node no mutant changes.
-#[test]
-fn a_node_no_neighbour_code_asks_for_is_reported() {
-    let found = unmutated(card("Dark Ritual"));
+/// The changed recipient must affect the final position of a generated play that still
+/// resolves. An invalid answer or a change to an intermediate position would not prove that.
+fn visible_recipient(name: &str, changed: impl Fn(&Effect) -> bool) {
+    let def = card(name);
+    let mutant = mutants(def)
+        .into_iter()
+        .find(|m| matches!(m.def.faces[0].abilities[0].body(), Behavior::Data(e) if changed(e)))
+        .expect("a valid mutant changes the recipient alone");
+    let table = cards_with_mutant(mutant.def);
     assert!(
-        found.contains(&"ability 0: Players::You".to_owned()),
-        "{found:?}"
+        crate::derive::of_card(def).iter().any(|scenario| {
+            let original = result(&CARDS, scenario).expect("the original play succeeds");
+            result(table, scenario).is_ok_and(|other| other.snapshot != original.snapshot)
+        }),
+        "{name}: {}",
+        mutant.neighbour
+    );
+}
+
+/// Dark Ritual still adds three black mana when the opponent receives it.
+#[test]
+fn fixed_mana_can_go_to_the_other_player() {
+    visible_recipient("Dark Ritual", |e| {
+        matches!(
+            e,
+            Effect::AddManaOfKind {
+                player: Players::EachOpponent,
+                kind: vellum_card::ManaColor::Black,
+                amount: Amount::Fixed(3),
+            }
+        )
+    });
+    assert!(unmutated(card("Dark Ritual")).is_empty());
+}
+
+/// Lightning Bolt can still hit the targeted permanent when both players take damage.
+#[test]
+fn damage_can_change_only_the_player_of_a_mixed_target() {
+    visible_recipient("Lightning Bolt", |e| {
+        matches!(
+            e,
+            Effect::DealDamage {
+                to: Recipients::Both(Players::EachPlayer, Objects::Target(_)),
+                amount: Amount::Fixed(3),
+            }
+        )
+    });
+    assert!(
+        !unmutated(card("Lightning Bolt"))
+            .iter()
+            .any(|line| line.ends_with("Players::Target"))
     );
 }
 
@@ -117,26 +160,42 @@ fn an_entry_placeholder_does_not_cover_the_same_player_in_its_effect() {
     );
 }
 
-/// Copper Tablet's upkeep has no object. Changing its subject to "this" fails listener
-/// validation. Changing whose upkeep it is leaves "that player" in the damage instruction.
+/// Copper Tablet's upkeep has no object. Its trigger and damage instruction can each
+/// change the player they name without changing the other one.
 #[test]
-fn the_upkeep_player_covers_neither_the_subject_nor_the_damage_recipient() {
+fn the_upkeep_player_and_damage_recipient_change_independently() {
     let def = card("Copper Tablet");
     let found = unmutated(def);
     assert!(
         found.iter().any(|line| line.ends_with("Subject::A")),
         "{found:?}"
     );
-    assert!(
-        found
-            .iter()
-            .any(|line| line.ends_with("Players::ThatPlayer")),
-        "{found:?}"
-    );
+    let changes = mutants(def);
+    let changes_player = |kind, whose, to| {
+        changes.iter().any(|m| {
+            let ability = &m.def.front().abilities[0];
+            m.kind == kind
+                && ability.trigger().is_some_and(|t| t.whose == whose)
+                && matches!(ability.body(), Behavior::Data(Effect::DealDamage {
+                    to: Recipients::Players(recipient), amount: Amount::Fixed(1)
+                }) if *recipient == to)
+        })
+    };
+    assert!(changes_player(
+        super::Kind::TriggerPlayer,
+        Players::EachOpponent,
+        Players::ThatPlayer
+    ));
+    assert!(changes_player(
+        super::Kind::DamageRecipients,
+        Players::EachPlayer,
+        Players::EachOther(&Players::ThatPlayer)
+    ));
     assert!(
         !found
             .iter()
-            .any(|line| line.ends_with("Players::EachPlayer")),
+            .any(|line| line.ends_with("Players::EachPlayer")
+                || line.ends_with("Players::ThatPlayer")),
         "{found:?}"
     );
 }
@@ -144,7 +203,7 @@ fn the_upkeep_player_covers_neither_the_subject_nor_the_damage_recipient() {
 /// The caster changes independently of the spell filter and the count of spells cast.
 #[test]
 fn a_cast_player_mutant_keeps_the_second_spell_of_that_caster() {
-    use vellum_card::{CastNumber, Filter, Players, Subject, TriggerEvent};
+    use vellum_card::{CastNumber, Filter, Subject, TriggerEvent};
     let def = card("Ledger Shredder");
     let changed = super::mutants(def)
         .into_iter()
@@ -159,7 +218,6 @@ fn a_cast_player_mutant_keeps_the_second_spell_of_that_caster() {
 
 #[test]
 fn the_trigger_player_switches_seats_in_both_directions() {
-    use vellum_card::Players;
     for (name, other) in [
         ("Ajani's Pridemate", Players::EachOpponent),
         ("Underworld Dreams", Players::You),
@@ -208,4 +266,121 @@ fn a_reflexive_trigger_reports_its_event_and_subject_even_without_neighbours() {
             "{found:?}"
         );
     }
+}
+
+/// The two occurrences of "you" in the search can change independently. Neither question
+/// may be put to more than one player.
+#[test]
+fn the_searcher_and_the_owner_are_separate_choices() {
+    let mut choices = Vec::new();
+    for mutant in mutants(card("Ugin, Eye of the Storms")) {
+        if let Behavior::Data(Effect::Sequence(
+            [
+                Effect::SearchZones {
+                    searcher, owner, ..
+                },
+                ..,
+            ],
+        )) = mutant.def.faces[0].abilities[4].body()
+            && (*searcher, **owner) != (Players::You, Players::You)
+        {
+            choices.push((*searcher, **owner));
+        }
+    }
+    assert_eq!(choices.len(), 2);
+    assert!(choices.contains(&(Players::EachOpponent, Players::You)));
+    assert!(choices.contains(&(Players::You, Players::EachOpponent)));
+}
+
+/// The Aura grants the damage ability to the enchanted creature. The mutation must reach
+/// that ability without changing which creature the Aura can enchant.
+#[test]
+fn a_granted_damage_ability_has_an_alternate_player() {
+    let def = card("Psionic Gift");
+    assert!(mutants(def).iter().any(|m| {
+        let face = &m.def.faces[0];
+        std::ptr::eq(face.abilities, def.faces[0].abilities)
+            && matches!(
+                face.grants[0].body(),
+                Behavior::Data(Effect::DealDamage {
+                    to: Recipients::Both(Players::EachPlayer, Objects::Target(_)),
+                    amount: Amount::Fixed(1),
+                })
+            )
+    }));
+    assert!(
+        !unmutated(def)
+            .iter()
+            .any(|s| s == "granted ability 0: Players::Target")
+    );
+}
+
+/// Ancient Tomb has two occurrences of "you". Only the one that takes damage may change.
+#[test]
+fn changing_the_damage_after_mana_leaves_the_mana_site_missing() {
+    let def = card("Ancient Tomb");
+    assert!(mutants(def).iter().any(|m| matches!(
+        m.def.faces[0].abilities[0].body(),
+        Behavior::Data(Effect::Sequence([
+            Effect::AddMana {
+                player: Players::You,
+                ..
+            },
+            Effect::DealDamage {
+                to: Recipients::Players(Players::EachOpponent),
+                amount: Amount::Fixed(2)
+            }
+        ]))
+    )));
+    let found = unmutated(def);
+    assert!(
+        found.contains(&"ability 0: Players::You".to_owned()),
+        "{found:?}"
+    );
+    assert!(
+        !found.contains(&"ability 0, step 1: Players::You".to_owned()),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn the_player_damaged_can_be_replaced_without_changing_the_discard() {
+    let def = card("Hypnotic Specter");
+    assert!(mutants(def).iter().any(|m| matches!(
+        m.def.faces[0].abilities[0].body(),
+        Behavior::Data(Effect::DiscardAtRandom {
+            player: Players::EachOther(Players::ThatPlayer),
+            count: Amount::Fixed(1)
+        })
+    )));
+    assert!(
+        !unmutated(def)
+            .iter()
+            .any(|s| s.ends_with("Players::ThatPlayer"))
+    );
+}
+
+/// Switching which player takes extra damage must leave the opponent's permanents and
+/// the restriction on the source intact.
+#[test]
+fn a_replacement_changes_only_the_player_in_its_damage_match() {
+    use vellum_card::Replaced;
+    let def = card("Torbran, Thane of Red Fell");
+    let replacement = def.faces[0].abilities[0].replacement().unwrap();
+    let Replaced::Damage(matching) = replacement.replaces else {
+        panic!()
+    };
+    let Some(Recipients::Both(_, objects)) = matching.to else {
+        panic!()
+    };
+    let mut expected = *matching;
+    expected.to = Some(Recipients::Both(Players::You, objects));
+    assert!(mutants(def).iter().any(|m| {
+        m.def.faces[0].abilities[0].replacement().is_some_and(|r| {
+            matches!(r.replaces, Replaced::Damage(damage) if *damage == expected)
+                && r.rewrite == replacement.rewrite
+        })
+    }));
+    // The permanent filter still names that opponent separately.
+    assert!(unmutated(def).contains(&"ability 0: Players::EachOpponent".to_owned()));
 }

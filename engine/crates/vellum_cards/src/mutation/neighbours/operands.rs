@@ -1,8 +1,8 @@
 //! Neighbouring values shared by definitions and effects.
 use super::{Kind, Neighbours, here, leak, noted};
 use vellum_card::{
-    Amount, Condition, CounterKind, Effect, Filter, Objects, Players, Span, SpecIx, Stat, Tally,
-    Zone,
+    Amount, Condition, CounterKind, Effect, Filter, Objects, Players, Recipients, Replaced, Span,
+    SpecIx, Stat, Tally, Zone,
 };
 
 /// The other players a card could have named: "you", "each opponent" and "each player" for
@@ -42,17 +42,102 @@ fn other_players(player: Players) -> Neighbours<Players> {
     }
 }
 
-/// The other player a card could have named for one who makes a choice: "you" for "an
-/// opponent" and the reverse. "Each player" is no value of such a field, which asks one
-/// player; the engine asks the first of them in turn order (`Run::one` in `vellum_rules`), and
-/// a card in which each player chooses says so with `Effect::ForEachPlayer`.
-pub(super) fn chooser(player: Players) -> Neighbours<Players> {
-    let found = match player {
-        Players::You => vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)],
-        Players::EachOpponent => vec![("Players::You".to_owned(), Players::You)],
-        _ => other_players(player),
+/// Record the site only after selecting a replacement legal for this operand.
+pub(super) fn alternative(who: Players, other: Players) -> Neighbours<Players> {
+    here(
+        "Players",
+        &who,
+        vec![(format!("Players::{other:?}"), other)],
+    )
+}
+
+/// A damage or other effect may name a player identified during resolution. In a
+/// two-player game the other player differs even when the named player is the controller.
+pub(super) fn recipients(who: Players) -> Neighbours<Players> {
+    match who {
+        Players::ThatPlayer
+        | Players::Chosen
+        | Players::DefendingPlayer
+        | Players::GiftRecipient
+        | Players::Enchanted => alternative(who, Players::EachOther(leak(who))),
+        _ => players(who),
+    }
+}
+
+/// Change only the players, even when the same target can also name a permanent.
+pub(super) fn recipient_players(
+    to: Recipients,
+    alternatives: fn(Players) -> Neighbours<Players>,
+) -> Neighbours<Recipients> {
+    let who = match to {
+        Recipients::Players(who) | Recipients::Both(who, _) => who,
+        Recipients::Permanents(_) => return Vec::new(),
     };
-    here("Players", &player, found)
+    alternatives(who)
+        .into_iter()
+        .map(|(name, player)| {
+            let changed = if let Recipients::Both(_, objects) = to {
+                Recipients::Both(player, objects)
+            } else {
+                Recipients::Players(player)
+            };
+            (name, changed)
+        })
+        .collect()
+}
+
+/// Change whose event the ability replaces, keeping the rewrite and the other event tests.
+pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
+    fn changed(who: Players, build: impl Fn(Players) -> Replaced) -> Neighbours<Replaced> {
+        chooser(who)
+            .into_iter()
+            .map(|(name, p)| (name, build(p)))
+            .collect()
+    }
+    match event {
+        Replaced::Draw(who, draws) => changed(who, |p| Replaced::Draw(p, draws)),
+        Replaced::DrawOfAny(who) => changed(who, Replaced::DrawOfAny),
+        Replaced::DamageTo(who) => changed(who, Replaced::DamageTo),
+        Replaced::Tokens { players: who } => players(who)
+            .into_iter()
+            .map(|(name, players)| (name, Replaced::Tokens { players }))
+            .collect(),
+        Replaced::Damage(matching) => matching
+            .to
+            .into_iter()
+            .flat_map(|to| recipient_players(to, chooser))
+            .map(|(name, to)| {
+                let mut damage = *matching;
+                damage.to = Some(to);
+                (name, Replaced::Damage(leak(damage)))
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Switch the player who acts. Adding a second player can leave a mandatory choice
+/// with its original chooser because `Run::one` takes the first in turn order.
+pub(super) fn chooser(player: Players) -> Neighbours<Players> {
+    match player {
+        Players::You => alternative(player, Players::EachOpponent),
+        // A card outside the battlefield often has no controller distinct from its owner.
+        Players::EachOpponent
+        | Players::Target(_)
+        | Players::SubgameNonwinners
+        | Players::ControllerOf(_)
+        | Players::OwnerOf(_) => alternative(player, Players::You),
+        _ => players(player),
+    }
+}
+
+/// Cast offers, libraries read until a match, and control of a returning permanent
+/// reject even `EachOpponent` as plural. No site can count a rejected definition.
+pub(super) fn single(player: Players) -> Neighbours<Players> {
+    if player == Players::You {
+        return here("Players", &player, Vec::new());
+    }
+    chooser(player)
 }
 
 /// A comparison of a turn tally ([`Amount::Tally`]) with the tally of the other span, life
@@ -290,6 +375,57 @@ pub(super) fn zones(zone: Zone) -> Neighbours<Zone> {
         .collect()
 }
 
+/// Instructions whose other operands are mutated separately. A search of several zones
+/// names both the person searching and the owner of the zones, even when they are the same.
+pub(super) fn instruction_players(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    fn actor(effect: &mut Effect) -> Option<&mut Players> {
+        match effect {
+            Effect::Unless { player, .. }
+            | Effect::Choose { player, .. }
+            | Effect::ChooseValue { player, .. }
+            | Effect::ChooseCards { player, .. }
+            | Effect::Search { player, .. }
+            | Effect::SearchZones {
+                searcher: player, ..
+            }
+            | Effect::Fateseal { player, .. }
+            | Effect::ExileUntil { player, .. }
+            | Effect::RevealUntil { player, .. }
+            | Effect::CreateCopies { player, .. }
+            | Effect::PermitCast { player, .. }
+            | Effect::MayCast { player, .. }
+            | Effect::UntapUpTo { player, .. }
+            | Effect::GetEmblem { player, .. } => Some(player),
+            _ => None,
+        }
+    }
+
+    if let Effect::SearchZones { owner, .. } = effect {
+        for (name, other) in chooser(*owner) {
+            let mut changed = effect;
+            if let Effect::SearchZones { owner, .. } = &mut changed {
+                *owner = leak(other);
+            }
+            add(Kind::EffectPlayers, format!("owner {name}"), changed);
+        }
+    }
+
+    let mut changed = effect;
+    let Some(&mut who) = actor(&mut changed) else {
+        return;
+    };
+    let alternatives = match effect {
+        Effect::MayCast { .. } | Effect::ExileUntil { .. } | Effect::RevealUntil { .. } => {
+            single(who)
+        }
+        _ => chooser(who),
+    };
+    for (name, other) in alternatives {
+        *actor(&mut changed).expect("same instruction") = other;
+        add(Kind::EffectPlayers, name, changed);
+    }
+}
+
 /// The neighbours of an instruction of a player and an amount.
 pub(super) fn player_count(
     player: Players,
@@ -297,7 +433,7 @@ pub(super) fn player_count(
     build: impl Fn(Players, Amount) -> Effect,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    for (name, player) in players(player) {
+    for (name, player) in recipients(player) {
         add(Kind::EffectPlayers, name, build(player, count));
     }
     for (name, count) in amounts(count) {

@@ -237,6 +237,10 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
             (payment, "graveyard payment"),
             (filtered, "filter partners"),
             (face_down, "face-down partner"),
+            (
+                witness::with_exiled_choices(def, place, &base),
+                "two exiled creatures",
+            ),
         ] {
             if let Some(start) = start {
                 let mut seen = BTreeSet::new();

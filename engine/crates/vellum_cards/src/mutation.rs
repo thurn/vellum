@@ -118,12 +118,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "Undercity",
-        "ability 8",
-        "drop step 0",
-        "revealing the top ten cards of the library changes no game state, and no card in the pool reacts to a card being revealed",
-    ),
-    (
-        "Undercity",
         "ability 8, step 2",
         "under Players::You",
         "the creature card is put onto the battlefield from its controller's library, so you own it and it enters under your control either way",
@@ -133,12 +127,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "ability 8, step 4",
         "Players::EachPlayer",
         "shuffling the opponent's library as well changes only the order of cards that no action of a scenario can read, and no card in the pool reacts to a shuffle",
-    ),
-    (
-        "Caves of Chaos Adventurer",
-        "Undercity: ability 8",
-        "drop step 0",
-        "revealing the top ten cards of the library changes no game state, and no card in the pool reacts to a card being revealed",
     ),
     (
         "Caves of Chaos Adventurer",
@@ -180,14 +168,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "ability 1",
         "free: true",
         "miracle's triggered ability offers the cast only for the miracle cost, an alternative cost that replaces the mana cost, and \"without paying its mana cost\" changes only a mana cost that is being paid (`with_options` in `vellum_rules/src/casting/costs.rs`), so the miracle cost is paid either way",
-    ),
-    (
-        "Sylvan Library",
-        "ability 0, step 1, then, step 0",
-        "Players::EachPlayer",
-        "a choice offered to several players is made by the first of them in turn order from \
-         the active player, and the ability triggers only in its controller's draw step, when \
-         that player is active, so the controller chooses either way",
     ),
     (
         "Thought Monitor",
@@ -356,14 +336,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Players::EachOpponent",
         "only creatures you don't control are exiled, so you control none of them and search \
          for zero cards, and a search for zero cards does nothing",
-    ),
-    (
-        "Doomsday",
-        "ability 0, step 0",
-        "Players::EachPlayer",
-        "a search by `EachPlayer` is made by the first player in turn order, which is the active \
-         player, and a sorcery is cast only on its controller's own turn, so that player is the \
-         caster either way",
     ),
     (
         "Mastery of the Unseen",

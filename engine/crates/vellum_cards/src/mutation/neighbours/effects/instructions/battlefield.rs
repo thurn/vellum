@@ -2,7 +2,8 @@
 
 use vellum_card::{Effect, Players, PutOnto};
 
-use super::{Kind, LINKED, leak, objects, players};
+use super::super::super::operands::single;
+use super::{Kind, LINKED, leak, objects};
 
 pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String, Effect)) {
     let mut put = |kind, name: String, changed: PutOnto| {
@@ -21,7 +22,7 @@ pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String
                     ..*onto
                 },
             );
-            for (name, player) in players(player) {
+            for (name, player) in single(player) {
                 put(
                     Kind::PutController,
                     name,

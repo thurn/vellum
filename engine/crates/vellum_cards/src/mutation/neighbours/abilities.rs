@@ -3,7 +3,8 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, BasicLandTypes, Behavior, Condition, Cost, Dealing, DealtTo, Designation,
-    Face, Filter, ManaColor, ManaSet, Subject, Timing, Trigger, TriggerEvent, TurnStep, ZoneSet,
+    Effect, Face, Filter, ManaColor, ManaSet, Subject, Timing, Trigger, TriggerEvent, TurnStep,
+    ZoneSet,
 };
 use vellum_kernel::listener::listens_to;
 use vellum_kernel::table::{is_sacrificed, is_simple};
@@ -104,9 +105,9 @@ fn own_neighbours(
     for (field, kind, name, changed) in target_neighbours(ability, at_ability) {
         add(&field, kind, name, changed);
     }
-    if ability.kind() != AbilityKind::Mana
-        && let Behavior::Data(effect) = ability.body()
-    {
+    if ability.kind() == AbilityKind::Mana {
+        after_mana(ability, at, &mut out);
+    } else if let Behavior::Data(effect) = ability.body() {
         let mut effects = Vec::new();
         effects::effect_neighbours(effect, at, &mut effects);
         for (node, kind, neighbour, changed) in effects {
@@ -124,6 +125,21 @@ fn own_neighbours(
         }
     }
     out
+}
+
+fn after_mana(ability: &Ability, at: &str, out: &mut Vec<(String, Kind, String, Ability)>) {
+    // The first instruction must add the advertised mana to the controller. Later
+    // instructions can name other players even when they also say "you".
+    for (i, step) in ability.after_mana().iter().enumerate() {
+        let mut effects = Vec::new();
+        effects::effect_neighbours(step, &format!("{at}, step {}", i + 1), &mut effects);
+        for (node, kind, name, effect) in effects {
+            let mut rest = ability.after_mana().to_vec();
+            rest[i] = effect;
+            let changed = mana_ability(ability, *ability.cost(), ability.produces(), &rest);
+            out.push((node, kind, name, changed));
+        }
+    }
 }
 
 /// Neighbours of an ability's targets: a wider or narrower filter ([`super::targets::filters`]),
@@ -193,11 +209,22 @@ fn with_cost_or_product(ability: &Ability, cost: Cost, product: ManaSet) -> Abil
         }
         return preserve(ability, Ability::activated(cost));
     }
+    mana_ability(ability, cost, product, ability.after_mana())
+}
+
+fn mana_ability(ability: &Ability, cost: Cost, product: ManaSet, rest: &[Effect]) -> Ability {
     // A product no `ManaSet` says keeps its terms: its neighbours change the cost alone.
     let mut changed = if ability.produces() == ManaSet::NONE {
         Ability::mana_of(cost, ability.product())
-    } else {
+    } else if rest.is_empty() {
         Ability::mana(cost, product)
+    } else {
+        let mut steps = vec![Effect::AddMana {
+            player: vellum_card::Players::You,
+            mana: product,
+        }];
+        steps.extend_from_slice(rest);
+        Ability::mana_then(cost, leak(Effect::Sequence(leak_slice(steps))))
     };
     if let Some(filter) = ability.only_if_you_control() {
         changed = changed.if_you_control(filter);

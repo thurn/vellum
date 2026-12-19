@@ -1,8 +1,8 @@
 //! Generated openings that need an opponent's turn or a spell targeting the source.
 
 use vellum_card::{
-    CardDef, CastingOption, Castings, Condition, CostAction, CostPart, Filter, Governed, Objects,
-    Players, RuleChange, Stat, TargetKind, Types, When, Zone,
+    Behavior, CardDef, CastingOption, Castings, Condition, CostAction, CostPart, Effect, Filter,
+    Governed, Objects, Players, RuleChange, Stat, TargetKind, Types, When, Zone,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -89,12 +89,7 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
             ]);
             openings.push(opening);
         }
-        if face.spell_ability().is_some_and(|ability| {
-            ability
-                .targets()
-                .iter()
-                .any(|target| target.kind.spells() && target.filter == Filter::Colorless)
-        }) {
+        if face.spell_ability().is_some_and(needs_colorless_lead) {
             let mut opening = opponent_lead(
                 def,
                 "respond to a colorless spell",
@@ -109,6 +104,18 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     }
     openings.extend(face_spell_targets_by_mana_value(def));
     openings
+}
+
+/// A free spell satisfies a colorless restriction and leaves the opponent mana to pay
+/// an "unless" cost. Countering your own spell cannot distinguish who is asked to pay.
+fn needs_colorless_lead(ability: &vellum_card::Ability) -> bool {
+    ability
+        .targets()
+        .iter()
+        .any(|target| target.kind.spells() && target.filter == Filter::Colorless)
+        || matches!(ability.body(), Behavior::Data(Effect::Unless {
+        player: Players::ControllerOf(Objects::Target(spec)), ..
+    }) if ability.targets()[spec.index()].kind.spells())
 }
 
 /// Whether a filter restricts by mana value, however deeply it is combined.

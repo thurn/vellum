@@ -2,7 +2,8 @@
 
 use vellum_card::{Effect, Objects, Players};
 
-use super::{Kind, players};
+use super::super::super::operands::single;
+use super::Kind;
 
 /// A transform becomes a flip and a flip a transform; a meld exiles its source alone, which
 /// melds nothing.
@@ -28,7 +29,7 @@ pub(super) fn return_under(
         "under owners".to_owned(),
         Effect::ReturnTransformed { cards, under: None },
     );
-    for (name, controller) in players(controller) {
+    for (name, controller) in single(controller) {
         add(
             Kind::PutController,
             name,
