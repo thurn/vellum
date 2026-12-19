@@ -518,12 +518,14 @@ pub struct Saver {
 impl Saver {
     /// Loads the player's settings and starts their writer under the same lock. The writer keeps
     /// the lock until it has flushed its last change. If the lock or recovery fails, the settings
-    /// are still loaded where possible, and attempts to save report the error to `failed`.
+    /// are still loaded where possible. Each save then tries to take the lock again, because the
+    /// client that held it may have closed since, as the old client does in a live update. A save
+    /// reports the error to `failed` only when the lock is still unavailable at that time.
     #[must_use]
     pub fn open(dir: PathBuf, failed: impl Fn(&str) + Send + 'static) -> (Loaded, Self) {
         let lock = lock_for_save(&dir);
         let (loaded, recovery) = load_in(&dir, lock.is_ok());
-        let lock = lock.and_then(|file| recovery.map(|()| file));
+        let mut lock = lock.and_then(|file| recovery.map(|()| file));
         let unknown = loaded.unknown.clone();
         let (sender, receiver) = mpsc::channel::<Settings>();
         let thread = vellum_host::spawn_named("settings writer", move || {
@@ -531,6 +533,12 @@ impl Saver {
                 // Only the latest of the settings already waiting is worth writing.
                 while let Ok(later) = receiver.try_recv() {
                     settings = later;
+                }
+                if lock.is_err() {
+                    // Taking the lock late skips nothing that `load_in` did at open: recovery
+                    // runs now, under the lock, before the save replaces the primary file.
+                    lock =
+                        lock_for_save(&dir).and_then(|file| load_in(&dir, true).1.map(|()| file));
                 }
                 match &lock {
                     Ok(_) => {

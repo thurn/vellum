@@ -4974,3 +4974,16 @@ fixed in the same session. Newest first.
   `bit_kinds!` (`engine/crates/vellum_card/src/bit_kinds.rs`), which fails to
   compile once an enum has more variants than its mask has bits. `ZoneSet` keeps
   its own bits, because the command zone shares `Merged`'s.
+
+- **After a live update every settings change showed "Could not save. Check
+  disk space."** The journal said `settings.json.lock: another client has the
+  settings open`. The live swap starts the new client while the old one still
+  runs, so the new `Saver::open` could not take the lock and stored that error,
+  and its writer thread reported it on every save, even after the old client
+  retired and released the lock. The writer now tries to take the lock again at
+  each save while it has none, runs the recovery that `load_in` does under the
+  lock at that point, and reports a failure only if the lock is still held by
+  another client. Guard:
+  `a_saver_that_started_while_another_held_the_lock_saves_after_it_closes` in
+  `client/crates/vellum_client/tests/all/write_failures.rs`. No lint can find a
+  stored error that outlives its cause, so the test is the guard.

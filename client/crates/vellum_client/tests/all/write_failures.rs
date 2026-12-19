@@ -350,3 +350,25 @@ fn read_only_data_folder_plays_with_one_save_failed_notice_and_retries_when_writ
         play_read_only_then_make_writable(&scratch.path().join("retry-game"), &start);
     }
 }
+
+/// A live update starts the new client's `Saver` while the old client's still holds the settings
+/// lock. Once the old one closes, the new one's saves must succeed and show no notice.
+#[test]
+fn a_saver_that_started_while_another_held_the_lock_saves_after_it_closes() {
+    use vellum_client::settings::{self, Saver};
+
+    let (_guard, inputs) = reporting_write_failures();
+    let dir = tempfile::tempdir().unwrap();
+    let (_, first) = Saver::open(dir.path().to_path_buf(), |error| panic!("{error}"));
+    let (_, second) = Saver::open(dir.path().to_path_buf(), |error| {
+        journal::write_failed("settings", &error);
+    });
+    drop(first);
+    second.save(app_client::settings::Settings {
+        music: 20,
+        ..Default::default()
+    });
+    drop(second);
+    assert_eq!(settings::load(dir.path()).settings.unwrap().music, 20);
+    assert_eq!(inputs.try_iter().count(), 0);
+}
