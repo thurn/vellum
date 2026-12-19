@@ -120,9 +120,7 @@ fn unlaid(options: &Options) -> Result<Option<Printed>, Usage> {
         return Ok(None);
     }
     let messages = crate::recordings::find(options.name(), seat).map_err(Usage)?;
-    let views = app_client::driver::Recording(messages.to_vec())
-        .views()
-        .map_err(Usage)?;
+    let views = messages.views().map_err(Usage)?;
     let view = views
         .last()
         .ok_or_else(|| Usage(format!("{} holds no view", options.name())))?;

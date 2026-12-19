@@ -305,7 +305,7 @@ pub(crate) fn opened_with_profile(
     let (data, window) = scene_window(size, scale, size_class, profile)?;
     let mut page = opened_with_messages(
         name,
-        recording(name, seat)?,
+        shared_recording(name, seat)?,
         seat,
         data,
         window,
@@ -398,7 +398,7 @@ pub(crate) fn page_with_messages(
 ) -> Result<Page, String> {
     opened_with_messages(
         name,
-        recording,
+        Arc::new(recording),
         seat,
         data,
         window,
@@ -412,7 +412,7 @@ pub(crate) fn page_with_messages(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn opened_with_messages(
     name: &str,
-    recording: Recording,
+    recording: Arc<Recording>,
     seat: Side,
     data: Arc<Data>,
     window: Window,
@@ -430,7 +430,7 @@ pub(crate) fn opened_with_messages(
         .transpose()?;
     let mut page = Page::open(
         data,
-        recording.into(),
+        recording,
         seat,
         window,
         locale.words(),
@@ -468,9 +468,17 @@ pub(crate) fn opened_with_messages(
 ///
 /// When there is no such recording for `seat`, or it could not be recorded.
 pub fn recording(name: &str, seat: Side) -> Result<Recording, String> {
-    recording_with(name, seat, |name, seat| {
-        recordings::find(name, seat).map(|messages| Recording(messages.to_vec()))
-    })
+    shared_recording(name, seat).map(Arc::unwrap_or_clone)
+}
+
+/// [`recording`], sharing a recording from the pack with the process-wide cache rather than
+/// copying its messages, which took about a twentieth of an interface test's CPU.
+///
+/// # Errors
+///
+/// When there is no such recording for `seat`, or it could not be recorded.
+pub fn shared_recording(name: &str, seat: Side) -> Result<Arc<Recording>, String> {
+    recording_with(name, seat, recordings::find)
 }
 
 /// [`recording`] without adding the decoded messages to the process-wide cache, so corpus scans
@@ -480,16 +488,17 @@ pub fn recording(name: &str, seat: Side) -> Result<Recording, String> {
 ///
 /// When there is no such recording for `seat`, or it could not be recorded.
 pub fn uncached_recording(name: &str, seat: Side) -> Result<Recording, String> {
-    recording_with(name, seat, recordings::decode)
+    recording_with(name, seat, |name, seat| recordings::decode(name, seat).map(Arc::new))
+        .map(Arc::unwrap_or_clone)
 }
 
 fn recording_with(
     name: &str,
     seat: Side,
-    read_packed: impl FnOnce(&str, Seat) -> Result<Recording, String>,
-) -> Result<Recording, String> {
+    read_packed: impl FnOnce(&str, Seat) -> Result<Arc<Recording>, String>,
+) -> Result<Arc<Recording>, String> {
     if crate::fixture_file::is_fixture_file(name) {
-        return crate::fixture_file::read(name, seat);
+        return crate::fixture_file::read(name, seat).map(Arc::new);
     }
     let seat = Seat::new(u8::try_from(seat.index()).expect("a few seats"));
     if let Some(story_name) = stories::recording_story(name) {
@@ -502,7 +511,7 @@ fn recording_with(
         if let stories::Story::Game(story) = story.as_ref()
             && let Some(recording) = story_recording(&story.body)
         {
-            return Ok(recording);
+            return Ok(Arc::new(recording));
         }
         return Err(format!("{story_name} must hold a table or feature replay"));
     }

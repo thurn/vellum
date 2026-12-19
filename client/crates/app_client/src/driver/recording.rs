@@ -38,6 +38,14 @@ use game_probe::driver::{
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Recording(pub Vec<FixtureMessage>);
 
+impl std::ops::Deref for Recording {
+    type Target = [FixtureMessage];
+
+    fn deref(&self) -> &[FixtureMessage] {
+        &self.0
+    }
+}
+
 impl Recording {
     /// The recording's views, in order.
     ///

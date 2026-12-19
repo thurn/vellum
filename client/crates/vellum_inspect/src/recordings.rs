@@ -18,7 +18,7 @@ use kit_ui::input::Size;
 use serde::Deserialize;
 use serde::de::{IgnoredAny, MapAccess, SeqAccess, Visitor};
 use vellum_protocol::Seat;
-use vellum_protocol::ipc::{self, FixtureMessage};
+use vellum_protocol::ipc;
 use vellum_protocol::prompt::Purpose;
 use vellum_protocol::protocol::Side;
 
@@ -52,7 +52,7 @@ pub struct Listed {
 /// When the pack cannot be built or read, when no recording is named `name` for `seat`, or
 /// when it could not be recorded: each says why.
 #[must_use]
-pub fn messages(name: &str, seat: Seat) -> Arc<[FixtureMessage]> {
+pub fn messages(name: &str, seat: Seat) -> Arc<Recording> {
     find(name, seat).unwrap_or_else(|why| panic!("{why}"))
 }
 
@@ -64,18 +64,18 @@ const MAX_CACHED: usize = 64;
 #[derive(Default)]
 struct ParsedCache {
     next_use: u64,
-    entries: BTreeMap<usize, (u64, Arc<[FixtureMessage]>)>,
+    entries: BTreeMap<usize, (u64, Arc<Recording>)>,
 }
 
 impl ParsedCache {
-    fn get(&mut self, index: usize) -> Option<Arc<[FixtureMessage]>> {
+    fn get(&mut self, index: usize) -> Option<Arc<Recording>> {
         let entry = self.entries.get_mut(&index)?;
         self.next_use += 1;
         entry.0 = self.next_use;
         Some(Arc::clone(&entry.1))
     }
 
-    fn insert(&mut self, index: usize, messages: Arc<[FixtureMessage]>) -> Arc<[FixtureMessage]> {
+    fn insert(&mut self, index: usize, messages: Arc<Recording>) -> Arc<Recording> {
         if let Some(existing) = self.get(index) {
             return existing;
         }
@@ -97,13 +97,14 @@ impl ParsedCache {
     }
 }
 
-/// [`messages`], or why it cannot be had.
+/// [`messages`], or why it cannot be had. The decoded recording is shared with every page that
+/// plays it, so that opening one copies none of its messages.
 ///
 /// # Errors
 ///
 /// When the pack cannot be built or read, when no recording is named `name` for `seat`, or
 /// when it could not be recorded.
-pub fn find(name: &str, seat: Seat) -> Result<Arc<[FixtureMessage]>, String> {
+pub fn find(name: &str, seat: Seat) -> Result<Arc<Recording>, String> {
     let opened = opened()?;
     let at = entry_index(&opened.entries, name, seat)?;
     let parsed = || {
@@ -117,7 +118,7 @@ pub fn find(name: &str, seat: Seat) -> Result<Arc<[FixtureMessage]>, String> {
     }
     // Parsed with the lock released, so that the interface tests' threads parse different
     // recordings at once. Two threads may parse the same one; the first to finish keeps it.
-    let messages: Arc<[FixtureMessage]> = pack::messages(&opened.entries[at])?.into();
+    let messages = Arc::new(Recording(pack::messages(&opened.entries[at])?));
     Ok(parsed().insert(at, messages))
 }
 
@@ -774,11 +775,11 @@ fn parse_prompt_purposes(json: &[u8]) -> Result<Vec<Purpose>, serde_json::Error>
 
 #[doc(hidden)]
 pub mod internal_tests {
-    use super::{Arc, FixtureMessage, MAX_CACHED, ParsedCache};
+    use super::{Arc, MAX_CACHED, ParsedCache, Recording};
 
     pub fn parsed_cache_evicts_least_recently_used_entry() {
         let mut cache = ParsedCache::default();
-        let empty: Arc<[FixtureMessage]> = Arc::from([]);
+        let empty = Arc::new(Recording::default());
         for i in 0..MAX_CACHED {
             cache.insert(i, Arc::clone(&empty));
         }

@@ -1,6 +1,5 @@
 use std::collections::BTreeSet;
 
-use app_client::driver::Recording;
 use kit_base::data::profiles::SizeClass;
 use vellum_inspect::recordings;
 use vellum_protocol::Seat;
@@ -65,7 +64,7 @@ fn the_screens_file_names_a_fixture_for_every_prompt_shape() {
     for (shape, fixture) in listed {
         let fixture = fixture.as_str().expect("each shape names a fixture");
         let messages = recordings::messages(fixture, Seat::P0);
-        let views = Recording(messages.to_vec())
+        let views = messages
             .views()
             .unwrap_or_else(|why| panic!("{fixture}: {why}"));
         assert!(

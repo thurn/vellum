@@ -537,7 +537,7 @@ fn export_writes_the_messages_find_gives_after_the_own_timings() {
     let found = vellum_inspect::recordings::find(RECORDING, vellum_protocol::Seat::P0).unwrap();
     // The web interface's timeline times the steps a prompt makes itself by this response.
     let timings = FixtureMessage::response(STAGE_TIMINGS, &vellum_protocol::script::own_timings());
-    assert_eq!(read, [&[timings][..], &found].concat());
+    assert_eq!(read, [&[timings][..], &found[..]].concat());
     assert!(printed.contains(" files"), "{printed}");
     std::fs::remove_dir_all(&directory).unwrap();
 }
