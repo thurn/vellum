@@ -1,7 +1,7 @@
 //! Openings that play spells at the other player: crimes, and a spell copied; and spells whose
 //! resolution is an act of their caster: a scry, a surveil, a search of their library.
 
-use vellum_card::{Act, CardDef, Seat};
+use vellum_card::{Act, CardDef, Castings, FaceIx, Seat};
 use vellum_engine::DecisionKind;
 use vellum_scenario::{Action, P0, P1, Pick};
 
@@ -98,6 +98,27 @@ pub(super) fn target_source(
     };
     out.cast(def, caster, spell.card);
     out.aim(caster, source);
+    out
+}
+
+/// Player 0 casts the card in hand for its casting option at index `option`, then targets it
+/// with their own sorcery, which puts it into its owner's library: the card leaves the
+/// battlefield without dying, and the cost counts as paid as it leaves.
+pub(super) fn target_source_cast_for(
+    def: &'static CardDef,
+    place: Place,
+    source: &'static str,
+    option: u8,
+) -> Opening {
+    let mut out = Opening::new(def, place, format!("cast for option {option}, then remove"));
+    out.stimuli.push(Stimulus::Try(Action::Cast {
+        player: P0,
+        card: def.name,
+        face: FaceIx::FRONT,
+        costs: Castings::only(option),
+    }));
+    out.cast(def, P0, props::SORCERY.card);
+    out.aim(P0, source);
     out
 }
 
