@@ -565,14 +565,14 @@ fn two_finger_tap(client: &mut Client, at: Vec2) {
 type Case = (&'static str, fn(&Frame) -> Vec2, bool, usize, Vec<Click>);
 
 #[test]
-fn a_double_tap_on_bare_felt_or_with_two_fingers_opens_the_bug_report() {
+fn only_a_two_finger_double_tap_opens_the_bug_report() {
     let decline = Click::Button {
         button: ButtonId::Decline,
     };
     // Each case taps twice 100 ms apart, with two fingers or one, and says how many reports and
     // clicks follow.
     let cases: [Case; 6] = [
-        ("one finger on felt", felt, false, 1, Vec::new()),
+        ("one finger on felt", felt, false, 0, Vec::new()),
         (
             "one finger on a card",
             |f| on(f, "Serra Angel"),
@@ -627,12 +627,15 @@ fn a_double_tap_on_bare_felt_or_with_two_fingers_opens_the_bug_report() {
     let frame = client.frame(16 * MS).clone();
     reports(&mut client);
     let at = felt(&frame);
+    let beside = at + Vec2::new(12.0, 0.0);
     for now in [5_000, 5_100] {
         client.catch_up(now * MS);
         client.handle(finger(1, PointerPhase::Down, at));
+        client.handle(finger(2, PointerPhase::Down, beside));
         client.frame((now + 16) * MS);
         client.catch_up((now + 50) * MS);
         client.handle(finger(1, PointerPhase::Up, at));
+        client.handle(finger(2, PointerPhase::Up, beside));
         client.frame((now + 66) * MS);
     }
     assert_eq!(reports(&mut client), 1, "a double tap after an idle while");
@@ -641,9 +644,9 @@ fn a_double_tap_on_bare_felt_or_with_two_fingers_opens_the_bug_report() {
     let frame = client.frame(16 * MS).clone();
     reports(&mut client);
     let at = felt(&frame);
-    tap(&mut client, 1, at);
+    two_finger_tap(&mut client, at);
     client.frame(416 * MS);
-    tap(&mut client, 1, at);
+    two_finger_tap(&mut client, at);
     client.frame(432 * MS);
     assert_eq!(reports(&mut client), 0, "slow taps");
 }

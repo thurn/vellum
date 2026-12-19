@@ -58,24 +58,18 @@ struct Active {
     since: Option<u64>,
 }
 
-/// A finished tap that a second one can make a double tap.
+/// A finished two-finger tap that a second one can make a double tap, and when its last
+/// finger lifted.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Last {
-    /// When its last finger lifted.
     end: u64,
-    /// Where its first finger landed.
-    at: Vec2,
-    /// Whether two or more fingers made it.
-    multi: bool,
 }
 
 /// The touch under way, from its first finger landing to its last lifting.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Tap {
-    /// When and where its first finger landed, and whether on bare felt.
+    /// When its first finger landed.
     start: u64,
-    at: Vec2,
-    felt: bool,
     /// Whether a second finger landed with the first.
     multi: bool,
     /// A finger moved too far or landed too late: the touch is no tap.
@@ -109,16 +103,9 @@ fn nanoseconds(milliseconds: u64) -> u64 {
 }
 
 impl Touch {
-    /// Finger `id` went down at `at` at `now`, on bare felt if `felt`. Says what the game makes
+    /// Finger `id` went down at `at` at `now`, Says what the game makes
     /// of it.
-    pub fn down(
-        &mut self,
-        id: u8,
-        at: Vec2,
-        now: u64,
-        felt: bool,
-        tuning: &PointerTuning,
-    ) -> Landed {
+    pub fn down(&mut self, id: u8, at: Vec2, now: u64, tuning: &PointerTuning) -> Landed {
         let slot = &mut self.fingers[usize::from(id)];
         if slot.replace(at).is_none() {
             self.down += 1;
@@ -137,8 +124,6 @@ impl Touch {
             _ => {
                 self.tap = Some(Tap {
                     start: now,
-                    at,
-                    felt,
                     multi: false,
                     spoiled: false,
                 });
@@ -206,25 +191,19 @@ impl Touch {
         };
         let tapped = !tap.spoiled
             && now.saturating_sub(tap.start) <= nanoseconds(tuning.touch.tap_ms)
-            && (tap.multi || tap.felt);
+            && tap.multi;
         if !tapped {
             self.last = None;
             return (active, false);
         }
         // Two multi-finger taps make a double tap wherever their fingers land: the fingers are
-        // spread apart, and either may land first, so where the first one landed says little.
-        // Two one-finger taps on bare felt must land at about the same place.
+        // spread apart, and either may land first, so where the first one landed says little. A
+        // one-finger tap never makes one, so repeated taps on scenery are left alone.
         let double = self.last.take().is_some_and(|last| {
             tap.start.saturating_sub(last.end) <= nanoseconds(tuning.touch.double_ms)
-                && last.multi == tap.multi
-                && (tap.multi || last.at.distance(tap.at) <= tuning.touch.slop_points)
         });
         if !double {
-            self.last = Some(Last {
-                end: now,
-                at: tap.at,
-                multi: tap.multi,
-            });
+            self.last = Some(Last { end: now });
         }
         (active, double)
     }

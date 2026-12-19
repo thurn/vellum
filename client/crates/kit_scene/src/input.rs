@@ -67,8 +67,6 @@ impl<T: Copy> Point<T> {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct TouchPolicy {
-    /// A single-finger tap here can participate in a double tap.
-    pub double_tap: bool,
     pub hold: Hold,
     pub delayed_pickup: bool,
 }
@@ -175,7 +173,7 @@ impl<T: Copy> Router<T> {
         }
         let (id, at) = (pointer.id, pointer.position);
         match pointer.phase {
-            PointerPhase::Down => match self.touch.down(id, at, now, policy.double_tap, tuning) {
+            PointerPhase::Down => match self.touch.down(id, at, now, tuning) {
                 Landed::Active => {
                     if policy.hold != Hold::None {
                         self.touch.wait_for_hold(policy.hold == Hold::Quick);

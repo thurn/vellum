@@ -2580,13 +2580,12 @@ recordings do not show them.
   pile. The bug reporter freezes the whole page and saves both that frame and
   the region the player selects. On a phone, the reporter opens from the menu,
   or on any screen and at any moment of a game with a double tap of two fingers
-  anywhere or of one finger where a tap does nothing; two fingers landing
-  together press nothing. In the reporter, a touch selects the whole screen or a
-  drag selects a region, the description stays above the keyboard, and a saved
-  report offers Share and Done. Android's Back closes the open sheet or bug
-  reporter and otherwise leaves a game in place. The phone keeps dark system
-  chrome in either system appearance. The bottom actions clear the gesture bar,
-  and the game buttons rise above the keyboard.
+  anywhere; two fingers landing together press nothing. In the reporter, a touch
+  selects the whole screen or a drag selects a region, the description stays
+  above the keyboard, and a saved report offers Share and Done. Android's Back
+  closes the open sheet or bug reporter and otherwise leaves a game in place.
+  The phone keeps dark system chrome in either system appearance. The bottom
+  actions clear the gesture bar, and the game buttons rise above the keyboard.
 - **Tiered modes.** Fire Magic uses the modal card chooser, as Spree does in
   Arena (see Costed modes). The heading reads Tiered and the player selects
   exactly one tier, so choosing another tier replaces the first. The player can
