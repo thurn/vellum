@@ -6,6 +6,32 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Host game failed in the installed app after a fix that claimed to repair
+  it.** This is a client and process bug, kept here because the class it belongs
+  to can hide any feature, rules included. On 2026-12-18, Host game and Join
+  failed in the shipped `Vellum.app` with "the session refused a command:
+  disconnected", on a build that already held commit `066858eed8` ("feat:
+  connect Host, Join and Rejoin to iroh"), and the multiplayer epic had closed
+  with every acceptance item holding. The client builds its session (`Live`) in
+  two places. `client/crates/vellum_client/src/app/run.rs` is the standalone
+  `vellum` binary's, which tests, autoplay and `just mp-pair` use.
+  `src/app/feeds.rs` is the library's, which the desktop and phone hosts load
+  through `vellum_client_new`. The review session that filed the fix searched
+  for `Live::new(`, got both files back, read only `run.rs`, and called it "the
+  app's session factory". The fix's acceptance named that code ("`run.rs` builds
+  `Live` with `hosting_with`") and tests, not Host game working in an installed
+  build. The worker met it exactly. Every multiplayer test built `Live` itself,
+  and the session that verified the epic had no network and pressed Host game
+  nowhere. Prevention: `run.rs` and `feeds.rs` are to build `Live` through one
+  shared function, so they differ only in arguments, each with a comment. A test
+  is to start the client as the installed app does and press every action on the
+  Start screen and the pages it opens, failing on any refused command. Both
+  guards are tickets of their own and had not landed when this entry was
+  written. For the process, the `ignite` skill and `docs/ignite.md` now ask that
+  a ticket about the shipped app state its acceptance as what a player sees, and
+  that verifying an epic that ships a player-facing feature exercise it in a
+  client built as the installed app is built.
+
 - **Abilities that work everywhere skipped the command zone.** After the command
   zone got a bit in `ZoneSet`, `ZoneSet::ALL` (built as "every bit below
   `Nowhere`") and `ZoneSet::iter` (a hand-written list of six zones) still left

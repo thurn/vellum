@@ -88,7 +88,16 @@ mechanism is released waiting for the oracle work.
   holds the rules every child follows. The format is under "Show a child the
   relevant parts of an epic" in `docs/ignite.md`. No ticket's text states a number of workers. The epic does not
   close by itself: when its other tickets are done, the hub files a ticket that
-  measures the acceptance, so write it as something a session can measure.
+  measures the acceptance, so write it as something a session can measure. When
+  the epic ships something a player uses, one item exercises it in a client
+  built as the installed app builds it, the library that `Vellum.app` and the
+  phone hosts load (`vellum_client_new` in
+  `client/crates/vellum_client/src/ffi/new.rs`, which sets up its session in
+  `src/app/feeds.rs`). Examples are a test that starts the client as
+  `client/crates/vellum_client/tests/all/ffi.rs` does, or `just smoke`. Tests
+  that assemble the pieces themselves, autoplay and `just mp-pair` all go
+  through `src/app/run.rs` instead, and passed while Host game failed for every
+  player.
 - **Milestones** are child epics when the plan has phases, each depending on the
   one before. A large or uncertain plan may file the first milestone's tickets
   and one planning ticket for each later milestone.
@@ -99,6 +108,12 @@ mechanism is released waiting for the oracle work.
   only what is particular to the ticket: the files and functions to change, the
   helpers to reuse, the tests to extend and how to run them, and what need not
   be read. Size tickets by code, not by topic.
+- **A ticket about something in the shipped app** states its acceptance as what
+  a player sees in a client built as the installed app builds it, such as
+  "pressing Host game opens a room", with the code to change as the means and
+  not the measure. Before you name a file as the shipped app's, trace it from
+  the installed app's entry point (`vellum_client_new`). When a search finds the
+  same setup in two places, say which one players reach and why.
 - **Three rules for `design:` labels.** A label resolves against the ticket's
   immediate parent only, so each child epic needs its own Design field and its
   own `common` section. A ticket with no `design:` label is shown no excerpt, not

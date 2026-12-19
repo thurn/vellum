@@ -5658,10 +5658,18 @@ epic with an acceptance. When that epic's last open descendant closes, the hub
 files one more child, "Verify <epic>'s acceptance", open and released, at the
 epic's priority and with the tier label of its most recently closed child. Its
 body quotes the epic's acceptance. Its session measures the acceptance, records
-the numbers on the epic, and closes the verify ticket, which closes the epic. If
-the acceptance does not hold, the session first files the missing work under the
-epic, and when that work closes, another verify ticket is filed. An epic with an
-empty acceptance closes with its last child.
+the numbers on the epic, and closes the verify ticket, which closes the epic.
+When an epic ships something that people use, its session exercises it in a
+build made the way the shipped product is built, beyond the tests. In this
+repository that is the client library that the installed app loads (the `ignite`
+skill names its entry point). An item the session cannot exercise, for lack of a
+network or a device, is missing work to file and does not hold. On 2026-12-18 an
+epic closed with every item "holding" while its main feature, hosting a game,
+failed in the installed app, because every test built the session through the
+standalone binary's code and the verify session relied on another ticket's
+network check. If the acceptance does not hold, the session first files the
+missing work under the epic, and when that work closes, another verify ticket is
+filed. An epic with an empty acceptance closes with its last child.
 
 A ticket that the hub files by itself is matched against earlier ones by a
 signature of the check, the kind of failure and its message. Host names, thread
@@ -9358,7 +9366,10 @@ Each topic is printed by the command that makes it relevant.
 - `follow-ups`, when a session creates a ticket while it holds one. File only
   what is essential. A gap in verifying your own ticket is never optional. No
   ticket's acceptance may need time to pass: measure what can be measured now,
-  and defer an observation ticket to the day its data will exist.
+  and defer an observation ticket to the day its data will exist. A ticket about
+  something people use states its acceptance as what they see when they use the
+  shipped build, not as the code to change, which a worker can satisfy exactly
+  while the product stays broken.
 - `release`, on `ignite release` or when a command fails for a reason outside
   the ticket. Waiting on another ticket, on another machine or on a person, and
   one fault that blocks several tickets.
