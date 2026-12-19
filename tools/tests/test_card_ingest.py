@@ -5,6 +5,7 @@ generated-scenario report and the oracles replaced: nothing is built and no orac
 import argparse
 import json
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
@@ -704,7 +705,10 @@ def test_an_oracle_run_that_fails_without_a_panic_is_not_split(
 
 
 def test_an_unwritable_report_fails_before_any_step(
-    sources: card.Sources, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+    sources: card.Sources,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     blocker = tmp_path / "file"
     blocker.write_text("")
@@ -739,12 +743,12 @@ def test_a_bare_report_name_is_a_file_in_the_cache_phase_directory(
 
 
 def test_a_report_that_cannot_be_written_falls_back_to_the_default_path(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path))
     report = driver.Report(["cards_1993"], "r", False, "")
-    bad = tmp_path / "missing" / "r.json"
-    original = driver.Report.write
+    bad: Path = tmp_path / "missing" / "r.json"
+    original: Callable[[driver.Report, Path], None] = driver.Report.write
 
     def write(self: driver.Report, path: Path) -> None:
         if path == bad:
