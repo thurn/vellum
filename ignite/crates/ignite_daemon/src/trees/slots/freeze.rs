@@ -11,7 +11,7 @@
 //! their slots, and the justiciar freed them by hand with `ignite trees evict`.
 //!
 //! Now a build in the tree of a ticket the emergency lets land may take any free slot, including
-//! the one kept for tip verification and landing trees (`ordinary_limit`). When none is free and
+//! those kept for tip verification and landing trees (`ordinary_limit`). When none is free and
 //! no free tree can be cleared, it deletes at once the build output of the least recently used
 //! leased tree whose landing the freeze refused (`landing_refused_by_freeze`), as `ignite trees
 //! evict` does, and the ticket that leases that tree is told. A tree with a command running in

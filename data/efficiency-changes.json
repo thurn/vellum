@@ -2560,5 +2560,10 @@
     "label": "`just card ingest` writes a line to `IGNITE_PROGRESS_FILE` as each step starts, and as the build step recompiles or bisects and the generated step reruns after a crash. Without them `ignite run` saw no progress and released a measuring run over every card crate as stuck after 45 minutes on Dec 18, so its worker session was spent for nothing. The report also gives each step's wall seconds, so the next run's length can be estimated.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A machine with six or more build slots reserves two of them for landing trees instead of one. With one, a busy machine's two landing trees cleared each other's build directories for a slot before every build: from Dec 15 to Dec 18, 2026, 85 such clears were followed by 207 builds that compiled from nothing, 41.6 core-hours (about 97 a week).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

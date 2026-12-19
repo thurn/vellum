@@ -6,6 +6,8 @@ use ignite_os::system::DiskSpace;
 
 use super::*;
 
+mod reserved;
+
 #[test]
 fn slots_use_the_configured_space_or_the_tree_volume_and_round_down() {
     let volume = Some(DiskSpace {

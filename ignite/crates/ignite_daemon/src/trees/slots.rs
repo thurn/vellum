@@ -112,13 +112,16 @@ fn configured_slots(root: &Path, settings: &TreeSettings) -> u32 {
     slot_count(settings, disk)
 }
 
-/// Leave one slot for tip verification and foreground landing gates. A machine with
-/// only one slot shares it, so ticket work can still build there.
+/// The slots ticket and idle trees may hold; the rest stay for landing trees, which tip
+/// verification and foreground landing gates use. With one reserved slot, a busy machine's
+/// landing trees cleared each other's build directories before every build (85 clears and
+/// 41.6 core-hours of cold builds from Dec 15 to Dec 18, 2026), so 6 or more slots reserve two.
+/// A machine with only one slot shares it, so ticket work can still build there.
 fn ordinary_limit(total: u32) -> u32 {
-    total.saturating_sub(1).max(1)
+    total.saturating_sub(if total >= 6 { 2 } else { 1 }).max(1)
 }
 
-/// Only idle jobs that can be stopped through their owner may borrow the landing slot.
+/// Only idle jobs that can be stopped through their owner may borrow the reserved slots.
 /// Otherwise a full set of ticket caches can keep every warm tree out of reach of audits.
 pub(super) fn idle_needs_ordinary_slot(holder: Option<&str>, owned: bool) -> bool {
     crate::idle::is_idle_holder(holder) && !(owned && holder == Some(crate::idle::AUDIT_HOLDER))

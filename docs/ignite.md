@@ -1389,12 +1389,13 @@ Rules for trees:
   while its build directories exist. Documentation and Python work can use a
   tree without taking a build slot. A build product with only path inputs can
   declare `compiles = true` to take a slot for its output directories.
-- On a machine with at least two build slots, ticket trees and idle work can
-  occupy all but one. Tip verification and foreground landing gates can use that
-  last slot, so leases held between commands by ordinary tickets cannot consume
-  the whole budget. A landing gate can need a second tree while its ticket tree
-  still holds its outputs. On a one-slot machine all work shares the slot. If it
-  holds a leased tree's outputs, a cold tree waits for the lease to end.
+- On a machine with at least six build slots, ticket trees and idle work can
+  occupy all but two; with two to five slots, all but one. Tip verification and
+  foreground landing gates use the reserved slots, so leases held between
+  commands by ordinary tickets cannot consume the whole budget. A landing gate
+  can need a second tree while its ticket tree still holds its outputs. On a
+  one-slot machine all work shares the slot. If it holds a leased tree's
+  outputs, a cold tree waits for the lease to end.
 - During an emergency, a build in the tree of a ticket the emergency lets land
   (its own ticket and those `ignite emergency allow` names) may take any slot,
   including the last one. When none is free and no free tree can be cleared, it
@@ -1414,7 +1415,13 @@ Rules for trees:
   empty slot it can use clears one the same way, passing over the donor it is
   about to copy, because the tree's first build would otherwise clear a tree
   anyway and then compile everything from nothing. When no slot can be
-  reclaimed, the build waits and `ignite status` shows the wait.
+  reclaimed, the build waits and `ignite status` shows the wait. Free ticket and
+  idle trees are cleared before landing trees. With only one reserved slot, a
+  busy machine's ticket trees were all leased, so two landings, or a landing and
+  a tip round, cleared each other's landing trees before every build: from Dec
+  15 to Dec 18, 2026, 85 such clears were followed by 207 builds that compiled
+  from nothing, 41.6 core-hours. That is why a machine with six or more slots
+  reserves two.
 - When leased trees hold every slot, an incident commander, a justiciar or the
   operator frees one with `ignite trees evict <tree> [--force]`. It deletes the
   tree's build directories under the tree's command lock, so it refuses while a
