@@ -57,7 +57,8 @@ def dumped(
 ) -> Dumped:
     """Dumps `cards` (every card's when empty) with `dump`, which returns every scenario it
     dumped or raises `failure`, whose message says what went wrong. A failure that is not a
-    panic, which no card causes, is raised again."""
+    panic, which no card causes, is raised again, and so is a panic when no card is left to
+    play. Raises RuntimeError when the cards have no scenario."""
     if not cards:
         return Dumped(dump([]), [], 1)
 
@@ -79,6 +80,11 @@ def dumped(
             by_card[card] = [e for e in entries if e["card"] in names]
     entries = [e for card in cards for e in by_card.get(card, [])]
     crashed = [(card, panic(error)) for card, error in found.crashed]
+    if not entries and crashed:
+        # No card is left to play: say the panic, as a dump of these cards alone would.
+        raise failure("\n".join(error for _, error in crashed))
+    if not entries:
+        raise RuntimeError(f"no scenarios found for {', '.join(cards)}")
     return Dumped(entries, crashed, found.runs)
 
 

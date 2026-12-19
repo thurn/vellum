@@ -728,11 +728,6 @@ def oracle(args: argparse.Namespace) -> int:
             found = oracle_batch.dumped(
                 args.cards, lambda cards: dump_scenarios(path, log, cards), StepFailed
             )
-        if args.cards and not found.entries:
-            if found.crashed:
-                # No card is left to play: say the panic, as a dump of these cards alone would.
-                raise StepFailed("\n".join(error for _, error in found.crashed))
-            raise RuntimeError(f"no scenarios found for {', '.join(args.cards)}")
         try:
             with locked(args.lock_wait):
                 require_built()  # Again: a setup may have held the lock to rebuild one.
