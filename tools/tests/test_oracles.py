@@ -447,7 +447,7 @@ def test_a_card_whose_dump_panics_is_reported_and_alone_writes_no_report(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     played = fake_oracles(monkeypatch)
-    said = "thread 'main' panicked at derive/mod.rs:1:1:\nno cost"
+    said: str = "thread 'main' panicked at derive/mod.rs:1:1:\nno cost"
 
     def dump(_path: Path, _log: Path, cards: list[str]) -> list[dict[str, object]]:
         if "Ponder" in cards:
