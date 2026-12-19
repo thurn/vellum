@@ -33,28 +33,43 @@ pub fn names(root: &Path) -> Result<BTreeSet<String>, String> {
     Ok(text.lines().map(str::to_owned).collect())
 }
 
-/// The sorted recording names in the checked-in corpus, checked against the pack.
+/// The sorted recording names in the checked-in corpus, checked against the pack. The error
+/// names every unknown recording and one command that updates all of their cards, because a
+/// change to generated scenarios can rename the recordings of many cards at once.
 pub(crate) fn read() -> Result<BTreeSet<String>, String> {
     let path = path();
     let available = recordings::entries()?;
     let mut names = names(&recordings::root())?;
     names.extend(fixtures()?);
-    for name in &names {
-        if available
-            .binary_search_by(|entry| entry.name.cmp(name.as_str()))
-            .is_err()
-        {
-            let hint = match name.split_once('/') {
-                Some((card, _)) => format!("just client corpus --update {card}/"),
-                None => "just client corpus --update".to_owned(),
-            };
-            return Err(format!(
-                "{} names unknown recording {name:?}; run `{hint}`",
-                path.display()
-            ));
-        }
-    }
-    Ok(names)
+    let unknown: Vec<&String> = names
+        .iter()
+        .filter(|name| {
+            available
+                .binary_search_by(|entry| entry.name.cmp(name.as_str()))
+                .is_err()
+        })
+        .collect();
+    let Some(first) = unknown.first() else {
+        return Ok(names);
+    };
+    // A name with no card prefix (a fixture or story) needs the whole file rewritten.
+    let cards: Option<BTreeSet<&str>> = unknown
+        .iter()
+        .map(|name| name.split_once('/').map(|(card, _)| card))
+        .collect();
+    let hint = match cards {
+        Some(cards) => cards
+            .iter()
+            .fold("just client corpus --update".to_owned(), |hint, card| {
+                format!("{hint} {card}/")
+            }),
+        None => "just client corpus --update".to_owned(),
+    };
+    Err(format!(
+        "{} names {} unknown recordings, first {first:?}; run `{hint}`",
+        path.display(),
+        unknown.len()
+    ))
 }
 
 pub(crate) fn fixtures() -> Result<BTreeSet<String>, String> {
