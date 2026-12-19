@@ -52,6 +52,8 @@ pub struct Completer {
     /// How many ticks in a row it found nothing to press: a prompt's controls fade in after
     /// the table has settled, and take no press until they have.
     idle: u32,
+    /// The card and point the last tick aimed a press at, to press it once it holds still.
+    aimed: Option<(String, Vec2)>,
 }
 
 /// What the completer can press in a tick.
@@ -80,6 +82,7 @@ impl Completer {
             dragged: false,
             answered: false,
             idle: 0,
+            aimed: None,
         }
     }
 
@@ -183,6 +186,17 @@ impl Completer {
             self.idle += 1;
             return (self.idle < SOFT_LOCK_TICKS).then_some(Action::Wait);
         };
+        if target.role == Role::Card {
+            // A card in a tray moves after each pick as the tray lays out again, and a press
+            // aimed where the card was lands on the tray behind it, which does nothing. Press
+            // a card only once it has stayed at the same point for two ticks in a row.
+            let aim = (target.locator.clone(), target.at);
+            if self.aimed.as_ref() != Some(&aim) {
+                self.aimed = Some(aim);
+                self.idle += 1;
+                return (self.idle < SOFT_LOCK_TICKS).then_some(Action::Wait);
+            }
+        }
         self.idle = 0;
         if target.primary {
             self.primary_on = Some(revision);
