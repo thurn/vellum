@@ -6,6 +6,27 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A self-sacrificing source could not pay the price of a permanent an outlet
+  had tapped.** With Springleaf Drum, an untapped creature with "{2}, {Q}: Add
+  one mana of any color" (as Pili-Pala), a tapped Eldrazi Spawn and {C} in the
+  pool, the payability check (`mana::payable` and `Funds::pays_for`) called
+  {W}{W} unpayable, though the brute-force reference found the payment: the Drum
+  taps the creature for {W}, the Spawn makes {C}, and the two {C} pay the {2} as
+  the creature untaps for a second {W}. The search over outlets
+  (`mana/rich/outlets/prices.rs`) puts one of the player's other sources into
+  its pool to pay such a price, but `tap_for_price` skipped every source whose
+  ability sacrifices it (a Spawn, a Treasure, a Lotus Petal). It now takes them,
+  and counts them as gone rather than tapped. Guards:
+  `an_outlet_taps_a_permanent_that_then_untaps_for_its_own_price` in
+  `vellum_rules_tests/tests/all/outlet_prices.rs`, and the seeded boards of
+  `outlet_payment.rs`, which found it once they had more outlets, a self-tapping
+  artifact outlet, charge counters and a mana-doubling effect. Those boards also
+  showed that the test's walk over every answer to a payment never ended where
+  the rules allow a mana-neutral loop (an outlet taps the {Q} creature, which
+  untaps for the mana it cost). The walk now skips a position it has already
+  passed through (`State::canonical_hash`), and fails with the board when a
+  payment asks more questions than any could, rather than overflowing the stack.
+
 - **A land that taps itself and another Gate reached a decision with no
   options.** In a `card ingest --measure` run of 250 drafts, every card that
   reached the oracle step was rejected because `vellum_scenario dump` panicked

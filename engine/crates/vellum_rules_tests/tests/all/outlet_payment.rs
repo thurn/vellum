@@ -1,8 +1,10 @@
 //! Payments with outlets: mana abilities whose cost sacrifices or taps a permanent their
 //! controller chooses. On seeded boards of outlets, artifacts, creatures and lands, some of them
-//! tapped and some with a mana ability that has a mana price or the untap symbol {Q}, whether a
-//! cost can be paid agrees with the brute force over every sequence of mana abilities, and every
-//! sequence of the options a payment offers ends with the spell cast, under each payment mode.
+//! tapped and some with a mana ability that has a mana price or the untap symbol {Q}, with an
+//! artifact outlet that taps itself and another artifact, charge counters to remove for mana, and
+//! an effect that doubles tapped mana (as Mana Reflection), whether a cost can be paid agrees with
+//! the brute force over every sequence of mana abilities, and every sequence of the options a
+//! payment offers ends with the spell cast, under each payment mode.
 
 use super::LAND;
 use super::cast::ISLAND;
@@ -53,7 +55,7 @@ pub(super) static SAC_CREATURE: CardDef = CardDef {
 };
 
 /// "{T}, Tap an untapped creature you control: Add one mana of any color."
-static TAP_CREATURE: CardDef = CardDef {
+pub(super) static TAP_CREATURE: CardDef = CardDef {
     name: "Outlet Drum",
     shape: vellum_card::definition::Shape::Single,
     faces: &[Face {
@@ -66,6 +68,34 @@ static TAP_CREATURE: CardDef = CardDef {
                     Chosen {
                         zone: Zone::Battlefield,
                         filter: Filter::Types(Types::CREATURE),
+                        measure: Measure::Count(1),
+                        other: false,
+                    },
+                ),
+            ]),
+            ManaSet::any_color(1),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "{T}, Tap an untapped artifact you control: Add one mana of any color.", an artifact that
+/// can't be its own second artifact, as Heap Gate can't be its own Gate (CR 118.3).
+pub(super) static SELF_TAP: CardDef = CardDef {
+    name: "Outlet Gatehouse",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[
+                CostPart::TAP,
+                CostPart::Chosen(
+                    CostAction::Tap,
+                    Chosen {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Types(Types::ARTIFACT),
                         measure: Measure::Count(1),
                         other: false,
                     },
@@ -135,7 +165,7 @@ static THOPTER: CardDef = CardDef {
 };
 
 /// A 0/1 creature with "Sacrifice this creature: Add {C}.", as an Eldrazi Spawn token.
-static SPAWN: CardDef = CardDef {
+pub(super) static SPAWN: CardDef = CardDef {
     name: "Outlet Spawn",
     shape: vellum_card::definition::Shape::Single,
     faces: &[Face {
@@ -245,14 +275,24 @@ static CARDS: CardTable = CardTable::new(&[
     &SPAWN,
     &PRICED_CREATURE,
     &UNTAP_CREATURE,
+    &SELF_TAP,
+    &TAP_ARTIFACT,
+    &PRISM,
+    &REFLECTION,
     &SPELL_3,
     &SPELL_5,
     &SPELL_2U,
     &SPELL_1GW,
 ]);
 
-const OUTLETS: [&str; 3] = ["Outlet Ironworks", "Outlet Altar", "Outlet Drum"];
-const OTHERS: [&str; 10] = [
+const OUTLETS: [&str; 5] = [
+    "Outlet Ironworks",
+    "Outlet Altar",
+    "Outlet Drum",
+    "Outlet Gatehouse",
+    "Outlet Artificer",
+];
+const OTHERS: [&str; 12] = [
     "Test Land",
     "Test Island",
     "Outlet Rock",
@@ -263,6 +303,8 @@ const OTHERS: [&str; 10] = [
     "Outlet Spawn",
     "Outlet Lamplighter",
     "Outlet Scarecrow",
+    "Outlet Prism",
+    "Outlet Reflection",
 ];
 const SPELLS: [&str; 4] = [
     "Outlet Spell 3",
@@ -286,6 +328,10 @@ fn table() -> GameTable {
         (3, "Outlet Spawn"),
         (3, "Outlet Lamplighter"),
         (3, "Outlet Scarecrow"),
+        (2, "Outlet Gatehouse"),
+        (2, "Outlet Artificer"),
+        (3, "Outlet Prism"),
+        (2, "Outlet Reflection"),
         (3, "Outlet Spell 3"),
         (3, "Outlet Spell 5"),
         (3, "Outlet Spell 2U"),
@@ -312,8 +358,8 @@ fn place(
     Some(slot)
 }
 
-/// Puts a card of `name` onto `player`'s battlefield, tapped one time in four, and records it in
-/// `placed`.
+/// Puts a card of `name` onto `player`'s battlefield, tapped one time in four, a Prism with zero
+/// to two charge counters, and records it in `placed`.
 fn place_permanent(
     t: &GameTable,
     s: &mut State,
@@ -325,17 +371,31 @@ fn place_permanent(
     let Some(slot) = place(t, s, player, name, Zone::Battlefield) else {
         return;
     };
+    let mut label = name.to_owned();
+    if name == PRISM.name {
+        let charge = [0, 1, 2][rng.below(3) as usize];
+        (s.board())
+            .set_counters(slot, crate::facade::state::CounterKind::Charge, charge)
+            .unwrap();
+        label = format!("{label} ({charge} charge)");
+    }
     if rng.below(4) == 0 {
         s.board().set_tapped(slot, true);
-        placed.push(format!("{name} (tapped)"));
-    } else {
-        placed.push(name.to_owned());
+        label = format!("{label} (tapped)");
     }
+    placed.push(label);
 }
 
 /// Plays every sequence of answers from the decision now, a spell's cast under way, until the
 /// caster has priority again: each ends with the spell cast, gone from its owner's hand (and,
 /// with no one to respond, resolved), at most `leaves` of them.
+///
+/// A sequence that comes back to a position it already passed through (`State::canonical_hash`,
+/// which leaves out the turn's count of decisions) is a loop of mana abilities the player may
+/// repeat as often as they like, and it is not followed again. Outlet Artificer
+/// tapping Outlet Scarecrow for {U}, then the Scarecrow paying {2} and untapping itself for one
+/// mana, is such a loop: it spends two mana and makes two. A sequence longer than `MAX_ANSWERS`
+/// that repeats no state fails as a payment that never ends, rather than overflowing the stack.
 fn every_sequence_casts(
     t: &GameTable,
     s: &State,
@@ -343,8 +403,31 @@ fn every_sequence_casts(
     ctx: &str,
     leaves: &mut usize,
 ) {
+    sequences_from(t, s, card, ctx, leaves, &mut Vec::new());
+}
+
+/// More answers than one payment takes on these boards: a mana ability, its color and its chosen
+/// permanent for each permanent, of the 30 creatures of the largest board.
+const MAX_ANSWERS: usize = 200;
+
+fn sequences_from(
+    t: &GameTable,
+    s: &State,
+    card: crate::facade::ids::Slot,
+    ctx: &str,
+    leaves: &mut usize,
+    path: &mut Vec<u64>,
+) {
+    assert!(
+        path.len() <= MAX_ANSWERS,
+        "a payment asked more than {MAX_ANSWERS} questions without ending: {ctx}"
+    );
     let mut s = *s;
     let d = super::decide(t, &mut s);
+    let position = s.canonical_hash();
+    if path.contains(&position) {
+        return;
+    }
     if d.kind == DecisionKind::Priority {
         assert_ne!(
             s.object(card).zone(),
@@ -355,6 +438,7 @@ fn every_sequence_casts(
         return;
     }
     assert!(!d.is_empty(), "a payment question with no answer: {ctx}");
+    path.push(position);
     for i in 0..d.len() {
         if *leaves == 0 {
             return;
@@ -367,8 +451,9 @@ fn every_sequence_casts(
             &mut Replay,
             Choice(i as u16),
         );
-        every_sequence_casts(t, &next, card, ctx, leaves);
+        sequences_from(t, &next, card, ctx, leaves, path);
     }
+    path.pop();
 }
 
 /// On 200 seeded boards of outlets, artifacts, creatures and lands, some tapped, `rich::pays` (through
@@ -383,6 +468,9 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
     let mut payable = 0;
     let mut through_outlets = 0;
     let mut tapped_untappers = 0;
+    let mut reflected = 0;
+    let mut charged = 0;
+    let mut gatehouses = 0;
     for board in 0..200 {
         let mut s = State::new(&t, board + 1, Profile::EXACT).unwrap();
         super::begin(&t, &mut s);
@@ -397,6 +485,13 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
             place_permanent(&t, &mut s, &mut rng, p, name, &mut placed);
         }
         tapped_untappers += usize::from(placed.iter().any(|n| n == "Outlet Scarecrow (tapped)"));
+        reflected += usize::from(placed.iter().any(|n| n.starts_with(REFLECTION.name)));
+        charged += usize::from(
+            placed
+                .iter()
+                .any(|n| n.starts_with("Outlet Prism (1") || n.starts_with("Outlet Prism (2")),
+        );
+        gatehouses += usize::from(placed.iter().any(|n| n.starts_with(SELF_TAP.name)));
         let spell = SPELLS[rng.below(SPELLS.len() as u64) as usize];
         place(&t, &mut s, p, spell, Zone::Hand);
         let mut pool = ManaPool::default();
@@ -463,7 +558,16 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
                 Choice(i as u16),
             );
             let mut leaves = 200;
-            every_sequence_casts(&t, &s, card, &format!("{payment:?}, {ctx}"), &mut leaves);
+            let ctx = format!("{payment:?}, {ctx}");
+            let play = std::thread::Builder::new().stack_size(SEQUENCE_STACK);
+            std::thread::scope(|scope| {
+                (play.spawn_scoped(scope, || {
+                    every_sequence_casts(&t, &s, card, &ctx, &mut leaves);
+                }))
+                .unwrap()
+                .join()
+                .unwrap();
+            });
         }
     }
     assert!(
@@ -477,6 +581,15 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
     assert!(
         tapped_untappers > 5,
         "too few boards had a tapped Scarecrow to untap with {{Q}}: {tapped_untappers}"
+    );
+    assert!(
+        reflected > 5,
+        "too few boards had a Reflection doubling tapped mana: {reflected}"
+    );
+    assert!(charged > 5, "too few boards had a charged Prism: {charged}");
+    assert!(
+        gatehouses > 10,
+        "too few boards had a Gatehouse, which can't tap itself twice: {gatehouses}"
     );
 }
 

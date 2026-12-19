@@ -55,7 +55,11 @@ impl<L: Layout> Search<'_, L> {
 
     /// Whether the cost is paid after one of the player's other sources is tapped for its mana
     /// into `pool`, so that a price can be paid from it: the first of each class, one no outlet
-    /// could take where there is one, since the members of a class make the same mana.
+    /// could take where there is one, since the members of a class make the same mana. A source
+    /// whose ability sacrifices it, as an Eldrazi Spawn's "Sacrifice this creature: Add {C}" or
+    /// a Treasure's, is gone afterwards rather than tapped. Such sources were once left out, so
+    /// a tapped Spawn and {C} in the pool could not pay the {2} of an Outlet Scarecrow that
+    /// Springleaf Drum had tapped, and the check called a payment the rules allow unpayable.
     pub(super) fn tap_for_price(
         &self,
         gone: Bitboard<L::Slot>,
@@ -73,11 +77,7 @@ impl<L: Layout> Search<'_, L> {
         )?;
         let fodder = (self.outlets.iter()).fold(Bitboard::EMPTY, |all, o| all | o.fodder);
         for c in sources.classes() {
-            if c.is_twin()
-                || c.is_consumed()
-                || c.is_restricted()
-                || !(c.kinds.is_power_of_two() || c.amount == 1)
-            {
+            if c.is_twin() || c.is_restricted() || !(c.kinds.is_power_of_two() || c.amount == 1) {
                 continue;
             }
             let Some(source) = (c.members & !fodder)
@@ -86,11 +86,15 @@ impl<L: Layout> Search<'_, L> {
             else {
                 continue;
             };
-            let mut next_tapped = tapped;
-            next_tapped.insert(source);
+            let (mut next_gone, mut next_tapped) = (gone, tapped);
+            if c.is_consumed() {
+                next_gone.insert(source);
+            } else {
+                next_tapped.insert(source);
+            }
             let mut p = *pool;
             p.add(c.kinds, c.amount.into());
-            if self.dfs(gone, next_tapped, &p, restricted, seen)? {
+            if self.dfs(next_gone, next_tapped, &p, restricted, seen)? {
                 return Ok(true);
             }
         }
