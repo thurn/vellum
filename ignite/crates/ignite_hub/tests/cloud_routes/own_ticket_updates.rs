@@ -104,16 +104,6 @@ Candidates:
 - an old module candidate
 ";
 
-fn private_get(hubs: &Hubs, path: &str) -> Reply {
-    send(
-        hubs.private(),
-        "GET",
-        &format!("/pj/api{path}"),
-        Some(&hubs.machine_token),
-        b"",
-    )
-}
-
 fn private_post(hubs: &Hubs, path: &str, body: &Value) -> Reply {
     send(
         hubs.private(),
@@ -154,7 +144,7 @@ fn a_cloud_maintenance_round_reads_its_context_and_keeps_a_sibling_rounds_theme(
 
     // The cloud round reads its context: the playbook, theme 1 from the notes, the busy ticket's
     // paths, and the bug report without its metadata.
-    let read = hubs.cloud("GET", "/maintenance/context", Some(&tokens.work), b"");
+    let read = hubs.cloud("POST", "/maintenance/context", Some(&tokens.work), b"{}");
     assert_eq!(read.status, 200, "{}", read.text());
     let context = read.json();
     assert_eq!(context["theme"], 1, "{context}");
@@ -176,7 +166,17 @@ fn a_cloud_maintenance_round_reads_its_context_and_keeps_a_sibling_rounds_theme(
     assert!(!context.to_string().contains("someone@example.com"));
 
     // The sibling round on the fleet reads, writes its own notes and applies first.
-    let sibling = private_get(&hubs, &format!("/maintenance/context?round={fleet_round}"));
+    // The `ignite` executable sends a GET to the private listener with no token, so the
+    // context, which records what the round read, is a POST with the write token.
+    let get = send(
+        hubs.private(),
+        "GET",
+        "/pj/api/maintenance/context",
+        Some(&hubs.machine_token),
+        b"",
+    );
+    assert_eq!(get.status, 405, "{}", get.text());
+    let sibling = private_post(&hubs, "/maintenance/context", &json!({"round": fleet_round}));
     assert_eq!(sibling.status, 200, "{}", sibling.text());
     assert_eq!(sibling.json()["theme"], 2);
     hubs.batch(&json!([{"op": "update", "id": fleet_round, "set": {"notes":

@@ -440,7 +440,7 @@ pub fn rest_of(path: &str) -> &str {
     path.strip_prefix(CLOUD_PREFIX).unwrap_or(path)
 }
 
-/// A maintenance route for the token's own ticket. A round named in the query or the body must be
+/// A maintenance route for the token's own ticket. A round named in the body must be
 /// that ticket: a session reads the context of, and applies, no other round.
 fn maintenance_round(
     conn: &mut Connection,
@@ -449,16 +449,9 @@ fn maintenance_round(
     now: Timestamp,
 ) -> Response {
     let apply = call.route.kind == CloudRouteKind::MaintenanceApply;
-    let named = if apply {
-        serde_json::from_slice::<serde_json::Value>(call.body)
-            .ok()
-            .and_then(|body| body["round"].as_str().map(str::to_owned))
-    } else {
-        call.query
-            .iter()
-            .find(|(key, _)| key == "round")
-            .map(|(_, value)| value.clone())
-    };
+    let named = serde_json::from_slice::<serde_json::Value>(call.body)
+        .ok()
+        .and_then(|body| body["round"].as_str().map(str::to_owned));
     if let Some(named) = named {
         match ignite_store::hub::tickets::resolve(conn, &named) {
             Ok(Some(id)) if id == grant.ticket => {}

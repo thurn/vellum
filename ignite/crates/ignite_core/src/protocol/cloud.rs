@@ -93,8 +93,9 @@ cloud_routes! {
     // as that route answers.
     CreateTicket => ("POST", "/tickets", Some(TokenScope::Work)),
     // The `MaintenanceContext` of the token's own ticket, a maintenance round (see
-    // `maintenance`), recording the theme it takes and the notes it read.
-    MaintenanceContext => ("GET", "/maintenance/context", Some(TokenScope::Work)),
+    // `maintenance`), recording the theme it takes and the notes it read. A POST, since it
+    // writes the round's metadata.
+    MaintenanceContext => ("POST", "/maintenance/context", Some(TokenScope::Work)),
     // Merges the token's own round's notes into its playbook's notes, answered with
     // `MaintenanceApplied`.
     MaintenanceApply => ("POST", "/maintenance/apply", Some(TokenScope::Work)),

@@ -96,7 +96,6 @@ pub type Query = Vec<(&'static str, String)>;
 pub fn cloud_path<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
     match path {
         ["tickets", id] => Some((vec!["tickets", id], Vec::new())),
-        ["maintenance", "context"] => Some((vec!["maintenance", "context"], Vec::new())),
         ["tickets", id, "attachments", name] => Some((
             vec!["attachments", name],
             vec![("ticket", (*id).to_owned())],
@@ -108,11 +107,13 @@ pub fn cloud_path<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
 /// The cloud listener's route and body for a write of the private API: a `POST /batch` of
 /// `create` and `update` operations files tickets and updates the session's own ticket
 /// (`/tickets`, where the hub says which updates it refuses), and one of a single comment
-/// comments on a ticket (`/comments`). A maintenance round's apply goes to the route of the same
-/// path.
+/// comments on a ticket (`/comments`). A maintenance round's context and apply go to the routes
+/// of the same paths.
 pub fn cloud_write(path: &[&str], body: &Value) -> Option<(&'static str, Value)> {
-    if path == ["maintenance", "apply"] {
-        return Some(("maintenance/apply", body.clone()));
+    match path {
+        ["maintenance", "context"] => return Some(("maintenance/context", body.clone())),
+        ["maintenance", "apply"] => return Some(("maintenance/apply", body.clone())),
+        _ => {}
     }
     if path != ["batch"] {
         return None;
@@ -698,12 +699,12 @@ mod tests {
     #[test]
     fn maintenance_commands_map_to_cloud_routes() {
         use ignite_core::protocol::cloud::{CLOUD_PREFIX, cloud_route};
-        let (path, _) = cloud_path(&["maintenance", "context"]).unwrap();
-        assert!(cloud_route("GET", &format!("{CLOUD_PREFIX}/{}", path.join("/"))).is_some());
         let body = json!({"round": "T1"});
-        let (route, sent) = cloud_write(&["maintenance", "apply"], &body).unwrap();
-        assert_eq!(sent, body);
-        assert!(cloud_route("POST", &format!("{CLOUD_PREFIX}/{route}")).is_some());
+        for verb in ["context", "apply"] {
+            let (route, sent) = cloud_write(&["maintenance", verb], &body).unwrap();
+            assert_eq!(sent, body);
+            assert!(cloud_route("POST", &format!("{CLOUD_PREFIX}/{route}")).is_some());
+        }
         assert!(cloud_path(&["tickets"]).is_none());
     }
 }

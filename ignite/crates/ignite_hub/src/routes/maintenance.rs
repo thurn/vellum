@@ -1,8 +1,10 @@
 //! The maintenance round's routes (see [`ignite_core::maintenance`]): the bounded context a round
 //! reads, and the merge of a round's own notes into its playbook's notes. The private listener
-//! serves them at `GET /maintenance/context?round=<id>` and `POST /maintenance/apply`, and the
-//! cloud listener at the same paths under `/cloud/v1`, where the round must be the work token's
-//! own ticket.
+//! serves them at `POST /maintenance/context` and `POST /maintenance/apply`, each with a body of
+//! `{"round": <id>}`, and the cloud listener at the same paths under `/cloud/v1`, where the round
+//! must be the work token's own ticket. Both are POSTs with a writer, because reading the context
+//! records the theme and the notes read on the round's metadata, and the `ignite` executable
+//! sends no token with a GET to the private listener.
 //!
 //! A round changes the playbook only through [`apply`], which writes only the notes, and only
 //! the round's theme, the review cursors, the recent rounds and the next theme. The playbook's
@@ -44,24 +46,20 @@ const APPLY_ATTEMPTS: usize = 3;
 
 /// The private listener's routes, if the request's path is one of them.
 pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Option<Response> {
-    let method = match request.path.as_str() {
-        "/maintenance/context" => "GET",
-        "/maintenance/apply" => "POST",
+    let apply = match request.path.as_str() {
+        "/maintenance/context" => false,
+        "/maintenance/apply" => true,
         _ => return None,
     };
-    if request.method != method {
-        return Some(failure(405, &format!("use {method} for {}", request.path)));
+    if request.method != "POST" {
+        return Some(failure(405, &format!("use POST for {}", request.path)));
     }
     let Some(writer) = &request.writer else {
         return Some(failure(401, "Missing or unknown token"));
     };
-    let round = if method == "GET" {
-        request.param("round").map(str::to_owned)
-    } else {
-        serde_json::from_slice::<Value>(&request.body)
-            .ok()
-            .and_then(|body| body["round"].as_str().map(str::to_owned))
-    };
+    let round = serde_json::from_slice::<Value>(&request.body)
+        .ok()
+        .and_then(|body| body["round"].as_str().map(str::to_owned));
     let Some(round) = round else {
         return Some(failure(400, "name the round"));
     };
@@ -70,10 +68,10 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         Ok(None) => return Some(failure(404, "no such ticket")),
         Err(error) => return Some(store_failure(&error)),
     };
-    Some(if method == "GET" {
-        context(conn, &round, writer, now)
+    Some(if apply {
+        super::maintenance::apply(conn, &round, writer, now)
     } else {
-        apply(conn, &round, writer, now)
+        context(conn, &round, writer, now)
     })
 }
 

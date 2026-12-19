@@ -232,9 +232,10 @@ fn close_ticket(hub: &Hub, id: &str, reason: &str) -> Result<Reply> {
 /// `ticket maintenance context` and `apply`.
 fn maintenance(hub: &Hub, command: &MaintenanceCommand) -> Result<Reply> {
     Ok(match command {
+        // A POST with the write token: reading the context records what the round read.
         MaintenanceCommand::Context { round } => {
-            let query = [("round", round.clone())];
-            let value = read(hub, &["maintenance", "context"], &query)?;
+            let body = json!({ "round": round });
+            let value = hub.post(&["maintenance", "context"], &body, true)?.json()?;
             reply(value, render::maintenance_context)
         }
         MaintenanceCommand::Apply { round } => {
