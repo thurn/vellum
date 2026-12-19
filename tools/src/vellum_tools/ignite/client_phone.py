@@ -6,7 +6,9 @@ and Android hosts link. Code under
 out compiles only for those targets, so `client-clippy` on the host never sees it: an import used
 only on desktop is an unused import on a phone, and the workspace denies every warning.
 
-`python -m vellum_tools.ignite.client_phone client-phone-clippy list` prints the checks, and
+`python -m vellum_tools.ignite.client_phone client-phone-clippy list` prints the checks,
+`... build` compiles both targets for the `client-phone-clippy` product, so that a build tree
+receives the units from a donor tree, and
 `python -m vellum_tools.ignite.client_phone client-phone-clippy run <check>...` runs those named.
 """
 
@@ -148,6 +150,25 @@ def cannot_run(check: str, why: str) -> None:
         print(json.dumps(line), flush=True)
 
 
+def build() -> int:
+    """Compiles each target this machine can build, for the product that the family needs.
+    Clippy's verdict is the check's to report, so a lint or a failed build is not this step's
+    failure: the product keeps whatever units compiled. A machine that cannot build a target
+    skips it, as `run` reports that as `cannot-run`."""
+    for phone in PHONES:
+        env = environment(phone.target)
+        if isinstance(env, str):
+            continue
+        subprocess.run(
+            command(phone),
+            cwd=client_paths.WORKSPACE,
+            env=dict(env) or None,
+            stdout=subprocess.DEVNULL,
+            check=False,
+        )
+    return 0
+
+
 def run(phone: Phone) -> bool:
     """Runs one check and reports it. True when it failed."""
     env = environment(phone.target)
@@ -175,12 +196,14 @@ def main(args: list[str]) -> int:
         case [family, "list"] if family == FAMILY:
             listed(Listed(phone.check) for phone in PHONES)
             return 0
+        case [family, "build"] if family == FAMILY:
+            return build()
         case [family, "run", *checks] if family == FAMILY:
             failed = [run(phone) for phone in PHONES if phone.check in checks]
             return int(any(failed))
         case _:
             print(
-                f"usage: client_phone {FAMILY} list | {FAMILY} run <check>...",
+                f"usage: client_phone {FAMILY} list | {FAMILY} build | {FAMILY} run <check>...",
                 file=sys.stderr,
             )
             return 1

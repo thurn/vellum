@@ -616,6 +616,51 @@ inputs = [
   "tools/src/vellum_tools/ignite/client_windows.py",
 ]
 
+# The phone clippy builds, as a product so that a build tree receives their units from a tree
+# that already built them instead of compiling the client for both phone targets from cold.
+# A cold run measured 1.7 core-minutes, against about 6 seconds with a warm target directory, and
+# nearly every gate run was cold, as most trees had no phone build. The product's inputs are the
+# family's.
+[product.client-phone-clippy]
+compiles = true
+dir = "client"
+build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client_phone client-phone-clippy build"
+inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  "crate-lib:vellum_client",
+  # `vellum_client/src/data.rs` and `kit_base` include these (the `profiles`, the `effects`
+  # that `vellum_client/build.rs` lists, and the loose `*.json` tuning files).
+  "data/client/*.json",
+  "data/client/effects/**",
+  "data/client/profiles/**",
+  # `kit_base/build.rs` generates the palette from the tokens and the verbs from the conventions.
+  "data/design-tokens.json",
+  "data/ui-conventions.json",
+  # The card crates' build scripts (`vellum_card_build`) turn the store, the catalogs and the set
+  # groups into the card lists and the `Subtype` and counter enums that clippy compiles, so an
+  # edit to them can change what clippy sees.
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/set-groups.json",
+  # `include_str!` in `vellum_card_records`, `vellum_session`, `vellum_host` and `vellum_client`.
+  "data/deck-printings.csv",
+  "data/fonts.json",
+  "data/audio/manifest.json",
+  "data/audio/loops.json",
+  "data/save-breaks.json",
+  # `vellum_messages/build.rs` generates the message ids from the Fluent files.
+  "data/words/**",
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/android_sdk.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/client/__init__.py",
+  "tools/src/vellum_tools/client/paths.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/client_phone.py",
+]
+outputs = ["client/target/phone-clippy"]
+
 # Clippy over `vellum_client`'s library for the iOS and Android device targets, one check per
 # target (tools/src/vellum_tools/ignite/client_phone.py). Code behind a `cfg` that includes or
 # leaves out the phones compiles only for them, so `client-clippy` on a Mac or Linux never sees
@@ -625,7 +670,9 @@ inputs = [
 # cost about 2,000 billion instructions each, twice the gate's budget. The native builds
 # run on a schedule or under the original tip policy. This family costs seconds on a
 # warm tree. A cold one took 2 min 15 s for
-# both targets, and an edit to `vellum_client` rechecks only that crate.
+# both targets, and an edit to `vellum_client` rechecks only that crate. The family needs the
+# `client-phone-clippy` product, whose units a tree receives from a donor, so the check itself
+# runs warm.
 # Only macOS lists it: iOS's build scripts compile C++ with Apple's toolchain, and the Android
 # check needs the NDK, which the Macs have. A Mac without the NDK reports the Android check as
 # `cannot-run`. A client change landed on Linux leaves the family to tip verification on a Mac.
@@ -637,7 +684,6 @@ stage = "gate"
 # 12-minute gate budget: at 1.9 they totalled 13.5, the hub refused to publish the check policy,
 # and every Ignite landing failed the tests that check the repository's manifests.
 cpu_minutes = 0.4
-compiles_in_adapter = true
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos"]
@@ -645,7 +691,9 @@ platforms = ["macos"]
 # run on Linux, and `ignite manifest lint` refuses a macOS-only family that dispatch would
 # require for them.
 dispatch_paths = ["tools/src/vellum_tools/ignite/client_phone.py"]
-needs = ["python-env"]
+needs = ["python-env", "client-phone-clippy"]
+# `list` only prints the two check names.
+list_needs = ["python-env"]
 always = true
 # A build check: a failure means the code does not type-check for a phone, so the tip round
 # ends after it.

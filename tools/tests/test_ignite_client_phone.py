@@ -91,3 +91,19 @@ def test_phone_clippy_inputs_leave_out_files_the_library_never_reads() -> None:
         assert unread not in inputs
     # The card crates' build scripts generate code from these, so clippy reads them.
     assert {"data/card-store.tsv", "data/catalogs.json"} <= inputs
+
+
+def test_build_compiles_each_phone_it_can_and_never_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The product build only warms the target directory: the check reports clippy's verdict."""
+    ran: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **_: object) -> object:
+        ran.append(cmd)
+        return None
+
+    monkeypatch.setattr(client_phone.subprocess, "run", fake_run)
+    monkeypatch.setattr(android_sdk, "ndk_tools", lambda: Path("/nonexistent"))
+    assert client_phone.main([client_phone.FAMILY, "build"]) == 0
+    assert [c[c.index("--target") + 1] for c in ran] == [IOS.target]
