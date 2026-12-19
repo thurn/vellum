@@ -2,12 +2,14 @@
 //! planning point ([`Options::prove`](super::Options::prove)), or plays the search's own answer.
 //!
 //! The win prover answers every opponent's decision with a pass, so a plan it proves can lose
-//! to a response the opponent really has: a counterspell on the plan's key spell, or a discard
-//! spell cast while the plan's key card waits in hand. The check therefore replays each plan in
-//! worlds dealt from the agent's observation ([`super::paired`]), with the opponent passing as
-//! the prover assumed, and then once more for each single response the opponent could make at
-//! each of its priorities along the way. A plan survives a world when its replay wins and no
-//! response stops it.
+//! to a response the opponent really has: a counterspell on the plan's key spell, a discard
+//! spell cast while the plan's key card waits in hand, or an attack in the turn a plan passes
+//! after paying half its life for a pile. The check therefore replays each plan in worlds dealt
+//! from the agent's observation ([`super::paired`]), with the opponent passing priority as the
+//! prover assumed but attacking, blocking and making its other choices as the rollout policy
+//! does, and then once more for each single response the opponent could make at each of its
+//! priorities along the way. A plan survives a world when its replay wins and no response
+//! stops it.
 //!
 //! The plan that survives the most worlds is followed if it survives at least [`ADOPT`] of
 //! them, over at least [`MIN_WORLDS`] worlds, the first proof found among equals. Otherwise the
@@ -153,27 +155,19 @@ enum Verdict {
     Out,
 }
 
-/// How the opponent plays in a replay.
+/// How the opponent plays at its priority in a replay. Its other decisions (attacks, blocks,
+/// targets, the choices of the response it made) are the rollout policy's in every mode.
 #[derive(Clone, Copy)]
 enum Mode {
     /// Passes, and at each priority each of its responses is tried in a branch.
     Branching,
-    /// Passes after the one response of the branch, which the rollout policy finishes: its
-    /// choices are the policy's until the stack is back to `height` entries.
-    Responded { height: usize },
-    /// Passes.
+    /// Passes: the branch's one response is made.
     Passive,
 }
 
 impl<L: Layout> Check<'_, L> {
     /// Plays `plan` on from `d` in `s` to the end of the game or the plan, in `mode`.
-    fn play(
-        &mut self,
-        s: &mut State<L>,
-        mut plan: Plan<L>,
-        d: Decision<L>,
-        mut mode: Mode,
-    ) -> Verdict {
+    fn play(&mut self, s: &mut State<L>, mut plan: Plan<L>, d: Decision<L>, mode: Mode) -> Verdict {
         let mut d = d;
         loop {
             if self.x.counts.decision_work() >= self.limit {
@@ -182,6 +176,8 @@ impl<L: Layout> Check<'_, L> {
             let c = if d.decider == self.me {
                 if d.len() < 2 {
                     Choice(0)
+                } else if off_plan(d.kind) {
+                    self.policy.choose(self.t, Observation::new(s, self.me), &d)
                 } else if d.player != self.me {
                     // Another player's decision the agent makes for them is not on the plan.
                     return Verdict::Failed;
@@ -198,11 +194,11 @@ impl<L: Layout> Check<'_, L> {
                         v => return v,
                     }
                 }
-                match mode {
-                    Mode::Responded { .. } if d.kind != DecisionKind::Priority => self
-                        .policy
-                        .choose(self.t, Observation::new(s, d.decider), &d),
-                    _ => passive(&d),
+                if d.kind == DecisionKind::Priority {
+                    passive(&d)
+                } else {
+                    self.policy
+                        .choose(self.t, Observation::new(s, d.decider), &d)
                 }
             };
             apply(s, self.t, &mut self.x, &mut Replay, c);
@@ -219,12 +215,6 @@ impl<L: Layout> Check<'_, L> {
             };
             if s.turn().number() > self.last_turn {
                 return Verdict::Failed;
-            }
-            if let Mode::Responded { height } = mode
-                && d.kind == DecisionKind::Priority
-                && s.stack().len() <= height
-            {
-                mode = Mode::Passive;
             }
         }
     }
@@ -244,11 +234,10 @@ impl<L: Layout> Check<'_, L> {
             std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
         });
         tried.truncate(RESPONSES);
-        let height = s.stack().len();
         for c in tried {
             let mut branch = s.clone();
             self.x.counts.copied();
-            let verdict = self.respond(&mut branch, plan.clone(), c, height);
+            let verdict = self.respond(&mut branch, plan.clone(), c);
             if verdict != Verdict::Held {
                 return verdict;
             }
@@ -256,9 +245,9 @@ impl<L: Layout> Check<'_, L> {
         Verdict::Held
     }
 
-    /// Applies the response `c` in `s`, at the opponent's priority with `height` entries on
-    /// the stack, and plays `plan` on after it.
-    fn respond(&mut self, s: &mut State<L>, plan: Plan<L>, c: Choice, height: usize) -> Verdict {
+    /// Applies the response `c` in `s`, at the opponent's priority, and plays `plan` on after
+    /// it.
+    fn respond(&mut self, s: &mut State<L>, plan: Plan<L>, c: Choice) -> Verdict {
         if self.x.counts.decision_work() >= self.limit {
             return Verdict::Out;
         }
@@ -273,7 +262,7 @@ impl<L: Layout> Check<'_, L> {
             Step::Over(_) => return Verdict::Failed,
             Step::Decide(next) => next,
         };
-        self.play(s, plan, next, Mode::Responded { height })
+        self.play(s, plan, next, Mode::Passive)
     }
 
     /// Whether candidate `c` of `d` is a response the check tries: a cast, or an activation
@@ -300,16 +289,25 @@ impl<L: Layout> Check<'_, L> {
     }
 }
 
+/// Whether a decision of `kind` is one the agent makes without its plan, which goes on after
+/// it: the declaration of blockers and what each blocks. The prover's opponents never attack,
+/// so no plan holds an answer to them, and an attack the agent survives leaves the plan as good
+/// as before it.
+fn off_plan(kind: DecisionKind) -> bool {
+    matches!(kind, DecisionKind::Blocker | DecisionKind::BlockTarget)
+}
+
 /// The answer to `d` of the plan in `live`, while it is live: at `me`'s own decisions with a
-/// choice in the real game ([`LongSearch::follow_plan`]). The plan is dropped once a
-/// decision's candidates do not have its next answer, and once its last answer is given.
+/// choice in the real game ([`LongSearch::follow_plan`]), except the blocks the search makes
+/// ([`off_plan`]). The plan is dropped once a decision's candidates do not have its next
+/// answer, and once its last answer is given.
 pub(super) fn follow_live<L: Layout>(
     live: &mut Option<Plan<L>>,
     me: vellum_engine::Seat,
     obs: Observation<'_, L>,
     d: &Decision<L>,
 ) -> Option<Choice> {
-    if d.decider != me || d.len() < 2 {
+    if d.decider != me || d.len() < 2 || off_plan(d.kind) {
         return None;
     }
     let plan = live.as_mut()?;
