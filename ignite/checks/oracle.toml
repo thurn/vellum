@@ -154,6 +154,9 @@ digest_inputs = [
   "tools/src/vellum_tools/forge_commander.py",
   "tools/src/vellum_tools/forge_payment.py",
   "tools/src/vellum_tools/mana_symbols.py",
+  # `oracles.py` imports this for Maven's offline options and to fetch missing oracle builds.
+  # It decides no verdict and builds no export, so an edit to it need not rerun every check.
+  "tools/src/vellum_tools/oracle_pack.py",
   "tools/src/vellum_tools/outlets.py",
   "tools/src/vellum_tools/payment_trace.py",
   "tools/src/vellum_tools/random_choices.py",
@@ -292,6 +295,7 @@ inputs = [
   "tools/src/vellum_tools/xmage_trample.py",
   "tools/src/vellum_tools/xmage_untap.py",
   "tools/src/vellum_tools/deck_printings.py",
+  "tools/src/vellum_tools/oracle_pack.py",
   "tools/src/vellum_tools/outlets.py",
   "tools/src/vellum_tools/random_choices.py",
 ]
@@ -338,6 +342,7 @@ digest_inputs = [
   "tools/src/vellum_tools/forge_commander.py",
   "tools/src/vellum_tools/forge_payment.py",
   "tools/src/vellum_tools/mana_symbols.py",
+  "tools/src/vellum_tools/oracle_pack.py",
   "tools/src/vellum_tools/outlets.py",
   "tools/src/vellum_tools/payment_trace.py",
   "tools/src/vellum_tools/random_choices.py",
