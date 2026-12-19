@@ -15,6 +15,45 @@ use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::ids::TurnStep;
 use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
+/// Whether an attack or enters trigger on this object has already named it, so that the one
+/// instruction acting on the object itself says "it": "Whenever this creature attacks, it
+/// gets +2/+0 until end of turn." and "When this land enters, sacrifice it unless you pay
+/// {1}." Only the object's own pump, counters or sacrifice qualify. An instruction on any
+/// other object, or a damage source, keeps its name.
+pub(super) fn names_itself_again(trigger: &Trigger, ability: &crate::Ability) -> bool {
+    use crate::effect::Effect;
+    // An intervening "if" is said first and names the object: "Whenever this creature
+    // attacks, if there are seven or more cards in your graveyard, this creature gets +2/+0."
+    if !matches!(trigger.subject, Subject::This) || ability.condition().is_some() {
+        return false;
+    }
+    let crate::Behavior::Data(effect) = ability.body() else {
+        return false;
+    };
+    if trigger.event == TriggerEvent::Attacks {
+        matches!(
+            effect,
+            Effect::Modify {
+                objects: Objects::This,
+                ..
+            }
+        )
+    } else if trigger.event == TriggerEvent::Enters {
+        matches!(
+            effect,
+            Effect::Unless {
+                effect: Effect::Sacrifice(Objects::This),
+                ..
+            } | Effect::AddCounters {
+                objects: Objects::This,
+                ..
+            }
+        )
+    } else {
+        false
+    }
+}
+
 impl Ctx {
     /// An intervening condition becomes part of the trigger's introductory clause.
     pub(super) fn trigger_condition(

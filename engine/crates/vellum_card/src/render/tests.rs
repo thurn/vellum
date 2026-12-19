@@ -31,6 +31,7 @@ mod protection;
 mod repeats;
 mod retarget;
 mod sacrifice;
+mod self_reference;
 mod turn_points;
 mod upkeep;
 mod ward;
