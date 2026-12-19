@@ -15,7 +15,7 @@ use super::HudIn;
 use super::counts::players::orb_point;
 use crate::art::orb;
 use glam::Vec2;
-use kit_base::tokens::space;
+use kit_base::tokens::{size, space};
 use kit_ui::element::{Align, Anchor, Element, row};
 use kit_ui::widgets::{button, tip_label};
 
@@ -133,7 +133,7 @@ const LABELS: [&str; 6] = [
 ];
 
 /// One player's waiting line: the label, and the host's button beside it, in a row that stands
-/// clear of their orb's art toward the middle of the window (below an orb in the window's top
+/// against the rim of their orb's core toward the middle of the window (below an orb in the window's top
 /// half, above one in its bottom half), or across the middle band on the phone pager.
 fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
     let words = input.words;
@@ -161,12 +161,35 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
         element.style.max_width = Some(band.width);
         Anchor::Point(middle, Vec2::splat(0.5))
     } else {
-        let middle = orb_point(waiting.side, input.profile);
-        let half = orb::ART[3] * input.profile.data().play.life.orb_scale / 2.0;
-        if middle.y < input.window.size.height / 2.0 {
-            Anchor::Point(middle + Vec2::Y * (half + space::S), Vec2::new(0.5, 0.0))
+        // The line touches the rim of the orb's core (its bezel), as the combat banner hangs from
+        // it, rather than the edge of the orb's art, whose glow reaches some way past the rim. In a
+        // game of four players on a small window an opponent's back row begins just under the
+        // art, so a line below the art would cover all but a sliver of a tapped land there.
+        let units = input.profile.data().play.life.orb_scale;
+        let face = orb_point(waiting.side, input.profile)
+            + Vec2::Y * orb::face_offset(waiting.side) * units;
+        let rim = (size::ORB_HEIGHT / 2.0 + size::ORB_BEZEL) * units;
+        // While combat damage is coming at the player, the badge that says how much stands on
+        // the same rim of their orb, and the line stands past it.
+        let badge = input
+            .view
+            .and_then(|view| game_play::hud::counts::incoming(view, waiting.side))
+            .map(|_| {
+                let measure = (input.window.safe_area.top, input.data.hud.incoming.line);
+                super::players::incoming_span(waiting.side, input.profile, measure)
+            });
+        if face.y < input.window.size.height / 2.0 {
+            let below = badge
+                .filter(|&(top, _)| top > face.y)
+                .map_or(0.0, |(_, bottom)| bottom + space::S);
+            let y = (face.y + rim).max(below);
+            Anchor::Point(Vec2::new(face.x, y), Vec2::new(0.5, 0.0))
         } else {
-            Anchor::Point(middle - Vec2::Y * (half + space::S), Vec2::new(0.5, 1.0))
+            let above = badge
+                .filter(|&(_, bottom)| bottom < face.y)
+                .map_or(f32::INFINITY, |(top, _)| top - space::S);
+            let y = (face.y - rim).min(above);
+            Anchor::Point(Vec2::new(face.x, y), Vec2::new(0.5, 1.0))
         }
     });
     element
