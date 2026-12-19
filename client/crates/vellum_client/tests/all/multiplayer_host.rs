@@ -638,12 +638,12 @@ fn a_single_player_game_saved_after_the_hosted_game_is_the_one_continued() {
     let (_, json) = room_json(data.path());
     let save = json["save"].as_str().expect("the room names its save");
     let replays = data.path().join("replays");
+    // The bytes are read and written rather than copied with `fs::copy`, which on macOS clones
+    // the file and keeps the source's older modification time, so the "later" save would read as
+    // older than the room.
     std::thread::sleep(Duration::from_millis(20));
-    std::fs::copy(
-        replays.join(format!("{save}.json")),
-        replays.join("4000000000-1.json"),
-    )
-    .unwrap();
+    let bytes = std::fs::read(replays.join(format!("{save}.json"))).unwrap();
+    std::fs::write(replays.join("4000000000-1.json"), bytes).unwrap();
     let mut again = self::host(data.path(), None);
     assert_eq!(again.launch(), (Some(Continuable::Solo), true));
     again.live.end();
