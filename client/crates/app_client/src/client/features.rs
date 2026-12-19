@@ -261,6 +261,9 @@ pub(super) struct Features {
     /// The supported language matching the host's system language (`DeviceInput::Language`),
     /// used while `settings.locale` is `None`.
     pub system_locale: Option<crate::settings::Locale>,
+    /// The player's name from the operating system (`DeviceInput::PlayerName`), shown in the
+    /// Your name field while `settings.name` is `None`.
+    pub system_name: Option<String>,
 }
 
 impl Default for Features {
@@ -304,6 +307,7 @@ impl Default for Features {
             input_tab: super::input_tab::InputTab::default(),
             console: super::console::State::default(),
             system_locale: None,
+            system_name: None,
         }
     }
 }

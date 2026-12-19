@@ -699,6 +699,9 @@ fn send_startup_inputs(frames: &mut FrameLoop<Pacer>, translator: &Translator) {
     if let Some(tag) = vellum_preferences::system_language() {
         frames.handle(Input::Device(DeviceInput::Language(tag)));
     }
+    if let Some(name) = vellum_preferences::system_player_name() {
+        frames.handle(Input::Device(DeviceInput::PlayerName(name)));
+    }
     crate::motion::send_system_motion(frames, &crate::motion::SystemMotion);
     frames.handle(translator.surface());
 }

@@ -184,6 +184,14 @@ impl Client {
                 app
             }
         };
+        if !app.is_null()
+            && let Some(send) = api.vellum_client_player_name
+            && let Some(name) = vellum_preferences::system_player_name()
+            && let Ok(name) = CString::new(name)
+        {
+            // SAFETY: `app` is the live client just started, and `name` outlives the call.
+            unsafe { send(app, name.as_ptr()) };
+        }
         if app.is_null() {
             return Err(start_error(
                 api,

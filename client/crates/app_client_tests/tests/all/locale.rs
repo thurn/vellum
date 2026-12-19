@@ -72,3 +72,34 @@ fn picking_a_locale_saves_it_and_ignores_later_system_languages() {
     client.handle(Input::Device(DeviceInput::Language("ja".to_owned())));
     assert_eq!(client.locale(), Locale::Spanish);
 }
+
+#[test]
+fn the_system_name_fills_the_name_field_unless_one_is_saved() {
+    let field = |client: &app_client::Client| client.field(app_screens::screens::start::NAME).text;
+
+    // The host's name arrives after the settings, and again before them.
+    let mut unsaved = client();
+    unsaved.handle(Input::Settings(Settings::default()));
+    unsaved.handle(Input::Device(DeviceInput::PlayerName("Ada".to_owned())));
+    assert_eq!(field(&unsaved), "Ada");
+
+    let mut name_first = client();
+    name_first.handle(Input::Device(DeviceInput::PlayerName("Ada".to_owned())));
+    name_first.handle(Input::Settings(Settings::default()));
+    assert_eq!(field(&name_first), "Ada");
+
+    // A saved name always wins, whichever arrives first.
+    let saved = Settings {
+        name: Some("Grace".to_owned()),
+        ..Settings::default()
+    };
+    let mut saved_first = client();
+    saved_first.handle(Input::Settings(saved.clone()));
+    saved_first.handle(Input::Device(DeviceInput::PlayerName("Ada".to_owned())));
+    assert_eq!(field(&saved_first), "Grace");
+
+    let mut name_then_saved = client();
+    name_then_saved.handle(Input::Device(DeviceInput::PlayerName("Ada".to_owned())));
+    name_then_saved.handle(Input::Settings(saved));
+    assert_eq!(field(&name_then_saved), "Grace");
+}

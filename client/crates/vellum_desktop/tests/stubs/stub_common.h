@@ -257,6 +257,12 @@ VELLUM_API void vellum_client_close(VellumClient *app) {
     (void)app;
 }
 
+VELLUM_API uint32_t vellum_client_player_name(VellumClient *app, const char *name) {
+    (void)app;
+    (void)name;
+    return VELLUM_STATUS_OK;
+}
+
 VELLUM_API uint32_t vellum_client_language(VellumClient *app, const char *tag) {
     (void)app;
     (void)tag;

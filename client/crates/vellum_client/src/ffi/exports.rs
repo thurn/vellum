@@ -560,6 +560,30 @@ pub unsafe extern "C" fn vellum_client_language(app: *mut VellumClient, tag: *co
     }
 }
 
+/// The name the operating system knows the player by, UTF-8: their first name where it is
+/// clearly separable from the full name. It fills the Your name field while no name is saved.
+/// May be called before or after the first surface; NULL is ignored.
+///
+/// # Safety
+///
+/// As for `vellum_client_text`.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_player_name(
+    app: *mut VellumClient,
+    name: *const c_char,
+) -> u32 {
+    // SAFETY: the caller's promises.
+    unsafe {
+        with_client(app, VELLUM_STATUS_FAILED, |app| {
+            if let Some(name) = optional(name) {
+                app.surface_host.player_name(name);
+            }
+            VELLUM_STATUS_OK
+        })
+    }
+}
+
 /// Writes the next thing the client asks of the platform into `out` and returns true, or
 /// returns false when there is none. The request's text stays valid until the next call of
 /// this function or of `vellum_client_frame`.

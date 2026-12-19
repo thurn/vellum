@@ -381,6 +381,12 @@ impl Client {
                     self.show_screen();
                 }
             }
+            DeviceInput::PlayerName(name) => {
+                self.features.system_name = Some(name).filter(|name| !name.is_empty());
+                if self.settings.name.is_none() {
+                    self.show_saved_effort();
+                }
+            }
             DeviceInput::OpenConsole => self.open_console(),
         }
     }

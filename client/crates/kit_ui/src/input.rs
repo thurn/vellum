@@ -428,6 +428,10 @@ pub enum Input {
     /// or `"ja"`). Hosts send it at startup. When the player has no saved Locale, the client
     /// uses the matching language if it is one of the six, else English.
     Language(String),
+    /// The name the operating system knows the player by (their first name where it is clearly
+    /// separable from the full name). Hosts send it at startup when the platform gives one
+    /// without asking the player. It fills the Your name field while no name is saved.
+    PlayerName(String),
     /// The host asked to open the debug console overlay (for example, a three-finger long
     /// press on a phone).
     OpenConsole,

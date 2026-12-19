@@ -520,6 +520,12 @@ VELLUM_API uint32_t vellum_client_reduce_motion(VellumClient *app, bool reduced)
  * language if it is one of the six, else English. */
 VELLUM_API uint32_t vellum_client_language(VellumClient *app, const char *tag);
 
+/* The name the operating system knows the player by, UTF-8: their first name
+ * where it is clearly separable from the full name. It fills the Your name field
+ * while no name is saved. May be called before or after the first surface; NULL
+ * is ignored. */
+VELLUM_API uint32_t vellum_client_player_name(VellumClient *app, const char *name);
+
 /* Optional desktop functions, added in interface 2.3. */
 
 typedef struct {

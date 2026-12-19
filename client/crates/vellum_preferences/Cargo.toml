@@ -14,13 +14,13 @@ workspace = true
 # Objective-C message sends. The releases both hosts already link.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSWorkspace"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSLocale", "NSString"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSLocale", "NSString", "NSPathUtilities"] }
 
 # The system's preferred language (GetUserDefaultLocaleName) and animation preference
 # (SystemParametersInfoW), in place of hand-written declarations of the Win32 functions. The
 # release both hosts already link.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security_Authentication_Identity", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 # Unifies shared dependency features so building this package's tests alone reuses the

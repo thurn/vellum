@@ -122,6 +122,7 @@ fn device_input(device: &Device) -> HandledBy {
         Device::Language(_) => {
             Interface("vellum_client_new_with_language and vellum_client_language")
         }
+        Device::PlayerName(_) => Interface("vellum_client_player_name"),
         Device::OpenConsole => Interface("vellum_client_open_console"),
         Device::Assets(_) => Library("The native surface owns the renderer and asset workers."),
         Device::Platform { .. } => Library("The library knows the operating system it runs on."),

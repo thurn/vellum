@@ -466,6 +466,7 @@ api! {
     optional {
         vellum_client_reduce_motion(*mut VellumClient, bool) -> u32;
         vellum_client_language(*mut VellumClient, *const c_char) -> u32;
+        vellum_client_player_name(*mut VellumClient, *const c_char) -> u32;
         vellum_client_new_with_language(*const VellumConfig, *const c_char) -> *mut VellumClient;
         vellum_client_start_error() -> *const c_char;
         vellum_client_window_settings(*mut VellumClient, *mut VellumWindowSettings) -> u32;

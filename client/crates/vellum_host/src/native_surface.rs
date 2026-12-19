@@ -453,6 +453,16 @@ impl NativeSurface {
         self.give(Input::Invite(link));
     }
 
+    /// The name the system knows the player by, before or after the surface.
+    pub fn player_name(&mut self, name: String) {
+        let input = Input::Device(DeviceInput::PlayerName(name));
+        match &mut self.state {
+            State::Waiting(waiting) => waiting.0.handle(input),
+            State::Running(running) => running.frames.handle(input),
+            State::Moving => unreachable!("a phone host is never left moving"),
+        }
+    }
+
     /// The system's language as a BCP 47 tag (such as `"fr-CA"`), before or after the surface.
     pub fn language(&mut self, tag: String) {
         let input = Input::Device(DeviceInput::Language(tag));

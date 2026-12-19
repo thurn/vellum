@@ -7,6 +7,7 @@
 //! the two can run in one process and an Objective-C class name may be registered only once.
 
 mod language;
+mod player_name;
 
 #[cfg(target_os = "linux")]
 mod gnome_motion;
@@ -16,6 +17,7 @@ mod windows_motion;
 #[cfg(target_os = "linux")]
 pub use gnome_motion::read as gnome_reduce_motion;
 pub use language::system_language;
+pub use player_name::system_player_name;
 
 /// Whether the player asked the system for reduced motion: `Some(true)` when they did,
 /// `Some(false)` when they did not, and `None` when the system could not say.

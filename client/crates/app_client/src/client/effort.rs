@@ -44,7 +44,12 @@ impl Client {
 
     /// Gives the start screen the effort levels the settings hold.
     pub(super) fn show_saved_effort(&mut self) {
-        let name = self.settings.name.clone();
+        // A saved name always wins over the operating system's.
+        let name = self
+            .settings
+            .name
+            .clone()
+            .or_else(|| self.features.system_name.clone());
         self.layer.set_field(
             start::NAME,
             kit_ui::widgets::FieldState {
