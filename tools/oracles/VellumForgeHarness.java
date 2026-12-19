@@ -149,13 +149,70 @@ public final class VellumForgeHarness {
         }
         JsonArray results = new JsonArray();
         for (JsonElement element : scenarios) {
-            JsonObject scenario = element.getAsJsonObject();
-            results.add(new Run(scenario).play());
+            results.add(playWithDeadline(element.getAsJsonObject()));
         }
         Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
         try (Writer writer = Files.newBufferedWriter(out)) {
             gson.toJson(results, writer);
         }
+    }
+
+    /**
+     * How long one scenario may run before it counts as hung. The game loop's step count bounds
+     * a loop that keeps returning, but not one call that never returns (a Forge effect that
+     * spins or waits for an answer nobody gives). Without this, one such scenario left the whole
+     * batch with no result until the caller's hang limit ended it. A scenario takes seconds, so
+     * the limit only ever catches a hang.
+     */
+    private static final long SCENARIO_DEADLINE_MILLIS = 300_000;
+
+    /**
+     * Plays one scenario on its own game thread. When it passes the deadline, the scenario fails
+     * with the stuck thread's stack, the thread is abandoned (as a daemon, so it cannot keep the
+     * process alive) and the next scenario runs on a new thread.
+     */
+    private static JsonObject playWithDeadline(JsonObject scenario) {
+        JsonObject[] played = new JsonObject[1];
+        Throwable[] thrown = new Throwable[1];
+        Thread thread = new Thread(() -> {
+            try {
+                played[0] = new Run(scenario).play();
+            } catch (Throwable t) {
+                thrown[0] = t;
+            }
+        }, "Game-vellum-scenario");
+        thread.setDaemon(true);
+        thread.start();
+        try {
+            thread.join(SCENARIO_DEADLINE_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (thread.isAlive()) {
+            StringBuilder stack = new StringBuilder("hung: no result after "
+                    + SCENARIO_DEADLINE_MILLIS / 1000 + " s, stuck at:");
+            for (StackTraceElement frame : thread.getStackTrace()) {
+                stack.append("\n  at ").append(frame);
+            }
+            thread.interrupt();
+            JsonObject result = new JsonObject();
+            result.addProperty("card", scenario.get("card").getAsString());
+            result.addProperty("name", scenario.get("name").getAsString());
+            result.addProperty("status", "fail");
+            result.add("failures", Run.strings(List.of(stack.toString())));
+            result.add("notes", new JsonArray());
+            return result;
+        }
+        if (thrown[0] != null) {
+            if (thrown[0] instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            if (thrown[0] instanceof Error error) {
+                throw error;
+            }
+            throw new IllegalStateException(thrown[0]);
+        }
+        return played[0];
     }
 
     /** Thrown from a decision once every step has been played, to leave Forge's game loop. */
