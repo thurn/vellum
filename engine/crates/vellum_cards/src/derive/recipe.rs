@@ -90,6 +90,10 @@ enum Recipe {
     DamagePlayer,
     Destroy(Seat),
     RemoveSource,
+    /// Player 0 casts the source for the casting option at this index, then puts it into
+    /// their library with a sorcery of their own: it leaves the battlefield without dying
+    /// while that cost counts as paid.
+    RemoveSourceCastFor(u8),
     /// A spell cast by this player targets the source.
     TargetSource(Seat),
     /// The opponent casts Lightning Bolt at the source, which is dealt damage.
@@ -438,6 +442,9 @@ fn recipes(def: &'static CardDef, place: Place) -> Vec<Recipe> {
                         || matches!(triggered.event, TriggerEvent::Dies | TriggerEvent::Leaves)))
         {
             recipes.extend(trigger(*triggered));
+            if place == Place::Hand {
+                recipes.extend(paid_removal(face, ability, triggered));
+            }
         }
         if let Some(replaced) = ability.replacement() {
             let works_here = if matches!(replaced.rewrite, Rewrite::Dredge(_)) {
@@ -500,6 +507,21 @@ fn recipes(def: &'static CardDef, place: Place) -> Vec<Recipe> {
         }
     }
     unique
+}
+
+/// A trigger on the source leaving or dying that works only if a cost was paid for it ("if
+/// its blitz cost was paid") needs the source cast for that cost before it leaves.
+fn paid_removal(face: &vellum_card::Face, ability: &Ability, trigger: &Trigger) -> Option<Recipe> {
+    if !matches!(trigger.event, TriggerEvent::Dies | TriggerEvent::Leaves)
+        || !matches!(trigger.subject, Subject::This)
+    {
+        return None;
+    }
+    let Some(&Condition::Paid(kind)) = ability.condition() else {
+        return None;
+    };
+    let index = face.casting.iter().position(|option| option.kind() == Some(kind))?;
+    u8::try_from(index).ok().map(Recipe::RemoveSourceCastFor)
 }
 
 fn conditional_dig_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Recipe>) {
