@@ -1770,7 +1770,6 @@ dread/dying-in-the-combat-damage-step-still-destroys-the-attacker
 dread/dying-in-the-combat-damage-step-still-destroys-the-attacker-ask-4
 dread/exiled-from-the-graveyard-before-the-trigger-resolves-stays-exiled
 dread/under-another-players-control-is-shuffled-into-its-owners-library
-dregscape-zombie/generated-1-cast-from-hand
 dregscape-zombie/generated-2-activate-ability-0-from-the-graveyard
 dregscape-zombie/generated-3-activate-ability-0-from-the-graveyard
 dregscape-zombie/generated-4-activate-ability-0-from-the-graveyard
@@ -3425,6 +3424,10 @@ krosan-grip/once-it-resolves-the-spell-under-it-can-be-countered-1
 krosan-grip/the-opponent-cant-respond-and-the-artifact-is-destroyed
 lands-crowded
 late-game
+lava-coil/a-creature-that-survives-lava-coil-and-then-leaves-another-way-is-not-exiled
+lava-coil/a-creature-that-survives-lava-coil-and-then-leaves-another-way-is-not-exiled-0
+lava-coil/exiles-geralfs-messenger-and-undying-never-returns-it
+lava-coil/exiles-the-creature-its-4-damage-kills
 lavaspur-boots/a-creature-the-boots-left-has-no-ward
 lavaspur-boots/ability-1
 lavaspur-boots/an-opponents-planeswalker-ability-aimed-at-the-equipped-creature-is-countered
@@ -4841,6 +4844,8 @@ scrapwork-mutt/an-unearthed-scrapwork-mutt-that-is-bounced-is-exiled-bounced-0
 scrapwork-mutt/exiling-the-graveyard-in-response-to-unearth-leaves-the-unearth-with-nothing-to-return
 scrapwork-mutt/unearth-returns-scrapwork-mutt-with-haste-and-exiles-it-at-end-of-turn
 scrapwork-mutt/unearth-returns-scrapwork-mutt-with-haste-and-exiles-it-at-end-of-turn-yes-1
+scrapwork-mutt/unearthed-and-then-put-into-its-library-is-exiled-instead
+scrapwork-mutt/unearthed-and-then-put-into-its-library-is-exiled-instead-bounced-0
 screaming-nemesis/and-boros-reckoner-blocked-together-put-two-damage-triggers-on-the-stack
 screaming-nemesis/damaging-a-creature-leaves-life-gain-alone
 screaming-nemesis/dealt-damage-hits-the-opponent-and-stops-their-life-gain
