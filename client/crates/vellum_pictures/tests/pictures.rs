@@ -292,13 +292,21 @@ fn cards_show_the_scans_in_the_cache_prepared_on_other_threads() {
         (card.x + card.width / 2.0) as u32,
         (card.y + card.height / 2.0) as u32,
     );
-    let pixels = head.pixels();
+    // The scans are read and decoded by the asset workers, so the first frames can still draw
+    // the stand-in with the loading marks (a dark disc and a shimmer) over it, and the marks
+    // fade out over `art_loading.fade_ms` once the scan arrives. Draw, moving the clock on,
+    // until the card shows its scan; a hang is caught by the test timeout.
     let at = ((y * WINDOW.width as u32 + x) * 4) as usize;
-    let found = [pixels[at], pixels[at + 1], pixels[at + 2]];
-    assert!(
-        found.iter().zip(magenta).all(|(&a, b)| a.abs_diff(b) <= 12),
-        "the card at ({x}, {y}) is {found:?}, not its scan's {magenta:?}"
-    );
+    let near = |found: [u8; 3]| found.iter().zip(magenta).all(|(&a, b)| a.abs_diff(b) <= 12);
+    loop {
+        let pixels = head.pixels();
+        if near([pixels[at], pixels[at + 1], pixels[at + 2]]) {
+            break;
+        }
+        // The page's clock stands still between frames, so move it past the fade.
+        head.page().step(game_probe::driver::Duration(100_000_000));
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
 }
 
 #[test]
