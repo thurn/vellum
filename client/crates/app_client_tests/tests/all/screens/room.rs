@@ -60,7 +60,7 @@ fn in_room(room: RoomView) -> Page {
         // The session's answers to the room's commands, by the names a recording gives them.
         .chain(
             [
-                "seat_agent",
+                "add_seat",
                 "start_room",
                 "pick_deck",
                 "ready",
@@ -83,7 +83,7 @@ fn requests(page: &mut Page) -> Vec<Request> {
 #[test]
 fn the_host_seats_the_ai_copies_the_invite_and_starts_once_every_guest_is_ready() {
     let mut page = in_room(room(0, false));
-    page.find("text \"Sam (you)\"");
+    page.find("field \"your name\"");
     assert!(
         page.find("button \"Start\"")
             .states()
@@ -93,10 +93,7 @@ fn the_host_seats_the_ai_copies_the_invite_and_starts_once_every_guest_is_ready(
     page.still();
     assert_eq!(
         page.take_commands(),
-        vec![SessionCommand::SeatAgent {
-            seat: 2,
-            agent: true
-        }]
+        vec![SessionCommand::AddSeat { agent: true }]
     );
     requests(&mut page);
     page.press("button \"Copy invite link\"");
@@ -112,7 +109,8 @@ fn the_host_seats_the_ai_copies_the_invite_and_starts_once_every_guest_is_ready(
 #[test]
 fn a_guest_picks_a_deck_says_it_is_ready_and_leaves_with_the_close_button() {
     let mut page = in_room(room(1, false));
-    page.find("text \"Alex (you)\"");
+    page.find("field \"your name\"");
+    page.find("text \"Sam\"");
     assert!(page.try_find("button \"Start\"").is_err());
     page.press("button \"YOUR DECK\"");
     page.still();
