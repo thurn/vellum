@@ -69,8 +69,7 @@ def fixture_trigger(
         (
             "ravenous squirrel",
             0,
-            "Ability::triggered(&const { Trigger::sacrifices(Players::You, "
-            "vellum_card::Subject::A(Filter::AnyOf(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::CREATURE)]))) })"
+            "Ability::triggered(&TRIGGER_0)"
             ".effect(&add_counters(this(), CounterKind::PlusOne, 1))",
         ),
         (
