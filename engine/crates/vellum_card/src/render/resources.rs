@@ -493,6 +493,10 @@ impl Ctx {
             (Amount::Counters(on, counter), [kind]) => {
                 format!("{} {}", symbol(*kind), self.for_each_counter(on, counter))
             }
+            // Every choice of one color, as "X mana of any one color, where X is ...".
+            (other, _) if term.uniform && bits == 0b1_1111 => {
+                format!("X mana of any one color, where X is {}", self.amount(other))
+            }
             (other, _) => format!(
                 "an amount of {} equal to {}",
                 kinds

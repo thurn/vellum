@@ -430,7 +430,8 @@ def mana(code: Node, build: Build) -> str:
     produced = Node(code.take("produced"), "Mana.produced")
     kind = produced.take("type")
     raw = produced.take("count") if kind != "Fixed" else None
-    # Only a one-color amount has an `Amount` in the vocabulary; colorless mana is fixed.
+    # `add_mana_of_one_color` takes an `Amount`; colorless mana is counted by a `Term`, which
+    # an effect cannot hold, so a colorless `Ref` is rejected.
     count = fixed(raw, 1, 255) if kind == "Colorless" else 0
     if kind == "Fixed":
         colors = items(produced.take("colors"))

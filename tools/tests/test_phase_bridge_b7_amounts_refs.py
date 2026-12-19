@@ -101,6 +101,16 @@ def at(entry: Json, path: str) -> tuple[object, Build]:
             "triggers.0.execute.effect.count",
             "Amount::Speed(Players::You)",
         ),
+        (
+            "aboshan's desire",
+            "static_abilities.1.condition.lhs",
+            "Amount::Count(&graveyard_of(&Players::You))",
+        ),
+        (
+            "fear of death",
+            "static_abilities.0.modifications.0.value.inner",
+            "Amount::Count(&graveyard_of(&Players::You))",
+        ),
     ),
 )
 def test_reads_amount(
@@ -308,3 +318,13 @@ def test_registers_bridge_readers() -> None:
         "Speed",
     } <= set(QUANTITIES)
     assert "ExchangeControl" in EFFECTS
+
+
+def test_graveyard_size_names_only_your_graveyard(cards: dict[str, Json]) -> None:
+    """`qty:GraveyardSize` has no player field, so a description that does not say "your
+    graveyard" is rejected: the draft could not tell whose graveyard Phase counted."""
+    value, build = at(cards["fear of death"], "static_abilities.0.modifications.0.value.inner")
+    build.description = "Enchanted creature gets -X/-0, where X is the number of cards in a graveyard."
+    with pytest.raises(Unsupported) as raised:
+        amount(value, build)
+    assert raised.value.node_kind == "qty:GraveyardSize"

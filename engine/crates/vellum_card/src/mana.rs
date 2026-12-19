@@ -642,6 +642,16 @@ impl Term {
         }
     }
 
+    /// `amount` mana of any one color, all of one kind chosen together, as "Add X mana of any one
+    /// color, where X is this creature's power." says: the five colors, not colorless.
+    pub const fn counted_of_one_color(amount: Amount) -> Term {
+        Term {
+            kinds: Kinds::Fixed(0b1_1111),
+            amount,
+            uniform: true,
+        }
+    }
+
     /// `amount` units, each of any kind of `kinds` chosen apart, as "Add {W}{W}, {W}{U}, or
     /// {U}{U}." says of two units of {W} and {U}.
     pub const fn each_of(kinds: u8, amount: u8) -> Term {
