@@ -6,6 +6,44 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Four-player Commander games failed the attack reference check under
+  Propaganda.** Starting single-player Commander with Fair deal on in a debug
+  build stopped the session after minutes: `assert_sound` panicked with "attack
+  candidate disagrees with enumerating reference". Propaganda taxes attacks on
+  its controller only (CR 802.3a). The enumerating reference in
+  `reference/combat.rs` priced every attacker at the first defending player's
+  cost, so with one creature already paying to attack P1 it called a second
+  creature unaffordable, though that creature could attack P2 for free. The
+  engine was right in that position, but `combat/attack_cost.rs` also priced
+  creatures already attacking at the dearest player's cost, and new attackers at
+  the dearest cost when every player charged one. So it refused a creature that
+  two Plains could pay for to attack the opponent with one Propaganda, while
+  another opponent had two. Now both sides price each attack by the player it
+  attacks: declared attackers at their own target's cost, and new attackers at
+  the cheapest target's cost (the reference tries every way of splitting them
+  among the players). Guards: two four-seat scenarios in
+  `cards_1997/tmp/propaganda.rs`, and seeded four-player games of the Commander
+  test-bed decks in `vellum_cards/tests/commander_decks.rs` (seed 246 runs by
+  default, and `commander_rollouts_keep_the_references` runs any number). Only
+  two-player games had played against the reference before. The rollouts are the
+  guard for this class of bug: any multiplayer difference between the engine and
+  a reference shows up within a few hundred games.
+
+- **A stack of new tokens in a reused slot broke the stacked-token invariant.**
+  In the same Commander rollouts, a Palace Jailer exiled a Human token "until an
+  opponent becomes the monarch". The token ceased to exist and its pool slot was
+  freed, but the delayed return kept its `ObjectRef` to that incarnation. Later,
+  Adeline made a stack of Human tokens in that slot, and the kernel invariant
+  reported "a stacked token is named by another object or target". The invariant
+  matched delayed triggers and stack targets by slot alone, though every use of
+  those references checks the incarnation (`State::current`), and
+  `cease_to_exist` documents that they go stale. The invariant now counts only
+  those that name the current incarnation. Guard:
+  `a_stale_delayed_trigger_does_not_name_a_stack_made_in_its_slot` in
+  `vellum_kernel/src/stacks/tests.rs`, and seed 31 of the Commander rollouts.
+  The other things the invariant forbids (attachments, combat, memos) name slots
+  that are live by construction.
+
 - **Host game failed in the installed app after a fix that claimed to repair
   it.** This is a client and process bug, kept here because the class it belongs
   to can hide any feature, rules included. On 2026-12-18, Host game and Join

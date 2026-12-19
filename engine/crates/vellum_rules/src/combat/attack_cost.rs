@@ -11,10 +11,12 @@
 //!
 //! With more than one defending player, each player's cost applies only to the creatures
 //! attacking that player (see CR 802.3a). The total paid and the players offered to each
-//! attacker are exact. The test of which creatures may attack at all uses the dearest
-//! player's cost for every creature attacking a player, and counts a player whose attack
-//! costs nothing as a free target as it does a planeswalker: it may refuse an attack whose
-//! costs differ by player, but never offers one that can't be paid.
+//! attacker are exact. The test of which creatures may attack at all counts the creatures
+//! attacking already at the cost of the player each attacks, and each creature added at the
+//! cheapest player's cost, a player whose attack costs nothing being a free target as a
+//! planeswalker is. Where no player's cost is the easiest to pay (as {W} and {U} are not), it
+//! uses the dearest instead: it may then refuse an attack that could be paid, but never offers
+//! one that can't.
 //!
 //! Every function here is reached only in a game with [`Capability::CombatRequirements`] and
 //! is out of line.
@@ -49,8 +51,13 @@ use crate::table::{Capability, GameTable};
 #[derive(Clone, Copy, Debug)]
 pub(super) struct AttackCosts<L: Layout> {
     /// What one creature attacking the defending player costs: never zero. With several
-    /// defending players, the dearest of their costs by mana value.
+    /// defending players, what one more attacker costs: the cheapest of their costs, or the
+    /// dearest where none is the easiest to pay ([`easiest`]).
     per: ManaCost,
+    /// With several defending players, how many creatures attack a player already and what
+    /// they owe together for the players they attack, which [`AttackCosts::pays`] counts in
+    /// place of `per` for each of them.
+    declared: Option<(u64, ManaCost<L::Mana>)>,
     /// Whether the defending player controls a planeswalker, which can be attacked for free,
     /// or, with several defending players, whether some target costs nothing to attack.
     walker: bool,
@@ -90,27 +97,33 @@ impl<L: Layout> AttackCosts<L> {
         Ok(Some(AttackCosts {
             per,
             walker: controls_planeswalker(s, defending),
+            declared: None,
             funds: Funds::of(s, t, s.turn().active())?,
         }))
     }
 
     /// [`AttackCosts::of`] with more than one defending player.
     fn of_several(s: &State<L>, t: &GameTable) -> Result<Option<AttackCosts<L>>, Full> {
-        let mut per = ManaCost::NONE;
+        let mut dearest = ManaCost::NONE;
+        let mut costs: L::Queue<ManaCost, { Seat::MAX }> = Default::default();
         let mut walker = false;
         for player in s.defending_players().in_seat_order() {
             let cost = attack_cost(s, t, player)?;
             walker |= cost.is_zero() || controls_planeswalker(s, player);
-            if cost.mana_value() > per.mana_value() {
-                per = cost;
+            if cost.mana_value() > dearest.mana_value() {
+                dearest = cost;
             }
+            costs.push_bounded(cost);
         }
-        if per.is_zero() {
+        if dearest.is_zero() {
             return Ok(None);
         }
+        let per = easiest(costs.as_slice()).unwrap_or(dearest);
+        let attackers = attacking(s);
         Ok(Some(AttackCosts {
             per,
             walker,
+            declared: Some((attacking_the_player(s, attackers), total(s, t, attackers)?)),
             funds: Funds::of(s, t, s.turn().active())?,
         }))
     }
@@ -147,7 +160,13 @@ impl<L: Layout> AttackCosts<L> {
         if n == 0 {
             return Ok(true);
         }
-        let total = match times::<L::Mana>(self.per, n) {
+        let total = match self.declared {
+            None => times::<L::Mana>(self.per, n),
+            Some((m, owed)) => {
+                times::<L::Mana>(self.per, n.saturating_sub(m)).and_then(|more| plus(owed, more))
+            }
+        };
+        let total = match total {
             Ok(total) => total,
             Err(_) if L::Multiplicity::SUPPORTED => return Ok(false),
             Err(full) => return Err(full),
@@ -189,6 +208,23 @@ impl<L: Layout> AttackCosts<L> {
             amount,
         })
     }
+}
+
+/// Of `costs`, the nonzero one that is no harder to pay than any other: no more of each color
+/// and no greater mana value, so that any mana that pays another pays it. `None` where none is
+/// (as of {W} and {U}), or where one has hybrid or {X} symbols.
+fn easiest(costs: &[ManaCost]) -> Option<ManaCost> {
+    let plain = |c: &ManaCost| c.x == 0 && c.hybrid == Hybrid::NONE;
+    let no_harder = |a: &ManaCost, b: &ManaCost| {
+        a.mana_value() <= b.mana_value() && a.symbols.iter().zip(b.symbols).all(|(&x, y)| x <= y)
+    };
+    let nonzero = || costs.iter().filter(|c| !c.is_zero());
+    if !nonzero().all(plain) {
+        return None;
+    }
+    nonzero()
+        .find(|a| nonzero().all(|b| no_harder(a, b)))
+        .copied()
 }
 
 /// The defending player: in a two-player game, the one player who isn't active.

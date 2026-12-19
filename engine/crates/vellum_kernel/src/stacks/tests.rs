@@ -452,3 +452,28 @@ fn a_target_changed_to_an_ability_above_is_repaired_when_it_leaves() {
     assert!(s.take_top_of_stack().is_some());
     assert_eq!(target(&s, 0).as_ability(), Some(AbilityTarget::Gone));
 }
+
+/// A delayed trigger that names a token which has since ceased to exist (as a return "until"
+/// something happens outlives the token it exiled) names that incarnation only: a stack of
+/// tokens made later in the same pool slot keeps the invariants. In a four-player game, a stack
+/// of new tokens landed in such a slot, and the stacked-token invariant failed.
+#[test]
+fn a_stale_delayed_trigger_does_not_name_a_stack_made_in_its_slot() {
+    let (t, mut s) = dealt_large();
+    let card = LargeCardIx::FIRST;
+    let token = make_battlefield_stack(&t, &mut s, Seat::P0, 1, Copiable::of_card(card));
+    s.delay_trigger(
+        &mut Sink::off(),
+        AbilityRef::default(),
+        0,
+        Bitboard::single(token),
+        None,
+    )
+    .unwrap();
+    s.move_object(&mut Sink::off(), token, Zone::Exile, Place::Top)
+        .unwrap();
+    s.cease_to_exist(token).unwrap();
+    let stack = make_battlefield_stack(&t, &mut s, Seat::P0, 2, Copiable::of_card(card));
+    assert_eq!(stack, token, "the new stack reuses the freed pool slot");
+    s.check_invariants(&t).unwrap();
+}

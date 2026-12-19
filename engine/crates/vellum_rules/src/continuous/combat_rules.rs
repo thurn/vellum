@@ -406,7 +406,7 @@ pub(crate) fn times<N: vellum_kernel::UnsignedNumber>(
 }
 
 /// The two costs together, or [`Full`] where a count would not fit: a cost never saturates.
-fn add_checked(a: ManaCost, b: ManaCost) -> Result<ManaCost, Full> {
+pub(crate) fn add_checked(a: ManaCost, b: ManaCost) -> Result<ManaCost, Full> {
     let fits = |x: u8, y: u8| x.checked_add(y).ok_or(Full::here());
     let mut sum = a;
     sum.generic = fits(a.generic, b.generic)?;

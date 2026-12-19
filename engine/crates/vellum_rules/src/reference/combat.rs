@@ -26,10 +26,11 @@ use crate::card::ManaCost;
 use crate::card::{Keywords, Types};
 use crate::combat;
 use crate::continuous::combat_rules::{
-    attack_cost, combat_rules_for, combat_rules_on, defender_stops, times,
+    add_checked, attack_cost, combat_rules_for, combat_rules_on, defender_stops,
 };
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, Opt};
+use crate::ids::Seat;
 use crate::invariants::{At, Violation};
 use crate::layout::{Layout, Queue};
 use crate::mana::Paying;
@@ -147,8 +148,9 @@ fn goad_requirements<L: Layout>(
 
 /// Enumerates all subsets of `eligible` (as bitmasks) that form a legal attack declaration
 /// obeying the maximum possible number of requirements. A declaration whose cost to attack
-/// can't be paid is illegal: creatures added attack a planeswalker for free if the defending
-/// player controls one, and the defending player otherwise, and the attackers without
+/// can't be paid is illegal: creatures added attack a planeswalker, a battle or a player for
+/// free if they can, and otherwise whichever defending players make the total payable; the
+/// creatures attacking already pay for the player each attacks; and the attackers without
 /// vigilance can't tap for mana to pay. `None` where the cost or the mana can't be said.
 fn enumerate_attacks<L: Layout>(
     s: &State<L>,
@@ -175,28 +177,15 @@ fn enumerate_attacks<L: Layout>(
         (d.types.contains(Types::PLANESWALKER) && defending.contains(d.controller))
             || (d.types.contains(Types::BATTLE) && crate::combat::battles::attackable(s, slot))
     });
-    let per = match s.players_in_turn_order(defending).next() {
-        Some(player) => attack_cost(s, t, player).ok()?,
-        None => ManaCost::NONE,
-    };
-    let waived = !has_planeswalker && !per.is_zero();
-    let attacking_player = already
-        .iter()
-        .filter(|&&slot| {
-            matches!(
-                s.object(slot).attack_target(),
-                Some(AttackTarget::Player(_))
-            )
-        })
-        .count();
+    let (free, totals) = attack_totals(s, t, already, eligible.len(), has_planeswalker)?;
+    let waived = !free;
     let paid_for = |chosen: &[L::Slot]| -> Option<bool> {
-        let added = chosen.len() - already.len();
-        let n = attacking_player + if has_planeswalker { 0 } else { added };
-        if n == 0 || per.is_zero() {
-            return Some(true);
+        for &total in &totals[chosen.len() - already.len()] {
+            if total.is_zero() || pays_to_attack(s, t, chosen, total)? {
+                return Some(true);
+            }
         }
-        let total = times::<u8>(per, u64::try_from(n).ok()?).ok()?;
-        pays_to_attack(s, t, chosen, total)
+        Some(false)
     };
 
     let is_alone = |slot: L::Slot| {
@@ -253,6 +242,58 @@ fn enumerate_attacks<L: Layout>(
         }
     }
     Some(maximal)
+}
+
+/// Whether a creature added to the attack can attack something for free, and, by how many
+/// creatures are added, every total the creatures attacking `already` and those added can owe
+/// to attack, up to `more` added. Each player's cost applies only to the creatures attacking
+/// that player (see CR 802.3a). `None` where a cost can't be said.
+fn attack_totals<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    already: &[L::Slot],
+    more: usize,
+    has_planeswalker: bool,
+) -> Option<(bool, Vec<Vec<ManaCost>>)> {
+    let defending = s.defending_players();
+    // What one creature attacking each defending player costs: each player's cost applies
+    // only to the creatures attacking that player (see CR 802.3a).
+    let costs: Vec<(Seat, ManaCost)> = s
+        .players_in_turn_order(defending)
+        .map(|player| attack_cost(s, t, player).ok().map(|cost| (player, cost)))
+        .collect::<Option<_>>()?;
+    // A creature that can attack a planeswalker, a battle or a player for free never has to
+    // pay, so its requirements stand.
+    let free = has_planeswalker || costs.iter().any(|(_, cost)| cost.is_zero());
+    // The creatures attacking already pay for the player each attacks.
+    let mut owed = ManaCost::NONE;
+    for &slot in already {
+        if let Some(AttackTarget::Player(player)) = s.object(slot).attack_target()
+            && let Some(&(_, cost)) = costs.iter().find(|&&(p, _)| p == player)
+        {
+            owed = add_checked(owed, cost).ok()?;
+        }
+    }
+    // `totals[k]`: every total the creatures attacking already and `k` more can owe, each of
+    // the `k` attacking any defending player. Only `owed` when they can attack for free.
+    let mut totals: Vec<Vec<ManaCost>> = vec![vec![owed]];
+    for k in 0..more {
+        let mut next = Vec::new();
+        if free {
+            next.push(owed);
+        } else {
+            for &sum in &totals[k] {
+                for &(_, cost) in &costs {
+                    let more = add_checked(sum, cost).ok()?;
+                    if !next.contains(&more) {
+                        next.push(more);
+                    }
+                }
+            }
+        }
+        totals.push(next);
+    }
+    Some((free, totals))
 }
 
 /// Whether the active player can pay `total` to attack with `chosen`, those of which without

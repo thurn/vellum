@@ -277,14 +277,24 @@ impl<L: Layout> State<L> {
         for row in self.carried_objects.iter() {
             forbidden.insert(row.object.slot);
         }
+        // A delayed trigger or a target names one incarnation of a slot: once that object is
+        // gone (see CR 400.7: "An object that moves from one zone to another becomes a new
+        // object with no memory of, or relation to, its previous existence."), a token made
+        // later in the same slot is not named, and may be a stack. A delayed trigger that
+        // returns an exiled object "until" something happens, for one, outlives the token it
+        // exiled, which ceased to exist.
         for trigger in self.delayed.iter() {
             for r in trigger.object_references() {
-                forbidden.insert(r.slot);
+                if self.is_current(r) {
+                    forbidden.insert(r.slot);
+                }
             }
         }
         for entry in self.stack.iter() {
             for target in entry.targets.iter() {
-                if let Some(r) = target.as_object() {
+                if let Some(r) = target.as_object()
+                    && self.is_current(r)
+                {
                     forbidden.insert(r.slot);
                 }
             }
