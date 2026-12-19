@@ -216,6 +216,32 @@ alaborn-veteran/the-veteran-cannot-tap-for-its-ability-on-the-turn-it-enters-nex
 alaborn-veteran/the-veteran-cannot-tap-for-its-ability-on-the-turn-it-enters-pass
 alaborn-veteran/the-veteran-pumps-a-creature-before-it-attacks
 alaborn-veteran/the-veteran-pumps-a-creature-before-it-attacks-bounced-0
+alanias-pathmaker/a-card-exiled-until-the-end-of-your-next-turn-can-be-played-in-that-turn
+alanias-pathmaker/a-card-exiled-until-the-end-of-your-next-turn-can-be-played-in-that-turn-0
+alanias-pathmaker/a-card-exiled-until-the-end-of-your-next-turn-cant-be-played-after-it
+alanias-pathmaker/generated-1-cast-from-hand
+alanias-pathmaker/generated-10-cast-and-on-past-your-next-turn-from-hand
+alanias-pathmaker/generated-11-cast-and-on-past-your-next-turn-from-hand
+alanias-pathmaker/generated-12-cast-and-on-past-your-next-turn-from-hand
+alanias-pathmaker/generated-13-cast-and-on-past-your-next-turn-from-hand
+alanias-pathmaker/generated-14-cast-and-on-past-your-next-turn-from-hand
+alanias-pathmaker/generated-15-cast-and-on-past-your-next-turn-from-hand
+alanias-pathmaker/generated-16-cast-and-on-past-your-next-turn-from-hand
+alanias-pathmaker/generated-2-cast-and-on-to-your-next-turn-from-hand
+alanias-pathmaker/generated-22-use-a-casting-permission-from-exile-in-your-next-turn-from-hand
+alanias-pathmaker/generated-23-use-a-casting-permission-from-exile-in-your-next-turn-from-hand
+alanias-pathmaker/generated-24-use-a-casting-permission-from-exile-in-your-next-turn-from-hand
+alanias-pathmaker/generated-25-use-a-casting-permission-from-exile-in-your-next-turn-from-hand
+alanias-pathmaker/generated-26-use-a-casting-permission-from-exile-in-your-next-turn-from-hand
+alanias-pathmaker/generated-27-use-a-casting-permission-from-exile-in-your-next-turn-from-hand
+alanias-pathmaker/generated-28-play-a-land-on-the-battlefield
+alanias-pathmaker/generated-3-cast-and-on-to-your-next-turn-from-hand
+alanias-pathmaker/generated-4-cast-and-on-to-your-next-turn-from-hand
+alanias-pathmaker/generated-5-cast-and-on-to-your-next-turn-from-hand
+alanias-pathmaker/generated-6-cast-and-on-to-your-next-turn-from-hand
+alanias-pathmaker/generated-7-cast-and-on-to-your-next-turn-from-hand
+alanias-pathmaker/generated-8-cast-and-on-past-your-next-turn-from-hand
+alanias-pathmaker/generated-9-cast-and-on-past-your-next-turn-from-hand
 allosaurus-shepherd/a-nongreen-spell-can-still-be-countered
 allosaurus-shepherd/dissolve-still-scries-when-it-targets-a-protected-green-spell
 allosaurus-shepherd/keeps-natural-order-from-being-countered
@@ -417,6 +443,9 @@ argivian-cavalier/enlists-a-3-power-creature-and-attacks-as-a-52
 argivian-cavalier/enlists-a-3-power-creature-and-attacks-as-a-52-ask-3
 argivian-cavalier/enlists-a-creature-with-haste-that-entered-this-turn
 argivian-cavalier/enlists-a-creature-with-haste-that-entered-this-turn-ask-4
+argothian-opportunist/powerstone-mana-cannot-cast-a-nonartifact-spell-nor-pay-w
+argothian-opportunist/powerstone-mana-casts-an-artifact-spell-and-pays-for-equip
+argothian-opportunist/s-powerstone-enters-tapped
 arid-mesa/a-tapped-arid-mesa-cannot-be-activated
 arid-mesa/a-tapped-arid-mesa-cannot-be-activated-next-turn
 arid-mesa/a-tapped-arid-mesa-cannot-be-activated-pass
@@ -559,7 +588,6 @@ attended-healer/generated-69-activate-ability-1-and-on-to-the-next-upkeep-on-the
 attended-healer/generated-7-cast-and-on-to-the-next-upkeep-from-hand-with-a-lifelinker-and-two-blockers
 attended-healer/generated-70-activate-ability-1-and-on-to-the-next-upkeep-on-the-battlefield-with-filter-partners
 attended-healer/generated-8-cast-and-on-to-the-next-upkeep-from-hand-with-a-lifelinker-and-two-blockers
-attended-healer/lands-tapped
 attended-healer/life-gained-before-attended-healer-enters-was-the-first-time-that-turn
 attended-healer/life-gained-before-attended-healer-enters-was-the-first-time-that-turn-2
 attended-healer/life-gained-before-attended-healer-enters-was-the-first-time-that-turn-next-turn
@@ -742,6 +770,9 @@ blood-moon/entering-after-urborg-ends-its-swamps
 blood-moon/two-urborgs-under-blood-moon-meet-the-legend-rule
 blood-moon/under-opalescence-is-a-33-creature
 blood-moon/urborg-entering-under-it-makes-no-swamps
+blood-servitor/a-tapped-blood-cannot-be-activated
+blood-servitor/s-blood-pays-1-and-a-discard-to-draw-a-card
+blood-servitor/s-blood-pays-1-and-a-discard-to-draw-a-card-0
 blood-toll-harpy/generated-1-cast-from-hand
 bloodbraid-elf/an-elf-on-the-battlefield-does-not-cascade-off-another-spell
 bloodbraid-elf/cascade-bottoms-the-whole-library-when-no-card-qualifies
@@ -920,6 +951,11 @@ brazen-borrower/countered-petty-theft-grants-no-permission-to-cast-brazen-borrow
 brazen-borrower/countered-petty-theft-grants-no-permission-to-cast-brazen-borrower-ways-0
 brazen-borrower/petty-theft-and-brazen-borrower-from-exile
 brazen-borrower/petty-theft-returns-a-token-and-teferi-restricts-the-creature-from-exile
+break-down/a-junk-is-activated-only-as-a-sorcery
+break-down/an-artifact-creature-regenerates-from-break-down
+break-down/makes-no-junk-when-its-only-target-leaves
+break-down/s-junk-exiles-the-top-card-which-may-be-played-this-turn
+break-down/s-junk-exiles-the-top-card-which-may-be-played-this-turn-0
 brisela-voice-of-nightmares/brisela-attacks-with-flying-first-strike-vigilance-and-lifelink
 brisela-voice-of-nightmares/briselas-opponents-cant-cast-spells-with-mana-value-3-or-less
 broadside-bombardiers/counts-the-front-faces-mana-value-of-a-transformed-permanent
@@ -1066,6 +1102,8 @@ cerebral-vortex/generated-1-cast-from-hand-0
 cerebral-vortex/generated-2-cast-from-hand
 cerebral-vortex/generated-3-cast-from-hand-with-a-shield-counter
 cerebral-vortex/generated-4-cast-from-hand-with-a-shield-counter
+cerebral-vortex/generated-5-cast-from-hand-with-a-creature-of-toughness-10
+cerebral-vortex/generated-6-cast-from-hand-with-a-creature-of-toughness-10
 chains-of-mephistopheles/a-draw-with-a-card-in-hand-discards-it-then-draws
 chains-of-mephistopheles/a-draw-with-an-empty-hand-mills-a-card-instead
 chains-of-mephistopheles/after-a-dredged-draw-step-draw-the-next-draw-is-the-first
@@ -1304,7 +1342,6 @@ convincing-mirage/turns-volcanic-island-into-a-plains-ask-2
 coordinated-assault/s-bonus-ends-with-the-turn
 coordinated-assault/s-bonus-ends-with-the-turn-0
 copper-tablet/deals-1-damage-to-each-player-in-their-own-upkeep
-copper-tablet/generated-1-cast-from-hand
 copper-tablet/generated-2-cast-from-hand-with-a-shield-counter
 copper-tablet/generated-3-cast-from-hand-with-a-creature-of-toughness-10
 copper-tablet/generated-4-to-upkeep-of-turn-4-on-the-battlefield
@@ -1698,7 +1735,6 @@ demonic-tutor/searches-a-library-of-every-card-type
 deputized-protester/attacks-only-a-planeswalker-and-gets-nothing
 deputized-protester/attacks-only-a-planeswalker-and-gets-nothing-ask-2
 deputized-protester/attacks-the-player-and-gets-11
-deputized-protester/generated-1-cast-from-hand
 deputized-protester/generated-10-face-an-opponent-attack-on-the-battlefield
 deputized-protester/generated-2-cast-and-on-to-the-next-upkeep-from-hand
 deputized-protester/generated-3-attack-on-the-battlefield
@@ -2330,6 +2366,7 @@ floodfarm-verge/generated-1-play-from-hand
 floodfarm-verge/generated-4-cast-wetland-sambar-paying-beside-island
 floodfarm-verge/generated-5-cast-wetland-sambar-paying-beside-plains
 floodfarm-verge/generated-6-play-from-hand-with-filter-partners
+floodfarm-verge/generated-9-spend-white-mana-on-soul-warden-on-the-battlefield
 flow-state/takes-one-with-an-empty-graveyard
 flow-state/takes-one-with-an-empty-graveyard-0
 flow-state/takes-one-with-an-empty-graveyard-ask-2
@@ -2375,6 +2412,7 @@ forensic-researcher/exiles-two-cards-totaling-mana-value-3
 forensic-researcher/taps-an-opponents-creature-with-a-3-drop-exiled
 forensic-researcher/untaps-another-permanent-you-control
 forest/generated-3-cast-wetland-sambar-paying-beside-island
+forest/generated-4-spend-green-mana-on-llanowar-elves-on-the-battlefield
 forgetful-fish
 fork/copies-braingeyser-for-3-with-a-new-target
 fork/copies-lightning-bolt-with-a-new-target
@@ -2464,6 +2502,9 @@ gaeas-herald/generated-2-cast-from-hand-with-filter-partners
 gaeas-herald/leaves-noncreature-spells-counterable
 gaeas-herald/lets-a-creature-resolve-through-counterspell
 gaeas-herald/protects-the-other-players-creature-spells
+galactic-wayfarer/a-tapped-lander-cannot-be-activated
+galactic-wayfarer/s-lander-finds-a-basic-land-that-enters-tapped
+galactic-wayfarer/s-lander-finds-a-basic-land-that-enters-tapped-0
 galadhrim-brigade/countered-galadhrim-brigade-makes-no-tokens
 galadhrim-brigade/does-not-boost-an-opponents-elf
 galadhrim-brigade/squad-tokens-trigger-no-cast-ability
@@ -2611,6 +2652,9 @@ ghost-quarter/the-destroyed-lands-controller-can-find-an-untapped-basic-land-no-
 ghost-quarter/the-destroyed-lands-controller-can-find-an-untapped-basic-land-pass
 giant-growth/s-bonus-ends-with-the-turn
 giant-growth/s-bonus-ends-with-the-turn-0
+gild/exiles-a-creature-and-its-gold-is-sacrificed-for-white-mana
+gild/exiles-a-creature-and-its-gold-is-sacrificed-for-white-mana-0
+gild/makes-no-gold-when-its-only-target-leaves
 gisela-the-broken-blade/brisela-exiled-by-flickerwisp-returns-as-gisela-and-bruna
 gisela-the-broken-blade/brisela-returned-to-its-owners-hand-is-two-cards
 gisela-the-broken-blade/gisela-and-bruna-meld-into-brisela-at-your-end-step
@@ -2687,6 +2731,7 @@ goblin-grappler/s-provoked-creature-must-block-while-another-may
 goblin-grappler/s-provoked-creature-must-block-while-another-may-no-3
 gold-myr/generated-1-cast-from-hand
 gold-myr/generated-3-cast-wetland-sambar-paying-beside-island
+gold-myr/generated-4-spend-white-mana-on-soul-warden-on-the-battlefield
 grafdiggers-cage/allows-a-basic-land-to-be-played-from-a-graveyard
 grafdiggers-cage/allows-casting-a-card-exiled-from-a-library
 grafdiggers-cage/allows-crop-rotation-to-put-a-basic-land-onto-the-battlefield
@@ -2873,6 +2918,11 @@ healing-technique/demonstrated-opponent-copy-resolves-first-then-caster-copy-the
 healing-technique/demonstrated-opponent-copy-resolves-first-then-caster-copy-then-original-no-2
 healing-technique/not-demonstrated-makes-no-copies-and-exiles-itself
 healing-technique/not-demonstrated-makes-no-copies-and-exiles-itself-yes-2
+heap-gate/alone-cant-tap-itself-twice-for-a-treasure
+heap-gate/alone-cant-tap-itself-twice-for-a-treasure-pass
+heap-gate/lands-tapped
+heap-gate/stops-main
+heap-gate/stops-their-end
 heartfire-hero/dies-with-two-counters-and-deals-3-damage-to-opponent
 heartfire-hero/equipping-heartfire-hero-triggers-valiant-from-an-ability
 heartfire-hero/valiant-resolves-before-the-spell-and-only-triggers-once-per-turn
@@ -2890,6 +2940,7 @@ hedge-maze/generated-1-play-from-hand-0
 hedge-maze/generated-2-play-from-hand
 hedge-maze/generated-5-cast-wetland-sambar-paying-beside-island
 hedge-maze/generated-7-play-a-land-on-the-battlefield
+hedge-maze/generated-8-spend-blue-mana-on-aerial-doombot-on-the-battlefield
 heliod-sun-crowned/a-hybrid-mana-symbol-counts-toward-heliods-devotion-once
 heliod-sun-crowned/a-white-permanent-dying-in-combat-takes-heliod-out-of-the-attack
 heliod-sun-crowned/a-white-permanent-dying-in-combat-takes-heliod-out-of-the-attack-pass
@@ -3508,6 +3559,8 @@ life-from-the-loam/dredge-under-rest-in-peace-exiles-the-milled-cards
 life-from-the-loam/dredge-with-exactly-three-cards-in-the-library
 life-from-the-loam/dredge-with-too-few-cards-in-the-library
 life-from-the-loam/putting-a-searched-card-into-hand-does-not-offer-dredge
+life-from-the-loam/returns-two-land-cards
+life-from-the-loam/returns-two-land-cards-0
 life-from-the-loam/two-dredge-cards-in-the-graveyard
 light-of-promise/a-creature-no-longer-enchanted-by-light-of-promise-gets-no-counters
 light-of-promise/gives-vampire-nighthawk-two-counters-for-its-combat-damage
@@ -4018,6 +4071,7 @@ mother-of-runes/protection-from-white-makes-a-white-aura-fall-off-ask-4
 mother-of-runes/protection-from-white-makes-a-white-aura-fall-off-bounced-2
 mountain/generated-1-play-from-hand
 mountain/generated-3-cast-wetland-sambar-paying-beside-island
+mountain/generated-4-spend-red-mana-on-goblin-grappler-on-the-battlefield
 mox-diamond/declining-the-discard-puts-mox-diamond-into-the-graveyard
 mox-diamond/declining-the-discard-puts-mox-diamond-into-the-graveyard-yes-1
 mox-diamond/discarding-a-land-puts-mox-diamond-onto-the-battlefield
@@ -4277,6 +4331,7 @@ otawara-soaring-city/generated-10-activate-ability-1-from-hand-with-filter-partn
 otawara-soaring-city/generated-11-activate-ability-1-from-hand-with-filter-partners
 otawara-soaring-city/generated-12-activate-ability-1-from-hand-with-filter-partners
 otawara-soaring-city/generated-13-activate-ability-1-from-hand-with-filter-partners
+otawara-soaring-city/generated-15-spend-blue-mana-on-aerial-doombot-on-the-battlefield
 otawara-soaring-city/generated-2-activate-ability-1-from-hand
 otawara-soaring-city/generated-3-activate-ability-1-from-hand
 otawara-soaring-city/generated-4-activate-ability-1-from-hand
@@ -4488,6 +4543,7 @@ pithing-needle/naming-strip-mine-leaves-its-mana-ability
 plains/generated-1-play-from-hand
 plains/generated-3-cast-wetland-sambar-paying-beside-island
 plains/generated-4-cast-oust-paying-beside-plains
+plains/generated-5-spend-white-mana-on-soul-warden-on-the-battlefield
 plains/only-the-active-player-discards-down-to-seven
 plateau/blood-moon-takes-away-plateaus-plains-subtype
 plateau/pays-for-white-and-red-spells
@@ -4812,6 +4868,7 @@ saga-chapter-three
 saga-chapter-two
 sample-collector/collects-evidence-3-when-it-attacks
 sample-collector/collects-evidence-with-a-card-of-mana-value-3-ask-2
+sample-collector/puts-the-counter-on-another-creature
 sample-collector/s-controller-declines-to-collect-evidence
 sample-collector/with-a-graveyard-short-of-3-collects-no-evidence
 samurai-of-the-pale-curtain/blocked-gets-11-and-exiles-what-it-kills
@@ -4858,6 +4915,7 @@ scrapwork-mutt/unearthed-and-then-put-into-its-library-is-exiled-instead-bounced
 screaming-nemesis/and-boros-reckoner-blocked-together-put-two-damage-triggers-on-the-stack
 screaming-nemesis/damaging-a-creature-leaves-life-gain-alone
 screaming-nemesis/dealt-damage-hits-the-opponent-and-stops-their-life-gain
+screaming-nemesis/leaves-its-controllers-life-gain-alone
 scrubland/pays-for-white-and-black-spells
 scrubland/wasteland-can-destroy-scrubland
 scute-swarm/a-scute-swarm-copy-triggers-on-the-next-land
@@ -5438,7 +5496,6 @@ strip-mine/generated-18-activate-ability-1-on-the-battlefield-with-a-shield-coun
 strip-mine/generated-19-activate-ability-1-on-the-battlefield-with-a-shield-counter
 strip-mine/generated-2-play-from-hand-with-regeneration-shields
 strip-mine/generated-2-play-from-hand-with-regeneration-shields-pass
-strip-mine/generated-21-cast-wetland-sambar-paying-beside-island
 strip-mine/generated-21-cast-wetland-sambar-paying-beside-island-pass
 strip-mine/generated-22-play-from-hand-with-filter-partners
 strip-mine/generated-22-play-from-hand-with-filter-partners-pass
@@ -5455,8 +5512,6 @@ strip-mine/generated-5-activate-ability-1-on-the-battlefield
 strip-mine/generated-6-activate-ability-1-on-the-battlefield
 strip-mine/generated-7-activate-ability-1-on-the-battlefield
 strip-mine/generated-8-activate-ability-1-on-the-battlefield
-strip-mine/stops-main
-strip-mine/stops-their-end
 strive-payment
 student-of-warfare/a-11-counter-and-an-anthem-apply-on-top-of-a-levels-33
 student-of-warfare/a-copy-of-a-leveled-student-of-warfare-is-a-11
@@ -6118,6 +6173,7 @@ ulvenwald-captive/it-and-six-lands-transform-it-into-a-46-pass
 ulvenwald-captive/its-green-pays-for-a-green-spell
 ulvenwald-captive/its-green-pays-for-a-green-spell-pass
 undercity-room
+undercity-sewers/generated-9-spend-black-mana-on-deaths-shadow-on-the-battlefield
 undercity-theirs
 undercity/lost-well-scries-two-cards
 undercity/lost-well-stash-and-catacombs-ask-4
@@ -6707,6 +6763,9 @@ zhentarim-bandit/attacks-and-pays-1-life-for-an-untapped-treasure-no-2
 zhentarim-bandit/paying-1-life-at-1-life-makes-its-controller-lose
 zhentarim-bandit/the-treasure-pays-for-a-white-spell
 zhentarim-bandit/two-zhentarim-bandits-attacking-ask-twice
+zoo-escapees/a-mutagen-is-activated-only-as-a-sorcery
+zoo-escapees/a-tapped-mutagen-cannot-be-activated
+zoo-escapees/mutagen-puts-a-11-counter-on-a-creature
 zuko-exiled-prince/ability-1
 zuko-exiled-prince/bounced
 zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase
