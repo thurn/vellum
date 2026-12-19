@@ -139,12 +139,10 @@ fn a_welcome_and_updates_reach_the_inbox_and_the_invite_is_kept() {
     let connection = joined(&mut remote, &inputs, &host);
     let last = Last::read(data.path()).expect("last.json is written on Welcome");
     assert_eq!(
-        last,
-        Last {
-            invite: INVITE.code(),
-            host: "Ada".into()
-        }
+        (last.invite.as_str(), last.host.as_str(), last.over),
+        (INVITE.code().as_str(), "Ada", false)
     );
+    assert!(!last.updated.is_empty(), "last.json keeps when it was written");
     let update = GameUpdate {
         session: SessionId(3),
         view: ViewBuilder::sample().build(),
@@ -298,7 +296,11 @@ fn a_host_out_of_reach_past_the_window_raises_a_notice() {
 
 #[test]
 fn a_refusal_becomes_a_notice_and_is_not_dialed_again() {
-    let (mut remote, inputs, host, _data) = guest(WAIT);
+    let (mut remote, inputs, host, data) = guest(WAIT);
+    // The refusing host's game is the one last joined, which Continue offered until now.
+    let last = serde_json::json!({ "invite": INVITE.code(), "host": "Ada" });
+    std::fs::create_dir_all(data.path().join("multiplayer")).unwrap();
+    std::fs::write(Last::path(data.path()), last.to_string()).unwrap();
     let reply = remote.run(SessionCommand::Join {
         invite: INVITE.code(),
         name: String::new(),
@@ -310,6 +312,8 @@ fn a_refusal_becomes_a_notice_and_is_not_dialed_again() {
         .finish(&Message::Refused(Refusal::Full))
         .unwrap();
     assert_eq!(next(&inputs), Input::Failure(Failure::RoomFull));
+    let last = Last::read(data.path()).expect("last.json is kept");
+    assert!(last.over, "a refused guest's game is over, so Continue offers it no more");
     assert!(
         !remote.is_joined(),
         "a refused guest has left as the notice arrives"
@@ -372,4 +376,21 @@ fn leaving_while_a_dial_is_in_progress_does_not_wait_for_it() {
     );
     assert!(!remote.is_joined());
     let _ = release.send(());
+}
+
+#[test]
+fn a_room_whose_game_ended_is_kept_over_until_the_host_plays_again() {
+    let (mut remote, inputs, host, data) = guest(WAIT);
+    let connection = joined(&mut remote, &inputs, &host);
+    let over = RoomView {
+        state: RoomState::Over,
+        ..room(true)
+    };
+    connection.outbox().send(&Message::Room(over.clone())).unwrap();
+    assert_eq!(next(&inputs), Input::Room(over));
+    assert!(Last::read(data.path()).unwrap().over);
+    connection.outbox().send(&Message::Room(room(true))).unwrap();
+    assert_eq!(next(&inputs), Input::Room(room(true)));
+    assert!(!Last::read(data.path()).unwrap().over);
+    remote.end();
 }

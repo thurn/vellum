@@ -205,9 +205,10 @@ pub(super) struct Features {
     /// was last built (`game_hud::hud::badges::plates_held`).
     pub shown_plates: PerSide<game_hud::hud::badges::Plates>,
     pub companion_inspected: Option<vellum_protocol::protocol::Side>,
-    /// Whether the main menu offers Continue: the host left an unfinished saved game for the
-    /// player to resume (`Input::SavedGame`), and no game has started or resumed since.
-    pub saved_game: bool,
+    /// What the main menu's Continue goes back to, if it offers Continue: the host left an
+    /// unfinished game for the player to go back to (`Input::SavedGame`), and no game has
+    /// started, resumed or been joined since.
+    pub saved_game: Option<app_screens::screens::start::Continuable>,
     /// The room of a game played with other people's apps, as the host last sent it
     /// (`Input::Room`), which says whom the game waits for.
     pub room: game_hud::hud::waiting::Room,
@@ -276,7 +277,7 @@ impl Default for Features {
             shown_focus: None,
             shown_plates: PerSide::filled(2, game_hud::hud::badges::Plates::default()),
             companion_inspected: None,
-            saved_game: false,
+            saved_game: None,
             room: game_hud::hud::waiting::Room::default(),
             screen_cards: super::viewing::ScreenCards::default(),
             screen: Screen::Game,

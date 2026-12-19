@@ -36,6 +36,19 @@ pub const NAME: &str = "your name";
 /// The name of the Multiplayer page's field holding the invite link or code to join.
 pub const INVITE: &str = "invite";
 
+/// What the main menu's Continue goes back to: the newest unfinished game of the single-player
+/// saves, the room this app hosts, and the game it last joined.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Continuable {
+    /// The newest unfinished single-player save (`Command::Continue`).
+    Solo,
+    /// The room this app hosts, in its lobby or with its game unfinished
+    /// (`Command::ResumeHosted`).
+    Hosted,
+    /// The game this app last joined, hosted by the player named `host` (`Command::Rejoin`).
+    Joined { host: String },
+}
+
 /// The fewest and most seats of a hosted game that has no fixed count: a two-player game up to
 /// the table's six seats.
 pub const SEATS: std::ops::RangeInclusive<u8> = 2..=6;
@@ -219,8 +232,8 @@ enum Waiting {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Message {
     Menu(menu::MenuAction),
-    /// Resume the saved game the main menu offers (`Inputs::saved_game`).
-    Continue,
+    /// Go back to the game the main menu offers (`Inputs::saved_game`).
+    Continue(Continuable),
     Agents(Vec<AgentView>, bool),
     Resuming,
     /// A view arrived from a session newer than any the client had shown: the first view at
@@ -369,9 +382,9 @@ pub struct Inputs<'a> {
     pub window: Window,
     pub column: Option<ScreenColumn>,
     pub in_progress: bool,
-    /// Whether the main menu offers Continue, for an unfinished saved game the host did not
-    /// resume at launch.
-    pub saved_game: bool,
+    /// What the main menu's Continue goes back to, if it offers Continue: an unfinished saved
+    /// game the host did not resume at launch, a hosted room or a joined game.
+    pub saved_game: Option<&'a Continuable>,
     pub session: Option<SessionId>,
     pub has_recordings: bool,
     pub fields: &'a Fields,
@@ -387,7 +400,7 @@ pub struct ViewKey {
     window: Window,
     column: Option<ScreenColumn>,
     in_progress: bool,
-    saved_game: bool,
+    saved_game: Option<Continuable>,
     session: Option<SessionId>,
     has_recordings: bool,
     words: Words,
@@ -425,7 +438,9 @@ impl Feature for StartScreen {
                     context.request(Request::AwaitGame);
                 }
             }
-            Message::Continue => return continue_saved(state, context, reset),
+            Message::Continue(continuable) => {
+                return continue_saved(state, continuable, context, reset);
+            }
             Message::Resuming => {
                 state.waiting = Waiting::Board;
                 context.request(Request::ResumeGame);
@@ -518,7 +533,7 @@ impl Feature for StartScreen {
             window: inputs.window,
             column: inputs.column,
             in_progress: inputs.in_progress,
-            saved_game: inputs.saved_game,
+            saved_game: inputs.saved_game.cloned(),
             session: inputs.session,
             has_recordings: inputs.has_recordings,
             words: inputs.words.clone(),
@@ -639,13 +654,25 @@ fn navigate(
 
 /// Asks the session to resume the saved game the main menu offers. Its first view takes the
 /// player to it (`Message::NewSession`). Returns `reset`, as `update` does.
+/// Goes back to `continuable`: resumes the single-player save, reopens the hosted room (whose
+/// Room page or game the host's reply shows), or rejoins the joined game under the name the
+/// Multiplayer page holds.
 fn continue_saved(
     state: &mut State,
+    continuable: &Continuable,
     context: &mut Context<'_, Command, Request>,
     reset: bool,
 ) -> bool {
-    state.waiting = Waiting::Resume;
-    context.command(Command::Continue);
+    match continuable {
+        Continuable::Solo => {
+            state.waiting = Waiting::Resume;
+            context.command(Command::Continue);
+        }
+        Continuable::Hosted => context.command(Command::ResumeHosted),
+        Continuable::Joined { .. } => context.command(Command::Rejoin {
+            name: state.multiplayer.name.clone(),
+        }),
+    }
     reset
 }
 

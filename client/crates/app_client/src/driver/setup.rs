@@ -275,8 +275,8 @@ impl Page {
         if let Ok(Some(agents)) = self.recording.agents() {
             self.give(Input::Agents(agents));
         }
-        if self.recording.saved_game() {
-            self.give(Input::SavedGame);
+        if let Some(continuable) = self.recording.saved_game() {
+            self.give(Input::SavedGame(continuable));
         }
         if let Some(offers) = self.recording.multiplayer() {
             self.give(offers);

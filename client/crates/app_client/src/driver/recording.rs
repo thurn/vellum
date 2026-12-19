@@ -10,6 +10,7 @@ use crate::client;
 use app_screens::screens::bug_report;
 use app_screens::screens::settings::Message as SettingsMessage;
 use app_screens::screens::testing::playground::Card;
+use app_screens::screens::start::Continuable;
 use client::{Failure, Reply, SessionCommand};
 use kit_ui::element::Action;
 use std::collections::{BTreeMap, VecDeque};
@@ -177,12 +178,24 @@ impl Recording {
         })
     }
 
-    /// Whether it holds a `SAVED_GAME` event, so the main menu offers Continue.
+    /// What Continue goes back to, if it holds a `SAVED_GAME` event, so the main menu offers
+    /// Continue.
     #[must_use]
-    pub fn saved_game(&self) -> bool {
-        self.0.iter().any(
-            |message| matches!(message, FixtureMessage::Event { event, .. } if event == SAVED_GAME),
-        )
+    pub fn saved_game(&self) -> Option<Continuable> {
+        self.0.iter().find_map(|message| match message {
+            FixtureMessage::Event { event, payload } if event == SAVED_GAME => {
+                Some(match payload {
+                    Value::String(kind) if kind == "hosted" => Continuable::Hosted,
+                    _ => match payload.get("joined").and_then(Value::as_str) {
+                        Some(host) => Continuable::Joined {
+                            host: host.to_owned(),
+                        },
+                        None => Continuable::Solo,
+                    },
+                })
+            }
+            _ => None,
+        })
     }
 
     /// The Multiplayer page's offers its `MULTIPLAYER` event gives, if it has one.

@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use app_client::Input;
+use app_screens::screens::start::Continuable;
 use app_client::command::{Reply, SessionCommand, SessionError};
 use vellum_client::multiplayer::guest::PINGS;
 use vellum_client::multiplayer::{Guest, Last};
@@ -26,8 +27,8 @@ struct App {
     live: Live,
     links: Receiver<Connection<Message>>,
     dialed: Arc<Mutex<Vec<Invite>>>,
-    /// Keeps the inbox's receiver open.
-    _inputs: Receiver<Input>,
+    /// The inputs its client is sent.
+    inputs: Receiver<Input>,
 }
 
 fn app(data: &std::path::Path) -> App {
@@ -57,7 +58,7 @@ fn app(data: &std::path::Path) -> App {
         live,
         links,
         dialed,
-        _inputs: inputs,
+        inputs,
     }
 }
 
@@ -67,6 +68,8 @@ fn rejoin_dials_the_invite_in_last_json_under_the_players_name() {
     let last = Last {
         invite: INVITE.code(),
         host: "Ada".into(),
+        updated: String::new(),
+        over: false,
     };
     std::fs::create_dir_all(data.path().join("multiplayer")).unwrap();
     std::fs::write(Last::path(data.path()), serde_json::to_vec(&last).unwrap()).unwrap();
@@ -116,4 +119,49 @@ fn an_empty_name_joins_as_player() {
         Message::Hello { name, .. } => assert_eq!(name, "Player"),
         other => panic!("the guest's first message is {other:?}"),
     }
+}
+
+/// What the launch of `live` offers Continue for, read from `inputs` up to the agents, which
+/// come last.
+fn offered(live: &mut Live, inputs: &Receiver<Input>) -> Option<Continuable> {
+    live.begin();
+    let mut offered = None;
+    loop {
+        match inputs.recv_timeout(WAIT).expect("the launch's inputs") {
+            Input::SavedGame(continuable) => offered = Some(continuable),
+            Input::Agents(_) => return offered,
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn continue_offers_the_joined_game_until_it_is_over_and_rejoins_it() {
+    let data = tempfile::tempdir().unwrap();
+    // An app from before `updated` and `over` were kept wrote neither.
+    let last = serde_json::json!({ "invite": INVITE.code(), "host": "Ada" });
+    std::fs::create_dir_all(data.path().join("multiplayer")).unwrap();
+    std::fs::write(Last::path(data.path()), last.to_string()).unwrap();
+    let App {
+        mut live,
+        links,
+        dialed,
+        inputs,
+    } = app(data.path());
+    assert_eq!(
+        offered(&mut live, &inputs),
+        Some(Continuable::Joined { host: "Ada".into() })
+    );
+    // Continue for a joined game is Rejoin under the Multiplayer page's name.
+    let reply = live.run(SessionCommand::Rejoin { name: "Bo".into() });
+    assert_eq!(reply, Reply::Done(Ok(())));
+    links.recv_timeout(WAIT).expect("the guest dials");
+    assert_eq!(*dialed.lock().unwrap(), vec![INVITE]);
+    live.end();
+
+    let over = serde_json::json!({ "invite": INVITE.code(), "host": "Ada", "over": true });
+    std::fs::write(Last::path(data.path()), over.to_string()).unwrap();
+    let mut again = app(data.path());
+    assert_eq!(offered(&mut again.live, &again.inputs), None);
+    again.live.end();
 }

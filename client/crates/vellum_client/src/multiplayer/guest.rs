@@ -30,7 +30,7 @@ use vellum_protocol::ipc::{
     CancelRequest, ConcedeRequest, PassOnRequest, SetStopsRequest, UndoRequest,
 };
 use vellum_protocol::multiplayer::{
-    Message, Refusal, RoomView, SeatCommand, SeatPlayer, SeatReply,
+    Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply,
 };
 
 /// Opens a link to the host an invite names, authenticated with this install's guest key.
@@ -99,13 +99,24 @@ impl Guest {
     }
 }
 
-/// The last game this install joined, which the Multiplayer page offers to rejoin.
+/// The last game this install joined, which the Multiplayer page offers to rejoin and the main
+/// menu's Continue goes back to while it is not over.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Last {
     /// The invite's code.
     pub invite: String,
     /// The host's name.
     pub host: String,
+    /// When `last.json` was last written, in UTC RFC 3339 (`vellum_session::journal::utc`),
+    /// which Continue compares with the other games the player left. A file from before it was
+    /// kept reads as the file's modification time.
+    #[serde(default)]
+    pub updated: String,
+    /// Whether there is nothing to go back to: the room's game ended and the host has not
+    /// played again, or the host refused this guest. A file from before it was kept reads as
+    /// not over.
+    #[serde(default)]
+    pub over: bool,
 }
 
 impl Last {
@@ -119,10 +130,17 @@ impl Last {
     #[must_use]
     pub fn read(data: &Path) -> Option<Self> {
         let text = std::fs::read(Self::path(data)).ok()?;
-        serde_json::from_slice(&text).ok()
+        let mut last: Self = serde_json::from_slice(&text).ok()?;
+        if last.updated.is_empty() {
+            last.updated = super::modified(&Self::path(data));
+        }
+        Some(last)
     }
 
-    fn write(&self, data: &Path) -> std::io::Result<()> {
+    /// Writes `last.json` in `data`, stamped with the time now (`updated`), through a partial
+    /// file so that a crash leaves the previous one.
+    fn write(&mut self, data: &Path) -> std::io::Result<()> {
+        self.updated = vellum_session::journal::utc(std::time::SystemTime::now());
         let path = Self::path(data);
         if let Some(folder) = path.parent() {
             std::fs::create_dir_all(folder)?;
@@ -477,11 +495,10 @@ impl Reader {
     fn read(&mut self, connection: &mut Connection<Message>) -> Result<(), LinkError> {
         loop {
             match connection.receive()? {
-                Message::Welcome { seat: _, room } => {
+                Message::Welcome { seat: _, room } | Message::Room(room) => {
                     self.remember(&room);
                     self.show(room);
                 }
-                Message::Room(room) => self.show(room),
                 Message::Update(update) => {
                     self.inbox.send(Input::Update(update));
                 }
@@ -490,6 +507,7 @@ impl Reader {
                 }
                 Message::Refused(refusal) => {
                     self.over.store(true, Ordering::SeqCst);
+                    self.refused();
                     self.inbox.send(Input::Failure(match refusal {
                         Refusal::Mismatch { .. } => Failure::VersionMismatch,
                         Refusal::Full => Failure::RoomFull,
@@ -514,7 +532,7 @@ impl Reader {
         self.inbox.send(Input::Room(room));
     }
 
-    /// Keeps the invite and the host's name in `last.json`.
+    /// Keeps the invite, the host's name and whether the room's game is over in `last.json`.
     fn remember(&self, room: &RoomView) {
         let Some(data) = lock(&self.guest).data.clone() else {
             return;
@@ -527,14 +545,36 @@ impl Reader {
                 _ => None,
             })
             .unwrap_or_default();
-        let last = Last {
+        let mut last = Last {
             invite: self.invite.code(),
             host,
+            updated: String::new(),
+            over: room.state == RoomState::Over,
         };
         if let Err(error) = last.write(&data) {
             vellum_session::journal::warn(
                 "multiplayer",
                 "the last invite could not be saved",
+                serde_json::json!({ "error": error.to_string() }),
+            );
+        }
+    }
+
+    /// Marks the game in `last.json` over when it is the one whose host refused this guest, so
+    /// that Continue no longer offers it.
+    fn refused(&self) {
+        let Some(data) = lock(&self.guest).data.clone() else {
+            return;
+        };
+        let Some(mut last) = Last::read(&data).filter(|last| last.invite == self.invite.code())
+        else {
+            return;
+        };
+        last.over = true;
+        if let Err(error) = last.write(&data) {
+            vellum_session::journal::warn(
+                "multiplayer",
+                "the refused game could not be saved",
                 serde_json::json!({ "error": error.to_string() }),
             );
         }

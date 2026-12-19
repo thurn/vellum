@@ -29,7 +29,9 @@ pub const HANDOFF: &str = "vellum-client-handoff";
 pub const UPDATE: &str = "vellum-client-update";
 
 /// The event that a story holds to tell the client that a quit game can be continued
-/// (`Input::SavedGame`), so that the main menu shows Continue. Its payload is ignored.
+/// (`Input::SavedGame`), so that the main menu shows Continue. Its payload says what Continue goes
+/// back to: `"hosted"` is the hosted room, `{"joined": "<host>"}` the game joined from that host,
+/// and anything else, such as `true`, a single-player save.
 pub const SAVED_GAME: &str = "vellum-client-saved-game";
 
 /// The event that a story holds to give the Multiplayer page its offers (`Input::Multiplayer`).
