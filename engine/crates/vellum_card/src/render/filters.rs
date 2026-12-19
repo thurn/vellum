@@ -465,6 +465,12 @@ impl Ctx {
                 noun.suffix(verb.to_owned());
             }
             Filter::Named(name) => noun.suffix(format!("not named {name}")),
+            // "Target attacking creature without flying": a creature lacking one keyword. A
+            // set of several keywords means having all of them, which "without a and b"
+            // would misstate, so it keeps the general "that isn't ..." form.
+            Filter::Keywords(set) if keywords(set).len() == 1 => {
+                noun.suffix(format!("without {}", keywords(set)[0]));
+            }
             Filter::Any
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
