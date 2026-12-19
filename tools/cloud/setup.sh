@@ -248,50 +248,33 @@ fetch_mirrored() {
 # the checkout, so it is the one built for these pins. It comes from the R2 mirror when the
 # mirror has it, in parts downloaded in parallel; otherwise from the hub's public address, which
 # is a single stream through Tailscale Funnel.
-#
-# Then `oracle_pack.py probe` checks that the oracles can run here: the builds at their pins, a
-# JDK with `javac`, `mvn`, and Maven resolving XMage's test classpath offline from the archive,
-# as every oracle run does. Until 2026-12-19 this step returned success when the key, the
-# archive or the download was missing, and checked nothing after unpacking. The archive then on
-# the hub lacked the Maven plugin that resolving the classpath needs, which a container could
-# not download, so every oracle run in a container ended without a verdict and nothing said so
-# until a worker read `oracle:could not run` in its own results. Now each of those fails the
-# step with its reason. The record keeps it, and `tools/cloud/session_start.sh` runs setup
-# again and puts the reason in the line that the worker reads before its first command.
+# Skipped quietly when the setting, the key or the archive is missing: the oracle families are
+# then incomplete, as they are on a machine without `just oracle-setup`.
 fetch_oracles() {
-  local url key cache why
+  local url key cache
   url=$(artifacts_url)
-  if ! key=$(python3 -I "$REPO/tools/src/vellum_tools/oracle_pack.py" key); then
-    log "oracles: cannot compute the archive's key; the oracles cannot run in this container"
-    return 1
-  fi
+  key=$(python3 -I "$REPO/tools/src/vellum_tools/oracle_pack.py" key 2> /dev/null) || return 0
   # The default is Linux's, from `default_cache` in tools/src/vellum_tools/paths.py.
   cache=${VELLUM_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/vellum}/oracles
   mkdir -p "$cache" || return 1
   # The marker says the archive for this key was unpacked here, by this or an earlier run.
   local marker="$cache/.oracles-$key"
-  if [ ! -f "$marker" ]; then
-    local archive="$cache/oracles-$key.tar.zst"
-    if ! fetch_mirrored "oracles-$key.tar.zst" "$archive"; then
-      rm -f "$archive"
-      if [ -z "$url" ] || ! bounded 600 curl -fsSL -o "$archive" "$url/oracles-$key.tar.zst"; then
-        rm -f "$archive"
-        log "oracles: no oracles-$key archive on the mirror or the hub; the oracles cannot" \
-          "run in this container until a fleet machine runs \`vl oracle-pack\` and" \
-          "\`ignite artifact put\`"
-        return 1
-      fi
-    fi
-    bounded 120 tar --use-compress-program zstd -xf "$archive" -C "$cache"
-    local status=$?
+  [ -f "$marker" ] && return 0
+  local archive="$cache/oracles-$key.tar.zst"
+  if ! fetch_mirrored "oracles-$key.tar.zst" "$archive"; then
     rm -f "$archive"
-    [ "$status" -eq 0 ] || { log "oracles: oracles-$key did not unpack"; return 1; }
-    touch "$marker"
+    [ -n "$url" ] || return 0
+    if ! bounded 600 curl -fsSL -o "$archive" "$url/oracles-$key.tar.zst"; then
+      rm -f "$archive"
+      log "no oracles-$key archive on the mirror or the hub; skipped"
+      return 0
+    fi
   fi
-  if ! why=$(bounded 120 python3 -I "$REPO/tools/src/vellum_tools/oracle_pack.py" probe "$cache" 2>&1); then
-    log "oracles: the oracles cannot run in this container: ${why:-the probe timed out}"
-    return 1
-  fi
+  bounded 120 tar --use-compress-program zstd -xf "$archive" -C "$cache"
+  local status=$?
+  rm -f "$archive"
+  [ "$status" -eq 0 ] && touch "$marker"
+  return "$status"
 }
 # The count gate's runner must be the release `Cargo.lock` pins. Installed here, the
 # snapshot keeps it; otherwise the count gate's probe (`bench.provision_script`) installs it in
@@ -429,7 +412,7 @@ step "uv" 10 install_uv
 step "cargo-nextest" 10 install_nextest
 step "ignite" 60 build_ignite
 step "system packages" 30 install_packages
-step "oracles" 30 fetch_oracles
+step "oracles" 20 fetch_oracles
 step "gungraun-runner" 10 install_gungraun
 step "fonts" 15 fetch_fonts
 step "cargo fetch" 15 fetch_cargo

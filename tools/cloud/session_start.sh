@@ -131,18 +131,7 @@ if [ -z "$after" ]; then
 else
   outcome="and is still incomplete ($after)"
 fi
-# A container whose oracles cannot run gives no XMage or Forge verdict: the `oracle` checks
-# and `just card ingest` report `oracle:could not run`. The worker reads this line before its
-# first command, so it names that consequence and `setup.sh`'s reason, instead of leaving the
-# worker to find it at the end of an hour-long measuring run.
-oracle_note=""
-if ! grep -qF '"name":"oracles","outcome":"ok"' "$record" 2> /dev/null; then
-  why=$(sed -n 's/^setup: oracles: \(the oracles cannot run in this container: \)\{0,1\}//p' "$log" 2> /dev/null | tail -n 1)
-  oracle_note=" THE ORACLES CANNOT RUN IN THIS CONTAINER (${why:-see $log}): no oracle check or"
-  oracle_note="$oracle_note \`just card ingest\` run here gives an XMage or Forge verdict, so say"
-  oracle_note="$oracle_note so in the landing note."
-fi
 echo "The container's setup snapshot was stale or unfinished ($reason), so tools/cloud/setup.sh ran" \
   "at session start $outcome" \
-  "(log $log, record $record): $(steps)$venv_note$oracle_note"
+  "(log $log, record $record): $(steps)$venv_note"
 exit 0

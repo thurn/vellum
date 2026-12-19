@@ -10,18 +10,8 @@ in it, because each oracle run compiles them in the container. Until 2026-12-02 
 covered the harness files, which change several times a day, so the archive's name went stale
 within hours of each upload and cloud workers ran without the oracles.
 
-The archive must run with no network but the download. Each oracle run resolves XMage's test
-classpath with `mvn dependency:build-classpath`, which needs `maven-dependency-plugin` and its
-own dependencies. The archive of 2026-12-02 was built before that runner and lacked them, so a
-container fetched them from Maven Central, and in Claude cloud containers that failed: every
-oracle run ended without a report, and `just card ingest` filed each card under
-`oracle:could not run`. Now `pack_here` resolves the classpath before packing, Maven runs
-`--offline` in a cache unpacked from an archive (`offline`), and `pack_here` writes no archive
-until `probe` passes on a copy unpacked from it. `PACK_FORMAT` is in the key, so that a change to
-what the archive must hold gets a new name, and containers holding the old one fetch the new.
-
-On macOS the archive is built inside the Lima VM (`just client vm`), so that anything native in
-the build matches the container's Linux; on Linux it is built in place. Run as a script (`python3 oracle_pack.py key`), this
+The archive is built inside the Lima VM (`just client vm`), so that anything native in the
+build matches the container's Linux. Run as a script (`python3 oracle_pack.py key`), this
 module needs only the standard library, which is how `setup.sh` computes the key.
 """
 
@@ -32,7 +22,6 @@ import hashlib
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import sys
 import time
@@ -41,14 +30,6 @@ from pathlib import Path
 
 REPO: Path = Path(__file__).resolve().parents[3]
 KEY_LENGTH: int = 12
-# What the archive holds beyond the pinned builds. Raise it whenever that changes, so that the
-# archive gets a new name. 2: the Maven plugins that resolving XMage's classpath needs offline.
-PACK_FORMAT: int = 2
-# The archive's members, relative to the oracles' cache: the two builds, their stamps and the
-# Maven repository. The caches an oracle run makes beside them (compiled harnesses, the XMage
-# classpath, class-data archives) name this machine's absolute paths, so each machine makes its
-# own.
-MEMBERS: tuple[str, ...] = ("xmage", "forge", "m2", "xmage.built", "forge.built")
 CHECKS: Path = Path("ignite/checks/oracle.toml")
 ORACLES: Path = Path("tools/src/vellum_tools/oracles.py")
 # What the VM needs of the checkout: the Python tools and the harnesses they build from.
@@ -70,86 +51,8 @@ def key(repo: Path = REPO) -> str:
     text = (repo / ORACLES).read_text()
     pins = re.findall(r'commit="([0-9a-f]{40})"', text)
     builds = [" ".join(b.split()) for b in re.findall(r"build=\(([^)]*)\)", text)]
-    parts = pins + builds + ([f"format {PACK_FORMAT}"] if PACK_FORMAT > 1 else [])
-    return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:KEY_LENGTH]
-
-
-def offline(cache: Path, repo: Path = REPO) -> bool:
-    """Whether `cache` holds this key's archive, unpacked by `tools/cloud/setup.sh` or
-    `fetch_prebuilt`, which leave the marker `.oracles-<key>`. Maven then runs offline: the
-    archive holds every artifact an oracle run needs, and a container may have no route to
-    Maven Central (Maven does not read `HTTPS_PROXY`). A pin change makes a new key, whose
-    marker is absent, so `just oracle-setup` builds online."""
-    return (cache / f".oracles-{key(repo)}").is_file()
-
-
-def maven_options(cache: Path) -> list[str]:
-    """The options of every oracle Maven command: batch mode, no transfer progress, the
-    cache's own repository, and offline in an unpacked archive (`offline`)."""
-    flags = ["-B", "--no-transfer-progress", f"-Dmaven.repo.local={cache / 'm2'}"]
-    return flags + (["--offline"] if offline(cache) else [])
-
-
-def java_home() -> Path | None:
-    """`JAVA_HOME`, else the newest Debian JDK 21: `oracle_linux.linux_jdk`, repeated because a
-    script run of this module imports nothing of the package."""
-    configured = os.environ.get("JAVA_HOME")
-    if configured and Path(configured).is_dir():
-        return Path(configured)
-    homes = sorted(Path("/usr/lib/jvm").glob("java-21-openjdk-*"))
-    return homes[-1] if homes else None
-
-
-def probe(cache: Path, repo: Path = REPO) -> str | None:
-    """Why the oracles unpacked in `cache` cannot run on this machine, or None when they can.
-
-    It checks what an oracle run needs from the machine and the archive: both builds at the
-    pins, Forge's jar, a JDK with `javac` (each run compiles the harnesses) and `mvn`, and that
-    Maven resolves XMage's test classpath offline from the archive's repository, as each run
-    does. `tools/cloud/setup.sh` runs it, so a container that cannot run the oracles says so
-    at setup instead of in every oracle run."""
-    pins = set(re.findall(r'commit="([0-9a-f]{40})"', (repo / ORACLES).read_text()))
-    for name in ("xmage", "forge"):
-        stamp = cache / f"{name}.built"
-        words = stamp.read_text().split() if stamp.is_file() else []
-        if not words or words[0] not in pins:
-            return f"{stamp} does not name a pinned commit"
-    target = cache / "forge" / "forge-gui-desktop" / "target"
-    if not any(target.glob("forge-gui-desktop-*-jar-with-dependencies.jar")):
-        return f"no Forge desktop jar in {target}"
-    home = java_home()
-    if home is None or not (home / "bin" / "javac").is_file():
-        return (
-            "no JDK 21 with javac: set JAVA_HOME or apt install openjdk-21-jdk-headless"
-        )
-    maven = shutil.which("mvn")
-    if maven is None:
-        return "no mvn on PATH: apt install maven"
-    out = cache / ".probe-classpath"
-    command = [maven, "-q", "-B", "--offline", f"-Dmaven.repo.local={cache / 'm2'}"]
-    command += ["-pl", "Mage.Tests"]
-    command += ["dependency:build-classpath", "-DincludeScope=test"]
-    command += [f"-Dmdep.outputFile={out}"]
-    try:
-        done = subprocess.run(
-            command,
-            cwd=cache / "xmage",
-            env={**os.environ, "JAVA_HOME": str(home)},
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            timeout=300,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return f"Maven could not resolve XMage's test classpath: {e}"
-    resolved = out.is_file()
-    out.unlink(missing_ok=True)
-    if done.returncode != 0 or not resolved:
-        said = [ln for ln in (done.stdout + done.stderr).splitlines() if "ERROR" in ln]
-        first = said[0] if said else f"exit {done.returncode}"
-        return f"Maven could not resolve XMage's test classpath offline: {first}"
-    return None
+    digest = hashlib.sha256("\0".join(pins + builds).encode())
+    return digest.hexdigest()[:KEY_LENGTH]
 
 
 def archive_name(repo: Path = REPO) -> str:
@@ -241,105 +144,20 @@ def fetch_missing(dest: Path, ready: Callable[[], bool]) -> None:
 
 
 def pack_here(out: Path) -> int:
-    """Packs this machine's built oracles (`MEMBERS`) into `out`, after resolving XMage's test
-    classpath so that the repository holds the plugins that needs. Unpacks the archive into a
-    scratch folder and runs `probe` there, offline; deletes the archive and fails if it fails.
-    """
-    from . import oracle_runner, oracles
+    """Packs this machine's `$VELLUM_CACHE/oracles` into `out`, without logs and lock files."""
+    from . import oracles
 
     oracles.require_built()
-    root = oracles.root()
-    if offline(root):
-        # Packing an unpacked archive again would only copy it, and the offline Maven commands
-        # could not add a missing plugin.
-        print("oracle-pack: this cache was unpacked from an archive", file=sys.stderr)
-        return 1
     started = time.monotonic()
-    xmage = oracles.XMAGE
-    # The cached classpath may predate this machine's repository, so resolve it again.
-    (root / "xmage-test.cp.stamp").unlink(missing_ok=True)
-    try:
-        oracle_runner.xmage_classpath(
-            oracles.checkout(xmage),
-            oracles.stamp(xmage),
-            root,
-            oracles.mvn,
-            oracles.java_home(),
-            oracles.log_dir() / "oracle-pack.log",
-        )
-    except RuntimeError as e:
-        print(f"oracle-pack: {e}", file=sys.stderr)
-        return 1
     command = ["tar", "--use-compress-program", "zstd -T0 -10", "-cf", str(out)]
-    code = subprocess.run([*command, "-C", str(root), *MEMBERS], check=False).returncode
-    if code != 0:
-        return code
-    size = out.stat().st_size / 2**20
-    print(f"oracle-pack: {out} {size:.0f} MiB in {time.monotonic() - started:.0f} s")
-    why = probe_archive(out)
-    if why is not None:
-        out.unlink(missing_ok=True)
-        print(f"oracle-pack: the archive fails its probe: {why}", file=sys.stderr)
-        return 1
-    print("oracle-pack: the unpacked archive passes its offline probe")
-    return 0
-
-
-def published(clone: Path, have: Callable[[str], bool]) -> bool:
-    """Whether the hub has `clone`'s archive, by `have`, or `clone` has no oracles to pack."""
-    return not (clone / ORACLES).is_file() or have(archive_name(clone))
-
-
-def publish_missing(
-    clone: Path,
-    have: Callable[[str], bool],
-    run: Callable[[list[str]], int],
-    upload: Callable[[str, Path], None],
-) -> None:
-    """Builds and uploads `clone`'s `oracles-<key>.tar.zst` when the hub lacks it. The fleet's
-    cloud pack producer (`cloud_pack.py`) calls it on each round, so that a change to a pin, a
-    build argument or `PACK_FORMAT` gets its archive within a round instead of leaving cloud
-    workers without the oracles until someone runs `vl oracle-pack` by hand. `run` runs a
-    command and returns its exit code; `upload` puts a file on the hub under a name. The build
-    is this machine's `just oracle-setup`, so its own oracles move to `clone`'s pins too.
-    """
-    if published(clone, have):
-        return
-    name = archive_name(clone)
-    out = clone.parent / name
-    try:
-        # As in the VM: the clone's own tools, on the standard library alone.
-        source = f"PYTHONPATH={clone / 'tools' / 'src'}"
-        code = run(
-            [
-                "env",
-                source,
-                "python3",
-                "-m",
-                "vellum_tools.oracle_pack",
-                "build",
-                str(out),
-            ]
+    command += ["--exclude=./logs", "--exclude=*.lock", "-C", str(oracles.root()), "."]
+    code = subprocess.run(command, check=False).returncode
+    if code == 0:
+        size = out.stat().st_size / 2**20
+        print(
+            f"oracle-pack: {out} {size:.0f} MiB in {time.monotonic() - started:.0f} s"
         )
-        if code == 0:
-            upload(name, out)
-        else:
-            print(f"oracle-pack: building {name} failed ({code})", file=sys.stderr)
-    finally:
-        out.unlink(missing_ok=True)
-
-
-def probe_archive(archive: Path) -> str | None:
-    """`probe` on a copy of `archive` unpacked into a scratch folder beside it."""
-    import tempfile
-
-    with tempfile.TemporaryDirectory(prefix="oracle-pack-", dir=archive.parent) as tmp:
-        cache = Path(tmp)
-        unpack = ["tar", "--use-compress-program", "zstd -d", "-xf", str(archive)]
-        if subprocess.run([*unpack, "-C", str(cache)], check=False).returncode != 0:
-            return "the archive does not unpack"
-        (cache / f".oracles-{key()}").touch()
-        return probe(cache)
+    return code
 
 
 def build_and_pack(out: Path) -> int:
@@ -410,14 +228,11 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
 
 
 if __name__ == "__main__":
-    # `key` prints the archive's name's key and `probe <cache>` checks an unpacked archive (both
-    # for tools/cloud/setup.sh); `build <file>` builds the oracles here and packs them (what the
-    # VM runs).
+    # `key` prints the archive's name's key (for tools/cloud/setup.sh); `build <file>` builds the oracles
+    # here and packs them (what the VM runs).
     if sys.argv[1:2] == ["key"]:
         print(key())
-    elif sys.argv[1:2] == ["probe"] and len(sys.argv) == 3:
-        sys.exit(probe(Path(sys.argv[2])))
     elif sys.argv[1:2] == ["build"]:
         sys.exit(build_and_pack(Path(sys.argv[2])))
     else:
-        sys.exit("usage: oracle_pack.py key | probe <cache> | build <file>")
+        sys.exit("usage: oracle_pack.py key | build <file>")

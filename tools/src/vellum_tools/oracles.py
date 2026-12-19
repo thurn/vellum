@@ -44,7 +44,6 @@ from . import card_store, cards, deps, oracle_summary, paths, system
 from . import (
     oracle_exports,
     oracle_linux,
-    oracle_pack,
     oracle_runner,
     xmage,
     xmage_java,
@@ -245,9 +244,15 @@ def java_home() -> Path:
 
 
 def mvn(*args: str) -> list[str]:
-    """A Maven command line on the cache's repository (`oracle_pack.maven_options`)."""
+    """A Maven command line on the cache's repository, batch mode, no transfer progress."""
     maven = str(windows_maven() / "bin" / "mvn.cmd") if system.WINDOWS else "mvn"
-    return [maven, *oracle_pack.maven_options(root()), *args]
+    return [
+        maven,
+        "-B",
+        "--no-transfer-progress",
+        f"-Dmaven.repo.local={root() / 'm2'}",
+        *args,
+    ]
 
 
 def head(path: Path) -> str | None:
