@@ -9,8 +9,9 @@
 //! One thread per connection reads the host's messages. A `Welcome` or `Room` becomes
 //! `Input::Room`, an `Update` becomes `Input::Update`, and a `Refused` becomes a failure
 //! notice, after which the guest does not try again. When the link drops, the room shows the
-//! guest disconnected, and the thread dials the host again every [`Timing::retry`] until
-//! [`Timing::window`] has passed, when it gives up with a notice.
+//! guest disconnected, and the thread dials the host again every [`Timing::retry`] for
+//! [`Timing::window`], then every [`Timing::slow`] with no end. When the window passes it shows
+//! a notice once, and the game view stays. Only leaving the game or a refusal stops the dialing.
 //!
 //! The last invite and the host's name are kept in `<data>/multiplayer/last.json` when the
 //! host welcomes the guest, so that the Multiplayer page can offer to rejoin.
@@ -52,8 +53,11 @@ pub const PINGS: Pings<Message> = Pings {
 pub struct Timing {
     /// How long after a failed dial the guest dials again.
     pub retry: Duration,
-    /// How long after the link drops the guest keeps dialing before it gives up.
+    /// How long after the link drops the guest dials every `retry` before it shows the notice
+    /// that the host is lost and slows to `slow`.
     pub window: Duration,
+    /// How long after a failed dial the guest dials again once the window has passed.
+    pub slow: Duration,
     /// How often each side pings the other ([`PING_INTERVAL`]).
     pub ping: Duration,
     /// How long a command waits for the host's reply before it counts as refused.
@@ -65,6 +69,7 @@ impl Default for Timing {
         Self {
             retry: Duration::from_secs(2),
             window: Duration::from_secs(120),
+            slow: Duration::from_secs(15),
             ping: PING_INTERVAL,
             reply: Duration::from_secs(30),
         }
@@ -541,7 +546,8 @@ impl Reader {
     }
 
     /// Shows the guest disconnected and dials every `retry` until the `window` has passed,
-    /// when it gives up with a notice. `None` when it gives up or the session leaves.
+    /// when it shows the notice once and dials every `slow` with no end. `None` when the
+    /// session leaves.
     fn redial(&mut self) -> Option<Connection<Message>> {
         if let Some(mut room) = self.room.take() {
             if let Some(seat) = room.seats.get_mut(usize::from(room.you)) {
@@ -551,8 +557,14 @@ impl Reader {
         }
         let timing = lock(&self.guest).timing;
         let deadline = Instant::now() + timing.window;
-        while Instant::now() < deadline {
-            match self.stopped.recv_timeout(timing.retry) {
+        let mut noticed = false;
+        loop {
+            if !noticed && Instant::now() >= deadline {
+                noticed = true;
+                self.inbox.send(Input::Failure(Failure::HostLost));
+            }
+            let wait = if noticed { timing.slow } else { timing.retry };
+            match self.stopped.recv_timeout(wait) {
                 Err(RecvTimeoutError::Timeout) => {}
                 Ok(Event::Stop) | Err(RecvTimeoutError::Disconnected) => return None,
                 Ok(Event::Dialed(_)) => continue,
@@ -573,9 +585,6 @@ impl Reader {
                 Ok(Event::Stop) | Err(_) => return None,
             }
         }
-        self.over.store(true, Ordering::SeqCst);
-        self.inbox.send(Input::Failure(Failure::HostLost));
-        None
     }
 
     /// Whether the session has left the game, so a dropped link is not dialed again.

@@ -47,7 +47,8 @@ pub enum Failure {
     RoomFull,
     /// The game this app tried to join has started without it.
     GameStarted,
-    /// This app lost its connection to the host's app and could not reconnect.
+    /// This app lost its connection to the host's app and has not reconnected within the
+    /// window. It keeps dialing, so the game view stays.
     HostLost,
 }
 

@@ -79,6 +79,7 @@ fn guest(window: Duration) -> (Remote, Receiver<Input>, FakeHost, tempfile::Temp
     guest.timing = Timing {
         retry: Duration::from_millis(10),
         window,
+        slow: Duration::from_millis(20),
         ping: WAIT * 6,
         reply: WAIT,
     };
@@ -281,19 +282,37 @@ fn a_dropped_link_is_dialed_again_and_shows_the_guest_disconnected() {
 }
 
 #[test]
-fn a_host_out_of_reach_past_the_window_raises_a_notice() {
+fn a_host_out_of_reach_past_the_window_raises_one_notice_and_dialing_goes_on() {
     let (mut remote, inputs, host, _data) = guest(Duration::from_millis(100));
     let connection = joined(&mut remote, &inputs, &host);
     host.reachable.store(false, Ordering::SeqCst);
     drop(connection);
     assert_eq!(next(&inputs), Input::Room(room(false)));
     assert_eq!(next(&inputs), Input::Failure(Failure::HostLost));
-    // The reading thread sends the notice and then ends, so it may still be running.
-    let deadline = std::time::Instant::now() + WAIT;
-    while remote.is_joined() && std::time::Instant::now() < deadline {
+    // The guest is still in the game and keeps dialing, now at the slow interval.
+    let after = host.dials.load(Ordering::SeqCst);
+    while host.dials.load(Ordering::SeqCst) < after + 3 {
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert!(!remote.is_joined());
+    assert!(remote.is_joined());
+    // The host returns: the guest reconnects and the notice is not shown a second time.
+    host.reachable.store(true, Ordering::SeqCst);
+    let connection = host.accept();
+    let welcome = Message::Welcome {
+        seat: 1,
+        room: room(true),
+    };
+    connection.outbox().send(&welcome).unwrap();
+    assert_eq!(next(&inputs), Input::Room(room(true)));
+    assert!(remote.is_joined());
+    // Leaving stops the dialing.
+    remote.end();
+    host.reachable.store(false, Ordering::SeqCst);
+    drop(connection);
+    std::thread::sleep(Duration::from_millis(100));
+    let settled = host.dials.load(Ordering::SeqCst);
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(host.dials.load(Ordering::SeqCst), settled);
 }
 
 #[test]
