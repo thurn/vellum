@@ -87,6 +87,19 @@ pub enum BuildResult {
     Failed { output: PathBuf, usage: Usage },
 }
 
+/// Holds staged pending build requests active until dropped.
+pub struct PendingGuard(#[allow(dead_code)] Option<Box<dyn std::any::Any + Send>>);
+
+impl PendingGuard {
+    pub fn new<T: Send + 'static>(value: T) -> Self {
+        Self(Some(Box::new(value)))
+    }
+
+    pub fn empty() -> Self {
+        Self(None)
+    }
+}
+
 pub trait Builds: Send + Sync {
     /// Makes `product` current in `tree`, joining a build already running.
     fn ensure(&self, tree: &TreeId, product: &str, packages: &[String]) -> BuildResult;
@@ -158,6 +171,17 @@ pub trait Builds: Send + Sync {
     /// A copied product is warm for seeding but has no matching input proof.
     fn copy_held(&self, from: &TreeId, to: &TreeId, dirs: &[String]) {
         let _ = (from, to, dirs);
+    }
+
+    /// Registers compatible package requests already known to be about to build in `tree`, so
+    /// the first build that starts can combine them into one Cargo invocation without waiting.
+    /// Dropping the returned guard withdraws any requests that have not started.
+    fn stage_pending(
+        &self,
+        _tree: &TreeId,
+        _requests: &[(String, Vec<String>, BuildFor)],
+    ) -> PendingGuard {
+        PendingGuard::empty()
     }
 }
 

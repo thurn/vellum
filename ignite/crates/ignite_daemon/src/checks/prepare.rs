@@ -6,6 +6,7 @@
 
 mod probe;
 pub(super) mod retirement;
+mod stage;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::panic::resume_unwind;
 use std::sync::Arc;
@@ -340,6 +341,7 @@ impl Checks {
         run: &mut CheckRun,
         only: Option<&HashSet<CheckName>>,
     ) -> Vec<Prepared> {
+        let _pending = Self::stage_listing_builds(ctx, tree, &work, options);
         let found = on_threads(work, |one, own| {
             self.prepare_family(ctx, tree, one, options, own, only)
         });
@@ -653,6 +655,7 @@ impl Checks {
             .flat_map(|(_, items)| items)
             .map(|(keyed, _)| (keyed.listed.check.clone(), keyed.key.hash.to_string()))
             .collect();
+        let _pending = self.stage_execution_builds(ctx, tree, &families, options);
         let ran = on_threads(families, |(name, items), own| {
             self.execute(ctx, tree, &name, items, options, own, stop);
         });

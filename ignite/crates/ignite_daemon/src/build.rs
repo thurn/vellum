@@ -717,6 +717,19 @@ impl Builds for BuildManager {
     fn copy_held(&self, from: &TreeId, to: &TreeId, dirs: &[String]) {
         self.copy_held_products(from, to, dirs);
     }
+
+    fn stage_pending(
+        &self,
+        tree: &TreeId,
+        requests: &[(String, Vec<String>, BuildFor)],
+    ) -> ignite_core::traits::PendingGuard {
+        let staged = self.stage_pending_requests(tree, requests);
+        if staged.is_empty() {
+            ignite_core::traits::PendingGuard::empty()
+        } else {
+            ignite_core::traits::PendingGuard::new(staged)
+        }
+    }
 }
 
 /// The input hash of a build: its inputs' object IDs and its command.

@@ -622,3 +622,161 @@ fn cargo_settings_affect_the_stamp_even_outside_a_crates_inputs() {
     tests.dir = None;
     assert_ne!(original, hash(&tests, other, '1'));
 }
+
+#[test]
+fn staged_disjoint_requests_run_once_without_waiting_on_another_build() {
+    let f = package_fixture("staged-disjoint");
+    let who = BuildFor {
+        class: Class::Tip,
+        ticket: None,
+        session: None,
+        retry_failure: false,
+        reserve: Some(Reserve::TipRound),
+        family: None,
+    };
+    let requests = vec![
+        ("tests".to_owned(), names(&["a"]), who.clone()),
+        ("tests".to_owned(), names(&["b"]), who.clone()),
+    ];
+    let guard = f.manager.stage_pending(&tree(), &requests);
+    assert!(matches!(
+        f.manager.ensure_for(&tree(), "tests", &names(&["a"]), &who),
+        BuildResult::Built { .. }
+    ));
+    assert_eq!(
+        f.manager.ensure_for(&tree(), "tests", &names(&["b"]), &who),
+        BuildResult::Current
+    );
+    drop(guard);
+    assert_eq!(
+        f.launcher.builds(),
+        [names(&["cargo", "test", "--no-run", "-p", "a", "-p", "b"])]
+    );
+    for packages in [names(&["a"]), names(&["b"]), names(&["a", "b"])] {
+        assert!(f.manager.current(&tree(), "tests", &packages));
+    }
+    assert_eq!(
+        f.manager.selected(&tree(), "tests", &names(&["a"])),
+        names(&["a"])
+    );
+    assert_eq!(
+        f.manager.selected(&tree(), "tests", &names(&["b"])),
+        names(&["b"])
+    );
+}
+
+#[test]
+fn incompatible_staged_requests_stay_separate_and_respect_remembered_failures() {
+    let f = package_fixture("staged-different-reserve");
+    let tip = BuildFor {
+        class: Class::Tip,
+        ticket: None,
+        session: None,
+        retry_failure: false,
+        reserve: Some(Reserve::TipRound),
+        family: None,
+    };
+    let plain = BuildFor {
+        reserve: None,
+        ..tip.clone()
+    };
+    let _guard = f.manager.stage_pending(
+        &tree(),
+        &[
+            ("tests".to_owned(), names(&["a"]), tip.clone()),
+            ("tests".to_owned(), names(&["b"]), plain.clone()),
+        ],
+    );
+    assert!(matches!(
+        f.manager.ensure_for(&tree(), "tests", &names(&["a"]), &tip),
+        BuildResult::Built { .. }
+    ));
+    assert!(matches!(
+        f.manager
+            .ensure_for(&tree(), "tests", &names(&["b"]), &plain),
+        BuildResult::Built { .. }
+    ));
+    assert_eq!(
+        f.launcher.builds(),
+        [
+            names(&["cargo", "test", "--no-run", "-p", "a"]),
+            names(&["cargo", "test", "--no-run", "-p", "b"]),
+        ]
+    );
+
+    let f = package_fixture("staged-remembered-failure");
+    f.launcher
+        .with(|s| s.fail_with.push_back("b does not compile".into()));
+    assert!(matches!(
+        f.manager.ensure_for(&tree(), "tests", &names(&["b"]), &tip),
+        BuildResult::Failed { .. }
+    ));
+    let _guard = f.manager.stage_pending(
+        &tree(),
+        &[
+            ("tests".to_owned(), names(&["a"]), tip.clone()),
+            ("tests".to_owned(), names(&["b"]), tip.clone()),
+        ],
+    );
+    assert!(matches!(
+        f.manager.ensure_for(&tree(), "tests", &names(&["a"]), &tip),
+        BuildResult::Built { .. }
+    ));
+    assert!(matches!(
+        f.manager.ensure_for(&tree(), "tests", &names(&["b"]), &tip),
+        BuildResult::Failed { .. }
+    ));
+    assert_eq!(
+        f.launcher.builds(),
+        [
+            names(&["cargo", "test", "--no-run", "-p", "b"]),
+            names(&["cargo", "test", "--no-run", "-p", "a"]),
+        ]
+    );
+}
+
+#[test]
+fn failed_staged_union_preserves_individual_failure_ownership() {
+    let f = package_fixture("staged-failed-union");
+    let who = BuildFor {
+        class: Class::Tip,
+        ticket: None,
+        session: None,
+        retry_failure: false,
+        reserve: Some(Reserve::TipRound),
+        family: None,
+    };
+    let _guard = f.manager.stage_pending(
+        &tree(),
+        &[
+            ("tests".to_owned(), names(&["a"]), who.clone()),
+            ("tests".to_owned(), names(&["b"]), who.clone()),
+        ],
+    );
+    // Combined build fails, owner `a` succeeds alone, then `b` fails alone.
+    f.launcher.with(|s| {
+        s.fail_with.push_back("b fails in union".into());
+    });
+    assert!(matches!(
+        f.manager.ensure_for(&tree(), "tests", &names(&["a"]), &who),
+        BuildResult::Built { .. }
+    ));
+    f.launcher.with(|s| {
+        s.fail_with.push_back("b fails alone".into());
+    });
+    assert!(matches!(
+        f.manager.ensure_for(&tree(), "tests", &names(&["b"]), &who),
+        BuildResult::Failed { .. }
+    ));
+    assert!(f.manager.current(&tree(), "tests", &names(&["a"])));
+    assert!(!f.manager.current(&tree(), "tests", &names(&["b"])));
+    assert!(!f.manager.current(&tree(), "tests", &names(&["a", "b"])));
+    assert_eq!(
+        f.launcher.builds(),
+        [
+            names(&["cargo", "test", "--no-run", "-p", "a", "-p", "b"]),
+            names(&["cargo", "test", "--no-run", "-p", "a"]),
+            names(&["cargo", "test", "--no-run", "-p", "b"]),
+        ]
+    );
+}

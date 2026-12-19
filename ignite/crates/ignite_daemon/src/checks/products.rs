@@ -39,7 +39,7 @@ pub(super) fn direct_runner(
 }
 
 pub(super) struct BuildRequest {
-    who: BuildFor,
+    pub(super) who: BuildFor,
     recheck: bool,
 }
 

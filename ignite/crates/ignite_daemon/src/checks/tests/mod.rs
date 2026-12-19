@@ -33,6 +33,7 @@ mod replay_reasons;
 mod scope;
 mod script_launcher;
 mod stage;
+mod staged_builds;
 mod tip_families;
 mod train;
 mod tree_manifest;

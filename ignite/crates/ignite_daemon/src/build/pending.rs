@@ -2,13 +2,15 @@
 //! delay to gather requests. The owner pays once and the other callers find their
 //! exact stamps after publication. A failed union cannot blame any one package.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
-use ignite_core::traits::BuildResult;
+use ignite_core::ids::TreeId;
+use ignite_core::protocol::Class;
+use ignite_core::traits::{BuildFor, BuildResult, Reserve};
 
 use super::flight::{STOP_RECHECK, is_prebuild};
 use super::store::Change;
@@ -66,7 +68,13 @@ impl Pending {
         Some(waiting)
     }
 
-    fn candidates(&self, plan: &Plan, retry: bool) -> Vec<Plan> {
+    fn candidates(
+        &self,
+        plan: &Plan,
+        retry: bool,
+        held: &HashMap<super::Request, ignite_core::ids::InputHash>,
+        failed: &HashMap<super::Request, (ignite_core::ids::InputHash, PathBuf)>,
+    ) -> Vec<Plan> {
         let owner = work();
         self.requests
             .iter()
@@ -74,6 +82,11 @@ impl Pending {
             .filter(|other| {
                 other.retry == retry
                     && !self.solo.contains(&other.plan.request)
+                    && held.get(&other.plan.request) != Some(&other.plan.hash)
+                    && (retry
+                        || failed
+                            .get(&other.plan.request)
+                            .is_none_or(|(hash, _)| *hash != other.plan.hash))
                     && other.work == owner
                     && !other.activity.as_ref().is_some_and(|a| a.cancelled())
                     && other.plan.reserve == plan.reserve
@@ -105,6 +118,80 @@ pub(super) struct Group {
 }
 
 impl BuildManager {
+    /// Registers known upcoming package requests for `tree` before concurrent callers start, so
+    /// the first Cargo invocation can combine compatible disjoint subsets without waiting.
+    pub(super) fn stage_pending_requests(
+        &self,
+        tree: &TreeId,
+        requests: &[(String, Vec<String>, BuildFor)],
+    ) -> Vec<Arc<Waiting>> {
+        if requests.len() < 2 {
+            return Vec::new();
+        }
+        // Only plan products that have at least two distinct non-empty package selections.
+        let mut by_product: HashMap<&str, BTreeSet<Vec<String>>> = HashMap::new();
+        for (product, packages, _) in requests {
+            if packages.is_empty() {
+                continue;
+            }
+            let mut sorted = packages.clone();
+            sorted.sort();
+            sorted.dedup();
+            by_product
+                .entry(product.as_str())
+                .or_default()
+                .insert(sorted);
+        }
+        let mut planned = Vec::new();
+        for (product, packages, who) in requests {
+            if packages.is_empty()
+                || by_product
+                    .get(product.as_str())
+                    .is_none_or(|sets| sets.len() < 2)
+            {
+                continue;
+            }
+            let Ok(mut plan) = self.plan(tree, product, packages) else {
+                continue;
+            };
+            if !eligible(&plan) {
+                continue;
+            }
+            plan.reserve = who.reserve;
+            plan.scheduled_reserve =
+                who.class == Class::Idle && who.reserve == Some(Reserve::TipRound);
+            if self.whole_current(tree, product)
+                || self.is_current(&plan)
+                || self.covered_by_packages(&plan, packages)
+            {
+                continue;
+            }
+            if !who.retry_failure
+                && lock(&self.state)
+                    .failed
+                    .get(&plan.request)
+                    .is_some_and(|(hash, _)| *hash == plan.hash)
+            {
+                continue;
+            }
+            if !self
+                .differing_features(&plan)
+                .is_ok_and(|differing| differing.is_empty())
+            {
+                continue;
+            }
+            planned.push((plan, who.retry_failure));
+        }
+        if planned.len() < 2 {
+            return Vec::new();
+        }
+        let mut state = lock(&self.state);
+        planned
+            .into_iter()
+            .filter_map(|(plan, retry)| state.pending.queue(&plan, retry))
+            .collect()
+    }
+
     pub(super) fn collect_pending(&self, plan: &Plan, retry: bool) -> Option<Group> {
         if !eligible(plan) {
             return None;
@@ -114,7 +201,9 @@ impl BuildManager {
             if state.pending.solo.remove(&plan.request) {
                 return None;
             }
-            state.pending.candidates(plan, retry)
+            state
+                .pending
+                .candidates(plan, retry, &state.held, &state.failed)
         };
         members.sort_by(|a, b| a.request.cmp(&b.request));
         members.dedup_by(|a, b| a.request == b.request && a.hash == b.hash);
@@ -132,7 +221,10 @@ impl BuildManager {
                 })
         };
         members.retain(|member| {
-            member.request != plan.request && current(member) && !self.is_current(member)
+            member.request != plan.request
+                && current(member)
+                && !self.is_current(member)
+                && !self.covered_by_packages(member, &member.request.packages)
         });
         if members.is_empty() || !current(plan) {
             return None;
