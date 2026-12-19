@@ -1,7 +1,7 @@
 """How `vl oracle` dumps many cards' scenarios and plays them in batches.
 
 A dump that panics names no card, so the cards are split in halves and dumped again
-(`card_ingest/steps/split.py`), and only a card whose own dump panics is left out, with its
+(`split_runs.py`), and only a card whose own dump panics is left out, with its
 panic. That happens before the wait for the oracle lock, and no oracle plays a scenario until
 every dump has finished, so a panicking card costs extra dumps (seconds each), not extra
 playbacks of both engines (minutes each). When no dump panics, there is one dump. The
@@ -16,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import card_store
-from .card_ingest.steps.split import split
+from .split_runs import split
 
 Json = card_store.Json
 

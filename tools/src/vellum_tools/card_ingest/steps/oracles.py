@@ -9,7 +9,7 @@ both report it `unsupported` (`oracle:<engine>:<reason>`) or it is only `allowli
 with no exported scenario is rejected too.
 
 A card whose own scenario dump panics is rejected (`oracle:crashed`, with the panic). `vl
-oracle` finds it before it plays anything, by dumping the cards in halves (`split.py`), then
+oracle` finds it before it plays anything, by dumping the cards in halves (`split_runs.py`), then
 plays every other card's scenarios together, and its report lists the card under `crashed`. A
 run that panics later, with no report, names no card, so the step splits the cards in halves and
 runs them again, and only a card whose own run panics is rejected. A run that fails in some
@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, cast
 
 from ... import card_check, card_store, paths
 from .generated import crash
-from .split import split
+from ...split_runs import split
 
 if TYPE_CHECKING:
     from ..driver import Card

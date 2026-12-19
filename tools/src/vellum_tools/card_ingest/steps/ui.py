@@ -17,7 +17,7 @@ code reruns.
    and the phone window (`WINDOWS`), where space is tightest. A card whose recording has a fault
    is rejected (bucket `layout:<rule>`). Signatures missing from the corpus are ignored, since
    the corpus never names a draft. When recording or inspecting the pack fails, the cards are
-   split in halves and swept again (`split.py`), so only a card whose own sweep fails is
+   split in halves and swept again (`split_runs.py`), so only a card whose own sweep fails is
    rejected (`layout:crashed`). When the first card alone fails with the same error as the
    whole pack, the fault is in the sweep's setup, not in a card: for example a
    `data/client/corpus.txt` naming recordings the recorder no longer makes, which stops the
@@ -47,7 +47,7 @@ from ... import card_check, paths
 from ...client import corpus, pack
 from ...client import cli as client_cli
 from ...ignite import script
-from .split import split
+from ...split_runs import split
 
 if TYPE_CHECKING:
     from ..driver import Card
