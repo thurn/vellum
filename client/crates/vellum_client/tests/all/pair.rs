@@ -137,6 +137,9 @@ struct Player {
     answered: Option<DecisionId>,
     decisions: usize,
     views: usize,
+    /// For the guest: every name its views showed, and every name the client was given a record of.
+    shown: HashSet<String>,
+    faces: HashSet<String>,
     last: Option<PlayerView>,
     over: Option<OutcomeView>,
 }
@@ -159,6 +162,8 @@ impl Player {
             answered: None,
             decisions: 0,
             views: 0,
+            shown: HashSet::new(),
+            faces: HashSet::new(),
             last: None,
             over: None,
         }
@@ -520,7 +525,12 @@ impl Apps {
                 let session = update.session;
                 let view = update.view;
                 match who {
-                    Who::Guest | Who::Agent => player.suspects.extend(hidden_names(&view)),
+                    Who::Guest | Who::Agent => {
+                        player.suspects.extend(hidden_names(&view));
+                        player
+                            .shown
+                            .extend(view.objects.iter().filter_map(|o| o.name.clone()));
+                    }
                     Who::Host => player.named.extend(
                         (view.objects.iter())
                             .filter(|object| object.name.is_some())
@@ -561,6 +571,9 @@ impl Apps {
                 }
                 player.last = Some(view);
             }
+            Input::Cards(records) => player
+                .faces
+                .extend(records.cards.keys().chain(records.tokens.keys()).cloned()),
             Input::Failure(failure) => return Err(format!("{who:?} was told {failure:?}")),
             _ => {}
         }
@@ -609,6 +622,14 @@ impl Apps {
                      player's hand, and the host's never did"
                 ));
             }
+        }
+        // A guest knows no decklists, so a card it was never given a record of draws as the card
+        // back.
+        let guest = &self.guest_player;
+        if let Some(name) = guest.shown.iter().find(|name| !guest.faces.contains(*name)) {
+            return Err(format!(
+                "the guest was shown {name:?} but given no record of it"
+            ));
         }
         same_game(host_view, guest_view)?;
         Ok(Played {

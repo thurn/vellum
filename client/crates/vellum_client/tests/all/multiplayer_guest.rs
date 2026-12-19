@@ -18,7 +18,9 @@ use vellum_protocol::ipc::{CancelProposalRequest, ChooseRequest, RespondRequest}
 use vellum_protocol::multiplayer::{
     Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply, SeatView,
 };
-use vellum_protocol::protocol::{CandidateIndex, DecisionId, SessionId, ShortcutResponse};
+use vellum_protocol::protocol::{
+    CandidateIndex, DecisionId, SessionId, ShortcutResponse, Side, ZoneName,
+};
 use vellum_protocol::testing::ViewBuilder;
 use vellum_protocol::{GameUpdate, StartRequest};
 
@@ -156,8 +158,50 @@ fn a_welcome_and_updates_reach_the_inbox_and_the_invite_is_kept() {
         .send(&Message::Update(Box::new(update.clone())))
         .unwrap();
     outbox.send(&Message::Room(ready.clone())).unwrap();
+    let Input::Cards(records) = next(&inputs) else {
+        panic!("the records of the view's cards come before the view");
+    };
+    for object in &update.view.objects {
+        if let Some(name) = &object.name {
+            assert!(records.cards.contains_key(name), "{name} has no record");
+        }
+    }
     assert_eq!(next(&inputs), Input::Update(Box::new(update)));
     assert_eq!(next(&inputs), Input::Room(ready));
+    remote.end();
+}
+
+/// A card that first appears after the opening view (a token a spell made, a card revealed from
+/// the opponent's hand) is given its record before the view that shows it.
+#[test]
+fn a_name_first_shown_after_the_opening_view_is_given_before_that_view() {
+    let (mut remote, inputs, host, _data) = guest(WAIT);
+    let connection = joined(&mut remote, &inputs, &host);
+    let outbox = connection.outbox();
+    let mut builder = ViewBuilder::sample();
+    let opening = GameUpdate {
+        session: SessionId(3),
+        view: builder.build(),
+    };
+    outbox
+        .send(&Message::Update(Box::new(opening.clone())))
+        .unwrap();
+    assert!(matches!(next(&inputs), Input::Cards(_)));
+    assert_eq!(next(&inputs), Input::Update(Box::new(opening)));
+    builder.card(ZoneName::Hand, Side::YOU, "Swords to Plowshares");
+    builder.card(ZoneName::Battlefield, Side::YOU, "Goblin");
+    let later = GameUpdate {
+        session: SessionId(3),
+        view: builder.build(),
+    };
+    outbox
+        .send(&Message::Update(Box::new(later.clone())))
+        .unwrap();
+    let Input::Cards(records) = next(&inputs) else {
+        panic!("new names are given before their view");
+    };
+    assert!(records.cards.contains_key("Swords to Plowshares"));
+    assert_eq!(next(&inputs), Input::Update(Box::new(later)));
     remote.end();
 }
 

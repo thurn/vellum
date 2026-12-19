@@ -644,6 +644,13 @@ impl Session for Live {
     }
 
     fn run(&mut self, command: SessionCommand) -> Reply {
+        if matches!(
+            command,
+            SessionCommand::Join { .. } | SessionCommand::Rejoin { .. }
+        ) {
+            // The joined game's feed replaces the client's face list.
+            self.cards.forget();
+        }
         if let Some(reply) = self.joining.run(&self.inbox, &command) {
             return reply;
         }

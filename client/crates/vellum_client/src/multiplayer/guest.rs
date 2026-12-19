@@ -21,6 +21,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use crate::cards::CardFeed;
 use app_client::command::{Reply, SessionCommand, SessionError};
 use app_client::{Failure, Input};
 use serde::{Deserialize, Serialize};
@@ -230,6 +231,8 @@ impl Remote {
         let over = Arc::new(AtomicBool::new(false));
         let reader = Reader {
             inbox: self.inbox.clone(),
+            // Each join starts a feed afresh, so a game played before does not leave its faces.
+            cards: CardFeed::new(self.inbox.clone()),
             guest: Arc::clone(&self.guest),
             invite,
             outbox: Arc::clone(&outbox),
@@ -433,6 +436,9 @@ fn connect(guest: &Mutex<Guest>, invite: &Invite) -> Result<Connection<Message>,
 /// The thread that reads the host's messages, and dials again when the link drops.
 struct Reader {
     inbox: Inbox,
+    /// Gives the client the records of the cards each view names. A guest knows no decklists,
+    /// so it feeds by name; the host's views are the only source of what the cards are.
+    cards: CardFeed,
     guest: Arc<Mutex<Guest>>,
     invite: Invite,
     outbox: Arc<Mutex<Option<Outbox<Message>>>>,
@@ -483,6 +489,8 @@ impl Reader {
                 }
                 Message::Room(room) => self.show(room),
                 Message::Update(update) => {
+                    // Without the records, every card of the view draws as the card back.
+                    self.cards.view(&update.view);
                     self.inbox.send(Input::Update(update));
                 }
                 Message::Reply { n, reply } => {

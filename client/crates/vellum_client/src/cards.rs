@@ -44,6 +44,13 @@ impl CardFeed {
         }
     }
 
+    /// Forgets what the client was given, so the next game's records are sent in full. A session
+    /// that joins another player's game calls this, because that game's feed replaces the face
+    /// list the client holds.
+    pub fn forget(&self) {
+        *self.given.lock().unwrap_or_else(PoisonError::into_inner) = Given::Nothing;
+    }
+
     /// Gives the client `records` for a game of the decklists `lists`, unless the client was
     /// last given them. `records` is called only when they are sent.
     pub fn decks(&self, lists: Vec<Vec<(u8, String)>>, records: impl FnOnce() -> CardRecords) {
