@@ -432,7 +432,7 @@ pub enum Input {
     Language(String),
     /// The name the operating system knows the player by (their first name where it is clearly
     /// separable from the full name). Hosts send it at startup when the platform gives one
-    /// without asking the player. It fills the Your name field while no name is saved.
+    /// without asking the player. It fills the name field of the player's own seat in a room while no name is saved.
     PlayerName(String),
     /// The host asked to open the debug console overlay (for example, a three-finger long
     /// press on a phone).

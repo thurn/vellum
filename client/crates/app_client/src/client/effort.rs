@@ -31,7 +31,7 @@ impl Client {
             .push_back(Request::SaveSettings(self.settings.clone()));
     }
 
-    /// Saves the name typed in the Multiplayer page's Your name field. An empty name is no name.
+    /// Saves the name typed in the name field of the player's own seat in a room. An empty name is no name.
     pub(super) fn save_name(&mut self, name: String) {
         let name = Some(name).filter(|name| !name.is_empty());
         if self.settings.name == name {

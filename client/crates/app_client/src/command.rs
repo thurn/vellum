@@ -67,9 +67,17 @@ pub enum SessionCommand {
         seat: u8,
         agent: bool,
     },
-    /// Before the start of the room this app hosts, remove the guest in this seat, which is
-    /// open again.
-    RemoveGuest(u8),
+    /// Before the start of the room this app hosts, add a seat: an open one, or one the AI
+    /// plays (`agent`). Adding the AI fills the first open seat instead when there is one.
+    AddSeat {
+        agent: bool,
+    },
+    /// Before the start of the room this app hosts, remove the seat at this index, closing
+    /// its guest's link. A room at its fewest seats keeps the seat, open again.
+    RemoveSeat(u8),
+    /// Before the start of the room this app hosts or joined, show this name in the player's
+    /// own seat. Empty shows as "Player".
+    Rename(String),
     /// Start the game of the room this app hosts, once every guest is ready.
     StartRoom,
     /// After the hosted room's game, gather the room again with the same seats and decks.

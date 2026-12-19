@@ -1,5 +1,6 @@
 //! The host's room (`vellum_client::multiplayer::Hosting`, run by `Live`) against guests on
-//! `MemoryLink`s: guests fill the open seats in order, a full room, another version and a key
+//! `MemoryLink`s: guests fill the open seats in order, the host adds and removes seats and
+//! players rename themselves before the start, a full room, another version and a key
 //! that holds no seat after the start are refused, a guest that drops reconnects by its key,
 //! a guest's command acts only for its own seat, a bad frame closes only that guest's link,
 //! links over the cap of those not yet past `Hello` are closed at once, and `room.json`
@@ -302,12 +303,18 @@ fn guests_take_the_lowest_open_seats_until_the_room_is_full() {
     assert_eq!(host.live.run(open), Reply::Done(Ok(())));
     let fourth = host.dial(4, "Ed");
     assert_eq!(welcomed(&fourth).0, 2);
-    // A removed guest's seat is open again, and its key is refused from then on.
+    // A removed guest's seat is gone, the guest after it moves up, and the removed guest's
+    // key is refused from then on.
     assert_eq!(
-        host.live.run(SessionCommand::RemoveGuest(2)),
+        host.live.run(SessionCommand::RemoveSeat(2)),
         Reply::Done(Ok(()))
     );
     assert!(closed(&fourth));
+    let room = host.room(|room| room.seats.len() == 3);
+    assert_eq!(
+        room.seats[2].player,
+        SeatPlayer::Guest { name: "Cy".into() }
+    );
     let again = host.dial(4, "Ed");
     assert_eq!(next(&again), Message::Refused(Refusal::Full));
     // A guest can't be ready before it picks a deck, nor pick a deck of another format.
@@ -328,6 +335,81 @@ fn guests_take_the_lowest_open_seats_until_the_room_is_full() {
     assert_eq!(
         host.live.run(SessionCommand::StartRoom),
         Reply::Started(Err(SessionError::NotHost))
+    );
+    host.live.end();
+}
+
+#[test]
+fn the_host_adds_and_removes_seats_and_players_rename_themselves() {
+    let data = tempfile::tempdir().unwrap();
+    let mut host = host(data.path(), None);
+    host.open(2);
+    let run = |host: &mut Host, command| host.live.run(command);
+    let done = Reply::Done(Ok(()));
+    // Add AI fills the open seat, and then adds a seat of its own. Add seat adds an open one.
+    assert_eq!(
+        run(&mut host, SessionCommand::AddSeat { agent: true }),
+        done
+    );
+    assert_eq!(
+        run(&mut host, SessionCommand::AddSeat { agent: true }),
+        done
+    );
+    assert_eq!(
+        run(&mut host, SessionCommand::AddSeat { agent: false }),
+        done
+    );
+    let room = host.room(|room| room.seats.len() == 4);
+    assert_eq!(room.seats[1].player, SeatPlayer::Agent);
+    assert_eq!(room.seats[2].player, SeatPlayer::Agent);
+    assert_eq!(room.seats[3].player, SeatPlayer::Open);
+    let bo = host.dial(1, "Bo");
+    assert_eq!(welcomed(&bo).0, 3);
+    // Removing an AI's seat moves the seats after it up. A new open seat takes the next guest.
+    assert_eq!(run(&mut host, SessionCommand::RemoveSeat(1)), done);
+    assert_eq!(
+        run(&mut host, SessionCommand::AddSeat { agent: false }),
+        done
+    );
+    let cy = host.dial(2, "Cy");
+    assert_eq!(welcomed(&cy).0, 3);
+    // Removing Bo's seat closes Bo's link, and Cy, now in seat 2, keeps its link.
+    assert_eq!(run(&mut host, SessionCommand::RemoveSeat(2)), done);
+    assert!(closed(&bo));
+    cy.outbox()
+        .send(&Message::Rename {
+            name: " Cyd ".into(),
+        })
+        .unwrap();
+    let room = host.room(|room| {
+        room.seats.len() == 3 && room.seats[2].player == SeatPlayer::Guest { name: "Cyd".into() }
+    });
+    assert_eq!(room.seats[1].player, SeatPlayer::Agent);
+    // The host renames itself, and the guest sees it.
+    assert_eq!(run(&mut host, SessionCommand::Rename("Ada L".into())), done);
+    until(&cy, |m| {
+        matches!(m, Message::Room(room)
+            if room.you == 2 && room.seats[0].player == SeatPlayer::Host { name: "Ada L".into() })
+    });
+    // At the fewest seats, removing a player opens the seat, and an open seat stays.
+    assert_eq!(run(&mut host, SessionCommand::RemoveSeat(1)), done);
+    host.room(|room| room.seats.len() == 2);
+    assert_eq!(run(&mut host, SessionCommand::RemoveSeat(1)), done);
+    assert!(closed(&cy));
+    let room = host.room(|room| room.seats.len() == 2 && room.seats[1].player == SeatPlayer::Open);
+    assert_eq!(
+        room.seats[0].player,
+        SeatPlayer::Host {
+            name: "Ada L".into()
+        }
+    );
+    assert_eq!(
+        run(&mut host, SessionCommand::RemoveSeat(1)),
+        Reply::Done(Err(SessionError::NotHost))
+    );
+    assert_eq!(
+        run(&mut host, SessionCommand::RemoveSeat(0)),
+        Reply::Done(Err(SessionError::NotHost))
     );
     host.live.end();
 }

@@ -1,11 +1,9 @@
 story table 780x360 phone
-// The host setup for Dandân: two seats and the shared deck, so neither is offered.
+// Host game's format picker: one button for each format, each opening a room at once, as Single player's picker opens a deck screen.
 message {"kind":"response","command":"list_agents","value":[{"description":{"id":"agent-pimc72-hidden-30m-anchor-description"},"name":"pimc72-hidden-30m-anchor","title":{"id":"agent-pimc72-hidden-30m-anchor-title"}}]}
 message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action press button "Multiplayer"
 action still
 action press button "Host game"
-action still
-action press button "Dandân"
 action still

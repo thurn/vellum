@@ -337,6 +337,7 @@ impl crate::session::Session for Remote {
                     Reply::Done(self.tell(&Message::PickDeck { deck }))
                 }
                 SessionCommand::Ready(ready) => Reply::Done(self.tell(&Message::Ready(ready))),
+                SessionCommand::Rename(name) => Reply::Done(self.tell(&Message::Rename { name })),
                 SessionCommand::LeaveRoom => {
                     let told = self.tell(&Message::Leave);
                     self.joined = None;
@@ -382,7 +383,9 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         | SessionCommand::Rejoin { .. }
         | SessionCommand::ResumeRoom
         | SessionCommand::SeatAgent { .. }
-        | SessionCommand::RemoveGuest(_)
+        | SessionCommand::AddSeat { .. }
+        | SessionCommand::RemoveSeat(_)
+        | SessionCommand::Rename(_)
         | SessionCommand::StartRoom
         | SessionCommand::PlayAgain
         | SessionCommand::LetAgentPlay(_)
@@ -420,7 +423,9 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         | SessionCommand::Rejoin { .. }
         | SessionCommand::ResumeRoom
         | SessionCommand::SeatAgent { .. }
-        | SessionCommand::RemoveGuest(_)
+        | SessionCommand::AddSeat { .. }
+        | SessionCommand::RemoveSeat(_)
+        | SessionCommand::Rename(_)
         | SessionCommand::PlayAgain
         | SessionCommand::LetAgentPlay(_)
         | SessionCommand::ReopenSeat(_)
@@ -533,6 +538,7 @@ impl Reader {
                 Message::Hello { .. }
                 | Message::PickDeck { .. }
                 | Message::Ready(_)
+                | Message::Rename { .. }
                 | Message::Leave
                 | Message::Command { .. }
                 | Message::Ping { .. }

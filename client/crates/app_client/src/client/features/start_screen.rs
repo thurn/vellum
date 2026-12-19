@@ -220,8 +220,9 @@ impl Mounted for StartScreen {
 /// The session command a press on the room's card gives.
 fn room_command(command: start::RoomCommand) -> SessionCommand {
     match command {
-        start::RoomCommand::SeatAgent { seat, agent } => SessionCommand::SeatAgent { seat, agent },
-        start::RoomCommand::Remove(seat) => SessionCommand::RemoveGuest(seat),
+        start::RoomCommand::AddSeat { agent } => SessionCommand::AddSeat { agent },
+        start::RoomCommand::RemoveSeat(seat) => SessionCommand::RemoveSeat(seat),
+        start::RoomCommand::Rename(name) => SessionCommand::Rename(name),
         start::RoomCommand::Start => SessionCommand::StartRoom,
         start::RoomCommand::PlayAgain => SessionCommand::PlayAgain,
         start::RoomCommand::Deck(deck) => SessionCommand::PickDeck(deck),

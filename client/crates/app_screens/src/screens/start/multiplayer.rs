@@ -1,18 +1,15 @@
-//! The Multiplayer page's state and messages: the host setup's choices, the player's name and
+//! The Multiplayer page's state and messages: the format a host picks, the player's name and
 //! the invite being typed, and what the page offers to go back to.
 
 use kit_scene::Context;
 
-use super::{Command, DeckPick, FormatPick, Message, Request, SEATS, State};
+use super::{Command, DeckPick, FormatPick, Message, Request, RoomCommand, State};
 
-/// The Multiplayer page and the host setup under it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// The Multiplayer page and the room under it.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub(super) struct Multiplayer {
-    /// The format of the game the host setup opens a room for.
-    pub(super) format: FormatPick,
-    /// How many seats the room has, from `SEATS`, in a format that allows a choice.
-    pub(super) seats: u8,
-    /// The player's name as the Your name field holds it. Empty shows as "Player".
+    /// The player's name as the name field of their own seat holds it. Empty shows as
+    /// "Player".
     pub(super) name: String,
     /// The invite link or code the Join game field holds.
     pub(super) invite: String,
@@ -22,31 +19,15 @@ pub(super) struct Multiplayer {
     pub(super) resumable: bool,
     /// The room this app hosts or has joined, as it last heard it.
     pub(super) room: Option<vellum_protocol::multiplayer::RoomView>,
+    /// Whether Copy invite link was the room's last press, so that its label says "Copied".
+    pub(super) copied: bool,
 }
 
-impl Multiplayer {
-    /// The seats the room opens with: a Dandân game has two, and the other formats have the
-    /// count the host chose.
-    pub(super) fn seats(&self) -> u8 {
-        if self.format == FormatPick::Dandan {
-            2
-        } else {
-            self.seats
-        }
-    }
-}
-
-impl Default for Multiplayer {
-    fn default() -> Self {
-        Self {
-            format: FormatPick::Constructed,
-            seats: *SEATS.start(),
-            name: String::new(),
-            invite: String::new(),
-            rejoin: None,
-            resumable: false,
-            room: None,
-        }
+/// The seats a room of `format` opens with: a Commander pod of four, and two for the others.
+pub(super) fn opening_seats(format: FormatPick) -> u8 {
+    match format {
+        FormatPick::Commander => super::DEFAULT_OPPONENTS + 1,
+        FormatPick::Constructed | FormatPick::Dandan => 2,
     }
 }
 
@@ -59,9 +40,7 @@ pub(super) fn handles(message: &Message) -> bool {
             | Message::Invite(_)
             | Message::Paste
             | Message::Join
-            | Message::HostFormat(_)
-            | Message::Seats(_)
-            | Message::Create
+            | Message::Host(_)
             | Message::Rejoin
             | Message::ResumeHosted
             | Message::Offers { .. }
@@ -81,6 +60,13 @@ pub(super) fn update(
         Message::Name(name) => {
             state.multiplayer.name.clone_from(name);
             context.request(Request::SaveName(name.clone()));
+            // The name field is in the player's own seat, and the other players see the change.
+            let gathering = (state.multiplayer.room.as_ref()).is_some_and(|room| {
+                room.state == vellum_protocol::multiplayer::RoomState::Gathering
+            });
+            if gathering {
+                context.command(Command::Room(RoomCommand::Rename(name.clone())));
+            }
         }
         Message::Invite(text) => state.multiplayer.invite.clone_from(text),
         Message::Paste => context.request(Request::PasteInvite),
@@ -94,17 +80,8 @@ pub(super) fn update(
                 name: state.multiplayer.name.clone(),
             });
         }
-        Message::HostFormat(format) => {
+        &Message::Host(format) => {
             state.open = None;
-            state.multiplayer.format = *format;
-        }
-        Message::Seats(count) => {
-            if SEATS.contains(count) {
-                state.multiplayer.seats = *count;
-            }
-        }
-        Message::Create => {
-            let format = state.multiplayer.format;
             let deck = match format {
                 FormatPick::Commander => state.commander,
                 FormatPick::Dandan => DeckPick::first_shared(),
@@ -112,7 +89,7 @@ pub(super) fn update(
             };
             context.command(Command::OpenRoom {
                 format,
-                seats: state.multiplayer.seats(),
+                seats: opening_seats(format),
                 deck: deck.key().to_owned(),
                 name: state.multiplayer.name.clone(),
             });

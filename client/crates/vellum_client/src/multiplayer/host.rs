@@ -16,6 +16,7 @@
 //! No call into `Sessions` is made while the room's lock is held: the game's thread takes
 //! that lock to send a guest its view, and a command waits on the game's thread.
 
+mod answer;
 mod room;
 
 use std::path::{Path, PathBuf};
@@ -26,11 +27,12 @@ use std::time::{Duration, Instant};
 use app_client::{Failure, Input};
 use vellum_host::{Handle, Inbox, spawn_named};
 use vellum_link::{Connection, HANDSHAKE_TIMEOUT, Invite, Link, LinkError, Outbox, PING_INTERVAL};
-use vellum_protocol::multiplayer::{Message, Refusal, RoomState, SeatCommand, SeatReply};
+use vellum_protocol::multiplayer::{Message, Refusal, RoomState};
 use vellum_protocol::protocol::Status;
 use vellum_protocol::{GameUpdate, SessionError, SessionId};
 use vellum_session::{Seat, Sessions, StartGame};
 
+use answer::answer;
 pub(crate) use room::Room;
 pub use room::{CONSTRUCTED, DANDAN};
 use room::{Key, Place, Player, Reopened};
@@ -220,24 +222,36 @@ impl Hosting {
         self.change(|room| room.set_agent(seat, agent))
     }
 
-    /// Before the start, removes the guest in `seat`, closing its link. Its key is refused
-    /// from then on, so that it does not take the seat again.
-    pub(crate) fn remove(&self, seat: u8) -> Result<(), SessionError> {
+    /// Before the start, adds an open seat, or one the AI plays (`Room::add_seat`).
+    pub(crate) fn add_seat(&self, agent: bool) -> Result<(), SessionError> {
         let mut state = self.shared.lock();
-        let key = match state
-            .room
-            .seats
-            .get(usize::from(seat))
-            .map(|place| &place.player)
-        {
-            Some(Player::Guest { key, .. }) => *key,
-            _ => return Err(SessionError::NotHost),
-        };
-        if !state.room.vacate(seat) {
+        if !state.room.add_seat(agent) {
             return Err(SessionError::NotHost);
         }
-        state.removed.push(key);
-        if let Some(linked) = state.links[usize::from(seat)].take() {
+        let seats = state.room.seats.len();
+        state.links.resize_with(seats, || None);
+        state.latest.resize(seats, None);
+        state.broadcast(&self.shared, None);
+        Ok(())
+    }
+
+    /// Before the start, removes the seat `seat` (`Room::remove_seat`). A guest in it has its
+    /// link closed, and its key is refused from then on, so that it does not take a seat
+    /// again. The guests after a removed seat keep their links, one seat further up.
+    pub(crate) fn remove(&self, seat: u8) -> Result<(), SessionError> {
+        let mut state = self.shared.lock();
+        let removal = state.room.remove_seat(seat).ok_or(SessionError::NotHost)?;
+        let at = usize::from(seat);
+        let link = if removal.gone {
+            state.latest.remove(at);
+            state.links.remove(at)
+        } else {
+            state.links[at].take()
+        };
+        if let Some(key) = removal.guest {
+            state.removed.push(key);
+        }
+        if let Some(linked) = link {
             linked.outbox.close();
         }
         state.broadcast(&self.shared, None);
@@ -255,6 +269,16 @@ impl Hosting {
         }
         state.broadcast(&self.shared, None);
         Ok(())
+    }
+
+    /// Before the start, the host is called `name` from now on. Empty shows as "Player".
+    pub(crate) fn rename(&self, name: &str) -> Result<(), SessionError> {
+        self.change(|room| room.rename(0, name))
+    }
+
+    /// Before the start, the host plays `deck`.
+    pub(crate) fn pick_deck(&self, deck: &str) -> Result<(), SessionError> {
+        self.change(|room| room.pick_deck(0, deck))
     }
 
     /// The game to start, dealt from `seed`, once every guest is ready. Open seats become the
@@ -513,6 +537,14 @@ impl State {
         }
     }
 
+    /// The seat whose guest's link is the one numbered `generation`, while it holds one. A
+    /// guest's seat moves up when the host removes a seat before it.
+    fn seat_of_link(&self, generation: u64) -> Option<u8> {
+        let at = (self.links.iter())
+            .position(|linked| linked.as_ref().is_some_and(|l| l.generation == generation))?;
+        u8::try_from(at).ok()
+    }
+
     fn view(&self, shared: &Shared, you: u8) -> vellum_protocol::multiplayer::RoomView {
         let mut view = self.room.view(you);
         view.invite = shared.invite.get().cloned().unwrap_or_default();
@@ -587,7 +619,7 @@ fn serve_link(
     }
     loop {
         match connection.receive() {
-            Ok(message) => match handle(shared, seat, generation, message, outbox) {
+            Ok(message) => match handle(shared, generation, message, outbox) {
                 Flow::Go => {}
                 Flow::Leave => break,
                 Flow::Bad(reason) => {
@@ -603,10 +635,7 @@ fn serve_link(
         }
     }
     let mut state = shared.lock();
-    if state.links[usize::from(seat)]
-        .as_ref()
-        .is_some_and(|linked| linked.generation == generation)
-    {
+    if let Some(seat) = state.seat_of_link(generation) {
         state.links[usize::from(seat)] = None;
         if let Some(place) = state.room.seats.get_mut(usize::from(seat))
             && matches!(place.player, Player::Guest { .. })
@@ -666,56 +695,48 @@ fn admit(
     Ok((seat, playing.filter(|_| handed)))
 }
 
-/// Acts on one message of the guest in `seat`.
-fn handle(
-    shared: &Shared,
-    seat: u8,
-    generation: u64,
-    message: Message,
-    outbox: &Outbox<Message>,
-) -> Flow {
-    let current = |state: &State| {
-        state.links[usize::from(seat)]
-            .as_ref()
-            .is_some_and(|linked| linked.generation == generation)
+/// Acts on one message of the guest whose link is numbered `generation`. A message from a
+/// link that no longer holds a seat ends it.
+fn handle(shared: &Shared, generation: u64, message: Message, outbox: &Outbox<Message>) -> Flow {
+    // A change the guest asks for in its own seat, which every guest sees when it is made and
+    // which the asking guest is told was not made by the room as it was.
+    let change = |change: &dyn Fn(&mut Room, u8) -> bool| {
+        let mut state = shared.lock();
+        let Some(seat) = state.seat_of_link(generation) else {
+            return Flow::Leave;
+        };
+        if change(&mut state.room, seat) {
+            state.broadcast(shared, None);
+        } else {
+            let _ = outbox.send(&Message::Room(state.view(shared, seat)));
+        }
+        Flow::Go
     };
     match message {
-        Message::PickDeck { deck } => {
-            let mut state = shared.lock();
-            if !current(&state) {
-                return Flow::Leave;
-            }
-            if state.room.pick_deck(seat, &deck) {
-                state.broadcast(shared, None);
-            } else {
-                let _ = outbox.send(&Message::Room(state.view(shared, seat)));
-            }
-            Flow::Go
-        }
-        Message::Ready(ready) => {
-            let mut state = shared.lock();
-            if !current(&state) {
-                return Flow::Leave;
-            }
-            if state.room.ready(seat, ready) {
-                state.broadcast(shared, None);
-            } else {
-                let _ = outbox.send(&Message::Room(state.view(shared, seat)));
-            }
-            Flow::Go
-        }
+        Message::PickDeck { deck } => change(&|room, seat| room.pick_deck(seat, &deck)),
+        Message::Ready(ready) => change(&|room, seat| room.ready(seat, ready)),
+        Message::Rename { name } => change(&|room, seat| room.rename(seat, &name)),
         Message::Leave => {
             let mut state = shared.lock();
-            if current(&state) && state.room.vacate(seat) {
+            if let Some(seat) = state.seat_of_link(generation)
+                && state.room.vacate(seat)
+            {
                 state.links[usize::from(seat)] = None;
                 state.broadcast(shared, None);
             }
             Flow::Leave
         }
         Message::Command { n, command } => {
-            let game = match shared.lock().room.state() {
-                RoomState::Playing { session } => Some(session),
-                RoomState::Gathering | RoomState::Over => None,
+            let (seat, game) = {
+                let state = shared.lock();
+                let Some(seat) = state.seat_of_link(generation) else {
+                    return Flow::Leave;
+                };
+                let game = match state.room.state() {
+                    RoomState::Playing { session } => Some(session),
+                    RoomState::Gathering | RoomState::Over => None,
+                };
+                (seat, game)
             };
             let reply = answer(
                 &shared.sessions,
@@ -734,48 +755,6 @@ fn handle(
         | Message::Update(_)
         | Message::Ping { .. }
         | Message::Pong { .. } => Flow::Bad("a guest sent a message only a host sends"),
-    }
-}
-
-/// The reply to the command of the guest at `seat`, which acts only for that seat. Without a
-/// game in progress it is refused.
-fn answer(
-    sessions: &Sessions,
-    seat: Seat,
-    game: Option<SessionId>,
-    command: &SeatCommand,
-) -> SeatReply {
-    let decided = |decision, result| SeatReply::DecisionAction { decision, result };
-    if game.is_none() {
-        let error = SessionError::Ended;
-        return match command {
-            SeatCommand::Click(_) => SeatReply::Click(Err(error)),
-            SeatCommand::Choose(r) => decided(r.decision, Err(error)),
-            SeatCommand::Cancel(r) => decided(r.decision, Err(error)),
-            SeatCommand::Undo(r) => decided(r.decision, Err(error)),
-            SeatCommand::Delegate(r) => decided(r.decision, Err(error)),
-            SeatCommand::Shortcut(r) => decided(r.decision, Err(error)),
-            SeatCommand::PassOn(_)
-            | SeatCommand::SetStops(_)
-            | SeatCommand::Concede(_)
-            | SeatCommand::Respond(_)
-            | SeatCommand::CancelProposal(_) => SeatReply::Done(Err(error)),
-        };
-    }
-    match command {
-        &SeatCommand::Click(r) => SeatReply::Click(sessions.click_as(seat, r)),
-        &SeatCommand::Choose(r) => decided(r.decision, sessions.choose_as(seat, r)),
-        SeatCommand::Cancel(r) => decided(r.decision, sessions.cancel_as(seat, r.decision)),
-        SeatCommand::Undo(r) => decided(r.decision, sessions.undo_as(seat, r.decision)),
-        SeatCommand::Delegate(r) => decided(r.decision, sessions.delegate_as(seat, r.decision)),
-        SeatCommand::Shortcut(r) => decided(r.decision, sessions.propose_as(seat, r.clone())),
-        SeatCommand::PassOn(r) => SeatReply::Done(sessions.pass_on_as(seat, r.decision)),
-        SeatCommand::SetStops(r) => {
-            SeatReply::Done(sessions.set_stops_as(seat, r.session, r.stops))
-        }
-        SeatCommand::Concede(r) => SeatReply::Done(sessions.concede_as(seat, r.session)),
-        &SeatCommand::Respond(r) => SeatReply::Done(sessions.respond_shortcut_as(seat, r)),
-        &SeatCommand::CancelProposal(r) => SeatReply::Done(sessions.cancel_proposal_as(seat, r)),
     }
 }
 

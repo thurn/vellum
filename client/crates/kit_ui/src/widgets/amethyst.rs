@@ -7,7 +7,7 @@ mod dialog;
 mod options;
 pub mod preferences;
 
-pub use controls::{binding, binding_icon, checkbox, icon, info, section, text_field};
+pub use controls::{binding, binding_icon, checkbox, icon, info, section, text_field, tick_mark};
 pub use options::{list, option};
 
 use crate::element::{

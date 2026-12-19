@@ -279,8 +279,19 @@ impl Live {
                     .hosting()
                     .and_then(|h| h.set_agent(seat, agent)),
             ),
-            &SessionCommand::RemoveGuest(seat) => {
+            &SessionCommand::AddSeat { agent } => {
+                done(self.hosting.hosting().and_then(|h| h.add_seat(agent)))
+            }
+            &SessionCommand::RemoveSeat(seat) => {
                 done(self.hosting.hosting().and_then(|h| h.remove(seat)))
+            }
+            // The host's own seat is seat 0. Without a room, these fall to `joining` or are
+            // refused.
+            SessionCommand::Rename(name) if self.hosting.current.is_some() => {
+                done(self.hosting.hosting().and_then(|h| h.rename(name)))
+            }
+            SessionCommand::PickDeck(deck) if self.hosting.current.is_some() => {
+                done(self.hosting.hosting().and_then(|h| h.pick_deck(deck)))
             }
             SessionCommand::StartRoom => Some(Reply::Started(self.start_room())),
             SessionCommand::PlayAgain => done(self.hosting.hosting().and_then(Hosting::again)),

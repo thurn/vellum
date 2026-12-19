@@ -266,7 +266,7 @@ pub(super) struct Features {
     /// used while `settings.locale` is `None`.
     pub system_locale: Option<crate::settings::Locale>,
     /// The player's name from the operating system (`DeviceInput::PlayerName`), shown in the
-    /// Your name field while `settings.name` is `None`.
+    /// name field of the player's own seat in a room while `settings.name` is `None`.
     pub system_name: Option<String>,
 }
 
