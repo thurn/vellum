@@ -58,14 +58,8 @@ pub(super) fn log_column(
 /// The log's list of `entries`, oldest first, with padding and no background of its own.
 fn list_entries(entries: &[LogEntry], words: &Words) -> Element {
     let last = entries.len().saturating_sub(1);
-    let rows = (entries.iter().enumerate()).map(|(at, entry)| {
-        // A line said before, such as a second trigger of the same ability, is named with its
-        // count, so that no two rows share a name.
-        let before = (entries[..at].iter())
-            .filter(|earlier| earlier.line.text == entry.line.text)
-            .count();
-        row(entry, before, (at == last, at == 0), words)
-    });
+    let rows = (entries.iter().enumerate())
+        .map(|(at, entry)| row(entry, entry.before, (at == last, at == 0), words));
     let mut log_list = list(LIST, rows);
     let (x, y) = (size::LOG_PADDING_X, size::LOG_PADDING_Y);
     log_list.style.padding = [y, x, y, x];

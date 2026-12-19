@@ -1,5 +1,7 @@
 //! The session narration as its views arrive, including the history an undo rewinds.
 
+use std::collections::BTreeMap;
+
 use game_table::words::Words;
 use vellum_protocol::protocol::{PlayerView, Status};
 
@@ -13,6 +15,10 @@ const LOG_LENGTH: usize = 200;
 pub struct LogEntry {
     pub key: u32,
     pub line: LogLine,
+    /// How many earlier lines of the game said the same words, including lines the log has
+    /// since dropped. A row is named with this count, so that trimming the oldest entries
+    /// never renames the rows that stay.
+    pub before: usize,
 }
 
 /// A game's log as its views arrive, and what keeps it: the web's `Logged`.
@@ -27,6 +33,8 @@ pub struct Logged {
     /// How many keys have been given: keys only grow, past entries an undo took back too.
     keys: u32,
     names: Names,
+    /// For each text, how many of its lines the log has dropped from its start.
+    dropped: BTreeMap<String, usize>,
 }
 
 impl Logged {
@@ -50,11 +58,7 @@ impl Logged {
         }
         learn_names(&mut self.names, view);
         for line in log_lines(view, &self.names, words) {
-            self.log.push(LogEntry {
-                key: self.keys,
-                line,
-            });
-            self.keys += 1;
+            self.push(line);
         }
         if let Some(decision) = decision {
             let at = depth(decision.undo_depth);
@@ -62,11 +66,73 @@ impl Logged {
             self.marks.resize(at + 1, None);
             self.marks[at] = self.keys.checked_sub(1);
         }
+        self.trim();
+    }
+
+    /// Drops the oldest entries past `LOG_LENGTH`, remembering how many lines of each text went.
+    fn trim(&mut self) {
         let excess = self.log.len().saturating_sub(LOG_LENGTH);
-        self.log.drain(..excess);
+        for entry in self.log.drain(..excess) {
+            *self.dropped.entry(entry.line.text).or_default() += 1;
+        }
+    }
+
+    /// Adds `line` as the newest entry, counting the lines before it that say the same words.
+    fn push(&mut self, line: LogLine) {
+        let before = match self
+            .log
+            .iter()
+            .rev()
+            .find(|entry| entry.line.text == line.text)
+        {
+            Some(earlier) => earlier.before + 1,
+            None => self.dropped.get(&line.text).copied().unwrap_or(0),
+        };
+        self.log.push(LogEntry {
+            key: self.keys,
+            line,
+            before,
+        });
+        self.keys += 1;
     }
 }
 
 fn depth(undo_depth: u32) -> usize {
     usize::try_from(undo_depth).unwrap_or(usize::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hud::log::LogKind;
+    use vellum_protocol::protocol::Side;
+
+    fn line(text: &str) -> LogLine {
+        LogLine {
+            kind: LogKind::Action,
+            side: Side::YOU,
+            text: text.to_owned(),
+            library_choice: None,
+            scry: false,
+        }
+    }
+
+    /// Dropping the oldest entries must not change the count a surviving entry carries, because
+    /// the count names its row and a renamed row is matched to a different entry's row, which
+    /// then slides across its neighbors.
+    #[test]
+    fn trimming_the_log_keeps_the_count_of_each_entry() {
+        let mut logged = Logged::default();
+        for at in 0..LOG_LENGTH + 50 {
+            logged.push(line(if at % 2 == 0 { "cast" } else { "resolved" }));
+            logged.trim();
+        }
+        let counts: Vec<(u32, usize)> =
+            logged.entries().iter().map(|e| (e.key, e.before)).collect();
+        assert!(
+            counts
+                .iter()
+                .all(|&(key, before)| before == key as usize / 2)
+        );
+    }
 }
