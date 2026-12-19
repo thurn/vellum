@@ -1612,5 +1612,23 @@
     "card": "Gild",
     "scenario": "Gild exiles a creature, and its Gold is sacrificed for white mana",
     "gap": "XMage asks which color the Gold token's \"one mana of any color\" makes when Vellum's solver sacrifices it to pay for Portable Hole's {W}, and the exporter scripts no color choice for a mana ability that the payment activates (\"Missing CHOICE def\"). Vellum offers no mana ability at priority, so the scenario cannot activate the Gold by hand first."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ancient Cornucopia",
+    "scenario": "generated 16: spend White mana on Soul Warden on the battlefield",
+    "gap": "The scenario ends with Ancient Cornucopia's may trigger still on the stack. XMage resolves it after the last assertion and asks whether to gain the life, which the exporter has no answer for, where Vellum stops with the trigger unresolved."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Afflicted Deserter",
+    "scenario": "generated 10: cast from hand with regeneration shields",
+    "gap": "Two creatures block the attacking Dryad Arbor, which has 1 power. XMage asks how to divide that damage between them, while Vellum leaves the choice out because no answer changes the end of the scenario, and the exporter has no answer to it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Afflicted Deserter",
+    "scenario": "generated 10: cast from hand with regeneration shields",
+    "gap": "Forge's game never reaches the end of turn 3 when two creatures with regeneration shields block the attacking Dryad Arbor: the harness gets no result in 300 seconds, with a different Forge stack each time it is sampled."
   }
 ]
