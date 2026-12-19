@@ -16,6 +16,10 @@ pub struct Hud {
     pub banner_ms: u32,
     #[serde(deserialize_with = "nonnegative")]
     pub banner_gap: f32,
+    /// The font scale above which the waiting line's two buttons stand one above the other on
+    /// the phone pager, because side by side they are wider than the window.
+    #[serde(deserialize_with = "positive")]
+    pub waiting_stack_scale: f32,
 }
 
 /// The flare and rings behind the result's title (`hud.json`'s `result_banner`).

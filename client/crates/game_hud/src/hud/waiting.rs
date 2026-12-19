@@ -138,8 +138,8 @@ const LABELS: [&str; 6] = [
 
 /// On the phone pager the two buttons side by side must fit the window at a large font scale,
 /// so they are as wide as their labels instead of the usual 8 ems at least.
-fn narrow(mut button: Element, phone: bool) -> Element {
-    if phone {
+fn narrow(mut button: Element, pager: bool) -> Element {
+    if pager {
         button.style.min_width = None;
     }
     button
@@ -156,11 +156,11 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
         .pager
         .zip(input.view)
         .and_then(|(_, view)| super::phase::middle_band(input.profile, view));
-    let phone = band.is_some();
+    let pager = band.is_some();
     // With buttons beside it the label is as tall as a button, its text centred, so they read
     // as one group rather than a small tag hanging next to taller buttons. On the phone pager
     // the buttons stand under the label, which keeps its own height.
-    let label = if hosts && !phone {
+    let label = if hosts && !pager {
         label
             .height(size::BUTTON_HEIGHT)
             .align_items(Align::Center)
@@ -170,13 +170,13 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
     };
     let buttons = hosts.then(|| {
         [
-            narrow(button(&words.format(&Msg::hud_let_ai_play())), phone)
+            narrow(button(&words.format(&Msg::hud_let_ai_play())), pager)
                 .on_press(Message::LetAgentPlay(waiting.seat)),
-            narrow(button(&words.format(&Msg::hud_open_seat())), phone)
+            narrow(button(&words.format(&Msg::hud_open_seat())), pager)
                 .on_press(Message::OpenSeat(waiting.seat)),
         ]
     });
-    let mut element = if phone {
+    let mut element = if pager {
         // The label and two buttons side by side are wider than a phone, so the buttons stand
         // in a row under the label.
         column()
@@ -186,7 +186,7 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
             .child(label)
             .children(buttons.map(|buttons| {
                 // At a large font scale two buttons side by side are wider than the window.
-                let stacked = input.font_scale > 1.25;
+                let stacked = input.font_scale > input.data.hud.waiting_stack_scale;
                 (if stacked { column() } else { row() })
                     .align_items(Align::Center)
                     .gap(space::S)

@@ -24,6 +24,7 @@
     "ring_opacity": 0.45
   },
   "banner_gap": 12,
+  "waiting_stack_scale": 1.25,
   "banner_ms": 2500,
   "thinking": {
     "gap": 8,
