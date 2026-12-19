@@ -292,9 +292,10 @@ pub fn uncommitted(root: &Path) -> Result<Vec<String>> {
 }
 
 /// The files under `paths` (relative to `root`) in the checkout at `root` that differ from its
-/// `HEAD`: [`WorktreeChanges::paths`] holds those changed or added, untracked ones that git does
-/// not ignore included, and [`WorktreeChanges::deleted`] those deleted. Both sorted. No paths
-/// means no files.
+/// `HEAD`: [`WorktreeChanges::paths`] holds those changed or added, untracked ones included even
+/// where git ignores them, and [`WorktreeChanges::deleted`] those deleted. Both sorted. No paths
+/// means no files. Ignored files count because the caller named the paths: a command that writes
+/// a report into an ignored folder such as a build directory still wants it back.
 pub fn uncommitted_under(root: &Path, paths: &[String]) -> Result<WorktreeChanges> {
     if paths.is_empty() {
         return Ok(WorktreeChanges {
@@ -311,7 +312,7 @@ pub fn uncommitted_under(root: &Path, paths: &[String]) -> Result<WorktreeChange
     let diff = cmd::checked(&mut diff)?;
     let mut untracked = cmd::git(
         root,
-        ["ls-files", "-z", "--others", "--exclude-standard", "--"],
+        ["ls-files", "-z", "--others", "--"],
     );
     untracked.args(pathspecs());
     let untracked = cmd::checked(&mut untracked)?;
@@ -399,9 +400,15 @@ mod tests {
         std::fs::remove_file(root.join("cards/a/gone.rs")).unwrap();
         std::fs::write(root.join("cards/ab.rs"), "changed").unwrap();
         std::fs::write(root.join("other.rs"), "changed").unwrap();
+        std::fs::write(root.join(".gitignore"), "*.json\n").unwrap();
+        std::fs::write(root.join("cards/a/report.json"), "{}").unwrap();
 
         let changed = uncommitted_under(&root, &["cards/a".to_owned()]).unwrap();
-        assert_eq!(changed.paths, ["cards/a/kept.rs", "cards/a/new.rs"]);
+        assert_eq!(
+            changed.paths,
+            ["cards/a/kept.rs", "cards/a/new.rs", "cards/a/report.json"],
+            "an ignored file under a named path comes back too"
+        );
         assert_eq!(changed.deleted, ["cards/a/gone.rs"]);
         assert!(uncommitted_under(&root, &[]).unwrap().paths.is_empty());
     }

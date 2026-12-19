@@ -7338,7 +7338,9 @@ capability `[pool.cloud.runs]` names (`fleet`):
 4. When the command ends, the machine sends back what `ignite run` printed, its
    exit code, and the files under the `--keep` paths that differ from the
    commit: those changed or added, with their contents, and those deleted (at
-   most 8192 files and 24 MiB). It then removes the worktree.
+   most 8192 files and 24 MiB). Files git ignores count too, so a report written
+   into a build directory comes back when its path is kept. It then removes the
+   worktree.
 5. The session prints each new progress line, writes the files into its checkout
    and deletes the deleted ones, so the checkout looks as if the command had run
    there. Nothing is committed for it. It exits as `ignite run` would: 0, or 2
