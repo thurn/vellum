@@ -28,7 +28,7 @@ SHOWN = 25
 # holds all the cards that reached the step, whatever else is wrong with each, so counting it
 # made every other bucket's `alone` 0. `alone` leaves these out.
 WHOLE_RUN_BUCKETS: frozenset[str] = frozenset(
-    {"layout:sweep", "oracle:could not run", "ui:build"}
+    {"layout:sweep", "oracle:could not run", "ui:build", "ui:setup"}
 )
 
 

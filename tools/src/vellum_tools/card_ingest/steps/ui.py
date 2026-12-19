@@ -18,7 +18,12 @@ code reruns.
    is rejected (bucket `layout:<rule>`). Signatures missing from the corpus are ignored, since
    the corpus never names a draft. When recording or inspecting the pack fails, the cards are
    split in halves and swept again (`split.py`), so only a card whose own sweep fails is
-   rejected (`layout:crashed`).
+   rejected (`layout:crashed`). When the first card alone fails with the same error as the
+   whole pack, the fault is in the sweep's setup, not in a card: for example a
+   `data/client/corpus.txt` naming recordings the recorder no longer makes, which stops the
+   inspector's baseline snapshot whatever cards are selected. The step then stops, prints the
+   error once, notes it as `ui_setup`, and gives every card the bucket `ui:setup`,
+   which the report counts as a whole-run failure.
 3. The report's notes hold, under `ui`, the moments played, the recordings and interface tests
    run, and the CPU-seconds the step's checks spent, its builds left out.
 
@@ -262,10 +267,27 @@ class Ui:
         def sweep(group: list[Card]) -> Layout | str:
             try:
                 return swept([c.name for c in group])
-            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            except subprocess.CalledProcessError as error:
+                # Its text lists the command's arguments, the card names among them, which
+                # would keep the errors of two groups from comparing equal.
+                return f"{Path(str(error.cmd[0])).name} exited {error.returncode}"
+            except (OSError, ValueError) as error:
                 return str(error)
 
-        found = split(cards, sweep)
+        whole = sweep(cards)
+        if not isinstance(whole, str) or len(cards) == 1:
+            found = split(cards, lambda _: whole)
+        else:
+            alone = sweep(cards[:1])
+            if alone == whole:
+                Ui.unset(cards, whole, report, failed)
+                return None
+            # The first card has had its own sweep, so only the others are split.
+            found = split(cards[1:], sweep)
+            if isinstance(alone, str):
+                found.crashed.insert(0, (cards[0], alone))
+            else:
+                found.finished.insert(0, (cards[:1], alone))
         for card, error in found.crashed:
             report.reject(card, "ui", error, "layout:crashed")
             failed.add(card.name)
@@ -281,6 +303,17 @@ class Ui:
             ),
             sum(r.recordings for _, r in found.finished),
         )
+
+    @staticmethod
+    def unset(cards: list[Card], error: str, report: Report, failed: set[str]) -> None:
+        """Rejects every card for a sweep that fails whatever cards it records, so that the
+        report shows one setup failure instead of a `layout:crashed` rejection per card.
+        """
+        print(f"card ingest: the interface sweep cannot run for any card: {error}")
+        report.note("ui_setup", error)
+        for card in cards:
+            report.reject(card, "ui", error, "ui:setup")
+            failed.add(card.name)
 
     @staticmethod
     def faulted(

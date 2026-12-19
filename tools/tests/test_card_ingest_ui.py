@@ -275,3 +275,46 @@ def test_a_crashing_sweep_rejects_only_the_card_whose_own_sweep_crashes(
     )
     assert report.notes["ui"]["recordings"] == 8  # type: ignore[index]
     assert report.notes["ui"]["tests"] == 16  # type: ignore[index]
+
+
+def test_a_sweep_failing_for_every_card_is_one_setup_failure(
+    tmp_path: Path, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A sweep that fails whatever cards it records, as when `data/client/corpus.txt` names a
+    recording the recorder no longer makes, is a setup failure of the run. It is found after
+    two sweeps, the whole pack and the first card alone, and is not split down to every card.
+    """
+    stale: str = (
+        'corpus.txt names 9 unknown recordings, first "keldon-marauders/generated-57"'
+    )
+    sweeps: list[list[str]] = []
+
+    def swept(names: list[str]) -> ui.Layout:
+        sweeps.append(names)
+        raise ValueError(stale)
+
+    monkeypatch.setattr(ui, "swept", swept)
+    names = [PASSING, CRAMPED, "Other Bear", "Fourth Bear"]
+    report = Report(["cards_1993"])
+    passed = ui.STEP.run([card(tmp_path, n) for n in names], report, measure=False)
+    assert passed == []
+    assert failures(report) == {n: ["ui:setup"] for n in names}
+    assert len(sweeps) == 2
+    assert report.notes["ui_setup"] == stale
+    assert report.buckets()["ui:setup"] == {"cards": 4, "alone": None}
+
+
+def test_a_crashing_recorder_is_a_setup_failure_whatever_its_arguments(
+    tmp_path: Path, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The recorder's command line lists the cards, so its exit is compared without it."""
+
+    def swept(names: list[str]) -> ui.Layout:
+        raise subprocess.CalledProcessError(101, ["/x/record", "--cards", *names])
+
+    monkeypatch.setattr(ui, "swept", swept)
+    names = [PASSING, "Other Bear"]
+    report = Report(["cards_1993"])
+    ui.STEP.run([card(tmp_path, n) for n in names], report, measure=False)
+    assert failures(report) == {n: ["ui:setup"] for n in names}
+    assert report.notes["ui_setup"] == "record exited 101"
