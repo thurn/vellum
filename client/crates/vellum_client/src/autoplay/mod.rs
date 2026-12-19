@@ -55,7 +55,7 @@ use std::path::PathBuf;
 use app_client::command::Reply;
 use app_client::{Client, Input};
 use game_play::play::record::ScriptRecord;
-use game_probe::agent::controls::{Control, never_pressed};
+use game_probe::agent::controls::{Control, is_keyboard_binding, never_pressed};
 use game_probe::agent::steps::{Found, segment_checks};
 use glam::Vec2;
 use kit_base::data::Data;
@@ -685,6 +685,7 @@ fn targets(frame: &Frame, allow_undo: bool) -> Vec<Target> {
             if element.state.has(StateBits::DISABLED)
                 || never_pressed(name)
                 || is_shortcut(name)
+                || is_keyboard_binding(name)
                 || is_info_card(name)
                 || (!allow_undo && Control::Undo.is(name))
             {
