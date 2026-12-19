@@ -1,9 +1,10 @@
 //! The host's service: the room of a game of several human players, and the links to the
 //! guests' apps.
 //!
-//! The host's app runs the only engine. [`Hosting`] keeps the room, one thread that accepts
-//! guests' links from the endpoint, and one thread per guest link, which reads that guest's
-//! messages. A guest's commands act only for the seat its key holds, through the `_as` forms
+//! The host's app runs the only engine. [`Hosting`] keeps the room, one thread that opens the
+//! endpoint and then accepts guests' links from it, and one thread per guest link, which reads
+//! that guest's messages. The room is shown before its endpoint is open, because opening it waits
+//! for a relay: the invite is empty until the endpoint opens, and the room is shown again with it. A guest's commands act only for the seat its key holds, through the `_as` forms
 //! of `Sessions`' commands, and each guest is sent only the views of its own seat
 //! (`Sessions::set_seat_views`).
 //!
@@ -19,10 +20,10 @@ mod room;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::time::{Duration, Instant};
 
-use app_client::Input;
+use app_client::{Failure, Input};
 use vellum_host::{Handle, Inbox, spawn_named};
 use vellum_link::{Connection, HANDSHAKE_TIMEOUT, Invite, Link, LinkError, Outbox, PING_INTERVAL};
 use vellum_protocol::multiplayer::{Message, Refusal, RoomState, SeatCommand, SeatReply};
@@ -55,8 +56,12 @@ pub struct Endpoint {
 }
 
 /// Opens the host's endpoint with the key kept in the file at this path, making the key
-/// first if the file does not exist.
-pub type Open = Box<dyn FnMut(&Path) -> Result<Endpoint, LinkError> + Send>;
+/// first if the file does not exist. The room's own thread calls it, so it may wait on the
+/// network, and calls it again after [`Timing::retry`] while it fails.
+pub type Open = Arc<dyn Fn(&Path) -> Result<Endpoint, LinkError> + Send + Sync>;
+
+/// How long a room whose endpoint failed to open waits before it tries again.
+pub const RETRY: Duration = Duration::from_secs(5);
 
 /// How a host waits on its guests. Tests shorten these.
 #[derive(Clone, Copy, Debug)]
@@ -65,6 +70,8 @@ pub struct Timing {
     pub ping: Duration,
     /// How long a new link may take to say `Hello`.
     pub hello: Duration,
+    /// How long a room whose endpoint failed to open waits before it tries again ([`RETRY`]).
+    pub retry: Duration,
 }
 
 impl Default for Timing {
@@ -72,6 +79,7 @@ impl Default for Timing {
         Self {
             ping: PING_INTERVAL,
             hello: HANDSHAKE_TIMEOUT,
+            retry: RETRY,
         }
     }
 }
@@ -79,7 +87,6 @@ impl Default for Timing {
 /// A room this app hosts, and the threads that serve its guests.
 pub struct Hosting {
     shared: Arc<Shared>,
-    close: Option<Box<dyn FnOnce() + Send>>,
     accepting: Option<Handle<()>>,
 }
 
@@ -90,7 +97,12 @@ pub(crate) struct Shared {
     sessions: Arc<Sessions>,
     inbox: Inbox,
     data: Option<PathBuf>,
-    invite: String,
+    /// The invite, once the endpoint has opened.
+    invite: OnceLock<String>,
+    /// Closes the endpoint once it has opened, until the room ends and takes it. The accepting
+    /// thread puts it here only while `closing` is unset, under this lock, and closes the
+    /// endpoint itself otherwise.
+    close: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     /// The host's release commit, which a guest's must match when both name one.
     version: Option<String>,
     timing: Timing,
@@ -151,11 +163,12 @@ enum Flow {
 }
 
 impl Hosting {
-    /// Hosts `room` on `endpoint`, playing its game in `sessions` and showing the host the
-    /// room through `inbox`.
+    /// Hosts `room` on the endpoint `open` opens, playing its game in `sessions` and showing
+    /// the host the room through `inbox`. It returns, and shows the room, at once: the room's
+    /// thread opens the endpoint, shows the room again with its invite, and then accepts guests.
     pub(crate) fn open(
         room: Room,
-        endpoint: Endpoint,
+        open: Box<dyn Fn() -> Result<Endpoint, LinkError> + Send>,
         sessions: Arc<Sessions>,
         inbox: Inbox,
         data: Option<PathBuf>,
@@ -175,7 +188,8 @@ impl Hosting {
             sessions,
             inbox,
             data,
-            invite: endpoint.invite.link(),
+            invite: OnceLock::new(),
+            close: Mutex::new(None),
             version,
             timing,
             closing: AtomicBool::new(false),
@@ -183,38 +197,15 @@ impl Hosting {
             threads: Mutex::new(Vec::new()),
         });
         shared.lock().broadcast(&shared, None);
-        let mut accept = endpoint.accept;
         let accepting = Arc::clone(&shared);
         let thread = spawn_named("multiplayer-accept", move || {
-            loop {
-                match accept() {
-                    Ok(link) if !accepting.closing.load(Ordering::Acquire) => {
-                        let Some(pending) = Pending::enter(&accepting) else {
-                            // Dropping the link closes it.
-                            drop(link);
-                            vellum_session::journal::warn(
-                                "multiplayer",
-                                "a guest's link is closed: too many links have not said Hello",
-                                serde_json::json!({ "pending": PENDING_LINKS }),
-                            );
-                            continue;
-                        };
-                        let serving = Arc::clone(&accepting);
-                        let thread = spawn_named("multiplayer-host-guest", move || {
-                            serve(&serving, link, pending);
-                        });
-                        let mut threads = lock(&accepting.threads);
-                        threads.retain(|thread| !thread.is_finished());
-                        threads.push(thread);
-                    }
-                    Ok(_) | Err(LinkError::Closed) => return,
-                    Err(error) => warn("a guest's connection failed", &error),
-                }
-            }
+            let Some(accept) = open_endpoint(&accepting, &*open) else {
+                return;
+            };
+            accept_guests(&accepting, accept);
         });
         Self {
             shared,
-            close: Some(endpoint.close),
             accepting: Some(thread),
         }
     }
@@ -345,8 +336,8 @@ impl Hosting {
 
     /// Closes the endpoint and every guest's link, and waits for their threads.
     pub(crate) fn end(&mut self) {
-        self.shared.closing.store(true, Ordering::Release);
-        if let Some(close) = self.close.take() {
+        self.stop();
+        if let Some(close) = lock(&self.shared.close).take() {
             close();
         }
         for (_, outbox) in &lock(&self.shared.state).opened {
@@ -357,6 +348,96 @@ impl Hosting {
         }
         for thread in std::mem::take(&mut *lock(&self.shared.threads)) {
             let _ = thread.join();
+        }
+    }
+}
+
+impl Hosting {
+    /// Marks the room closing, under its lock, so that no room view of it is sent or saved once
+    /// this returns, even by a guest's thread that is changing it now.
+    fn stop(&self) {
+        let _state = self.shared.lock();
+        self.shared.closing.store(true, Ordering::Release);
+    }
+
+    /// Ends the room as `end` does, without waiting: it stops sending room views at once, and
+    /// a thread closes its endpoint and links. Closing an endpoint takes most of a second, which
+    /// opening the next room must not wait for.
+    pub(crate) fn end_later(self) {
+        self.stop();
+        let mut hosting = self;
+        drop(spawn_named("multiplayer-close", move || hosting.end()));
+    }
+}
+
+/// Opens the room's endpoint on its accepting thread, trying again every `Timing::retry` while it
+/// fails, and shows the room with its invite. The first failure raises a notice. `None` once
+/// the room has ended, in which case an endpoint opened late is closed here.
+fn open_endpoint(
+    shared: &Arc<Shared>,
+    open: &dyn Fn() -> Result<Endpoint, LinkError>,
+) -> Option<Accept> {
+    let mut told = false;
+    loop {
+        if shared.closing.load(Ordering::Acquire) {
+            return None;
+        }
+        let error = match open() {
+            Ok(endpoint) => {
+                let mut close = lock(&shared.close);
+                if shared.closing.load(Ordering::Acquire) {
+                    drop(close);
+                    (endpoint.close)();
+                    return None;
+                }
+                *close = Some(endpoint.close);
+                drop(close);
+                let _ = shared.invite.set(endpoint.invite.link());
+                shared.lock().broadcast(shared, None);
+                return Some(endpoint.accept);
+            }
+            Err(error) => error,
+        };
+        warn("the host's endpoint did not open", &error);
+        if !told {
+            told = true;
+            shared.inbox.send(Input::Failure(Failure::HostUnreachable));
+        }
+        let until = Instant::now() + shared.timing.retry;
+        while Instant::now() < until {
+            if shared.closing.load(Ordering::Acquire) {
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+}
+
+/// Accepts guests' links until the endpoint closes, serving each on a thread of its own.
+fn accept_guests(accepting: &Arc<Shared>, mut accept: Accept) {
+    loop {
+        match accept() {
+            Ok(link) if !accepting.closing.load(Ordering::Acquire) => {
+                let Some(pending) = Pending::enter(accepting) else {
+                    // Dropping the link closes it.
+                    drop(link);
+                    vellum_session::journal::warn(
+                        "multiplayer",
+                        "a guest's link is closed: too many links have not said Hello",
+                        serde_json::json!({ "pending": PENDING_LINKS }),
+                    );
+                    continue;
+                };
+                let serving = Arc::clone(accepting);
+                let thread = spawn_named("multiplayer-host-guest", move || {
+                    serve(&serving, link, pending);
+                });
+                let mut threads = lock(&accepting.threads);
+                threads.retain(|thread| !thread.is_finished());
+                threads.push(thread);
+            }
+            Ok(_) | Err(LinkError::Closed) => return,
+            Err(error) => warn("a guest's connection failed", &error),
         }
     }
 }
@@ -411,6 +492,11 @@ impl State {
     /// Sends every connected guest but `except` the room as it sees it, shows the host the
     /// room, and keeps it in `room.json`.
     fn broadcast(&self, shared: &Shared, except: Option<u8>) {
+        // A room that has ended is replaced by the next one, whose view and `room.json` an
+        // ended room's late change must not overwrite.
+        if shared.closing.load(Ordering::Acquire) {
+            return;
+        }
         for (seat, linked) in self.links.iter().enumerate() {
             let seat = u8::try_from(seat).expect("a room has at most six seats");
             if let Some(linked) = linked
@@ -429,7 +515,7 @@ impl State {
 
     fn view(&self, shared: &Shared, you: u8) -> vellum_protocol::multiplayer::RoomView {
         let mut view = self.room.view(you);
-        view.invite.clone_from(&shared.invite);
+        view.invite = shared.invite.get().cloned().unwrap_or_default();
         view
     }
 }

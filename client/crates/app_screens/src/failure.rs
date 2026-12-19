@@ -49,6 +49,9 @@ pub enum Failure {
     GameStarted,
     /// This app lost its connection to the host's app and could not reconnect.
     HostLost,
+    /// The endpoint of the room this app hosts did not open, so no guest can reach it yet. The
+    /// room keeps trying.
+    HostUnreachable,
 }
 
 /// What a failed write was writing and whether the disk was full, which decides what the notice
@@ -85,7 +88,7 @@ impl SaveFailure {
 
 impl Failure {
     /// Every failure, in declaration order.
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::GameStopped,
         Self::SaveNotRestored,
         Self::SaveFailed(SaveFailure {
@@ -102,6 +105,7 @@ impl Failure {
         Self::RoomFull,
         Self::GameStarted,
         Self::HostLost,
+        Self::HostUnreachable,
     ];
 
     /// The command offered in the debug console when this failure appears.
@@ -130,6 +134,7 @@ impl Failure {
             Self::RoomFull => words.format(&Msg::screen_join_room_full()),
             Self::GameStarted => words.format(&Msg::screen_join_game_started()),
             Self::HostLost => words.format(&Msg::screen_join_host_lost()),
+            Self::HostUnreachable => words.format(&Msg::screen_host_unreachable()),
             Self::RepeatedPanic | Self::AiSilent | Self::SoftLocked => {
                 if compact {
                     words.format(&Msg::screen_console_hint_gesture())
@@ -171,6 +176,7 @@ impl Failure {
             Self::RoomFull => "room-full",
             Self::GameStarted => "game-started",
             Self::HostLost => "host-lost",
+            Self::HostUnreachable => "host-unreachable",
         }
     }
 

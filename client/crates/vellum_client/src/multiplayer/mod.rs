@@ -90,6 +90,10 @@ impl Live {
 pub(crate) struct Hosts {
     open: Option<Open>,
     current: Option<Hosting>,
+    /// The lowest key file number not yet handed to a room in this run. A room's thread makes
+    /// its key file only once it opens the endpoint, so the folder alone cannot say which
+    /// numbers a room still opening has taken.
+    next_key: u32,
     watch: Watch,
     timing: host::Timing,
     /// The release commit a guest's must match, when both name one.
@@ -101,6 +105,7 @@ impl Default for Hosts {
         Self {
             open: None,
             current: None,
+            next_key: 1,
             watch: Watch::default(),
             timing: host::Timing::default(),
             version: option_env!("VELLUM_COMMIT").map(str::to_owned),
@@ -156,6 +161,14 @@ impl Hosts {
             rejoin,
             resumable: resumable(data),
         });
+    }
+
+    /// Closes the room hosted now, if any, without waiting for its endpoint to close.
+    fn end_later(&mut self) {
+        *self.watch.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        if let Some(hosting) = self.current.take() {
+            hosting.end_later();
+        }
     }
 
     /// Closes the room hosted now, if any.
@@ -236,13 +249,13 @@ pub(crate) fn continuable(data: Option<&Path>, solo: Option<String>) -> Option<C
 
 impl Live {
     /// The same session, which hosts rooms for games of several human players on the endpoint
-    /// `open` opens.
+    /// `open` opens. Each room calls it on a thread of its own.
     #[must_use]
     pub fn hosting_with(
         mut self,
-        open: impl FnMut(&Path) -> Result<Endpoint, vellum_link::LinkError> + Send + 'static,
+        open: impl Fn(&Path) -> Result<Endpoint, vellum_link::LinkError> + Send + Sync + 'static,
     ) -> Self {
-        self.hosting.open = Some(Box::new(open));
+        self.hosting.open = Some(std::sync::Arc::new(open));
         self
     }
 
@@ -289,10 +302,11 @@ impl Live {
     fn open_room(&mut self, open: &OpenRoom) -> Result<(), SessionError> {
         let data = self.data()?;
         let folder = data.join("multiplayer");
-        let key_file = (1..=u32::MAX)
-            .map(|n| format!("host-{n}.key"))
-            .find(|name| !folder.join(name).exists())
+        let (number, key_file) = (self.hosting.next_key..=u32::MAX)
+            .map(|n| (n, format!("host-{n}.key")))
+            .find(|(_, name)| !folder.join(name).exists())
             .ok_or(SessionError::Disconnected)?;
+        self.hosting.next_key = number.saturating_add(1);
         let name = if open.name.trim().is_empty() {
             "Player"
         } else {
@@ -340,22 +354,23 @@ impl Live {
         Ok(())
     }
 
+    /// Hosts `room`, replacing any room hosted before. The reply does not wait on the network:
+    /// the room is shown at once, and its thread opens the endpoint, which waits for a relay,
+    /// while the previous room's endpoint closes on another thread.
     fn host_room(&mut self, room: Room, data: &Path) -> Result<(), SessionError> {
-        self.hosting.end();
+        self.hosting.end_later();
         let folder = data.join("multiplayer");
         std::fs::create_dir_all(&folder).map_err(|_| SessionError::Disconnected)?;
-        let open = self
-            .hosting
-            .open
-            .as_mut()
-            .ok_or(SessionError::Disconnected)?;
-        let endpoint = open(&folder.join(&room.key_file)).map_err(|error| {
-            host_warn("the host's endpoint did not open", &error);
-            SessionError::Disconnected
-        })?;
+        let open = Arc::clone(
+            self.hosting
+                .open
+                .as_ref()
+                .ok_or(SessionError::Disconnected)?,
+        );
+        let key = folder.join(&room.key_file);
         let hosting = Hosting::open(
             room,
-            endpoint,
+            Box::new(move || open(&key)),
             self.sessions(),
             self.inbox(),
             Some(data.to_owned()),
@@ -396,12 +411,4 @@ impl Live {
         self.give_cards();
         Ok(())
     }
-}
-
-fn host_warn(what: &str, error: &dyn std::fmt::Display) {
-    vellum_session::journal::warn(
-        "multiplayer",
-        what,
-        serde_json::json!({ "error": error.to_string() }),
-    );
 }

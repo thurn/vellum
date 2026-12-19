@@ -114,7 +114,7 @@ fn wait_invite(inputs: &Receiver<Input>) -> String {
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
         match inputs.recv_timeout(left) {
-            Ok(Input::Room(room)) => return room.invite,
+            Ok(Input::Room(room)) if !room.invite.is_empty() => return room.invite,
             Ok(_) => {}
             Err(error) => panic!("the host was never shown its room: {error}"),
         }

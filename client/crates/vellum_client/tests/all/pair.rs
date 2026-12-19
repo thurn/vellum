@@ -292,7 +292,7 @@ fn memory_network(guest_key: u8, setup: &Setup) -> Transport {
         Ok(joining(Box::new(guest), &priming, &cut))
     };
     Transport {
-        open: Box::new(open),
+        open: Arc::new(open),
         dial: Box::new(dial),
     }
 }
@@ -324,7 +324,7 @@ fn iroh_network(data: &Path, setup: &Setup) -> Transport {
         Ok(joining(Box::new(link), &priming, &cut))
     };
     Transport {
-        open: Box::new(open),
+        open: Arc::new(open),
         dial: Box::new(dial),
     }
 }
@@ -375,8 +375,8 @@ fn gather(wire: Wire, mode: Mode, policy: Policy, data: &Path) -> Result<(Apps, 
         data.join("host").join("logs"),
         &Profile::default(),
     );
-    let mut host =
-        Live::new(Some(dirs), Inbox::new(host_sender, || true)).hosting_with(network.open);
+    let mut host = Live::new(Some(dirs), Inbox::new(host_sender, || true))
+        .hosting_with(move |key: &Path| (network.open)(key));
     let mut guest = Guest::new("Bo".into(), Some(data.join("guest")), network.dial);
     guest.timing = Timing {
         retry: Duration::from_millis(50),
@@ -391,7 +391,9 @@ fn gather(wire: Wire, mode: Mode, policy: Policy, data: &Path) -> Result<(Apps, 
         name: "Ada".into(),
     };
     expect(host.run(SessionCommand::OpenRoom(open)), "open the room")?;
-    let room = wait_room(&host_inputs, "the host's room", |_| true)?;
+    let room = wait_room(&host_inputs, "the host's invite", |room| {
+        !room.invite.is_empty()
+    })?;
     expect(
         remote.run(SessionCommand::Join {
             invite: room.invite.clone(),

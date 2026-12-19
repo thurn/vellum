@@ -2503,8 +2503,11 @@ recordings do not show them.
   deck, Create) and the room are built from Amethyst cards, buttons, text fields
   and dropdowns, and wording follows the rest of the menu. The room has one row
   per seat with the player's name, deck, Ready or Not ready, and Disconnected
-  when the player lost the connection. The host gets Copy invite link (Share on
-  a phone), Add AI and Remove AI for open seats, Remove for guests, Start once
+  when the player lost the connection. Create shows the room at once, and until
+  its connection has opened the invite button is disabled and reads Connecting…;
+  if the connection cannot open, a notice says other players can't reach the
+  room yet while it keeps trying. The host gets Copy invite link (Share on a
+  phone), Add AI and Remove AI for open seats, Remove for guests, Start once
   every guest is ready, and Play again after the game. A guest gets its deck
   dropdown and a Ready toggle, and the card's close button leaves the room. A
   join the host refuses for another version offers Update in its notice while a

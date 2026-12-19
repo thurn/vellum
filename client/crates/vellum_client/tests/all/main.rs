@@ -23,6 +23,7 @@ mod folders;
 mod frame_log;
 mod freeze_install;
 mod game_stopped;
+mod host_opening;
 mod host_parity;
 mod journal;
 mod key_parity;

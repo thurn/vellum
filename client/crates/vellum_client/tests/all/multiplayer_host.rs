@@ -83,6 +83,7 @@ fn host(data: &Path, version: Option<&str>) -> Host {
     let timing = Timing {
         ping: PING,
         hello: WAIT,
+        ..Timing::default()
     };
     let live = Live::new(Some(dirs), Inbox::new(sender, || true))
         .hosting_with(open)
@@ -104,7 +105,7 @@ impl Host {
             name: "Ada".into(),
         }));
         assert_eq!(reply, Reply::Done(Ok(())));
-        let room = self.room(|_| true);
+        let room = self.room(|room| !room.invite.is_empty());
         assert_eq!(
             room.seats[0].player,
             SeatPlayer::Host { name: "Ada".into() }

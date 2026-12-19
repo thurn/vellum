@@ -63,7 +63,10 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> Element {
         ));
     }
     body = body.child(row().grow(1.0).min_height(space::L));
-    let invite = if input.column.is_some() {
+    // The invite is empty until the host's endpoint has opened, which waits for a relay.
+    let invite = if room.invite.is_empty() {
+        Msg::screen_connecting()
+    } else if input.column.is_some() {
         Msg::screen_share()
     } else {
         Msg::screen_copy_invite()
@@ -71,6 +74,7 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> Element {
     let foot: Vec<Element> = match (&room.state, host) {
         (RoomState::Gathering, true) => vec![
             card.button(&words.format(&invite))
+                .enabled(!room.invite.is_empty())
                 .on_press(Message::Room(RoomMessage::Invite))
                 .margin([0.0, 0.0, space::M, 0.0]),
             card.action(&words.format(&Msg::screen_start()))
@@ -79,6 +83,7 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> Element {
         ],
         (RoomState::Gathering, false) => vec![
             card.button(&words.format(&invite))
+                .enabled(!room.invite.is_empty())
                 .on_press(Message::Room(RoomMessage::Invite)),
         ],
         (RoomState::Playing { .. }, _) => vec![

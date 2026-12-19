@@ -19,7 +19,7 @@ use crate::session::Live;
 pub fn connect(
     live: Live,
     data: Option<PathBuf>,
-    open: impl FnMut(&Path) -> Result<Endpoint, LinkError> + Send + 'static,
+    open: impl Fn(&Path) -> Result<Endpoint, LinkError> + Send + Sync + 'static,
     mut make: impl FnMut(Option<PathBuf>) -> Guest + 'static,
 ) -> Live {
     live.hosting_with(open)

@@ -88,6 +88,10 @@ screen-join-room-full = This game is full.
 screen-join-game-started = This game has already started.
 screen-join-host-lost = Lost the connection to the host.
 
+# Composed: the failure notice when the room this app hosts could not open its connection, so no
+# guest can reach it yet. The room keeps trying.
+screen-host-unreachable = Other players can't reach your room yet. Retrying.
+
 # Composed.
 screen-undo = Undo
 
@@ -509,6 +513,10 @@ screen-copy-invite = Copy invite link
 
 # Composed: on a phone, the room's button that offers the invite link to the share sheet.
 screen-share = Share
+
+# Composed: the room's invite button while the room's connection is still opening, before there
+# is an invite to copy or share.
+screen-connecting = Connecting…
 
 # Composed: the host's button that has the AI play an open seat.
 screen-add-ai = Add AI
