@@ -59,7 +59,7 @@ pub const SELECT_BURST_PAD: f32 = 0.32;
 pub const VIOLET_WISPS_PAD: f32 = 0.18;
 /// Quad padding round a summoning-sick card's smoke (`Vfx::SicknessSmoke`), in card
 /// widths on each side. Must match `fx/summoning_sickness.wgsl`.
-pub const SICKNESS_SMOKE_PAD: f32 = 0.24;
+pub const SICKNESS_SMOKE_PAD: f32 = 0.3;
 /// Quad padding for dark wisps, measured as a share of the subject's width.
 pub const DARK_WISPS_PAD: f32 = 0.30;
 /// Padding around a stack copy, in card widths. Matches `fx/stack_copy.wgsl`.

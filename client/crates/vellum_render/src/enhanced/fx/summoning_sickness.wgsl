@@ -7,7 +7,7 @@
 // fade at the quad's edge.
 const VFX_SUMMONING_SICKNESS: u32 = 42u;
 // Matches kit_frame's SICKNESS_SMOKE_PAD.
-const SICKNESS_SMOKE_PAD: f32 = 0.24;
+const SICKNESS_SMOKE_PAD: f32 = 0.3;
 const SICKNESS_TURN: f32 = 6.2831853;
 
 fn shade_summoning_sickness(
@@ -21,7 +21,8 @@ fn shade_summoning_sickness(
         return vec4<f32>(0.0);
     }
     // Two layers of smoke turn round the card in opposite directions, so their sum churns
-    // rather than sliding round as one piece. The 20 and 25 second turns divide the wrapped
+    // rather than sliding round as one piece. The second is finer and stretched outward more,
+    // so it also streaks the band into wisps. The 20 and 25 second turns divide the wrapped
     // frame clock's 1000 seconds, so the loop never jumps. Each layer is sampled on a circle
     // whose radius grows with the distance from the card, so puffs stretch outward.
     let angle = atan2(p.y, p.x);
@@ -29,17 +30,16 @@ fn shade_summoning_sickness(
     let a = angle - SICKNESS_TURN * (time_s / 20.0 + seed);
     let b = angle + SICKNESS_TURN * (time_s / 25.0);
     let near = vfx_fbm(vec2<f32>(cos(a), sin(a)) * ring + vec2<f32>(seed * 17.0, 2.0));
-    let far = vfx_fbm(vec2<f32>(cos(b), sin(b)) * (1.3 * ring) + vec2<f32>(5.2, 1.7));
-    let smoke = 0.6 * near + 0.4 * far;
+    let far = vfx_fbm(vec2<f32>(cos(b), sin(b)) * (2.5 + 16.0 * d) + vec2<f32>(5.2, 1.7));
+    let smoke = 0.7 * near + 0.3 * far;
     // Where the smoke is thick it billows out up to 0.2 card widths, and where it is thin it
     // stays a narrow band along the frame, so the band breaks into wisps as Arena's does.
     let reach = 0.1 + 0.1 * smoothstep(0.22, 0.6, smoke);
     let on_frame = smoothstep(-0.03, 0.0, d);
     let out = sqrt(1.0 - smoothstep(-0.01, reach, d));
-    // Fine streaks along the outward direction break the band into wisps, so it reads as smoke
-    // and not as a glow or a selection outline.
-    let streak = vfx_fbm(vec2<f32>(cos(a), sin(a)) * (2.5 + 16.0 * d) + vec2<f32>(9.1, seed * 5.0));
-    let thick = smoothstep(0.22, 0.6, smoke) * (0.55 + 0.45 * smoothstep(0.25, 0.65, streak));
+    // The fine layer's streaks break the band into wisps, so it reads as smoke and not as a glow
+    // or a selection outline.
+    let thick = smoothstep(0.22, 0.6, smoke) * (0.55 + 0.45 * smoothstep(0.25, 0.65, far));
     let density = on_frame * out * (0.12 + 0.88 * thick);
     // Arena's smoke is dark on its light table. Vellum's table is dark, where black smoke can
     // reach at most about 2:1 contrast, so the smoke is pale (`tint`) and only a thin dark rim
