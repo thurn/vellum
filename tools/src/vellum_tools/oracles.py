@@ -500,13 +500,13 @@ GENERATED = 100
 GAPS: Path = paths.REPO / "data" / "oracle-exporter-gaps.json"
 
 
-def load_gaps(path: Path) -> dict[tuple[str, str, str], str]:
+def load_gaps(path: Path) -> dict[tuple[str, str, str], dict[str, str]]:
     """The exporter gaps listed in `path`, by oracle, card and scenario."""
     entries = cast(list[dict[str, str]], json.loads(path.read_text()))
-    return {(e["oracle"], e["card"], e["scenario"]): e["gap"] for e in entries}
+    return {(e["oracle"], e["card"], e["scenario"]): e for e in entries}
 
 
-EXPORTER_GAPS: dict[tuple[str, str, str], str] = load_gaps(GAPS)
+EXPORTER_GAPS: dict[tuple[str, str, str], dict[str, str]] = load_gaps(GAPS)
 
 
 # What the name of each scenario generated from a card's definition starts with
@@ -527,22 +527,26 @@ def apply_gaps(oracle: str, result: dict[str, object]) -> list[str]:
     unsupported."""
     scenarios = cast(list[dict[str, object]], result["scenarios"])
     gaps = {
-        f"{card} / {name}": why
-        for (o, card, name), why in EXPORTER_GAPS.items()
+        f"{card} / {name}": entry
+        for (o, card, name), entry in EXPORTER_GAPS.items()
         if o == oracle
     }
     # Stale only among the scenarios played: a run for some cards plays no other card's.
     stale = {f"{s['card']} / {s['name']}" for s in scenarios} & set(gaps)
     for s in scenarios:
         key = f"{s['card']} / {s['name']}"
-        why = gaps.get(key)
-        if why is None or s["status"] not in ("fail", "unsupported"):
+        gap = gaps.get(key)
+        if gap is None or s["status"] not in ("fail", "unsupported"):
             continue
         stale.discard(key)
         if s["status"] == "unsupported":
             continue
+        # A different failure in the same scenario may be a rules regression.
+        expected = gap.get("failure")
+        if expected is not None and expected != s.get("failure"):
+            continue
         s["status"] = "unsupported"
-        s["reason"] = f"exporter gap: {why}"
+        s["reason"] = f"exporter gap: {gap['gap']}"
         s.pop("failures", None)
         s.pop("failure", None)
     for status in ("pass", "fail", "allowlisted", "unsupported"):

@@ -169,15 +169,16 @@ def test_exporter_gaps_turn_failures_unsupported_and_report_stale_ones(
         oracles,
         "EXPORTER_GAPS",
         {
-            ("xmage", "Generated", "Generated 1"): "a gap",
-            ("xmage", "Generated", "Generated 2"): "another gap",
-            ("xmage", "Generated", "Generated 3"): "an exporter refusal",
-            ("forge", "Generated", "Generated 1"): "Forge's gap",
+            ("xmage", "Generated", "Generated 1"): {"gap": "a gap", "failure": "x"},
+            ("xmage", "Generated", "Generated 2"): {"gap": "another gap"},
+            ("xmage", "Generated", "Generated 3"): {"gap": "an exporter refusal"},
+            ("xmage", "Generated", "Generated 4"): {"gap": "a gap", "failure": "x"},
+            ("forge", "Generated", "Generated 1"): {"gap": "Forge's gap"},
         },
     )
     result: dict[str, object] = {
         "pass": 1,
-        "fail": 1,
+        "fail": 2,
         "allowlisted": 0,
         "unsupported": 1,
         "scenarios": [
@@ -194,14 +195,23 @@ def test_exporter_gaps_turn_failures_unsupported_and_report_stale_ones(
                 "status": "unsupported",
                 "reason": "an exporter refusal",
             },
+            {
+                "card": "Generated",
+                "name": "Generated 4",
+                "status": "fail",
+                "failure": "life 20, expected 18",
+            },
         ],
     }
     # Generated 2 passes, so its entry is stale; Forge's entry is not XMage's.
     assert oracles.apply_gaps("xmage", result) == ["Generated / Generated 2"]
-    assert result["fail"] == 0 and result["unsupported"] == 2 and result["pass"] == 1
+    assert result["fail"] == 1 and result["unsupported"] == 2 and result["pass"] == 1
     gap = result["scenarios"][0]  # pyre-ignore[16]
     assert gap["status"] == "unsupported" and gap["reason"] == "exporter gap: a gap"
     assert "failure" not in gap
+    regression = result["scenarios"][3]
+    assert regression["status"] == "fail"
+    assert regression["failure"] == "life 20, expected 18"
 
 
 def test_generated_scenarios_are_marked() -> None:

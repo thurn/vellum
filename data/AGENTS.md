@@ -117,8 +117,9 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   and the assertions that carry the original test's observation.
 - `oracle-exporter-gaps.json`: scenarios that an oracle's exporter or harness
   can't express or misplaces, each with the gap, which are reported as
-  unsupported (`oracles.py`). An entry whose scenario no longer fails fails the
-  oracle run.
+  unsupported (`oracles.py`). An optional `failure` matches the exact XMage
+  failure message and leaves other failures visible. The oracle run flags an
+  entry when its scenario passes.
 - `card-leaves-allowlist.json`: the crates that may depend on `vellum_cards` or
   a set crate outside `[dev-dependencies]` (`card_leaves.py`). It may only
   shrink; the check fails on an entry that no longer needs it.

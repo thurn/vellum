@@ -1617,12 +1617,14 @@
     "oracle": "xmage",
     "card": "Ancient Cornucopia",
     "scenario": "generated 16: spend White mana on Soul Warden on the battlefield",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The scenario ends with Ancient Cornucopia's may trigger still on the stack. XMage resolves it after the last assertion and asks whether to gain the life, which the exporter has no answer for, where Vellum stops with the trigger unresolved."
   },
   {
     "oracle": "xmage",
     "card": "Afflicted Deserter",
     "scenario": "generated 10: cast from hand with regeneration shields",
+    "failure": "Missing CHOICE def for turn 1, step COMBAT_DAMAGE, PlayerA",
     "gap": "Two creatures block the attacking Dryad Arbor, which has 1 power. XMage asks how to divide that damage between them, while Vellum leaves the choice out because no answer changes the end of the scenario, and the exporter has no answer to it."
   },
   {
