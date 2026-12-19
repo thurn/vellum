@@ -643,6 +643,16 @@ impl Session for Live {
     }
 
     fn run(&mut self, command: SessionCommand) -> Reply {
+        // An invite to the room this app hosts is not dialed: a guest of one's own room would
+        // be a second player in it. The host sees its room instead.
+        if let SessionCommand::Join { invite, .. } = &command
+            && let Ok(invite) = vellum_link::Invite::parse(invite)
+            && let Some(hosting) = self.hosting.current()
+            && hosting.owns(&invite)
+        {
+            hosting.show();
+            return Reply::Done(Ok(()));
+        }
         if matches!(
             command,
             SessionCommand::Join { .. } | SessionCommand::Rejoin { .. }
