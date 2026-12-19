@@ -199,11 +199,37 @@ def create(node: Node, build: Build, ability: AbilityReader) -> str:
     return hoist(worded[0], drafted, build)
 
 
+# The effect constructors whose first argument is the index of one of the face's abilities
+# (`effect/build/flow.rs`), and `reflexive`, whose last argument is.
+FIRST_INDEX: re.Pattern[str] = re.compile(
+    r"\b(?:delay|delay_carrying|delay_with|grant_trigger|reflexive_always)\((\d+)\b"
+)
+LAST_INDEX: re.Pattern[str] = re.compile(r"\breflexive\((?:[^;]*?), (\d+)\)")
+
+
 def placed(own: list[str], delayed: list[str]) -> list[str]:
     """The face's abilities: `own`, then the abilities of `delayed` in order, with every
-    placeholder replaced by the index its ability gets."""
+    placeholder replaced by the index its ability gets. Raises `Unsupported` when an
+    ability refers to an index the face does not have: the generated file would panic when
+    the definition is evaluated at compile time."""
 
     def resolved(text: str) -> str:
-        return PLACED.sub(lambda found: str(len(own) + int(found[1])), text)
+        def index(found: re.Match[str]) -> str:
+            if int(found[1]) >= len(delayed):
+                raise Unsupported(
+                    f"delayed ability {found[1]} was never hoisted", "ability:index"
+                )
+            return str(len(own) + int(found[1]))
 
-    return [resolved(text) for text in [*own, *delayed]]
+        return PLACED.sub(index, text)
+
+    listed = [resolved(text) for text in [*own, *delayed]]
+    for text in listed:
+        for pattern in (FIRST_INDEX, LAST_INDEX):
+            for found in pattern.finditer(text):
+                if int(found[1]) >= len(listed):
+                    raise Unsupported(
+                        f"ability index {found[1]} but the face has {len(listed)} abilities",
+                        "ability:index",
+                    )
+    return listed

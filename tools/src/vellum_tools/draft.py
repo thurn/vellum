@@ -597,17 +597,23 @@ def compose_face(
                     if ability in keyword_abilities
                 ),
             ]
-    code = (
-        face_expression(oracle.name, covered, keywords, build)
-        if covered
-        or keywords
-        or build.flags
-        or build.cast_condition
-        or build.casting
-        or build.additional
-        or not text
-        else ""
-    )
+    try:
+        code = (
+            face_expression(oracle.name, covered, keywords, build)
+            if covered
+            or keywords
+            or build.flags
+            or build.cast_condition
+            or build.casting
+            or build.additional
+            or not text
+            else ""
+        )
+    except Unsupported as error:
+        # An ability that names an index the assembled face lacks would panic in const
+        # evaluation, so the face is blocked with the reason instead of emitted.
+        code = ""
+        unresolved.append(Clause(oracle.name, str(error), error.node_kind))
     return FaceDraft(
         code,
         tuple(unresolved),

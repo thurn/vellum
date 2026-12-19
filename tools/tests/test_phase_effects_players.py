@@ -137,11 +137,11 @@ def test_variable_life_loss_of_a_target_player_adds_its_target() -> None:
 @pytest.mark.parametrize(
     ("name", "index", "expected"),
     [
-        ("dark ritual", 0, "add_mana(you(), ManaSet::of(ManaColor::Black, 3))"),
+        ("dark ritual", 0, "add_mana_of_kind(you(), ManaColor::Black, Amount::Fixed(3))"),
         (
             "abstergo entertainment",
             0,
-            "add_mana(you(), ManaSet::of(ManaColor::Colorless, 1))",
+            "add_mana_of_kind(you(), ManaColor::Colorless, Amount::Fixed(1))",
         ),
         (
             "abandoned outpost",

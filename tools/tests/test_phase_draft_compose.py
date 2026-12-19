@@ -212,3 +212,18 @@ def test_a_counted_amount_of_fewer_than_five_colors_is_rejected() -> None:
     with pytest.raises(Unsupported) as raised:
         phase_draft.ability(value, Build())
     assert raised.value.node_kind.startswith("mana_produced")
+
+
+def test_an_ability_index_past_the_face_is_rejected() -> None:
+    from vellum_tools.phase_draft import delayed
+    from vellum_tools.phase_draft.node import Unsupported
+
+    assert delayed.placed(["a"], ["delay(1)", "b"]) == ["a", "delay(1)", "b"]
+    assert delayed.placed(["delay($DELAYED0)"], ["b"]) == ["delay(1)", "b"]
+    for own in (["delay(2)"], ["delay($DELAYED0)"], ["reflexive_always(1)"]):
+        try:
+            delayed.placed(own, [])
+        except Unsupported as error:
+            assert error.node_kind == "ability:index"
+        else:
+            raise AssertionError(own)

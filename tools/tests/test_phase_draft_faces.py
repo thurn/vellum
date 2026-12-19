@@ -102,3 +102,20 @@ def test_a_face_whose_entry_has_another_layout_is_rejected() -> None:
     phase = {**PHASE, "ice": {**PHASE["ice"], "layout": None}}
     proposal = draft_faces.compose(fire_ice, phase, tuple)
     assert [c.node_kind for c in proposal.unresolved] == ["layout:split.face"]
+
+
+def test_a_siege_is_rejected_until_its_intrinsic_ability_is_written() -> None:
+    siege = record("transform", ("fire", "Battle — Siege"), ("ice", "Creature"))
+    proposal = draft_faces.compose(siege, PHASE, tuple)
+    assert not proposal.complete
+    assert [c.node_kind for c in proposal.unresolved] == ["layout:Siege"]
+
+
+def test_a_fuse_card_is_rejected_but_its_unfused_neighbour_is_not() -> None:
+    fused = record("split", ("fire", "Instant"), ("ice", "Instant"))
+    fused["faces"][1]["oracle_text"] += "\nFuse (You may cast both halves.)"  # type: ignore[index]
+    assert [c.node_kind for c in draft_faces.compose(fused, PHASE, tuple).unresolved] == [
+        "layout:fuse"
+    ]
+    plain = record("split", ("fire", "Instant"), ("ice", "Instant"))
+    assert draft_faces.compose(plain, PHASE, tuple).complete

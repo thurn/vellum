@@ -435,7 +435,8 @@ def gain_control(code: Node, build: Build) -> str:
 
 def mana(code: Node, build: Build) -> str:
     """ "Add [mana]." as an effect, for the controller: one color, colorless or one
-    mana of any one color."""
+    mana of any one color. `add_mana` is for mana abilities only: outside one the check
+    refuses it (`Malformed::AddMana`), so a fixed kind is `add_mana_of_kind`."""
     if build.scope.duration is not None or build.scope.all_players:
         raise unsupported("Mana")
     produced = Node(code.take("produced"), "Mana.produced")
@@ -452,9 +453,9 @@ def mana(code: Node, build: Build) -> str:
         color = next(iter(names))
         if color not in COLORS or any(not isinstance(c, str) for c in colors):
             raise reject("Mana", "produced.colors", f"unsupported {color!r}")
-        result = f"add_mana(you(), ManaSet::of(ManaColor::{color}, {len(colors)}))"
+        result = f"add_mana_of_kind(you(), ManaColor::{color}, Amount::Fixed({len(colors)}))"
     elif kind == "Colorless":
-        result = f"add_mana(you(), ManaSet::of(ManaColor::Colorless, {count}))"
+        result = f"add_mana_of_kind(you(), ManaColor::Colorless, Amount::Fixed({count}))"
     elif kind == "AnyOneColor":
         options = items(produced.take("color_options"))
         if sorted(map(str, options)) != sorted(c for c in COLORS if c != "Colorless"):
