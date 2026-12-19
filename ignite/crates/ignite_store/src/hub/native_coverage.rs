@@ -304,6 +304,9 @@ fn accept(
     // A verdict or more passed checks on this assignment is progress. A repair sweep that
     // reports neither loses its place ahead of the host's other due sweeps.
     row.stalled = !(complete || failed.is_some() || (*total > 0 && *passed > row.passed));
+    // A report without a listing never started its checks (no tree was free), and a stopped
+    // one ended with its turn. Neither shows that the pin cannot finish.
+    row.stuck = row.stalled && *total > 0 && !stopped && !missing_manifest;
     row.end_turn(now);
     // A report without a listing (no tree was free, or the manifest was unreadable) measured
     // nothing, and a stopped attempt may have checked fewer exact keys than an earlier one on
@@ -406,6 +409,7 @@ fn claim(
         }
         if row.target.is_none() {
             row.target = Some(master.clone());
+            row.pinned_share = row.schedule.cpu_minutes;
             row.started = Some(now);
         }
         // Never reuse an assignment from a previous policy, even when
@@ -431,22 +435,36 @@ fn claim(
     Ok(reply)
 }
 
-/// Whether an interrupted host sweep has held its pin for a whole schedule interval, and at
-/// least the day after which an overdue sweep needs repair, while `master` moved on, so the
-/// claim moves it to `master`. A shorter wait, such as a reserved retry after a landing took
-/// its tree, keeps the pin. An interruption otherwise keeps the
-/// pin until a full pass, and a pin keeps the listing and inputs of its commit. On cygnus in
-/// December 2026 a `client-interface-nightly` sweep pinned to a listing of 248,340 checks got
-/// about half an hour of turns a day, so it could never finish, and the change that cut the
-/// listing to a daily slice could not reach it. The new pin loses no progress that still
-/// counts: a check that passed with the same inputs is reused from the cache.
+/// Whether the claim moves an interrupted host sweep from its pin to `master`. A pin keeps the
+/// listing and inputs of its commit, and an interruption otherwise keeps the pin until a full
+/// pass, so a change on master that would let the sweep finish could never reach it. The pin
+/// moves, when `master` has moved on, in three cases:
+/// - Its latest attempt ran its listing and made no progress (`stuck`): it was killed as hung,
+///   or its command failed before a verdict. A retry on the same commit would only repeat that.
+///   An attempt that found no free tree, ended with its turn or lost its lease keeps the pin. In
+///   December 2026 jarvis retried a `client-interface-frame-limits` pin for days after master
+///   had cut the check from 35 CPU-minutes of silent output to a three-minute sample, because
+///   the old pin was killed at the 900-second hang limit every time.
+/// - The family's CPU share on master differs from its share when the sweep was pinned
+///   (`pinned_share`), so master declares the family differently. On cygnus in December 2026 a
+///   `client-interface-nightly` pin kept its listing of 283,712 checks after master cut the
+///   listing to a daily slice. A row pinned before the share was recorded counts as changed.
+/// - It has held the pin for a whole schedule interval, and at least the day after which an
+///   overdue sweep needs repair. A shorter wait, such as a reserved retry after a landing took
+///   its tree while the sweep progressed, keeps the pin.
+///
+/// The new pin loses no progress that still counts: a check that passed with the same inputs is
+/// reused from the cache. A nightly rotation pins a promoted prefix rather than `master`, so only
+/// the day bound applies to it.
 fn stale_pin(row: &Coverage, master: &ignite_core::ids::Commit, now: Timestamp) -> bool {
     !row.schedule.cloud
         && row.target.as_ref().is_some_and(|pin| pin != master)
-        && row.started.is_some_and(|at| {
-            let interval = f64::from(row.schedule.hours) * 3600.;
-            now.seconds_since(at) >= interval.max(ignite_core::tipround::native::REPAIR_AFTER_S)
-        })
+        && ((!row.rotation && (row.stuck || row.pinned_share != row.schedule.cpu_minutes))
+            || row.started.is_some_and(|at| {
+                let interval = f64::from(row.schedule.hours) * 3600.;
+                now.seconds_since(at)
+                    >= interval.max(ignite_core::tipround::native::REPAIR_AFTER_S)
+            }))
 }
 
 #[cfg(test)]
@@ -466,7 +484,7 @@ mod tests {
     pub(super) fn now(seconds: f64) -> Timestamp {
         Timestamp::EPOCH.plus_seconds(seconds)
     }
-    fn schedule() -> Schedule {
+    pub(super) fn schedule() -> Schedule {
         Schedule {
             cloud: false,
             reserved: false,

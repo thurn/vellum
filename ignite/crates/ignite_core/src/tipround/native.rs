@@ -64,6 +64,11 @@ pub struct Coverage {
     pub passed_at: Option<Timestamp>,
     pub started: Option<Timestamp>,
     pub target: Option<Commit>,
+    /// The schedule's `cpu_minutes` when the sweep was pinned to `target`. The hub learns of
+    /// a change to the family's declaration on master only through this share, so a pin whose
+    /// share differs from the schedule's runs a declaration master has replaced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pinned_share: Option<crate::manifest::CpuMinutes>,
     pub attempt: i64,
     pub next_try: Timestamp,
     pub measured: Option<Timestamp>,
@@ -76,6 +81,12 @@ pub struct Coverage {
     /// deadline goes ahead of the host's other due sweeps only while its attempts progress.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stalled: bool,
+    /// Whether the latest reported attempt ran its listing to an end that was not the end of
+    /// its turn, yet gave no verdict and passed no more checks than before: it was killed as
+    /// hung, or its command failed before reporting a check. A retry on the same pin would
+    /// repeat it, so the next claim moves the pin to master (see the hub's `stale_pin`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stuck: bool,
     pub passed: u32,
     pub total: u32,
     pub failure: Option<String>,
@@ -101,11 +112,13 @@ impl Coverage {
             passed_at: None,
             started: None,
             target: None,
+            pinned_share: None,
             attempt: 0,
             next_try: now,
             measured: None,
             claimed: None,
             stalled: false,
+            stuck: false,
             passed: 0,
             total: 0,
             failure: None,

@@ -1,12 +1,17 @@
-//! An interrupted host sweep moves to the current `master` once it has held its pin for a whole
-//! schedule interval and at least a day, so a change to the family's listing reaches it (see
-//! `stale_pin`).
+//! An interrupted host sweep moves to the current `master` when its latest attempt made no
+//! progress, when the family's CPU share changed since it was pinned, or once it has held its pin
+//! for a whole schedule interval and at least a day, so a change to the family's listing reaches
+//! it (see `stale_pin`).
 
-use super::tests::{claim, now, report, setup};
+use super::tests::{claim, now, report, schedule, setup};
 use super::*;
 
 fn interrupt(job: &Coverage) -> Request {
-    let mut stopped = report(job, 1);
+    interrupt_at(job, 1)
+}
+
+fn interrupt_at(job: &Coverage, passed: u32) -> Request {
+    let mut stopped = report(job, passed);
     if let Request::Report { incomplete, .. } = &mut stopped {
         *incomplete = Some("native sweep stopped".into());
     }
@@ -63,4 +68,81 @@ fn a_pin_that_is_still_master_is_kept_however_old() {
         .job
         .unwrap();
     assert_eq!((later.started, later.passed), (Some(now(0.)), 1));
+}
+
+#[test]
+fn a_sweep_whose_attempt_made_no_progress_moves_to_master() {
+    let (mut conn, host, _) = setup();
+    let first = apply(&mut conn, &host, &claim("aaaa"), now(0.))
+        .unwrap()
+        .job
+        .unwrap();
+    // Killed as hung before any check passed: no verdict and no more passed checks.
+    apply(&mut conn, &host, &interrupt_at(&first, 0), now(900.)).unwrap();
+    let moved = apply(&mut conn, &host, &claim("bbbb"), now(1_300.))
+        .unwrap()
+        .job
+        .unwrap();
+    assert_eq!(moved.target.as_ref().unwrap().as_str(), "bbbb");
+    assert_eq!(moved.started, Some(now(1_300.)));
+}
+
+#[test]
+fn a_sweep_that_found_no_tree_or_ended_its_turn_keeps_its_pin() {
+    let (mut conn, host, _) = setup();
+    let first = apply(&mut conn, &host, &claim("aaaa"), now(0.))
+        .unwrap()
+        .job
+        .unwrap();
+    let mut no_tree = report(&first, 0);
+    if let Request::Report { total, .. } = &mut no_tree {
+        *total = 0;
+    }
+    apply(&mut conn, &host, &no_tree, now(60.)).unwrap();
+    let retry = apply(&mut conn, &host, &claim("bbbb"), now(400.))
+        .unwrap()
+        .job
+        .unwrap();
+    assert_eq!(retry.target.as_ref().unwrap().as_str(), "aaaa");
+    let mut turn_over = interrupt_at(&retry, 0);
+    if let Request::Report { stopped, .. } = &mut turn_over {
+        *stopped = true;
+    }
+    apply(&mut conn, &host, &turn_over, now(500.)).unwrap();
+    let resumed = apply(&mut conn, &host, &claim("bbbb"), now(900.))
+        .unwrap()
+        .job
+        .unwrap();
+    assert_eq!(resumed.target.as_ref().unwrap().as_str(), "aaaa");
+}
+
+#[test]
+fn a_changed_cpu_share_moves_a_progressing_sweep_to_master() {
+    let (mut conn, host, _) = setup();
+    let first = apply(&mut conn, &host, &claim("aaaa"), now(0.))
+        .unwrap()
+        .job
+        .unwrap();
+    apply(&mut conn, &host, &interrupt(&first), now(60.)).unwrap();
+    // Master declares the family with a smaller share, such as a listing cut to a daily slice.
+    let cut = Schedule {
+        cpu_minutes: Some(160.0.try_into().unwrap()),
+        ..schedule()
+    };
+    publish(&conn, std::slice::from_ref(&cut), now(100.)).unwrap();
+    let moved = apply(&mut conn, &host, &claim("bbbb"), now(400.))
+        .unwrap()
+        .job
+        .unwrap();
+    assert_eq!(moved.target.as_ref().unwrap().as_str(), "bbbb");
+    assert_eq!(moved.pinned_share, cut.cpu_minutes);
+    assert_eq!(moved.due, first.due);
+
+    // On the new pin, the same share keeps the pin while the sweep progresses.
+    apply(&mut conn, &host, &interrupt(&moved), now(500.)).unwrap();
+    let resumed = apply(&mut conn, &host, &claim("cccc"), now(900.))
+        .unwrap()
+        .job
+        .unwrap();
+    assert_eq!(resumed.target.as_ref().unwrap().as_str(), "bbbb");
 }
