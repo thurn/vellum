@@ -1,6 +1,7 @@
 //! The rollout policy's judgement of targets: whether a targeted ability has a target worth
 //! it, and which candidate target it prefers.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::card::{
     Ability, CardDef, CostAction, CostPart, Face, FaceAbility, Keywords, ObjectAbility, Players,
     TargetKind, TargetSpec, Types,
@@ -35,7 +36,6 @@ impl<L: Layout> Policy<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn bounce_protection_worth(&self, source: L::Slot) -> i32 {
-        use vellum_engine::Number as _;
         use vellum_engine::card::{Amount, Behavior, Effect, Objects, Recipients};
 
         let derived = self.obs.derived(source);
@@ -56,8 +56,8 @@ impl<L: Layout> Policy<'_, L> {
                     | Recipients::Both(_, Objects::Target(spec)),
                 amount: Amount::Fixed(damage),
                 ..
-            })) if i64::from(*damage) + self.obs.object(source).damage().to_i64()
-                >= derived.toughness.to_i64() =>
+            })) if i64::from(*damage) + self.obs.object(source).damage().quantity_i64()
+                >= derived.toughness.quantity_i64() =>
             {
                 *spec
             }
@@ -419,10 +419,9 @@ impl<L: Layout> Policy<'_, L> {
     #[cold]
     #[inline(never)]
     fn ward_unpayable(&self, slot: L::Slot) -> bool {
-        use vellum_engine::Number as _;
         use vellum_engine::card::{Chosen, Measure};
         let s = self.obs.shown();
-        let life = self.obs.player(self.me).life().to_i64();
+        let life = self.obs.player(self.me).life().quantity_i64();
         let sources = self.untapped_mana_sources(self.me);
         let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count();
         let mine = (self.obs.battlefield().iter())
@@ -484,11 +483,11 @@ impl<L: Layout> Policy<'_, L> {
         d: &vellum_engine::Decision<L>,
         pick: &mut super::Pick<'_, '_>,
     ) -> vellum_engine::Choice {
-        use vellum_engine::{Number as _, UnsignedNumber as _};
-        let life = self.obs.player(self.me).life().to_i64();
-        let ok = |n: L::Count| n.is_zero() || life - 2 * n.to_i64() > 5;
+        use vellum_engine::Number as _;
+        let life = self.obs.player(self.me).life().quantity_i64();
+        let ok = |n: L::Count| n.is_zero() || life - 2 * n.quantity_i64() > 5;
         pick.choose_fixed(d, |c| match c.option() {
-            Some(Opt::Number(n)) if ok(n) => Some(-n.to_i32_saturating()),
+            Some(Opt::Number(n)) if ok(n) => Some(-n.quantity()),
             _ => None,
         })
     }
@@ -502,10 +501,9 @@ impl<L: Layout> Policy<'_, L> {
         d: &vellum_engine::Decision<L>,
         pick: &mut super::Pick<'_, '_>,
     ) -> vellum_engine::Choice {
-        use vellum_engine::UnsignedNumber as _;
         let want = self.replicate_want();
         pick.choose_fixed(d, |c| match c.option() {
-            Some(Opt::Number(n)) => Some(-(n.to_i32_saturating() - want).abs()),
+            Some(Opt::Number(n)) => Some(-(n.quantity() - want).abs()),
             _ => None,
         })
     }

@@ -1,6 +1,7 @@
 //! Paying, targeting and choosing, and questions while resolving.
 
 use super::{DRAW_MIN, Expert, JACE_TELEPATH_UNBOUND, REMOVAL};
+use crate::bounded::Quantity as _;
 use crate::rollout::{Candidate, best};
 use vellum_card_names::names;
 use vellum_engine::card::{ManaColor, Purpose, Types};
@@ -16,7 +17,7 @@ impl<L: Layout> Expert<'_, L> {
     pub(super) fn castable(&self) -> i32 {
         let me = self.me();
         let pool = self.obs().player(me).mana();
-        let mana_i32 = |m: L::Mana| crate::bounded::quantity(vellum_engine::Number::to_i64(m));
+        let mana_i32 = |m: L::Mana| m.quantity();
         // White only, blue only, either, and colorless sources.
         let (mut w, mut u, mut both, mut c) = (
             mana_i32(pool[ManaColor::White]),
@@ -83,9 +84,8 @@ impl<L: Layout> Expert<'_, L> {
             && let Some(card) = self.obs().card(slot)
         {
             let f = self.p.t.def(card).face(self.obs().object(slot).face());
-            let gained = crate::bounded::quantity(vellum_engine::Number::to_i64(
-                self.obs().object(slot).counters().loyalty,
-            )) - i32::from(f.loyalty.unwrap_or(0));
+            let gained = self.obs().object(slot).counters().loyalty.quantity()
+                - i32::from(f.loyalty.unwrap_or(0));
             return 6 * gained.max(0) + 4 * i32::from(f.cost.mana_value());
         }
         match self.name(slot) {
@@ -123,10 +123,7 @@ impl<L: Layout> Expert<'_, L> {
             || self.life() <= 6
             || (self.life() <= 10 && 2 * self.threat_past(None) >= self.life());
         if pressed && self.has_type(slot, Types::CREATURE) {
-            20 * crate::bounded::quantity(vellum_engine::Number::to_i64(
-                self.obs().derived(slot).power,
-            ))
-            .max(0)
+            20 * self.obs().derived(slot).power.quantity().max(0)
         } else {
             0
         }
@@ -350,7 +347,7 @@ impl<L: Layout> Expert<'_, L> {
         if !self.attacking(slot) {
             return v;
         }
-        let power = |s: L::Slot| vellum_engine::Number::to_i64(self.obs().derived(s).power).max(0);
+        let power = |s: L::Slot| self.obs().derived(s).power.quantity_i64().max(0);
         let stack_power = |s: L::Slot| {
             let mult = i64::try_from(self.obs().shown().multiplicity(s)).unwrap_or(i64::MAX);
             power(s).saturating_mul(mult)
@@ -377,8 +374,7 @@ impl<L: Layout> Expert<'_, L> {
             .attacked_planeswalker()
             .filter(|&w| {
                 self.has_type(w, Types::PLANESWALKER)
-                    && stack_power(slot)
-                        >= vellum_engine::Number::to_i64(self.obs().object(w).counters().loyalty)
+                    && stack_power(slot) >= self.obs().object(w).counters().loyalty.quantity_i64()
             });
         v.saturating_add(walker.map_or(0, |w| self.value(w)))
     }
@@ -423,11 +419,7 @@ impl<L: Layout> Expert<'_, L> {
             Some(if self.obs().controller(slot) != self.opp() {
                 -self.value(slot)
             } else if o.zone() == Zone::Battlefield && self.has_type(slot, Types::CREATURE) {
-                self.value(slot)
-                    + 40 * crate::bounded::quantity(vellum_engine::Number::to_i64(
-                        self.obs().derived(slot).power,
-                    ))
-                    .max(0)
+                self.value(slot) + 40 * self.obs().derived(slot).power.quantity().max(0)
             } else {
                 self.value(slot)
             })
@@ -485,12 +477,8 @@ impl<L: Layout> Expert<'_, L> {
             .and_then(|s| self.obs().card(s))
             .map_or(1, |c| self.p.t.def(c).front().cost.mana_value().max(1));
         Some(best(d, |c: Candidate<L>| match c.option() {
-            Some(Opt::Number(n)) if vellum_engine::UnsignedNumber::to_u64(n) >= u64::from(want) => {
-                Some(-vellum_engine::UnsignedNumber::to_i32_saturating(n))
-            }
-            Some(Opt::Number(n)) => {
-                Some(vellum_engine::UnsignedNumber::to_i32_saturating(n) - 1000)
-            }
+            Some(Opt::Number(n)) if n.quantity_i64() >= i64::from(want) => Some(-n.quantity()),
+            Some(Opt::Number(n)) => Some(n.quantity() - 1000),
             _ => None,
         }))
     }

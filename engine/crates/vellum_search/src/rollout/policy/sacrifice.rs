@@ -4,6 +4,7 @@
 //! any other activation would let a rollout sacrifice every land it has for a little life, and a
 //! cycling cost that sacrifices a permanent or pays life.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::Layout;
 use vellum_engine::card::Types;
 use vellum_engine::card::{
@@ -77,7 +78,6 @@ impl<L: Layout> Policy<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn can_spare_cycling_cost(&self, ability: &Ability) -> bool {
-        use vellum_engine::Number as _;
         use vellum_engine::card::CostAction;
         let mut life_cost = 0;
         for part in ability.cost().parts() {
@@ -91,7 +91,7 @@ impl<L: Layout> Policy<'_, L> {
                 _ => {}
             }
         }
-        self.obs.player(self.me).life().to_i64() - life_cost > 5
+        self.obs.player(self.me).life().quantity_i64() - life_cost > 5
     }
 }
 

@@ -1,6 +1,7 @@
 //! The rollout policy's answer to a decision: one arm per decision kind.
 
 use super::*;
+use crate::bounded::Quantity as _;
 
 impl RolloutPolicy {
     /// The rules' answer to `d`, its scores made a choice by `pick`. The policy picks
@@ -75,8 +76,7 @@ impl RolloutPolicy {
                         obs.player(p.me).life() > L::Life::from(10u8)
                     }
                     Purpose::UnlessPaysLife => {
-                        use vellum_engine::Number as _;
-                        let life = obs.player(p.me).life().to_i64();
+                        let life = obs.player(p.me).life().quantity_i64();
                         life - i64::from(d.prompt.count) > 5
                     }
                     Purpose::Miracle => miracle_castable(t, obs, d),
@@ -86,10 +86,10 @@ impl RolloutPolicy {
                     Purpose::Tribute => policy::entry::tribute(t, obs, d, p.me),
                     // Fabricate's counters go on a creature with toughness 2 or more, which
                     // they make harder to kill; a smaller one makes Servos.
-                    Purpose::Fabricate => d.about.sole().is_some_and(|slot| {
-                        use vellum_engine::Number as _;
-                        obs.derived(slot).toughness.to_i64() >= 2
-                    }),
+                    Purpose::Fabricate => d
+                        .about
+                        .sole()
+                        .is_some_and(|slot| obs.derived(slot).toughness.quantity_i64() >= 2),
                     Purpose::Fight => p.fight_worth(d),
                     Purpose::Discard
                         if d.prompt.part == vellum_engine::card::Part::Instead
@@ -258,7 +258,7 @@ impl RolloutPolicy {
                     .and_then(|(s, f)| p.best_target(s, f))
                     .map_or(-1, |_| 1);
                 pick.choose_fixed(d, |c| match c.option() {
-                    Some(Opt::Number(n)) => Some(sign * n.to_i32_saturating()),
+                    Some(Opt::Number(n)) => Some(sign * n.quantity()),
                     _ => None,
                 })
             }
@@ -289,7 +289,7 @@ impl RolloutPolicy {
                 let target = converge_x(t, obs, d).map(i32::from);
                 pick.choose_fixed(d, |c| match c.option() {
                     Some(Opt::Number(n)) => {
-                        let v = n.to_i32_saturating();
+                        let v = n.quantity();
                         Some(target.map_or(v, |x| -(v - x).abs()))
                     }
                     _ => None,

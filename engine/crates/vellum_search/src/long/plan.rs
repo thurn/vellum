@@ -12,13 +12,14 @@
 //! a card the agent now knows to be that card. That slot and card are then the real slot found
 //! for the rest of the plan, so a pile picked by card is put in order by the same cards.
 
+use crate::bounded::Quantity as _;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use serde::{Deserialize, Serialize};
 
 use vellum_engine::{
-    Candidates, Choice, Decision, DecisionKind, Layout, Number, Observation, Scratch, Seat, SlotId,
-    State, TurnStep, Zone, interchangeable,
+    Candidates, Choice, Decision, DecisionKind, Layout, Observation, Scratch, Seat, SlotId, State,
+    TurnStep, Zone, interchangeable,
 };
 
 use super::{LongSearch, names_slot, with_slot};
@@ -344,7 +345,7 @@ impl<L: Layout> LongSearch<L> {
             return Some(PROVE_SHARE);
         }
         let low = (obs.players().in_seat_order())
-            .any(|p| p != d.player && obs.player(p).life().to_i64() <= LETHAL_WATCH);
+            .any(|p| p != d.player && obs.player(p).life().quantity_i64() <= LETHAL_WATCH);
         low.then_some(LETHAL_SHARE)
     }
 

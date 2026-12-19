@@ -2,6 +2,7 @@
 //! lethal attack.
 
 use super::{Expert, REMOVAL, returns_as_token, through};
+use crate::bounded::Quantity as _;
 use vellum_card_names::names;
 use vellum_engine::card::{Ability, FaceIx, Keywords, Types};
 use vellum_engine::state::Tracker;
@@ -26,7 +27,7 @@ impl<L: Layout> Expert<'_, L> {
         // Oust's 3 life can be the 3 that keeps a low opponent alive, or that our attack this
         // turn falls short by, with the removal we have; and the card it puts into their
         // library is one to draw from a library that would otherwise run out.
-        let life = vellum_engine::Number::to_i64(self.obs().player(self.opp()).life());
+        let life = self.obs().player(self.opp()).life().quantity_i64();
         if name == names::OUST
             && ((!self.dying()
                 && (life <= 6 || self.attack_power(&[], None).saturating_add(3) >= life))
@@ -74,7 +75,7 @@ impl<L: Layout> Expert<'_, L> {
         if walker
             && ours
             && self.attack_power(&[], None)
-                >= vellum_engine::Number::to_i64(self.obs().object(target).counters().loyalty)
+                >= self.obs().object(target).counters().loyalty.quantity_i64()
         {
             return None;
         }
@@ -124,7 +125,7 @@ impl<L: Layout> Expert<'_, L> {
     fn lethal_blockers(&self) -> Option<&[L::Slot]> {
         self.lethal
             .get_or_init(|| {
-                let life = vellum_engine::Number::to_i64(self.obs().player(self.opp()).life());
+                let life = self.obs().player(self.opp()).life().quantity_i64();
                 if self.obs().turn().step() != TurnStep::PrecombatMain
                     || self.obs().turn().active() != self.me()
                 {
@@ -235,7 +236,7 @@ impl<L: Layout> Expert<'_, L> {
             let o = self.obs().object(s);
             !o.is_tapped() && !o.is_summoning_sick()
         }) {
-            let power = vellum_engine::Number::to_i64(self.obs().derived(s).power).max(0);
+            let power = self.obs().derived(s).power.quantity_i64().max(0);
             let flying = flies(s, Keywords::FLYING);
             let mult = self.obs().shown().multiplicity(s);
             if pumped == Some(s) {
@@ -267,7 +268,7 @@ impl<L: Layout> Expert<'_, L> {
     /// counter on up to one target creature. It gains first strike until end of turn.") makes
     /// our attack lethal when it is not without it: one that gets past the blockers.
     pub(super) fn emperor_lethal(&self) -> Option<L::Slot> {
-        let life = vellum_engine::Number::to_i64(self.obs().player(self.opp()).life());
+        let life = self.obs().player(self.opp()).life().quantity_i64();
         if self.attack_power(&[], None) >= life {
             return None;
         }

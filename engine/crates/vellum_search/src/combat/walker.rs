@@ -1,5 +1,6 @@
 //! A short clock from a planeswalker's alternate-win abilities.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::card::{
     Ability, AbilityIx, Amount, Behavior, Condition, CostPart, Effect, ManaCost, Objects, Players,
     Replacement, TargetSpec,
@@ -36,10 +37,7 @@ pub(super) fn value<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> i3
     clock(
         abilities,
         library,
-        i16::try_from(vellum_engine::Number::to_i64(
-            s.object(slot).counters().loyalty,
-        ))
-        .unwrap_or(i16::MAX),
+        i16::try_from(s.object(slot).counters().loyalty.quantity_i64()).unwrap_or(i16::MAX),
         on_turn,
         on_turn && s.tracked(Tracker::LoyaltyActivated, slot),
     )

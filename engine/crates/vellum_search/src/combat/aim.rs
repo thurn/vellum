@@ -2,6 +2,7 @@
 //! planeswalker, which players are weighed when there are several, and whose life a plan's
 //! score weighs against ours.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::card::Types;
 use vellum_engine::{Large, LargeSlot, Layout, Observation, Opt, Seat, Slot, Small, State};
 
@@ -56,18 +57,21 @@ impl<L: Layout, J: Judgments<L>> Sim<'_, L, J> {
     #[cold]
     #[inline(never)]
     fn several_defenders(&self, s: &State<L>, attackers: &[L::Slot]) -> Vec<Aim<L>> {
-        use vellum_engine::Number as _;
         let power: i64 = attackers
             .iter()
             .map(|&a| {
                 let mult = i64::try_from(s.multiplicity(a)).unwrap_or(i64::MAX);
-                s.derived(a).power.to_i64().max(0).saturating_mul(mult)
+                s.derived(a)
+                    .power
+                    .quantity_i64()
+                    .max(0)
+                    .saturating_mul(mult)
             })
             .fold(0i64, i64::saturating_add);
         let leader = self.leader(s, self.me);
         let lethal = s
             .players_in_turn_order(s.defending_players())
-            .find(|&p| s.player(p).life().to_i64() <= power);
+            .find(|&p| s.player(p).life().quantity_i64() <= power);
         match lethal {
             Some(p) if p != leader => vec![Aim::Player(p), Aim::Player(leader)],
             _ => vec![Aim::Player(leader)],

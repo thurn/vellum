@@ -43,6 +43,7 @@ mod scores;
 mod softmax;
 mod targets;
 
+use crate::bounded::Quantity as _;
 use std::cell::Cell;
 
 use vellum_engine::card::{Place, Purpose};
@@ -400,12 +401,11 @@ fn beyond_library<L: Layout>(obs: Observation<'_, L>, d: &Decision<L>) -> Option
 /// Whether `slot` is a creature token `me` controls with power 1 or less, the only permanent
 /// a rollout gives up to an optional sacrifice.
 fn small_token<L: Layout>(obs: Observation<'_, L>, me: Seat, slot: L::Slot) -> bool {
-    use vellum_engine::Number as _;
     let derived = obs.derived(slot);
     obs.object(slot).is_token()
         && obs.controller(slot) == me
         && derived.types.contains(vellum_engine::card::Types::CREATURE)
-        && { derived.power }.to_i64() <= 1
+        && { derived.power }.quantity_i64() <= 1
 }
 
 /// A [`DecisionKind::ChooseUpTo`] candidate's score, or none when it is not worth taking.

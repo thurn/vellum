@@ -1,5 +1,6 @@
 //! Card-specific judgments for the expert's combat planner.
 
+use crate::bounded::Quantity as _;
 use vellum_card_names::names;
 use vellum_engine::card::Types;
 
@@ -25,7 +26,10 @@ impl<L: Layout> Judgments<L> for ExpertCombat {
             .map(|&c| s.multiplicity(c))
             .fold(0u64, u64::saturating_add);
         let penalty = i64::try_from(crypts.saturating_mul(2)).unwrap_or(i64::MAX);
-        vellum_engine::Number::to_i64(s.player(player).life()).saturating_sub(penalty)
+        s.player(player)
+            .life()
+            .quantity_i64()
+            .saturating_sub(penalty)
     }
 
     /// After our attack, what the opponent's The Wandering Emperor takes on their turn: "−2:

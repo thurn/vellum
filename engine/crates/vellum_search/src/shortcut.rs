@@ -30,8 +30,8 @@ pub(crate) use finish::finishes;
 pub(crate) use rule::{after_run, charge, forget_work, rule};
 
 use crate::RolloutPolicy;
+use crate::bounded::Quantity as _;
 
-use vellum_engine::Number as _;
 use vellum_engine::card::{
     Ability, Finish, Purpose, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep,
 };
@@ -720,7 +720,7 @@ pub fn propose<L: Layout>(
         };
         let opponents = s.opponents_of(seat);
         let opponent = (opponents.count() > 1)
-            .then(|| (opponents.in_seat_order()).min_by_key(|&p| s.player(p).life().to_i64()))
+            .then(|| (opponents.in_seat_order()).min_by_key(|&p| s.player(p).life().quantity_i64()))
             .flatten();
         Some(Proposal {
             shortcut: i,

@@ -2,6 +2,7 @@
 //! back, life payments, wheels and steals.
 
 use super::{COUNTER_SPARE, CRYPT_LANDS, Expert, MAJOR};
+use crate::bounded::Quantity as _;
 use crate::rollout::best;
 use vellum_card_names::names;
 use vellum_engine::card::{CastingOption, Castings, Face, FaceIx, ManaColor, Types};
@@ -362,19 +363,18 @@ impl<L: Layout> Expert<'_, L> {
         let power: i64 = self
             .creatures(self.me())
             .map(|s| {
-                let p = vellum_engine::Number::to_i64(self.obs().derived(s).power).max(0);
+                let p = self.obs().derived(s).power.quantity_i64().max(0);
                 let mult = i64::try_from(self.obs().shown().multiplicity(s)).unwrap_or(i64::MAX);
                 p.saturating_mul(mult)
             })
             .fold(0i64, i64::saturating_add);
-        let winning = power >= vellum_engine::Number::to_i64(self.obs().player(self.opp()).life());
+        let winning = power >= self.obs().player(self.opp()).life().quantity_i64();
         // Nor when far behind, facing a swing for half our life or low on it: a wheel refills
         // the hand that wins the game for them.
         let behind = 2i64.saturating_mul(self.threat_past(None)) >= self.life()
             || self.life() <= 7
             || (i64::from(self.board(self.opp())) - i64::from(self.board(self.me())) >= 100
-                && self.life()
-                    < vellum_engine::Number::to_i64(self.obs().player(self.opp()).life()));
+                && self.life() < self.obs().player(self.opp()).life().quantity_i64());
         // Out of cards, it refuels us at least as much as them.
         let refill = gain >= 2 || (gain >= 0 && ours <= 1);
         // A wheel shuffles our graveyard back in: the way out of drawing from an empty library.

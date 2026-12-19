@@ -1,5 +1,6 @@
 //! Combat evaluation for rollout decisions.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::card::Keywords;
 use vellum_engine::state::AttackTarget;
 use vellum_engine::table::Capability;
@@ -120,8 +121,8 @@ impl<L: Layout> Policy<'_, L> {
 
     /// The damage left to kill `slot`: its toughness less the damage marked on it.
     fn left_to_kill(&self, slot: L::Slot) -> i64 {
-        use vellum_engine::Number as _;
-        self.obs.derived(slot).toughness.to_i64() - self.obs.object(slot).damage().to_i64()
+        self.obs.derived(slot).toughness.quantity_i64()
+            - self.obs.object(slot).damage().quantity_i64()
     }
 
     /// The combat damage the creature in `slot` assigns, which the deciding player can see:
@@ -129,11 +130,7 @@ impl<L: Layout> Policy<'_, L> {
     /// ([`vellum_engine::assigned_combat_damage`]), so a board under "Each creature assigns combat
     /// damage equal to its toughness rather than its power." is not judged by power.
     fn assigns(&self, slot: L::Slot) -> i64 {
-        use vellum_engine::UnsignedNumber as _;
-        i64::try_from(
-            vellum_engine::assigned_combat_damage(self.obs.shown(), self.t, slot).to_u64(),
-        )
-        .unwrap_or(i64::MAX)
+        vellum_engine::assigned_combat_damage(self.obs.shown(), self.t, slot).quantity_i64()
     }
 
     /// No untapped creature of the opponent that could block `attacker` would kill it, and
@@ -162,7 +159,6 @@ impl<L: Layout> Policy<'_, L> {
     /// a planeswalker causes that many loyalty counters to be removed from that
     /// planeswalker."
     pub(crate) fn walker_target(&self, walker: L::Slot, aimed: Option<L::Slot>) -> i32 {
-        use vellum_engine::Number as _;
         if self
             .obs
             .derived(walker)
@@ -185,7 +181,7 @@ impl<L: Layout> Policy<'_, L> {
                 power.saturating_mul(mult)
             })
             .fold(0i64, i64::saturating_add);
-        if sent < self.obs.object(walker).counters().loyalty.to_i64() {
+        if sent < self.obs.object(walker).counters().loyalty.quantity_i64() {
             self.value(walker)
         } else {
             -1
@@ -201,7 +197,6 @@ impl<L: Layout> Policy<'_, L> {
     #[cold]
     #[inline(never)]
     fn battle_target(&self, battle: L::Slot, aimed: Option<L::Slot>) -> i32 {
-        use vellum_engine::Number as _;
         let power = |a: L::Slot| {
             let power = self.assigns(a);
             let mult = i64::try_from(self.obs.shown().multiplicity(a)).unwrap_or(i64::MAX);
@@ -230,7 +225,7 @@ impl<L: Layout> Policy<'_, L> {
             .obs
             .counters(battle)
             .get(vellum_engine::state::CounterKind::Defense)
-            .to_i64();
+            .quantity_i64();
         if unblockable && sent.saturating_add(power(aimed)) >= defense {
             self.value(battle).max(1)
         } else {
@@ -246,8 +241,7 @@ impl<L: Layout> Policy<'_, L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn player_target(&self, seat: Seat, aimed: Option<L::Slot>) -> i32 {
-        use vellum_engine::Number as _;
-        if self.reach(seat, aimed) >= self.obs.player(seat).life().to_i64() {
+        if self.reach(seat, aimed) >= self.obs.player(seat).life().quantity_i64() {
             1000
         } else if seat == self.leader() {
             0
@@ -321,11 +315,10 @@ impl<L: Layout> Policy<'_, L> {
     #[cold]
     #[inline(never)]
     fn unblocked_poison_lethal(&self) -> bool {
-        use vellum_engine::Number as _;
         let s = self.obs.shown();
         let poison = s
             .player_counters_of(self.me, vellum_engine::state::CounterKind::Poison)
-            .to_i64();
+            .quantity_i64();
         let left = i64::from(vellum_engine::Format::CONSTRUCTED.losses().poison) - poison;
         let given: i64 = self
             .obs
@@ -348,7 +341,6 @@ impl<L: Layout> Policy<'_, L> {
     /// The score of `blocker` blocking `attacker`, if it is a block worth making: killing it
     /// and surviving, trading up, surviving, or chumping when the damage would be lethal.
     pub(crate) fn block(&self, blocker: L::Slot, attacker: L::Slot) -> Option<i32> {
-        use vellum_engine::Number as _;
         if !self.attacking(attacker) || self.blocked(attacker) || self.evades(attacker, blocker) {
             return None;
         }
@@ -359,7 +351,7 @@ impl<L: Layout> Policy<'_, L> {
             (true, false) => Some(300 + va),
             (true, true) if va >= vb => Some(200 + va - vb),
             (false, false) => Some(100 + power),
-            _ if (self.unblocked_damage() >= self.obs.player(self.me).life().to_i64()
+            _ if (self.unblocked_damage() >= self.obs.player(self.me).life().quantity_i64()
                 || (self.t.can(Capability::DamageKeywords) && self.unblocked_poison_lethal()))
                 && self.attacks_player(attacker) =>
             {
@@ -390,8 +382,7 @@ impl<L: Layout> Policy<'_, L> {
     /// Whether the damage `by` deals in a fight is lethal to `slot`: its power, if more than 0,
     /// is at least the toughness `slot` has left, or `by` has deathtouch (see CR 702.2b).
     fn fight_kills(&self, by: L::Slot, slot: L::Slot) -> bool {
-        use vellum_engine::Number as _;
-        let power = self.obs.derived(by).power.to_i64();
+        let power = self.obs.derived(by).power.quantity_i64();
         power > 0
             && (self.obs.derived(by).keywords.contains(Keywords::DEATHTOUCH)
                 || power >= self.left_to_kill(slot))
@@ -408,7 +399,6 @@ impl<L: Layout> Policy<'_, L> {
         d: &Decision<L>,
         pick: &mut super::super::Pick<'_, '_>,
     ) -> vellum_engine::Choice {
-        use vellum_engine::SignedNumber as _;
         let defender = d
             .about
             .sole()
@@ -423,7 +413,7 @@ impl<L: Layout> Policy<'_, L> {
                 if defender_has_untapped {
                     return Some(0);
                 }
-                let power = self.obs.derived(slot).power.to_i32_saturating();
+                let power = self.obs.derived(slot).power.quantity();
                 Some(if power >= 2 { power } else { 0 })
             } else {
                 Some(1)

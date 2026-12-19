@@ -2,6 +2,7 @@
 //! opponent it can kill, or else the most threatening one, and aims harmful effects at that
 //! one. A game of two has one opponent, who is always the answer, and pays for nothing here.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::{Layout, Observation, Seat, Zone, ZoneKey};
 
 use crate::values::CardValues;
@@ -16,7 +17,6 @@ const COMMANDER_DANGER: u8 = 15;
 /// `me` cannot identify is worth 0.
 #[must_use]
 pub fn threat<L: Layout>(values: &CardValues, obs: Observation<'_, L>, me: Seat, p: Seat) -> f64 {
-    use vellum_engine::Number as _;
     let board: f64 = obs
         .battlefield()
         .iter()
@@ -25,7 +25,7 @@ pub fn threat<L: Layout>(values: &CardValues, obs: Observation<'_, L>, me: Seat,
         .map(|card| f64::from(values.get(card).value))
         .sum();
     let hand = f64::from(obs.zone(ZoneKey::Of(p, Zone::Hand)).count());
-    let life = obs.player(p).life().to_i64() as f64;
+    let life = obs.player(p).life().quantity_i64() as f64;
     let shown = obs.shown();
     let commander = shown.has_commanders()
         && shown

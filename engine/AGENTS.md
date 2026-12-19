@@ -83,6 +83,10 @@ Each of these checks explains itself when it fails.
   `Queue::push_bounded`, which checks that claim in debug builds. Otherwise
   propagate the `Full` error, which makes the game switch to the slower `Large`
   state representation, which has room to grow.
+- `bounded-quantity`: `vellum_search` reads a game number (power, life,
+  counters, damage, mana) through `bounded::Quantity` (`.quantity()` or
+  `.quantity_i64()`), never `to_i64` or `to_i32_saturating`, so no score's
+  arithmetic can overflow in a `Large` game.
 - `clippy`'s `disallowed_methods` (`engine/clippy.toml`): `vellum_rules` and
   `vellum_search` read an object's characteristics through `State` queries, not
   through `CardDef::face`, `CardDef::front`, `Definition::face` or

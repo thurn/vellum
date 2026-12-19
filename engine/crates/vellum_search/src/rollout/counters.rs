@@ -16,12 +16,11 @@
 //! [`Purpose::PayAnyCounters`]: vellum_engine::card::Purpose::PayAnyCounters
 //! [`Purpose::RemoveCounterKind`]: vellum_engine::card::Purpose::RemoveCounterKind
 
+use crate::bounded::Quantity as _;
 use vellum_engine::card::{Ability, Amount, Node, Purpose, Words};
 use vellum_engine::filter::{Evaluate as _, Filter};
 use vellum_engine::state::CounterKind;
-use vellum_engine::{
-    Choice, Decision, GameTable, Layout, Number as _, Observation, Opt, UnsignedNumber as _,
-};
+use vellum_engine::{Choice, Decision, GameTable, Layout, Observation, Opt, UnsignedNumber as _};
 
 use super::policy::Policy;
 use super::{Pick, RolloutPolicy};
@@ -138,7 +137,7 @@ impl<L: Layout> Policy<'_, L> {
     /// The score of paying `n`: the worth of the permanents in `stakes` with mana value `n` or
     /// less, the opponent's counting for and the decider's against.
     fn counter_payment_score(stakes: &[(u64, i64)], n: L::Count) -> i32 {
-        let n = u64::try_from(n.to_i64()).unwrap_or(0);
+        let n = u64::try_from(n.quantity()).unwrap_or(0);
         let total = stakes
             .iter()
             .filter(|&&(mana_value, _)| mana_value <= n)

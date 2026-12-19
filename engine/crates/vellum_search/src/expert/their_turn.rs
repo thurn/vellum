@@ -1,6 +1,7 @@
 //! The opponent's turn: answers to their attack and plays at their end step.
 
 use super::Expert;
+use crate::bounded::Quantity as _;
 use vellum_card_names::names;
 use vellum_engine::card::{ObjectAbility, Types};
 use vellum_engine::{Layout, Opt, Zone};
@@ -19,7 +20,7 @@ impl<L: Layout> Expert<'_, L> {
         let damage: i64 = attackers
             .iter()
             .map(|&s| {
-                let p = vellum_engine::Number::to_i64(self.obs().derived(s).power).max(0);
+                let p = self.obs().derived(s).power.quantity_i64().max(0);
                 let mult = i64::try_from(self.obs().shown().multiplicity(s)).unwrap_or(i64::MAX);
                 p.saturating_mul(mult)
             })
@@ -34,14 +35,13 @@ impl<L: Layout> Expert<'_, L> {
                     .iter()
                     .filter(|&&a| self.obs().object(a).attacked_planeswalker() == Some(w))
                     .map(|&a| {
-                        let p = vellum_engine::Number::to_i64(self.obs().derived(a).power).max(0);
+                        let p = self.obs().derived(a).power.quantity_i64().max(0);
                         let mult =
                             i64::try_from(self.obs().shown().multiplicity(a)).unwrap_or(i64::MAX);
                         p.saturating_mul(mult)
                     })
                     .fold(0i64, i64::saturating_add);
-                at > 0
-                    && at >= vellum_engine::Number::to_i64(self.obs().object(w).counters().loyalty)
+                at > 0 && at >= self.obs().object(w).counters().loyalty.quantity_i64()
             }
         });
         let pressing = 2i64.saturating_mul(damage) >= self.life() || kills_walker;

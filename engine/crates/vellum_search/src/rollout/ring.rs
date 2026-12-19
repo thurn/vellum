@@ -9,7 +9,8 @@
 //!
 //! [`Purpose::RingBearer`]: vellum_engine::card::Purpose::RingBearer
 
-use vellum_engine::{Choice, Decision, Layout, Number as _};
+use crate::bounded::Quantity as _;
+use vellum_engine::{Choice, Decision, Layout};
 
 use super::Pick;
 use super::policy::Policy;
@@ -22,7 +23,7 @@ impl<L: Layout> Policy<'_, L> {
         let current = self.obs.shown().ring_bearer(self.me);
         pick.choose_fixed(d, |c| {
             let slot = c.object()?;
-            let power = i32::try_from(self.obs.derived(slot).power.to_i64()).ok()?;
+            let power = self.obs.derived(slot).power.quantity();
             Some(power.saturating_mul(2) + i32::from(current == Some(slot)))
         })
     }

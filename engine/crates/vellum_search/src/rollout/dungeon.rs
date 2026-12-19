@@ -1,18 +1,18 @@
 //! Rollout choices for dungeons. Score the printed rooms without relying on card names.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::card::{Ability, Behavior, Effect, Players, Purpose, Span, Types};
 use vellum_engine::state::Count;
 use vellum_engine::{
-    Choice, Decision, GameTable, Layout, Observation, Opt, SignedNumber as _, UnsignedNumber as _,
-    Zone, ZoneKey,
+    Choice, Decision, GameTable, Layout, Observation, Opt, UnsignedNumber as _, Zone, ZoneKey,
 };
 
 use super::{LIBRARY_LOW, Pick, Policy};
 
 /// Allow four ventures for each point drained, with room for setup and a stalled loop.
-const CAST_SLACK: u64 = 12;
-const VENTURES_PER_DRAIN: u64 = 4;
-const CAST_LIMIT: u64 = 96;
+const CAST_SLACK: i64 = 12;
+const VENTURES_PER_DRAIN: i64 = 4;
+const CAST_LIMIT: i64 = 96;
 /// Leave room for combat and the other decisions needed to finish the turn.
 const TURN_DECISION_RESERVE: u16 = 100;
 
@@ -27,9 +27,9 @@ pub(super) fn repeated_venture<L: Layout>(p: &Policy<'_, L>, slot: L::Slot) -> b
         .map(|o| {
             shown
                 .counted(p.t, Count::LifeLost, Span::ThisTurn, o)
-                .to_u64()
+                .quantity_i64()
         })
-        .fold(0u64, u64::saturating_add);
+        .sum::<i64>();
     let limit = CAST_LIMIT.min(CAST_SLACK + VENTURES_PER_DRAIN * lost);
     let decisions_left = shown
         .profile()
@@ -39,7 +39,7 @@ pub(super) fn repeated_venture<L: Layout>(p: &Policy<'_, L>, slot: L::Slot) -> b
     (decisions_left <= TURN_DECISION_RESERVE
         || shown
             .counted(p.t, Count::SpellsCast, Span::ThisTurn, p.me)
-            .to_u64()
+            .quantity_i64()
             >= limit)
         && ventures(p.t, p.obs, slot)
 }
@@ -85,7 +85,7 @@ pub(super) fn choose<L: Layout>(
         .shown()
         .opponents_of(player)
         .in_seat_order()
-        .map(|o| obs.player(o).life().to_i32_saturating())
+        .map(|o| obs.player(o).life().quantity())
         .max()
         .unwrap_or(0);
     let drain_is_safe =

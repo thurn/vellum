@@ -1,8 +1,9 @@
 //! The rollout policy's timing for saddle and station, and which creatures pay them.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::card::{Ability, Node, TriggerEvent, Types};
 use vellum_engine::filter::Filter;
-use vellum_engine::{Layout, Number as _, TurnStep};
+use vellum_engine::{Layout, TurnStep};
 
 use super::Policy;
 
@@ -45,7 +46,7 @@ impl<L: Layout> Policy<'_, L> {
     /// The score of tapping the creature in `slot` to pay a station cost: the greatest power,
     /// and before it a creature that could not attack this turn.
     pub(crate) fn station_pick(&self, slot: L::Slot) -> i32 {
-        let power = self.obs.derived(slot).power.to_i64();
+        let power = self.obs.derived(slot).power.quantity_i64();
         let power = i32::try_from(power.clamp(0, 1000)).unwrap_or(0);
         let sick = self.obs.object(slot).is_summoning_sick();
         power + if sick { 1000 } else { 0 }
@@ -105,8 +106,8 @@ impl<L: Layout> Policy<'_, L> {
                 self.obs.controller(other) != self.me
                     && self.obs.derived(other).types.intersects(Types::CREATURE)
             })
-            .map(|&other| self.obs.derived(other).power.to_i64().max(0))
+            .map(|&other| self.obs.derived(other).power.quantity_i64().max(0))
             .sum();
-        threat >= self.obs.player(self.me).life().to_i64()
+        threat >= self.obs.player(self.me).life().quantity_i64()
     }
 }

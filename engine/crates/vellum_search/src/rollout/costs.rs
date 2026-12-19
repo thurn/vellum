@@ -8,7 +8,8 @@
 //! [`Purpose::CostChoice`]: vellum_engine::card::Purpose::CostChoice
 //! [`Purpose::Blight`]: vellum_engine::card::Purpose::Blight
 
-use vellum_engine::{Choice, Decision, Layout, Number as _, Opt, UnsignedNumber as _};
+use crate::bounded::Quantity as _;
+use vellum_engine::{Choice, Decision, Layout, Opt, UnsignedNumber as _};
 
 use super::Pick;
 use super::policy::Policy;
@@ -37,8 +38,8 @@ impl<L: Layout> Policy<'_, L> {
         pick.choose_fixed(d, |c| {
             let slot = c.object()?;
             let derived = self.obs.derived(slot);
-            let power = derived.power.to_i64().clamp(-100, 100);
-            let survives = derived.toughness.to_i64() > counters;
+            let power = derived.power.quantity_i64().clamp(-100, 100);
+            let survives = derived.toughness.quantity_i64() > counters;
             let token = self.obs.object(slot).is_token();
             let rank = if survives { 2 } else { i64::from(token) };
             Some(i32::try_from(rank * 1000 - power).unwrap_or(0))

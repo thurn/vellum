@@ -2,6 +2,7 @@
 //! entering creature's trigger resolves: riot's and unleash's additional counter, tribute,
 //! and graft's move. Each reads only what every player sees.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::card::{Rewrite, Types};
 use vellum_engine::decision::Decision;
 use vellum_engine::observation::Observation;
@@ -80,7 +81,6 @@ pub(in crate::rollout) fn tribute<L: Layout>(
     d: &Decision<L>,
     me: Seat,
 ) -> bool {
-    use vellum_engine::Number as _;
     let Some(slot) = d.about.sole() else {
         return true;
     };
@@ -97,7 +97,7 @@ pub(in crate::rollout) fn tribute<L: Layout>(
         .battlefield()
         .iter()
         .filter(|&&p| obs.controller(p) == me && obs.derived(p).types.contains(Types::CREATURE))
-        .map(|&p| { obs.derived(p).power }.to_i64())
+        .map(|&p| { obs.derived(p).power }.quantity_i64())
         .max();
     greatest.is_some_and(|greatest| paid <= greatest)
 }

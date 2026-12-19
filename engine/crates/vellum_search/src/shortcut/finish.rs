@@ -12,7 +12,7 @@
 //!
 //! [CR 733.2a]: https://yawgatog.com/resources/magic-rules/#R7332a
 
-use vellum_engine::Number as _;
+use crate::bounded::Quantity as _;
 use vellum_engine::card::{Finish, ShortcutDef, ShortcutOutcome};
 use vellum_engine::chance::Chance;
 use vellum_engine::{
@@ -232,6 +232,6 @@ fn attack_with_all<L: Layout>(d: &Decision<L>) -> Choice {
 /// the least life, or the one defending player of a game of two.
 fn weakest_opponent<L: Layout>(s: &State<L>, d: &Decision<L>, me: Seat) -> Option<Choice> {
     let weakest =
-        (s.opponents_of(me).in_seat_order()).min_by_key(|&p| s.player(p).life().to_i64())?;
+        (s.opponents_of(me).in_seat_order()).min_by_key(|&p| s.player(p).life().quantity_i64())?;
     find(d, |o| o == Opt::AttackPlayer(weakest)).or_else(|| find(d, |o| o == Opt::Defender(None)))
 }

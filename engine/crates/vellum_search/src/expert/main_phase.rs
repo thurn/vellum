@@ -1,6 +1,7 @@
 //! Our main phase: lands, spells and activated abilities with an empty stack.
 
 use super::{Expert, MAJOR, MAP_TOKEN, REMOVAL, through};
+use crate::bounded::Quantity as _;
 use vellum_card_names::names;
 use vellum_engine::card::{CastingOption, Castings, FaceIx, Keywords, ObjectAbility, Types};
 use vellum_engine::{Layout, Opt, Zone};
@@ -50,12 +51,11 @@ impl<L: Layout> Expert<'_, L> {
     /// makes an attack that gets enough damage past the opponent's untapped creatures to
     /// kill.
     fn crew_lethal(&self, vehicle: L::Slot, extra: i32) -> bool {
-        use vellum_engine::Number as _;
         // Crewed already, it is a creature until end of turn.
         if self.has_type(vehicle, Types::CREATURE) {
             return false;
         }
-        let power = |s: L::Slot| self.obs().derived(s).power.to_i64().max(0);
+        let power = |s: L::Slot| self.obs().derived(s).power.quantity_i64().max(0);
         let flies = |s: L::Slot| self.obs().derived(s).keywords.intersects(Keywords::FLYING);
         let sick = |s: L::Slot| self.obs().object(s).is_summoning_sick();
         let mut crew: Vec<L::Slot> = self
@@ -95,7 +95,7 @@ impl<L: Layout> Expert<'_, L> {
             .filter(|&s| !self.tapped(s))
             .map(|s| (self.reaches(s), self.obs().shown().multiplicity(s)))
             .collect();
-        through(attackers, blockers) >= self.obs().player(self.opp()).life().to_i64()
+        through(attackers, blockers) >= self.obs().player(self.opp()).life().quantity_i64()
     }
 
     /// Our uncrewed Vehicle, if any: a creature of ours the opponent's Swift Reconfiguration

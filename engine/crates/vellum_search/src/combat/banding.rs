@@ -2,6 +2,7 @@
 //! offered, this adds nothing; when one is, it adds at most [`MAX_BAND_PLANS`] plans so combat
 //! search stays bounded.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::layout::Queue;
 use vellum_engine::{Candidates, Decision, Layout, Opt, State};
 
@@ -43,7 +44,7 @@ pub(super) fn append_plans<L: Layout>(
             _ => None,
         })
         .collect();
-    joins.sort_by_key(|&(slot, _)| -vellum_engine::Number::to_i64(start.derived(slot).power));
+    joins.sort_by_key(|&(slot, _)| -start.derived(slot).power.quantity_i64());
     for (slot, first) in joins.into_iter().take(MAX_BAND_PLANS) {
         plans.push(vec![Declare::Band {
             slot,
@@ -70,7 +71,7 @@ pub(super) fn append_plans<L: Layout>(
             _ => None,
         })
         .collect();
-    starters.sort_by_key(|&slot| -vellum_engine::Number::to_i64(start.derived(slot).power));
+    starters.sort_by_key(|&slot| -start.derived(slot).power.quantity_i64());
     let mut partners: Vec<L::Slot> = options
         .iter()
         .filter_map(|&o| match o {
@@ -82,7 +83,7 @@ pub(super) fn append_plans<L: Layout>(
             _ => None,
         })
         .collect();
-    partners.sort_by_key(|&slot| -vellum_engine::Number::to_i64(start.derived(slot).power));
+    partners.sort_by_key(|&slot| -start.derived(slot).power.quantity_i64());
     for starter in starters.into_iter().take(2) {
         for &partner in partners.iter().filter(|&&p| p != starter).take(3) {
             if added >= MAX_BAND_PLANS {

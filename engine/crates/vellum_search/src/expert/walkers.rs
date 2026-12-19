@@ -1,6 +1,7 @@
 //! Planeswalkers: which loyalty ability to activate, and flashback.
 
 use super::{Expert, JACE_TELEPATH_UNBOUND, MAJOR, through};
+use crate::bounded::Quantity as _;
 use vellum_card_names::names;
 use vellum_engine::Layout;
 use vellum_engine::card::{FaceIx, Keywords, Types};
@@ -15,7 +16,7 @@ impl<L: Layout> Expert<'_, L> {
         let o = self.obs().object(slot);
         let card = self.obs().card(slot)?;
         let face = self.p.t.def(card).face(o.face());
-        let loyalty = vellum_engine::Number::to_i64(o.counters().loyalty);
+        let loyalty = o.counters().loyalty.quantity_i64();
         // An ability that would leave no loyalty is no option, short of an ultimate or a bounce
         // that opens lethal; the walker then grows instead.
         let lethal = self.opens_lethal()
@@ -57,7 +58,7 @@ impl<L: Layout> Expert<'_, L> {
         let card = self.obs().card(slot)?;
         let def = self.p.t.def(card);
         let face = def.face(o.face());
-        let loyalty = vellum_engine::Number::to_i64(o.counters().loyalty);
+        let loyalty = o.counters().loyalty.quantity_i64();
         let by_cost = |cost: i8| {
             face.abilities
                 .iter()
@@ -204,7 +205,7 @@ impl<L: Layout> Expert<'_, L> {
             .creatures(self.opp())
             .filter(|&s| Some(s) != except)
             .map(|s| {
-                let power = vellum_engine::Number::to_i64(self.obs().derived(s).power).max(0);
+                let power = self.obs().derived(s).power.quantity_i64().max(0);
                 (
                     power,
                     self.obs().derived(s).keywords.intersects(Keywords::FLYING),

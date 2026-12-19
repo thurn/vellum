@@ -12,6 +12,7 @@
 //! It reads a full state: a determinization's or the true one. Search calls it at a leaf,
 //! where the state is a world it sampled, so reading hands there is no cheating.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::Layout;
 use vellum_engine::card::Types;
 use vellum_engine::state::CounterKind;
@@ -54,7 +55,6 @@ const LIBRARY_SHORT: usize = 5;
 
 /// Player `p`'s features in `s`, a game of `format`.
 pub fn features<L: Layout>(s: &State<L>, format: Format, values: &CardValues, p: Seat) -> Features {
-    use vellum_engine::{Number as _, UnsignedNumber as _};
     let mut f = [0.0; FEATURES];
     f[0] = life(s, format, p).clamp(-10, 40) as f64;
     let hand = s.zone(ZoneKey::Of(p, Zone::Hand));
@@ -72,10 +72,10 @@ pub fn features<L: Layout>(s: &State<L>, format: Format, values: &CardValues, p:
         }
         f[4] += mult * f64::from(values.of(s.definition(slot).key()).value);
         if d.types.intersects(Types::CREATURE) {
-            f[5] += mult * d.power.to_i64().max(0) as f64;
+            f[5] += mult * d.power.quantity_i64().max(0) as f64;
         }
         if d.types.intersects(Types::PLANESWALKER) {
-            f[6] += mult * s.object(slot).counters().loyalty.to_u64() as f64;
+            f[6] += mult * f64::from(s.object(slot).counters().loyalty.quantity());
         }
     }
     // In the shared-deck format both players read the one library, so the feature is the same
@@ -91,8 +91,7 @@ pub fn features<L: Layout>(s: &State<L>, format: Format, values: &CardValues, p:
 /// more poison counters, that player loses the game." A position where nobody has a counter
 /// reads one length.
 fn life<L: Layout>(s: &State<L>, format: Format, p: Seat) -> i64 {
-    use vellum_engine::Number as _;
-    let life = s.player(p).life().to_i64();
+    let life = s.player(p).life().quantity_i64();
     if !s.has_player_counters() {
         return life;
     }
@@ -103,8 +102,7 @@ fn life<L: Layout>(s: &State<L>, format: Format, p: Seat) -> i64 {
 #[cold]
 #[inline(never)]
 fn poisoned_life<L: Layout>(s: &State<L>, format: Format, p: Seat, life: i64) -> i64 {
-    use vellum_engine::Number as _;
-    let poison = s.player_counters_of(p, CounterKind::Poison).to_i64();
+    let poison = s.player_counters_of(p, CounterKind::Poison).quantity_i64();
     if poison == 0 {
         return life;
     }

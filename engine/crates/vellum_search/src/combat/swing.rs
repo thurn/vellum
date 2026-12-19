@@ -1,5 +1,6 @@
 //! Life valuation and swing-back damage estimation for the combat planner (`combat.rs`).
 
+use crate::bounded::Quantity as _;
 use vellum_engine::card::{Keywords, Types};
 use vellum_engine::{Layout, Seat, State};
 
@@ -23,7 +24,7 @@ pub(super) fn swing_back<L: Layout>(
     untap: bool,
     fragile: bool,
 ) -> i64 {
-    use vellum_engine::{Number as _, SignedNumber as _};
+    use vellum_engine::Number as _;
     let creature = |slot: L::Slot| s.derived(slot).types.intersects(Types::CREATURE);
     let flies = |slot: L::Slot, k: Keywords| s.derived(slot).keywords.intersects(k);
     let mut attackers: Vec<(i32, bool, u64)> = s
@@ -33,7 +34,7 @@ pub(super) fn swing_back<L: Layout>(
         .filter(|&a| s.controller(a) == foe && creature(a) && { s.derived(a).power } > L::Pt::ZERO)
         .map(|a| {
             (
-                s.derived(a).power.to_i32_saturating(),
+                s.derived(a).power.quantity(),
                 flies(a, Keywords::FLYING),
                 s.multiplicity(a),
             )
@@ -86,7 +87,7 @@ pub(super) fn clock_damage<L: Layout>(s: &State<L>, foe: Seat) -> i64 {
         .iter()
         .filter(|&&c| s.controller(c) == foe && s.derived(c).types.intersects(Types::CREATURE))
         .map(|&c| {
-            let power = vellum_engine::Number::to_i64(s.derived(c).power).max(0);
+            let power = s.derived(c).power.quantity_i64().max(0);
             let mult = i64::try_from(s.multiplicity(c)).unwrap_or(i64::MAX);
             power.saturating_mul(mult)
         })

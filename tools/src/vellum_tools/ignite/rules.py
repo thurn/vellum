@@ -39,6 +39,7 @@ from pathlib import Path
 
 from .. import (
     board_door,
+    bounded_quantity,
     card_diverge,
     card_leaves,
     card_names,
@@ -446,6 +447,12 @@ CHECKS: tuple[Check, ...] = (
         "source",
         lambda root: board_door.check(root),
         (*RULES_TREE, module("board_door"), module("two_player")),
+    ),
+    Check(
+        "bounded-quantity",
+        "source",
+        lambda root: bounded_quantity.check(root),
+        (*tree(bounded_quantity.SCANNED), module("bounded_quantity")),
     ),
     Check(
         "card-leaves",

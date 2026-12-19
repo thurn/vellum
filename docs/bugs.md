@@ -5052,7 +5052,13 @@ fixed in the same session. Newest first.
   `engine/crates/vellum_search/tests/all/huge_numbers.rs` play games whose
   creatures and planeswalkers start with 2^40 counters; before the bound they
   panicked adding 1 to a value in `Policy::attack_score` and in the rollout's
-  score for a lethal share of divided combat damage.
+  score for a lethal share of divided combat damage. Those tests reach only the
+  scores a game happens to compute, and about 100 other reads in `vellum_search`
+  still took the full value (`to_i64`, `to_i32_saturating`, `to_u64`) into
+  `i64` sums and products, such as the dungeon policy's `4 * life lost`. Every
+  read now goes through `bounded::Quantity`, and the `bounded-quantity` source
+  check refuses a raw conversion anywhere in the crate outside `bounded.rs` and
+  its tests.
 
 - **A Commander game panicked when a zone set asked about the command zone.** In
   the Commander game of the `multiplayer` client tests, the engine's thread died

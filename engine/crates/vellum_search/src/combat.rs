@@ -9,6 +9,7 @@
 //! weighs again. The engine offers interchangeable creatures as one option (§7.2), so a
 //! plan's creature stands for any of its kind.
 
+use crate::bounded::Quantity as _;
 use vellum_engine::card::Types;
 use vellum_engine::layout::Queue;
 use vellum_engine::rng::SplitMix64;
@@ -51,7 +52,7 @@ pub(super) trait Judgments<L: Layout> {
     }
 
     fn life(_t: &GameTable, s: &State<L>, player: Seat) -> i64 {
-        vellum_engine::Number::to_i64(s.player(player).life())
+        s.player(player).life().quantity_i64()
     }
 
     fn tapped_risk(_t: &GameTable, _s: &State<L>, _me: Seat, _policy: &Policy<'_, L>) -> i32 {
@@ -371,23 +372,22 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
     /// Whether an untapped creature of the opponent's could block `attacker`, kill it and
     /// survive.
     fn dies_for_nothing(&self, s: &State<L>, attacker: L::Slot) -> bool {
-        use vellum_engine::Number as _;
-        let left =
-            |slot: L::Slot| s.derived(slot).toughness.to_i64() - s.object(slot).damage().to_i64();
+        let left = |slot: L::Slot| {
+            s.derived(slot).toughness.quantity_i64() - s.object(slot).damage().quantity_i64()
+        };
         s.battlefield().iter().any(|&b| {
             s.controller(b) != self.me
                 && s.derived(b).types.intersects(Types::CREATURE)
                 && !s.object(b).is_tapped()
                 && can_block(s, b, attacker)
-                && s.derived(b).power.to_i64() >= left(attacker)
-                && s.derived(attacker).power.to_i64() < left(b)
+                && s.derived(b).power.quantity_i64() >= left(attacker)
+                && s.derived(attacker).power.quantity_i64() < left(b)
         })
     }
 
     /// Just enough power at each of the opponent's planeswalkers to kill it, the most
     /// valuable first: the weakest attacker that kills it alone, or the strongest together.
     fn walker_kills(&self, s: &State<L>, attackers: &[L::Slot]) -> Vec<Declare<L>> {
-        use vellum_engine::Number as _;
         let p = self
             .policy
             .view(self.t, Observation::new(s, self.me), self.me, true);
@@ -398,7 +398,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
             })
             .collect();
         walkers.sort_by_key(|&w| -p.value(w));
-        let power = |a: L::Slot| s.derived(a).power.to_i64().max(0);
+        let power = |a: L::Slot| s.derived(a).power.quantity_i64().max(0);
         let stack_power = |a: L::Slot| {
             let mult = i64::try_from(s.multiplicity(a)).unwrap_or(i64::MAX);
             power(a).saturating_mul(mult)
@@ -407,7 +407,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
         free.sort_by_key(|&a| stack_power(a));
         let mut plan = Vec::new();
         for w in walkers {
-            let loyalty = s.object(w).counters().loyalty.to_i64();
+            let loyalty = s.object(w).counters().loyalty.quantity_i64();
             if let Some(i) = free.iter().position(|&a| power(a) >= loyalty) {
                 plan.push(Declare::Attack(free.remove(i), Aim::Walker(w)));
                 continue;
@@ -470,12 +470,11 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
     /// Chump blocks, the cheapest blocker in front of the strongest attacker it can block,
     /// until what gets through no longer kills us.
     fn chumps(&self, s: &State<L>, blockers: &[L::Slot], attackers: &[L::Slot]) -> Vec<Declare<L>> {
-        use vellum_engine::Number as _;
         const MAX_CHUMPS: usize = 32;
         let p = self
             .policy
             .view(self.t, Observation::new(s, self.me), self.me, true);
-        let power = |a: L::Slot| s.derived(a).power.to_i64().max(0);
+        let power = |a: L::Slot| s.derived(a).power.quantity_i64().max(0);
         let mut attackers = attackers.to_vec();
         attackers.sort_by_key(|&a| std::cmp::Reverse(power(a)));
         let mut free: Vec<(L::Slot, u64)> =
@@ -488,7 +487,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
                 power(a).saturating_mul(mult)
             })
             .fold(0i64, i64::saturating_add);
-        let life = s.player(self.me).life().to_i64();
+        let life = s.player(self.me).life().quantity_i64();
         let mut plan = Vec::new();
         for a in attackers {
             let mut atk_count = s.multiplicity(a);
@@ -722,7 +721,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
                 s.controller(w) == me && s.derived(w).types.intersects(Types::PLANESWALKER)
             })
             .map(|&w| {
-                if back >= vellum_engine::Number::to_i64(s.object(w).counters().loyalty) {
+                if back >= s.object(w).counters().loyalty.quantity_i64() {
                     i64::from(p.value(w))
                 } else {
                     6i64.saturating_mul(back)

@@ -1,8 +1,8 @@
 //! [`Policy`]: one decision's view, and the rules' scores for what it offers.
 
+use crate::bounded::Quantity as _;
 use std::cell::Cell;
 
-use vellum_engine::Number as _;
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CastingOption, Castings, CostPart, Effect, Face, FaceIx,
     Keywords, ObjectAbility, Objects, Players, TriggerEvent, Types,
@@ -91,18 +91,14 @@ impl<L: Layout> Policy<'_, L> {
                 v = v.min(self.weights.land_max);
             }
             if d.types.intersects(Types::CREATURE) {
-                v = v.saturating_add(
-                    self.weights
-                        .power
-                        .saturating_mul(bounded::quantity(d.power.to_i64()).max(0)),
-                );
+                v = v.saturating_add(self.weights.power.saturating_mul(d.power.quantity().max(0)));
             }
             if d.types.intersects(Types::PLANESWALKER) {
                 // The weights may be tuned to any size, so the products saturate.
                 v = v.saturating_add(
                     self.weights
                         .loyalty
-                        .saturating_mul(bounded::quantity(o.counters().loyalty.to_i64())),
+                        .saturating_mul(o.counters().loyalty.quantity()),
                 );
             }
         }
@@ -169,12 +165,11 @@ impl<L: Layout> Policy<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn phyrexian_too_costly(&self, o: Opt<L>) -> bool {
-        use vellum_engine::Number as _;
         if !matches!(o, Opt::Cast { .. } | Opt::Activate { .. }) {
             return false;
         }
         let least = vellum_engine::phyrexian_least_life(self.obs.shown(), self.t, self.me, o);
-        least > 0 && self.obs.player(self.me).life().to_i64() - i64::from(least) <= 5
+        least > 0 && self.obs.player(self.me).life().quantity_i64() - i64::from(least) <= 5
     }
 
     /// The score of a priority action or a cast offer; 0 is passing.
@@ -391,7 +386,6 @@ impl<L: Layout> Policy<'_, L> {
                     cost,
                     parts,
                 } => {
-                    use vellum_engine::Number as _;
                     let life_cost: i64 = parts
                         .iter()
                         .filter_map(|part| match part {
@@ -399,7 +393,7 @@ impl<L: Layout> Policy<'_, L> {
                             _ => None,
                         })
                         .sum();
-                    if life_cost > 0 && self.obs.player(self.me).life().to_i64() - life_cost <= 5 {
+                    if life_cost > 0 && self.obs.player(self.me).life().quantity_i64() - life_cost <= 5 {
                         return 0;
                     }
                     if condition.is_some() && cost.is_zero() && parts.is_empty() {
@@ -719,12 +713,11 @@ impl<L: Layout> Policy<'_, L> {
     /// as much non-lethal damage as possible and avoid killing valuable creatures; when the
     /// opponent controls `recipient`, prefer exact lethal over overkill or partial damage.
     pub(super) fn damage_share(&self, recipient: Option<L::Slot>, amount: u8) -> i32 {
-        use vellum_engine::Number as _;
         let Some(slot) = recipient else {
             return i32::from(amount);
         };
-        let lethal = (self.obs.derived(slot).toughness.to_i64()
-            - self.obs.object(slot).damage().to_i64())
+        let lethal = (self.obs.derived(slot).toughness.quantity_i64()
+            - self.obs.object(slot).damage().quantity_i64())
         .max(0);
         let dealt = i64::from(amount);
         if self.obs.controller(slot) == self.me {

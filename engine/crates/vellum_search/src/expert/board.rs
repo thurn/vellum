@@ -2,6 +2,7 @@
 //! has up, and the counterspells it has seen.
 
 use super::{Expert, REMOVAL};
+use crate::bounded::Quantity as _;
 use crate::rollout::best;
 use vellum_card_names::names;
 use vellum_engine::card::{CastingKind, ManaColor, Purpose, Types};
@@ -21,11 +22,10 @@ impl<L: Layout> Expert<'_, L> {
         let f = self.p.t.def(card).front();
         let (power, toughness) = (f.power.unwrap_or(0), f.toughness.unwrap_or(0));
         attackers.iter().any(|&a| {
-            use vellum_engine::Number as _;
             let d = self.obs().derived(a);
-            let left = d.toughness.to_i64() - self.obs().object(a).damage().to_i64();
+            let left = d.toughness.quantity_i64() - self.obs().object(a).damage().quantity_i64();
             self.value(a) >= 20
-                && (i64::from(power) >= left || d.power.to_i64() < i64::from(toughness))
+                && (i64::from(power) >= left || d.power.quantity_i64() < i64::from(toughness))
         })
     }
 
@@ -77,7 +77,7 @@ impl<L: Layout> Expert<'_, L> {
             .mana()
             .amounts()
             .iter()
-            .map(|&m| vellum_engine::Number::to_i64(m))
+            .map(|&m| m.quantity_i64())
             .fold(0i64, i64::saturating_add);
         let sources: i64 = self
             .permanents(who)
@@ -141,8 +141,8 @@ impl<L: Layout> Expert<'_, L> {
     /// counts for both); floating mana counts too.
     pub(super) fn colors_up(&self, who: Seat) -> (i32, i32) {
         let pool = self.obs().player(who).mana();
-        let mut white = vellum_engine::Number::to_i64(pool[ManaColor::White]);
-        let mut blue = vellum_engine::Number::to_i64(pool[ManaColor::Blue]);
+        let mut white = pool[ManaColor::White].quantity_i64();
+        let mut blue = pool[ManaColor::Blue].quantity_i64();
         for s in self.permanents(who).filter(|&s| !self.tapped(s)) {
             let (w, u) = self.makes(s);
             let mult = i64::try_from(self.obs().shown().multiplicity(s)).unwrap_or(i64::MAX);
@@ -185,7 +185,7 @@ impl<L: Layout> Expert<'_, L> {
     }
 
     pub(super) fn life(&self) -> i64 {
-        vellum_engine::Number::to_i64(self.obs().player(self.me()).life())
+        self.obs().player(self.me()).life().quantity_i64()
     }
 
     pub(super) fn hand(&self, who: Seat) -> Bitboard<L::Slot> {

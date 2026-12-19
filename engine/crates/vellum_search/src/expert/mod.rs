@@ -48,6 +48,7 @@ mod main_phase;
 mod respond;
 mod their_turn;
 mod walkers;
+use crate::bounded::Quantity as _;
 use crate::combat::{Plan, Sim};
 use combat::ExpertCombat;
 
@@ -197,7 +198,7 @@ impl<L: Layout> Agent<L> for ExpertAgent<L> {
                     });
                 best(d, |c| match c.option() {
                     Some(Opt::Number(n)) => {
-                        let n = vellum_engine::UnsignedNumber::to_i32_saturating(n);
+                        let n = n.quantity();
                         Some(if worth { n } else { -n })
                     }
                     _ => None,
@@ -266,13 +267,10 @@ pub(crate) fn appraise<L: Layout>(p: &Policy<'_, L>, slot: L::Slot, base: i32) -
     // Jace, Wielder of Mysteries on a short library is about to win: "If you would draw a
     // card while your library has no cards in it, you win the game instead."
     if name(slot) == Some(names::JACE_WIELDER_OF_MYSTERIES) && wins_by_decking(p, controller) {
-        return Some(
-            JACE_WINS
-                + 6 * crate::bounded::quantity(vellum_engine::Number::to_i64(o.counters().loyalty)),
-        );
+        return Some(JACE_WINS + 6 * o.counters().loyalty.quantity());
     }
     if obs.derived(slot).types.intersects(Types::PLANESWALKER) {
-        let loyalty = vellum_engine::Number::to_i64(o.counters().loyalty);
+        let loyalty = o.counters().loyalty.quantity_i64();
         // One within three of its ultimate is about to win the game.
         let ultimate = obs.card(slot).and_then(|c| {
             p.t.def(c)
@@ -312,13 +310,7 @@ pub(crate) fn appraise<L: Layout>(p: &Policy<'_, L>, slot: L::Slot, base: i32) -
         name(slot),
         Some(names::ELITE_SPELLBINDER | names::THUNDERTRAP_TRAINER | names::THIEVING_SKYDIVER)
     ) {
-        return Some(
-            base / 2
-                + 3 * crate::bounded::quantity(vellum_engine::Number::to_i64(
-                    obs.derived(slot).power,
-                ))
-                .max(0),
-        );
+        return Some(base / 2 + 3 * obs.derived(slot).power.quantity().max(0));
     }
     // Jace, Vryn's Prodigy loots every turn and becomes a planeswalker.
     if name(slot) == Some(names::JACE_VRYNS_PRODIGY) && o.face() == FaceIx::FRONT {

@@ -8,9 +8,17 @@
 //! [`WORTH`], each far enough below `i32::MAX` that the arithmetic built on them cannot
 //! overflow. No game is decided by telling apart two quantities above the bound.
 //!
+//! A layout's number (a [`Number`]: power, toughness, life, damage, a count of counters or
+//! mana) is read through [`Quantity`], never through `Number::to_i64` or
+//! `to_i32_saturating`, which keep the full 64-bit value. The `bounded-quantity` source check
+//! refuses those calls everywhere else in this crate's code outside its tests. A product or
+//! difference of two unbounded `i64` reads overflows as surely as the `i32` sums did.
+//!
 //! The `huge_numbers` tests in `tests/all` play games whose creatures and planeswalkers start
 //! with more counters than an `i32` holds, so a score that reads a quantity without the bound
 //! panics there.
+
+use vellum_engine::Number;
 
 /// The largest magnitude [`quantity`] returns. A thousand times it still fits in an `i32`.
 pub(crate) const QUANTITY: i32 = 1 << 20;
@@ -34,6 +42,28 @@ pub(crate) fn quantity(n: impl TryInto<i64>) -> i32 {
         Ok(n) => n.clamp(-i64::from(QUANTITY), i64::from(QUANTITY)) as i32,
         // Only an unsigned number above `i64::MAX` fails to convert.
         Err(_) => QUANTITY,
+    }
+}
+
+/// A layout's number as a score reads it, clamped as [`quantity`] clamps.
+pub(crate) trait Quantity {
+    /// The number clamped to `-QUANTITY..=QUANTITY`.
+    fn quantity(self) -> i32;
+
+    /// [`Quantity::quantity`] widened, for arithmetic that is done in `i64`.
+    #[inline]
+    fn quantity_i64(self) -> i64
+    where
+        Self: Sized,
+    {
+        i64::from(self.quantity())
+    }
+}
+
+impl<N: Number> Quantity for N {
+    #[inline]
+    fn quantity(self) -> i32 {
+        quantity(self.to_i64())
     }
 }
 
