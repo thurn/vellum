@@ -109,6 +109,7 @@ impl Ctx {
             Duration::EndOfTurn => "until end of turn, ".to_owned(),
             Duration::UntilYourNextTurn => "until your next turn, ".to_owned(),
             Duration::UntilYourNextEndStep => "until your next end step, ".to_owned(),
+            Duration::EndOfYourNextTurn => "until the end of your next turn, ".to_owned(),
             Duration::WhileControlled => {
                 "until you lose control of the spell or the permanent it becomes, ".to_owned()
             }
@@ -445,6 +446,18 @@ impl Ctx {
                 " until your next end step",
             ),
             Duration::UntilYourNextEndStep => (String::new(), what, " until your next end step"),
+            // "Until the end of your next turn, you may play that card", ahead of the clause.
+            Duration::EndOfYourNextTurn if what == "it" && cards == Objects::Those => (
+                "until the end of your next turn, ".to_owned(),
+                "that card".to_owned(),
+                "",
+            ),
+            Duration::EndOfYourNextTurn if what == "them" && cards == Objects::Those => (
+                "until the end of your next turn, ".to_owned(),
+                "those cards".to_owned(),
+                "",
+            ),
+            Duration::EndOfYourNextTurn => (self.duration_prefix(duration), what, ""),
             Duration::WhileControlled => (
                 String::new(),
                 what,

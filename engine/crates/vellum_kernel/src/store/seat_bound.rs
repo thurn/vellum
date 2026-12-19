@@ -20,15 +20,20 @@ pub enum SeatBoundKind {
     /// "For as long as you control [the source] and it remains tapped": it ends once that
     /// player no longer controls the source or the source untaps (`State::end_unbound`).
     YouControlSourceTapped,
+    /// "Until the end of your next turn", before that turn has begun: as that player's next
+    /// turn begins it becomes "until end of turn" (`State::shorten`), and so ends in that
+    /// turn's cleanup step.
+    EndOfNextTurn,
 }
 
 impl SeatBoundKind {
     /// Every kind, in order.
-    const ALL: [SeatBoundKind; 4] = [
+    const ALL: [SeatBoundKind; 5] = [
         SeatBoundKind::NextTurn,
         SeatBoundKind::NextEndStep,
         SeatBoundKind::YouControlSource,
         SeatBoundKind::YouControlSourceTapped,
+        SeatBoundKind::EndOfNextTurn,
     ];
 }
 
@@ -66,6 +71,12 @@ pub enum SeatBound {
     YouControlSourceTappedP3,
     YouControlSourceTappedP4,
     YouControlSourceTappedP5,
+    EndOfNextTurnP0,
+    EndOfNextTurnP1,
+    EndOfNextTurnP2,
+    EndOfNextTurnP3,
+    EndOfNextTurnP4,
+    EndOfNextTurnP5,
 }
 
 impl SeatBound {
@@ -95,6 +106,12 @@ impl SeatBound {
         SeatBound::YouControlSourceTappedP3,
         SeatBound::YouControlSourceTappedP4,
         SeatBound::YouControlSourceTappedP5,
+        SeatBound::EndOfNextTurnP0,
+        SeatBound::EndOfNextTurnP1,
+        SeatBound::EndOfNextTurnP2,
+        SeatBound::EndOfNextTurnP3,
+        SeatBound::EndOfNextTurnP4,
+        SeatBound::EndOfNextTurnP5,
     ];
 
     /// The duration of `kind` that names `seat`.

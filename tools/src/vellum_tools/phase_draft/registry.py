@@ -152,6 +152,12 @@ CONDITIONS: Registry[Reader] = Registry("condition", bridge_only=True)
 EFFECTS: Registry[Reader] = Registry("effect")
 FOLDS: Ordered[Fold] = Ordered("sub_ability", bridge_only=True)
 DURATIONS: Registry[DurationReader] = Registry("duration")
+# A play permission's own `duration` other than `UntilEndOfTurn`, which the
+# `GrantCastingPermission` reader reads itself: the `Duration::` expression, once the
+# reader has checked that the ability's wording says that duration.
+PERMISSION_DURATIONS: Registry[DurationReader] = Registry(
+    "duration", "permission_duration", bridge_only=True
+)
 TRIGGERS = TriggerRegistry()
 # `OncePerTurn` is keyed by its wording: `OncePerTurn:only-once`,
 # `OncePerTurn:first-time` or `OncePerTurn:do-once` (see `triggers.constraint_key`).
@@ -225,6 +231,7 @@ ALL: dict[str, Listed] = {
     "EFFECTS": EFFECTS,
     "FOLDS": FOLDS,
     "DURATIONS": DURATIONS,
+    "PERMISSION_DURATIONS": PERMISSION_DURATIONS,
     "TRIGGERS": TRIGGERS,
     "CONSTRAINTS": CONSTRAINTS,
     "TRIGGER_QUALIFIERS": TRIGGER_QUALIFIERS,

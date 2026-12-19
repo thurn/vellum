@@ -629,25 +629,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 );
             }
         }
-        Effect::PermitCast {
-            player,
-            cards,
-            duration,
-            terms,
-        } => {
-            for (name, cards) in objects(cards) {
-                add(
-                    Kind::EffectObjects,
-                    name,
-                    Effect::PermitCast {
-                        player,
-                        cards,
-                        duration,
-                        terms,
-                    },
-                );
-            }
-        }
+        Effect::PermitCast { .. } => casting::permit_cast(effect, &mut add),
         Effect::MayCast { .. } => casting::may_cast(effect, &mut add),
         Effect::UntapUpTo {
             player,

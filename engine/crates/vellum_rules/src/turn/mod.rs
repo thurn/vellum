@@ -124,6 +124,12 @@ fn take_turn<L: Layout>(
     if !s.delayed().is_empty() {
         crate::stack::delayed_triggers::expire(s, t, Duration::until_your_next_turn(active));
     }
+    // See CR 514.2: "all 'until end of turn' and 'this turn' effects end" in the cleanup step.
+    // An effect lasting until the end of this player's next turn now lasts until the end of
+    // this one, and ends there.
+    if !s.effects().is_empty() {
+        s.shorten(Duration::end_of_your_next_turn(active), Duration::EndOfTurn);
+    }
     layers::refresh(s, t, sink)?;
     // See CR 800.4c: a control-changing effect that ended may leave a permanent to a player
     // who has left the game.

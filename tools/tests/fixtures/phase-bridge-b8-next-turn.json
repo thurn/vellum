@@ -1,0 +1,75 @@
+{
+  "alania's pathmaker": {
+    "name": "Alania's Pathmaker",
+    "oracle_text": "When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.",
+        "destination": "Battlefield",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "player": {
+              "type": "Controller"
+            },
+            "type": "ExileTop"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": "UntilYourNextTurn",
+            "effect": {
+              "permission": {
+                "duration": "UntilYourNextTurn",
+                "granted_to": 0,
+                "type": "PlayFromExile"
+              },
+              "target": {
+                "type": "Any"
+              },
+              "type": "GrantCastingPermission"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "sorcery_speed": false,
+            "sub_ability": null,
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  }
+}

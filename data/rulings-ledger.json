@@ -506,6 +506,15 @@
       ]
     }
   ],
+  "Alania's Pathmaker": [
+    {
+      "published_at": "2024-07-26",
+      "hash": "dd16f53faa64",
+      "scenario": [
+        "A card exiled until the end of your next turn can be played in that turn"
+      ]
+    }
+  ],
   "Alley Strangler": [],
   "Allosaurus Shepherd": [
     {

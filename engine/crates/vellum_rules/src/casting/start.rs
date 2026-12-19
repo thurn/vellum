@@ -554,6 +554,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         vellum_card::Duration::UntilYourNextEndStep => {
             Duration::until_your_next_end_step(run.you())
         }
+        vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(run.you()),
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         vellum_card::Duration::UntilYourNextTurn
         | vellum_card::Duration::WhileControlled

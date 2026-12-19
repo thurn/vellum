@@ -312,6 +312,20 @@ impl<L: Layout> Relayout for Effects<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// Makes every continuous effect that lasts for `from` last for `to` instead, as the
+    /// rules call it when a duration's waiting part is over: "until the end of your next
+    /// turn" becomes "until end of turn" as that turn begins (see CR 611.2a). It ends
+    /// nothing and changes no layer input, so the layer results stay current.
+    #[cold]
+    #[inline(never)]
+    pub fn shorten(&mut self, from: Duration, to: Duration) {
+        for entry in self.effects.entries.as_mut_slice() {
+            if entry.duration == from {
+                entry.duration = to;
+            }
+        }
+    }
+
     /// Adds `ModifyPt(p, t)` into an existing `ModifyPt` entry from `source` on `object` with
     /// the same `duration` when both sums fit in [`Layout::Pt`]. Layer 7c additions commute
     /// with one another and timestamps order effects only within a layer (see

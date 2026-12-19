@@ -160,6 +160,26 @@ fn extra_stops(def: &CardDef) -> Vec<(&'static str, Stimulus)> {
             continue;
         };
         effect.any(&|e| {
+            // "Until the end of your next turn": on into that turn, where an effect that ended
+            // sooner is gone, and past its cleanup step, where this one has ended.
+            if let Effect::Modify {
+                duration: Duration::EndOfYourNextTurn,
+                ..
+            }
+            | Effect::PermitCast {
+                duration: Duration::EndOfYourNextTurn,
+                ..
+            } = e
+            {
+                add((
+                    "and on to your next turn",
+                    Stimulus::PassUntil(TURN + 2, TurnStep::PrecombatMain),
+                ));
+                add((
+                    "and on past your next turn",
+                    Stimulus::PassUntil(TURN + 3, TurnStep::Upkeep),
+                ));
+            }
             if let Effect::Modify { duration, .. } = e {
                 match duration {
                     Duration::EndOfTurn => add((

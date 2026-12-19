@@ -249,7 +249,9 @@ impl<L: Layout> State<L> {
                     SeatBoundKind::YouControlSourceTapped => {
                         self.controller(slot) != bound.seat() || !self.object(slot).is_tapped()
                     }
-                    SeatBoundKind::NextTurn | SeatBoundKind::NextEndStep => false,
+                    SeatBoundKind::NextTurn
+                    | SeatBoundKind::NextEndStep
+                    | SeatBoundKind::EndOfNextTurn => false,
                 },
                 Some(_) => false,
             };

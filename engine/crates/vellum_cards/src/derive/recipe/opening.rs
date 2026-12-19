@@ -603,40 +603,9 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
         }
         Recipe::Escape => new("cast a spell with granted escape").granted_escape(),
         Recipe::Retrace => new("cast a permanent card with granted retrace").granted_retrace(),
-        Recipe::PermitFromGraveyard(ability) => {
-            let mut out = new("use a casting permission from the graveyard");
-            let spell = props::SORCERY.card;
-            let setup = &mut out.start.setup.players[P0.index()];
-            setup.graveyard = Vec::leak(vec![spell]);
-            setup.hand = Vec::leak(
-                setup
-                    .hand
-                    .iter()
-                    .copied()
-                    .filter(|&card| card != spell)
-                    .collect(),
-            );
-            if let Some(index) = ability {
-                out.stimuli
-                    .push(Stimulus::Try(Action::activate(P0, source, index)));
-            } else {
-                out.cast(def, P0, def.name);
-            }
-            out.stimuli
-                .push(Stimulus::CastFrom(P0, spell, Zone::Graveyard));
-            out
-        }
-        Recipe::PermitFromExile => {
-            let mut out = new("use a casting permission from exile");
-            let spell = props::VANILLA.card;
-            out.start.setup.players[P1.index()].hand = Vec::leak(vec![spell, names::PLAINS]);
-            out.permanent(P1, names::ISLAND);
-            out.permanent(P1, names::ISLAND);
-            out.cast(def, P0, def.name);
-            out.own_turn(P1);
-            out.stimuli.push(Stimulus::CastFrom(P1, spell, Zone::Exile));
-            out
-        }
+        Recipe::PermitFromGraveyard(ability) => super::permits::from_graveyard(def, place, ability),
+        Recipe::PermitFromExile => super::permits::from_exile(def, place, false),
+        Recipe::PermitFromExileNextTurn => super::permits::from_exile(def, place, true),
         Recipe::CastPlaneswalker => {
             let mut out = new("cast a planeswalker");
             for _ in 0..4 {

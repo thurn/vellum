@@ -12,11 +12,13 @@ use crate::{names, props};
 
 mod cast_limit;
 mod harmonize;
+mod next_turn;
 mod sneak;
 mod storm;
 
 pub use cast_limit::CAST_MANA_VALUE_LIMIT;
 pub use harmonize::HARMONIZE;
+pub use next_turn::NEXT_TURN;
 pub use sneak::SNEAK;
 pub use storm::STORM;
 
@@ -758,6 +760,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::ONCE_UPON_A_TIME, FIRST_SPELL),
     (names::SNUFF_OUT, CONDITIONAL_ALTERNATIVE),
     (names::DONATELLOS_TECHNIQUE, SNEAK),
+    (names::ALANIAS_PATHMAKER, NEXT_TURN),
     (names::SHATTERING_SPREE, REPLICATE),
     (names::FIERCE_RETRIBUTION, CLEAVE),
     (names::MAMMOTH_BELLOW, HARMONIZE),

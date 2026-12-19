@@ -480,6 +480,8 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         vellum_card::Duration::EndOfTurn => Duration::EndOfTurn,
         vellum_card::Duration::UntilYourNextTurn => Duration::until_your_next_turn(you),
         vellum_card::Duration::UntilYourNextEndStep => Duration::until_your_next_end_step(you),
+        // See CR 514.2: it waits for `you`'s next turn, which makes it "until end of turn".
+        vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(you),
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         // "Until you lose control of the spell or the permanent it becomes" (see CR 702.62a):
         // the state-based checks end it once someone else controls the object.

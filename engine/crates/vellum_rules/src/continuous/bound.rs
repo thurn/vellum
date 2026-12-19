@@ -46,7 +46,9 @@ pub(super) fn bound_source<L: Layout>(
             match bound.kind() {
                 SeatBoundKind::YouControlSource => controls,
                 SeatBoundKind::YouControlSourceTapped => controls && tapped,
-                SeatBoundKind::NextTurn | SeatBoundKind::NextEndStep => false,
+                SeatBoundKind::NextTurn
+                | SeatBoundKind::NextEndStep
+                | SeatBoundKind::EndOfNextTurn => false,
             }
         }
         Duration::EndOfTurn

@@ -91,6 +91,13 @@ impl Duration {
         Duration::Seated(SeatBound::new(SeatBoundKind::NextEndStep, seat))
     }
 
+    /// "Until the end of your next turn", of the player in `seat`, before that turn begins.
+    #[inline]
+    #[must_use]
+    pub const fn end_of_your_next_turn(seat: Seat) -> Duration {
+        Duration::Seated(SeatBound::new(SeatBoundKind::EndOfNextTurn, seat))
+    }
+
     /// The kind and the player of a duration that names one.
     #[inline]
     #[must_use]
@@ -145,6 +152,9 @@ impl Duration {
                 match bound.kind() {
                     SeatBoundKind::NextTurn => format!("until player {p}'s next turn"),
                     SeatBoundKind::NextEndStep => format!("until player {p}'s next end step"),
+                    SeatBoundKind::EndOfNextTurn => {
+                        format!("until the end of player {p}'s next turn")
+                    }
                     SeatBoundKind::YouControlSource => {
                         format!("while player {p} controls its source")
                     }

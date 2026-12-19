@@ -104,8 +104,9 @@ fn generating_twice_gives_the_same_scenarios() {
 }
 
 /// Start each permission with an ordinary game action. A successful cast must have used
-/// it: Snapcaster's spell is exiled on resolution and the Spellbinder's opponent adds a
-/// second copy of the creature to the battlefield.
+/// it: Snapcaster's spell is exiled on resolution, the Spellbinder's opponent adds a
+/// second copy of the creature to the battlefield, and the Pathmaker's controller casts the
+/// creature it exiled in their next turn.
 #[test]
 fn generated_openings_use_permissions_from_graveyard_and_exile() {
     use crate::{names, props};
@@ -125,6 +126,13 @@ fn generated_openings_use_permissions_from_graveyard_and_exile() {
             P1,
             props::VANILLA.card,
             THEM.controls(props::VANILLA.card, 2),
+        ),
+        // "Until the end of your next turn, you may play that card": cast in the next turn.
+        (
+            names::ALANIAS_PATHMAKER,
+            P0,
+            props::VANILLA.card,
+            ME.controls(props::VANILLA.card, 1),
         ),
     ];
     for (source, caster, spell, assertion) in cases {

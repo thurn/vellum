@@ -314,7 +314,8 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
     let other = match trigger.until? {
         Duration::UntilYourNextTurn | Duration::UntilYourNextEndStep => Duration::EndOfTurn,
         Duration::EndOfTurn | Duration::Indefinite => Duration::UntilYourNextTurn,
-        Duration::WhileControlled
+        Duration::EndOfYourNextTurn
+        | Duration::WhileControlled
         | Duration::WhileAttached
         | Duration::EndOfCombat
         | Duration::WhileSource(_) => return None,

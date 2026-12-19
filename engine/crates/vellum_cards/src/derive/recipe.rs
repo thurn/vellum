@@ -25,6 +25,7 @@ mod designation;
 mod graveyard;
 mod opening;
 mod permanents;
+mod permits;
 mod replacement;
 mod spells;
 mod stack;
@@ -38,6 +39,7 @@ pub(super) use opening::{
     unblocked_return_openings,
 };
 pub(super) use permanents::add as add_permanent_openings;
+use permits::casting_permission;
 use replacement::replacement;
 pub(super) use stack::openings as stack_openings;
 
@@ -91,6 +93,8 @@ enum Recipe {
     Retrace,
     PermitFromGraveyard(Option<u8>),
     PermitFromExile,
+    /// The card's controller uses a permission for a card it exiled in their next turn.
+    PermitFromExileNextTurn,
     DamageCreature,
     DamagePlayer,
     Destroy(Seat),
@@ -721,41 +725,6 @@ fn window_recipes(face: &vellum_card::Face) -> impl Iterator<Item = Recipe> + '_
             step: TurnStep::DeclareBlockers,
             through_damage: true,
         })
-}
-
-/// Permissions are created by playing the granting ability. An object set up in a zone
-/// without that action has no permission to cast it from there.
-fn casting_permission(ability: &Ability, place: Place, abilities: &[Ability]) -> Option<Recipe> {
-    let Behavior::Data(effect) = ability.body() else {
-        return None;
-    };
-    if !effect.any(&|e| matches!(e, Effect::GainFlashback(_) | Effect::PermitCast { .. })) {
-        return None;
-    }
-    let exiles = effect.any(&|e| {
-        matches!(
-            e,
-            Effect::Exile(_) | Effect::ExileLinked(_) | Effect::ExileUntilThisLeaves(_)
-        )
-    });
-    let targets_graveyard = ability
-        .targets()
-        .iter()
-        .any(|t| t.kind == TargetKind::GraveyardCard);
-    match place {
-        Place::Hand if exiles => Some(Recipe::PermitFromExile),
-        Place::Hand
-            if targets_graveyard
-                && matches!(ability.kind(), AbilityKind::Spell | AbilityKind::Triggered) =>
-        {
-            Some(Recipe::PermitFromGraveyard(None))
-        }
-        Place::Battlefield(_) if targets_graveyard && ability.kind() == AbilityKind::Activated => {
-            let index = abilities.iter().position(|a| std::ptr::eq(a, ability))?;
-            Some(Recipe::PermitFromGraveyard(Some(u8::try_from(index).ok()?)))
-        }
-        _ => None,
-    }
 }
 
 pub(super) fn openings(def: &'static CardDef) -> Vec<Opening> {

@@ -571,6 +571,9 @@
     "tools/tests/test_phase_bridge_b8_fight_transform.py": [
       "tools/tests/fixtures/phase-bridge-b8-fight-transform.json"
     ],
+    "tools/tests/test_phase_bridge_b8_next_turn.py": [
+      "tools/tests/fixtures/phase-bridge-b8-next-turn.json"
+    ],
     "tools/tests/test_phase_bridge_b8_trigger_objects.py": [
       "tools/tests/fixtures/phase-bridge-b8-trigger-objects.json"
     ],

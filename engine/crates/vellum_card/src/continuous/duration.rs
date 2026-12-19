@@ -45,6 +45,16 @@ pub enum Duration {
     /// one). Inti, Seneschal of the Sun; Dragonhawk, Fate's Tempest; Ob Nixilis, Captive
     /// Kingpin; Questing Druid; Unlucky Witness.
     UntilYourNextEndStep,
+    /// "Until the end of your next turn": it ends in the cleanup step of the next turn of the
+    /// ability's controller, as "until end of turn" effects end then ([CR 514.2]): "all damage
+    /// marked on permanents (including phased-out permanents) is removed and all 'until end of
+    /// turn' and 'this turn' effects end." The next turn is counted from when the effect
+    /// begins, so one created during its controller's own turn lasts through their following
+    /// turn. Alania's Pathmaker ("Until the end of your next turn, you may play that card")
+    /// and Reckless Impulse ("Until the end of your next turn, you may play those cards").
+    ///
+    /// [CR 514.2]: https://yawgatog.com/resources/magic-rules/#R5142
+    EndOfYourNextTurn,
 }
 
 /// What a [`Duration::WhileSource`] asks of the source, besides staying on the battlefield.

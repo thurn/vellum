@@ -454,6 +454,7 @@ impl Scope<'_> {
                                     Duration::WhileAttached
                                         | Duration::WhileSource(_)
                                         | Duration::EndOfCombat
+                                        | Duration::EndOfYourNextTurn
                                 )
                             )
                     );

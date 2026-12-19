@@ -211,6 +211,9 @@ pub(super) fn modify_neighbours(
     // source-bound durations last longer under the next duration.
     let others: &[Duration] = match duration {
         Duration::EndOfTurn => &[Duration::UntilYourNextTurn, Duration::Indefinite],
+        // Ending a turn sooner shows in the next turn, and ending as that turn begins shows in
+        // its main phase.
+        Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextTurn],
         // "Until end of combat" lasting the turn shows in the second main phase.
         Duration::EndOfCombat => &[Duration::EndOfTurn],
         // A duration bound to the source lasting for good shows once the source leaves.

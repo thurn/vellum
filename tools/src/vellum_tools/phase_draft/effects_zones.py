@@ -13,7 +13,7 @@ from .amounts import amount
 from .build import Build, Target
 from .effects import affected, targeted
 from .node import Node, Unsupported, fixed, items, node_kind, number
-from .registry import DURATIONS, EFFECTS, Reader, duration_key
+from .registry import DURATIONS, EFFECTS, PERMISSION_DURATIONS, Reader, duration_key
 from .targets import STACK, filter_of, target, typed_filters
 
 # The "this Equipment" an attach effect moves is not a field of the Phase node, so the
@@ -347,10 +347,12 @@ def cast_from_zone(code: Node, build: Build) -> str:
 PLAY_THOSE: re.Pattern[str] = re.compile(
     r"\byou may play (?:that|those|it|them)\b", re.I
 )
-# Words of a play permission that `CastTerms::PLAIN.played()` does not say.
+# Words of a play permission that `CastTerms::PLAIN.played()` does not say. "Next" is read
+# only by a reader of `PERMISSION_DURATIONS`, which checks the words of its own duration.
 PLAY_OTHER: re.Pattern[str] = re.compile(
-    r"without paying|any type|any color|\bspend\b|\bnext\b|\binstead\b", re.I
+    r"without paying|any type|any color|\bspend\b|\binstead\b", re.I
 )
+PLAY_NEXT: re.Pattern[str] = re.compile(r"\bnext\b", re.I)
 # The end the permission must name, since Phase writes `UntilEndOfTurn` for longer ones too
 # ("until your next end step").
 PLAY_THIS_TURN: re.Pattern[str] = re.compile(
@@ -361,7 +363,8 @@ PLAY_THIS_TURN: re.Pattern[str] = re.compile(
 def grant_casting_permission(code: Node, build: Build) -> str:
     """ "Exile the top card of your library. Until end of turn, you may play that card."
     Phase writes the permission as `PlayFromExile` with `Any` for its target, which only
-    the exile before it can name, so any other link before it is rejected."""
+    the exile before it can name, so any other link before it is rejected. A permission
+    that lasts longer is read by its duration's reader in `PERMISSION_DURATIONS`."""
     permission = Node(code.take("permission"), "permission")
     kind = permission.take("type")
     if kind != "PlayFromExile":
@@ -370,7 +373,7 @@ def grant_casting_permission(code: Node, build: Build) -> str:
             f"GrantCastingPermission.permission@{kind}",
         )
     until = permission.take("duration")
-    if until != "UntilEndOfTurn":
+    if until != "UntilEndOfTurn" and until not in PERMISSION_DURATIONS:
         raise Unsupported(
             f"permission.duration: unsupported value {until!r}",
             "GrantCastingPermission.duration",
@@ -385,15 +388,21 @@ def grant_casting_permission(code: Node, build: Build) -> str:
             "effect.target: a permission whose cards no exile before it names",
             "GrantCastingPermission.target",
         )
-    if build.scope.duration not in (None, "UntilEndOfTurn"):
+    if build.scope.duration not in (None, until):
         raise Unsupported(
             "ability.duration: GrantCastingPermission",
             "GrantCastingPermission.duration",
         )
-    if (
-        not PLAY_THOSE.search(build.description)
-        or not PLAY_THIS_TURN.search(build.description)
-        or PLAY_OTHER.search(build.description)
+    if not PLAY_THOSE.search(build.description) or PLAY_OTHER.search(build.description):
+        raise Unsupported(
+            "effect: the sentence is not a plain permission to play the exiled cards",
+            "GrantCastingPermission.wording",
+        )
+    if until != "UntilEndOfTurn":
+        duration = PERMISSION_DURATIONS.reader(until)(until, build)
+        return f"permit_cast(you(), those(), {duration}, CastTerms::PLAIN.played())"
+    if not PLAY_THIS_TURN.search(build.description) or PLAY_NEXT.search(
+        build.description
     ):
         raise Unsupported(
             "effect: the sentence is not a plain permission to play the exiled cards",
