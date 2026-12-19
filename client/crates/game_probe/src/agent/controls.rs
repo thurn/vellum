@@ -164,6 +164,21 @@ pub fn is_shortcut(name: &str) -> bool {
     name == english().format(&Msg::hud_shortcut())
 }
 
+/// Whether a button's name is that of a keyboard cell in the Input section of Settings
+/// (`Msg::screen_input_cell` with the Keyboard heading), whose press starts capturing a new key
+/// for an action. The autoplayer never presses one: its random keys and its closing of a sheet
+/// with Escape assume the default bindings. In one game of `legacy-lands` the random player
+/// bound Cancel to another key, and the completer's Escape no longer closed the Quality Level
+/// list that covered an open decision, so the run failed as a soft lock. The capture has its
+/// own tests (`settings-input-capture-desktop` and `settings-input-capture-phone`).
+#[must_use]
+pub fn is_keyboard_binding(name: &str) -> bool {
+    let words = english();
+    let keyboard = words.format(&Msg::screen_input_keyboard());
+    let suffix = words.format(&Msg::screen_input_cell("", keyboard.as_str()));
+    name.len() > suffix.len() && name.ends_with(&suffix)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -196,5 +211,7 @@ mod tests {
         assert!(!Control::Undo.is_button("text \"Undo\" #12"));
         assert!(never_pressed("Quit Game") && never_pressed("Leave"));
         assert!(is_shortcut("Shortcut") && !is_shortcut("Shortcuts"));
+        assert!(is_keyboard_binding("Cancel (Keyboard)"));
+        assert!(!is_keyboard_binding("Cancel (Controller)") && !is_keyboard_binding("Keyboard"));
     }
 }
