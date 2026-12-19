@@ -6767,12 +6767,46 @@ A container reserves no express cores, so the change lands through the gate on
 the exact tip, which runs Ignite's families on Linux as a Linux fleet machine
 would. Their macOS results come from tip verification in either case. A `needs:`
 label whose value is not a declared capability constrains nothing. The
-`maintenance` label requires `fleet` for both scheduled copies and manually
-filed repository-wide playbook rounds. Those rounds read active tickets and bug
-reports and update the shared playbook notes. `person` is the capability no
-machine offers, so every `[machine]` table lacks it.
-`ignite_core::needs::effective_needs` works out a ticket's needs with the source
-of each.
+`maintenance` label adds no need of its own: a maintenance round reads and
+writes its playbook through routes the cloud listener also serves (see
+"Maintenance rounds" below), so a round needs `fleet` only when one of the
+sources above says so, such as a playbook body that names `ignite ticket list`.
+`person` is the capability no machine offers, so every `[machine]` table lacks
+it. `ignite_core::needs::effective_needs` works out a ticket's needs with the
+source of each.
+
+**Maintenance rounds.** A maintenance round is a ticket labeled `maintenance`
+that does one round of a playbook: the meta-ticket of the same label whose body
+says how to do a round and whose notes carry what rounds leave each other. The
+round is a scheduled copy under the playbook, or a ticket whose
+`maintenance_playbook` metadata names it, or else the playbook is the only open
+maintenance meta-ticket. Two commands serve a round on a fleet machine and in a
+cloud session alike (`ignite_core::maintenance` and
+`ignite_hub::routes::maintenance`):
+
+- `ignite ticket maintenance context <round>` prints the round's theme, the
+  playbook's body and notes, the tickets in progress with the paths their text
+  names, and the bug reports filed or closed since the notes'
+  `Bug reports reviewed through:` time (the last 14 days without one), with no
+  metadata or attachments, each list and text cut to a fixed size. It records on
+  the round's metadata the theme it takes (`maintenance_theme`, which a filer
+  may set, otherwise the notes' `Next theme:`) and the parts of the notes it
+  read (`maintenance_base`).
+- `ignite ticket maintenance apply <round>` merges the round's own notes (a
+  `Round:` line, any `... reviewed through:` lines and the theme's
+  `Candidates:`) into the playbook's notes. It replaces only the round's theme's
+  candidates, the review cursors and the `Next theme:` line when it named this
+  theme, and puts the round's line first in `Recent rounds:`, which keeps eight.
+  It writes on condition that the playbook is still at the version it merged
+  against, and merges again when another write beat it. Another round's change
+  to the same theme since the context read refuses the apply until the round
+  reads again, while a cursor another round moved keeps that round's line, or
+  the later bug report time. Other themes are never touched, so rounds that run
+  at the same time keep each other's results.
+
+A cloud session may name only its own ticket as the round, and it changes the
+playbook only through the apply: the playbook's body and other fields, and the
+round's metadata, stay a fleet writer's to change.
 
 The hub's private listener publishes `[capabilities]`, each machine's `lacks`
 and `[pool.cloud]` when it starts, and dispatch reads them back with the check
@@ -7439,12 +7473,13 @@ from.
 `ignite ticket comment`, `ignite ticket create` (with `--parent` too),
 `ignite ticket update` of the session's own ticket, `ignite ticket batch` of
 `create` and `update` operations, `ignite ticket attachment list` and
-`ignite ticket attachment get` reach the cloud listener with the work token, and
-`ignite tell` runs on the hub with the session as its sender. Reads, comments,
-tells and creates work on any ticket as they do on a fleet machine. An urgent
-`ignite tell --now` marks the comment as a fleet machine's does but does not
-wait to hear what the holder's daemon did. Every other ticket verb, such as
-`ignite ticket list`, fails with `not available in a cloud session`.
+`ignite ticket attachment get` and `ignite ticket maintenance` of the session's
+own round reach the cloud listener with the work token, and `ignite tell` runs
+on the hub with the session as its sender. Reads, comments, tells and creates
+work on any ticket as they do on a fleet machine. An urgent `ignite tell --now`
+marks the comment as a fleet machine's does but does not wait to hear what the
+holder's daemon did. Every other ticket verb, such as `ignite ticket list`,
+fails with `not available in a cloud session`.
 
 An update from a cloud session must name the session's own ticket, and it may
 change only these things on it:

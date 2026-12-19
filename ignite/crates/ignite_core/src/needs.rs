@@ -2,12 +2,17 @@
 //! families. A machine offers capabilities (`[capabilities]` and `lacks` in `ignite.toml`, see
 //! [`crate::config::Capabilities`]) and a ticket needs them, from three sources:
 //!
-//! - its own `needs:<capability>` labels and the `maintenance` role;
+//! - its own `needs:<capability>` labels;
 //! - the `needs:` labels of its ancestors, each from the nearest ancestor that has it, so a label
 //!   on an epic covers its children, as pins are inherited (see [`crate::pins`]);
 //! - the files it changes, through `[capabilities.paths]`;
 //! - an `ignite` command in its text that only a fleet machine can run
 //!   ([`crate::hub_commands`]), which needs [`HUB_CAPABILITY`].
+//!
+//! A maintenance round (the `maintenance` label) needs nothing for its role: the cloud listener
+//! serves it the active tickets and bug reports its playbook reviews, and merges its notes into
+//! the playbook's ([`crate::maintenance`]). A round still needs the fleet through any of the
+//! sources above, such as a playbook body that names `ignite ticket list`.
 //!
 //! A `needs:` label whose value is not a declared capability is not a capability need, so a
 //! label left from before a capability was declared, or removed, constrains nothing.
@@ -20,7 +25,6 @@ use serde::{Deserialize, Serialize};
 use crate::config::Capabilities;
 use crate::hub_commands::{self, HUB_CAPABILITY};
 use crate::ids::TicketId;
-use crate::protocol::tickets::MAINTENANCE_LABEL;
 
 /// The prefix of a label that says a ticket needs a capability, as in `needs:fleet`.
 pub const NEEDS_PREFIX: &str = "needs:";
@@ -55,7 +59,7 @@ impl fmt::Display for Capability {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum NeedSource {
-    /// The ticket's own `needs:` or role label.
+    /// The ticket's own `needs:` label.
     Label,
     /// The `needs:` label of `ticket`, the nearest ancestor that has it.
     Inherited { ticket: TicketId },
@@ -116,15 +120,10 @@ pub fn effective_needs(
         let Some((parent, labels)) = lookup(&ticket) else {
             break;
         };
-        // A maintenance round reads repository-wide active tickets and bug reports and updates
-        // shared playbook notes. Scheduled copies carry the same role label as manually filed rounds.
         let own_labels = &ticket == id;
-        let role_need = (own_labels && labels.iter().any(|label| label == MAINTENANCE_LABEL))
-            .then_some(HUB_CAPABILITY);
         for capability in labels
             .iter()
             .filter_map(|label| label.strip_prefix(NEEDS_PREFIX))
-            .chain(role_need)
             .filter(|name| capabilities.declares(name))
         {
             let source = if own_labels {

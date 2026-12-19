@@ -324,6 +324,82 @@ pub fn graph(graph: &Value) -> String {
     )
 }
 
+/// `ticket maintenance context`: the round's theme, the playbook, then one line per active
+/// ticket and per bug report.
+pub fn maintenance_context(context: &Value) -> String {
+    let playbook = &context["playbook"];
+    let mut out = format!(
+        "round    {}  theme {}\nplaybook {}  {}\n\n{}\n\nnotes:\n{}\n",
+        text(context, "round"),
+        context["theme"],
+        text(playbook, "id"),
+        text(playbook, "title"),
+        text(playbook, "body").trim_end(),
+        text(playbook, "notes").trim_end(),
+    );
+    let _ = writeln!(out, "\nin progress:");
+    for work in context["active"].as_array().into_iter().flatten() {
+        let paths: Vec<&str> = work["paths"]
+            .as_array()
+            .map(|paths| paths.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        let _ = writeln!(
+            out,
+            "{}  {}  [{}]",
+            text(work, "id"),
+            text(work, "title"),
+            paths.join(", ")
+        );
+    }
+    let _ = writeln!(
+        out,
+        "\nbug reports filed or closed since {}:",
+        text(context, "bug_reports_since")
+    );
+    for report in context["bug_reports"].as_array().into_iter().flatten() {
+        let closed = match report["close_reason"].as_str() {
+            Some(reason) => format!("  closed: {reason}"),
+            None => String::new(),
+        };
+        let _ = writeln!(
+            out,
+            "{}  {}  {}{closed}\n    {}",
+            text(report, "id"),
+            text(report, "status"),
+            text(report, "title"),
+            text(report, "body").replace('\n', "\n    "),
+        );
+    }
+    if context["truncated"] == true {
+        let _ = writeln!(out, "\n(cut to stay within the snapshot's bounds)");
+    }
+    out
+}
+
+/// `ticket maintenance apply`.
+pub fn maintenance_applied(applied: &Value) -> String {
+    let mut out = format!(
+        "applied  theme {} to {}'s notes",
+        applied["theme"],
+        text(applied, "playbook")
+    );
+    if let Some(next) = applied["next_theme"].as_u64() {
+        let _ = write!(out, "; next theme {next}");
+    }
+    let kept: Vec<&str> = applied["kept_cursors"]
+        .as_array()
+        .map(|kept| kept.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    if !kept.is_empty() {
+        let _ = write!(
+            out,
+            "\nkept     another round's {} cursor, written after this round read",
+            kept.join(" and ")
+        );
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

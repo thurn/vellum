@@ -96,6 +96,7 @@ pub type Query = Vec<(&'static str, String)>;
 pub fn cloud_path<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
     match path {
         ["tickets", id] => Some((vec!["tickets", id], Vec::new())),
+        ["maintenance", "context"] => Some((vec!["maintenance", "context"], Vec::new())),
         ["tickets", id, "attachments", name] => Some((
             vec!["attachments", name],
             vec![("ticket", (*id).to_owned())],
@@ -107,8 +108,12 @@ pub fn cloud_path<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
 /// The cloud listener's route and body for a write of the private API: a `POST /batch` of
 /// `create` and `update` operations files tickets and updates the session's own ticket
 /// (`/tickets`, where the hub says which updates it refuses), and one of a single comment
-/// comments on a ticket (`/comments`).
+/// comments on a ticket (`/comments`). A maintenance round's apply goes to the route of the same
+/// path.
 pub fn cloud_write(path: &[&str], body: &Value) -> Option<(&'static str, Value)> {
+    if path == ["maintenance", "apply"] {
+        return Some(("maintenance/apply", body.clone()));
+    }
     if path != ["batch"] {
         return None;
     }
@@ -252,8 +257,9 @@ impl Hub {
     pub fn post(&self, path: &[&str], body: &Value, replay_safe: bool) -> Result<Response> {
         if self.cloud {
             let (route, body) = cloud_write(path, body).ok_or_else(|| usage(CLOUD_REFUSAL))?;
+            let route: Vec<&str> = route.split('/').collect();
             return self.send(
-                &self.join(&[route], &[]),
+                &self.join(&route, &[]),
                 Some((WriteMethod::Post, &body)),
                 replay_safe,
                 self.retry_for,
@@ -685,5 +691,19 @@ mod tests {
         let refused = http_failure(404, r#"{"error": "Ticket x not found"}"#);
         assert_eq!(refused.exit, Exit::Usage);
         assert_eq!(refused.message, "hub returned HTTP 404: Ticket x not found");
+    }
+
+    /// A maintenance round's commands reach routes the cloud listener serves, so a cloud round
+    /// is not refused them as it is `ignite ticket list`.
+    #[test]
+    fn maintenance_commands_map_to_cloud_routes() {
+        use ignite_core::protocol::cloud::{CLOUD_PREFIX, cloud_route};
+        let (path, _) = cloud_path(&["maintenance", "context"]).unwrap();
+        assert!(cloud_route("GET", &format!("{CLOUD_PREFIX}/{}", path.join("/"))).is_some());
+        let body = json!({"round": "T1"});
+        let (route, sent) = cloud_write(&["maintenance", "apply"], &body).unwrap();
+        assert_eq!(sent, body);
+        assert!(cloud_route("POST", &format!("{CLOUD_PREFIX}/{route}")).is_some());
+        assert!(cloud_path(&["tickets"]).is_none());
     }
 }

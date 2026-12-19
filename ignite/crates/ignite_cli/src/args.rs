@@ -6,7 +6,9 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 
 use crate::fleet::FleetCommand;
 pub use pool::PoolCommand;
-pub use ticket::{DepCommand, RegressionCommand, TicketCommand, TicketFieldArgs};
+pub use ticket::{
+    DepCommand, MaintenanceCommand, RegressionCommand, TicketCommand, TicketFieldArgs,
+};
 
 /// Builds, checks and delivery for agents. Run `ignite prime` for the whole workflow.
 #[derive(Debug, Parser)]

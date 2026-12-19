@@ -120,6 +120,12 @@ pub enum TicketCommand {
         #[command(subcommand)]
         command: crate::ticket::attach::AttachmentCommand,
     },
+    /// A maintenance round's work with its playbook, on a fleet machine or in a cloud session:
+    /// read what the round reviews, or merge the round's own notes into the playbook's.
+    Maintenance {
+        #[command(subcommand)]
+        command: MaintenanceCommand,
+    },
     /// Show one or more tickets.
     Show {
         #[arg(required = true)]
@@ -296,4 +302,16 @@ pub enum RegressionCommand {
         #[arg(short = 'm', long = "message")]
         note: String,
     },
+}
+
+/// `ignite ticket maintenance`.
+#[derive(Debug, Subcommand)]
+pub enum MaintenanceCommand {
+    /// The round's theme, its playbook's body and notes, the tickets in progress and the paths
+    /// they name, and the bug reports filed or closed since the notes' cursor. Records the theme
+    /// and the notes read, against which `apply` tells this round's changes from another's.
+    Context { round: String },
+    /// Merges the round's notes (a `Round:` line, any `... reviewed through:` lines and its
+    /// theme's `Candidates:`) into the playbook's notes, keeping other rounds' themes.
+    Apply { round: String },
 }

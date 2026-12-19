@@ -10,7 +10,9 @@
 //!   and files tickets, as a fleet worker does, and sends its own ticket's saved work, claims,
 //!   lands, releases and closes it, asks for delegated commands ([`crate::protocol::delegation`]), and
 //!   reads the fleet's result cache and check history, requests verification of a staging
-//!   failure and sends its own commands' records; it
+//!   failure and sends its own commands' records, and when its ticket is a maintenance round
+//!   reads the round's context and merges the round's notes into its playbook
+//!   ([`crate::maintenance`]); it
 //!   is revoked when the ticket lands, is released or closes, and 24 hours after it was minted
 //!   at the latest;
 //! - the [`TokenScope::Report`] token posts the transcript digest, usage, one whole transcript
@@ -90,6 +92,12 @@ cloud_routes! {
     // operations of the token's own ticket's notes, estimates and non-policy labels, answered
     // as that route answers.
     CreateTicket => ("POST", "/tickets", Some(TokenScope::Work)),
+    // The `MaintenanceContext` of the token's own ticket, a maintenance round (see
+    // `maintenance`), recording the theme it takes and the notes it read.
+    MaintenanceContext => ("GET", "/maintenance/context", Some(TokenScope::Work)),
+    // Merges the token's own round's notes into its playbook's notes, answered with
+    // `MaintenanceApplied`.
+    MaintenanceApply => ("POST", "/maintenance/apply", Some(TokenScope::Work)),
     // A `CloudTell`, an `ignite tell` from the session, answered with a `CloudTold`.
     Tell => ("POST", "/tells", Some(TokenScope::Work)),
     // The attachments of the ticket `?ticket=<id>` names (the token's own without it) and of

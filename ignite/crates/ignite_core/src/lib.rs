@@ -23,6 +23,7 @@ pub mod hub_commands;
 pub mod ids;
 pub mod inputs;
 pub mod machine_speed;
+pub mod maintenance;
 pub mod manifest;
 pub mod mix;
 pub mod needs;

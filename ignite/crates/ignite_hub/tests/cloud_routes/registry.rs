@@ -56,10 +56,12 @@ fn every_registered_route_reaches_a_handler_through_the_cloud_listener() {
             Some(TokenScope::Report) => Some(tokens.report.as_str()),
             None => None,
         };
-        // An empty body reaches each handler without a claim, landing or release.
+        // An empty body reaches each handler without a claim, landing or release. The
+        // maintenance routes refuse a ticket that is not a maintenance round with a 403.
         let reply = hubs.cloud(route.method, &path, token, b"");
         assert!(
-            matches!(reply.status, 200 | 400 | 404) && reply.json()["error"] != "Unknown route",
+            matches!(reply.status, 200 | 400 | 403 | 404)
+                && reply.json()["error"] != "Unknown route",
             "{} {path}: {} {}",
             route.method,
             reply.status,

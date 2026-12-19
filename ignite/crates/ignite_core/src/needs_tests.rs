@@ -200,3 +200,45 @@ fn a_ticket_naming_a_hub_command_needs_fleet() {
         []
     );
 }
+
+/// A maintenance round reaches what its playbook reviews through the cloud listener, so its
+/// label alone needs nothing. A `needs:fleet` label, inherited or its own, or a hub command its
+/// text names still keeps it on the fleet.
+#[test]
+fn a_maintenance_round_needs_the_fleet_only_from_an_explicit_source() {
+    let hub = FakeHub::default();
+    hub.insert_ticket(ticket("M", &["maintenance"]));
+    hub.insert_ticket(ticket("M.1", &["maintenance", "tier:high"]));
+    hub.insert_ticket(ticket("M.2", &["maintenance", "needs:fleet"]));
+    hub.insert_ticket(ticket("F", &["needs:fleet"]));
+    hub.insert_ticket(ticket("F.1", &["maintenance"]));
+    assert_eq!(needs_of(&hub, "M.1", &[]), []);
+    assert_eq!(
+        needs_of(&hub, "M.2", &[]),
+        [need("fleet", NeedSource::Label)]
+    );
+    assert_eq!(
+        needs_of(&hub, "F.1", &[]),
+        [need(
+            "fleet",
+            NeedSource::Inherited {
+                ticket: "F".parse().unwrap()
+            }
+        )]
+    );
+    let text = "Run `ignite ticket list --label bug-report --all --json`.";
+    let lookup = |id: &TicketId| {
+        hub.ticket(id)
+            .ok()
+            .map(|detail| (detail.ticket.parent, detail.ticket.labels))
+    };
+    assert_eq!(
+        effective_needs(&"M.1".parse().unwrap(), lookup, &[], text, &capabilities()),
+        [need(
+            "fleet",
+            NeedSource::Command {
+                command: "ignite ticket list".to_owned()
+            }
+        )]
+    );
+}

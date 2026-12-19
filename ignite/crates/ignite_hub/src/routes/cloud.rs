@@ -187,6 +187,9 @@ pub fn handle(
         CloudRouteKind::Comment => cloud_work::comment(conn, grant, call.body, now),
         CloudRouteKind::CreateTicket => cloud_work::create(conn, grant, call.body, now),
         CloudRouteKind::Tell => cloud_work::tell(conn, grant, call.body, now),
+        CloudRouteKind::MaintenanceContext | CloudRouteKind::MaintenanceApply => {
+            maintenance_round(conn, grant, call, now)
+        }
         CloudRouteKind::Attachments => cloud_work::attachments(conn, grant, call.query),
         CloudRouteKind::Bundle => cloud_work::bundle(conn, grant, call.body, files, now),
         CloudRouteKind::Claim => cloud_work::claim(conn, grant, call.body, now),
@@ -435,6 +438,45 @@ fn registrable(
 /// The path after [`CLOUD_PREFIX`].
 pub fn rest_of(path: &str) -> &str {
     path.strip_prefix(CLOUD_PREFIX).unwrap_or(path)
+}
+
+/// A maintenance route for the token's own ticket. A round named in the query or the body must be
+/// that ticket: a session reads the context of, and applies, no other round.
+fn maintenance_round(
+    conn: &mut Connection,
+    grant: &Grant,
+    call: &CloudCall<'_>,
+    now: Timestamp,
+) -> Response {
+    let apply = call.route.kind == CloudRouteKind::MaintenanceApply;
+    let named = if apply {
+        serde_json::from_slice::<serde_json::Value>(call.body)
+            .ok()
+            .and_then(|body| body["round"].as_str().map(str::to_owned))
+    } else {
+        call.query
+            .iter()
+            .find(|(key, _)| key == "round")
+            .map(|(_, value)| value.clone())
+    };
+    if let Some(named) = named {
+        match ignite_store::hub::tickets::resolve(conn, &named) {
+            Ok(Some(id)) if id == grant.ticket => {}
+            Ok(_) => {
+                return failure(
+                    403,
+                    &format!("a cloud session's round is its own ticket {}", grant.ticket),
+                );
+            }
+            Err(error) => return failure(500, &error.to_string()),
+        }
+    }
+    let writer = cloud_writer(grant);
+    if apply {
+        super::maintenance::apply(conn, &grant.ticket, &writer, now)
+    } else {
+        super::maintenance::context(conn, &grant.ticket, &writer, now)
+    }
 }
 
 fn failure(status: u16, message: &str) -> Response {

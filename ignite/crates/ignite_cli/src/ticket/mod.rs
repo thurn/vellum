@@ -20,7 +20,7 @@ use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::tickets::BLOCK_HELD_REVIEW;
 use serde_json::{Value, json};
 
-use crate::args::{DepCommand, RegressionCommand, TicketCommand};
+use crate::args::{DepCommand, MaintenanceCommand, RegressionCommand, TicketCommand};
 use crate::client::session_from_env;
 pub(crate) use http::{Failure, Hub};
 use http::{Result, usage};
@@ -229,7 +229,24 @@ fn close_ticket(hub: &Hub, id: &str, reason: &str) -> Result<Reply> {
     Ok(closed)
 }
 
-/// The verbs that only read, or `None` for the ones that write.
+/// `ticket maintenance context` and `apply`.
+fn maintenance(hub: &Hub, command: &MaintenanceCommand) -> Result<Reply> {
+    Ok(match command {
+        MaintenanceCommand::Context { round } => {
+            let query = [("round", round.clone())];
+            let value = read(hub, &["maintenance", "context"], &query)?;
+            reply(value, render::maintenance_context)
+        }
+        MaintenanceCommand::Apply { round } => {
+            let body = json!({ "round": round });
+            let value = hub.post(&["maintenance", "apply"], &body, false)?.json()?;
+            reply(value, render::maintenance_applied)
+        }
+    })
+}
+
+/// The verbs that only read, and a maintenance round's apply, which writes only through the
+/// hub's merge, or `None` for the other verbs that write.
 fn lookup(hub: &Hub, command: &TicketCommand) -> Result<Option<Reply>> {
     Ok(Some(match command {
         TicketCommand::Show {
@@ -290,6 +307,7 @@ fn lookup(hub: &Hub, command: &TicketCommand) -> Result<Option<Reply>> {
             brief_reply(read(hub, &["tickets"], &query)?, render::list)
         }
         TicketCommand::Attachment { command } => attach::attachment(hub, command)?,
+        TicketCommand::Maintenance { command } => maintenance(hub, command)?,
         TicketCommand::Graph { all } => {
             let mut query = vec![];
             flag(&mut query, "all", *all);

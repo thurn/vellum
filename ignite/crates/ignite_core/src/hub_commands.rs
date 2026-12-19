@@ -2,7 +2,10 @@
 //! hub's private data, which a cloud session's token does not reach. The cloud listener serves a
 //! cloud session only the routes in [`crate::protocol::cloud::CLOUD_ROUTES`]: reading any
 //! ticket, commenting, filing tickets and updating its own ticket's notes, estimates and
-//! labels, and handing back or closing its own ticket.
+//! labels, reading a maintenance round's context and merging the round's notes into its
+//! playbook (`ignite ticket maintenance`, see [`crate::maintenance`]), and handing back or
+//! closing its own ticket. So a maintenance round whose text names none of these commands may
+//! run in the cloud, while one that names `ignite ticket list` stays on the fleet.
 //!
 //! Two parts of Ignite read [`HUB_COMMANDS`]. In a cloud session the `ignite` executable
 //! refuses a command the table marks [`Refusal::Whole`] before it sends anything, and says to
@@ -61,8 +64,9 @@ const fn partly(words: &'static [&'static str]) -> HubCommand {
 }
 
 /// Every command a cloud session is refused, wholly or in part. `ignite close` and
-/// `ignite release` of the session's own ticket, `ignite ticket show`, `comment`, `create` and
-/// `attachment`, and `ignite tell` all work in a cloud session, so none is here.
+/// `ignite release` of the session's own ticket, `ignite ticket show`, `comment`, `create`,
+/// `attachment` and `maintenance`, and `ignite tell` all work in a cloud session, so none is
+/// here.
 pub const HUB_COMMANDS: &[HubCommand] = &[
     whole(&["ledger"]),
     whole(&["fleet"]),

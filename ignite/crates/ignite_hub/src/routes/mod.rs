@@ -17,6 +17,7 @@ pub mod feed;
 pub mod fleet;
 pub mod ledger;
 pub mod listings;
+pub mod maintenance;
 pub mod tickets;
 pub mod tip_rounds;
 pub mod transcripts;
