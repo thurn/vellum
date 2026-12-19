@@ -5,7 +5,7 @@ message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action press button "Settings"
 action still
-action wheel region "menu body" 0,-1000
+action wheel region "menu body" 0,-1250
 action still
 action still
 action press button "Card Language"
