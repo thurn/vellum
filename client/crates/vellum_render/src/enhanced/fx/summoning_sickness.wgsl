@@ -36,12 +36,16 @@ fn shade_summoning_sickness(
     let reach = 0.085 + 0.065 * smoothstep(0.22, 0.6, smoke);
     let on_frame = smoothstep(-0.03, 0.0, d);
     let out = sqrt(1.0 - smoothstep(-0.01, reach, d));
-    let density = on_frame * out * (0.15 + 0.85 * smoothstep(0.22, 0.7, smoke));
+    // Fine streaks along the outward direction break the band into wisps, so it reads as smoke
+    // and not as a glow or a selection outline.
+    let streak = vfx_fbm(vec2<f32>(cos(a), sin(a)) * (2.5 + 16.0 * d) + vec2<f32>(9.1, seed * 5.0));
+    let thick = smoothstep(0.3, 0.68, smoke) * (0.45 + 0.55 * smoothstep(0.25, 0.65, streak));
+    let density = on_frame * out * (0.06 + 0.94 * thick);
     // Arena's smoke is dark on its light table. Vellum's table is dark, where black smoke can
     // reach at most about 2:1 contrast, so the smoke is pale (`tint`) and only a thin dark rim
     // next to the frame keeps it from merging with the card's own edge.
     let rim = 1.0 - smoothstep(0.0, 0.035, d);
-    let alpha = max(min(density * 0.95, 0.85), 0.55 * rim * on_frame) * tint.a;
+    let alpha = max(min(density * 0.9, 0.8), 0.55 * rim * on_frame) * tint.a;
     // The thickest wisps catch more light, so the smoke has body and churns visibly.
     let lit = smoothstep(0.5, 0.85, near) * smoothstep(0.0, 0.04, d) * 0.6;
     let pale = mix(tint.rgb, vec3<f32>(0.86, 0.9, 0.96), lit);
