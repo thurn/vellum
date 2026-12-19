@@ -168,7 +168,7 @@ pub(in crate::derive) fn spent_mana_openings(def: &'static CardDef) -> Vec<Openi
         .collect()
 }
 
-fn lands_for_mana_spent(price: ManaCost, required: ManaCost) -> Option<Vec<Permanent>> {
+pub(super) fn lands_for_mana_spent(price: ManaCost, required: ManaCost) -> Option<Vec<Permanent>> {
     if required.hybrid.has_pairs() || required.total(0) > price.total(0) {
         return None;
     }
