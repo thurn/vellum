@@ -48,6 +48,11 @@ targets:
         ENABLE_BITCODE: false
         INFOPLIST_FILE: $(VELLUM_CLIENT_CRATE_DIR)/ios/Vellum/Info.plist
         GENERATE_INFOPLIST_FILE: false
+    dependencies:
+      # iroh (vellum_link_iroh) reads network interfaces through the system_configuration
+      # crate and the system DNS servers through netdev, which call these system libraries.
+      - sdk: SystemConfiguration.framework
+      - sdk: libresolv.tbd
     scheme:
       testTargets: [VellumUITests]
   VellumUITests:
