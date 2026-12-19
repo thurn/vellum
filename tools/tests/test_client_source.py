@@ -105,6 +105,44 @@ def test_a_failed_rsync_replaces_the_copy(tmp_path: Path, bash_executable: str) 
     assert not (home / "client-source" / "stale").exists()
 
 
+def test_a_copy_that_cannot_be_deleted_is_moved_aside(
+    tmp_path: Path, bash_executable: str
+) -> None:
+    """On cygnus one file of the copy had a corrupt inode, so rsync exited 23 and `rm -rf` could
+    not delete the copy either. The copy is now moved aside, and the files that arrived are used.
+    """
+    sent = tmp_path / "sent"
+    (sent / "engine").mkdir(parents=True)
+    (sent / "engine" / "lib.rs").write_text("fn main() {}\n")
+    archive = subprocess.run(
+        ["tar", "-c", "-f", "-", "-C", str(sent), "engine"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    home = tmp_path / "home"
+    (home / "client-source" / "broken").mkdir(parents=True)
+    (home / "client-source" / "broken" / "tests.rs").write_text("old\n")
+    # The first `rm -rf` clears the incoming directory; only removing the copy fails.
+    shell = (
+        'export HOME="$PWD"\nset -e\nrsync() { return 23; }\n'
+        'rm() { if [ "$2" = "$HOME/client-source" ]; then return 1; fi; command rm "$@"; }\n'
+    )
+    done = subprocess.run(
+        [bash_executable, "-c", shell + source.stream_script(source.take_in_script())],
+        input=archive,
+        cwd=home,
+        capture_output=True,
+        check=True,
+        timeout=60,
+    )
+    assert b"moving it into" in done.stderr
+    assert (
+        home / "client-source" / "engine" / "lib.rs"
+    ).read_text() == "fn main() {}\n"
+    (moved,) = (home / "client-source-stale").iterdir()
+    assert (moved / "broken" / "tests.rs").read_text() == "old\n"
+
+
 def test_a_file_list_longer_than_a_pipe_holds_is_sent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

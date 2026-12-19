@@ -38,6 +38,8 @@ SOURCES: tuple[str, ...] = (
 # In the machine: where the sources arrive, and the copy the gates build from.
 INCOMING = "$HOME/client-incoming"
 SOURCE = "$HOME/client-source"
+# Where a copy goes that `rm -rf` could not delete (see [`take_in_script`]).
+STALE = "$HOME/client-source-stale"
 # Where in the machine's home the recordings pack arrives (`send_pack`), as `VELLUM_CACHE` for
 # the programs that read it.
 VM_CACHE = "client-cache"
@@ -71,7 +73,12 @@ def take_in_script() -> str:
     with 23 ("some files could not be transferred") on every run for a day, and the script's
     `set -e` stopped the startup count there. So a failed copy is reported with its code, and
     the copy is replaced whole with the files that arrived: that costs one rebuild of the
-    workspace's own crates, where the failure cost every count."""
+    workspace's own crates, where the failure cost every count.
+
+    The cause on cygnus was one corrupt inode in the copy: XFS answered every `stat` of that file
+    with "Structure needs cleaning", so `rm -rf` could not delete it either. Renaming a directory
+    does not read the inodes inside it, so a copy that cannot be deleted is moved into
+    [`STALE`], and the count goes on. Only `xfs_repair` frees that space."""
     return f"""rm -rf {INCOMING} && mkdir -p {INCOMING} {SOURCE}
 tar -x -C {INCOMING} <&{STREAM_FD}
 cat <&{STREAM_FD} >/dev/null
@@ -80,9 +87,10 @@ if ! rsync -r --checksum --delete {INCOMING}/ {SOURCE}/; then
   echo "client sources: rsync could not update {SOURCE}; replacing it" >&2
   chmod -R u+rwX {SOURCE} 2>/dev/null || true
   if ! rm -rf {SOURCE}; then
-    echo "client sources: cannot remove {SOURCE}; files not owned by $(id -un):" >&2
+    echo "client sources: cannot remove {SOURCE}; moving it into {STALE}" >&2
     find {SOURCE} ! -user "$(id -u)" -print 2>/dev/null | head -n 20 >&2
-    exit 1
+    mkdir -p {STALE}
+    mv {SOURCE} "$(mktemp -u {STALE}/client-source.XXXXXX)" || exit 1
   fi
   mv {INCOMING} {SOURCE}
 fi
