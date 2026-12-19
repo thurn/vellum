@@ -258,7 +258,10 @@ def test_a_parent_target_after_a_mass_effect_is_those() -> None:
 
 
 def test_a_parent_target_after_exiling_itself_is_those() -> None:
-    assert chain("flickering spirit")[1] == "return_to_battlefield(those())"
+    assert chain("flickering spirit")[1] == (
+        "put_onto_battlefield(&PutOnto { objects: those(), under: None, tapped: false, "
+        "linked: false, attacking: None, counters: None })"
+    )
 
 
 def test_a_parent_target_of_a_granted_trigger_is_its_own_permanent() -> None:
