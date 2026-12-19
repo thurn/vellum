@@ -44,8 +44,10 @@ def imported_at_load(
         if isinstance(node, ast.If):
             if "TYPE_CHECKING" not in ast.unparse(node.test):
                 pending.extend(node.body + node.orelse)
-        elif isinstance(node, ast.Try):
+        elif isinstance(node, (ast.Try, ast.TryStar)):
             pending.extend(node.body + node.orelse + node.finalbody)
+            for handler in node.handlers:
+                pending.extend(handler.body)
         elif deep and isinstance(
             node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.With)
         ):
@@ -165,21 +167,22 @@ def test_the_oracle_family_hashes_only_its_run_modules_whole() -> None:
     while a module that only builds the exported Java and Forge JSON is hashed through each
     check's digest and reruns only the scenarios whose export it changed. In the 7 days to
     2026-12-10, 22 tip rounds reran the whole family for an edit to such a module alone. So
-    the family's Python `inputs` are exactly the adapter's `RUN_MODULES`, and every other
-    module it loads is a `digest_input` (the test above holds that every one is declared).
+    the fixed oracle families' Python `inputs` are exactly the adapter's `RUN_MODULES`, and
+    every other module they load is a `digest_input`. The generated family discovers new
+    scenarios when it runs, so it uses a different input list.
     """
     from vellum_tools.ignite import oracle
 
-    family = tomllib.loads((REPO / "ignite/checks/oracle.toml").read_text())["family"][
-        "oracle"
-    ]
-    modules = {p for p in family["inputs"] if p.endswith(".py")}
-    assert modules == set(oracle.RUN_MODULES)
+    families = tomllib.loads((REPO / "ignite/checks/oracle.toml").read_text())["family"]
     files = python.project_files(REPO / "tools")
-    deep = deep_in(files, family["digest_inputs"])
-    export_only = set(loaded("vellum_tools.ignite.oracle", files, deep)) - modules
-    assert export_only <= set(family["digest_inputs"])
-    assert "tools/src/vellum_tools/xmage_java.py" in export_only
+    for name in ("oracle", "oracle-nightly"):
+        family = families[name]
+        modules = {p for p in family["inputs"] if p.endswith(".py")}
+        assert modules == set(oracle.RUN_MODULES), name
+        deep = deep_in(files, family["digest_inputs"])
+        export_only = set(loaded("vellum_tools.ignite.oracle", files, deep)) - modules
+        assert export_only <= set(family["digest_inputs"]), name
+        assert "tools/src/vellum_tools/xmage_java.py" in export_only, name
 
 
 def test_every_oracle_harness_file_belongs_to_one_engine() -> None:
@@ -289,19 +292,18 @@ def test_the_closure_follows_imports_at_load_and_skips_those_in_functions(
     package = tmp_path / "src" / "pkg"
     package.mkdir(parents=True)
     (package / "__init__.py").write_text("")
-    (package / "a.py").write_text("from . import b\n\ndef f():\n    from . import c\n")
+    (package / "a.py").write_text(
+        "try:\n    from . import b\nexcept ImportError:\n    from . import fallback\n"
+        "\ndef f():\n    from . import c\n"
+    )
     (package / "b.py").write_text("import pkg.d\n")
     (package / "c.py").write_text("")
     (package / "d.py").write_text("")
+    (package / "fallback.py").write_text("")
     files = python.project_files(tmp_path)
-    assert closure("pkg.a", files) == {"pkg", "pkg.a", "pkg.b", "pkg.d"}
-    assert closure("pkg.a", files, lambda m: m == "pkg.a") == {
-        "pkg",
-        "pkg.a",
-        "pkg.b",
-        "pkg.c",
-        "pkg.d",
-    }
+    at_load = {"pkg", "pkg.a", "pkg.b", "pkg.d", "pkg.fallback"}
+    assert closure("pkg.a", files) == at_load
+    assert closure("pkg.a", files, lambda m: m == "pkg.a") == at_load | {"pkg.c"}
 
 
 def test_every_crate_input_names_a_workspace_package() -> None:
@@ -581,7 +583,15 @@ def test_warm_python_does_not_make_a_compiling_adapter_free() -> None:
             "counts",
             "ignite-clippy",
         }:
-            assert family["compiles_in_adapter"], name
+            assert family.get("compiles_in_adapter"), name
+
+    # The phone Clippy adapter relies on a product to compile its units. Without
+    # that dependency, a current Python environment could let it compile from cold.
+    client = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())
+    phone_clippy = "client-phone-clippy"
+    assert phone_clippy in families[phone_clippy]["needs"]
+    assert client["product"][phone_clippy]["compiles"]
+
     lint = families["ignite-clippy"]
     assert lint["always"]
     triggers = lint["zero_extra_builds_always_when"]
