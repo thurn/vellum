@@ -344,7 +344,9 @@ def cast_from_zone(code: Node, build: Build) -> str:
 
 
 # "Until end of turn, you may play that card", the words Phase's `PlayFromExile` stands for.
-PLAY_THOSE: re.Pattern[str] = re.compile(r"\byou may play (?:that|those|it|them)\b", re.I)
+PLAY_THOSE: re.Pattern[str] = re.compile(
+    r"\byou may play (?:that|those|it|them)\b", re.I
+)
 # Words of a play permission that `CastTerms::PLAIN.played()` does not say.
 PLAY_OTHER: re.Pattern[str] = re.compile(
     r"without paying|any type|any color|\bspend\b|\bnext turn\b|\binstead\b", re.I
@@ -380,7 +382,8 @@ def grant_casting_permission(code: Node, build: Build) -> str:
         )
     if build.scope.duration not in (None, "UntilEndOfTurn"):
         raise Unsupported(
-            "ability.duration: GrantCastingPermission", "GrantCastingPermission.duration"
+            "ability.duration: GrantCastingPermission",
+            "GrantCastingPermission.duration",
         )
     if not PLAY_THOSE.search(build.description) or PLAY_OTHER.search(build.description):
         raise Unsupported(

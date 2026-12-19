@@ -322,7 +322,9 @@ def test_a_still_a_land_rider_after_a_stated_duration_is_dropped() -> None:
 
 def test_a_permanent_duration_in_text_that_states_one_is_refused() -> None:
     value = copy.deepcopy(CARDS["Balduvian Frostwaker"])
-    value["description"] = "{U}, {T}: Target snow land becomes a creature until your next turn."
+    value["description"] = (
+        "{U}, {T}: Target snow land becomes a creature until your next turn."
+    )
     with pytest.raises(phase_draft.Unsupported) as raised:
         phase_draft.ability(value)
     assert raised.value.node_kind == "duration:Permanent"
