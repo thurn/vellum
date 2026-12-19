@@ -115,6 +115,9 @@ pub struct ReadyTicket {
     /// The capabilities the ticket needs, each with its source ([`crate::needs`]). A machine
     /// that does not offer one of them is never offered the ticket.
     pub needs: Vec<Need>,
+    /// Whether the ticket's work is a long run in the machine's batch class
+    /// ([`crate::placement::is_batch`]), which placement spreads across machines.
+    pub batch: bool,
 }
 
 /// The committed work a ready ticket already has, which dispatch offers ahead of new work.

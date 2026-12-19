@@ -39,6 +39,7 @@ fn ticket(families: &[(&str, Platforms)]) -> ReadyTicket {
         pins: Pins::default(),
         needs_os: None,
         needs: Vec::new(),
+        batch: false,
     }
 }
 

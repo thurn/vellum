@@ -397,6 +397,7 @@ fn ordinary_probe(now: Timestamp) -> ReadyTicket {
         pins: Pins::default(),
         needs_os: None,
         needs: Vec::new(),
+        batch: false,
     }
 }
 

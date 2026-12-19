@@ -516,3 +516,63 @@ fn check_full_peer(warm: &CapacityReport) {
     let second = ask(&mut conn, &request("m-1", &capacity(false), 0), at(2.0));
     assert_eq!(second["ticket"], ids[1].as_str(), "{second}");
 }
+
+/// Gives `id` the body of a measuring shard, whose work is one long batch-class run.
+fn batch_shard(conn: &Connection, id: &TicketId) {
+    conn.execute(
+        "UPDATE tickets SET body = ?2 WHERE id = ?1",
+        (
+            id.as_str(),
+            "Run `ignite run --class batch --hang-limit 4h -- just measure` and edit \
+             `docs/overview.md`.",
+        ),
+    )
+    .unwrap();
+}
+
+fn run_on(conn: &Connection, id: &TicketId, machine: &str) {
+    conn.execute(
+        "UPDATE tickets SET status = 'in_progress', machine = ?2 WHERE id = ?1",
+        (id.as_str(), machine),
+    )
+    .unwrap();
+}
+
+#[test]
+fn sibling_batch_tickets_go_to_a_machine_without_batch_work_first() {
+    let mut conn = machines();
+    let shards = file(
+        &mut conn,
+        &[
+            ("measure shard 1", &[], &[]),
+            ("measure shard 2", &[], &[]),
+            ("measure shard 3", &[], &[]),
+        ],
+    );
+    for shard in &shards {
+        batch_shard(&conn, shard);
+    }
+    for machine in ["m-1", "m-2"] {
+        record(&conn, machine, &capacity(true), start());
+    }
+    run_on(&conn, &shards[0], "m-1");
+    // The machine already running a shard leaves the next ones to the peer that runs none.
+    let waiting = ask(&mut conn, &request("m-1", &capacity(false), 0), at(1.0));
+    let reason = waiting["nothing"].as_str().unwrap();
+    assert!(
+        reason.ends_with(
+            "is better placed on remote: it is batch work, and this machine runs 1 batch ticket \
+             against 0 there"
+        ),
+        "{reason}"
+    );
+    let second = ask(&mut conn, &request("m-2", &capacity(false), 0), at(2.0));
+    let second: TicketId = second["ticket"].as_str().unwrap().parse().unwrap();
+    run_on(&conn, &second, "m-2");
+    // With a shard running on each, the last one may start on either.
+    let third = ask(&mut conn, &request("m-1", &capacity(false), 0), at(3.0));
+    assert!(
+        shards[1..].iter().any(|s| s.as_str() == third["ticket"]) && third["ticket"] != second.as_str(),
+        "{third}"
+    );
+}

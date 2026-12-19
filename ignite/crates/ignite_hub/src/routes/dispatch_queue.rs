@@ -607,6 +607,7 @@ impl Snapshot {
         now: Timestamp,
     ) -> ReadyTicket {
         let text = format!("{}\n{}", ticket.body, ticket.acceptance);
+        let batch = ignite_core::placement::is_batch(&ticket.body);
         let mut files = named_implementation_files(&text, landed);
         files::add_check_files(
             &mut files,
@@ -678,6 +679,7 @@ impl Snapshot {
             id: ticket.id,
             // The caller sets it from `Requirements::needs`, which reads the labels.
             needs: Vec::new(),
+            batch,
         }
     }
 }

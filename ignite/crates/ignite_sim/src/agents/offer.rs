@@ -245,6 +245,7 @@ impl Offer<'_> {
             pins: Pins::default(),
             needs_os: None,
             needs: Vec::new(),
+            batch: false,
         }
     }
 

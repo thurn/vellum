@@ -31,6 +31,8 @@ pub(super) struct Placement<'a> {
     current: Option<CapacityReport>,
     /// The asker's speed, which scales its own estimate as each peer's scales theirs.
     speed: Speed,
+    /// The batch tickets in progress on the asker ([`batch_runs`]).
+    batch_runs: u32,
     peers: Vec<Peer>,
     /// Tickets deferred for the first time, whose deferral `/next` records once it holds the
     /// write lock: the choice itself only reads.
@@ -49,6 +51,21 @@ struct Peer {
     loads: Vec<ProviderLoad>,
     /// The capabilities the peer offers; `None` offers every one.
     capabilities: Option<Vec<String>>,
+    /// The batch tickets in progress on the peer ([`batch_runs`]).
+    batch_runs: u32,
+}
+
+/// How many batch tickets ([`placement::is_batch`]) are in progress on each machine, by its ID.
+fn batch_runs(conn: &Connection) -> Result<BTreeMap<String, u32>> {
+    let mut statement = conn.prepare(
+        "SELECT machine, count(*) FROM tickets
+         WHERE status = 'in_progress' AND machine IS NOT NULL AND instr(body, ?1) > 0
+         GROUP BY machine",
+    )?;
+    let runs = statement
+        .query_map([placement::BATCH_MARKER], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(runs)
 }
 
 fn compares(ticket: &ReadyTicket) -> bool {
@@ -70,6 +87,7 @@ impl<'a> Placement<'a> {
             asker,
             current: None,
             speed: Speed::ONE,
+            batch_runs: 0,
             peers: Vec::new(),
             deferred: RefCell::new(Vec::new()),
         };
@@ -85,6 +103,8 @@ impl<'a> Placement<'a> {
         if placement.current.is_none() {
             return Ok(placement);
         }
+        let runs = batch_runs(conn)?;
+        placement.batch_runs = runs.get(asker.machine.as_str()).copied().unwrap_or(0);
         let speeds = machine_speeds::speeds(conn, settings)?;
         let routing = super::families::routing::Routing::load(conn)?;
         for machine in fleet::machines(conn)? {
@@ -120,6 +140,7 @@ impl<'a> Placement<'a> {
                 holds,
             );
             peer.capabilities = routing.offers(&peer.name);
+            peer.batch_runs = runs.get(&peer.id).copied().unwrap_or(0);
             placement.peers.push(peer);
         }
         Ok(placement)
@@ -188,6 +209,7 @@ impl<'a> Placement<'a> {
             provider,
             busy: false,
             offers: self.asker.offers.as_deref(),
+            batch_runs: self.batch_runs,
         };
         let ticket = PlacementTicket {
             ready,
@@ -276,6 +298,7 @@ impl Peer {
             offers,
             loads,
             capabilities: None,
+            batch_runs: 0,
         }
     }
 
@@ -330,6 +353,7 @@ impl Peer {
             provider: Some(provider),
             busy,
             offers: self.capabilities.as_deref(),
+            batch_runs: self.batch_runs,
         })
     }
 }

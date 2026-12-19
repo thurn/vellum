@@ -35,6 +35,25 @@ pub const WORKER_MB_DEFAULT: u64 = 2_000;
 pub const FREE_TREE_KEEP: usize = 2;
 /// Retire surplus donors after a day without a lease.
 pub const FREE_TREE_RETIRE_HOURS: u32 = 24;
+/// After this wait, a machine that already runs batch work may take a batch ticket that was
+/// passed over for a peer with none, in case that peer never asks for it. An idle peer asks
+/// within seconds, so this is only a guard against a ticket that no other machine will take.
+pub const BATCH_PATIENCE_S: f64 = 600.0;
+
+/// The text in a ticket's body that marks its work as a long run in the batch class.
+///
+/// Tickets whose work is one long run, such as the shards of a measuring run, say so with the
+/// command they give the worker: `ignite run --class batch --hang-limit 4h -- <command>`. No
+/// ticket carries a `--cores` value or a label for it, so the command's class flag is the clearest
+/// signal that existing tickets already carry. A ticket that only mentions the flag in prose is
+/// also counted, which at worst sends it to a machine that runs no batch work.
+pub const BATCH_MARKER: &str = "--class batch";
+
+/// Whether a ticket body gives a batch-class run as its work ([`BATCH_MARKER`]).
+pub fn is_batch(text: &str) -> bool {
+    text.contains(BATCH_MARKER)
+}
+
 pub struct MachineView<'a> {
     pub name: &'a str,
     pub os: Os,
@@ -51,6 +70,8 @@ pub struct MachineView<'a> {
     pub busy: bool,
     /// The capabilities the machine offers; `None` offers every one.
     pub offers: Option<&'a [String]>,
+    /// How many batch tickets ([`is_batch`]) are in progress on the machine.
+    pub batch_runs: u32,
 }
 
 pub struct PlacementTicket<'a> {
@@ -149,6 +170,27 @@ fn patience_s(asker: &MachineView<'_>, best: &MachineView<'_>) -> f64 {
     }
 }
 
+/// Whether batch `ticket` goes to `peer` rather than `asker` because `peer` has a worker and the
+/// cores to start it now and runs less batch work, whatever their estimates.
+///
+/// Seen on 2026-12-19: three sibling shards of one measuring run, each a multi-hour
+/// `ignite run --class batch`, were all claimed by workers on jarvis within half an hour, the
+/// first two within a second of becoming ready. Two hours later all three were still running
+/// there with no core free, while cygnus had 8 cores free and multivac had room for 3 workers.
+/// Placement compared only build estimates, in which the fastest machine wins, and it did not
+/// count the batch runs a machine already held, so the first machine to ask took every shard.
+pub fn batch_spreads(
+    ticket: &PlacementTicket<'_>,
+    asker: &MachineView<'_>,
+    peer: &MachineView<'_>,
+) -> bool {
+    ticket.ready.batch
+        && !peer.busy
+        && peer.batch_runs < asker.batch_runs
+        && crate::admission::fits(peer.capacity.free_cores, ticket.ready.expected_cores)
+        && cost(ticket, peer).is_some()
+}
+
 /// Return the selected report as well as its name so the caller can explain the comparison.
 pub fn preferred_machine<'a, 'peers>(
     ticket: &PlacementTicket<'_>,
@@ -161,17 +203,26 @@ pub fn preferred_machine<'a, 'peers>(
         cost(ticket, machine).map(|seconds| (seconds, free_fraction(machine.capacity)))
     };
     let (here, here_free) = rank(asker)?;
+    let batch = ticket.ready.batch;
     let (best, there, there_free) = peers
         .iter()
+        // A peer that runs more batch work than the asker is no better place for batch work.
+        .filter(|peer| !batch || peer.batch_runs <= asker.batch_runs)
         .filter_map(|peer| rank(peer).map(|(seconds, free)| (peer, seconds, free)))
         .min_by(
             |(first, first_cost, first_free), (second, second_cost, second_free)| {
-                first_cost
-                    .total_cmp(second_cost)
+                let runs = |peer: &MachineView<'_>| if batch { peer.batch_runs } else { 0 };
+                runs(first)
+                    .cmp(&runs(second))
+                    .then_with(|| first_cost.total_cmp(second_cost))
                     .then_with(|| second_free.total_cmp(first_free))
                     .then_with(|| first.name.cmp(second.name))
             },
         )?;
+    if batch_spreads(ticket, asker, best) {
+        let waited = first_deferred.is_some_and(|first| now.seconds_since(first) >= BATCH_PATIENCE_S);
+        return (!waited).then_some(best);
+    }
     if first_deferred.is_some_and(|first| now.seconds_since(first) >= patience_s(asker, best)) {
         return None;
     }

@@ -17,7 +17,14 @@ pub fn why_placement(
     let warm: Vec<_> = placement::missing_outputs(ticket.ready, asker.capacity)
         .filter(|output| placement::holds_output(better.capacity, output))
         .collect();
-    let reason = if warm.is_empty() {
+    let reason = if placement::batch_spreads(ticket, asker, better) {
+        format!(
+            "it is batch work, and this machine runs {} batch {} against {} there",
+            asker.batch_runs,
+            if asker.batch_runs == 1 { "ticket" } else { "tickets" },
+            better.batch_runs
+        )
+    } else if warm.is_empty() {
         let here = placement::cost(ticket, asker).expect("the asker can take the ticket");
         let there = placement::cost(ticket, better).expect("the peer can take the ticket");
         if !here.total_cmp(&there).is_eq() && better.speed != asker.speed {

@@ -70,6 +70,7 @@ fn ticket(name: &str, epic: Option<&str>) -> ReadyTicket {
         pins: crate::pins::Pins::default(),
         needs_os: None,
         needs: Vec::new(),
+        batch: false,
     }
 }
 

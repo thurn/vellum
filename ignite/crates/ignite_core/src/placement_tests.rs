@@ -29,6 +29,7 @@ fn ready() -> ReadyTicket {
         pins: Pins::default(),
         needs_os: None,
         needs: Vec::new(),
+        batch: false,
     }
 }
 
@@ -50,6 +51,7 @@ fn machine<'a>(name: &'a str, capacity: &'a CapacityReport) -> MachineView<'a> {
         provider: Some("codex"),
         busy: false,
         offers: None,
+        batch_runs: 0,
     }
 }
 
@@ -323,4 +325,110 @@ fn a_slow_machine_waits_for_a_busy_faster_peer_while_near_equal_peers_do_not() {
     assert_eq!(takes(&ticket, &multivac, &busy_jarvis, None, first), None);
     // A memory-pressed busy peer never defers the asker.
     assert_eq!(takes(&ticket, &cygnus, &pressed_jarvis, None, first), None);
+}
+
+/// Hands out `shards` batch tickets one at a time. Each round, the machines ask in the order
+/// given and the first that does not defer takes the ticket, as the hub would see it when every
+/// idle machine polls. Returns how many each machine took.
+fn spread_shards(machines: &mut [MachineView<'_>], shards: usize) -> Vec<u32> {
+    let mut ready = ready();
+    ready.batch = true;
+    let ticket = ticket(&ready);
+    for _ in 0..shards {
+        let taker = (0..machines.len())
+            .find(|&i| {
+                let peers: Vec<_> = machines
+                    .iter()
+                    .enumerate()
+                    .filter(|&(j, _)| j != i)
+                    .map(|(_, peer)| MachineView { ..*peer })
+                    .collect();
+                takes(&ticket, &machines[i], &peers, None, Timestamp::EPOCH).is_none()
+            })
+            .expect("some machine takes the shard");
+        machines[taker].batch_runs += 1;
+    }
+    machines.iter().map(|machine| machine.batch_runs).collect()
+}
+
+#[test]
+fn sibling_batch_tickets_spread_over_machines_with_free_cores() {
+    let room = CapacityReport {
+        worker_room: 3,
+        free_cores: 8.0,
+        admit_cores: 16.0,
+        ..CapacityReport::default()
+    };
+    // The fastest machine asks first each time, and the slowest still gets a shard.
+    let mut machines = [
+        machine("jarvis", &room),
+        MachineView {
+            speed: Speed::try_from(0.79).unwrap(),
+            ..machine("multivac", &room)
+        },
+        MachineView {
+            speed: Speed::try_from(0.16).unwrap(),
+            ..machine("cygnus", &room)
+        },
+    ];
+    assert_eq!(spread_shards(&mut machines, 3), [1, 1, 1]);
+}
+
+#[test]
+fn sibling_batch_tickets_stack_on_the_only_machine_with_room() {
+    let room = CapacityReport {
+        worker_room: 3,
+        free_cores: 8.0,
+        admit_cores: 16.0,
+        ..CapacityReport::default()
+    };
+    let full = CapacityReport {
+        worker_room: 0,
+        ..room.clone()
+    };
+    let no_cores = CapacityReport {
+        free_cores: 0.5,
+        ..room.clone()
+    };
+    let mut machines = [
+        machine("jarvis", &room),
+        MachineView {
+            busy: true,
+            ..machine("multivac", &full)
+        },
+        machine("cygnus", &no_cores),
+    ];
+    assert_eq!(spread_shards(&mut machines, 3), [3, 0, 0]);
+}
+
+#[test]
+fn a_batch_ticket_waits_for_a_free_peer_only_as_long_as_its_patience() {
+    let room = CapacityReport {
+        worker_room: 3,
+        free_cores: 8.0,
+        ..CapacityReport::default()
+    };
+    let mut batch = ready();
+    batch.batch = true;
+    let asker = MachineView {
+        batch_runs: 1,
+        ..machine("jarvis", &room)
+    };
+    let slow_peer = [MachineView {
+        speed: Speed::try_from(0.16).unwrap(),
+        ..machine("cygnus", &room)
+    }];
+    let first = Timestamp::EPOCH;
+    let later = first.plus_seconds(BATCH_PATIENCE_S - 1.0);
+    assert_eq!(
+        takes(&ticket(&batch), &asker, &slow_peer, Some(first), later),
+        Some("cygnus")
+    );
+    let expired = first.plus_seconds(BATCH_PATIENCE_S);
+    assert_eq!(
+        takes(&ticket(&batch), &asker, &slow_peer, Some(first), expired),
+        None
+    );
+    // An ordinary ticket compares estimates only, whatever batch work the machines run.
+    assert_eq!(takes(&ticket(&ready()), &asker, &slow_peer, None, first), None);
 }
