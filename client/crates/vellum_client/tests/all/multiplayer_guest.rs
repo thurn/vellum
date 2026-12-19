@@ -369,6 +369,7 @@ fn leaving_while_a_dial_is_in_progress_does_not_wait_for_it() {
     guest.timing = Timing {
         retry: Duration::from_millis(10),
         window: WAIT,
+        slow: Duration::from_millis(20),
         ping: WAIT * 6,
         reply: WAIT,
     };
