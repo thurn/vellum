@@ -331,7 +331,10 @@ fn check_initial_window_settings(app: *mut VellumClient) {
 
 /// A config that starts a live game as a computer's host, with no data folder, whose wake
 /// callback sends on `sender`.
-fn computer_config(sender: &Sender<u64>, version_dir: *const std::ffi::c_char) -> VellumConfig {
+pub(super) fn computer_config(
+    sender: &Sender<u64>,
+    version_dir: *const std::ffi::c_char,
+) -> VellumConfig {
     VellumConfig {
         size: u32::try_from(size_of::<VellumConfig>()).expect("the config is small"),
         fixture: std::ptr::null(),
@@ -358,9 +361,9 @@ fn computer_config(sender: &Sender<u64>, version_dir: *const std::ffi::c_char) -
 }
 
 /// The app's clock, which the test moves on a frame at a time.
-struct Clock {
-    app: *mut VellumClient,
-    now: u64,
+pub(super) struct Clock {
+    pub(super) app: *mut VellumClient,
+    pub(super) now: u64,
 }
 
 impl Clock {
@@ -401,7 +404,7 @@ impl Clock {
 
     /// Asks the app for `count` frames, a 60 Hz tick apart.
     #[allow(unsafe_code)]
-    fn frames(&mut self, count: usize) {
+    pub(super) fn frames(&mut self, count: usize) {
         for _ in 0..count {
             self.now += 16_666_667;
             // SAFETY: the app is open and used on this thread only.
@@ -424,7 +427,7 @@ impl Clock {
 
     /// Asks for frames until `done`, waiting a little between them, for what another thread
     /// writes. Only a hang reaches the limit.
-    fn until(&mut self, what: &str, mut done: impl FnMut() -> bool) {
+    pub(super) fn until(&mut self, what: &str, mut done: impl FnMut() -> bool) {
         for _ in 0..1200 {
             if done() {
                 return;

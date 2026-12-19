@@ -64,6 +64,8 @@ mod check;
 mod errors;
 pub(crate) mod host;
 mod matches;
+#[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+mod native;
 mod reports;
 mod silence;
 mod timing;
@@ -130,6 +132,9 @@ pub struct Hooks {
         )
     )]
     native: Option<Native>,
+    /// The crash monitor of a library that a live update prepared, until it starts.
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+    deferred: native::Deferred,
     consent: Consent,
     told: bool,
     update_seen: Option<update::Seen>,
@@ -167,6 +172,8 @@ impl Hooks {
             reporter: None,
             hangs: None,
             native: None,
+            #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+            deferred: native::Deferred::default(),
             consent: Consent::default(),
             told: false,
             update_seen: None,
@@ -209,6 +216,7 @@ impl Hooks {
             urls,
             Arc::new(SystemClock::default()),
             channel,
+            false,
         )
     }
 
@@ -221,7 +229,7 @@ impl Hooks {
         urls: Urls,
         clock: Arc<dyn Clock>,
     ) -> Self {
-        Self::start_with(data, settings, urls, clock, None)
+        Self::start_with(data, settings, urls, clock, None, false)
     }
 
     fn start_with(
@@ -230,6 +238,7 @@ impl Hooks {
         urls: Urls,
         clock: Arc<dyn Clock>,
         channel: Option<&str>,
+        held: bool,
     ) -> Self {
         let channel = channel
             .filter(|channel| !channel.is_empty())
@@ -243,6 +252,7 @@ impl Hooks {
             urls,
             TelemetryOptions {
                 clock: Arc::clone(&clock),
+                held,
                 ..TelemetryOptions::default()
             },
         );
@@ -312,36 +322,14 @@ impl Hooks {
         hooks
     }
 
-    /// Starts the monitor of native crashes and attaches the crash handler, before the window
-    /// is created. A shipped desktop host receives the base and version directories after its
-    /// monitor flag and socket, so it can load the same validated version in the child.
-    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
-    fn watch_native_crashes(&mut self, args: &[&std::ffi::OsStr]) {
-        let Some(telemetry) = &self.telemetry else {
-            return;
-        };
-        match std::env::current_exe() {
-            Ok(executable) => self.native = telemetry.watch_native_crashes(&executable, args),
-            Err(error) => vellum_session::journal::warn(
-                "telemetry",
-                "the app's executable could not be found, so native crashes are not reported",
-                serde_json::json!({ "error": error.to_string() }),
-            ),
-        }
-    }
-
+    // The desktop's versions are in `native`; the phones report Rust panics only.
     #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
     #[expect(clippy::unused_self, reason = "no monitor of native crashes runs here")]
     fn watch_native_crashes(&mut self, _args: &[&std::ffi::OsStr]) {}
 
-    /// Tells the monitor of native crashes what changed: the consent, the install id or the
-    /// common properties.
-    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
-    fn update_native(&self) {
-        if let (Some(native), Some(telemetry)) = (&self.native, &self.telemetry) {
-            native.update(telemetry);
-        }
-    }
+    #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
+    #[expect(clippy::unused_self, reason = "no monitor of native crashes runs here")]
+    fn defer_native_crashes(&mut self, _args: &[&std::ffi::OsStr]) {}
 
     #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
     #[expect(clippy::unused_self, reason = "no monitor of native crashes runs here")]
@@ -356,16 +344,27 @@ impl Hooks {
         channel: Option<&str>,
         relaunch: bool,
         monitor_version: Option<(&Path, &Path)>,
+        staged: bool,
     ) -> Self {
         if stand_in {
             return Self::off();
         }
-        let mut hooks = Self::start_on_channel(data.clone(), settings, urls(), channel);
+        // A library that a live update prepares sends nothing until the old library, whose
+        // uploader runs over the same spool, retires (`TelemetryOptions::held`).
+        let clock = Arc::new(SystemClock::default());
+        let mut hooks = Self::start_with(data.clone(), settings, urls(), clock, channel, staged);
         hooks.hangs = HangWatch::start(hooks.reporter.as_ref(), move |call| {
             crate::recovery::frame_hang(&data, call, relaunch);
         });
         if let Some((data_dir, version)) = monitor_version {
-            hooks.watch_native_crashes(&[data_dir.as_os_str(), version.as_os_str()]);
+            let args = [data_dir.as_os_str(), version.as_os_str()];
+            // A library that a live update prepares starts its monitor after the old library
+            // retires, as `native` explains.
+            if staged {
+                hooks.defer_native_crashes(&args);
+            } else {
+                hooks.watch_native_crashes(&args);
+            }
         }
         hooks
     }

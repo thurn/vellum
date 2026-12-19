@@ -58,12 +58,17 @@ pub use crate::state::State;
 pub use crate::uploader::{Outcome, Sender, Senders};
 
 /// What [`Telemetry::start_with`] may replace: the clock, the senders, the spool's caps and
-/// the journal.
+/// the journal, and whether sending starts held.
 pub struct Options {
     pub clock: Arc<dyn Clock>,
     pub senders: Senders,
     pub caps: Caps,
     pub journal: Journal,
+    /// Whether the uploader leaves the spool unsent until [`Telemetry::release`]. It still writes
+    /// what is queued. A desktop library that a live update prepares starts held. Until the old
+    /// library retires, that library's uploader still runs over the same spool, and two uploaders
+    /// could each send the same waiting item, such as a bug report.
+    pub held: bool,
 }
 
 impl Default for Options {
@@ -73,6 +78,7 @@ impl Default for Options {
             senders: Senders::standard(),
             caps: Caps::default(),
             journal: journal::stderr(),
+            held: false,
         }
     }
 }
@@ -139,6 +145,8 @@ struct Pending {
 struct Signal {
     woken: bool,
     stop: bool,
+    /// Whether sending waits for [`Telemetry::release`] ([`Options::held`]).
+    held: bool,
     /// Counts flushes asked for.
     requested: u64,
     /// The last flush count the uploader has finished a pass for.
@@ -331,6 +339,12 @@ impl Telemetry {
         inner.wake();
     }
 
+    /// Lets an uploader started [`Options::held`] send what waits in the spool.
+    pub fn release(&self) {
+        lock(&self.inner.signal).held = false;
+        self.inner.wake();
+    }
+
     /// Writes everything queued to the spool, then gives the uploader at most `wait` to send
     /// what it can. The app calls it at exit with [`constants::EXIT_FLUSH`]; what is left is sent
     /// at the next start.
@@ -388,6 +402,7 @@ impl Inner {
     /// id yet.
     fn new(data: PathBuf, consent: Consent, urls: Urls, options: Options) -> Arc<Self> {
         let match_tenths = State::load(&data).match_tenths;
+        let held = options.held;
         let scrubber = vellum_shell::Scrubber::for_machine(&data);
         Arc::new(Self {
             spool: Spool::new(&data, options.caps).with_journal(Arc::clone(&options.journal)),
@@ -405,7 +420,10 @@ impl Inner {
             frame_log: Mutex::new(None),
             replay: Mutex::new(None),
             pending: Mutex::new(Pending::default()),
-            signal: Mutex::new(Signal::default()),
+            signal: Mutex::new(Signal {
+                held,
+                ..Signal::default()
+            }),
             wake: Condvar::new(),
         })
     }
@@ -466,16 +484,18 @@ impl Inner {
     fn run(&self) {
         let mut backoff = Backoff::default();
         loop {
-            let pass = {
+            let (pass, held) = {
                 let mut signal = lock(&self.signal);
                 if signal.stop {
                     return;
                 }
                 signal.woken = false;
-                signal.requested
+                (signal.requested, signal.held)
             };
             self.write_pending(false);
-            self.send_all(&mut backoff);
+            if !held {
+                self.send_all(&mut backoff);
+            }
             let deadline = self.next_deadline(&backoff);
             let mut signal = lock(&self.signal);
             signal.completed = pass;

@@ -385,6 +385,9 @@ impl Feed for AppFeed {
 
     #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     fn retired(&mut self, inbox: Inbox) {
+        // A library that a live update prepared opens what one process can hold only once,
+        // now that the old library is closed: its crash handler and its console endpoint.
+        self.telemetry.retired();
         let Some(handle) = self.console.as_ref().and_then(ConsoleService::handle) else {
             return;
         };
@@ -449,6 +452,8 @@ impl Feed for AppFeed {
             self.console_socket = socket;
             self.opening_socket = None;
         }
+        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+        self.telemetry.poll_native();
         self.clock = clock;
         self.telemetry.tell(client);
         self.drain_console_replies(client);

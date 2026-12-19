@@ -159,6 +159,18 @@ pub(crate) fn surface_live_feed(
     let computer = matches!(place, Place::Computer(_));
     let (dirs, log_dir, installed, tier, swap, channel, host_interface) = place.into_parts();
     let quit_marker = (computer && stand_in.is_none()).then(|| dirs.quit_marker());
+    // A library that a live update prepares (`staged`) builds all of this while the old library
+    // still runs. The old library closes only after the new one is activated. What one process
+    // can hold only once waits for `AppFeed::retired`: the console endpoint
+    // (`start_live_console`), the crash handler, and sending from the telemetry spool
+    // (`telemetry::Hooks::retired`). The settings writer takes its lock again at each save
+    // (`settings::Saver::open`). The rest can be shared for that moment. The journal and the
+    // ledger are appended one line at a time. A swap waits for no game to be in progress, so
+    // the old library adds no game to the ledger and leaves no pending record for the new one's
+    // recovery. The bugs folder and the spool are written by renaming finished files into place.
+    // The audio output is a second stream on the same device, and the old library's music
+    // plays on only until the new one takes it over (`Audio::hand_over`). The multiplayer host
+    // key in `<data>/multiplayer/` is opened only when the player hosts or resumes a room.
     journal::open_player_dirs(&dirs);
     journal::report_write_failures(inbox.clone());
     let telemetry = telemetry::Hooks::for_surface(
@@ -168,6 +180,7 @@ pub(crate) fn surface_live_feed(
         channel.as_deref(),
         computer,
         monitor_version,
+        staged,
     );
     let replays = telemetry.replays();
     let calibrate = installed.is_some() && stand_in.is_none();

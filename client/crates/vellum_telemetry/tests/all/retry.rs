@@ -106,3 +106,25 @@ fn a_network_error_keeps_the_item() {
     assert_eq!(wait(&telemetry), Some(Duration::from_secs(5)));
     assert_eq!(spooled(&telemetry), 1);
 }
+
+/// A desktop library that a live update prepares starts its uploader held, so that it does not
+/// send what the old library's uploader may be sending from the same spool. It writes the item
+/// and sends it only once released.
+#[test]
+fn a_held_uploader_spools_but_sends_only_once_released() {
+    let data = data_dir();
+    let (origin, _requests) = stub(vec![answer(200, "")]);
+    let options = Options {
+        held: true,
+        ..Options::default()
+    };
+    let telemetry = Telemetry::start_with(data.0.clone(), Consent::YES, urls(&origin), options);
+    one_event(&telemetry);
+    assert_eq!(telemetry.status().attempts, 0);
+    assert_eq!(spooled(&telemetry), 1);
+
+    telemetry.release();
+    settle(&telemetry);
+    assert_eq!(telemetry.status().attempts, 1);
+    assert_eq!(spooled(&telemetry), 0);
+}

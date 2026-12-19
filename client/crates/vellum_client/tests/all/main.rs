@@ -27,6 +27,7 @@ mod journal;
 mod key_parity;
 mod lifecycle_game;
 mod live;
+mod live_swap;
 mod mana_in_response;
 mod mobile_settings;
 mod multiplayer;
