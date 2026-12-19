@@ -211,6 +211,19 @@ def token_record(code: Node, name: str, keywords: list[str], build: Build) -> Js
     want_types = sorted(str(t) for t in types)
     want_colors = sorted(COLORS[str(c)] for c in colors)
     want_keywords = sorted(k.replace("_", " ").lower() for k in keywords)
+    # Phase spells a proper name in lower case ("plaguebearer of nurgle"), so the store's
+    # name is compared after case folding, as a whole: "koma" never matches "Koma's Coil".
+    # The creating clause must also say the full name, so a name Phase derived is refused.
+    # A modal spell's mode has no description to check, and there only the exact spelling
+    # that was always accepted matches.
+    if build.description:
+        spelled = re.compile(rf"(?<!\w){re.escape(name.casefold())}(?!\w)")
+        clauses = CREATE_CLAUSE.findall(build.description.casefold())
+        if not any(spelled.search(clause) for clause in clauses):
+            raise reject_record(f"the creating clause does not say {name!r}")
+        wanted = {name.casefold(), f"{name} Token".casefold()}
+    else:
+        wanted = {name, f"{name} Token"}
     matches: list[Json] = []
     for record in build.made_tokens():
         face = cast_face(record)
@@ -227,7 +240,12 @@ def token_record(code: Node, name: str, keywords: list[str], build: Build) -> Js
         have_colors = listed_colors if isinstance(listed_colors, list) else []
         stats = (face.get("power"), face.get("toughness"))
         if (
-            record.get("name") in (name, f"{name} Token")
+            (
+                str(record.get("name", "")).casefold()
+                if build.description
+                else record.get("name")
+            )
+            in wanted
             and have_types == want_types
             and sorted(str(c) for c in have_colors) == want_colors
             and stats == (power, toughness)
@@ -283,7 +301,9 @@ def named_static(code: Node, name: str, build: Build) -> str:
     token_name = str(record["name"])
     face = token_face(record, token_name)
     printing = token_constant(token_name, face, build.crate_token_faces(token_name))
-    static = re.sub(r"\W+", "_", name).strip("_").upper()
+    # The static is spelled from the store's name, not Phase's.
+    printed = token_name.removesuffix(" Token")
+    static = re.sub(r"\W+", "_", printed).strip("_").upper()
     declaration = f"static {static}: CardDef = Token::{set_groups.camel(printing)}"
     if keywords:
         declaration += (

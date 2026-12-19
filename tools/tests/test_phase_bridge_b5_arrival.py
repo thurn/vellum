@@ -310,3 +310,53 @@ def test_printings_that_only_a_suffix_of_colors_stats_and_types_cannot_part_are_
     with pytest.raises(Unsupported) as error:
         token_constant("Wurm Token", face, frozenset({token_face(other, "Wurm Token")}))
     assert error.value.node_kind == "effect:Token.printings"
+
+
+NURGLE: str = "Nurgle's Rot"
+NURGLE_TOKEN: Json = {
+    "type": "Token",
+    "name": "plaguebearer of nurgle",
+    "power": {"type": "Fixed", "value": 1},
+    "toughness": {"type": "Fixed", "value": 3},
+    "types": ["Creature", "Demon"],
+    "colors": ["Black"],
+    "keywords": [],
+    "tapped": False,
+    "count": {"type": "Fixed", "value": 1},
+    "owner": {"type": "Controller"},
+    "enters_attacking": False,
+}
+NURGLE_TEXT: str = (
+    "When enchanted creature dies, return this card to its owner's hand and you create "
+    "a 1/3 black Demon creature token named Plaguebearer of Nurgle."
+)
+
+
+def test_a_lower_case_proper_name_matches_the_stores_spelling() -> None:
+    """Phase writes "plaguebearer of nurgle"; the store's token is "Plaguebearer of
+    Nurgle", and the card file names the store's constant and spelling."""
+    build = Build(made_tokens=lambda: made(NURGLE), card_name=NURGLE)
+    result, build = read(dict(NURGLE_TOKEN), NURGLE_TEXT, build)
+    assert build.statics == [
+        "static PLAGUEBEARER_OF_NURGLE: CardDef = Token::PlaguebearerOfNurgle.card();"
+    ]
+    assert build.creating == ["&PLAGUEBEARER_OF_NURGLE"]
+    assert "&PLAGUEBEARER_OF_NURGLE" in result
+
+
+def test_a_partial_name_is_rejected() -> None:
+    node = {**NURGLE_TOKEN, "name": "plaguebearer"}
+    with pytest.raises(Unsupported):
+        read(node, NURGLE_TEXT, Build(made_tokens=lambda: made(NURGLE)))
+
+
+def test_a_name_the_creating_clause_does_not_say_is_rejected() -> None:
+    text = "When enchanted creature dies, you create a 1/3 black Demon creature token."
+    with pytest.raises(Unsupported):
+        read(dict(NURGLE_TOKEN), text, Build(made_tokens=lambda: made(NURGLE)))
+
+
+def test_a_dropped_keyword_still_fails_a_named_token() -> None:
+    node = {**NURGLE_TOKEN, "keywords": ["Flying"]}
+    with pytest.raises(Unsupported):
+        read(node, NURGLE_TEXT, Build(made_tokens=lambda: made(NURGLE)))
