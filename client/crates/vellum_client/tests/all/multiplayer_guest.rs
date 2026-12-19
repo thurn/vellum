@@ -142,7 +142,10 @@ fn a_welcome_and_updates_reach_the_inbox_and_the_invite_is_kept() {
         (last.invite.as_str(), last.host.as_str(), last.over),
         (INVITE.code().as_str(), "Ada", false)
     );
-    assert!(!last.updated.is_empty(), "last.json keeps when it was written");
+    assert!(
+        !last.updated.is_empty(),
+        "last.json keeps when it was written"
+    );
     let update = GameUpdate {
         session: SessionId(3),
         view: ViewBuilder::sample().build(),
@@ -313,7 +316,10 @@ fn a_refusal_becomes_a_notice_and_is_not_dialed_again() {
         .unwrap();
     assert_eq!(next(&inputs), Input::Failure(Failure::RoomFull));
     let last = Last::read(data.path()).expect("last.json is kept");
-    assert!(last.over, "a refused guest's game is over, so Continue offers it no more");
+    assert!(
+        last.over,
+        "a refused guest's game is over, so Continue offers it no more"
+    );
     assert!(
         !remote.is_joined(),
         "a refused guest has left as the notice arrives"
@@ -386,10 +392,16 @@ fn a_room_whose_game_ended_is_kept_over_until_the_host_plays_again() {
         state: RoomState::Over,
         ..room(true)
     };
-    connection.outbox().send(&Message::Room(over.clone())).unwrap();
+    connection
+        .outbox()
+        .send(&Message::Room(over.clone()))
+        .unwrap();
     assert_eq!(next(&inputs), Input::Room(over));
     assert!(Last::read(data.path()).unwrap().over);
-    connection.outbox().send(&Message::Room(room(true))).unwrap();
+    connection
+        .outbox()
+        .send(&Message::Room(room(true)))
+        .unwrap();
     assert_eq!(next(&inputs), Input::Room(room(true)));
     assert!(!Last::read(data.path()).unwrap().over);
     remote.end();

@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use app_client::Input;
-use app_screens::screens::start::Continuable;
 use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
+use app_screens::screens::start::Continuable;
 use vellum_host::Inbox;
 use vellum_protocol::GameUpdate;
 use vellum_session::{Seat, Sessions};
@@ -179,7 +179,8 @@ fn resumable_room(data: &Path) -> Option<Room> {
         return Some(room);
     };
     let path = data.join("replays").join(format!("{save}.json"));
-    let replays = path.exists() && vellum_session::check_resume(&vellum_cards::CARDS, &path).is_ok();
+    let replays =
+        path.exists() && vellum_session::check_resume(&vellum_cards::CARDS, &path).is_ok();
     replays.then_some(room)
 }
 

@@ -12,8 +12,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use app_client::Input;
-use app_screens::screens::start::Continuable;
 use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
+use app_screens::screens::start::Continuable;
 use vellum_client::multiplayer::guest::PINGS;
 use vellum_client::multiplayer::host::{PENDING_LINKS, Timing};
 use vellum_client::multiplayer::{Endpoint, Last};
@@ -505,7 +505,10 @@ fn continue_reopens_a_hosted_lobby_with_the_same_invite_until_the_room_is_over()
     // An app from before `updated` was kept wrote no time.
     let (path, mut json) = room_json(data.path());
     let object = json.as_object_mut().unwrap();
-    assert!(object.remove("updated").is_some(), "room.json keeps its time");
+    assert!(
+        object.remove("updated").is_some(),
+        "room.json keeps its time"
+    );
     std::fs::write(&path, json.to_string()).unwrap();
 
     let mut again = self::host(data.path(), None);
@@ -516,7 +519,10 @@ fn continue_reopens_a_hosted_lobby_with_the_same_invite_until_the_room_is_over()
     );
     let room = again.room(|room| room.state == RoomState::Gathering);
     assert_eq!(room.invite, INVITE.link());
-    assert_eq!(room.seats[1].player, SeatPlayer::Guest { name: "Bo".into() });
+    assert_eq!(
+        room.seats[1].player,
+        SeatPlayer::Guest { name: "Bo".into() }
+    );
     assert_eq!(*again.keys.lock().unwrap(), keys);
     let back = again.dial(1, "Bo");
     assert_eq!(welcomed(&back).0, 1);

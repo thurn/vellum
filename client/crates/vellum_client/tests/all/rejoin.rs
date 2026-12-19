@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use app_client::Input;
-use app_screens::screens::start::Continuable;
 use app_client::command::{Reply, SessionCommand, SessionError};
+use app_screens::screens::start::Continuable;
 use vellum_client::multiplayer::guest::PINGS;
 use vellum_client::multiplayer::{Guest, Last};
 use vellum_client::session::{Live, Session};
