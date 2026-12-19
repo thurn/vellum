@@ -38,6 +38,11 @@ LIBRARY: str = "engine/crates/vellum_cards/src/library"
 # edit there can rename any card's recordings, so a gate that edits it checks the whole corpus.
 NAMERS: str = "engine/crates/vellum_cli/src/specs/"
 
+# The scenario generator: it numbers each card's `generated-N-...` scenarios, so an edit there that
+# adds, removes or reorders an opening renames the recordings that follow it, for any card.
+GENERATOR: str = "engine/crates/vellum_cards/src/derive/"
+NAMING_PATHS: tuple[str, ...] = (NAMERS, GENERATOR)
+
 
 def group(line: str) -> str:
     """The check a corpus line belongs to: its card's slug, or the fixture lines."""
@@ -83,7 +88,7 @@ def listing(root: Path) -> list[Listed]:
 def affected(checks: list[Listed], edited: Sequence[str]) -> list[Listed]:
     """The checks a gate that edits `edited` must run: every check when it edits the code that
     names moments, else each check that has one of the paths as an input."""
-    if any(path.startswith(NAMERS) for path in edited):
+    if any(path.startswith(NAMING_PATHS) for path in edited):
         return checks
     paths = set(edited)
     return [entry for entry in checks if paths.intersection(entry.inputs)]

@@ -133,6 +133,11 @@ def test_a_gate_lists_only_the_checks_its_paths_can_rename(
         "recording-references:beta",
         "recording-references:fixture-lines",
     ]
+    assert gate([f"{refs.GENERATOR}witness/regeneration.rs"]) == [
+        "recording-references:alpha",
+        "recording-references:beta",
+        "recording-references:fixture-lines",
+    ]
 
 
 def test_source_gate_checks_only_names_the_edit_can_change(

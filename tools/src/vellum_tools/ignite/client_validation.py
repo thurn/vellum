@@ -36,7 +36,7 @@ def edited_scenarios() -> list[str] | None:
         path
         for path in history.paths
         if path.startswith(
-            (recording_references.LIBRARY + "/", recording_references.NAMERS)
+            (recording_references.LIBRARY + "/", *recording_references.NAMING_PATHS)
         )
         or (
             path.startswith("engine/cards/")
@@ -46,6 +46,8 @@ def edited_scenarios() -> list[str] | None:
 
 
 def corpus_gate() -> list[Listed]:
+    """A landing that edits the scenario generator (`recording_references.GENERATOR`) lists the
+    check for every card, so a renumbering is refused at the landing that caused it."""
     edited = edited_scenarios()
     if edited == []:
         return []
