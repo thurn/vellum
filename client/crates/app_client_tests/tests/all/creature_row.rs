@@ -116,3 +116,57 @@ fn creature_rows_stay_centred_for_both_seats_and_growing_rows() {
         }
     }
 }
+
+/// Arena keeps a wide creatures' row centred while spells are on the stack (recording
+/// `sybcO8S7x6A` at 51:14 and 51:16). A row too wide for the room left of the stack shrinks
+/// about the life orbs' line rather than moving left.
+#[test]
+fn wide_creature_rows_stay_centred_under_the_stack() {
+    let row = |spells: usize, (width, height): (f32, f32)| {
+        let mut builder = ViewBuilder::new();
+        for side in [Side::YOU, Side::OPPONENT] {
+            for index in 0..8 {
+                let creature =
+                    builder.card(ZoneName::Battlefield, side, &format!("Dandân {index}"));
+                creature.types = vec![CardType::Creature];
+            }
+            for _ in 0..4 {
+                let land = builder.card(ZoneName::Battlefield, side, "Island");
+                land.types = vec![CardType::Land];
+            }
+        }
+        for index in 0..spells {
+            builder.card(
+                ZoneName::Stack,
+                Side::OPPONENT,
+                &format!("Dark Ritual {index}"),
+            );
+        }
+        let mut client = client();
+        client.handle(Input::Device(DeviceInput::Surface {
+            size: Size { width, height },
+            scale: 2.0,
+            safe_area: Insets::default(),
+        }));
+        client.handle(Input::Update(Box::new(builder.update())));
+        client.frame(0);
+        let frame = client.frame(5_000 * MS);
+        [
+            ("battlefield.yours.creatures", "your orb"),
+            ("battlefield.theirs.creatures", "opponent's orb"),
+        ]
+        .map(|(place, orb)| (row_centre_x(frame, place), orb_centre_x(frame, orb)))
+    };
+    for window in [(1728.0, 1117.0), (1280.0, 800.0)] {
+        let empty = row(0, window);
+        for spells in [1, 4] {
+            for ((row_x, orb_x), (empty_x, _)) in row(spells, window).into_iter().zip(empty) {
+                assert!(
+                    (row_x - orb_x).abs() <= 1.0 && (row_x - empty_x).abs() <= 1.0,
+                    "{window:?} with {spells} spells: row centre {row_x}, orb {orb_x}, \
+                     with an empty stack {empty_x}"
+                );
+            }
+        }
+    }
+}

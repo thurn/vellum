@@ -15,7 +15,8 @@ use super::{Camera, Layout, RowArea};
 /// `ui/src/game/tableRows.ts`), a row that the stack's band of the screen covers so far that its
 /// cards keep no uncovered strip the reachable check's square high above or below it ends a
 /// `layout.gap` left of the stack cascade's reserved rectangle. The reservation is
-/// also present when the stack is empty, so casting a spell does not move the row. A row
+/// also present when the stack is empty, so casting a spell does not move the row, and a
+/// creatures' row the cut shortens is shortened as much at its left, so it stays centred. A row
 /// keeps its whole area if it has room above or below the stack, or if the cut would leave
 /// too little room for a tapped card. On the desktop a row below the stack ends left of the
 /// column the prompt dock rises in, by the same rule. The two parts of the back row also end
@@ -231,13 +232,29 @@ fn left_of_stack(
         layout.stack_reservation(camera),
         dock_column(layout, camera),
     ];
-    let area = reservations
+    let cut = reservations
         .into_iter()
         .flatten()
-        .fold(area, |area, reserved| {
-            left_of((layout, camera), (area, y), reserved)
+        .fold(area, |cut, reserved| {
+            left_of((layout, camera), (cut, y), reserved)
         });
-    (area, y)
+    // Arena keeps a creatures' row centred on the table's middle line while spells are on the
+    // stack (recording `sybcO8S7x6A` at 51:14 and 51:16, and `IACoyoys7w8` at 19:41.5). A
+    // creatures' row the cut shortens keeps as much room left of its centre as right of it, so
+    // a row too wide for that room shrinks about its centre rather than moving left. Arena's
+    // stack covers the right end of a row wider still, but here every card of the row stays
+    // clear of the stack, where a press reaches it.
+    let cut = match cut.centre {
+        Some(centre) if row == RowName::Creatures && cut.right < area.right => RowArea {
+            left: cut
+                .left
+                .max(2.0 * centre - cut.right)
+                .min(cut.right - camera.data.card.height),
+            ..cut
+        },
+        _ => cut,
+    };
+    (cut, y)
 }
 
 /// The column of the screen, as its top left and bottom right corners in logical points, that
