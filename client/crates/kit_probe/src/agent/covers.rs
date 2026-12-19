@@ -239,6 +239,11 @@ fn table(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect, Under)> 
             let index = index as u32;
             let pile = element.role == Role::Pile;
             let card = element.role == Role::Card && element.place != Place::Layer;
+            if !((pile || card) && seen(index) && still(index)) {
+                return None;
+            }
+            let rect = shrunk(visible_bounds(element)?)?;
+            // `covered` measures a grid of the card, so it is asked last, of a card kept.
             let under = if pile {
                 Under::Pile
             } else if element.state.has(StateBits::ELIGIBLE) && covered(frame, index) < MOSTLY {
@@ -246,9 +251,7 @@ fn table(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect, Under)> 
             } else {
                 Under::Card
             };
-            ((pile || card) && seen(index) && still(index))
-                .then(|| Some((index, shrunk(visible_bounds(element)?)?, under)))
-                .flatten()
+            Some((index, rect, under))
         })
         .collect()
 }

@@ -2590,5 +2590,10 @@
     "label": "`just card ingest --measure` runs the `ui` and `fuzz` steps only over the cards that passed every earlier step, since a card that already failed cannot land in the run. In the measuring run over every crate on Dec 19, 2026, those two steps took 74 of the run's 106.5 minutes (fuzz 3,173 s for 104,596 games, mostly singles of the 5,200 cards in a failing pool game; ui 1,249 s) and changed no outcome, because every one of the 9,993 cards had already failed an earlier step. Expected saving: most of those 74 minutes in every measuring run, less the fixed cost of the two steps' builds (about 280 s for fuzz).",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The client-interface frame checks skip work that cannot change their answer: the free-rectangle search prunes closed rows and rectangles that cannot beat the best, the first-fit search for \"reachable\" tests grid columns only as it reaches them, \"navigable\" stops once every target is reached and finds all four arrow moves in one pass, the pointer route asks the screen layer for every control in one walk, and the main action button is found in one walk. On every 70th listed check (2,953 checks), Callgrind on every tenth of them counted 171.5 billion instructions before and 157.8 billion after (8.0%), and paired single-thread runs took 196.0 and 177.8 user CPU seconds on average (9.3%), with identical JSON output apart from timings.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

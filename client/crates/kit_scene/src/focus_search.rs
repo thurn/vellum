@@ -60,77 +60,149 @@ const ROW_SLOPE: f32 = 2.0;
 /// weight (`SIDEWAYS` unless stated above) times the sideways offset, lowest first.
 #[must_use]
 pub fn nearest(targets: &[Target], from: Option<&Target>, direction: Direction) -> Option<usize> {
-    let from = from?;
-    if let Some(index) = overlapping(targets, from, direction) {
-        return Some(index);
+    let mut search = Nearest::new(from?, direction);
+    for (index, target) in targets.iter().enumerate() {
+        search.offer(index, target, centre(target));
     }
-    let origin = centre(from);
-    let offsets = |target: &Target| {
-        let delta = centre(target) - origin;
-        match direction {
-            Direction::Up => (-delta.y, delta.x.abs()),
-            Direction::Down => (delta.y, delta.x.abs()),
-            Direction::Left => (-delta.x, delta.y.abs()),
-            Direction::Right => (delta.x, delta.y.abs()),
-        }
-    };
-    let best = |sideways_weight: f32, accept: &dyn Fn(&Target, f32, f32) -> bool| {
-        best_by(targets, |target| {
-            if same(target, from) {
-                return None;
-            }
-            let (along, sideways) = offsets(target);
-            (along > 0.0 && accept(target, along, sideways))
-                .then_some(along + sideways_weight * sideways)
-        })
-    };
-    // Edge controls stack in rows too: a prompt's number stepper sits between two full-width
-    // buttons, and its off-centre "More" button, with "Less" disabled, must not be skipped.
-    let row_vertical = matches!(from.group, Group::Table(_) | Group::Edge)
-        && matches!(direction, Direction::Up | Direction::Down);
-    if row_vertical {
-        best(ROW_SIDEWAYS, &|target, along, sideways| {
-            target.group == from.group
-                && (sideways <= along
-                    || (shares_column(target, from) && sideways < ROW_SLOPE * along))
-        })
-    } else {
-        best(SIDEWAYS, &|target, along, sideways| {
-            target.group == from.group && sideways <= along
-        })
-    }
-    .or_else(|| best(SIDEWAYS, &|_, _, _| true))
+    search.finish()
 }
 
-/// The overlapping target a move in `direction` from `from` lands on first (`nearest`).
-fn overlapping(targets: &[Target], from: &Target, direction: Direction) -> Option<usize> {
-    let origin = centre(from);
-    let forward = matches!(direction, Direction::Right | Direction::Down);
-    let key = |target: &Target| target.id;
-    let ahead = |target: &Target| {
-        let delta = centre(target) - origin;
-        let (along, sideways) = match direction {
+/// `nearest` from `from` in each direction, in the order of `Direction::ALL`, from one pass
+/// over `targets` instead of one or more per direction. The "navigable" check asks this of
+/// every target of every frame it judges.
+#[must_use]
+pub fn nearest_each(targets: &[Target], from: &Target) -> [Option<usize>; 4] {
+    let mut searches = Direction::ALL.map(|direction| Nearest::new(from, direction));
+    for (index, target) in targets.iter().enumerate() {
+        let at = centre(target);
+        for search in &mut searches {
+            search.offer(index, target, at);
+        }
+    }
+    searches.map(Nearest::finish)
+}
+
+impl Direction {
+    /// Every direction, in the order `nearest_each` answers them.
+    pub const ALL: [Self; 4] = [Self::Up, Self::Down, Self::Left, Self::Right];
+}
+
+/// The three searches of `nearest` in one direction, offered every target in turn and keeping
+/// the best of each: the overlapping target that comes first, the best target of `from`'s own
+/// group in its row or column, and the best target anywhere beyond `from`. Each keeps the first
+/// of equally good targets, as `Iterator::min_by` does.
+struct Nearest {
+    from: Target,
+    direction: Direction,
+    origin: Vec2,
+    /// Whether overlapping targets with the same centre are taken in increasing id order.
+    forward: bool,
+    /// Whether the own-group search uses the row rules (`ROW_SIDEWAYS` and `ROW_SLOPE`).
+    row_vertical: bool,
+    overlapping: Option<(usize, f32, f32, ElementId)>,
+    own: Option<(usize, f32, (Group, ElementId))>,
+    anywhere: Option<(usize, f32, (Group, ElementId))>,
+}
+
+impl Nearest {
+    fn new(from: &Target, direction: Direction) -> Self {
+        Self {
+            from: *from,
+            direction,
+            origin: centre(from),
+            forward: matches!(direction, Direction::Right | Direction::Down),
+            // Edge controls stack in rows too: a prompt's number stepper sits between two
+            // full-width buttons, and its off-centre "More" button, with "Less" disabled, must
+            // not be skipped.
+            row_vertical: matches!(from.group, Group::Table(_) | Group::Edge)
+                && matches!(direction, Direction::Up | Direction::Down),
+            overlapping: None,
+            own: None,
+            anywhere: None,
+        }
+    }
+
+    /// Offers `target`, at `index` in the list, whose centre is `at`.
+    #[inline]
+    fn offer(&mut self, index: usize, target: &Target, at: Vec2) {
+        let from = &self.from;
+        let delta = at - self.origin;
+        let (along, sideways) = match self.direction {
             Direction::Up => (-delta.y, delta.x.abs()),
             Direction::Down => (delta.y, delta.x.abs()),
             Direction::Left => (-delta.x, delta.y.abs()),
             Direction::Right => (delta.x, delta.y.abs()),
         };
-        let coincident = delta == Vec2::ZERO && (key(target) > key(from)) == forward;
-        ((along > 0.0 && sideways <= along) || coincident).then_some((along.max(0.0), sideways))
-    };
-    (targets.iter().enumerate())
-        .filter(|(_, target)| target.group == from.group && target.id != from.id)
-        .filter(|(_, target)| overlap(target.rect, from.rect))
-        .filter_map(|(index, target)| ahead(target).map(|score| (index, score)))
-        .min_by(|(a, (a_along, a_sideways)), (b, (b_along, b_sideways))| {
-            let (a, b) = (key(&targets[*a]), key(&targets[*b]));
-            let order = if forward { a.cmp(&b) } else { b.cmp(&a) };
-            a_along
-                .total_cmp(b_along)
-                .then_with(|| a_sideways.total_cmp(b_sideways))
-                .then(order)
-        })
-        .map(|(index, _)| index)
+        if target.group == from.group && target.id != from.id && overlap(target.rect, from.rect) {
+            let coincident = delta == Vec2::ZERO && (target.id > from.id) == self.forward;
+            if (along > 0.0 && sideways <= along) || coincident {
+                let along = along.max(0.0);
+                let better = self
+                    .overlapping
+                    .is_none_or(|(_, best_along, best_sideways, id)| {
+                        let order = if self.forward {
+                            target.id.cmp(&id)
+                        } else {
+                            id.cmp(&target.id)
+                        };
+                        along
+                            .total_cmp(&best_along)
+                            .then_with(|| sideways.total_cmp(&best_sideways))
+                            .then(order)
+                            .is_lt()
+                    });
+                if better {
+                    self.overlapping = Some((index, along, sideways, target.id));
+                }
+            }
+        }
+        if same(target, from) || along <= 0.0 || along.is_nan() {
+            return;
+        }
+        let key = (target.group, target.id);
+        let own = target.group == from.group
+            && if self.row_vertical {
+                sideways <= along || (shares_column(target, from) && sideways < ROW_SLOPE * along)
+            } else {
+                sideways <= along
+            };
+        if own {
+            let weight = if self.row_vertical {
+                ROW_SIDEWAYS
+            } else {
+                SIDEWAYS
+            };
+            keep_lowest(&mut self.own, index, along + weight * sideways, key);
+        }
+        keep_lowest(&mut self.anywhere, index, along + SIDEWAYS * sideways, key);
+    }
+
+    fn finish(self) -> Option<usize> {
+        let index = |best: Option<(usize, f32, (Group, ElementId))>| best.map(|(at, ..)| at);
+        (self.overlapping.map(|(at, ..)| at))
+            .or_else(|| index(self.own))
+            .or_else(|| index(self.anywhere))
+    }
+}
+
+/// Keeps in `best` whichever has the lower score, then the earlier group and lower id, of it
+/// and the target at `index`, as `best_by` chooses.
+#[inline]
+fn keep_lowest(
+    best: &mut Option<(usize, f32, (Group, ElementId))>,
+    index: usize,
+    score: f32,
+    key: (Group, ElementId),
+) {
+    let better = best.is_none_or(|(_, best_score, best_key)| {
+        score
+            .total_cmp(&best_score)
+            .then_with(|| key.cmp(&best_key))
+            .is_lt()
+    });
+    if better {
+        *best = Some((index, score, key));
+    }
 }
 
 /// Whether two rectangles share some area.
@@ -286,6 +358,19 @@ mod tests {
     fn step(targets: &[Target], from: u32, direction: Direction) -> Option<u32> {
         let from = targets.iter().find(|target| target.id.0 == from);
         nearest(targets, from, direction).map(|index| targets[index].id.0)
+    }
+
+    #[test]
+    fn every_direction_at_once_lands_where_each_move_does() {
+        let mut targets = table();
+        // Two cards in the same place, and one crossing the hand fan, exercise the
+        // overlapping search as well as the row and anywhere searches.
+        targets.push(target(5, HAND, 560.0, 752.0, 100.0, 140.0));
+        targets.push(target(6, HAND, 600.0, 700.0, 100.0, 140.0));
+        for from in &targets {
+            let each = Direction::ALL.map(|direction| nearest(&targets, Some(from), direction));
+            assert_eq!(nearest_each(&targets, from), each, "from {:?}", from.id);
+        }
     }
 
     #[test]

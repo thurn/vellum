@@ -359,6 +359,17 @@ impl Grid {
 
     /// The largest rectangle of free cells at least `min` large, by area, or with `first` the
     /// first one found. `open` is a buffer for the search.
+    ///
+    /// Rectangles are tried by left column, then right column, then bottom row, and a later one
+    /// replaces the best only when its area is strictly larger. Two shortcuts skip work without
+    /// changing which rectangle that order finds. Once a row is closed for one `left`, it stays
+    /// closed for every wider run, so only the rows between the first and last open row are
+    /// visited. And without `first`, no rectangle whose area cannot exceed the best one found can
+    /// replace it: a run between `left` and `right` is not scanned when its width times the
+    /// height of the open rows cannot, and the search stops at a `left` whose width to the
+    /// grid's right edge times the grid's height cannot. Float subtraction and multiplication
+    /// of non-negative values never decrease when an operand grows, so these bounds hold
+    /// exactly.
     pub(super) fn search(
         &self,
         free: &[bool],
@@ -366,31 +377,58 @@ impl Grid {
         first: bool,
         open: &mut Vec<bool>,
     ) -> Option<Rect> {
+        let columns = self.xs.len() - 1;
+        self.search_by(|row, column| free[row * columns + column], min, first, open)
+    }
+
+    /// `search`, asking `free` whether the cell in a row and column is free.
+    #[inline]
+    fn search_by(
+        &self,
+        mut free: impl FnMut(usize, usize) -> bool,
+        min: Size,
+        first: bool,
+        open: &mut Vec<bool>,
+    ) -> Option<Rect> {
         let (columns, rows) = (self.xs.len() - 1, self.ys.len() - 1);
         let mut best: Option<(f32, Rect)> = None;
+        let cannot_beat = |best: Option<(f32, Rect)>, bound: f32| {
+            !first && best.is_some_and(|(most, _)| bound <= most)
+        };
+        let full_height = self.ys[rows] - self.ys[0];
         // `open[row]` is whether every cell from `left` to `right` in that row is free. One
         // buffer serves every `left`, so a search allocates once, not once per column: focus
         // listing searches every interactive element's grid when a prompt opens.
         open.clear();
         open.resize(rows, true);
         for left in 0..columns {
+            if cannot_beat(best, (self.xs[columns] - self.xs[left]) * full_height) {
+                break;
+            }
             open.fill(true);
+            // Every row outside `low..high` is closed.
+            let (mut low, mut high) = (0, rows);
             for right in left..columns {
                 let width = self.xs[right + 1] - self.xs[left];
-                let mut any = false;
-                for (row, open) in open.iter_mut().enumerate() {
-                    *open &= free[row * columns + right];
-                    any |= *open;
+                let mut first_open = None;
+                let mut last_open = low;
+                for (row, open) in open.iter_mut().enumerate().take(high).skip(low) {
+                    *open &= free(row, right);
+                    if *open {
+                        first_open.get_or_insert(row);
+                        last_open = row;
+                    }
                 }
-                if !any {
+                let Some(first_open) = first_open else {
                     // Wider runs from `left` hold no free cell either.
                     break;
-                }
-                if width < min.width {
+                };
+                (low, high) = (first_open, last_open + 1);
+                if width < min.width || cannot_beat(best, width * (self.ys[high] - self.ys[low])) {
                     continue;
                 }
-                let mut top = 0;
-                for (bottom, &open) in open.iter().enumerate() {
+                let mut top = low;
+                for (bottom, &open) in open.iter().enumerate().take(high).skip(low) {
                     if !open {
                         top = bottom + 1;
                         continue;
@@ -486,69 +524,100 @@ impl Grid {
         let mut probes = 0;
         free.clear();
         free.reserve((self.xs.len() - 1) * (self.ys.len() - 1));
-        if self.pick_table.can_fast_path() {
-            let mut last_blocker = None;
-            for ys in self.ys.windows(2) {
-                for xs in self.xs.windows(2) {
-                    let center = self.shear.to_screen(Vec2::new(
-                        f32::midpoint(xs[0], xs[1]),
-                        f32::midpoint(ys[0], ys[1]),
-                    ));
-                    if !whole {
-                        probes += 1;
-                        free.push(self.pick_table.target_reached_at(center, &mut last_blocker));
-                        continue;
-                    }
-                    let inset = 0.01_f32
-                        .min((xs[1] - xs[0]) / 4.0)
-                        .min((ys[1] - ys[0]) / 4.0);
-                    let (left, right) = (xs[0] + inset, xs[1] - inset);
-                    let (top, bottom) = (ys[0] + inset, ys[1] - inset);
-                    let corners = [
-                        self.shear.to_screen(Vec2::new(left, top)),
-                        self.shear.to_screen(Vec2::new(right, top)),
-                        self.shear.to_screen(Vec2::new(right, bottom)),
-                        self.shear.to_screen(Vec2::new(left, bottom)),
-                    ];
-                    let (reached, tested) =
-                        self.pick_table
-                            .cell_reached_whole(center, corners, &mut last_blocker);
-                    probes += tested;
-                    free.push(reached);
-                }
-            }
-            return probes;
-        }
-        for ys in self.ys.windows(2) {
-            for xs in self.xs.windows(2) {
-                let center = Vec2::new(f32::midpoint(xs[0], xs[1]), f32::midpoint(ys[0], ys[1]));
-                if !whole {
-                    probes += 1;
-                    free.push(self.reaches(frame, index, center));
-                    continue;
-                }
-                let inset = 0.01_f32
-                    .min((xs[1] - xs[0]) / 4.0)
-                    .min((ys[1] - ys[0]) / 4.0);
-                let (left, right) = (xs[0] + inset, xs[1] - inset);
-                let (top, bottom) = (ys[0] + inset, ys[1] - inset);
-                let points = [
-                    center,
-                    Vec2::new(left, top),
-                    Vec2::new(right, top),
-                    Vec2::new(right, bottom),
-                    Vec2::new(left, bottom),
-                ];
-                // A cell stops being tested at its first point a press does not reach.
-                let mut tested = 0;
-                let reached = points.into_iter().all(|point| {
-                    tested += 1;
-                    self.reaches(frame, index, point)
-                });
+        let mut last_blocker = None;
+        for row in 0..self.ys.len() - 1 {
+            for column in 0..self.xs.len() - 1 {
+                let (reached, tested) =
+                    self.cell_free(frame, index, column, row, whole, &mut last_blocker);
                 probes += tested;
                 free.push(reached);
             }
         }
         probes
+    }
+
+    /// Whether the cell in `column` and `row` is free (`free_cells`), and how many points it
+    /// tested for a press. `last_blocker` is the guaranteed blocker that covered the last point
+    /// tested on the fast path, which is tried first.
+    #[inline]
+    fn cell_free(
+        &self,
+        frame: &Frame,
+        index: u32,
+        column: usize,
+        row: usize,
+        whole: bool,
+        last_blocker: &mut Option<usize>,
+    ) -> (bool, u64) {
+        let xs = [self.xs[column], self.xs[column + 1]];
+        let ys = [self.ys[row], self.ys[row + 1]];
+        let center = Vec2::new(f32::midpoint(xs[0], xs[1]), f32::midpoint(ys[0], ys[1]));
+        let inset = 0.01_f32
+            .min((xs[1] - xs[0]) / 4.0)
+            .min((ys[1] - ys[0]) / 4.0);
+        let (left, right) = (xs[0] + inset, xs[1] - inset);
+        let (top, bottom) = (ys[0] + inset, ys[1] - inset);
+        let corners = [
+            Vec2::new(left, top),
+            Vec2::new(right, top),
+            Vec2::new(right, bottom),
+            Vec2::new(left, bottom),
+        ];
+        if self.pick_table.can_fast_path() {
+            let center = self.shear.to_screen(center);
+            if !whole {
+                return (self.pick_table.target_reached_at(center, last_blocker), 1);
+            }
+            let corners = corners.map(|corner| self.shear.to_screen(corner));
+            return self
+                .pick_table
+                .cell_reached_whole(center, corners, last_blocker);
+        }
+        if !whole {
+            return (self.reaches(frame, index, center), 1);
+        }
+        // A cell stops being tested at its first point a press does not reach.
+        let mut tested = 0;
+        let reached = [center].into_iter().chain(corners).all(|point| {
+            tested += 1;
+            self.reaches(frame, index, point)
+        });
+        (reached, tested)
+    }
+
+    /// `search` with `first`, finding which cells are free (`free_cells_prepared` with
+    /// `whole`) only for the columns the search reaches, as it reaches them. The search stops
+    /// at the first rectangle large enough, often before the grid's last columns, and a cell
+    /// is free or not whichever order the cells are tested in. `free` and `tested` are buffers.
+    pub(super) fn first_free_rect(
+        &self,
+        frame: &Frame,
+        index: u32,
+        min: Size,
+        free: &mut Vec<bool>,
+        tested: &mut Vec<bool>,
+        open: &mut Vec<bool>,
+    ) -> Option<Rect> {
+        let (columns, rows) = (self.xs.len() - 1, self.ys.len() - 1);
+        free.clear();
+        free.resize(columns * rows, false);
+        tested.clear();
+        tested.resize(columns, false);
+        let mut last_blocker = None;
+        self.search_by(
+            |row, column| {
+                if !std::mem::replace(&mut tested[column], true) {
+                    for row in 0..rows {
+                        free[row * columns + column] = self
+                            .cell_free(frame, index, column, row, true, &mut last_blocker)
+                            .0;
+                    }
+                }
+                free[row * columns + column]
+            },
+            min,
+            true,
+            open,
+        )
     }
 }

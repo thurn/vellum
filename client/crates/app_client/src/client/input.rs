@@ -224,6 +224,15 @@ impl Client {
         flat.map(|flat| flat.id)
     }
 
+    /// `pointer_control` at each of `points`, from one walk of the screen layer. The pointer
+    /// reaches a screen-layer element exactly where the layer's own pick finds one
+    /// (`kit_scene::hit::pointer`), so the table need not be asked.
+    #[must_use]
+    pub fn pointer_controls(&self, points: &[Vec2]) -> Vec<Option<ElementId>> {
+        let scene = self.pointer_scene();
+        scene.layer.pointer_target_ids(points, scene.open)
+    }
+
     pub(super) fn pointer_scene(&self) -> PointerScene<'_> {
         PointerScene {
             layer: &self.layer,

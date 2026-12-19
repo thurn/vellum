@@ -540,20 +540,22 @@ fn initial_target(
 
 /// Whether a target is the open prompt's main action button: the one whose press is that of
 /// the prompt's primary button.
-fn primary_button<'a>(
-    layer: &'a kit_ui::layout::Layer,
+fn primary_button(
+    layer: &kit_ui::layout::Layer,
     prompts: &game_hud::prompts::router::Router,
-) -> impl Fn(&Target) -> bool + 'a {
+) -> impl Fn(&Target) -> bool + use<> {
     let primary = (prompts.current())
         .and_then(|prompt| prompt.buttons.iter().find(|button| button.primary))
         .map(|button| button.id);
-    move |target: &Target| {
-        primary.is_some_and(|primary| {
-            (layer.press_of(target.id))
-                .and_then(|action| action.downcast_ref::<bar::Message>())
+    // The ids are found in one walk of the screen, since a caller may ask of every target.
+    let ids = primary.map_or_else(Vec::new, |primary| {
+        layer.ids_pressing(|action| {
+            action
+                .downcast_ref::<bar::Message>()
                 .is_some_and(|message| *message == bar::Message::Button(primary))
         })
-    }
+    });
+    move |target: &Target| ids.contains(&target.id)
 }
 
 /// Where the press point `press` of a thing drawn in `from` is once it is drawn in `to`: at the

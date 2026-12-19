@@ -171,16 +171,6 @@ pub enum Area {
     Rect(Rect, Option<Rect>),
 }
 
-/// Finds the frontmost candidate at `point` that `accept` wants. The visitor supplies its
-/// candidates in reverse paint order and stops at the first successful test.
-pub fn hit_test<T, C>(
-    point: Vec2,
-    visit: impl FnOnce(&dyn Fn(Area, C) -> Option<T>) -> Option<T>,
-    accept: impl Fn(C) -> Option<T>,
-) -> Option<T> {
-    visit(&|area, candidate| area.contains(point).then(|| accept(candidate)).flatten())
-}
-
 impl Area {
     /// Whether the point lies within both the shape and its clip.
     #[must_use]
