@@ -44,6 +44,10 @@ fn register_windows(conn: &mut Connection, id: &str, name: &str) {
     assert_eq!(post(conn, "/machines/register", &register, start()).0, 200);
 }
 
+/// A report from the Windows machine `m-win` that `check` cannot run there. `CannotRun` pins its
+/// ticket to that host and OS, as `Hung` does, but files a ticket that a worker may claim at once:
+/// a `Hung` ticket waits `upkeep::stuck_incomplete::SETTLE_SECONDS` first, and these tests are about
+/// routing, not that wait.
 fn windows_incomplete(commit: &str, check: &str, holds_tip: bool) -> IncompleteReport {
     IncompleteReport {
         check: check.parse().unwrap(),
@@ -51,9 +55,9 @@ fn windows_incomplete(commit: &str, check: &str, holds_tip: bool) -> IncompleteR
         host: "windows-host".to_owned(),
         platform: Some(Os::Windows),
         attempts: 2,
-        reason: IncompleteReason::Hung,
+        reason: IncompleteReason::CannotRun,
         commit: commit.parse().unwrap(),
-        output: format!("{check} hung"),
+        output: format!("{check} cannot run here"),
         checks: Vec::new(),
         count: 1,
         product: None,
