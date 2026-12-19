@@ -36,7 +36,10 @@ impl Landing {
     ) -> Result<Option<Reply>, Stop> {
         let io = |e| Box::new(error_reply(&e));
         let branch_head = self.trees.head(&held.path).map_err(io)?;
-        let base = ctx.git.merge_base(&held.path, &branch_head, tip).map_err(io)?;
+        let base = ctx
+            .git
+            .merge_base(&held.path, &branch_head, tip)
+            .map_err(io)?;
         if &base == tip {
             return Ok(None);
         }
