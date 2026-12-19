@@ -30,6 +30,7 @@ use crate::{names, props};
 
 mod aggregates;
 mod combat;
+mod damage;
 mod devotion;
 mod entry;
 mod evidence;
@@ -585,7 +586,7 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
     let mut out = Vec::new();
     match effect {
         Effect::Destroy { .. } => out.extend([&REGENERATION_SHIELDS, &SHIELD_COUNTER]),
-        Effect::DealDamage { .. } => out.push(&SHIELD_COUNTER),
+        Effect::DealDamage { .. } => out.extend([&SHIELD_COUNTER, &damage::LARGE_CREATURE]),
         Effect::KeepByTypeSacrificeRest { .. } => out.push(&KEEP_CHOICES),
         Effect::ExchangeControl(..) => out.push(&OWN_ARTIFACT),
         Effect::SkipNextUntap(_) => out.push(&TAPPED_CREATURE),
