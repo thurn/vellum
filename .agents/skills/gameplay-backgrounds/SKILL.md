@@ -1,33 +1,60 @@
 ---
 name: gameplay-backgrounds
-description: Create, revise or review reactive 3D gameplay backgrounds for Vellum. Use for original or themed in-game concept art, physical shading, interactive props and scenery that responds to the battlefield, game formats, resolutions and screen orientation.
+description: Create, revise or review reactive 3D gameplay backgrounds for Vellum. Use for stylized in-game concepts, physically based materials, interactive props and scenery that makes room for cards across game formats and screen sizes.
 ---
 
 # Start with reactivity
 
-Design a beautiful place that makes room for a game of Magic. The player
-should want to spend an hour there. A convincing surface under the cards,
-shared light and shadows, and movement with a physical cause hold Vellum’s
-backgrounds together. Invent the setting, scale, palette and materials for
-each brief. Leave the prototype out of the art direction.
+Design a small, stylized 3D world that makes room for a game of Magic. Use
+a card as the measure of size. Aim for the charm and clarity of a miniature
+game environment, with simple silhouettes, sculpted edges and quiet surfaces
+under the cards. Avoid photorealistic concept art. Put the realism in how
+materials catch light, how objects carry weight and how they move. Invent
+the place for each brief. Leave the prototype out of the art direction.
 
-**Describe the scene in motion before choosing its look.** What fills the
-empty battlefield? Where does it go as cards arrive? What remains beautiful
-when almost every space is occupied? What can the player touch? Give those
-answers a common cause in the world.
-
-For example, a sheltered pool could have reeds that bow under the weight of
-settling cards and slowly rise after they leave. The same reeds mark the
-shallows between seats and rustle when brushed. A narrow view reveals an
-inlet. A wide view shows more shoreline in the same reflected light.
-Find an idea as specific to the place you choose.
+**Describe the scene in motion before asking for pictures.** Give each
+direction a rule the player can see at work. What holds things up? Why
+would a card move them? What brings them back? How can a tap play with
+the same forces? A spell can change the physics. Show its effect even
+while the player is idle.
 
 By default, show two in-game concepts, recommend one and proceed to a
 finished, playable 3D background. For a concept-only request, stop after
 the comparison. For a revision or review, apply the relevant steps to the
-existing scene and preserve the qualities the user wants to keep.
+existing scene and preserve the qualities the user wants to keep. When
+the user is still exploring the look or rejects a concept, stay with
+concept art. Show revised pictures that address the feedback before
+moving on to implementation.
 
 ## Decide what reacts and why
+
+**Lay out the playable surface first.** Trace the full footprint of every
+resting card and pile on the table plane, including the libraries in the
+corners. What bears the weight of each stack? A deck needs a surface under
+its whole bottom card. Keep ledges, holes and drops outside those footprints.
+If a deck needs a shelf, show how the shelf joins the rest of the scene.
+The spell that lifts scenery does not also hold up the game pieces.
+
+For each concept, trace a row growing from one card to a full battlefield,
+then clearing. Do this before settling on the composition.
+
+- **Separate fixed scenery from moving pieces.** Keep obstacles clear of
+  future card positions. A nailed mat stays put. A pillar needs a visible
+  mechanism or force to move. If everything interesting is fixed at the
+  edges, rethink what occupies the open board.
+- **Trace each moving group.** Name its support or suspension, its starting
+  place, the path it takes, where it fits at full occupancy and what draws
+  it back. Account for the space it leaves behind. Check that all the pieces
+  can fit at once, including beside shared piles and on a narrow phone.
+  Avoid solving collisions by shrinking, fading or sliding props offscreen.
+- **Keep the place recognizable when crowded.** Identify what stays visible
+  at the rim and where the player can still reach the toy.
+
+For example, a spell suspends loose stones above intact paving. The gap
+between each stone and its shadow shows the lift. A settling card pushes
+nearby stones into tighter orbits around crystals at the rim. A tap speeds
+up one orbit. As it slows, the stones stay clear of the card. When the
+card leaves, their orbits widen again.
 
 Every scene responds to cards, layout and touch. Add atmospheric cues where
 they enrich the setting. Keep automatic reactions subtle enough that players
@@ -50,6 +77,25 @@ An atmospheric cue never changes how much space a card gets.
 
 ## Compare two directions in a real game
 
+Use the [arena-video skill](../arena-video/SKILL.md) to look at a few
+gameplay frames for scale, camera angle and the balance of detail between
+the edges and the play surface. Give the scene its own visual identity
+and its own reason to react to cards.
+
+**Put the game camera in both image prompts.** Ask for a stylized miniature
+3D environment viewed from the supplied game camera. Describe the surface
+that continues under each pile, the size of the main props relative to a
+card and which faces the camera can see.
+Place every prop in the same perspective as the cards. Show where it
+touches, overlaps, grows out of or floats above another surface. Give
+cards and props a common light direction and shadows that reveal height.
+
+Reject camera-facing cutouts, decorative borders drawn over the view and
+objects that each present their best side to the player. From above, an
+upright crystal shows mostly its tip and a foreshortened shaft. A leaning
+one exposes more of its side. Its base can disappear behind a nearer rock.
+Use this test on the corners and the toy as well as the central props.
+
 1. Use the [client skill](../client/SKILL.md) to find a plausible midgame
    with permanents on both sides, a hand, controls and enough exposed table
    to see the setting. Try `just client info late-game`. Set `n` to a middle
@@ -63,16 +109,23 @@ An atmospheric cue never changes how much space a card gets.
    prompts and controls. Show which features have yielded to the cards and
    what invites touch. Reject invented UI and changed layouts. Minor lettering
    drift is acceptable in a mockup. Verify legibility in the client.
+   **Inspect every pile before showing the picture.** Follow the corners of
+   its bottom card to the surface and check the contact shadow. If a deck
+   floats over a drop, straddles a rim or intersects a prop, redraw the
+   environment around the unchanged game layout.
 4. Show both pictures at play size. Can you immediately read the board and
-   find the next action? Describe one reaction in each scene through its
-   return to rest. Point out how its defining features and toy would fit the
-   phone views and what would remain visible in a crowded game.
+   find the next action? Point to a specific object in each picture and
+   describe what the next card would do to it through its return to rest.
+   Show a sparse and a crowded study of the same place if the path or
+   destination is hard to picture. Explain where the toy fits on phones.
 5. **Choose for sustained atmosphere.** Name the particular light, material
    contrast or composition that makes the stronger place worth returning to.
    If neither is compelling, or the winner has an unresolved visual problem,
-   refine one thing at a time with ImageGen. Keep the game state fixed.
-   Compare again until the direction works. Explain the choice and carry
-   it into 3D without waiting for approval.
+   refine one thing at a time with ImageGen. Treat an impossible viewpoint
+   or an unexplained move as unresolved. Keep the game state fixed.
+   Compare again until the direction works. Explain the recommendation.
+   For a playable background, carry the chosen direction into 3D once the
+   concept addresses the brief and the user's feedback.
 
 ```sh
 just client png late-game --at "view:$n" --layout desktop --size 1600x900 --scale 2 --tier enhanced --tree
@@ -84,16 +137,18 @@ just client png late-game --at "view:$n" --layout phone --size 667x375 --scale 2
 
 Use the client’s visible table plane, seat regions, pile positions, card
 scale and safe insets. Check these compositions while building the first
-3D area. Judge each view at its actual play size.
+3D area. Judge each view at its actual play size. Check both the base and
+the height of each pile as it grows. Allow room for the full stack and for
+nearby props to pass without clipping it, even midway through a retreat.
 
 - **1v1.** Show how the two sides meet through the setting itself. Carry
   that boundary through a sparse opening and a full combat step.
 - **Commander.** Make four equally sized play spaces visually distinct on
   the desktop grid using the same boundary motif as 1v1. On the phone pager,
   frame the visible pair and keep the opponent selector clear.
-- **Dandân.** Shape the setting around the shared library at middle left
-  and its neighboring piles. Make the shared space feel intentional and
-  keep it usable as the piles grow.
+- **Dandân.** Extend the supporting surface under the shared library at
+  middle left and its neighboring piles. Keep their full area usable as
+  cards move between them.
 - **Portrait and landscape.** Find room at the exposed edges between hands,
   controls and piles in portrait. Use the extra width in shallow landscape.
   Reposition or simplify secondary details to keep the toy reachable.
@@ -109,8 +164,9 @@ their arrival or trigger a wave of retreat.
 
 ## Prove the atmosphere in 3D
 
-Finish one representative area first, from beneath a real card out to a
-sculpted edge feature. Use real geometry for silhouettes and moving parts.
+Finish one representative area first. Include a real card, a pile and
+the full path of a nearby prop as it makes room and returns. Use real
+geometry for silhouettes and moving parts. Orient them in world space.
 Build realistic materials with physically based shaders. Give each surface
 believable relief, roughness and reflectance. Let cards and scenery share the
 light. Cast shadows should agree in direction, and contact shadows should
@@ -118,10 +174,13 @@ soften as objects lift. Keep the concept image outside the build.
 
 Compare the client with the chosen mockup at the same moment and play size.
 Does the card sit convincingly on the surface? Can you distinguish materials
-by how they catch the light? Does moving a feature change the shadows as
-expected? Render both phone orientations and `5120x1440` too. If the scene
-feels flat or loses its atmosphere, revise the geometry, shaders, lighting
-or composition and compare again before building out the rest.
+by how they catch the light? Film the prop moving aside and returning.
+Check how its visible faces, overlaps, highlights and cast shadow change
+together. Resolve perspective problems in the game camera without turning
+the mesh to face the viewer. Render both phone orientations and
+`5120x1440` too. If the scene feels flat or loses its atmosphere, revise
+the geometry, shaders, lighting or composition and compare again before
+building out the rest.
 
 ## Reward idle hands
 
@@ -185,7 +244,8 @@ performance unverified.
   Check any optional cues both when they start and when they end.
 - Inspect `combat-attackers`, `commander-pod-4`, a `pager-*` story,
   `shared-verbs-piles` and `shared-piles-crowded`. Check boundaries, the shared
-  deck and persistent edge details at the narrowest size.
+  deck and persistent edge details at the narrowest size. Trace the support
+  under every pile again after rotation and at the widest size.
 - Test the bare surface, repeated taps on the toy, a card and a control.
   Check sound cues in `Frame::sounds`, listen for repetition and clipping,
   and verify that gameplay wins every contested input.
