@@ -13,7 +13,7 @@ from .build import Ability, Build
 from .costs import cost, restrictions
 from .effects import effect
 from .node import COLORS, Json, Node, Unsupported, fixed, items, node_kind, tag
-from .registry import EFFECTS, FOLDS, GATES, REPLACEMENTS, Fold
+from .registry import EFFECTS, FOLDS, GATES, PRODUCED, REPLACEMENTS, Fold
 from .heads import read_head
 from .targets import filter_of
 
