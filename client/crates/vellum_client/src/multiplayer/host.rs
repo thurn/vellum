@@ -17,6 +17,7 @@
 //! that lock to send a guest its view, and a command waits on the game's thread.
 
 mod answer;
+mod own;
 mod room;
 
 use std::path::{Path, PathBuf};
@@ -215,24 +216,6 @@ impl Hosting {
     /// The handle the game's views reach this room through.
     pub(crate) fn shared(&self) -> Arc<Shared> {
         Arc::clone(&self.shared)
-    }
-
-    /// Whether `invite` reaches this room: its endpoint key is the room's. The relay part
-    /// can differ between links to one room, so only the key is compared.
-    pub(crate) fn owns(&self, invite: &Invite) -> bool {
-        // Until the endpoint opens the invite is unset, and no invite reaches the room yet.
-        self.shared
-            .invite
-            .get()
-            .is_some_and(|own| Invite::parse(own).is_ok_and(|own| own.key == invite.key))
-    }
-
-    /// Shows the host the room again, as when it opens.
-    pub(crate) fn show(&self) {
-        let state = self.shared.lock();
-        self.shared
-            .inbox
-            .send(Input::Room(state.view(&self.shared, 0)));
     }
 
     /// Before the start, switches the open seat `seat` to the AI (`agent`) or back.
