@@ -62,7 +62,10 @@ impl Rig {
                 name_bytes: 131_072,
             },
         );
-        client.handle(Input::Device(DeviceInput::Platform { mac: true }));
+        client.handle(Input::Device(DeviceInput::Platform {
+            mac: true,
+            handheld: false,
+        }));
         client.handle(Input::Device(DeviceInput::Surface {
             size: Size {
                 width: 1600.0,

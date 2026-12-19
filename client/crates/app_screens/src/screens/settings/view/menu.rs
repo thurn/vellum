@@ -4,7 +4,7 @@
 mod preferences;
 
 use super::super::{Dropdown, Info, Inputs, Message, State};
-use super::{compact, graphics, input};
+use super::{compact, graphics, input, operating_system_decides};
 use crate::settings::{
     FontScale, FpsLimit, Graphics, ReduceMotion, RenderScale, Setting, WindowMode,
 };
@@ -188,7 +188,7 @@ impl Page<'_> {
                     .color(color::AMETHYST_HEADING),
             );
         }
-        if !compact(self.input) {
+        if !operating_system_decides(self.input) {
             rows.push(self.field(
                 Dropdown::FpsLimit,
                 Setting::FpsLimit(s.fps_limit),

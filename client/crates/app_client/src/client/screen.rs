@@ -484,6 +484,7 @@ impl Client {
         let feature_inputs = ViewInputs {
             explaining: self.probe.is_some(),
             mac: self.mac(),
+            handheld: self.handheld(),
             profile,
             screen: self.features.screen,
             window,

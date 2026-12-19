@@ -405,9 +405,11 @@ pub enum Input {
     Lifecycle(Lifecycle),
     /// Which platform the host runs on, sent once at startup: whether `Cmd` in a shortcut
     /// means the Command key, as on the Mac, or Control. Until it arrives the client takes the
-    /// Mac's.
+    /// Mac's. `handheld` is whether the host is a phone or tablet, whose operating system
+    /// decides the window, the frame rate and background audio, so Settings leaves those out.
     Platform {
         mac: bool,
+        handheld: bool,
     },
     /// The desktop host's window went to full screen (`true`) or to a window (`false`) by a
     /// key, not by the settings sheet: the client changes the Full Screen setting to follow.

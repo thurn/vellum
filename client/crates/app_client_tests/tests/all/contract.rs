@@ -347,6 +347,7 @@ mod milestone_three {
                 input: settings.input,
                 input_tab: app_screens::screens::settings::InputTabState::default(),
                 mac: true,
+                handheld: false,
             },
         );
         assert!(!settings.name.is_empty());

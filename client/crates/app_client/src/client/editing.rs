@@ -15,6 +15,12 @@ impl Client {
         self.platform == Platform::Mac
     }
 
+    /// Whether the host is a phone or tablet.
+    #[must_use]
+    pub fn handheld(&self) -> bool {
+        self.platform == Platform::Handheld
+    }
+
     /// What the text field named `name` holds, with its caret and selection where they are
     /// now if it is being edited. The caret moves in the field's editor without the screen
     /// being built again, so `Fields` keeps the caret of the field's last change of text.

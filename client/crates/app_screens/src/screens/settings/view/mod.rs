@@ -50,10 +50,16 @@ pub fn corner(words: &Words, bug: bool, undo: Option<Action>) -> Element {
         }))
 }
 
-/// Whether the window is compact, which leaves out the settings a phone's operating system
-/// decides (the window, the frame rate and muting in the background).
+/// Whether the window is compact, which changes the card's layout.
 fn compact(input: &Inputs) -> bool {
     input.layout.size_class == SizeClass::Compact
+}
+
+/// Whether the host is a phone or tablet (or the window is phone-sized), where the operating
+/// system decides the window, the frame rate and muting in the background, so Settings leaves
+/// out those rows. An iPad is `Regular` in size but has no window to resize.
+fn operating_system_decides(input: &Inputs) -> bool {
+    input.handheld || compact(input)
 }
 
 /// What the flat layer shows for Settings: the card, on the main menu and over a game alike.

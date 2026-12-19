@@ -66,6 +66,9 @@ pub const SETTINGS_CHOICES: &[(&str, &[&str])] = &[
     ("window-size", &[]),
     ("font-scale", &["100", "115", "130", "150"]),
     ("reduce-motion", &["system", "on", "off"]),
+    // The kind of device the story's host is, which the Settings page reads to leave out rows the
+    // operating system decides.
+    ("host", &["desktop", "handheld"]),
     // Transient Input-tab capture and conflict states.
     (
         "input-state",

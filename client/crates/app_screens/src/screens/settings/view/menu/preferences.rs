@@ -1,6 +1,6 @@
 //! The sound levels, language and reporting preferences on the menu card.
 
-use super::super::{compact, gameplay, graphics};
+use super::super::{gameplay, graphics, operating_system_decides};
 use super::{Dropdown, Info, Message, Page};
 use crate::settings::{Locale, Setting};
 use kit_ui::element::{Action, Element};
@@ -28,7 +28,7 @@ impl Page<'_> {
                 None,
             ),
         ];
-        if !compact(self.input) {
+        if !operating_system_decides(self.input) {
             rows.push(self.checkbox(
                 &Msg::screen_mute_in_background(),
                 settings.mute_in_background,

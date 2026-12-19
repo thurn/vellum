@@ -219,7 +219,10 @@ fn cmd_b_and_ctrl_b_open_the_bug_report_on_the_mac() {
     let opens = |platform: Option<bool>, modifiers: Modifiers| {
         let mut client = client();
         if let Some(mac) = platform {
-            client.handle(Input::Device(DeviceInput::Platform { mac }));
+            client.handle(Input::Device(DeviceInput::Platform {
+                mac,
+                handheld: false,
+            }));
         }
         client.handle(key(KeyCode::B, modifiers));
         // The report opens by freezing the table and asking the host for its picture.

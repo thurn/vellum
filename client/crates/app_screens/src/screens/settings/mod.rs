@@ -141,6 +141,9 @@ pub struct Inputs {
     pub input_tab: InputTabState,
     /// Whether the keys are written as the Mac writes them.
     pub mac: bool,
+    /// Whether the host is a phone or tablet, whose operating system decides the window and the
+    /// frame rate.
+    pub handheld: bool,
 }
 
 /// The size-dependent controls for this window.

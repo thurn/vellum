@@ -109,6 +109,9 @@ pub enum InputLine {
     /// or Control.
     Platform {
         mac: bool,
+        /// Absent in logs written before the flag existed, which were all desktop.
+        #[serde(default)]
+        handheld: bool,
     },
     /// The host asked to open the debug console overlay.
     OpenConsole {},
@@ -184,7 +187,10 @@ impl InputLine {
             Input::Device(DeviceInput::Lifecycle(lifecycle)) => Self::Lifecycle {
                 event: format!("{lifecycle:?}"),
             },
-            Input::Device(DeviceInput::Platform { mac }) => Self::Platform { mac: *mac },
+            Input::Device(DeviceInput::Platform { mac, handheld }) => Self::Platform {
+                mac: *mac,
+                handheld: *handheld,
+            },
             Input::Device(DeviceInput::OpenConsole) => Self::OpenConsole {},
             _ => return None,
         })

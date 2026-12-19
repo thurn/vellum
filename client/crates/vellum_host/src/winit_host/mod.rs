@@ -695,6 +695,7 @@ impl<S: FnOnce(&mut Renderer, Opening) -> Chosen> ApplicationHandler<UserEvent> 
 fn send_startup_inputs(frames: &mut FrameLoop<Pacer>, translator: &Translator) {
     frames.handle(Input::Device(DeviceInput::Platform {
         mac: cfg!(target_os = "macos"),
+        handheld: false,
     }));
     if let Some(tag) = vellum_preferences::system_language() {
         frames.handle(Input::Device(DeviceInput::Language(tag)));

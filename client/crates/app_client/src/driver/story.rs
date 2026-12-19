@@ -298,6 +298,7 @@ mod playback {
                 input: input.input.clone(),
                 input_tab,
                 mac: true,
+                handheld: input.choice("host") == Some("handheld"),
             },
         )
     }

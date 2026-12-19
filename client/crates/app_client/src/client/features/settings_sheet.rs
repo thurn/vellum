@@ -23,6 +23,7 @@ impl Mounted for SettingsSheet {
             input: inputs.input.clone(),
             input_tab,
             mac: inputs.mac,
+            handheld: inputs.handheld,
         }))
     }
 

@@ -72,11 +72,13 @@ mod viewing;
 mod words;
 
 /// The platform a host runs on, as far as the client cares: where `Cmd` in a shortcut means
-/// the Command key, and where it means Control.
+/// the Command key, and where it means Control. `Handheld` is a phone or tablet, which uses
+/// Control and whose operating system decides the window, which Settings reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Platform {
     Mac,
     Other,
+    Handheld,
 }
 
 /// The sizes the client sets at startup.
@@ -338,8 +340,12 @@ impl Client {
             },
             DeviceInput::Key(key) => self.key(key),
             DeviceInput::Nav(_) | DeviceInput::Pad(_) => self.nav_input(event),
-            DeviceInput::Platform { mac } => {
-                self.platform = if mac { Platform::Mac } else { Platform::Other };
+            DeviceInput::Platform { mac, handheld } => {
+                self.platform = match (mac, handheld) {
+                    (_, true) => Platform::Handheld,
+                    (true, false) => Platform::Mac,
+                    (false, false) => Platform::Other,
+                };
             }
             DeviceInput::Fullscreen(on) => self.window_mode_followed(on),
             DeviceInput::WindowSize { width, height } => self.window_size_followed(width, height),

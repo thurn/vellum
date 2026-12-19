@@ -306,7 +306,8 @@ fn computer_app_in_a_child_process() {
     assert_eq!(tier.tier, "baseline");
     assert!(
         log.inputs.contains(&InputLine::Platform {
-            mac: cfg!(target_os = "macos")
+            mac: cfg!(target_os = "macos"),
+            handheld: cfg!(any(target_os = "ios", target_os = "android")),
         }),
         "the platform input was sent: {:?}",
         log.inputs

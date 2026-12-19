@@ -138,6 +138,7 @@ pub(super) struct ViewInputs<'a> {
     pub start: Option<bool>,
     pub explaining: bool,
     pub mac: bool,
+    pub handheld: bool,
 }
 
 struct Registration {

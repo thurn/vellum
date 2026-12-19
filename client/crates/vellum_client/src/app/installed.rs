@@ -101,5 +101,6 @@ pub fn record_commit() {
 pub(crate) fn platform() -> Input {
     Input::Device(DeviceInput::Platform {
         mac: cfg!(target_os = "macos"),
+        handheld: cfg!(any(target_os = "ios", target_os = "android")),
     })
 }

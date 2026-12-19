@@ -334,6 +334,7 @@ fn settings_view(screen: app_screens::screens::Screen) -> kit_ui::element::Eleme
             input: kit_scene::rebinds::Overrides::default(),
             input_tab: settings::InputTabState::default(),
             mac: true,
+            handheld: false,
         },
     )
 }
