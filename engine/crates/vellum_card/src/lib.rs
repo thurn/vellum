@@ -97,7 +97,8 @@ pub use filter::{Filter, Stat, StatValue};
 pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};
 pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
 pub use mana::{
-    Hybrid, INTRINSIC_MANA, Kinds, ManaColor, ManaCost, ManaRestriction, ManaSet, Term, mana,
+    AlsoPays, Hybrid, INTRINSIC_MANA, Kinds, ManaColor, ManaCost, ManaRestriction, ManaSet, Term,
+    mana,
 };
 pub use phrases::{Army, not_creature_below_devotion, your_commander_in_command_zone};
 pub use player_designation::PlayerDesignation;
@@ -143,8 +144,8 @@ pub mod prelude {
         your_commander_in_command_zone,
     };
     pub use crate::{
-        AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, Added, Amount,
-        Army, Arrival, Assigns, Attacking, BasicLandTypes, BlockedBy, CardDef, CastFace,
+        AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, Added, AlsoPays,
+        Amount, Army, Arrival, Assigns, Attacking, BasicLandTypes, BlockedBy, CardDef, CastFace,
         CastNumber, CastTerms, CastingKind, CastingOption, Castings, Choose, Chosen, ChosenKind,
         Colors, CommanderKeyword, Comparison, Condition, CopyChange, CopyException, Cost,
         CostAction, CostPart, CounterKind, DamageMatch, DeckCondition, Declared, Departure,

@@ -202,7 +202,7 @@ impl Ability {
         }
         if let Some(restriction) = self.spend() {
             restriction.cast.walk(visit);
-            if let Some(abilities) = restriction.abilities {
+            if let crate::AlsoPays::AbilitiesOf(abilities) = restriction.also {
                 abilities.walk(visit);
             }
             if let Some(rider) = restriction.rider {

@@ -5,7 +5,7 @@
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
 use vellum_card::{
-    ChosenKind, Governed, ManaRestriction, Objects, Players, RuleChange, Subtype, When,
+    AlsoPays, ChosenKind, Governed, ManaRestriction, Objects, Players, RuleChange, Subtype, When,
 };
 use vellum_kernel::chosen::ChosenValue;
 
@@ -34,7 +34,7 @@ static CHOSEN_CREATURES: ManaRestriction = ManaRestriction {
         vellum_card::Filter::Types(Types::CREATURE),
         vellum_card::Filter::Chosen(ChosenKind::CreatureType),
     ]),
-    abilities: None,
+    also: AlsoPays::Nothing,
     rider: Some(&CANT_BE_COUNTERED),
 };
 
@@ -60,7 +60,7 @@ static CAVERN: CardDef = CardDef {
 
 static CREATURE_SPELLS: ManaRestriction = ManaRestriction {
     cast: vellum_card::Filter::Types(Types::CREATURE),
-    abilities: None,
+    also: AlsoPays::Nothing,
     rider: None,
 };
 

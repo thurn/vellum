@@ -1,0 +1,16 @@
+# The predefined artifact tokens of CR 111.10 that the shared token module defines beyond
+# Treasure, Food, Clue and Map: one card that makes each. Argothian Opportunist's Powerstone
+# makes mana that pays for anything but a nonartifact spell, so Leonin Scimitar's equip shows
+# that its mana pays for an ability. Break Down's Junk exiles a card that may be played that
+# turn, Galactic Wayfarer's Lander searches for a basic land, Zoo Escapees' Mutagen puts a
+# +1/+1 counter on a creature, Blood Servitor's Blood loots and Gild's Gold makes one mana of
+# any color.
+cards = [
+    "Argothian Opportunist",
+    "Blood Servitor",
+    "Break Down",
+    "Galactic Wayfarer",
+    "Gild",
+    "Zoo Escapees",
+    "Leonin Scimitar",
+]

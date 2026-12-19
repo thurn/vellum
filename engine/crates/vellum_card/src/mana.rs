@@ -4,12 +4,13 @@ mod debug;
 mod devotion;
 mod payment;
 mod reduce;
+mod restriction;
 mod terms;
 
 pub use devotion::devotion_symbols;
 pub use payment::{HybridCounts, SymbolCount};
+pub use restriction::{AlsoPays, ManaRestriction};
 
-use crate::continuous::RuleChange;
 use crate::effect::Amount;
 use crate::filter::Filter;
 
@@ -712,31 +713,6 @@ impl Term {
             None
         }
     }
-}
-
-/// What the mana a mana ability makes may be spent on, and what it does to the spell it pays
-/// for ([CR 106.6]): "Some spells or abilities that produce mana restrict how that mana can be
-/// spent, have an additional effect that affects the spell or ability that mana is spent on,
-/// ... This doesn't affect the mana's type." "Spend this mana only to cast a creature spell
-/// of the chosen type, and that spell can't be countered" is the creature spells, of the
-/// chosen type, with "can't be countered" as the rider.
-///
-/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
-#[derive(Clone, Copy, Debug)]
-pub struct ManaRestriction {
-    /// The spells it may be spent to cast, read of each spell's own characteristics. A value
-    /// the mana's source chose as it entered ([`Filter::Chosen`]) is remembered with the mana
-    /// as it is made, as the source may be gone by the time the mana is spent: Cavern of Souls'
-    /// "creature spell of the chosen type".
-    pub cast: Filter,
-    /// The permanents whose activated abilities it may also be spent to activate, read of each
-    /// permanent's characteristics as it is: "or activate abilities of colorless Eldrazi". A
-    /// card that is not on the battlefield is no permanent, so the mana pays for none of its
-    /// abilities. `None` where the mana pays only for spells.
-    pub abilities: Option<&'static Filter>,
-    /// What it does to the spell it is spent on: a rule change on that spell, for as long as
-    /// the spell is on the stack.
-    pub rider: Option<&'static RuleChange>,
 }
 
 /// A mana cost in Scryfall's notation, parsed at compile time: `mana("{1}{U}")`. For costs

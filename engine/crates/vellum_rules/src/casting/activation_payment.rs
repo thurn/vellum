@@ -359,7 +359,12 @@ impl<L: Layout> ActivationPayment<L> {
         if self.needs_source {
             reserve.insert(self.source.slot);
         }
-        if funds.pays(s, t, cost, reserve) {
+        // Mana whose restriction pays for everything but other spells pays for this ability
+        // too; in a game whose cards make no such mana, `NOTHING` reads no restriction.
+        let paying = self.paying(s, t);
+        if funds.pays(s, t, cost, reserve)
+            || (paying.reads_restrictions(t) && funds.pays_restricted(s, t, cost, reserve, paying))
+        {
             return true;
         }
         if !t.can_either(Capability::PricedMana, Capability::ManaChanges)

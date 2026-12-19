@@ -30,6 +30,25 @@ def execute(name: str, index: int = 0) -> Json:
     return found
 
 
+def token_node(name: str) -> Json:
+    """The `Token` effect in the card's Phase JSON: the only one it has."""
+    found: list[Json] = []
+
+    def walk(value: object) -> None:
+        if isinstance(value, dict):
+            if value.get("type") == "Token":
+                found.append(value)
+            for child in value.values():
+                walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child)
+
+    walk(CARDS[name])
+    assert len(found) == 1
+    return found[0]
+
+
 def read(
     node: object, description: str, build: Build | None = None
 ) -> tuple[str, Build]:
@@ -78,12 +97,9 @@ def test_an_opponent_the_description_does_not_name_is_rejected() -> None:
 
 
 def test_a_token_vellum_does_not_predefine_is_rejected() -> None:
-    sub = execute("Cityscape Leveler")["sub_ability"]
-    assert isinstance(sub, dict)
-    description = trigger("Cityscape Leveler")["description"]
-    assert isinstance(description, str)
+    node = token_node("Generated Horizons")
     with pytest.raises(Unsupported) as error:
-        read(sub["effect"], description)
+        read(node, "Create a Forest token.")
     assert error.value.node_kind == "effect:Token.name"
 
 
@@ -195,13 +211,44 @@ def test_investigate_is_investigate() -> None:
     assert "use crate::tokens::investigate;" in build.uses
 
 
-def test_a_blood_token_is_rejected() -> None:
+def test_a_blood_token_is_the_shared_blood() -> None:
     name = "Voldaren Epicure"
     sub = execute(name)["sub_ability"]
     assert isinstance(sub, dict)
+    result, build = read_made(name, sub["effect"], "Create a Blood token.")
+    assert result == "create_tokens(you(), &BLOOD, 1)"
+    assert build.creating == ["&BLOOD"]
+    assert "use crate::tokens::BLOOD;" in build.uses
+    assert build.statics == []
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Argothian Opportunist", "create_tapped_tokens(you(), &POWERSTONE, 1)"),
+        ("Gild", "create_tokens(you(), &GOLD, 1)"),
+        ("Galactic Wayfarer", "create_tokens(you(), &LANDER, 1)"),
+        ("Zoo Escapees", "create_tokens(you(), &MUTAGEN, 1)"),
+        ("Break Down", "create_tokens(you(), &JUNK, 1)"),
+    ],
+)
+def test_a_predefined_artifact_token_is_its_shared_static(
+    name: str, expected: str
+) -> None:
+    node = token_node(name)
+    static = expected.split("&")[1].split(",")[0]
+    result, build = read(node, f"Create a {node['name']} token.")
+    assert result == expected
+    assert build.creating == [f"&{static}"]
+    assert f"use crate::tokens::{static};" in build.uses
+
+
+def test_a_predefined_name_with_other_types_is_rejected() -> None:
+    node = dict(token_node("Argothian Opportunist"))
+    node["types"] = ["Artifact", "Creature", "Powerstone"]
     with pytest.raises(Unsupported) as error:
-        read_made(name, sub["effect"], "Create a Blood token.")
-    assert error.value.node_kind == "effect:Token.name"
+        read(node, "Create a tapped Powerstone token.")
+    assert error.value.node_kind == "effect.types"
 
 
 def test_a_named_card_makes_its_token_choice_a_line_of_the_file() -> None:

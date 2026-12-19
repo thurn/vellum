@@ -1,8 +1,10 @@
 """How a created token arrives: Phase's `Token` and `CopyTokenOf` effects, with their
 `tapped` and `enters_attacking` flags and the player a `Token` names as its `owner`.
 
-A `Token` is read when it is one of the predefined tokens Vellum's shared token
-module defines (Treasure, Food, Clue, Map), whose characteristics Phase spells out in full,
+A `Token` is read when it is one of the predefined artifact tokens Vellum's shared token
+module defines (CR 111.10: Treasure, Food, Gold, Clue, Blood, Powerstone, Map, Junk, Lander
+and Mutagen), whose characteristics Phase spells out in full and whose abilities the rules
+fix,
 or a creature token whose record is the only one among the tokens the card makes (in the card
 store) with its name, types, colors, power, toughness and keywords. Any other token raises
 `effect:Token.name` or `effect:Token.record`. `Investigate` is `investigate()`. Its `owner` is
@@ -31,13 +33,20 @@ from ..node import COLORS, Json, Node, Unsupported, fixed, number, tag
 from ..registry import EFFECTS
 from ..targets import objects_of
 
-# Predefined tokens: Phase's name, Vellum's static in `crate::tokens`, and the types Phase
-# gives them. Each has no power, toughness, colors or keywords.
+# Predefined tokens (CR 111.10): Phase's name, Vellum's static in `crate::tokens`, and the
+# types Phase gives them. Each is a colorless artifact with no power, toughness or keywords;
+# Phase gives none of its abilities, which the rules define.
 PREDEFINED: dict[str, tuple[str, list[str]]] = {
     "Treasure": ("TREASURE", ["Artifact", "Treasure"]),
     "Food": ("FOOD", ["Artifact", "Food"]),
+    "Gold": ("GOLD", ["Artifact", "Gold"]),
     "Clue": ("CLUE", ["Artifact", "Clue"]),
+    "Blood": ("BLOOD", ["Artifact", "Blood"]),
+    "Powerstone": ("POWERSTONE", ["Artifact", "Powerstone"]),
     "Map": ("MAP", ["Artifact", "Map"]),
+    "Junk": ("JUNK", ["Artifact", "Junk"]),
+    "Lander": ("LANDER", ["Artifact", "Lander"]),
+    "Mutagen": ("MUTAGEN", ["Artifact", "Mutagen"]),
 }
 ZERO = {"type": "Fixed", "value": 0}
 
@@ -258,8 +267,8 @@ def named_static(code: Node, name: str, build: Build) -> str:
         if f"&{shared}" not in build.creating:
             build.creating.append(f"&{shared}")
         return shared
-    # Phase gives a noncreature token no abilities (Blood, Lander), so only a creature token,
-    # whose abilities are its keywords, is read.
+    # Phase gives a noncreature token no abilities, so only a creature token, whose
+    # abilities are its keywords, is read.
     kinds = code.fields.get("types")
     if not isinstance(kinds, list) or "Creature" not in kinds:
         raise Unsupported(

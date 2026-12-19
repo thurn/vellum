@@ -197,8 +197,13 @@ fn check_payments<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Resul
             "the payability prefilter disagrees with the reference",
             at,
         )?;
+        // Mana whose restriction pays for everything but other spells counts for a payment
+        // for no spell, as the reference's units count it.
+        let pays = funds.pays(s, t, cost, none)
+            || (mana::Paying::<L>::NOTHING.reads_restrictions(t)
+                && funds.pays_restricted(s, t, cost, none, mana::Paying::NOTHING));
         check(
-            funds.pays(s, t, cost, none) == expected,
+            pays == expected,
             "the cached funds disagree with the reference",
             at,
         )?;

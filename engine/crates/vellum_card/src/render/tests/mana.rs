@@ -40,17 +40,22 @@ fn mana_abilities_render_large_choices_as_any_combination() {
 /// Eldrazi, and a colored spell.
 #[test]
 fn restricted_mana_for_spells_and_abilities_renders_as_its_oracle_text() {
-    use crate::prelude::{Filter, ManaRestriction, ManaSet, Subtype};
+    use crate::prelude::{AlsoPays, Filter, ManaRestriction, ManaSet, Subtype};
     const COLORLESS_ELDRAZI: Filter =
         Filter::All(&[Filter::Subtype(Subtype::Eldrazi), Filter::Colorless]);
     static ELDRAZI: ManaRestriction = ManaRestriction {
         cast: COLORLESS_ELDRAZI,
-        abilities: Some(&COLORLESS_ELDRAZI),
+        also: AlsoPays::AbilitiesOf(&COLORLESS_ELDRAZI),
+        rider: None,
+    };
+    static NOT_NONARTIFACT: ManaRestriction = ManaRestriction {
+        cast: Filter::Types(crate::Types::ARTIFACT),
+        also: AlsoPays::Everything,
         rider: None,
     };
     static COLORED: ManaRestriction = ManaRestriction {
         cast: Filter::Colored,
-        abilities: None,
+        also: AlsoPays::Nothing,
         rider: None,
     };
     let two = ManaSet {
@@ -65,6 +70,10 @@ fn restricted_mana_for_spells_and_abilities_renders_as_its_oracle_text() {
     assert_eq!(
         render_ability(&Ability::tap_for_mana(two).spent_only(&COLORED)),
         "{T}: Add {C}{C}. Spend this mana only to cast a colored spell."
+    );
+    assert_eq!(
+        render_ability(&Ability::tap_for_mana(two).spent_only(&NOT_NONARTIFACT)),
+        "{T}: Add {C}{C}. This mana can't be spent to cast a nonartifact spell."
     );
 }
 

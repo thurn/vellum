@@ -1,0 +1,48 @@
+//! What the mana a mana ability makes may be spent on ([`ManaRestriction`]).
+
+use crate::continuous::RuleChange;
+use crate::filter::Filter;
+
+/// What the mana a mana ability makes may be spent on, and what it does to the spell it pays
+/// for ([CR 106.6]): "Some spells or abilities that produce mana restrict how that mana can be
+/// spent, have an additional effect that affects the spell or ability that mana is spent on,
+/// ... This doesn't affect the mana's type." "Spend this mana only to cast a creature spell
+/// of the chosen type, and that spell can't be countered" is the creature spells, of the
+/// chosen type, with "can't be countered" as the rider.
+///
+/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+#[derive(Clone, Copy, Debug)]
+pub struct ManaRestriction {
+    /// The spells it may be spent to cast, read of each spell's own characteristics. A value
+    /// the mana's source chose as it entered ([`Filter::Chosen`]) is remembered with the mana
+    /// as it is made, as the source may be gone by the time the mana is spent: Cavern of Souls'
+    /// "creature spell of the chosen type".
+    pub cast: Filter,
+    /// What else it may pay for, besides casting the spells `cast` accepts.
+    pub also: AlsoPays,
+    /// What it does to the spell it is spent on: a rule change on that spell, for as long as
+    /// the spell is on the stack.
+    pub rider: Option<&'static RuleChange>,
+}
+
+/// What mana under a [`ManaRestriction`] may pay for besides casting the spells its `cast`
+/// accepts ([CR 106.6]): "Some spells or abilities that produce mana restrict how that mana can
+/// be spent".
+///
+/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AlsoPays {
+    /// Nothing else: "Spend this mana only to cast a creature spell." (Abundant Countryside,
+    /// Cavern of Souls).
+    Nothing,
+    /// The activated abilities of the permanents the filter accepts, read of each permanent's
+    /// characteristics as it is: "or activate abilities of colorless Eldrazi" (Eldrazi
+    /// Temple). A card that is not on the battlefield is no permanent, so the mana pays for none
+    /// of its abilities.
+    AbilitiesOf(&'static Filter),
+    /// Everything but casting a spell `cast` rejects: "This mana can't be spent to cast a
+    /// nonartifact spell." (the Powerstone token, The Mightstone and Weakstone). The mana pays
+    /// for an activated ability of an object in any zone, such as cycling, and for a cost an
+    /// effect or rule asks for, such as ward's or "unless that player pays".
+    Everything,
+}
