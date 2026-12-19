@@ -97,7 +97,7 @@ pub fn sealed(conn: &Connection) -> Result<Vec<TicketId>> {
         .collect()
 }
 
-fn owned(conn: &Connection, ticket: &TicketId) -> Result<Option<(Record, Repair)>> {
+pub(crate) fn owned(conn: &Connection, ticket: &TicketId) -> Result<Option<(Record, Repair)>> {
     conn.query_row(
         "SELECT t.record_json,r.repair_json FROM train_repairs r JOIN train_records t ON t.id=r.train
          WHERE r.ticket=?1",
@@ -244,7 +244,10 @@ pub(crate) fn append(
         // `settled`).
         if !super::settled::repairable(tx, &record, now)? {
             return Err(reject(
-                "the train generation is still verifying; land the repair once it is repairing",
+                "the train generation is still verifying and accepts the repair only once every \
+                 check has a verdict. Run `ignite release --hold-until train -m \"<what the fix \
+                 does>\"` to save the work: the ticket is offered again as soon as the generation \
+                 accepts the repair, moves on, or reaches the train's deadline",
             ));
         }
         if super::unfinished(tx, pin.train)?.is_some() {

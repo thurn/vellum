@@ -31,8 +31,9 @@
 
 use std::collections::HashSet;
 
+use ignite_core::ids::TicketId;
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::shared::train::{Evidence, Record};
+use ignite_core::tipround::shared::train::{Evidence, Phase, Pin, Record};
 use rusqlite::{Connection, Transaction};
 
 use super::evidence;
@@ -115,6 +116,43 @@ pub fn settled(conn: &Connection, record: &Record) -> Result<bool> {
 /// 149,951 checks still to run, and waiting for them would have held the repair until noon.
 pub fn repairable(conn: &Connection, record: &Record, now: Timestamp) -> Result<bool> {
     Ok(!waits(conn)? || super::deadline::past(conn, record, now)? || settled(conn, record)?)
+}
+
+/// Where the generation that a repair ticket repairs stands, for a worker who saved the repair
+/// with `ignite release --hold-until train` (see the hub's `upkeep::freeze_holds`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Awaiting {
+    /// The generation the train is at now.
+    pub pin: Pin,
+    /// Whether the hub accepts a repair of that generation at `now` (see [`repairable`]).
+    /// While the train is repairing, another owner's repair already ended the verification,
+    /// so the hub accepts this one too.
+    pub repairable: bool,
+    /// The train's deadline, after which its first failure may be repaired.
+    pub deadline: Option<Timestamp>,
+}
+
+/// Where the generation that `ticket` repairs stands at `now`, or `None` when the ticket owns
+/// no repair of a train that is verifying or repairing: the train finished, was rolled back,
+/// or the ticket never owned a repair.
+pub fn awaiting(conn: &Connection, ticket: &TicketId, now: Timestamp) -> Result<Option<Awaiting>> {
+    let Some((record, _)) = super::repairs::owned(conn, ticket)? else {
+        return Ok(None);
+    };
+    if !matches!(record.phase, Phase::Verifying | Phase::Repairing)
+        || super::status(conn)?.rollback.is_some()
+    {
+        return Ok(None);
+    }
+    let repairable = record.phase == Phase::Repairing || repairable(conn, &record, now)?;
+    let deadline = candidate_round::policy(conn)?
+        .and_then(|policy| policy.train)
+        .and_then(|settings| settings.deadline(&record));
+    Ok(Some(Awaiting {
+        pin: record.pin,
+        repairable,
+        deadline,
+    }))
 }
 
 /// Starts the repair window of `record` once the generation has a failure and may be repaired.

@@ -222,3 +222,19 @@ fn a_hold_until_a_closed_ticket_holds_nothing_and_an_unknown_or_own_one_is_refus
     assert!(comments(&conn, &id).contains("Not held"));
     assert!(offered(&mut conn, &id, "local_b", at(60.0)));
 }
+
+/// `--hold-until train` is for a release train's repair ticket: on any other ticket it is
+/// refused and the worker keeps its claim.
+#[test]
+fn a_train_hold_on_a_ticket_that_repairs_no_train_is_refused() {
+    let mut conn = open();
+    let (id, (status, reply)) = release_held(&mut conn, json!("train"));
+    assert_eq!(status, 400, "{reply}");
+    assert!(
+        reply.to_string().contains("repairs no release train"),
+        "{reply}"
+    );
+    let ticket = tickets::load(&conn, &id).unwrap().unwrap();
+    assert!(ticket.assignee.is_some());
+    assert_eq!(ticket.defer_until, None);
+}

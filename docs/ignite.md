@@ -1549,9 +1549,11 @@ work lost at release has to be done again from nothing.
   [Machine and provider pins](#machine-and-provider-pins)). `--needs person`
   sets it aside for the person: no worker is handed it, the dashboard lists it,
   and the note must state the exact need and what was tried.
-- `ignite release --hold-until <time | freeze | ticket | sweep:commit>` keeps
-  the ticket from the pool: until an RFC 3339 time, until no emergency refuses
-  the ticket's landing, until the named ticket closes, or, for a `native-repair`
+- `ignite release --hold-until <time | freeze | train | ticket | sweep:commit>`
+  keeps the ticket from the pool: until an RFC 3339 time, until no emergency
+  refuses the ticket's landing, for a release train's repair ticket until the
+  generation it repairs accepts the repair, until the named ticket closes, or,
+  for a `native-repair`
   ticket, until a native sweep checks a `master` that contains the named landed
   fix (see `native_tier = "scheduled"` in
   [Declaring a family](#declaring-a-family)). A worker told to stop or pause
@@ -1567,7 +1569,13 @@ work lost at release has to be done again from nothing.
   emergency ends; it also ends by itself if the emergency lapses. A hold until a
   ticket closes ends at the first upkeep pass after that ticket closes, and
   after a day if it is still open, so a blocker nobody works on does not hide
-  the held ticket for ever. With no emergency in force, `--hold-until freeze`
+  the held ticket for ever. A train hold ends at the first upkeep pass after the
+  generation has every verdict, the train passes its deadline, moves to another
+  generation or finishes, and by itself at the deadline (a day with no
+  deadline). It replaces holding a saved repair until the deadline: on release
+  train 15 such a repair waited 107 minutes after its generation settled. A
+  later hold with its own time keeps that time. With no emergency in force,
+  `--hold-until freeze`
   holds nothing, nor does `--hold-until <ticket>` naming a closed ticket, and
   the release's comment says so. A held release is not counted toward holding
   the ticket back for a justiciar. Neither is a release from a machine or

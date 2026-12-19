@@ -118,7 +118,7 @@ pub(super) fn parse_release(req: &Request) -> std::result::Result<ReleaseArgs, R
     if !words.is_empty() {
         return Err(usage(
             "ignite release -m \"<note>\" [--needs <what> | --await-tip] \
-             [--hold-until <time|freeze|ticket|sweep:commit>]",
+             [--hold-until <time|freeze|train|ticket|sweep:commit>]",
         ));
     }
     let hold = values

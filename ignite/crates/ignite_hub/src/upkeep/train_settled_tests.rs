@@ -5,6 +5,7 @@ use ignite_core::config::{Candidate, Os};
 use ignite_core::fakes::FakeClock;
 use ignite_core::ids::InputHash;
 use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
+use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::Policy;
 use ignite_core::tipround::shared::train::partial::Part;
 use ignite_core::tipround::shared::train::{
@@ -13,14 +14,28 @@ use ignite_core::tipround::shared::train::{
 use ignite_core::traits::Clock;
 use ignite_store::hub::{candidate_round, open_in_memory, tickets, train};
 use rusqlite::Connection;
+use serde_json::{Value, json};
 
-use super::super::train_repairs::tests::{file_report, lease, register, report, setup_on, write};
+use super::super::train_repairs::tests::{
+    file_report, lease, push, register, report, setup_on, sha, write,
+};
+use crate::routes::dispatch::tests::{claim, post, release};
 use crate::upkeep::Upkeep;
+use crate::upkeep::freeze_holds::{self, HOLD_TRAIN};
 use crate::upkeep::tests::start;
 
 /// A hub whose policy holds repairs for verdicts when `wait` is set, with a train verified by the
 /// Linux host `m-1`.
 fn hub(clock: &FakeClock, wait: bool) -> (Connection, Record, ignite_core::ids::TicketId) {
+    hub_until(clock, wait, 0)
+}
+
+/// As [`hub`], with a train deadline `deadline_minutes` after the cut (none for zero).
+fn hub_until(
+    clock: &FakeClock,
+    wait: bool,
+    deadline_minutes: u32,
+) -> (Connection, Record, ignite_core::ids::TicketId) {
     let conn = open_in_memory().unwrap();
     register(&conn, "m-1", clock.now());
     conn.execute("UPDATE machines SET train_version=?1", [VERSION])
@@ -40,7 +55,7 @@ fn hub(clock: &FakeClock, wait: bool) -> (Connection, Record, ignite_core::ids::
                 defer_after_minutes: 30,
                 switch_off_unattributed: false,
                 repair_after_verdicts: wait,
-                deadline_minutes: 0,
+                deadline_minutes,
                 helpers: Vec::new(),
             }),
             ..Policy::default()
@@ -303,4 +318,216 @@ fn a_generation_with_no_failure_files_its_given_up_checks() {
     let body = tickets::load(&conn, &filed[0]).unwrap().unwrap().body;
     assert!(body.contains("oracle:x"), "{body}");
     assert_eq!(active(&conn).phase, Phase::Verifying);
+}
+
+/// The checks of the generation in the train hold tests.
+const REQUIRED: [&str; 3] = ["rust:a", "rust:b", "rust:c"];
+
+/// Linux fails `rust:a` with the rest of the generation still running, upkeep files the repair
+/// ticket, and its worker claims it and releases it with `hold`. Returns the ticket.
+fn save_repair(conn: &mut Connection, pin: &Pin, clock: &FakeClock, hold: Value) -> String {
+    report_verdicts(conn, pin, &REQUIRED, &[], &["rust:a"], clock);
+    clock.advance(60.0);
+    let filed = Upkeep::new(None)
+        .unwrap()
+        .pass(conn, clock.now())
+        .unwrap()
+        .tickets_filed;
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    let owner = filed[0].clone();
+    let (status, reply) = post(conn, "/claims", &claim(&owner, "local_a"), clock.now());
+    assert_eq!(status, 200, "{reply}");
+    let mut body = release(&owner, "local_a");
+    body["reason"] = json!("The fix of rust:a is saved.");
+    body["hold"] = hold;
+    let (status, reply) = post(conn, "/release", &body, clock.now());
+    assert_eq!(status, 200, "{reply}");
+    owner
+}
+
+/// Linux reports a verdict for every check of the generation: it is settled.
+fn settle(conn: &mut Connection, pin: &Pin, clock: &FakeClock) {
+    report_verdicts(
+        conn,
+        pin,
+        &REQUIRED,
+        &["rust:b", "rust:c"],
+        &["rust:a"],
+        clock,
+    );
+    assert!(train::settled::settled(conn, &active(conn)).unwrap());
+}
+
+fn deferred(conn: &Connection, id: &str) -> Option<Timestamp> {
+    tickets::load(conn, id).unwrap().unwrap().defer_until
+}
+
+fn marked(conn: &Connection, id: &str) -> bool {
+    tickets::load(conn, id)
+        .unwrap()
+        .unwrap()
+        .metadata
+        .contains_key(HOLD_TRAIN)
+}
+
+fn comments(conn: &Connection, id: &str) -> String {
+    tickets::comments(conn, id)
+        .unwrap()
+        .into_iter()
+        .map(|c| c.text)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Release train 15: a repair saved with a hold until the deadline stayed deferred for 107
+/// minutes after its generation settled. With `--hold-until train` the next upkeep pass after
+/// settlement offers the saved repair, and no pass before settlement does.
+#[test]
+fn a_repair_held_for_the_train_is_offered_once_its_generation_settles() {
+    let clock = start();
+    let (mut conn, record, _) = hub_until(&clock, true, 150);
+    let deadline = record.started_at.plus_seconds(150.0 * 60.0);
+    let pin = record.pin.clone();
+    let owner = save_repair(&mut conn, &pin, &clock, json!("train"));
+    assert_eq!(deferred(&conn, &owner), Some(deadline));
+    assert!(marked(&conn, &owner));
+    let held = format!(
+        "Held until generation {} of release train {}",
+        pin.generation, pin.train.0
+    );
+    assert!(
+        comments(&conn, &owner).contains(&held),
+        "{}",
+        comments(&conn, &owner)
+    );
+
+    // Verification goes on: no pass offers the repair.
+    clock.advance(600.0);
+    assert_eq!(freeze_holds::sync(&mut conn, clock.now()).unwrap(), 0);
+    assert_eq!(deferred(&conn, &owner), Some(deadline));
+    assert!(
+        !tickets::ready(&conn, clock.now())
+            .unwrap()
+            .iter()
+            .any(|id| id.as_str() == owner)
+    );
+
+    // The generation settles long before the deadline, and the next pass offers the repair.
+    clock.advance(600.0);
+    settle(&mut conn, &pin, &clock);
+    assert!(clock.now() < deadline);
+    assert_eq!(freeze_holds::sync(&mut conn, clock.now()).unwrap(), 1);
+    assert_eq!(deferred(&conn, &owner), None);
+    assert!(!marked(&conn, &owner));
+    assert!(comments(&conn, &owner).contains("now accepts the repair"));
+    assert!(
+        tickets::ready(&conn, clock.now())
+            .unwrap()
+            .iter()
+            .any(|id| id.as_str() == owner)
+    );
+}
+
+/// A generation that never settles still gives the saved repair back at the deadline, when the
+/// train accepts a repair at its first failure.
+#[test]
+fn a_repair_held_for_the_train_waits_until_the_deadline_without_settlement() {
+    let clock = start();
+    let (mut conn, record, _) = hub_until(&clock, true, 150);
+    let deadline = record.started_at.plus_seconds(150.0 * 60.0);
+    let owner = save_repair(&mut conn, &record.pin, &clock, json!("train"));
+
+    clock.set(deadline.plus_seconds(-60.0));
+    assert_eq!(freeze_holds::sync(&mut conn, clock.now()).unwrap(), 0);
+    assert_eq!(deferred(&conn, &owner), Some(deadline));
+
+    clock.set(deadline.plus_seconds(60.0));
+    assert!(!train::settled::settled(&conn, &active(&conn)).unwrap());
+    assert!(
+        tickets::ready(&conn, clock.now())
+            .unwrap()
+            .iter()
+            .any(|id| id.as_str() == owner)
+    );
+    freeze_holds::sync(&mut conn, clock.now()).unwrap();
+    assert!(!marked(&conn, &owner));
+    assert!(
+        comments(&conn, &owner).contains("reached"),
+        "{}",
+        comments(&conn, &owner)
+    );
+}
+
+/// A hold until a time that the worker chose is theirs: settlement does not end it.
+#[test]
+fn a_hold_until_a_time_survives_the_generation_settling() {
+    let clock = start();
+    let (mut conn, record, _) = hub_until(&clock, true, 150);
+    let until = record.started_at.plus_seconds(120.0 * 60.0);
+    let owner = save_repair(&mut conn, &record.pin, &clock, json!({"until": until}));
+    assert!(!marked(&conn, &owner));
+    clock.advance(600.0);
+    settle(&mut conn, &record.pin, &clock);
+    assert_eq!(freeze_holds::sync(&mut conn, clock.now()).unwrap(), 0);
+    Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap();
+    assert_eq!(deferred(&conn, &owner), Some(until));
+}
+
+/// The train moves to its next generation while the repair is held: the hold ends so that the
+/// next worker reassesses the saved fix, and the hub's repair target names the new generation,
+/// so an append prepared for the old one is refused as a changed target.
+#[test]
+fn a_repair_held_for_the_train_wakes_when_the_generation_changes() {
+    let clock = start();
+    let (mut conn, record, _) = hub_until(&clock, true, 150);
+    let pin = record.pin.clone();
+    let owner = save_repair(&mut conn, &pin, &clock, json!("train"));
+
+    clock.advance(600.0);
+    write(&mut conn, |tx| {
+        let lease = lease(tx, &pin, &TrainOperation::Verify(Os::Linux), clock.now())?;
+        train::set_phase(tx, &lease, Phase::Repairing, clock.now())?;
+        push(
+            tx,
+            &pin,
+            TrainOperation::Repair(sha("bbbb")),
+            Some(sha("bbbb")),
+            sha("cccc"),
+            clock.now(),
+        )
+    });
+    let next = active(&conn).pin;
+    assert_ne!(next, pin);
+    assert_eq!(freeze_holds::sync(&mut conn, clock.now()).unwrap(), 1);
+    assert_eq!(deferred(&conn, &owner), None);
+    assert!(!marked(&conn, &owner));
+    let moved = format!(
+        "moved from generation {} to generation {}",
+        pin.generation, next.generation
+    );
+    assert!(
+        comments(&conn, &owner).contains(&moved),
+        "{}",
+        comments(&conn, &owner)
+    );
+    let train::repairs::Target::Active(target) =
+        train::repairs::target(&conn, &owner.parse().unwrap()).unwrap()
+    else {
+        panic!("the repair should still target the train");
+    };
+    assert_eq!(target.pin, next);
+}
+
+/// A train hold asked for when the generation already accepts the repair holds nothing.
+#[test]
+fn a_train_hold_holds_nothing_once_the_generation_accepts_the_repair() {
+    let clock = start();
+    let (mut conn, record, _) = hub_until(&clock, false, 150);
+    let owner = save_repair(&mut conn, &record.pin, &clock, json!("train"));
+    assert_eq!(deferred(&conn, &owner), None);
+    assert!(!marked(&conn, &owner));
+    assert!(comments(&conn, &owner).contains("Not held"));
 }

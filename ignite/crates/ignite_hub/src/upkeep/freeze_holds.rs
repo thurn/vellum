@@ -29,6 +29,16 @@
 //!   fails, is reverted, or a new check joins the ticket, and comments when it lapses (see
 //!   `super::regressions::native_wait`). A sweep that passes closes the ticket instead.
 //!
+//! - A hold until a release train accepts the repair sets `defer_until` to the train's deadline
+//!   (or [`TRAIN_HOLD_LASTS_S`] ahead when it has none) and marks the ticket with
+//!   [`HOLD_TRAIN`], naming the generation and that time. [`sync`] ends it once the generation
+//!   accepts repairs (see `ignite_store::hub::train::settled::awaiting`), or once the train moves
+//!   to another generation or finishes, so the next worker lands or reassesses the saved branch.
+//!   On release train 15 a repair saved at 12:26 PM with `--hold-until <deadline>` stayed
+//!   deferred for 107 minutes after its generation settled at 12:42 PM, and two more saved
+//!   repairs waited 33 minutes past the next settlement. A hold someone replaced, such as a
+//!   later `--hold-until <time>`, keeps its own time: [`sync`] only drops the mark.
+//!
 //! A release with `--hold-until freeze` while no emergency refuses the ticket's landing, or
 //! with `--hold-until <ticket>` naming a ticket already closed, holds nothing, and its comment
 //! says so.
@@ -43,8 +53,9 @@ use ignite_core::protocol::emergency::Emergency;
 use ignite_core::protocol::hub::ReleaseHold;
 use ignite_core::protocol::tickets::{BatchRequest, Operation, Status, Ticket, TicketFields};
 use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::Pin;
 use ignite_store::Result;
-use ignite_store::hub::{batch, emergency, tickets};
+use ignite_store::hub::{batch, emergency, tickets, train};
 
 use super::filing::UPKEEP;
 use super::regressions::native_wait::{self, SweepWait, Verdict};
@@ -56,6 +67,22 @@ pub const HOLD_FREEZE: &str = "hold_freeze";
 /// The ticket metadata key that marks a `defer_until` as a hold until the ticket it names
 /// closes.
 pub const HOLD_TICKET: &str = "hold_ticket";
+
+/// The ticket metadata key that marks a `defer_until` as a hold until a release train accepts
+/// the ticket's repair. Its value is a [`TrainMark`].
+pub const HOLD_TRAIN: &str = "hold_train";
+
+/// The longest a hold until a release train accepts a repair lasts when the train has no
+/// deadline: a day, as for a hold until a ticket closes.
+pub const TRAIN_HOLD_LASTS_S: f64 = 24.0 * 3600.0;
+
+/// What a hold until a release train accepts the repair waits on: the generation the train was
+/// at when the worker released, and the `defer_until` the hold set.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct TrainMark {
+    pub pin: Pin,
+    pub until: Timestamp,
+}
 
 /// The longest a hold until a ticket closes lasts: a day. A staging failure's verification
 /// ticket usually closes within an hour, and its repair within a few.
@@ -72,6 +99,8 @@ pub enum Until {
     Ticket(TicketId),
     /// A native sweep of a `master` that contains this fix.
     Sweep(SweepWait),
+    /// The release train's generation at this pin to accept the ticket's repair.
+    Train(Pin),
 }
 
 /// The hold a release starts.
@@ -114,6 +143,19 @@ impl Held {
                  fails with the fix, a new check fails, or the fix is reverted.",
                 wait.fix
             )),
+            (
+                Some(Held {
+                    on: Until::Train(pin),
+                    until,
+                }),
+                _,
+            ) => Some(format!(
+                "Held until generation {} of release train {} has every verdict and the hub \
+                 accepts the repair, or until {until}, the train's deadline. The hold ends sooner \
+                 if the train moves to another generation or finishes, so the next worker can \
+                 check whether the saved fix still applies.",
+                pin.generation, pin.train.0
+            )),
             (Some(Held { until, .. }), _) => Some(format!("Held until {until}.")),
             (None, Some(ReleaseHold::Freeze)) => Some(
                 "Not held: no emergency refuses this ticket's landing, so the pool may take it."
@@ -122,6 +164,11 @@ impl Held {
             (None, Some(ReleaseHold::Ticket(blocker))) => Some(format!(
                 "Not held: {blocker} is already closed, so the pool may take this ticket."
             )),
+            (None, Some(ReleaseHold::Train)) => Some(
+                "Not held: the release train already accepts this repair, so the pool may take \
+                 it and land the saved work."
+                    .to_owned(),
+            ),
             (None, _) => None,
         }
     }
@@ -180,6 +227,24 @@ pub fn begin(
             until: now.plus_seconds(SWEEP_HOLD_LASTS_S),
             on: Until::Sweep(native_wait::begin(conn, ticket, fix)?),
         })),
+        Some(ReleaseHold::Train) => {
+            let awaiting = train::settled::awaiting(conn, &ticket.id, now)
+                .map_err(|e| e.to_string())?
+                .ok_or_else(|| {
+                    format!(
+                        "--hold-until train: {} repairs no release train that is verifying or \
+                         repairing",
+                        ticket.id
+                    )
+                })?;
+            Ok((!awaiting.repairable).then(|| Held {
+                until: awaiting
+                    .deadline
+                    .filter(|deadline| *deadline > now)
+                    .unwrap_or_else(|| now.plus_seconds(TRAIN_HOLD_LASTS_S)),
+                on: Until::Train(awaiting.pin),
+            }))
+        }
     }
 }
 
@@ -192,7 +257,8 @@ pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
             "SELECT id FROM tickets WHERE status = 'open' \
              AND (json_extract(metadata, '$.hold_freeze') IS NOT NULL \
              OR json_extract(metadata, '$.hold_ticket') IS NOT NULL \
-             OR json_extract(metadata, '$.hold_sweep') IS NOT NULL) ORDER BY id",
+             OR json_extract(metadata, '$.hold_sweep') IS NOT NULL \
+             OR json_extract(metadata, '$.hold_train') IS NOT NULL) ORDER BY id",
         )?
         .query_map([], |row| row.get(0))?
         .collect::<rusqlite::Result<_>>()?;
@@ -207,6 +273,10 @@ pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
             continue;
         };
         let holding = ticket.defer_until.is_some_and(|until| until >= now);
+        if ticket.metadata.contains_key(HOLD_TRAIN) {
+            ended += train_wait(conn, &ticket, now, &mut ops)?;
+            continue;
+        }
         if ticket.metadata.contains_key(HOLD_SWEEP) {
             ended += sweep(conn, &ticket, holding, now, &mut ops)?;
             continue;
@@ -326,6 +396,66 @@ fn sweep(
     }
 }
 
+/// Ends or keeps the hold of `ticket` until a release train accepts its repair, adding the
+/// operations to `ops`. Returns 1 when the hold ended before its time.
+fn train_wait(
+    conn: &Connection,
+    ticket: &Ticket,
+    now: Timestamp,
+    ops: &mut Vec<Operation>,
+) -> Result<usize> {
+    let id = ticket.id.to_string();
+    let mark = ticket
+        .metadata
+        .get(HOLD_TRAIN)
+        .and_then(|value| serde_json::from_value::<TrainMark>(value.clone()).ok());
+    // Someone cleared or replaced the deferral, such as with a later `--hold-until <time>`:
+    // that hold is theirs, so only the mark goes.
+    let Some(mark) = mark.filter(|mark| ticket.defer_until == Some(mark.until)) else {
+        ops.push(unhold(id, false, HOLD_TRAIN));
+        return Ok(0);
+    };
+    if mark.until < now {
+        ops.push(Operation::Comment {
+            id: id.clone(),
+            text: format!(
+                "Release train {} reached {}, so the hold from `ignite release --hold-until \
+                 train` ended.",
+                mark.pin.train.0, mark.until
+            ),
+        });
+        ops.push(unhold(id, false, HOLD_TRAIN));
+        return Ok(0);
+    }
+    let reason = match train::settled::awaiting(conn, &ticket.id, now)? {
+        None => format!(
+            "Release train {} no longer has this repair: it finished, was rolled back, or the \
+             repair moved. The hold from `ignite release --hold-until train` ended so that the \
+             next worker can check whether the saved work is still needed.",
+            mark.pin.train.0
+        ),
+        Some(awaiting) if awaiting.pin != mark.pin => format!(
+            "Release train {} moved from generation {} to generation {} at {}, so the hold \
+             from `ignite release --hold-until train` ended. Check that the saved fix still \
+             applies to the new head before landing it: the hub accepts only a repair of the \
+             current generation.",
+            mark.pin.train.0, mark.pin.generation, awaiting.pin.generation, awaiting.pin.head
+        ),
+        Some(awaiting) if awaiting.repairable => format!(
+            "Generation {} of release train {} now accepts the repair, so the hold from \
+             `ignite release --hold-until train` ended. Land the saved work.",
+            mark.pin.generation, mark.pin.train.0
+        ),
+        Some(_) => return Ok(0),
+    };
+    ops.push(Operation::Comment {
+        id: id.clone(),
+        text: reason,
+    });
+    ops.push(unhold(id, true, HOLD_TRAIN));
+    Ok(1)
+}
+
 /// Removes the hold's `mark`, and its `defer_until` when `clear` says the hold ended rather
 /// than lapsed or was changed by someone.
 fn unhold(id: String, clear: bool, mark: &str) -> Operation {
@@ -342,18 +472,22 @@ fn unhold(id: String, clear: bool, mark: &str) -> Operation {
     }
 }
 
-/// The metadata a release writes for `held`: the mark of a freeze hold or a hold until a ticket
-/// closes, and the removal of any other mark the ticket still carries.
+/// The metadata a release writes for `held`: the mark of a hold that something other than its
+/// time can end, and the removal of any other mark the ticket still carries.
 pub fn metadata(ticket: &Ticket, held: Option<&Held>) -> (Vec<(String, Value)>, Vec<String>) {
-    let mark = match held.map(|held| &held.on) {
-        Some(Until::Freeze) => Some((HOLD_FREEZE, Value::Bool(true))),
-        Some(Until::Ticket(blocker)) => {
-            Some((HOLD_TICKET, Value::String(blocker.as_str().to_owned())))
-        }
-        Some(Until::Sweep(wait)) => Some((HOLD_SWEEP, wait.to_value())),
-        Some(Until::Time) | None => None,
-    };
-    let unmark = [HOLD_FREEZE, HOLD_TICKET, HOLD_SWEEP]
+    let mark = held.and_then(|Held { until, on }| match on {
+        Until::Freeze => Some((HOLD_FREEZE, Value::Bool(true))),
+        Until::Ticket(blocker) => Some((HOLD_TICKET, Value::String(blocker.as_str().to_owned()))),
+        Until::Sweep(wait) => Some((HOLD_SWEEP, wait.to_value())),
+        Until::Train(pin) => serde_json::to_value(TrainMark {
+            pin: pin.clone(),
+            until: *until,
+        })
+        .ok()
+        .map(|mark| (HOLD_TRAIN, mark)),
+        Until::Time => None,
+    });
+    let unmark = [HOLD_FREEZE, HOLD_TICKET, HOLD_SWEEP, HOLD_TRAIN]
         .into_iter()
         .filter(|key| mark.as_ref().is_none_or(|(kept, _)| kept != key))
         .filter(|key| ticket.metadata.contains_key(*key))

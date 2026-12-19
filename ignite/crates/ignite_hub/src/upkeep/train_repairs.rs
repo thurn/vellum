@@ -564,26 +564,26 @@ fn fields(train: &Record, repair: &Repair, hold: Option<settled::Hold>) -> Ticke
 
 /// What a repair's worker does while the generation is still verifying. The ticket is filed at
 /// the first failure, but the hub accepts the repair only once every verdict is in (see
-/// `settled`), which can be most of an hour later.
+/// `settled`), which can be most of an hour later. Workers used to save the repair with
+/// `--hold-until <deadline>`, which hid it until the deadline even after the generation
+/// settled: on release train 15 one saved repair waited 107 minutes past settlement. A
+/// `--hold-until train` hold ends when the generation accepts the repair (see
+/// `freeze_holds`), with the deadline as its latest end.
 fn held_note(hold: settled::Hold) -> String {
-    let (until, release) = match hold.deadline {
-        Some(deadline) => (
-            format!(" or the train passes its deadline at {deadline}"),
-            format!(
-                " If that is more than a few minutes away, run `ignite release --hold-until \
-                 {deadline} -m \"<what the fix does>\"`, which saves the work for the worker who \
-                 lands it."
-            ),
-        ),
-        None => (String::new(), String::new()),
-    };
+    let until = hold.deadline.map_or_else(String::new, |deadline| {
+        format!(" or the train passes its deadline at {deadline}")
+    });
     format!(
         "\n\nThis ticket is filed at the generation's first failure, while the rest of its checks \
          may still be running: each further failure is added here as it is reported. The hub \
          accepts the repair only once every check has a verdict{until}, so that one repair fixes \
          every failure. If `ignite land` refuses because the generation is still verifying, run \
-         `ignite train show` to see how far verification has come, and land again once the train \
-         is repairing.{release}"
+         `ignite train show` to see how far verification has come. If it has more than a few \
+         minutes left, run `ignite release --hold-until train -m \"<what the fix does>\"`: it \
+         saves the work and offers the ticket again as soon as the generation accepts the \
+         repair, when the train moves to another generation or finishes, or at the deadline. \
+         Never hold it until the deadline itself, which keeps the repair waiting after the \
+         generation settles."
     )
 }
 

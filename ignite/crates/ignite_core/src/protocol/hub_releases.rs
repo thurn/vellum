@@ -68,18 +68,32 @@ pub enum ReleaseHold {
     /// ticket stays open and keeps its failures while it waits (see the hub's
     /// `upkeep::regressions::native_wait`).
     Sweep(Commit),
+    /// Defer a release train's repair ticket until the generation it repairs accepts repairs
+    /// (every verdict is in, or the train passed its deadline), or until the train moves to
+    /// another generation or finishes, so the worker who claims the saved branch can land or
+    /// reassess it at once. On release train 15 a repair saved at 12:26 PM was held until the
+    /// train's deadline and stayed deferred for 107 minutes after its generation settled at
+    /// 12:42 PM (see the hub's `upkeep::freeze_holds`).
+    Train,
 }
+
+/// The word of `--hold-until train`.
+pub const TRAIN_HOLD: &str = "train";
 
 /// The prefix of `--hold-until sweep:<commit>`.
 pub const SWEEP_HOLD: &str = "sweep:";
 
 impl ReleaseHold {
-    /// Reads `--hold-until`: `freeze`, an RFC 3339 time such as 2026-12-06T09:00:00Z,
-    /// `sweep:<commit>` naming a landed fix, or a ticket ID such as `APCTH`.
+    /// Reads `--hold-until`: `freeze`, `train`, an RFC 3339 time such as
+    /// 2026-12-06T09:00:00Z, `sweep:<commit>` naming a landed fix, or a ticket ID such as
+    /// `APCTH`.
     pub fn parse(text: &str) -> Result<Self, String> {
         let text = text.trim();
         if text == "freeze" {
             return Ok(ReleaseHold::Freeze);
+        }
+        if text == TRAIN_HOLD {
+            return Ok(ReleaseHold::Train);
         }
         if let Some(commit) = text.strip_prefix(SWEEP_HOLD) {
             return commit
@@ -92,13 +106,16 @@ impl ReleaseHold {
             Ok(until) => Ok(ReleaseHold::Until(until)),
             // A time starts with its year; a ticket ID never holds a colon.
             Err(error) if text.contains(':') => Err(format!(
-                "--hold-until takes `freeze`, an RFC 3339 time, `sweep:<commit>` or a ticket \
-                 ID: {error}"
+                "--hold-until takes `freeze`, `train`, an RFC 3339 time, `sweep:<commit>` or a \
+                 ticket ID: {error}"
             )),
             Err(_) => TicketId::new(text)
                 .map(ReleaseHold::Ticket)
                 .map_err(|error| {
-                    format!("--hold-until takes `freeze`, an RFC 3339 time or a ticket ID: {error}")
+                    format!(
+                        "--hold-until takes `freeze`, `train`, an RFC 3339 time, \
+                         `sweep:<commit>` or a ticket ID: {error}"
+                    )
                 }),
         }
     }
@@ -262,7 +279,14 @@ mod tests {
         let sweep = ReleaseHold::parse("sweep:ea1abad56").unwrap();
         assert_eq!(sweep, ReleaseHold::Sweep("ea1abad56".parse().unwrap()));
         assert!(ReleaseHold::parse("sweep:XYZ").is_err());
-        for hold in [ReleaseHold::Freeze, until, ticket, sweep] {
+        assert_eq!(ReleaseHold::parse(" train "), Ok(ReleaseHold::Train));
+        for hold in [
+            ReleaseHold::Freeze,
+            until,
+            ticket,
+            sweep,
+            ReleaseHold::Train,
+        ] {
             let text = serde_json::to_string(&hold).unwrap();
             assert_eq!(serde_json::from_str::<ReleaseHold>(&text).unwrap(), hold);
         }
