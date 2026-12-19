@@ -430,5 +430,8 @@ fn a_batch_ticket_waits_for_a_free_peer_only_as_long_as_its_patience() {
         None
     );
     // An ordinary ticket compares estimates only, whatever batch work the machines run.
-    assert_eq!(takes(&ticket(&ready()), &asker, &slow_peer, None, first), None);
+    assert_eq!(
+        takes(&ticket(&ready()), &asker, &slow_peer, None, first),
+        None
+    );
 }

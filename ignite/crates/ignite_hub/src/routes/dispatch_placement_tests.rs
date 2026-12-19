@@ -572,7 +572,8 @@ fn sibling_batch_tickets_go_to_a_machine_without_batch_work_first() {
     // With a shard running on each, the last one may start on either.
     let third = ask(&mut conn, &request("m-1", &capacity(false), 0), at(3.0));
     assert!(
-        shards[1..].iter().any(|s| s.as_str() == third["ticket"]) && third["ticket"] != second.as_str(),
+        shards[1..].iter().any(|s| s.as_str() == third["ticket"])
+            && third["ticket"] != second.as_str(),
         "{third}"
     );
 }

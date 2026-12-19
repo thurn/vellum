@@ -21,7 +21,11 @@ pub fn why_placement(
         format!(
             "it is batch work, and this machine runs {} batch {} against {} there",
             asker.batch_runs,
-            if asker.batch_runs == 1 { "ticket" } else { "tickets" },
+            if asker.batch_runs == 1 {
+                "ticket"
+            } else {
+                "tickets"
+            },
             better.batch_runs
         )
     } else if warm.is_empty() {

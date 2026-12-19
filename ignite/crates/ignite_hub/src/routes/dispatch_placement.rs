@@ -63,7 +63,9 @@ fn batch_runs(conn: &Connection) -> Result<BTreeMap<String, u32>> {
          GROUP BY machine",
     )?;
     let runs = statement
-        .query_map([placement::BATCH_MARKER], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .query_map([placement::BATCH_MARKER], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?
         .collect::<rusqlite::Result<_>>()?;
     Ok(runs)
 }

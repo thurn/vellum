@@ -220,7 +220,8 @@ pub fn preferred_machine<'a, 'peers>(
             },
         )?;
     if batch_spreads(ticket, asker, best) {
-        let waited = first_deferred.is_some_and(|first| now.seconds_since(first) >= BATCH_PATIENCE_S);
+        let waited =
+            first_deferred.is_some_and(|first| now.seconds_since(first) >= BATCH_PATIENCE_S);
         return (!waited).then_some(best);
     }
     if first_deferred.is_some_and(|first| now.seconds_since(first) >= patience_s(asker, best)) {
