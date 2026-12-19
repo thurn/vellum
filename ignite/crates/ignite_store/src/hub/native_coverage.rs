@@ -373,7 +373,9 @@ fn claim(
     night_end: Option<Timestamp>,
 ) -> Result<Reply> {
     let mut reply = Reply::default();
+    let owned: Vec<Coverage> = owned.collect();
     if let Some(mut row) = owned
+        .iter()
         .filter(|r| r.due <= now && r.next_try <= now)
         .filter(|r| yielding != Some(r.schedule.family.as_str()))
         // A sweep past its repair deadline goes first while its attempts
@@ -387,13 +389,15 @@ fn claim(
         // turn. Among equals, prefer the earlier deadline, then the one
         // eligible longest.
         .min_by_key(|r| (!r.urgent(now), r.claimed, r.due, r.next_try))
+        .cloned()
     {
         reply.reserve = row.reserve(now);
         // The previous lease ran out without a report, so that attempt made no progress.
         if row.attempt != 0 {
             row.stalled = true;
         }
-        if stale_pin(&row, master, now) {
+        let stale = stale_pin(&row, master, now);
+        if stale {
             row.target = None;
             row.started = None;
         }
@@ -408,7 +412,12 @@ fn claim(
             super::rotation::assign(conn, &mut row)?;
         }
         if row.target.is_none() {
-            row.target = Some(master.clone());
+            let shared = if stale {
+                None
+            } else {
+                shared_pin(&row, &owned, now)
+            };
+            row.target = Some(shared.unwrap_or_else(|| master.clone()));
             row.pinned_share = row.schedule.cpu_minutes;
             row.started = Some(now);
         }
@@ -433,6 +442,47 @@ fn claim(
         reply.job = Some(row);
     }
     Ok(reply)
+}
+
+/// How recently another sweep of the host must have been pinned for a new pin to share its
+/// commit (see [`shared_pin`]).
+const SHARED_PIN_S: f64 = 4.0 * ignite_core::tipround::native::TURN_S;
+
+/// The commit a sweep that needs a new pin shares with the host's other sweeps, instead of the
+/// current `master`: the newest pin among the host's other host sweeps that was set within
+/// [`SHARED_PIN_S`]. `None` pins `master`.
+///
+/// A sweep runs in a landing tree reset to its pin and builds the family's products there, and
+/// the host's due sweeps take turns of half an hour. When each sweep pinned whatever `master`
+/// was at its own claim, two sweeps of one host alternated between two commits, and every turn
+/// rebuilt the products for its pin. From 2026-12-16 to 2026-12-19 one macOS host built
+/// `client-headless` 84 times at 9 commits for its sweeps, about 10 core-hours, and the landings
+/// that took those trees next built back to `staging`. A pin set within two hours was `master`
+/// then, so a sweep verifies a commit no older than a resumed sweep already does.
+///
+/// A sweep whose last attempt found a failure, or whose pin went stale, needs `master` itself:
+/// a repair can pass only on a later commit, and a stale pin moves to take master's changes. A
+/// rotation pins a promoted prefix of its own, and a pin this sweep has already verified would
+/// verify nothing new.
+fn shared_pin(
+    row: &Coverage,
+    owned: &[Coverage],
+    now: Timestamp,
+) -> Option<ignite_core::ids::Commit> {
+    if row.rotation || row.failure.is_some() || row.stuck {
+        return None;
+    }
+    owned
+        .iter()
+        .filter(|other| {
+            !other.schedule.same_sweep(&row.schedule) && !other.rotation && !other.schedule.cloud
+        })
+        .filter_map(|other| Some((other.started?, other.target.as_ref()?)))
+        .filter(|(started, pin)| {
+            now.seconds_since(*started) < SHARED_PIN_S && row.verified.as_ref() != Some(*pin)
+        })
+        .max_by_key(|(started, _)| *started)
+        .map(|(_, pin)| pin.clone())
 }
 
 /// Whether the claim moves an interrupted host sweep from its pin to `master`. A pin keeps the
@@ -469,6 +519,10 @@ fn stale_pin(row: &Coverage, master: &ignite_core::ids::Commit, now: Timestamp) 
 #[cfg(test)]
 #[path = "native_coverage_repin_tests.rs"]
 mod repin_tests;
+
+#[cfg(test)]
+#[path = "native_coverage_share_tests.rs"]
+mod share_tests;
 
 #[cfg(test)]
 #[path = "native_coverage_stall_tests.rs"]
@@ -578,7 +632,8 @@ mod tests {
                 assert_eq!(job.due, now(0.0));
                 assert_eq!(job.verified, None);
                 if round == 0 {
-                    assert_eq!(job.target.as_ref().unwrap().as_str(), master);
+                    // Each later sweep shares the first one's pin (see `shared_pin`).
+                    assert_eq!(job.target.as_ref().unwrap().as_str(), "0000");
                     first.insert(family.clone(), job.clone());
                 } else {
                     let original = &first[family];
@@ -717,13 +772,10 @@ mod tests {
             assert_eq!(job.schedule.family, family);
             apply(&mut conn, &host, &report(&job, 2), now(at + 1.)).unwrap();
         }
+        // The daily sweeps were first pinned within two hours of the matrix's pin, so they
+        // share it rather than pin `bbbb` (see `shared_pin`).
         for row in active(&conn).unwrap() {
-            let pin = if row.schedule.family == "ios" {
-                "aaaa"
-            } else {
-                "bbbb"
-            };
-            assert_eq!(row.verified.unwrap().as_str(), pin);
+            assert_eq!(row.verified.unwrap().as_str(), "aaaa");
             assert!(row.failure.is_none() && row.due > now(9000.));
         }
     }
