@@ -49,13 +49,15 @@ from typing import TYPE_CHECKING, Any
 # The service runs this file alone from the pack's clone, with `cloud_builds.py` beside it on
 # `sys.path`; `vl cloud-pack` and the tests import both as modules of the package.
 if not TYPE_CHECKING and not __package__:
+    import oracle_pack  # pyre-ignore[21]
     from cloud_builds import PACKED, declared_builds  # pyre-ignore[21]
 else:
+    from . import oracle_pack
     from .cloud_builds import PACKED, declared_builds
 
 REPO: Path = Path(__file__).resolve().parents[3]
 # The files the service runs: this one and what it imports.
-SCRIPTS: tuple[str, ...] = ("cloud_pack.py", "cloud_builds.py")
+SCRIPTS: tuple[str, ...] = ("cloud_pack.py", "cloud_builds.py", "oracle_pack.py")
 
 
 def scripts_hash(folder: Path) -> str:
@@ -635,13 +637,16 @@ def pack(root: Path, out: Path, folders: tuple[str, ...]) -> None:
 
 
 def build_once() -> str | None:
-    """Builds, packs and uploads the pack of the `staging` tip, and its release `ignite` when the
-    hub lacks it. Returns the pack's name, or None when the hub already has it."""
+    """Builds, packs and uploads the pack of the `staging` tip, and its release `ignite` and the
+    oracles' archive when the hub lacks them. Returns the pack's name, or None when the hub
+    already has it."""
     try:
         commit = staging_commit()
         name = pack_name(commit)
         have_pack, have_ignite = hub_has(name), hub_has(ignite_name(commit))
-        if have_pack and have_ignite:
+        # The clone is usually at the tip already, from the last round.
+        oracles = oracle_pack.published(CLONE, hub_has)
+        if have_pack and have_ignite and oracles:
             print(f"cloud-pack: the hub has {name} and {ignite_name(commit)}")
             return None
         git("checkout", "--quiet", "--force", "--detach", commit)
@@ -649,8 +654,16 @@ def build_once() -> str | None:
     except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as e:
         output = getattr(e, "stderr", None) or ""
         raise Failed(f"fetching the `staging` tip: {e}", str(output).splitlines())
+    # The oracles' archive for cloud workers, when a pin change has left the hub without it.
+    oracle_pack.publish_missing(
+        CLONE,
+        hub_has,
+        lambda cmd: run_waiting(batch(cmd), CLONE, None, deque(maxlen=OUTPUT_LINES)),
+        lambda name, file: upload(name, file, CLONE),
+    )
     if have_pack:
-        upload_ignite(CLONE, commit)
+        if not have_ignite:
+            upload_ignite(CLONE, commit)
         return None
     started = time.monotonic()
     cargo_home = ensure_pack_cargo_home()
