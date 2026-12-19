@@ -3960,13 +3960,25 @@ public final class VellumForgeHarness {
         @Override
         public Map<Card, Integer> assignCombatDamage(Card attacker, CardCollectionView blockers,
                 CardCollectionView remaining, int damage, GameEntity defender, boolean overrideOrder) {
-            if (blockers.size() < 2 || run.mode == Run.Mode.ADVANCE || getGame().getCombat() == null
+            if (blockers.size() < 2 || getGame().getCombat() == null
                     || !run.isAnswer(run.peekPastAsserts(), player, DAMAGE_DIVISION)) {
                 return super.assignCombatDamage(attacker, blockers, remaining, damage, defender, overrideOrder);
             }
             // Vellum names the creatures that receive lethal damage, then ends the
             // division with Done. Spend any excess as Vellum does, in battlefield order.
+            // The division can come while the script advances to a later step: Vellum's trace
+            // puts the answer after the Advance, because the question arises as combat damage
+            // is dealt on the way. Take it then too, and go on advancing afterwards. Left to
+            // Forge's AI, the answer stayed at the head of the script, nothing ever asked for
+            // it, and the game ran on turn after turn past the step the Advance names.
+            Run.Mode advancing = run.mode == Run.Mode.ADVANCE ? run.mode : null;
+            if (advancing != null) {
+                run.mode = Run.Mode.PLAY;
+            }
             JsonObject pick = run.take(player, DAMAGE_DIVISION, "divide combat damage");
+            if (advancing != null) {
+                run.mode = advancing;
+            }
             List<Card> candidates = new ArrayList<>(blockers);
             Map<Card, Integer> assigned = new LinkedHashMap<>();
             while (pick != null && pick.get("pick").getAsString().equals("Card")) {
