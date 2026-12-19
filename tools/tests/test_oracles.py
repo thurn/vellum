@@ -9,7 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import deps, oracle_exports, oracle_runner, oracles, xmage_java
+from vellum_tools import (
+    deps,
+    oracle_batch,
+    oracle_exports,
+    oracle_runner,
+    oracles,
+    xmage_java,
+)
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -391,3 +398,84 @@ def test_a_cached_class_is_not_compiled_again(
         tmp_path, tmp_path, "pin", root, oracles.mvn, src, ["A"], tmp_path / "log", "s"
     )
     assert len(compiled) == 2
+
+
+def test_playback_runs_in_bounded_batches_keeping_each_cards_scenarios_together(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    played = fake_oracles(monkeypatch)
+    monkeypatch.setattr(oracle_batch, "PLAYBACK_BATCH", 2)
+    monkeypatch.setattr(
+        oracles,
+        "dump_scenarios",
+        lambda path, log, cards: [
+            *SCENARIOS,
+            {"card": "Counterspell", "name": "counters an ability"},
+        ],
+    )
+    cards = ("Bonecrusher Giant", "Counterspell", "Ponder")
+    assert oracles.oracle(oracle_args(*cards, no_sim=True)) == 0
+    two = ["Bonecrusher Giant", "Counterspell", "Counterspell"]
+    assert played == [two, two, ["Ponder"], ["Ponder"]]
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["crashed"] == []
+    full = json.loads(Path(summary["report"]).read_text())
+    assert full["xmage"]["pass"] == 4
+    assert [s["card"] for s in full["forge"]["scenarios"]] == [*two, "Ponder"]
+
+
+def test_a_dump_error_that_is_not_a_panic_fails_the_run_before_any_playback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    played = fake_oracles(monkeypatch)
+    dumps: list[list[str]] = []
+
+    def dump(_path: Path, _log: Path, cards: list[str]) -> list[dict[str, object]]:
+        dumps.append(cards)
+        if "Ponder" in cards:
+            raise oracles.StepFailed("cargo build failed\nerror: linker failed")
+        return SCENARIOS
+
+    monkeypatch.setattr(oracles, "dump_scenarios", dump)
+    code = oracles.oracle(oracle_args("Counterspell", "Ponder", no_sim=True))
+    assert code == deps.CANNOT_RUN
+    assert (dumps, played) == ([["Counterspell", "Ponder"]], [])
+    assert capsys.readouterr().out == ""
+
+
+def test_a_card_whose_dump_panics_is_reported_and_alone_writes_no_report(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    played = fake_oracles(monkeypatch)
+    said = "thread 'main' panicked at derive/mod.rs:1:1:\nno cost"
+
+    def dump(_path: Path, _log: Path, cards: list[str]) -> list[dict[str, object]]:
+        if "Ponder" in cards:
+            raise oracles.StepFailed(f"dump failed\n{said}\nnote: backtrace")
+        return SCENARIOS
+
+    monkeypatch.setattr(oracles, "dump_scenarios", dump)
+    # Beside a card that plays, the panicking card is listed, and the run fails.
+    assert oracles.oracle(oracle_args("Counterspell", "Ponder", no_sim=True)) == 1
+    assert played == [["Counterspell"], ["Counterspell"]]
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["crashed"] == [{"card": "Ponder", "error": said}]
+    # Alone, it writes no report and says its panic, as before.
+    played.clear()
+    assert oracles.oracle(oracle_args("Ponder", no_sim=True)) == deps.CANNOT_RUN
+    out = capsys.readouterr()
+    assert (played, out.out) == ([], "")
+    assert said in out.err
+
+
+def test_an_engine_that_fails_writes_no_report(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake_oracles(monkeypatch)
+
+    def broken(_exports: oracle_exports.Exports, _log: Path) -> dict[str, object]:
+        raise oracles.StepFailed("XMage ran no Vellum tests")
+
+    monkeypatch.setattr(oracles, "check_xmage", broken)
+    assert oracles.oracle(oracle_args("Ponder", no_sim=True)) == 1
+    assert capsys.readouterr().out == ""

@@ -42,6 +42,7 @@ from typing import cast
 
 from . import card_store, cards, deps, oracle_summary, paths, system
 from . import (
+    oracle_batch,
     oracle_exports,
     oracle_linux,
     oracle_pack,
@@ -695,6 +696,18 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
     return {**counts, "stale_allowlist": stale, "scenarios": scenarios, "log": str(log)}
 
 
+def played(entries: list[card_store.Json], work: Path) -> dict[str, dict[str, object]]:
+    """Both engines' results for the entries, played batch by batch: XMage, then Forge."""
+    xmage_log = log_dir() / "xmage-oracle.log"
+    xmage_log.write_text("")
+    parts: dict[str, list[dict[str, object]]] = {"xmage": [], "forge": []}
+    for batch in oracle_batch.batches(entries):
+        exports = oracle_exports.Exports.prepare(batch, checkout(XMAGE))
+        parts["xmage"].append(check_xmage(exports, xmage_log))
+        parts["forge"].append(check_forge(exports, work))
+    return {engine: oracle_batch.merged(found) for engine, found in parts.items()}
+
+
 def oracle(args: argparse.Namespace) -> int:
     from . import card_diverge
 
@@ -707,31 +720,20 @@ def oracle(args: argparse.Namespace) -> int:
         # The dump needs no oracle, so it runs before the wait for the lock, into a file of its
         # own: two runs may dump at once.
         with tempfile.TemporaryDirectory(prefix="vellum-oracle-") as dump:
-            entries = dump_scenarios(
-                Path(dump) / "scenarios.json", log_dir() / "dump.log", args.cards
+            path, log = Path(dump) / "scenarios.json", log_dir() / "dump.log"
+            found = oracle_batch.dumped(
+                args.cards, lambda cards: dump_scenarios(path, log, cards), StepFailed
             )
-        if args.cards:
-            # The dump uses the normal face's name for an adventurer card or a
-            # double-faced card. The card tools also accept the card store's full name.
-            names = {
-                name
-                for card in args.cards
-                for name in (card, card.partition(" // ")[0])
-            }
-            entries = [entry for entry in entries if entry["card"] in names]
-            if not entries:
-                raise RuntimeError(f"no scenarios found for {', '.join(args.cards)}")
-        exports = oracle_exports.Exports.prepare(entries, checkout(XMAGE))
+        if args.cards and not found.entries:
+            if found.crashed:
+                # No card is left to play: say the panic, as a dump of these cards alone would.
+                raise StepFailed("\n".join(error for _, error in found.crashed))
+            raise RuntimeError(f"no scenarios found for {', '.join(args.cards)}")
         try:
             with locked(args.lock_wait):
                 require_built()  # Again: a setup may have held the lock to rebuild one.
                 built = True
-                xmage_log = log_dir() / "xmage-oracle.log"
-                xmage_log.write_text("")
-                results: dict[str, dict[str, object]] = {
-                    "xmage": check_xmage(exports, xmage_log)
-                }
-                results["forge"] = check_forge(exports, work)
+                results = played(found.entries, work)
                 if not args.no_sim:
                     # A few AI-versus-AI games of the deck: Forge knows every card of it.
                     sim_log = log_dir() / "forge-sim.log"
@@ -749,8 +751,10 @@ def oracle(args: argparse.Namespace) -> int:
     except (StepFailed, RuntimeError, subprocess.CalledProcessError) as e:
         print(f"oracle: {e}", file=sys.stderr)
         return 1 if built else deps.CANNOT_RUN
+    # Each card whose own dump panicked, which no oracle played: the run fails.
+    crashed = [{"card": card, "error": error} for card, error in found.crashed]
     report = log_dir() / "oracle.json"
-    report.write_text(json.dumps(results, indent=2))
+    report.write_text(json.dumps({**results, "crashed": crashed}, indent=2))
     # Keep the count card check needs before filtering out clean passes.
     summary: dict[str, object] = {
         name: {
@@ -763,9 +767,10 @@ def oracle(args: argparse.Namespace) -> int:
         }
         for name, result in results.items()
     }
+    summary["crashed"] = crashed
     summary["report"] = str(report)
     print(json.dumps(summary, indent=2))
-    return 1 if stale or card_diverge.failed(results) else 0
+    return 1 if crashed or stale or card_diverge.failed(results) else 0
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

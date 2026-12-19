@@ -8,9 +8,12 @@ rejects the card (bucket `oracle:<engine>:failed`). So does one that passes in n
 both report it `unsupported` (`oracle:<engine>:<reason>`) or it is only `allowlisted`. A card
 with no exported scenario is rejected too.
 
-A run that panics names no card, so the cards are split in halves and run again (`split.py`),
-and only a card whose own run panics is rejected (`oracle:crashed`, with the panic). A run that
-fails in some other way, with no report, rejects every card in it (`oracle:could not run`).
+A card whose own scenario dump panics is rejected (`oracle:crashed`, with the panic). `vl
+oracle` finds it before it plays anything, by dumping the cards in halves (`split.py`), then
+plays every other card's scenarios together, and its report lists the card under `crashed`. A
+run that panics later, with no report, names no card, so the step splits the cards in halves and
+runs them again, and only a card whose own run panics is rejected. A run that fails in some
+other way, with no report, rejects every card in it (`oracle:could not run`).
 
 Each rejection says whether the rule before 2026-12-15 would have passed the card (`old_rule`):
 that asked only that one generated scenario pass in one oracle and none fail.
@@ -100,11 +103,17 @@ class Oracles:
         for group, error in found.failed:
             for card in group:
                 report.reject(card, "oracle", error, "oracle:could not run")
-        passed = {
-            card.name
-            for group, full in found.finished
-            for card in self.judged(group, full, report)
-        }
+        passed: set[str] = set()
+        for group, full in found.finished:
+            crashed = {
+                str(c["card"]): str(c["error"])
+                for c in cast(list[Json], full.get("crashed", []))
+            }
+            for card in group:
+                if card.name in crashed:
+                    report.reject(card, "oracle", crashed[card.name], "oracle:crashed")
+            rest = [card for card in group if card.name not in crashed]
+            passed |= {card.name for card in self.judged(rest, full, report)}
         return [c for c in cards if c.name in passed]
 
     @staticmethod
