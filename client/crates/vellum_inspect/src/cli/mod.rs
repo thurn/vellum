@@ -664,10 +664,14 @@ fn open_recording(options: &Options) -> Result<Page, Usage> {
         options.locale,
     )
     .map_err(Usage)?;
-    Ok(page
+    let page = page
         .with_catch_up(options.pace == options::Pace::CatchUp)
         .with_tier(options.tier)
-        .with_font_scale(options.font_scale))
+        .with_font_scale(options.font_scale);
+    Ok(match options.table_scene {
+        Some(scene) => page.with_table_scene(scene),
+        None => page,
+    })
 }
 
 /// How far past a recording's last moment a frame may be drawn, in nanoseconds. Some effects

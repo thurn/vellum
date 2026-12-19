@@ -14,10 +14,12 @@ mod inspect;
 mod offline;
 #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
 pub mod socket;
+mod status;
 
 use complete::completion_context;
 pub use handle::ConsoleHandle;
 use handle::clamp_char_boundary;
+pub use status::{ClientStatus, TableSceneStatus};
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -47,15 +49,6 @@ pub const CLIENT_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Maximum time `abandon` waits for the game thread to stop before detaching it as leaked.
 pub const ABANDON_TIMEOUT: Duration = Duration::from_secs(2);
-
-/// Lightweight client-side metadata updated by the frame thread and read by `status`.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct ClientStatus {
-    /// Current UI screen name (for example `"start"` or `"game"`).
-    pub screen: String,
-    /// Recovery mode reason, if the app started in recovery mode.
-    pub recovery_reason: Option<String>,
-}
 
 /// A `Client`-scoped command queued from the console service thread to the frame thread.
 pub struct ClientCommand {
@@ -499,7 +492,7 @@ impl ConsoleService {
         }
         let client_status = Arc::new(Mutex::new(ClientStatus {
             screen: "start".to_owned(),
-            recovery_reason: None,
+            ..ClientStatus::default()
         }));
         let last_view = Arc::new(Mutex::new(None));
         let client_queue = Arc::new(Mutex::new(VecDeque::new()));

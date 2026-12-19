@@ -1,6 +1,6 @@
 //! Registry tests: all commands registered, tools tier gating, stub runners, and `help`.
 
-use vellum_console::{Registry, Reply, Tier};
+use vellum_console::{ParsedArg, Registry, Reply, Tier, parse_line};
 
 const PLAYER_COMMANDS: &[&str] = &[
     // Diagnostics
@@ -56,6 +56,9 @@ const PLAYER_COMMANDS: &[&str] = &[
     "restart",
     "reload",
     "safe-mode",
+    "background list",
+    "background auto",
+    "background",
     "version use",
     "settings reset",
     "cache clear",
@@ -155,4 +158,22 @@ fn custom_runner_can_be_installed() {
     assert!(reply.ok);
     assert_eq!(counter, 2);
     assert_eq!(reply.to_plain_text(), "passed 1\npassed 2");
+}
+
+/// `background list` and `background auto` are their own commands, and any other word after
+/// `background` is the name of the background to show, which the client checks.
+#[test]
+fn background_subcommands_and_names_parse_apart() {
+    let reg = Registry::<()>::with_defaults(false);
+    let list = parse_line(&reg, "background list", None).expect("parses");
+    assert_eq!((list[0].name, list[0].args.len()), ("background list", 0));
+    let auto = parse_line(&reg, "background auto", None).expect("parses");
+    assert_eq!((auto[0].name, auto[0].args.len()), ("background auto", 0));
+    let named = parse_line(&reg, "background observatory", None).expect("parses");
+    assert_eq!(named[0].name, "background");
+    assert_eq!(
+        named[0].args,
+        vec![ParsedArg::Text("observatory".to_owned())]
+    );
+    assert!(parse_line(&reg, "background", None).is_err());
 }

@@ -7,6 +7,7 @@
 
 use kit_base::atlas::{FaceSize, Tier};
 use kit_base::data::lighting::Lighting;
+use kit_base::table_scene::{TABLE_SCENES, TableScene};
 use kit_frame::frame::{Frame, Mesh};
 use vellum_assets::Format;
 use wgpu::util::DeviceExt;
@@ -89,6 +90,8 @@ pub struct Renderer {
     atlas: Atlas,
     /// The table is built only for frames with a floor, at the active sample count.
     table: Option<observatory::Scene>,
+    /// The gameplay background `table` was built for (`Frame::table_scene`).
+    table_scene: TableScene,
     lighting: Lighting,
     /// Faces that arrived during play, waiting to be uploaded (`hold`).
     waiting: Waiting,
@@ -192,6 +195,7 @@ impl Renderer {
             faces,
             atlas,
             table: None,
+            table_scene: TableScene::default(),
             lighting,
             menu: None,
             waiting: Waiting::default(),
@@ -377,19 +381,17 @@ impl Renderer {
             .as_ref()
             .filter(|_| frame.tier == Tier::Enhanced);
         let floor = observatory::floor(frame);
+        // The built table serves frames in the same background and tier, so a resize or a new
+        // frame keeps it and the console's `background <name>` or a tier change replaces it.
         if floor.is_some()
-            && self
-                .table
-                .as_ref()
-                .is_none_or(|table| table.enhanced() != tier.is_some())
+            && (self.table_scene != frame.table_scene
+                || self
+                    .table
+                    .as_ref()
+                    .is_none_or(|table| table.enhanced() != tier.is_some()))
         {
-            self.table = Some(observatory::Scene::new(
-                &self.device,
-                self.format,
-                &self.layout,
-                &self.slots,
-                tier,
-            ));
+            self.table = Some(self.build_table(frame.table_scene, tier));
+            self.table_scene = frame.table_scene;
         }
         if let Some(table) = self.table.as_mut().filter(|_| floor.is_some()) {
             table.arrange(&self.device, frame);
@@ -419,6 +421,20 @@ impl Renderer {
             records,
         )?;
         Some(kept as u32)
+    }
+
+    /// Builds the gameplay background registered as `scene` (`TABLE_SCENES`) for `tier`. Every
+    /// registered background has a scene here; the offscreen tabletop test draws each in both
+    /// tiers.
+    fn build_table(&self, scene: TableScene, tier: Option<&Enhanced>) -> observatory::Scene {
+        debug_assert!(
+            TABLE_SCENES.contains(&scene),
+            "no scene is registered as {scene:?}"
+        );
+        // The observatory is the only registered background, so every key builds it. A second
+        // background makes the table a choice of scene types, picked here by `scene`.
+        let _ = scene;
+        observatory::Scene::new(&self.device, self.format, &self.layout, &self.slots, tier)
     }
 
     /// Encodes and submits the passes that draw `frame` into `view`, `width` by `height` physical

@@ -1059,8 +1059,17 @@ and offline replay tool. Every build has the player tier. The `tools` tier adds
   [replay entries](engine-architecture.md#14-determinism-randomness-and-hashing).
 - **Session and process.** `abandon` stops or detaches a stuck game thread so
   `resume` can load the save. `safe-mode on` selects Baseline rendering, mutes
-  audio and reduces motion until `safe-mode off`. `settings reset` and
-  `cache clear` reset preferences and clear caches, respectively. On desktop,
+  audio and reduces motion until `safe-mode off`. `background list` names the
+  registered gameplay backgrounds, the one shown and the one drawn for the game.
+  `background <name>` shows that background for the rest of the client session
+  and refuses a name that is not registered. `background auto` shows the drawn
+  one again without drawing another. Each game draws its background once when it
+  starts, from a hash of its replay file's name, so resuming it shows the same
+  one and a tier change, resize or lost device changes nothing. A game without a
+  replay file, such as a recording or a guest's view, shows the first registered
+  background. The `just client` picture and tree commands take
+  `--background <name>` to show another. `settings reset` and `cache clear`
+  reset preferences and clear caches, respectively. On desktop,
   `version use previous|seed` selects a build for the next launch and
   `save export` copies the current save to a path. `report` saves a bug report
   with the console transcript. On desktop, `reload` reloads the library in the

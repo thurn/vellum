@@ -127,12 +127,20 @@ decisions and randomness.
 
 ## Put the scene in play
 
-Register the finished scene under a stable name in the random rotation.
-Keep the same draw throughout a match, including sideboarding and resume.
-Keep existing scenes available. Use the developer console to select the new
-scene for inspection and restore automatic selection afterward. Check the
-available commands first. If rotation is still unavailable, use the client's
-current scene selection path and flag the missing integration.
+Register the finished scene as a `TableScene` in `TABLE_SCENES`
+(`client/crates/kit_base/src/table_scene.rs`) under a stable name, and build it
+for that name in `Renderer::build_table`
+(`client/crates/vellum_render/src/renderer.rs`). Keep existing scenes
+registered. Each game draws one scene when it starts, from its replay file's
+name, so resume and tier changes keep it. A recording shows the first scene.
+
+Select the new scene for inspection with `--background <name>` on
+`just client tree`, `png` and `film`. In a running app (`vl console`),
+`background list` shows the names, the scene on screen and the one drawn for
+the game, `background <name>` switches to that one, and `background auto`
+restores the drawn one. `every_table_scene_draws_in_both_tiers` in
+`client/crates/vellum_render/tests/all/tabletop.rs` draws every registered scene
+in both tiers.
 
 ## Play it back
 

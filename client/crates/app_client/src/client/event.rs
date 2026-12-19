@@ -116,6 +116,10 @@ pub enum Input {
     LeaveRecovery,
     /// Persists and applies safe mode (Baseline tier, muted audio, reduced motion).
     SafeMode(bool),
+    /// Draws the table in this gameplay background for the rest of the client session, or with
+    /// `None` in the one drawn for the game (the console's `background <name>` and
+    /// `background auto`). A background the client's catalog lacks changes nothing.
+    ChooseTableScene(Option<kit_base::table_scene::TableScene>),
     /// Resets user settings to defaults and saves them.
     ResetSettings,
     /// Drops held cards, closes sheets/overlays, clears focus, and rebuilds the table.

@@ -7,5 +7,6 @@ pub mod ids;
 pub mod paint;
 pub mod palette;
 pub mod pose;
+pub mod table_scene;
 pub mod tokens;
 pub mod typography;

@@ -24,6 +24,7 @@ mod handoff;
 mod hold;
 mod host;
 mod menu;
+mod table_scene;
 pub use features::{FeatureInfo, composed_features, registered_features};
 
 use kit_ui::input::{Button, Input as DeviceInput, Key, KeyCode, KeyPhase, Pointer, PointerPhase};
@@ -132,6 +133,8 @@ pub struct Client {
     /// Whether the host has said memory is low (`Lifecycle::LowMemory`), which fixes the tier at
     /// Baseline.
     low_memory: bool,
+    /// The gameplay background drawn for the game, and the one the console chose over it.
+    table_scenes: table_scene::TableScenes,
     words: game_table::words::Words,
 }
 
@@ -163,6 +166,7 @@ impl Client {
             commands: VecDeque::new(),
             tier: Tier::Baseline,
             low_memory: false,
+            table_scenes: table_scene::TableScenes::default(),
             words: game_table::words::english(),
         }
     }
@@ -247,7 +251,10 @@ impl Client {
                 let list = FaceList::from_records(&records);
                 self.show.faces_mut().replace(list);
             }
-            Input::GameStarted { resumed, .. } => self.handle_game_started(resumed),
+            Input::GameStarted { game, resumed, .. } => {
+                self.draw_table_scene(game.as_deref());
+                self.handle_game_started(resumed);
+            }
             Input::GameStopped(_) => self.handle_game_stopped(),
             Input::Reply(Reply::Started(Err(_))) => self.start_refused(),
             Input::ConsoleReply(reply) => self.take_console_reply(reply),
@@ -256,6 +263,7 @@ impl Client {
             Input::ConsoleSuggestion(suggestion) => self.take_console_suggestion(suggestion),
             Input::LeaveRecovery => self.leave_recovery(),
             Input::SafeMode(enabled) => self.set_safe_mode(enabled),
+            Input::ChooseTableScene(scene) => self.choose_table_scene(scene),
             Input::ResetSettings => self.reset_all_settings(),
             Input::UiReset => self.reset_ui(),
             // Any other refusal raises no notice: it is usually a stale click, which the next

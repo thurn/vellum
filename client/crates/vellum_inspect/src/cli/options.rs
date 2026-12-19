@@ -4,7 +4,7 @@
 //! A recording is named as `just client list` prints it, or by a test's name,
 //! `client:<recording>/<seat>/<width>x<height>[@<scale>]`, which also sets the seat, the window and
 //! the scale. Common options are `--seat`, `--layout`, `--profile`, `--size`, `--scale`,
-//! `--tier`, `--at`, `--do` (repeatable), `--json` and `--no-catch-up`, which plays every script
+//! `--tier`, `--background`, `--at`, `--do` (repeatable), `--json` and `--no-catch-up`, which plays every script
 //! at real time however many updates wait, as the web interface does. A command adds options of
 //! its own through [`Spec`], and reads them back with [`Options::value`] and [`Options::switch`].
 
@@ -13,6 +13,7 @@ use std::fmt::Write;
 use app_client::driver::{Action, Moment};
 use app_client::settings::FontScale;
 use kit_base::data::profiles::SizeClass;
+use kit_base::table_scene::{TABLE_SCENES, TableScene};
 use kit_ui::input::Size;
 use vellum_protocol::Seat;
 use vellum_protocol::protocol::Side;
@@ -64,6 +65,8 @@ pub struct Options {
     pub size: Size,
     pub scale: f32,
     pub tier: Tier,
+    /// The gameplay background to draw the table in, in place of the one drawn for the game.
+    pub table_scene: Option<TableScene>,
     pub locale: Locale,
     pub font_scale: FontScale,
     pub at: Moment,
@@ -93,13 +96,14 @@ pub enum Pace {
 pub(super) const PROFILE: &str = "--profile";
 
 /// The common options and the form of their values.
-const COMMON: [(&str, &str); 12] = [
+const COMMON: [(&str, &str); 13] = [
     ("--seat", "you|opponent"),
     ("--layout", "desktop|phone"),
     (PROFILE, "<name>"),
     ("--size", "<width>x<height>"),
     ("--scale", "<number>"),
     ("--tier", "baseline|enhanced"),
+    ("--background", "<name>"),
     ("--locale", "en-US|doubled|japanese"),
     ("--font-scale", "100|115|130|150"),
     ("--at", "<moment>"),
@@ -126,6 +130,7 @@ impl Options {
             size: Size::default(),
             scale: 1.0,
             tier: Tier::Baseline,
+            table_scene: None,
             locale: Locale::English,
             font_scale: FontScale::Normal,
             at: Moment::Named {
@@ -335,6 +340,9 @@ impl Options {
         if self.tier == Tier::Enhanced {
             out.push_str(" --tier enhanced");
         }
+        if let Some(scene) = self.table_scene {
+            let _ = write!(out, " --background {}", scene.name());
+        }
         if self.locale != Locale::English {
             let _ = write!(out, " --locale {}", self.locale.name());
         }
@@ -373,6 +381,12 @@ impl Options {
                     "enhanced" => Tier::Enhanced,
                     _ => return Err(bad("not a tier")),
                 };
+            }
+            "--background" => {
+                self.table_scene = Some(
+                    TableScene::named(TABLE_SCENES, &value)
+                        .ok_or_else(|| bad("not a registered background"))?,
+                );
             }
             "--locale" => {
                 self.locale = Locale::parse(&value).map_err(Usage)?;

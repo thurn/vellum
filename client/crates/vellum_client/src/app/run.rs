@@ -124,6 +124,7 @@ fn run_in(
         pending_console: Vec::new(),
         console_history_path: None,
         last_screen: None,
+        last_table_scene: None,
         console_ops: crate::live::FrameOps::new(crate::places::out_dir()),
         pending_console_ops: Vec::new(),
         #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]

@@ -648,3 +648,45 @@ fn terminal_edit_does_not_block_on_hung_game() {
     service.close();
     sessions.close();
 }
+
+/// `background list` names every registered background and the one shown, `background <name>`
+/// tells the client to show it, an unknown name is refused without telling the client
+/// anything, and `background auto` tells the client to show the drawn one again.
+#[test]
+fn background_commands_list_choose_refuse_and_restore() {
+    use kit_base::table_scene::{TABLE_SCENES, TableScene};
+
+    let (tx, rx) = channel();
+    let sessions = Arc::new(Sessions::new(&vellum_cards::CARDS, None, |_| {}));
+    let service = ConsoleService::for_sessions(sessions, Inbox::new(tx, || true), None);
+    let chosen = || {
+        rx.try_iter()
+            .filter_map(|input| match input {
+                app_client::Input::ChooseTableScene(scene) => Some(scene),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+
+    let list = service.run("background list");
+    assert!(list.ok, "{}", list.to_plain_text());
+    let text = list.to_plain_text();
+    assert!(text.contains("active: observatory"), "{text}");
+    for scene in TABLE_SCENES {
+        assert!(text.contains(scene.name()), "{text}");
+    }
+
+    let refused = service.run("background no-such-room");
+    assert!(!refused.ok);
+    assert!(refused.to_plain_text().contains("observatory"));
+    assert_eq!(chosen(), Vec::<Option<TableScene>>::new());
+
+    assert!(service.run("background observatory").ok);
+    assert_eq!(chosen(), vec![Some(TableScene::OBSERVATORY)]);
+    let list = service.run("background list").to_plain_text();
+    assert!(list.contains("active: observatory"), "{list}");
+
+    assert!(service.run("background auto").ok);
+    assert_eq!(chosen(), vec![None]);
+    service.close();
+}

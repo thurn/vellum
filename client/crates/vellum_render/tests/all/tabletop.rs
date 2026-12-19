@@ -1,14 +1,20 @@
 //! Layout checks cannot see the brass wheels or where the glass ends.
 use glam::{Affine3A, Vec2, Vec3};
 use kit_base::atlas::Tier;
+use kit_base::table_scene::{TABLE_SCENES, TableScene};
 use kit_frame::frame::{Band, Draw, Frame, FrameBuilder};
 use vellum_render::{Renderer, Target};
 
 use super::render::{BOTH, Picture, overhead, renderer};
 
 fn table(renderer: &mut Renderer, tier: Tier, shake: Vec2) -> Picture {
+    table_in(renderer, TableScene::default(), tier, shake)
+}
+
+fn table_in(renderer: &mut Renderer, scene: TableScene, tier: Tier, shake: Vec2) -> Picture {
     let mut frame = Frame::with_capacity(0, 1, 0);
     let mut builder = FrameBuilder::new(&mut frame, tier, crate::card());
+    builder.table_scene(scene);
     builder.camera(overhead());
     builder.shake(shake);
     builder.draw(
@@ -40,6 +46,36 @@ fn both_tiers_draw_the_brass_wheels_and_the_enamel_on_the_same_device() {
                 assert!(
                     brass > 50,
                     "{limits:?} {tier:?} saw only {brass} brass pixels"
+                );
+            }
+        }
+    }
+}
+
+/// Every registered gameplay background draws a table in both tiers, and the renderer, which
+/// keeps one built scene per background and tier, draws the same picture when a frame comes
+/// back to a background and tier it drew before.
+#[test]
+fn every_table_scene_draws_in_both_tiers() {
+    for limits in BOTH {
+        let mut renderer = renderer(limits);
+        for &scene in TABLE_SCENES {
+            for tier in [Tier::Baseline, Tier::Enhanced] {
+                let first = table_in(&mut renderer, scene, tier, Vec2::ZERO);
+                let lit = first.pixels.chunks(4).filter(|p| p[..3] != [0; 3]).count();
+                assert!(
+                    lit * 2 > first.pixels.len() / 4,
+                    "{limits:?} {scene:?} {tier:?} drew no table"
+                );
+                for &other in TABLE_SCENES {
+                    for other_tier in [Tier::Baseline, Tier::Enhanced] {
+                        table_in(&mut renderer, other, other_tier, Vec2::ZERO);
+                    }
+                }
+                let again = table_in(&mut renderer, scene, tier, Vec2::ZERO);
+                assert!(
+                    first.pixels == again.pixels,
+                    "{limits:?} {scene:?} {tier:?} changed after drawing the others"
                 );
             }
         }

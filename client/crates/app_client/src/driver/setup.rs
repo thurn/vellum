@@ -125,6 +125,7 @@ impl Page {
             scale: window.scale,
             safe_area: window.safe_area,
             tier: Tier::Baseline,
+            table_scene: None,
             font_scale: opening.font_scale,
             words,
             tick: TICK,
@@ -168,6 +169,17 @@ impl Page {
     pub fn with_tier(mut self, tier: Tier) -> Self {
         if tier != self.tier {
             self.tier = tier;
+            self.restart();
+        }
+        self
+    }
+
+    /// The same page at its start, drawing its table in the gameplay background `scene` rather
+    /// than the one drawn for the recording's game, as the console's `background <name>` does.
+    #[must_use]
+    pub fn with_table_scene(mut self, scene: kit_base::table_scene::TableScene) -> Self {
+        if self.table_scene != Some(scene) {
+            self.table_scene = Some(scene);
             self.restart();
         }
         self
@@ -218,6 +230,9 @@ impl Page {
         }
         if self.tier != Tier::Baseline {
             self.give(Input::Device(DeviceInput::Tier(self.tier)));
+        }
+        if let Some(scene) = self.table_scene {
+            self.give(Input::ChooseTableScene(Some(scene)));
         }
         self.give(Input::Device(DeviceInput::Surface {
             size: self.size,
@@ -328,6 +343,7 @@ impl Page {
             scale: self.scale,
             safe_area: self.safe_area,
             tier: self.tier,
+            table_scene: self.table_scene,
             font_scale: self.font_scale,
             words: self.words.clone(),
             tick: self.tick,

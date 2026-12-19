@@ -205,6 +205,7 @@ RECORDING_OPTIONS = {
     "--size",
     "--scale",
     "--tier",
+    "--background",
     "--locale",
     "--font-scale",
     "--at",

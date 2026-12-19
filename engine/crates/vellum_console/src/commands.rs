@@ -613,6 +613,34 @@ pub const ALL_SPECS: &[CommandSpec] = &[
         tier: Tier::Player,
     },
     CommandSpec {
+        name: "background list",
+        summary: "List the gameplay backgrounds and the one shown now",
+        args: &[],
+        flags: &[],
+        scope: Scope::Process,
+        tier: Tier::Player,
+    },
+    CommandSpec {
+        name: "background auto",
+        summary: "Show the background drawn for this game again",
+        args: &[],
+        flags: &[],
+        scope: Scope::Process,
+        tier: Tier::Player,
+    },
+    CommandSpec {
+        name: "background",
+        summary: "Show the gameplay background with this name for this session",
+        args: &[ArgSpec {
+            name: "name",
+            kind: ArgKind::Text,
+            optional: false,
+        }],
+        flags: &[],
+        scope: Scope::Process,
+        tier: Tier::Player,
+    },
+    CommandSpec {
         name: "version use",
         summary: "Switch to the previous or seed build version",
         args: &[ArgSpec {

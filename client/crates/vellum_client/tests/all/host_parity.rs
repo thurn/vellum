@@ -65,6 +65,7 @@ fn input(input: &Input) -> HandledBy {
         | Input::ConsoleSaves(_)
         | Input::ConsoleSuggestion(_)
         | Input::SafeMode(_)
+        | Input::ChooseTableScene(_)
         | Input::ResetSettings
         | Input::UiReset => Library("The library supplies the app's data and services."),
         Input::Update(_)

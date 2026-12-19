@@ -49,6 +49,7 @@ pub use work::{Areas, Load, Work};
 use kit_base::atlas::Tier;
 use kit_base::geometry::{Rect, Size};
 use kit_base::pose::Pose;
+use kit_base::table_scene::TableScene;
 
 pub use kit_base::ids::ElementId;
 
@@ -409,6 +410,10 @@ pub struct Frame {
     /// The visual tier the frame is drawn in (docs/vellum-3d.md, "Choosing a tier"). The
     /// renderer chooses its passes from this alone.
     pub tier: Tier,
+    /// The gameplay background the table is drawn in: the one drawn for the game, or the one
+    /// the console's `background <name>` chose. `FrameBuilder::new` keeps it. The renderer keeps one built scene and builds
+    /// another when this or `tier` changes.
+    pub table_scene: TableScene,
     /// Whether this frame contains continuous ambient animation (such as procedural combat
     /// plasma) that should keep live displays ticking even when finite scripts are at rest.
     pub ambient_motion: bool,
@@ -524,6 +529,7 @@ impl Frame {
             layer: 0,
             bands: [0; BANDS + 1],
             tier: Tier::Baseline,
+            table_scene: TableScene::default(),
             ambient_motion: false,
             motion: MotionPreference::Full,
             colours: Colours::Default,

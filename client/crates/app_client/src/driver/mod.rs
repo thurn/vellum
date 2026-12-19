@@ -108,6 +108,9 @@ pub struct Page {
     safe_area: Insets,
     /// The visual tier the client is told of whenever it is made anew ([`Page::with_tier`]).
     tier: Tier,
+    /// The gameplay background the client is told to draw whenever it is made anew, in place of
+    /// the one drawn for the recording's game ([`Page::with_table_scene`]).
+    table_scene: Option<kit_base::table_scene::TableScene>,
     font_scale: crate::settings::FontScale,
     words: game_table::words::Words,
     tick: Duration,

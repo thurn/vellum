@@ -136,6 +136,8 @@ struct AppFeed {
     console_history_path: Option<PathBuf>,
     /// The screen last reported to `console`, so unchanged frames allocate nothing.
     last_screen: Option<app_screens::screens::Screen>,
+    /// The gameplay backgrounds last reported to the console's `background list`.
+    last_table_scene: Option<crate::console::TableSceneStatus>,
     /// Frame-thread runner for `tree`, `png`, and `do` console commands (available in all builds).
     console_ops: crate::live::FrameOps,
     /// Pending async replies from `console_ops` (`png`, `do`) waiting to be forwarded as console replies.
@@ -524,6 +526,14 @@ impl Feed for AppFeed {
                 if self.last_screen != Some(screen) {
                     self.last_screen = Some(screen);
                     console.set_screen(format!("{screen:?}").to_lowercase());
+                }
+                let scenes = crate::console::TableSceneStatus {
+                    active: client.table_scene(),
+                    drawn: client.drawn_table_scene(),
+                };
+                if self.last_table_scene != Some(scenes) {
+                    self.last_table_scene = Some(scenes);
+                    console.set_table_scene(scenes);
                 }
                 std::iter::from_fn(|| console.poll_client_command()).collect()
             })

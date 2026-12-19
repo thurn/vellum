@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::time::Duration;
 
+use kit_base::table_scene::{TABLE_SCENES, TableScene};
 use vellum_console::{Line, ParsedArg, ParsedCommand, Registry, Reply, Span, TokenClass};
 use vellum_session::{AbandonOutcome, SaveInfo, journal, list_saves};
 
@@ -26,6 +27,9 @@ pub(super) fn register(registry: &mut Registry<ConsoleContext>) {
     registry.set_runner("resume", resume);
     registry.set_runner("exit-recovery", exit_recovery);
     registry.set_runner("safe-mode", safe_mode);
+    registry.set_runner("background list", background_list);
+    registry.set_runner("background auto", background_auto);
+    registry.set_runner("background", background);
     registry.set_runner("version use", version_use);
     registry.set_runner("settings reset", settings_reset);
     registry.set_runner("cache clear", cache_clear);
@@ -461,6 +465,59 @@ fn safe_mode(
     } else {
         "safe mode disabled"
     })
+}
+
+/// Lists the registered gameplay backgrounds, marking the one shown now and the one drawn for
+/// the game.
+fn background_list(
+    _registry: &Registry<ConsoleContext>,
+    _cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    let status = ctx.client_status().table_scene;
+    let mut lines = vec![kv_line("active", TokenClass::Plain, status.active.name())];
+    for scene in TABLE_SCENES {
+        let mut text = scene.name().to_owned();
+        if *scene == status.drawn {
+            text.push_str(" (drawn for this game)");
+        }
+        lines.push(Line::plain(text));
+    }
+    Reply::ok(lines)
+}
+
+/// Shows the background drawn for the game again, without drawing another.
+fn background_auto(
+    _registry: &Registry<ConsoleContext>,
+    _cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    ctx.send_input(app_client::Input::ChooseTableScene(None));
+    let drawn = ctx.set_active_table_scene(None);
+    Reply::ok_text(format!("background: {} (drawn)", drawn.name()))
+}
+
+/// Shows the named background for the rest of this client session. An unknown name changes
+/// nothing.
+fn background(
+    _registry: &Registry<ConsoleContext>,
+    cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    let name = match cmd.args.first() {
+        Some(ParsedArg::Text(name)) => name.trim(),
+        _ => "",
+    };
+    let Some(scene) = TableScene::named(TABLE_SCENES, name) else {
+        let names: Vec<_> = TABLE_SCENES.iter().map(|scene| scene.name()).collect();
+        return Reply::err(format!(
+            "no background is named '{name}'; choose one of: {}",
+            names.join(", ")
+        ));
+    };
+    ctx.send_input(app_client::Input::ChooseTableScene(Some(scene)));
+    ctx.set_active_table_scene(Some(scene));
+    Reply::ok_text(format!("background: {name}"))
 }
 
 fn version_use(

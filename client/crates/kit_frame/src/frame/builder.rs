@@ -6,6 +6,7 @@ use kit_base::atlas::Tier;
 use kit_base::geometry::Rect;
 use kit_base::paint::Shadow;
 use kit_base::palette::Palette;
+use kit_base::table_scene::TableScene;
 
 use super::{
     BANDS, Band, CLIPS, Colours, Draw, ElementId, ElementLook, Frame, Load, Material, Missing,
@@ -78,6 +79,11 @@ impl<'a> FrameBuilder<'a> {
     #[must_use]
     pub fn tier(&self) -> Tier {
         self.frame.tier
+    }
+
+    /// Sets the gameplay background the renderer draws the table in.
+    pub fn table_scene(&mut self, scene: TableScene) {
+        self.frame.table_scene = scene;
     }
 
     /// Whether the host prefers a fixed phase for decorative motion.
