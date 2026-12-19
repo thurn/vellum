@@ -16,7 +16,11 @@ use crate::{CARDS, names, props};
 mod mana;
 mod unblocked;
 
-pub(in crate::derive) use mana::{priced_mana_openings, spent_kind_openings, spent_mana_openings};
+pub(super) use mana::lands_for_mana_spent;
+
+pub(in crate::derive) use mana::{
+    priced_mana_openings, product_openings, spent_kind_openings, spent_mana_openings,
+};
 pub(in crate::derive) use unblocked::unblocked_return_openings;
 
 pub(in crate::derive) struct Opening {

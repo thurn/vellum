@@ -215,3 +215,52 @@ fn generated_mutation_coverage() {
     );
     println!("survivors by kind: {survivors:?}");
 }
+
+/// A permanent that leaves the battlefield can hide a tap, and a copy can
+/// prevent the snapshot from counting tapped lands. Check the same public
+/// observations used to select scenarios for the independent engines.
+#[test]
+fn generated_activations_show_the_cost_and_the_mana_spent() {
+    for (card, kind, node, count) in [
+        (
+            "Timeless Witness",
+            Kind::ActivatedGeneric,
+            "ability 1, cost",
+            2,
+        ),
+        ("Svyelunite Temple", Kind::CostPart, "ability 2, cost", 2),
+        ("Cryptolith Rite", Kind::ManaProduct, "granted ability 0", 1),
+        (
+            "Enterprising Scallywag",
+            Kind::ManaProduct,
+            "Treasure Token",
+            1,
+        ),
+        (
+            "Enterprising Scallywag",
+            Kind::CostPart,
+            "Treasure Token",
+            2,
+        ),
+    ] {
+        let def = CARDS.get(card).expect("the witness card has a definition");
+        let scenarios: Vec<_> = generated_for(card).collect();
+        let baseline = expected(scenarios.clone());
+        assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
+        let mut checked = 0;
+        for m in mutants(def).into_iter().filter(|m| {
+            m.kind == kind
+                && m.node.contains(node)
+                && (kind != Kind::CostPart || m.neighbour.starts_with("drop part"))
+        }) {
+            assert!(
+                killed_as(m.def, &baseline, Seen::ByOracles),
+                "{card}: {}: {}",
+                m.node,
+                m.neighbour
+            );
+            checked += 1;
+        }
+        assert_eq!(checked, count, "{card}: {node}");
+    }
+}

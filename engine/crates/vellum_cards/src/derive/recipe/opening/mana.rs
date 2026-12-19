@@ -2,7 +2,8 @@
 //! conditions.
 
 use vellum_card::{
-    AbilityKind, CardDef, Condition, Cost, Filter, Kinds, ManaColor, ManaCost, ManaSet, Term, Types,
+    Ability, AbilityKind, Behavior, CardDef, Condition, Cost, CostAction, Effect, FaceIx, Filter,
+    Kinds, ManaColor, ManaCost, ManaSet, Subject, Term, TriggerEvent, Types,
 };
 use vellum_engine::Zone;
 use vellum_scenario::{Action, P0, Permanent};
@@ -11,7 +12,7 @@ use vellum_scenario_types::ME;
 use super::{Opening, matches};
 use crate::derive::play::Stimulus;
 use crate::derive::position::Place;
-use crate::{CARDS, names};
+use crate::{CARDS, names, props};
 
 /// For each kind of mana a free mana ability of the card makes, a card whose mana cost is one
 /// symbol of that kind, cast with the card as player 0's only mana source and left on the
@@ -43,18 +44,11 @@ pub(in crate::derive) fn spent_kind_openings(def: &'static CardDef) -> Vec<Openi
             if kinds & ManaSet::one(color).colors == 0 {
                 continue;
             }
-            let Some(spell) = one_symbol_card(def, color) else {
+            let Some(spell) = spell_for(def, color, 0) else {
                 continue;
             };
             let mut opening = Opening::new(def, place, format!("spend {color:?} mana on {spell}"));
-            let mine = &mut opening.start.setup.players[P0.index()];
-            mine.permanents = Vec::leak(
-                mine.permanents
-                    .iter()
-                    .copied()
-                    .filter(|p| p.card == def.name)
-                    .collect(),
-            );
+            opening.fund(def, &[]);
             opening.cast(def, P0, spell);
             // Whether it could be cast is the question; what it does would only add questions.
             opening.stimuli.push(Stimulus::Hold);
@@ -64,13 +58,13 @@ pub(in crate::derive) fn spent_kind_openings(def: &'static CardDef) -> Vec<Openi
     openings
 }
 
-/// A card in the card table, other than `def`, whose mana cost is one symbol of `color`: a
+/// A card in the card table, other than `def`, costing `generic` plus one symbol of `color`. A
 /// creature with the fewest abilities, else any card with the fewest, the first in the table
 /// among equals.
-fn one_symbol_card(def: &CardDef, color: ManaColor) -> Option<&'static str> {
+fn spell_for(def: &CardDef, color: ManaColor, generic: u8) -> Option<&'static str> {
     let mut symbols = [0; 6];
     symbols[color.index()] = 1;
-    let cost = ManaCost::new(0, symbols);
+    let cost = ManaCost::new(generic, symbols);
     (CARDS.cards().iter())
         .filter(|card| card.name != def.name && card.faces.len() == 1 && card.front().cost == cost)
         .min_by_key(|card| {
@@ -176,7 +170,10 @@ pub(in crate::derive) fn spent_mana_openings(def: &'static CardDef) -> Vec<Openi
         .collect()
 }
 
-pub(super) fn lands_for_mana_spent(price: ManaCost, required: ManaCost) -> Option<Vec<Permanent>> {
+pub(in crate::derive::recipe) fn lands_for_mana_spent(
+    price: ManaCost,
+    required: ManaCost,
+) -> Option<Vec<Permanent>> {
     if required.hybrid.has_pairs() || required.total(0) > price.total(0) {
         return None;
     }
@@ -216,4 +213,194 @@ pub(super) fn lands_for_mana_spent(price: ManaCost, required: ManaCost) -> Optio
             .flat_map(|(land, count)| std::iter::repeat_n(Permanent::new(land), count))
             .collect(),
     )
+}
+
+/// A payment makes the chosen kind observable even when activation at priority
+/// cannot name that kind. The basic lands that usually fund a scenario must not
+/// be able to pay for the spell instead.
+pub(in crate::derive) fn product_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut openings = Vec::new();
+    for place in Place::of(def) {
+        let Place::Battlefield(f) = place else {
+            continue;
+        };
+        let face = def.face(f);
+        for (index, ability) in face.abilities.iter().enumerate() {
+            if ability.kind() != AbilityKind::Mana {
+                continue;
+            }
+            let price = ability.cost().mana;
+            let sacrificed = taps_and_sacrifices(ability);
+            if price.is_zero() && !sacrificed {
+                continue;
+            }
+            let others = if sacrificed { face.abilities } else { &[] };
+            let Some((color, generic)) = payment(ability, others) else {
+                continue;
+            };
+            let Some(lands) = lands_for_mana_spent(price, ManaCost::NONE) else {
+                continue;
+            };
+            let mut out = Opening::new(def, place, format!("spend the mana from ability {index}"));
+            out.fund(def, &lands);
+            if sacrificed {
+                reflect(&mut out, def);
+            } else {
+                // Select the priced ability before the payer can use a free one.
+                let index = u8::try_from(index).expect("a face has fewer than 256 abilities");
+                out.stimuli
+                    .push(Stimulus::Try(Action::activate(P0, face.name, index)));
+            }
+            spend(def, out, color, generic, &mut openings);
+        }
+        for grant in face.grants {
+            let Some((color, _)) = payment(grant, &[]) else {
+                continue;
+            };
+            let mut out = Opening::new(def, place, format!("spend granted {color:?} mana"));
+            // A grant to creatures, artifacts or lands needs a recipient. The
+            // basic land can make the required color only through the grant.
+            let land = if color == ManaColor::Blue {
+                names::PLAINS
+            } else {
+                names::ISLAND
+            };
+            out.fund(
+                def,
+                &[
+                    Permanent::new(props::VANILLA.card),
+                    Permanent::new(props::ARTIFACT.card),
+                    Permanent::new(land),
+                ],
+            );
+            if face.abilities.iter().any(|a| a.kind() == AbilityKind::Mana) {
+                // Keep the grantor from paying with its own mana ability.
+                let mine = &mut out.start.setup.players[P0.index()];
+                let mut board = mine.permanents.to_vec();
+                for source in board.iter_mut().filter(|p| p.card == def.name) {
+                    source.tapped = true;
+                }
+                mine.permanents = Vec::leak(board);
+            }
+            spend(def, out, color, 0, &mut openings);
+        }
+    }
+    for &token in def.tokens {
+        for ability in token.front().abilities {
+            if let Some((color, _)) = payment(ability, &[]) {
+                let out = token_opening(def, token, taps_and_sacrifices(ability));
+                spend(def, out, color, 0, &mut openings);
+            }
+        }
+    }
+    openings
+}
+
+/// When doubling mana from a source that sacrifices itself, ask for a color
+/// its other abilities cannot make. If the colors coincide, require one more
+/// mana than those abilities make even after doubling.
+fn payment(ability: &Ability, others: &[Ability]) -> Option<(ManaColor, u8)> {
+    if ability.kind() != AbilityKind::Mana {
+        return None;
+    }
+    ManaColor::ALL
+        .into_iter()
+        .filter(|&color| ability.produces().includes(color))
+        .map(|color| {
+            let other = others
+                .iter()
+                .filter(|a| {
+                    a.kind() == AbilityKind::Mana
+                        && !a.cost().does(CostAction::Sacrifice)
+                        && a.produces().includes(color)
+                })
+                .map(|a| 2 * a.produces().amount)
+                .max()
+                .unwrap_or(0);
+            (color, other)
+        })
+        .min_by_key(|&(_, amount)| amount)
+}
+
+/// Destroy the source to make its token when a death trigger creates it.
+/// Otherwise start with the token already in play and its maker in hand.
+fn token_opening(def: &'static CardDef, token: &CardDef, double: bool) -> Opening {
+    let dies = def.front().abilities.iter().any(|a| {
+        let Some(trigger) = a.trigger() else { return false };
+        let Behavior::Data(effect) = a.body() else { return false };
+        matches!(trigger.event, TriggerEvent::Dies | TriggerEvent::Leaves)
+            && matches!(trigger.subject, Subject::This)
+            && effect.any(&|e| matches!(e, Effect::CreateTokens { token: made, .. } if made.name == token.name))
+    });
+    let place = if dies {
+        Place::Battlefield(FaceIx::FRONT)
+    } else {
+        Place::Hand
+    };
+    let mut out = Opening::new(def, place, format!("spend mana from {}", token.name));
+    if dies {
+        // Spend all the starting mana on removal so only the token can pay.
+        let plains = [Permanent::new(names::PLAINS); 2];
+        out.fund(def, &plains[usize::from(double)..]);
+        out.cast(def, P0, names::GET_LOST);
+        out.aim(P0, def.name);
+    } else {
+        out.fund(def, &[Permanent::token(token.name)]);
+    }
+    if double {
+        reflect(&mut out, def);
+    }
+    out
+}
+
+fn taps_and_sacrifices(ability: &Ability) -> bool {
+    ability.cost().does(CostAction::Tap) && ability.cost().does(CostAction::Sacrifice)
+}
+
+/// A sacrificed source is gone in the snapshot. Doubling only mana made by
+/// tapping makes the omitted tap visible as one less mana left after payment.
+fn reflect(out: &mut Opening, def: &CardDef) {
+    out.permanent(P0, names::MANA_REFLECTION);
+    out.admit(def, names::MANA_REFLECTION);
+}
+
+fn spend(
+    def: &CardDef,
+    mut out: Opening,
+    color: ManaColor,
+    generic: u8,
+    openings: &mut Vec<Opening>,
+) {
+    if let Some(spell) = spell_for(def, color, generic) {
+        out.cast(def, P0, spell);
+        out.stimuli.push(Stimulus::Hold);
+        openings.push(out);
+    }
+}
+
+impl Opening {
+    /// Replace the usual lands with just the resources for this payment.
+    /// Keep the source's face, counters and tapped state.
+    pub(in crate::derive::recipe) fn fund(&mut self, def: &CardDef, resources: &[Permanent]) {
+        let mine = &mut self.start.setup.players[P0.index()];
+        mine.permanents = Vec::leak(
+            mine.permanents
+                .iter()
+                .copied()
+                .filter(|p| p.card == def.name)
+                .chain(resources.iter().copied())
+                .collect(),
+        );
+        // The original setup may have named a cost partner we just removed.
+        if !self.start.interaction.is_empty() {
+            self.start.interaction = Vec::leak(
+                self.start
+                    .interaction
+                    .iter()
+                    .copied()
+                    .filter(|name| mine.permanents.iter().any(|p| p.card == *name))
+                    .collect(),
+            );
+        }
+    }
 }

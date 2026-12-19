@@ -273,8 +273,14 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
     {
         generator.play_recipe(&opening);
     }
-    // Last, so the numbers of the scenarios above stay the same.
+    // Append new plays so the existing scenario numbers stay the same.
     generator.target_positions();
+    for opening in recipe::activation_openings(def)
+        .into_iter()
+        .chain(recipe::product_openings(def))
+    {
+        generator.play_recipe(&opening);
+    }
     generated
 }
 

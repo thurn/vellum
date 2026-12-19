@@ -2,7 +2,7 @@
 //! the main phase would not: a mana ability on its own, a boast ability after its creature
 //! attacked, and reconfigure's second ability after its first attached the card.
 
-use vellum_card::{Condition, Kinds, Limit, Players, Term, TurnPoint};
+use vellum_card::{Condition, CostAction, Kinds, Limit, Players, Term, TurnPoint};
 use vellum_engine::TurnStep;
 use vellum_engine::card::{AbilityKind, CardDef, FaceIx};
 use vellum_scenario::{Action, P0};
@@ -10,7 +10,7 @@ use vellum_scenario::{Action, P0};
 use super::Stimulus;
 use crate::derive::position::TURN;
 
-/// Activate each ability of face `f` that produces one kind of mana on its own, including
+/// Activate each ability of face `f` that produces one kind of mana or sacrifices its source, including
 /// abilities whose amount counts objects on the battlefield. The snapshot shows the mana
 /// pool, where the oracles can compare the kind and amount before it is spent.
 pub(super) fn mana_taps(def: &'static CardDef, f: FaceIx) -> Vec<(String, Vec<Stimulus>)> {
@@ -20,14 +20,15 @@ pub(super) fn mana_taps(def: &'static CardDef, f: FaceIx) -> Vec<(String, Vec<St
         .enumerate()
         .filter(|(_, a)| {
             a.kind() == AbilityKind::Mana
-                && matches!(
-                    a.product(),
-                    [Term { kinds: Kinds::Fixed(colors), .. }] if colors.is_power_of_two()
-                )
+                && (a.cost().does(CostAction::Sacrifice)
+                    || matches!(
+                        a.product(),
+                        [Term { kinds: Kinds::Fixed(colors), .. }] if colors.is_power_of_two()
+                    ))
         })
         .map(|(i, _)| {
             let index = u8::try_from(i).expect("a face has fewer than 256 abilities");
-            let action = Action::activate(P0, def.name, index);
+            let action = Action::activate(P0, def.face(f).name, index);
             (
                 format!("tap ability {i} for mana"),
                 vec![Stimulus::Try(action)],
