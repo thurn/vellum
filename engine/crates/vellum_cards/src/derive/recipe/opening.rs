@@ -15,7 +15,7 @@ use crate::{CARDS, names, props};
 
 mod mana;
 
-pub(in crate::derive) use mana::{priced_mana_openings, spent_mana_openings};
+pub(in crate::derive) use mana::{priced_mana_openings, spent_kind_openings, spent_mana_openings};
 
 pub(in crate::derive) struct Opening {
     pub(in crate::derive) label: String,

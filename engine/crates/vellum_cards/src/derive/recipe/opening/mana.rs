@@ -2,7 +2,7 @@
 //! conditions.
 
 use vellum_card::{
-    AbilityKind, CardDef, Condition, Cost, Filter, Kinds, ManaColor, ManaCost, Term, Types,
+    AbilityKind, CardDef, Condition, Cost, Filter, Kinds, ManaColor, ManaCost, ManaSet, Term, Types,
 };
 use vellum_engine::Zone;
 use vellum_scenario::{Action, P0, Permanent};
@@ -12,6 +12,68 @@ use super::{Opening, matches};
 use crate::derive::play::Stimulus;
 use crate::derive::position::Place;
 use crate::{CARDS, names};
+
+/// For each kind of mana a free mana ability of the card makes, a card whose mana cost is one
+/// symbol of that kind, cast with the card as player 0's only mana source and left on the
+/// stack. The ability pays for it only if it makes that kind, so a product with that kind
+/// swapped for another leaves the spell uncast: the scenario fails. Spending is how the
+/// oracles see a choice of kinds ("Add {R} or {G}", "one mana of any color"), since a scenario
+/// action names an ability, not the kind its controller chooses.
+pub(in crate::derive) fn spent_kind_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut openings = Vec::new();
+    for place in Place::of(def) {
+        let Place::Battlefield(face) = place else {
+            continue;
+        };
+        let mut kinds = 0u8;
+        for ability in def.face(face).abilities {
+            if ability.kind() == AbilityKind::Mana
+                && ability.cost().mana.is_zero()
+                && let [Term { kinds: Kinds::Fixed(colors), .. }] = ability.product()
+            {
+                kinds |= colors;
+            }
+        }
+        for color in ManaColor::ALL {
+            if kinds & ManaSet::one(color).colors == 0 {
+                continue;
+            }
+            let Some(spell) = one_symbol_card(def, color) else {
+                continue;
+            };
+            let mut opening = Opening::new(def, place, format!("spend {color:?} mana on {spell}"));
+            let mine = &mut opening.start.setup.players[P0.index()];
+            mine.permanents = Vec::leak(
+                mine.permanents
+                    .iter()
+                    .copied()
+                    .filter(|p| p.card == def.name)
+                    .collect(),
+            );
+            opening.cast(def, P0, spell);
+            // Whether it could be cast is the question; what it does would only add questions.
+            opening.stimuli.push(Stimulus::Hold);
+            openings.push(opening);
+        }
+    }
+    openings
+}
+
+/// A card in the card table, other than `def`, whose mana cost is one symbol of `color`: a
+/// creature with the fewest abilities, else any card with the fewest, the first in the table
+/// among equals.
+fn one_symbol_card(def: &CardDef, color: ManaColor) -> Option<&'static str> {
+    let mut symbols = [0; 6];
+    symbols[color.index()] = 1;
+    let cost = ManaCost::new(0, symbols);
+    (CARDS.cards().iter())
+        .filter(|card| card.name != def.name && card.faces.len() == 1 && card.front().cost == cost)
+        .min_by_key(|card| {
+            let front = card.front();
+            (!front.types.contains(Types::CREATURE), front.abilities.len())
+        })
+        .map(|card| card.name)
+}
 
 /// Try a priced mana ability with several outputs directly. A spell's payment
 /// may use a free ability of the same source and never reach the priced one.
