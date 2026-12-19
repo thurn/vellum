@@ -75,7 +75,23 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   to Phase's latest release. `just set plan` verifies the uncompressed bytes
   against `coverage_sha256` in the pin before caching the report as
   `coverage-data-<card_data_hash>.json` in the same directory and using it to
-  identify cards with parse gaps.
+  identify cards with parse gaps. `just card phase-coverage` counts, per tier,
+  how many cards the translator drafts completely and which node kinds block
+  most, and writes `$VELLUM_CACHE/phase/coverage-report.json`
+  (`--compare <report>` shows the change since an earlier one).
+  `just card ingest --crate <name>` writes the files of the cards with a
+  complete draft that pass the landing rule and writes its report to
+  `$VELLUM_CACHE/phase/ingest-<crates>.json`. `just card recall` drafts every
+  file that carries the `// Phase draft` line again after the translator or the
+  pin changes, rewrites or withdraws the ones nobody edited, and writes
+  `$VELLUM_CACHE/phase/recall.json`.
+- `rulings-groups.json`: Scryfall rulings of marked card files (drafts nobody
+  has read), grouped by their text with the card's name replaced by `~`. Each
+  entry is keyed by the first 12 hex digits of the group's digest and has the
+  ruling's `text` plus exactly one of `covered` (a rules-library scenario) or
+  `untestable` (the reason), so one entry settles the ruling for every card that
+  shares it. `just card rulings` lists the groups still lacking an entry and
+  writes them to `$VELLUM_CACHE/phase/rulings-groups.json`.
 - `card-printings.csv`: the specific printing chosen for each card.
 - `deck-printings.csv`: the printings a deck's cards show, one row per printing
   (`deck,name,set,collector_number,copies`). A deck list is only
