@@ -134,7 +134,10 @@ fn after_the_first_hour_only_the_always_sent_events_pass() {
     settle(&telemetry);
 
     let request = requests.recv_timeout(PATIENCE).unwrap();
-    assert_eq!(names(&request.json()), ["app_started", "tier_chosen"]);
+    assert_eq!(
+        names(&request.json()),
+        ["app_started", "tier_chosen", "tier_changed"]
+    );
 }
 
 #[test]

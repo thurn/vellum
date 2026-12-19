@@ -21,10 +21,6 @@ pub const FIRST_HOUR_TENTHS: u64 = 600;
 /// properties besides the common ones.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "an event is made, recorded and dropped one at a time, never kept in bulk"
-)]
 pub enum Event {
     /// Once per launch, after the first frame was shown.
     AppStarted {
@@ -112,6 +108,27 @@ pub enum Event {
         #[serde(skip_serializing_if = "Option::is_none")]
         game: Option<String>,
     },
+    /// Frame statistics for frames that no `game_finished` covered: a game that ended without
+    /// one, or the time outside a game.
+    FramesSummary {
+        /// `game` for a game that did not finish, `menus` for frames drawn outside a game.
+        screen: String,
+        /// Frame times' 50th, 95th and 99th percentiles, in milliseconds, as on `game_finished`.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        frame_ms: Option<[f64; 3]>,
+        late_frames: u64,
+        /// The time between two frames reaching the display: 50th, 95th and 99th percentiles
+        /// and the longest, in milliseconds (`present_gap_ms` on `game_finished`).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        present_interval_ms: Option<[f64; 4]>,
+        /// The most memory the process held, in megabytes, where the platform says.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        peak_memory_mb: Option<u64>,
+        /// How long the covered stretch lasted.
+        seconds: f64,
+        /// `left_match`, `closed` or `backgrounded`.
+        reason: String,
+    },
     /// A prompt was answered, in the first hour only.
     PromptAnswered {
         /// What the prompt was for.
@@ -182,6 +199,7 @@ impl Event {
             Self::CalibrationDone { .. } => "calibration_done",
             Self::MatchStarted { .. } => "match_started",
             Self::GameFinished { .. } => "game_finished",
+            Self::FramesSummary { .. } => "frames_summary",
             Self::PromptAnswered { .. } => "prompt_answered",
             Self::Error { .. } => "error",
             Self::UpdateApplied { .. } => "update_applied",
@@ -200,6 +218,7 @@ impl Event {
             | Self::CalibrationDone { .. }
             | Self::MatchStarted { .. }
             | Self::GameFinished { .. }
+            | Self::FramesSummary { .. }
             | Self::UpdateApplied { .. } => 1,
             Self::Error { .. } => 5,
             Self::UpdateFailed { .. } => 8,
@@ -214,7 +233,9 @@ impl Event {
             self,
             Self::AppStarted { .. }
                 | Self::TierChosen { .. }
+                | Self::TierChanged { .. }
                 | Self::GameFinished { .. }
+                | Self::FramesSummary { .. }
                 | Self::Error { .. }
                 | Self::UpdateApplied { .. }
                 | Self::UpdateFailed { .. }

@@ -8,7 +8,9 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 mod measures;
-pub use measures::{FrameTimes, GameMeasures, Measures, Percentiles, percentiles_of};
+pub use measures::{
+    FrameTimes, GameMeasures, Measures, Percentiles, SUMMARY_AFTER_S, Summary, percentiles_of,
+};
 
 use crate::app::telemetry::process_started;
 

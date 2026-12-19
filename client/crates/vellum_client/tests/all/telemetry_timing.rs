@@ -11,7 +11,8 @@ use kit_frame::frame::{ElementId, Frame, NameRef, Place, Resolved, Role, StateBi
 use kit_ui::input::{
     Input as DeviceInput, Key, KeyCode, KeyPhase, Lifecycle, Modifiers, PadButton, PadEvent, Tier,
 };
-use vellum_client::app::telemetry::{Hooks, overlay_shown};
+use vellum_client::app::telemetry::{Hooks, Reason, overlay_shown};
+use vellum_client::field::Measures;
 use vellum_host::Ticked;
 use vellum_protocol::GameUpdate;
 use vellum_protocol::ipc::ChooseRequest;
@@ -20,7 +21,7 @@ use vellum_session::SessionId;
 use vellum_session::protocol::{
     CandidateIndex, DecisionId, DecisionView, Kind as DecisionKind, OutcomeView, Status,
 };
-use vellum_telemetry::{Clock, FakeClock, State};
+use vellum_telemetry::{Clock, Event, FakeClock, State};
 
 use super::telemetry::{data_dir, events_named, logs_on, unreachable};
 
@@ -660,4 +661,97 @@ fn ai_silence_prefills_abandon_and_shows_console_hint() {
         "AI silence shows the console hint notice"
     );
     assert_eq!(client.console_ghost().as_deref(), Some("abandon"));
+}
+
+/// A tick `seconds` into the run, with a frame that took 4 ms.
+fn tick_at(seconds: f64) -> Ticked {
+    Ticked {
+        tick: (seconds * 1e9) as u64,
+        client: 4_000_000,
+        ..dummy_tick()
+    }
+}
+
+/// Draws a frame every half second from `from` to `to` seconds.
+fn draw(measures: &mut Measures, from: u32, to: u32) {
+    for half in (from * 2)..(to * 2) {
+        measures.frame(&tick_at(f64::from(half) / 2.0));
+    }
+}
+
+#[test]
+fn leaving_a_match_after_thirty_seconds_sends_a_game_summary() {
+    let data = data_dir("summary-left");
+    let hooks = Hooks::start(data.0.clone(), Some(&logs_on()), unreachable());
+    let mut measures = Measures::default();
+    measures.input(&view_update(SessionId(1), Status::Playing));
+    draw(&mut measures, 0, 40);
+    assert!(measures.take_left().is_none());
+    measures.input(&view_update(SessionId(1), Status::Stopped));
+    let left = measures.take_left().expect("the match was left");
+    hooks.frames_summary([left], Reason::LeftMatch);
+
+    let sent = events_named(&hooks, "frames_summary");
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0]["screen"], "game");
+    assert_eq!(sent[0]["reason"], "left_match");
+    assert_eq!(sent[0]["seconds"], 39.5);
+    assert_eq!(sent[0]["frame_ms"], serde_json::json!([4.0, 4.0, 4.0]));
+    assert_eq!(sent[0]["late_frames"], 0);
+}
+
+#[test]
+fn a_game_that_finishes_is_not_summarized_again() {
+    let mut measures = Measures::default();
+    measures.input(&view_update(SessionId(1), Status::Playing));
+    draw(&mut measures, 0, 40);
+    measures.input(&view_update(
+        SessionId(1),
+        Status::Over {
+            outcome: OutcomeView::Draw,
+        },
+    ));
+    assert!(measures.take_left().is_none());
+    measures.game_over(None);
+    assert!(measures.summary("game", None).is_none());
+}
+
+#[test]
+fn a_clean_close_sends_menu_frames_only_after_thirty_seconds() {
+    let data = data_dir("summary-menus");
+    let hooks = Hooks::start(data.0.clone(), Some(&logs_on()), unreachable());
+    let mut measures = Measures::default();
+    draw(&mut measures, 0, 20);
+    hooks.frames_summary(measures.summary("menus", None), Reason::Closed);
+    assert!(events_named(&hooks, "frames_summary").is_empty());
+
+    // The short stretch is kept, so a longer look at the menus adds to it.
+    draw(&mut measures, 20, 35);
+    hooks.frames_summary(measures.summary("menus", None), Reason::Closed);
+    let sent = events_named(&hooks, "frames_summary");
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0]["screen"], "menus");
+    assert_eq!(sent[0]["reason"], "closed");
+    assert_eq!(sent[0]["seconds"], 34.5);
+    assert!(measures.summary("menus", None).is_none());
+}
+
+#[test]
+fn tier_changed_and_frames_summary_are_sent_after_the_first_hour() {
+    let changed = Event::TierChanged {
+        from: "enhanced".to_owned(),
+        to: "baseline".to_owned(),
+        reason: "rate_rule".to_owned(),
+    };
+    assert!(changed.always_sent());
+    let summary = Event::FramesSummary {
+        screen: "menus".to_owned(),
+        frame_ms: None,
+        late_frames: 0,
+        present_interval_ms: None,
+        peak_memory_mb: None,
+        seconds: 31.0,
+        reason: "closed".to_owned(),
+    };
+    assert!(summary.always_sent());
 }

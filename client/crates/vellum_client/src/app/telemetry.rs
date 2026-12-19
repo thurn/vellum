@@ -62,6 +62,7 @@ use crate::tier::Tiered;
 
 mod check;
 mod errors;
+mod frames;
 pub(crate) mod host;
 mod matches;
 #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
@@ -74,6 +75,7 @@ mod update;
 pub use check::crash_test;
 pub use errors::{ErrorCounts, Kind, write_code, write_failed};
 use errors::{Errors, WRITES, Writes, stall_code};
+pub use frames::Reason;
 use matches::{PendingMatch, StartedGame, game_finished_event};
 use reports::build_commit;
 pub use silence::AI_SILENT_AFTER;

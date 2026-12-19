@@ -185,6 +185,14 @@ enum Finish {
 type Logged = Result<FrameLog, String>;
 
 impl AppFeed {
+    /// Sends `frames_summary` for the frames of the game in progress and of the menus that no
+    /// `game_finished` or earlier summary covered.
+    fn send_frames_summaries(&mut self, reason: telemetry::Reason) {
+        let summaries = ["game", "menus"].map(|screen| self.measures.summary(screen, None));
+        self.telemetry
+            .frames_summary(summaries.into_iter().flatten(), reason);
+    }
+
     /// Connects the feed to the host's inbox: starts the session thread or the replay, and the
     /// live socket in a build that has one.
     fn attach(
@@ -271,6 +279,10 @@ impl AppFeed {
         }
         self.telemetry.input(input);
         self.measures.input(input);
+        if let Some(left) = self.measures.take_left() {
+            self.telemetry
+                .frames_summary([left], telemetry::Reason::LeftMatch);
+        }
         if let Some(swap) = &mut self.swap {
             swap.input(input);
         }
@@ -312,6 +324,7 @@ impl AppFeed {
         }
         if let Input::Device(DeviceInput::Lifecycle(Lifecycle::Suspended)) = input {
             summarize = self.finish == Finish::AtSuspend;
+            self.send_frames_summaries(telemetry::Reason::Backgrounded);
             self.telemetry.flush();
         }
         if summarize && let Some(Ok(log)) = self.log.borrow_mut().as_mut() {
@@ -698,6 +711,9 @@ impl Feed for AppFeed {
     /// none, and the host calls this for no client that failed.
     fn exiting(&mut self) {
         timing::exiting(self);
+        if !self.exit.handed_off {
+            self.send_frames_summaries(telemetry::Reason::Closed);
+        }
         if self.exit.handed_off {
             self.telemetry.retire();
         } else {

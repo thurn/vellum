@@ -107,7 +107,7 @@ fn effort_of(opponent: &str) -> String {
 }
 
 /// Bytes rounded to the nearest whole megabyte (2^20 bytes).
-fn megabytes(bytes: u64) -> u64 {
+pub(super) fn megabytes(bytes: u64) -> u64 {
     const MB: u64 = 1 << 20;
     bytes.saturating_add(MB / 2) / MB
 }

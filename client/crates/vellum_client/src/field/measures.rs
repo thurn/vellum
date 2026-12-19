@@ -8,6 +8,7 @@ use app_client::Input;
 use serde::Serialize;
 use vellum_host::{Reached, Ticked};
 use vellum_session::SessionId;
+use vellum_session::protocol::Status;
 
 use crate::frame_log::FrameLog;
 
@@ -18,6 +19,10 @@ const BUCKET: u64 = 100_000;
 const BUCKETS: usize = 1001;
 /// A game of fewer frames than this has no frame-time percentiles: too few to mean anything.
 const FEWEST_FRAMES: u64 = 10;
+
+/// A stretch of frames shorter than this many seconds sends no `frames_summary`, so that a quick
+/// look at the menus sends nothing.
+pub const SUMMARY_AFTER_S: f64 = 30.0;
 
 /// The median, 95th and 99th percentiles of a set of times, and the slowest, in milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -57,6 +62,44 @@ pub struct GameMeasures {
     /// The time from the process start to its first presented frame, which every game of the
     /// run reports.
     pub first_frame_ms: Option<f64>,
+}
+
+/// What a stretch of frames that no `game_finished` covered measured, for `frames_summary`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Summary {
+    /// `game` for a game that did not finish, `menus` for the frames drawn outside a game.
+    pub screen: &'static str,
+    pub frame_ms: Option<Percentiles>,
+    pub late_frames: u64,
+    pub present_gap_ms: Option<Percentiles>,
+    pub peak_memory_bytes: Option<u64>,
+    /// How long the stretch lasted.
+    pub seconds: f64,
+}
+
+/// How long a run of frames lasted: the time between each frame and the one before it, where
+/// no change of screen came between.
+#[derive(Default)]
+struct Stretch {
+    ns: u64,
+    previous: Option<u64>,
+}
+
+impl Stretch {
+    fn frame(&mut self, tick: u64) {
+        if let Some(previous) = self.previous {
+            self.ns += tick.saturating_sub(previous);
+        }
+        self.previous = Some(tick);
+    }
+
+    fn seconds(&self) -> f64 {
+        self.ns as f64 / 1e9
+    }
+
+    fn clear(&mut self) {
+        *self = Self::default();
+    }
 }
 
 /// Frame times counted in tenth-of-a-millisecond buckets. The buckets are made at the first
@@ -151,6 +194,16 @@ pub struct Measures {
     wall_ms: Vec<u64>,
     first_frame_ms: Option<f64>,
     finished: Option<GameMeasures>,
+    /// Whether a game is in progress: the latest view's status is a live one. Frames drawn
+    /// while it is not are the menus' (`menus_frames`).
+    in_game: bool,
+    game_stretch: Stretch,
+    menus_frames: FrameTimes,
+    menus_late: u64,
+    menus_gaps: FrameTimes,
+    menus_stretch: Stretch,
+    /// The summary of a game the player left before it ended, until it is taken.
+    left: Option<Summary>,
 }
 
 impl Measures {
@@ -158,14 +211,26 @@ impl Measures {
     /// drawable to its encoding and presenting, and whether it came late.
     pub fn frame(&mut self, ticked: &Ticked) {
         let drawn = ticked.shown.map_or(0, |shown| shown.waited + shown.work());
-        self.frames.record(ticked.client + drawn);
-        self.late_frames += u64::from(FrameLog::is_late(ticked));
+        let late = u64::from(FrameLog::is_late(ticked));
+        if self.in_game {
+            self.frames.record(ticked.client + drawn);
+            self.late_frames += late;
+            self.game_stretch.frame(ticked.tick);
+        } else {
+            self.menus_frames.record(ticked.client + drawn);
+            self.menus_late += late;
+            self.menus_stretch.frame(ticked.tick);
+        }
     }
 
     /// Counts what the display did with a frame.
     pub fn presented(&mut self, reached: &Reached) {
         if let Some(gap) = reached.gap {
-            self.gaps.record(gap);
+            if self.in_game {
+                self.gaps.record(gap);
+            } else {
+                self.menus_gaps.record(gap);
+            }
         }
         if let Some(latency) = reached.latency {
             self.lags.record(latency);
@@ -176,13 +241,32 @@ impl Measures {
     /// decision's times.
     pub fn input(&mut self, input: &Input) {
         match input {
-            Input::Update(update) => self.game(update.session),
+            Input::Update(update) => {
+                self.game(update.session);
+                let live = !matches!(
+                    update.view.status,
+                    Status::Over { .. } | Status::Stopped | Status::Idle
+                );
+                // A game that ends reports through `game_finished`, not a summary.
+                if self.in_game && !live && !matches!(update.view.status, Status::Over { .. }) {
+                    self.leave();
+                }
+                self.set_in_game(live);
+            }
+            Input::GameStopped(_) => {
+                if self.in_game {
+                    self.leave();
+                }
+                self.set_in_game(false);
+            }
             Input::AiMove {
                 session,
                 think_ms,
                 wall_ms,
             } => {
                 self.game(*session);
+                // The AI is deciding in a game, so the game is in progress.
+                self.set_in_game(true);
                 self.think_ms.push(*think_ms);
                 self.wall_ms.push(*wall_ms);
             }
@@ -195,12 +279,95 @@ impl Measures {
         if self.session.replace(session) == Some(session) {
             return;
         }
+        if self.in_game {
+            // Another game began while this one was in progress: the player left it.
+            self.leave();
+        }
+        self.clear_game();
+    }
+
+    /// Notes whether a game is in progress, which decides where the frames are counted.
+    fn set_in_game(&mut self, in_game: bool) {
+        if self.in_game != in_game {
+            self.game_stretch.previous = None;
+            self.menus_stretch.previous = None;
+        }
+        self.in_game = in_game;
+    }
+
+    /// The player left the game in progress before it ended: keeps its summary for
+    /// [`Measures::take_left`] and starts its counts again.
+    fn leave(&mut self) {
+        self.left = self.summary("game", None);
+        self.clear_game();
+    }
+
+    fn clear_game(&mut self) {
         self.frames.reset();
         self.late_frames = 0;
         self.gaps.reset();
         self.lags.reset();
         self.think_ms.clear();
         self.wall_ms.clear();
+        self.game_stretch.clear();
+    }
+
+    /// The summary of a game the player left since this was last called, if it ran long enough.
+    pub fn take_left(&mut self) -> Option<Summary> {
+        self.left.take()
+    }
+
+    /// The frames of `screen` (`game` or `menus`) since the last `game_finished` or summary, or
+    /// `None` when they lasted under [`SUMMARY_AFTER_S`]. The frames of a summary are not
+    /// counted again. `peak_memory_bytes` is read from the system when `None`.
+    pub fn summary(
+        &mut self,
+        screen: &'static str,
+        peak_memory_bytes: Option<u64>,
+    ) -> Option<Summary> {
+        let game = screen == "game";
+        let seconds = if game {
+            &self.game_stretch
+        } else {
+            &self.menus_stretch
+        }
+        .seconds();
+        if seconds < SUMMARY_AFTER_S {
+            return None;
+        }
+        let peak = peak_memory_bytes.or_else(super::peak_memory_bytes);
+        let summary = if game {
+            Summary {
+                screen,
+                frame_ms: self.frames.percentiles(),
+                late_frames: self.late_frames,
+                present_gap_ms: self.gaps.percentiles(),
+                peak_memory_bytes: peak,
+                seconds,
+            }
+        } else {
+            Summary {
+                screen,
+                frame_ms: self.menus_frames.percentiles(),
+                late_frames: self.menus_late,
+                present_gap_ms: self.menus_gaps.percentiles(),
+                peak_memory_bytes: peak,
+                seconds,
+            }
+        };
+        if game {
+            self.frames.reset();
+            self.late_frames = 0;
+            self.gaps.reset();
+            self.lags.reset();
+            self.game_stretch.clear();
+        } else {
+            self.menus_frames.reset();
+            self.menus_late = 0;
+            self.menus_gaps.reset();
+            self.menus_stretch.clear();
+        }
+        Some(summary)
     }
 
     /// Notes the time from the process start to the first presented frame.
@@ -211,7 +378,7 @@ impl Measures {
     /// Builds the game's measures as it ends, with the peak memory `peak_memory_bytes` read,
     /// and keeps them for the `game_finished` event ([`Measures::finished`]).
     pub fn game_over(&mut self, peak_memory_bytes: Option<u64>) -> &GameMeasures {
-        self.finished.insert(GameMeasures {
+        let measures = GameMeasures {
             frame_ms: self.frames.percentiles(),
             late_frames: self.late_frames,
             present_gap_ms: self.gaps.percentiles(),
@@ -220,7 +387,10 @@ impl Measures {
             ai_wall_ms: percentiles_of(&mut self.wall_ms),
             peak_memory_bytes,
             first_frame_ms: self.first_frame_ms,
-        })
+        };
+        // These frames are `game_finished`'s now, and no summary covers them again.
+        self.clear_game();
+        self.finished.insert(measures)
     }
 
     /// The measures of the last game that ended, if one has.
@@ -403,6 +573,7 @@ mod tests {
         assert_eq!(next.ai_think_ms.unwrap().max, 30.0);
 
         let mut quiet = Measures::default();
+        quiet.set_in_game(true);
         for _ in 0..20 {
             quiet.frame(&ticked(4, 16 * MS));
         }

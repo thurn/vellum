@@ -49,6 +49,7 @@ EVENTS: frozenset[str] = frozenset(
         "app_started",
         "match_started",
         "game_finished",
+        "frames_summary",
         "tier_chosen",
         "tier_changed",
         "error",
