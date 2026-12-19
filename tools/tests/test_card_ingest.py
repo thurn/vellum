@@ -709,10 +709,8 @@ def test_dump_panics_are_isolated_before_one_combined_playback(
                 f"vellum_scenario dump failed\n{panic}\nnote: x"
             )
         # Every card's own scenarios and the generated ones, whatever cards were named.
-        found: list[card_store.Json] = [
-            {"card": n, "name": s} for n in names for s in ("a", "b")
-        ]
-        return [*found, {"card": "Generated", "name": "g"}]
+        found = [{"card": n, "name": s} for n in names for s in ("a", "b")]
+        return cast(list[card_store.Json], [*found, {"card": "Generated", "name": "g"}])
 
     playbacks: dict[str, list[list[str]]] = {"xmage": [], "forge": []}
 
