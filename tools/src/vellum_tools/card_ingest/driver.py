@@ -22,7 +22,10 @@ in the tree as outcome `kept`. `--measure` runs every step on every card (a card
 at `build`, `render` or a crash in `generated`, after which nothing can run), so the report
 holds every reason each card fails, and then deletes every file the run wrote. `--dry-run` drafts and reports which
 cards have a complete draft and writes no card file. The report goes to
-`$VELLUM_CACHE/phase/ingest-<crates>.json` unless `--report` names another path.
+`$VELLUM_CACHE/phase/ingest-<crates>.json` unless `--report` names another path. Its note
+`seconds` gives the wall time of selecting, writing, each step and the whole run, and each of
+those writes a line to `IGNITE_PROGRESS_FILE` (`progress.say`) as it starts, so that
+`ignite run --hang-limit` shows which step a long run is in.
 
 Ingest never edits a file it did not write, and never adds an entry to an allowlist,
 `data/card-escalations.json` or any other list that would let a card through.
@@ -32,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import tempfile
+import time
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -47,6 +51,7 @@ from .. import (
     draft,
     paths,
     phase_coverage,
+    progress,
     set_groups,
     set_plan,
     store_cards,
@@ -106,8 +111,10 @@ def verify(cards: list[Card], report: Report, measure: bool) -> list[Card]:
     for found in cards:
         report.add(found.name)
     alive = list(cards)
-    for step in STEPS:
-        passed = step.run(alive, report, measure)
+    for i, step in enumerate(STEPS, 1):
+        progress.say(f"ingest step {i}/{len(STEPS)} {step.name}: {len(alive)} cards")
+        with Timer(report, step.name):
+            passed = step.run(alive, report, measure)
         if not measure or step.name in STOPPING:
             alive = passed
         else:
@@ -205,6 +212,23 @@ def engine_name(record: Json) -> str:
     return set_groups.file_name(record)
 
 
+class Timer:
+    """Adds the wall seconds of a `with` block to the report's note `seconds` under `key`."""
+
+    def __init__(self, report: Report, key: str) -> None:
+        self.report = report
+        self.key = key
+        self.start = 0.0
+
+    def __enter__(self) -> None:
+        self.start = time.monotonic()
+
+    def __exit__(self, *_: object) -> None:
+        seconds = self.report.notes.setdefault("seconds", {})
+        assert isinstance(seconds, dict)
+        seconds[self.key] = round(time.monotonic() - self.start, 1)
+
+
 def report_path(crates: Sequence[str]) -> Path:
     return paths.cache_root() / "phase" / f"ingest-{'-'.join(crates)}.json"
 
@@ -213,19 +237,34 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
     crates = list(args.crate)
     destination = Path(args.report) if args.report else report_path(crates)
     report = Report(crates, phase_coverage.release_of(), args.measure)
-    drafter = draft.Drafter(sources)
-    selection = select(crates, sources, drafter, args.limit)
+    with Timer(report, "total"):
+        run(args, crates, report, sources)
+    return finish(report, destination)
+
+
+def run(
+    args: argparse.Namespace,
+    crates: list[str],
+    report: Report,
+    sources: card.Sources,
+) -> None:
+    progress.say(f"ingest: selecting and drafting the cards of {len(crates)} crates")
+    with Timer(report, "select"):
+        drafter = draft.Drafter(sources)
+        selection = select(crates, sources, drafter, args.limit)
     report.note("selected", len(selection.chosen))
     report.note("skipped", dict(selection.skipped))
     if args.dry_run:
         for record, _ in selection.chosen:
             report.add(str(record["name"]))
         report.settle(report.failures, "drafted")
-        return finish(report, destination)
+        return
     written: list[Card] = []
     try:
-        for record, proposal in selection.chosen:
-            written.append(write(record, proposal, sources))
+        progress.say(f"ingest: writing {len(selection.chosen)} card files")
+        with Timer(report, "write"):
+            for record, proposal in selection.chosen:
+                written.append(write(record, proposal, sources))
         passed = verify(written, report, args.measure)
     except BaseException:
         # A file no step finished with is a draft nobody verified: it never stays.
@@ -238,12 +277,15 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
     report.settle(
         (found.name for found in passed), "passed" if args.measure else "kept"
     )
-    return finish(report, destination)
 
 
 def finish(report: Report, destination: Path) -> int:
     report.write(destination)
     for line in report.lines():
         print(line)
+    seconds = report.notes.get("seconds")
+    if isinstance(seconds, dict) and "total" in seconds:
+        minutes, rest = divmod(int(seconds["total"]), 60)
+        print(f"card ingest: took {minutes} min {rest} s")
     print(f"card ingest: wrote {destination}")
     return 0

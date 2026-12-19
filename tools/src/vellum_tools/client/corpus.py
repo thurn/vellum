@@ -20,14 +20,13 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .. import card_files, paths, system
+from .. import card_files, paths, progress, system
 from ..card_ingest import marker
 from ..ignite.script import slug
 from . import pack
 from . import paths as client_paths
 
 CRATES: Path = paths.ENGINE / "cards"
-PROGRESS_ENV = "IGNITE_PROGRESS_FILE"
 UPDATE = "just client corpus --update"
 # These inputs affect every part, along with every card crate under `engine/cards`: each part is
 # checked against a baseline pack recorded from the whole catalog, so a card in one crate can
@@ -259,14 +258,6 @@ def output(done: subprocess.CompletedProcess[str], codes: tuple[int, ...]) -> st
     return done.stdout
 
 
-def _write_progress(line: str) -> None:
-    """Append a progress line when `IGNITE_PROGRESS_FILE` is set so Ignite's hang monitor sees activity."""
-    target = os.environ.get(PROGRESS_ENV)
-    if target:
-        with Path(target).open("a", encoding="utf-8") as out:
-            out.write(f"{line}\n")
-
-
 def _snapshot_cache_path(corpus_pack: Path, inspector: Path) -> Path:
     """Cache path for the baseline corpus signatures, keyed by pack and inspector binary."""
     digest = hashlib.sha256()
@@ -310,12 +301,12 @@ def baseline(inspector: Path, recorder: Path, temp: Path) -> Path:
     corpus_pack = pack.record(recorder)
     cached = _snapshot_cache_path(corpus_pack, inspector)
     if cached.is_file():
-        _write_progress("baseline snapshot reused")
+        progress.say("baseline snapshot reused")
         return cached
     built = temp / "signatures.bin"
     output(inspect(inspector, corpus_pack, "--snapshot", str(built)), (0,))
     _persist_snapshot(built, cached)
-    _write_progress("baseline snapshot recorded")
+    progress.say("baseline snapshot recorded")
     return cached
 
 
@@ -356,7 +347,7 @@ def sweep(
                 found = cards_by_crate()
             drafted = found.drafted
             if kept.is_file():
-                _write_progress(f"{part.crate} (cached)")
+                progress.say(f"{part.crate} (cached)")
                 result = Sweep(**json.loads(kept.read_text(encoding="utf-8")))
                 yield part, without_drafts(result, drafted)
                 continue
@@ -374,7 +365,7 @@ def sweep(
             except PermissionError:
                 if not (system.WINDOWS and kept.is_file()):
                     raise
-            _write_progress(f"{part.crate}: {result.tests} tests")
+            progress.say(f"{part.crate}: {result.tests} tests")
             yield part, without_drafts(result, drafted)
 
 

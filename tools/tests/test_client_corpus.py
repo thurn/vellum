@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from vellum_tools import progress
 from vellum_tools.client import corpus, pack
 from vellum_tools.ignite import client as adapter
 from vellum_tools.ignite import client_corpus, recording_references
@@ -237,7 +238,7 @@ def test_sweep_writes_progress_file_when_configured(
         lambda _binary, *selection: card_pack if selection else baseline_pack,
     )
 
-    monkeypatch.delenv(corpus.PROGRESS_ENV, raising=False)
+    monkeypatch.delenv(progress.ENV, raising=False)
     assert [
         part.crate for part, _ in corpus.sweep(parts, Path("client"), Path("record"))
     ] == [
@@ -246,15 +247,15 @@ def test_sweep_writes_progress_file_when_configured(
     ]
     (tmp_path / "corpus-fresh-digest.json").unlink()
 
-    progress = tmp_path / "progress.txt"
-    monkeypatch.setenv(corpus.PROGRESS_ENV, str(progress))
+    said = tmp_path / "progress.txt"
+    monkeypatch.setenv(progress.ENV, str(said))
     assert [
         part.crate for part, _ in corpus.sweep(parts, Path("client"), Path("record"))
     ] == [
         "cards_cached",
         "cards_fresh",
     ]
-    lines = progress.read_text(encoding="utf-8").splitlines()
+    lines = said.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 3
     assert "cards_cached" in lines[0]
     assert "baseline" in lines[1]

@@ -10,7 +10,7 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import card, card_check, card_store, draft, paths
+from vellum_tools import card, card_check, card_store, draft, paths, progress
 from vellum_tools.card_ingest import driver, marker
 from vellum_tools.card_ingest.steps import ui
 from vellum_tools.client import corpus
@@ -373,6 +373,34 @@ def test_measure_deletes_everything_and_records_every_failure(
     ]
     assert buckets["unmutated:Players::ThatPlayer"] == {"cards": 1, "alone": 0}
     assert report["measure"] is True
+
+
+def test_a_run_says_each_step_and_times_it(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`ignite run` sees a new progress line as each step starts, and the report gives the
+    seconds of selecting, writing, each step and the whole run."""
+    said = tmp_path / "progress.txt"
+    monkeypatch.setenv(progress.ENV, str(said))
+    report = ingest(sources, tmp_path, measure=True)
+    lines = said.read_text(encoding="utf-8").splitlines()
+    started = [line.split(":")[0] for line in lines if line.startswith("ingest step")]
+    assert started == [
+        f"ingest step {i}/{len(driver.STEPS)} {step.name}"
+        for i, step in enumerate(driver.STEPS, 1)
+    ]
+    assert any(line.startswith("ingest build: compiling") for line in lines)
+    notes = report["notes"]
+    assert isinstance(notes, dict)
+    assert set(notes["seconds"]) == {
+        "select",
+        "write",
+        "total",
+        *(step.name for step in driver.STEPS),
+    }
 
 
 def test_selects_cards_drafted_face_by_face(

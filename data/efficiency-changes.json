@@ -2555,5 +2555,10 @@
     "label": "New tickets and `ignite sync` start at the `staging` tip instead of `refs/ignite/green`, which moved only when a tip round's build checks passed. When a release train was slow, green stayed hours behind, and tickets that needed a fix already on staging set themselves aside: five Phase ingest tickets waited four hours on Dec 18.",
     "metric": "bead.lead-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just card ingest` writes a line to `IGNITE_PROGRESS_FILE` as each step starts, and as the build step recompiles or bisects and the generated step reruns after a crash. Without them `ignite run` saw no progress and released a measuring run over every card crate as stuck after 45 minutes on Dec 18, so its worker session was spent for nothing. The report also gives each step's wall seconds, so the next run's length can be estimated.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

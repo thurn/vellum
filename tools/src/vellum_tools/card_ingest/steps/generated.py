@@ -22,7 +22,7 @@ import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
-from ... import card_check, card_store
+from ... import card_check, card_store, progress
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -93,6 +93,7 @@ def results(cards: list[Card]) -> Run:
     error = ""
     remaining = list(cards)
     while remaining:
+        progress.say(f"ingest generated: playing {len(remaining)} cards")
         result = card_check.command(command([c.name for c in remaining]))
         found.update(lines(result.stdout))
         error = card_check.first_error(result.stdout + result.stderr)

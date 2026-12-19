@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from ... import card_check
+from ... import card_check, progress
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -165,6 +165,7 @@ def bisect(crate: str, cards: list[Card], message: str) -> dict[Card, str]:
     def culprits(group: list[Card], message: str) -> dict[Card, str]:
         if len(group) == 1:
             return {group[0]: message}
+        progress.say(f"ingest build: bisecting {crate}, {len(group)} cards")
         middle = len(group) // 2
         found: dict[Card, str] = {}
         for half in (group[:middle], group[middle:]):
@@ -199,6 +200,7 @@ class Build:
         while True:
             if not alive:
                 return []
+            progress.say(f"ingest build: compiling {len(alive)} cards")
             result = card_check.command(COMMAND)
             if result.returncode == 0:
                 return alive
