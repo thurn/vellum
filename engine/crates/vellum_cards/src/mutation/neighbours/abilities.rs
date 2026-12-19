@@ -62,10 +62,7 @@ fn own_neighbours(
             }
         }
         AbilityKind::Triggered => {
-            let trigger = ability.trigger().expect("triggered ability");
-            let found = triggers(trigger, ability);
-            trigger_sites(&format!("{at}, trigger"), trigger, &found);
-            for (field, kind, name, trigger) in found {
+            for (field, kind, name, trigger) in triggers(ability, at) {
                 if listens_to(&trigger, ability.zones()).is_ok() {
                     add(field, kind, name, ability.with_trigger(leak(trigger)));
                 }
@@ -300,8 +297,18 @@ fn products(ability: &Ability, siblings: &[Ability], face: Option<&Face>) -> Nei
     out
 }
 
-fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Subject {
-    match trigger.subject {
+fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Option<Subject> {
+    // A reflexive trigger, a miracle and a room fire directly without testing a subject.
+    // The replicate count belongs to its own spell, so the validator rejects another subject.
+    if ability.is_replicate()
+        || matches!(
+            trigger.event,
+            TriggerEvent::Miracle | TriggerEvent::Room(_) | TriggerEvent::Reflexive
+        )
+    {
+        return None;
+    }
+    Some(match trigger.subject {
         // A stack-only cast trigger with a paid-cost condition gets its source's
         // costs only when that source is the spell being cast. Matching any spell
         // would give the same result, so make the mutation exclude the source.
@@ -312,14 +319,18 @@ fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Subject {
         {
             Subject::Another(Filter::Any)
         }
+        // A different creature exploiting something excludes the source even if it remains.
+        Subject::This if matches!(trigger.event, TriggerEvent::Exploits) => {
+            Subject::Another(Filter::Any)
+        }
         // From this permanent, or from an attacker of you, to every attacker.
         Subject::This | Subject::AttackingYouOrYourPlaneswalkers => Subject::A(Filter::Any),
         Subject::A(_) | Subject::AttachedTo => Subject::This,
         Subject::Another(filter) => Subject::A(filter),
         // Without "this creature or", it no longer triggers on itself if it fails the filter.
         Subject::ThisOr(filter) => Subject::Another(filter),
-        Subject::Carried(_) => trigger.subject,
-    }
+        Subject::Carried(_) => return None,
+    })
 }
 
 /// A delayed trigger with a stated duration lasting the other common duration instead.
@@ -374,7 +385,7 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         .into_iter()
         .map(|other| {
             (
-                "attackers declared",
+                "trigger attackers declared",
                 Kind::TriggerEvent,
                 format!("{other:?}"),
                 Trigger {
@@ -393,6 +404,8 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
     // step triggers. The engine matcher rejects combinations it would never read.
     Some(match trigger.event {
         Event::Enters | Event::Dies => Event::Leaves,
+        // Sacrificing the source instead of exploiting a creature.
+        Event::Exploits => Event::Sacrifices,
         // Without "untapped", a permanent that enters tapped triggers it too.
         Event::EntersUntapped => Event::Enters,
         // Entering too, or only transforming.
@@ -510,7 +523,6 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // triggers as the venture marker moves into its room, and no other room's event is
         // one this room could have. Only removing a counter of its kind empties it.
         Event::Reflexive
-        | Event::Exploits
         | Event::Miracle
         | Event::Room(_)
         | Event::DiesOrExiled
@@ -518,52 +530,31 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
     })
 }
 
-/// Records the sites of a trigger whose neighbours are `found`: its event, its subject, and the
-/// filter its subject names.
-fn trigger_sites(node: &str, trigger: &Trigger, found: &[(&'static str, Kind, String, Trigger)]) {
-    let count = |field| found.iter().filter(|&&(f, ..)| f == field).count();
-    super::record(
-        node,
-        || super::what("TriggerEvent", &trigger.event),
-        count("trigger event"),
-    );
-    super::record(
-        node,
-        || super::what("Subject", &trigger.subject),
-        count("trigger subject"),
-    );
-    if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
-    {
-        let flips = super::targets::subject_only_flips(trigger).len();
-        super::record(node, || super::what("Filter", &filter), flips);
+fn triggers(ability: &Ability, at: &str) -> Vec<(&'static str, Kind, String, Trigger)> {
+    let trigger = ability.trigger().expect("triggered ability");
+    let player = super::roles::trigger_player(trigger, ability.zones());
+    if super::recording() {
+        super::roles::trigger_sites(at, trigger, player);
     }
-    if let TriggerEvent::State(condition) = trigger.event {
-        super::record(
-            node,
-            || super::what("Condition", condition),
-            count("trigger event"),
-        );
+    let mut out = Vec::new();
+    if let Some(whose) = player {
+        out.push((
+            "trigger player",
+            Kind::TriggerPlayer,
+            format!("Players::{whose:?}"),
+            trigger.whose(whose),
+        ));
     }
-}
-
-fn triggers(trigger: &Trigger, ability: &Ability) -> Vec<(&'static str, Kind, String, Trigger)> {
-    let Some(event) = neighbour_event(trigger) else {
-        return Vec::new();
-    };
-    let mut out = vec![(
-        "trigger event",
-        Kind::TriggerEvent,
-        format!("{event:?}"),
-        Trigger {
-            event,
-            cast_number: None,
-            ..*trigger
-        },
-    )];
-    // The replicate count belongs to its own spell. The validator rejects a different
-    // subject while the ability still reads that count.
-    if !ability.is_replicate() {
-        let subject = trigger_subject(trigger, ability);
+    let event = neighbour_event(trigger);
+    if let Some(event) = event {
+        out.push((
+            "trigger event",
+            Kind::TriggerEvent,
+            format!("{event:?}"),
+            Trigger { event, ..*trigger },
+        ));
+    }
+    if let Some(subject) = trigger_subject(trigger, ability) {
         out.push((
             "trigger subject",
             Kind::TriggerSubject,
@@ -575,7 +566,15 @@ fn triggers(trigger: &Trigger, ability: &Ability) -> Vec<(&'static str, Kind, St
         ));
     }
     for (name, changed) in super::targets::subject_only_flips(trigger) {
-        out.push(("trigger subject", Kind::TriggerSubject, name, changed));
+        out.push((
+            "trigger subject filter",
+            Kind::TriggerSubject,
+            name,
+            changed,
+        ));
+    }
+    if event.is_none() {
+        return out;
     }
     if trigger.batched {
         out.push((

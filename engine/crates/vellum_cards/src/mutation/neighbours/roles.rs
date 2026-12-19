@@ -1,10 +1,9 @@
-//! Neighbours of a combat role in a target's filter: "attacking", "blocking", "blocked" and
-//! "unblocked" creatures are each other's neighbours, as a card writer could mistake one for
-//! another.
+//! The player and subject of a trigger, and the combat roles a target filter names.
 
-use vellum_card::{Ability, Filter};
+use vellum_card::{Ability, Filter, Players, Subject, Trigger, TriggerEvent, ZoneSet};
+use vellum_kernel::listener::{Unmatched, listens_to};
 
-use super::{Neighbours, leak, leak_slice};
+use super::{Kind, Mutant, Neighbours, Site, leak, leak_slice, record, what};
 
 /// The combat roles a filter can name.
 const ROLES: [(Filter, &str); 4] = [
@@ -59,4 +58,107 @@ pub(super) fn target_role_swaps(ability: &Ability, j: usize) -> Neighbours<Abili
             (name, ability.targeting(leak_slice(specs)))
         })
         .collect()
+}
+
+/// Trigger sites are recorded during the ability walk, before the listener and card checks
+/// can reject a candidate. Count only the surviving changes to the named fields of this ability.
+pub(super) enum Coverage {
+    Count(usize),
+    Trigger(Kind),
+    UnusedPlayer,
+}
+
+impl From<usize> for Coverage {
+    fn from(count: usize) -> Self {
+        Self::Count(count)
+    }
+}
+
+pub(super) fn count_triggers(sites: &mut [Site], valid: &[Mutant]) {
+    for site in sites {
+        if let Coverage::Trigger(kind) = site.found {
+            let count = valid
+                .iter()
+                .filter(|m| m.kind == kind && m.node.starts_with(&site.node))
+                .count();
+            site.found = Coverage::Count(count);
+        }
+    }
+}
+
+/// Returns no player only for a placeholder. The listener rejects a change from "a player"
+/// to "you" with `Unmatched::Whose` when this event has no player to match. This
+/// accounts for the recipient of damage and for batched deaths and departures, whose
+/// matcher in `look_back` reads the departing object's controller only for a batch.
+pub(super) fn trigger_player(trigger: &Trigger, zones: ZoneSet) -> Option<Players> {
+    use Players::{EachOpponent, EachPlayer, MostLife, You};
+    use TriggerEvent as Event;
+
+    if trigger.whose == EachPlayer {
+        match trigger.event {
+            // These fire directly. In particular, exploited matches the exploiting object
+            // and records the controller of the exploit ability without testing whose.
+            Event::Exploits
+            | Event::Miracle
+            | Event::Room(_)
+            | Event::Reflexive
+            | Event::DiesOrExiled => return None,
+            // attack_trigger checks only MostLife, which a delayed listener cannot name.
+            Event::Attacks => return (!trigger.delayed).then_some(MostLife),
+            _ if listens_to(&trigger.whose(You), zones) == Err(Unmatched::Whose) => return None,
+            _ => {}
+        }
+    }
+    Some(match trigger.whose {
+        EachOpponent => You,
+        // In two-player combat the opponent normally receives damage from our attackers.
+        EachPlayer
+            if matches!(
+                trigger.event,
+                Event::DealsDamage { .. } | Event::CombatDamageBatch
+            ) =>
+        {
+            You
+        }
+        You | EachPlayer => EachOpponent,
+        _ => EachPlayer,
+    })
+}
+
+/// Keep the walk's original type and variant even for an unused player. It accounts for
+/// exactly one occurrence, leaving any identical player in the effect to its own sites.
+pub(super) fn trigger_sites(at: &str, trigger: &Trigger, player: Option<Players>) {
+    let node = format!("{at}, trigger");
+    let event = Coverage::Trigger(Kind::TriggerEvent);
+    record(&node, || what("TriggerEvent", &trigger.event), event);
+    record(
+        &node,
+        || what("Subject", &trigger.subject),
+        Coverage::Trigger(Kind::TriggerSubject),
+    );
+    record(
+        &node,
+        || what("Players", &trigger.whose),
+        if player.is_some() {
+            Coverage::Trigger(Kind::TriggerPlayer)
+        } else {
+            Coverage::UnusedPlayer
+        },
+    );
+    if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
+    {
+        // A change of subject need not change the filter inside it.
+        record(
+            &format!("{node} subject filter"),
+            || what("Filter", &filter),
+            Coverage::Trigger(Kind::TriggerSubject),
+        );
+    }
+    if let TriggerEvent::State(condition) = trigger.event {
+        record(
+            &node,
+            || what("Condition", condition),
+            Coverage::Trigger(Kind::TriggerEvent),
+        );
+    }
 }

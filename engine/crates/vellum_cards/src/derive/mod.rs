@@ -262,6 +262,7 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
     for opening in recipe::spent_kind_openings(def)
         .into_iter()
         .chain(recipe::unblocked_return_openings(def))
+        .chain(witness::trigger_openings(def))
     {
         generator.play_recipe(&opening);
     }

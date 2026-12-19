@@ -41,6 +41,9 @@ mod modification;
 mod modified;
 mod own;
 mod regeneration;
+mod trigger;
+
+pub(super) use trigger::trigger_openings;
 
 use combat::FIGHT_PAIR;
 use keywords::{

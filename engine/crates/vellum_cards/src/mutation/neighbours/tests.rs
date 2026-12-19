@@ -90,3 +90,122 @@ fn a_target_and_its_filter_have_neighbours() {
         "{found:?}"
     );
 }
+
+#[test]
+fn a_self_entry_has_no_player_to_change() {
+    let def = card("Nest Invader");
+    assert!(
+        !unmutated(def)
+            .iter()
+            .any(|line| line.ends_with("Players::EachPlayer"))
+    );
+    assert!(
+        !super::mutants(def)
+            .iter()
+            .any(|m| m.kind == super::Kind::TriggerPlayer)
+    );
+}
+
+/// Knowledge Pool's entry has two occurrences of `EachPlayer`. Its instruction still
+/// needs a neighbour for the player whose library supplies the exiled cards.
+#[test]
+fn an_entry_placeholder_does_not_cover_the_same_player_in_its_effect() {
+    let found = unmutated(card("Knowledge Pool"));
+    assert!(
+        found.contains(&"ability 0: Players::EachPlayer".to_owned()),
+        "{found:?}"
+    );
+}
+
+/// Copper Tablet's upkeep has no object. Changing its subject to "this" fails listener
+/// validation. Changing whose upkeep it is leaves "that player" in the damage instruction.
+#[test]
+fn the_upkeep_player_covers_neither_the_subject_nor_the_damage_recipient() {
+    let def = card("Copper Tablet");
+    let found = unmutated(def);
+    assert!(
+        found.iter().any(|line| line.ends_with("Subject::A")),
+        "{found:?}"
+    );
+    assert!(
+        found
+            .iter()
+            .any(|line| line.ends_with("Players::ThatPlayer")),
+        "{found:?}"
+    );
+    assert!(
+        !found
+            .iter()
+            .any(|line| line.ends_with("Players::EachPlayer")),
+        "{found:?}"
+    );
+}
+
+/// The caster changes independently of the spell filter and the count of spells cast.
+#[test]
+fn a_cast_player_mutant_keeps_the_second_spell_of_that_caster() {
+    use vellum_card::{CastNumber, Filter, Players, Subject, TriggerEvent};
+    let def = card("Ledger Shredder");
+    let changed = super::mutants(def)
+        .into_iter()
+        .find(|m| m.kind == super::Kind::TriggerPlayer)
+        .unwrap();
+    let trigger = changed.def.front().abilities[0].trigger().unwrap();
+    assert!(matches!(trigger.event, TriggerEvent::Casts));
+    assert!(matches!(trigger.subject, Subject::A(Filter::Any)));
+    assert_eq!(trigger.cast_number, Some(CastNumber::ByCaster(2)));
+    assert_eq!(trigger.whose, Players::EachOpponent);
+}
+
+#[test]
+fn the_trigger_player_switches_seats_in_both_directions() {
+    use vellum_card::Players;
+    for (name, other) in [
+        ("Ajani's Pridemate", Players::EachOpponent),
+        ("Underworld Dreams", Players::You),
+    ] {
+        let changed = super::mutants(card(name))
+            .into_iter()
+            .find(|m| m.kind == super::Kind::TriggerPlayer)
+            .unwrap();
+        assert_eq!(
+            changed.def.front().abilities[0].trigger().unwrap().whose,
+            other
+        );
+    }
+}
+
+#[test]
+fn an_exploit_trigger_has_separate_event_and_subject_mutants() {
+    let def = card("Sidisi, Undead Vizier");
+    let found = super::mutants(def);
+    for field in ["trigger event", "trigger subject"] {
+        assert!(
+            found
+                .iter()
+                .any(|m| m.node == format!("ability 1, {field}"))
+        );
+    }
+}
+
+/// The engine tests whose step it is, but only accepts `EachPlayer` with `next_turn`.
+/// Rejecting the proposed listener must leave the player site uncovered.
+#[test]
+fn a_rejected_trigger_player_still_has_a_gap() {
+    let found = unmutated(card("Mishra's Bauble"));
+    assert!(
+        found.contains(&"ability 1, trigger: Players::EachPlayer".to_owned()),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn a_reflexive_trigger_reports_its_event_and_subject_even_without_neighbours() {
+    let found = unmutated(card("Sample Collector"));
+    for what in ["TriggerEvent::Reflexive", "Subject::A"] {
+        assert!(
+            found.contains(&format!("ability 1, trigger: {what}")),
+            "{found:?}"
+        );
+    }
+}

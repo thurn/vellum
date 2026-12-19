@@ -61,8 +61,7 @@ struct Site {
     node: String,
     /// The node's vocabulary type and variant ([`what`]).
     what: String,
-    /// How many neighbours it got.
-    found: usize,
+    found: roles::Coverage,
 }
 
 thread_local! {
@@ -85,14 +84,14 @@ pub(super) fn site<T>(node: &str, what: &str, found: Neighbours<T>) -> Neighbour
     found
 }
 
-fn record(node: &str, what: impl FnOnce() -> String, found: usize) {
+fn record(node: &str, what: impl FnOnce() -> String, found: impl Into<roles::Coverage>) {
     SITES.with_borrow_mut(|sites| {
         if let Some(sites) = sites {
             let node = PREFIX.with_borrow(|prefix| format!("{prefix}{node}"));
             sites.push(Site {
                 node,
                 what: what(),
-                found,
+                found: found.into(),
             });
         }
     });
@@ -256,7 +255,7 @@ fn lines(def: &'static CardDef, sites: &[Site], no_neighbour: &[(&str, &str)]) -
     let mut out: Vec<String> = Vec::new();
     for site in sites {
         let line = format!("{}: {}", site.node, site.what);
-        if site.found == 0
+        if matches!(site.found, roles::Coverage::Count(0))
             && !no_neighbour.iter().any(|&(what, _)| what == site.what)
             && !out.contains(&line)
         {
@@ -301,8 +300,9 @@ fn sites(def: &'static CardDef) -> Vec<Site> {
     }
     SITES.set(Some(Vec::new()));
     let stop = Stop;
-    mutants(def);
-    let sites = SITES.take().unwrap_or_default();
+    let valid = mutants(def);
+    let mut sites = SITES.take().unwrap_or_default();
+    roles::count_triggers(&mut sites, &valid);
     drop(stop);
     sites
 }
@@ -789,6 +789,7 @@ mutation_kinds! {
     TriggerCondition,
     TriggerEvent,
     TriggerFrequency,
+    TriggerPlayer,
     TriggerSubject,
     Unless,
 }

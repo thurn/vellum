@@ -38,6 +38,7 @@ fn witness(kind: Kind) -> Witness {
         Kind::DamageRecipients => Generated("Lightning Bolt"),
         Kind::Destination => Generated("No More Lies"),
         Kind::EffectCondition => Generated("Dark Depths"),
+        Kind::TriggerPlayer => Generated("Copper Tablet"),
         Kind::EffectPlayers => Generated("Timetwister"),
         Kind::FreeCast => Scripted("Malcolm, Alluring Scoundrel", fixtures::MALCOLM),
         Kind::Keyword | Kind::TriggerFrequency => Generated("Worldgorger Dragon"),
