@@ -1,6 +1,22 @@
 //! Gate triggers on the manifest of an open tree.
 
-use super::Family;
+use super::{Adapter, Family};
+
+pub(super) fn validate(family: &Family) -> Result<(), (String, String)> {
+    if family.gate_inputs_direct_nextest
+        && (family.adapter != Adapter::Nextest
+            || family.gate_inputs.is_empty()
+            || family.direct_nextest().is_none()
+            || family.needs.is_empty()
+            || family.list_needs.as_ref().and_then(|p| p.first()) != family.needs.first())
+    {
+        return Err((
+            "gate_inputs_direct_nextest".to_owned(),
+            "requires nextest, gate_inputs, a cargo nextest run command and the same first product in needs and list_needs".to_owned(),
+        ));
+    }
+    Ok(())
+}
 
 impl Family {
     /// Whether a landing gate may consider this family for a change to `changed`. A family
@@ -64,6 +80,14 @@ impl Family {
             })
             .map(|(prefix, _)| prefix.as_str())
             .collect()
+    }
+
+    /// Keep the exact test profile, package selection and flags of the normal command.
+    /// Only the wrapper that prepares extra runtime data is optional.
+    pub fn direct_nextest(&self) -> Option<&str> {
+        let run = self.run.as_deref()?;
+        let start = run.find("cargo nextest run ")?;
+        (start == 0 || run.as_bytes()[start - 1].is_ascii_whitespace()).then_some(&run[start..])
     }
 
     /// Apply the current policy to a fresh copy of a tree's declarations.

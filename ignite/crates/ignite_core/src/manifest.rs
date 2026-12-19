@@ -276,6 +276,10 @@ pub struct Family {
     /// checks must keep their scores.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub gate_inputs: BTreeMap<String, Vec<String>>,
+    /// The tests named by `gate_inputs` can run with the listing's products alone.
+    /// The gate may invoke the same nextest command without its setup wrapper.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gate_inputs_direct_nextest: bool,
     /// Package-name globs (`*_tests`). A gate that builds only the edited packages also builds
     /// and lists each member of the listing product's directory that matches one and depends
     /// on an edited member, directly or not, so a library's separate test package runs too.
@@ -707,6 +711,7 @@ fn check_platforms(family: &Family) -> Result<(), (String, String)> {
 /// The field at fault, after `family.<name>.`, and what is wrong with it.
 fn check_family(family: &Family) -> Result<(), (String, String)> {
     shares::validate(family)?;
+    gate::validate(family)?;
     let fail = |field: &str, message: &str| Err((field.to_owned(), message.to_owned()));
     if family.machine_relative
         && (family.adapter != Adapter::Jsonl

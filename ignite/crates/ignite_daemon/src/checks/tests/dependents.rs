@@ -4,6 +4,8 @@
 //! menu test, each in a test package that depends on them, was left cold to the tip, where
 //! eight of them failed.
 
+use std::fmt::Write;
+
 use ignite_core::protocol::hub::RunStage;
 
 use super::*;
@@ -69,7 +71,7 @@ const PACKAGES: &[&str] = &[
     "cards_tests",
 ];
 
-fn gate(manifest: &str) -> (World, GateRun) {
+fn workspace(manifest: &str, changed: &[&str]) -> World {
     let mut world = world(manifest, &[], FakeHistory::default());
     world.ctx.config.gate.zero_extra_builds = true;
     // Every check the gate may build for is chosen, so what is left out is left out by scope.
@@ -86,22 +88,28 @@ fn gate(manifest: &str) -> (World, GateRun) {
         );
     }
     *world.launcher.listing.lock().unwrap() = listing();
-    let changed = ["rust/crates/menu/src/lib.rs"];
-    let mut trees = FakeTrees::new(&world.dir, &changed);
+    let mut trees = FakeTrees::new(&world.dir, changed);
     trees.tracked = [
         "rust/Cargo.lock",
         "rust/Cargo.toml",
         "rust/crates/menu/src/lib.rs",
+        ROOM,
+        VIEW,
+        "rust/crates/menu_tests/tests/room.rs",
     ]
     .iter()
     .map(|s| (*s).to_owned())
     .collect();
     trees.graph.add_workspace(METADATA, "/repo").unwrap();
-    let checks = daemon(
+    world.checks = daemon(
         &world,
         ignite_store::local::open_in_memory().unwrap(),
         trees,
     );
+    world
+}
+
+fn land(world: &World) -> GateRun {
     let options = RunOptions {
         verb: "land".to_owned(),
         class: Class::Land,
@@ -111,7 +119,14 @@ fn gate(manifest: &str) -> (World, GateRun) {
         session: None,
         reserve: None,
     };
-    let gated = checks.gate(&world.ctx, &TreeId::new("tree-01").unwrap(), &options);
+    world
+        .checks
+        .gate(&world.ctx, &TreeId::new("tree-01").unwrap(), &options)
+}
+
+fn gate(manifest: &str) -> (World, GateRun) {
+    let world = workspace(manifest, &["rust/crates/menu/src/lib.rs"]);
+    let gated = land(&world);
     (world, gated)
 }
 
@@ -166,5 +181,172 @@ fn without_scope_dependents_a_library_change_leaves_its_tests_cold() {
             .iter()
             .any(|check| check.starts_with("rust:menu_tests")),
         "{gated:?}"
+    );
+}
+
+const ROOM: &str = "rust/crates/menu/src/screens/start/room.rs";
+const VIEW: &str = "rust/crates/menu/src/screens/start/view/menu/room.rs";
+const HOST: &str = "rust:menu_tests::all::screens::room::host";
+const GUEST: &str = "rust:menu_tests::all::screens::room::guest";
+
+/// The landing builds the test binaries but leaves the recording pack cold.
+/// Even the listing uses up the budget. Only the named tests should run.
+fn room_world(changed: &[&str], direct: bool) -> World {
+    let mut manifest = MANIFEST
+        .replace(
+            r#"needs = ["rust-tests"]"#,
+            r#"needs = ["rust-tests", "recordings"]
+list_needs = ["rust-tests"]"#,
+        )
+        .replace(
+            "run = \"cargo nextest",
+            "run = \"cargo prepare pack cargo nextest",
+        );
+    if direct {
+        write!(
+            manifest,
+            r#"
+gate_inputs_direct_nextest = true
+gate_inputs = {{ "rust:menu_tests::all::screens::room::" = ["{ROOM}", "{VIEW}"] }}
+"#
+        )
+        .unwrap();
+    }
+    manifest.push_str(
+        r#"
+[product.recordings]
+build = "make recordings"
+inputs = ["rust/Cargo.toml"]
+outputs = ["recordings"]
+"#,
+    );
+    let mut world = workspace(&manifest, changed);
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.family_shares = true;
+    world.ctx.config.gate.total_cpu_minutes = 0;
+    assert!(world.ctx.config.family_shares());
+    let mut tests = serde_json::Map::new();
+    let mut results = String::new();
+    for test in [
+        "screens::room::host",
+        "screens::room::guest",
+        "screens::replay",
+    ] {
+        tests.insert(
+            test.to_owned(),
+            serde_json::json!({
+                "ignored": false, "filter-match": {"status": "matches"}
+            }),
+        );
+        writeln!(
+            results,
+            "{{\"type\":\"test\",\"event\":\"ok\",\"name\":\"menu_tests::all${test}\"}}"
+        )
+        .unwrap();
+    }
+    *world.launcher.listing.lock().unwrap() = serde_json::json!({
+        "rust-suites": {"menu_tests::all": {
+            "binary-id": "menu_tests::all", "binary-name": "all",
+            "package-name": "menu_tests", "testcases": tests
+        }}
+    })
+    .to_string();
+    *world.launcher.nextest_run.lock().unwrap() = results;
+    world
+}
+
+#[test]
+fn a_room_edit_runs_host_and_guest_from_the_listed_packages_even_after_a_cached_pass() {
+    let changed = [ROOM, VIEW, "rust/crates/menu/src/lib.rs"];
+    let before = room_world(&changed, false);
+    let old = land(&before);
+    assert!(old.run.passed() && ran(&old).is_empty(), "{old:?}");
+    let world = room_world(&changed, true);
+    let base = land(&world);
+    assert!(base.run.passed(), "{base:?}");
+    assert_eq!(ran(&base), [GUEST, HOST], "{base:?}");
+    // Running the tests asks for a subset of the listing build a second time.
+    // The build manager reports it current, so compare builds and package sets.
+    assert_eq!(base.run.builds, old.run.builds);
+    let packages = |w: &World| {
+        built(w)
+            .into_iter()
+            .flatten()
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    assert_eq!(packages(&world), packages(&before));
+    assert_eq!(land(&world).run.from_cache, 2);
+
+    world
+        .git
+        .set_object("rust/crates/menu", Oid::new("c".repeat(40)).unwrap());
+    let edited = land(&world);
+    assert_eq!(edited.run.ran, 2, "{edited:?}");
+    assert!(edited.run.passed(), "{edited:?}");
+
+    // A different landing changed the tests before the final merge. The room
+    // paths still select both checks, but neither old result covers the new code.
+    world
+        .git
+        .set_object("rust/crates/menu_tests", Oid::new("b".repeat(40)).unwrap());
+    let merged = land(&world);
+    assert!(merged.run.passed(), "{merged:?}");
+    assert_eq!(merged.run.ran, 2, "{merged:?}");
+    assert_eq!(ran(&merged), [GUEST, HOST]);
+    assert!(
+        built(&world)
+            .iter()
+            .all(|packages| packages.iter().all(|p| p != "cards_tests"))
+    );
+    let commands = world.launcher.commands("cargo");
+    assert!(commands.iter().all(|args| args[1] == "nextest"));
+}
+
+#[test]
+fn a_fresh_unrelated_edit_keeps_the_same_builds_and_skips_the_room() {
+    let changed = ["rust/crates/menu/src/lib.rs"];
+    let before = room_world(&changed, false);
+    let after = room_world(&changed, true);
+    for world in [&before, &after] {
+        let gated = land(world);
+        assert!(gated.run.passed(), "{gated:?}");
+        assert!(ran(&gated).is_empty(), "{gated:?}");
+    }
+    assert!(!built(&before).is_empty());
+    assert_eq!(built(&after), built(&before));
+}
+
+#[test]
+fn verification_still_runs_the_room_and_replay_with_the_recording_pack() {
+    let world = room_world(&[ROOM], true);
+    let run = world.checks.run(
+        &world.ctx,
+        &TreeId::new("tree-01").unwrap(),
+        &[
+            name(HOST),
+            name(GUEST),
+            name("rust:menu_tests::all::screens::replay"),
+        ],
+        &RunOptions {
+            class: Class::Tip,
+            stage: RunStage::TipBefore,
+            ..options(false)
+        },
+    );
+    assert!(run.passed(), "{run:?}");
+    assert_eq!(run.ran, 3);
+    assert!(
+        world
+            .builds
+            .requests()
+            .iter()
+            .any(|(_, p, _)| p == "recordings")
+    );
+    assert!(
+        world
+            .launcher
+            .commands("cargo")
+            .iter()
+            .any(|args| args[1] == "prepare")
     );
 }

@@ -1011,6 +1011,12 @@ always_when = ["data/client/profiles/*.json"]
 # test, and eight menu tests in `app_client_tests` and `vellum_inspect_tests` failed on release
 # train 4 instead.
 scope_dependents = ["*_tests"]
+# The room tests press the controls and check the commands they send. Changing the
+# name field and Add AI broke both host and guest tests on release train 15.
+# They use no recordings, so the binaries built for listing suffice even when
+# the recorder is cold. Other tests still use the wrapper and its recording pack.
+gate_inputs_direct_nextest = true
+gate_inputs = { "client-test:app_client_tests::all::screens::room::" = ["client/crates/app_screens/src/screens/start/room.rs", "client/crates/app_screens/src/screens/start/view/menu/room.rs"] }
 # The differential replay and full-pack tests use the inspector runner's growing grant.
 grows = true
 # `ignite test` refuses names that select more than this many checks unless given `--all`.

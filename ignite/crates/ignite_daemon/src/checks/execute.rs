@@ -110,6 +110,8 @@ impl Checks {
             run.skipped += u32::try_from(pending.len()).unwrap_or(u32::MAX);
             return;
         }
+        let direct = super::products::direct_runner(family, options, &pending);
+        let runner = direct.as_ref().unwrap_or(family);
         let packages = packages_for(&pending);
         let products = self
             .run_before_family(&tree.id, name)
@@ -117,13 +119,13 @@ impl Checks {
             .and_then(|outside| {
                 super::products::hold_build_products(
                     &tree.path,
-                    &family.needs,
-                    self.product_access(&ctx.config.checks, family, &family.needs),
+                    &runner.needs,
+                    self.product_access(&ctx.config.checks, runner, &runner.needs),
                     || {
                         self.build(
                             ctx,
                             tree,
-                            family,
+                            runner,
                             &packages,
                             &build_for(options, Some(name)),
                             run,
@@ -154,7 +156,7 @@ impl Checks {
         // Keep the build and product locks for the sweep, but commit each
         // batch to the exact result cache before the next command can yield.
         let mut run_batch = |batch| {
-            let attempts = self.attempts(ctx, tree, name, family, batch, options, run, stop);
+            let attempts = self.attempts(ctx, tree, name, runner, batch, options, run, stop);
             self.settle(ctx, tree, family, attempts, options, run);
             run.skipped == 0
         };

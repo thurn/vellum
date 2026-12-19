@@ -531,6 +531,9 @@ impl Prices {
         let needs: BTreeMap<_, _> = view
             .checks
             .iter()
+            // Direct tests ran in the always set. Their shorter product list
+            // cannot authorize an optional batch that needs the full wrapper.
+            .filter(|item| !item.always)
             .map(|item| (item.check.family(), &item.needs))
             .collect();
         for (name, items) in families.iter_mut() {

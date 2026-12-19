@@ -13,6 +13,31 @@ use ignite_core::traits::{BuildFor, BuildResult};
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
 use crate::server::Context;
 
+/// A mixed batch still needs the wrapper and all its products. Only the named tests
+/// are known to work without it. Keep the original family for hashing their results.
+pub(super) fn direct_runner(
+    family: &Family,
+    options: &RunOptions,
+    pending: &[super::Keyed],
+) -> Option<Family> {
+    if !family.gate_inputs_direct_nextest
+        || options.stage != super::RunStage::Gate
+        || !pending.iter().all(|item| {
+            family
+                .gate_inputs
+                .keys()
+                .any(|prefix| item.listed.check.as_str().starts_with(prefix))
+        })
+    {
+        return None;
+    }
+    Some(Family {
+        run: Some(family.direct_nextest()?.to_owned()),
+        needs: family.list_needs.clone()?,
+        ..family.clone()
+    })
+}
+
 pub(super) struct BuildRequest {
     who: BuildFor,
     recheck: bool,

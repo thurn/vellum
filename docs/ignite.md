@@ -2290,6 +2290,12 @@ The fields:
   starts with the prefix runs in the landing gate, outside the budget, when the
   change touches one of the patterns. It does what `own_inputs_run_in_gate`
   does, for a few named checks of a family whose other checks keep their scores.
+- `gate_inputs_direct_nextest = true` lets a gate batch containing only tests
+  named by `gate_inputs` run with `list_needs` alone. Use it only when those
+  tests need none of the data the wrapper prepares. Ignite starts the command at
+  `cargo nextest run`, keeping all its arguments. The first product of
+  `list_needs` and `needs` must be the same. Mixed batches and verification
+  after landing still use the wrapper.
 - `scope_dependents` lists package-name globs, such as `["*_tests"]`. With
   `[gate] zero_extra_builds = true`, the landing gate builds and lists a
   package-scoped family's edited packages, and with them each package of the
