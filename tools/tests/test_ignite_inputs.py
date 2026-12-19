@@ -574,7 +574,6 @@ def test_warm_python_does_not_make_a_compiling_adapter_free() -> None:
         if native or name in {
             "doctests",
             "allocations",
-            "client-phone-clippy",
             "client-windows-test",
             "client-frame-counts",
             "client-startup-counts",

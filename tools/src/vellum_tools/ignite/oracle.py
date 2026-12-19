@@ -115,6 +115,7 @@ RUN_MODULES: tuple[str, ...] = (
     "tools/src/vellum_tools/ignite/oracle.py",
     "tools/src/vellum_tools/oracle_exports.py",
     "tools/src/vellum_tools/oracle_linux.py",
+    "tools/src/vellum_tools/oracle_pack.py",
     "tools/src/vellum_tools/oracle_runner.py",
     "tools/src/vellum_tools/oracle_summary.py",
     "tools/src/vellum_tools/oracles.py",
