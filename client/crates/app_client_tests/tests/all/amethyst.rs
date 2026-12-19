@@ -362,46 +362,6 @@ fn the_resolution_list_flips_above_the_field_and_confirms_the_focused_value() {
     assert_eq!(choose(&mut layer), 85);
 }
 
-// The generic reachability checks cannot tell the effect of an adjacent
-// target, or whether a row and its explanation share an action.
-#[test]
-fn a_help_target_never_toggles_its_neighbor() {
-    use super::flat_layer::{centre, edges, find, write_layer};
-    use kit_ui::element::column;
-    use kit_ui::layout::Layer;
-    use kit_ui::widgets::amethyst::{Card, checkbox, info, with_help};
-    let window = Window {
-        size: Size {
-            width: 780.0,
-            height: 360.0,
-        },
-        ..Window::default()
-    };
-    let mut layer = Layer::new();
-    layer.resize(window);
-    let card = Card::fit(window, true);
-    let control = checkbox("Auto Choose Replacement Effects", true).on_press("toggle");
-    let help = info("About Auto Choose", true).on_press("info");
-    let body = card.body().child(with_help(
-        control,
-        help,
-        Some("Automatically choose replacement effects."),
-        false,
-    ));
-    layer.show(Some(card.assemble(column().height(64.0), body, None)));
-    let frame = write_layer(&mut layer, true);
-    let toggle = find(&frame, Role::Toggle, "Auto Choose Replacement Effects");
-    let info = find(&frame, Role::Button, "About Auto Choose");
-    let (left, top, right, bottom) = edges(&frame, info);
-    assert!(right - left >= 40.0 && bottom - top >= 40.0);
-    assert!(edges(&frame, toggle).2 <= left);
-    for (index, expected) in [(toggle, "toggle"), (info, "info")] {
-        let (_, action, enabled) = layer.press_at(centre(&frame, index), true).unwrap();
-        assert!(enabled);
-        assert_eq!(action.downcast_ref::<&str>(), Some(&expected));
-    }
-}
-
 #[test]
 fn a_compact_deck_list_reveals_every_row_and_returns_to_the_scrolled_field() {
     let mut page = home();

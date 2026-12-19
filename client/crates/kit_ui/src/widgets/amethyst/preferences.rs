@@ -41,9 +41,6 @@ pub fn is_info_card(name: &str) -> bool {
         .is_some_and(|row| !row.is_empty())
 }
 
-/// The width of an information card outside the menu page's rows: room for a few short lines.
-pub const NOTE_WIDTH: f32 = 2.0 * size::SLIDER_WIDTH;
-
 /// The information card of the button named `of`, `width` points wide, which
 /// a press on the button pins open. It covers the rows under the button
 /// instead of adding a row to the list. It is a popup that a second press, a

@@ -47,33 +47,6 @@ pub fn section(icon: IconId, title: &str) -> Element {
     group
 }
 
-/// Keeps the explanation and its button outside the action that toggles the setting.
-#[must_use]
-pub fn with_help(
-    control: Element,
-    info: Element,
-    explanation: Option<&str>,
-    stacked: bool,
-) -> Element {
-    let line = if stacked {
-        column()
-            .gap(space::S)
-            .child(control)
-            .child(info.align_self(Align::End))
-    } else {
-        row()
-            .align_items(Align::Center)
-            .gap(space::S)
-            .child(control.min_width(0.0).grow(1.0).basis(0.0))
-            .child(info)
-    };
-    setting().child(line).children(explanation.map(|words| {
-        text(words)
-            .style(type_style::AMETHYST_HELP)
-            .color(color::AMETHYST_HEADING)
-    }))
-}
-
 pub(super) fn setting() -> Element {
     let mut group = column().shrink(0.0);
     group.role = Role::Custom("setting");
@@ -187,11 +160,6 @@ pub(super) fn chevron(open: bool) -> Element {
         .width(side * 2.0)
         .height(side)
         .children(strokes.map(|ink| row().width(side).height(side).background_image(vec![ink])))
-}
-
-#[must_use]
-pub fn disclosure(label: &str, open: bool) -> Element {
-    super::preferences::group(label, open)
 }
 
 /// Keep device bindings legible without widening the neighboring column.
@@ -316,21 +284,6 @@ impl Card {
             .children(actions);
         footer.style.padding = [space::M, self.inset(), space::L, self.inset()];
         footer
-    }
-
-    /// Keep a column for info buttons so adjacent controls share their right edge.
-    #[must_use]
-    pub fn without_info(self, control: Element) -> Element {
-        control.margin([0.0, self.width - self.beside_info().width, 0.0, 0.0])
-    }
-
-    /// A field and its popup need the same width when an info button shares the row.
-    #[must_use]
-    pub fn beside_info(self) -> Self {
-        Self {
-            width: self.width - size::ICON_BUTTON - space::S,
-            ..self
-        }
     }
 
     // On compact screens some rows have room for a second column only
