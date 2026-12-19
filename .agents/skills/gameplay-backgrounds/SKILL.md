@@ -1,61 +1,78 @@
 ---
 name: gameplay-backgrounds
-description: Design, build, or review reactive 3D gameplay backgrounds for Vellum. Use for a new setting from scratch or a theme, in-game concept art, portrait and landscape layouts, resolution changes, physical materials, and scenery that responds to cards and touch.
+description: Create, revise or review reactive 3D gameplay backgrounds for Vellum. Use for original or themed in-game concept art, physical shading, interactive props and scenery that responds to the battlefield, game formats, resolutions and screen orientation.
 ---
 
 # Start with reactivity
 
-Design the place through its reactions. What stays familiar as the screen
-turns, four players sit down, a row fills, the board clears, or a player
-taps the edge? What moves, and what in this world makes it move? Find one
-physical idea that connects those answers and creates a feeling worth
-returning to throughout a long game.
+Design a beautiful place that makes room for a game of Magic. The player
+should want to spend an hour there. A convincing surface under the cards,
+shared light and shadows, and movement with a physical cause hold Vellum’s
+backgrounds together. Invent the setting, scale, palette and materials for
+each brief. Leave the prototype out of the art direction.
 
-For example, a pool might have a waterline that follows the available shore.
-A portrait view reveals a deeper inlet. A wide view shows more shoreline. Reeds
-trace the shallows between seats, bend away from settling cards, and spring
-back with a rustle when brushed. The reflected light ties the views together.
-Invent the equivalent for the brief. Scale, palette and setting can change
-completely between scenes. Leave earlier backgrounds out of the art direction.
+**Describe the scene in motion before choosing its look.** What fills the
+empty battlefield? Where does it go as cards arrive? What remains beautiful
+when almost every space is occupied? What can the player touch? Give those
+answers a common cause in the world.
 
-By default, take a new background all the way to playable 3D. Honor a narrower
-request for concepts, a revision, or a review. For work on an existing scene,
-start at the relevant step and keep the qualities the user wants to preserve.
+For example, a sheltered pool could have reeds that bow under the weight of
+settling cards and slowly rise after they leave. The same reeds mark the
+shallows between seats and rustle when brushed. A narrow view reveals an
+inlet. A wide view shows more shoreline in the same reflected light.
+Find an idea as specific to the place you choose.
 
-## Compare two directions on the same midgame
+By default, show two in-game concepts, recommend one and proceed to a
+finished, playable 3D background. For a concept-only request, stop after
+the comparison. For a revision or review, apply the relevant steps to the
+existing scene and preserve the qualities the user wants to keep.
 
-1. Use the [client skill](../client/SKILL.md) to find an ordinary midgame with
-   permanents on both sides, a visible hand, and room to see the table. Try
-   `just client info late-game` and pick a middle view. Draw the same moment
-   in desktop, portrait phone and landscape phone layouts using the commands
-   below. Open all three. Find the exposed edges and see where the same
-   cards need different amounts of space.
-2. Use `$imagegen` for two separate edits of the same desktop capture. With
-   a theme, explore two different interpretations of it. With no brief, invent
-   two distinct places. Vary the physical setting, the quality of the light,
-   and how the place yields to play. Make the difference visible at play size.
-3. Tell ImageGen to replace the entire environment, including the old border,
-   props and illumination. Keep the camera, crop, card faces, positions,
-   orientations, hands, piles, prompts and controls. Describe the surface at
-   card scale, how it catches the light, which parts have already moved aside,
-   and what invites touch at the edge. Ask for the whole playable screen.
-   Reject invented UI or changed game layouts. Minor lettering drift is fine
-   for a concept. Judge actual legibility in the client.
-4. Show both pictures. Look first at the decisions the player has to make.
-   Can you pick out a tapped card, a target and the next action immediately?
-   Then look between the cards. Which place would you still enjoy when the
-   novelty wears off? Name the specific qualities that make it work. Favor
-   sustained atmosphere over spectacle. Describe one reaction in each place
-   from the first movement through its return to rest.
-5. For each direction, point to where its defining features and toy can live
-   on the two phone captures. Explain how the scene opens up on an ultrawide
-   display and what survives a crowded portrait game. Choose and proceed. If
-   neither works, revise the specific weakness with ImageGen and compare again.
+## Decide what reacts and why
 
-## Compose for a changing window
+Every scene responds to cards, layout and touch. Add atmospheric cues where
+they enrich the setting. Keep automatic reactions subtle enough that players
+can follow a spell or attack without looking away.
 
-Use the same recording, seat and moment throughout. For example, set `n` to
-the chosen view number and run these from the build tree.
+| What changes | How the place responds |
+| --- | --- |
+| Battlefield occupancy | Begin with more 3D scenery extending into open play space. As cards settle, nearby features smoothly make room. Keep decorative elements at the edges even on a full board. |
+| Game layout or window shape | Recompose the same place around the visible seats, piles and usable edges. Preserve its identity through rotation, resizing and changes in player count. |
+| A deliberate click or tap | Let players hear what they touched. Give them at least one physical object they can play with repeatedly, even late in a game. |
+| Optional game cues | Combat might stir the water. The light might shift toward the active player at the start of a turn. A visible permanent might attract motes, or a spell on the stack might tint a reflection. Choose cues that belong together. |
+
+**Only committed battlefield positions make scenery move aside.** Use the
+cards’ intended resting footprints. Start local motion when placement is
+committed. Leave distant areas undisturbed. After a board wipe or a smaller
+change, let the layout settle before gradually reclaiming space. Reverse
+smoothly if another card arrives. Drags, previews, hands, the stack and
+controls never request clearance. Keep them readable as they cross the scene.
+An atmospheric cue never changes how much space a card gets.
+
+## Compare two directions in a real game
+
+1. Use the [client skill](../client/SKILL.md) to find a plausible midgame
+   with permanents on both sides, a hand, controls and enough exposed table
+   to see the setting. Try `just client info late-game`. Set `n` to a middle
+   view number. Open the same moment in all three captures below.
+2. Use `$imagegen` for two independent edits of the **same desktop capture**.
+   Given a theme, explore two interpretations. With no prompt, invent two
+   places. Vary the physical setting, light and way the scene responds to play.
+3. Ask for the whole screen as the player would see it. Replace the entire
+   environment, including the old border, props and lighting. Preserve the
+   camera, crop, card faces, positions, tapped orientations, hands, piles,
+   prompts and controls. Show which features have yielded to the cards and
+   what invites touch. Reject invented UI and changed layouts. Minor lettering
+   drift is acceptable in a mockup. Verify legibility in the client.
+4. Show both pictures at play size. Can you immediately read the board and
+   find the next action? Describe one reaction in each scene through its
+   return to rest. Point out how its defining features and toy would fit the
+   phone views and what would remain visible in a crowded game.
+5. **Choose for sustained atmosphere.** Name the particular light, material
+   contrast or composition that makes the stronger place worth returning to.
+   If neither is compelling, or the winner has an unresolved visual problem,
+   refine one thing at a time with ImageGen. Keep the game state fixed.
+   Compare again until the direction works. Explain the choice and carry
+   it into 3D without waiting for approval.
 
 ```sh
 just client png late-game --at "view:$n" --layout desktop --size 1600x900 --scale 2 --tier enhanced --tree
@@ -63,116 +80,117 @@ just client png late-game --at "view:$n" --layout phone --size 375x647 --scale 1
 just client png late-game --at "view:$n" --layout phone --size 667x375 --scale 2 --tier enhanced --tree
 ```
 
-- Build from the visible table plane, seat regions, card scale and safe
-  insets. Keep the play surface continuous out to every corner. Anchor props
-  to features of the place and derive their hit areas from the same projection.
-- Compose portrait and landscape deliberately. In portrait, find room along
-  the exposed edges between hands, piles and controls. In shallow landscape,
-  use the extra width. On ultrawide, reveal more of the place. Let secondary
-  details recede or regroup to keep the toy easy to touch. Preserve
-  proportions, texture scale relative to cards, and the source of the light.
-- Fit intermediate sizes continuously. A stretched surface, a clipped focal
-  point, repeated strips at the sides or empty margins signal a composition
-  problem. Rework the arrangement. A change in pixel density alone should
-  leave the composition and touch locations in logical points unchanged.
+## Compose one place for every layout
 
-## Prove the atmosphere in the client
+Use the client’s visible table plane, seat regions, pile positions, card
+scale and safe insets. Check these compositions while building the first
+3D area. Judge each view at its actual play size.
 
-Finish one representative area first, from the surface under a real card out
-to a sculpted detail at the edge. Build real geometry for silhouettes and moving
-parts. Use physically based shading. Give materials believable scale, relief,
-roughness, and reflectance. Match the direction of cast shadows and the
-softness of contact shadows to the light and the height of each object.
-Keep the concept image as a reference outside the build.
+- **1v1.** Show how the two sides meet through the setting itself. Carry
+  that boundary through a sparse opening and a full combat step.
+- **Commander.** Make four equally sized play spaces visually distinct on
+  the desktop grid using the same boundary motif as 1v1. On the phone pager,
+  frame the visible pair and keep the opponent selector clear.
+- **Dandân.** Shape the setting around the shared library at middle left
+  and its neighboring piles. Make the shared space feel intentional and
+  keep it usable as the piles grow.
+- **Portrait and landscape.** Find room at the exposed edges between hands,
+  controls and piles in portrait. Use the extra width in shallow landscape.
+  Reposition or simplify secondary details to keep the toy reachable.
+- **Tablet, desktop and ultrawide.** Reveal more of the world as space opens
+  up. Cover every corner at intermediate sizes too. Avoid stretched surfaces,
+  clipped features, repeated side strips and empty margins. Preserve material
+  scale relative to cards. Pixel density alone must leave composition and hit
+  locations unchanged in logical points.
 
-Render the same view as the mockup. Compare at play size. Where does the
-light pool? Can you tell the materials apart by how they handle that light?
-Does the card sit convincingly on the surface? If the result feels flat,
-adjust geometry, lighting, materials, or the idea and look again before
-extending it. Render this same area in both phone orientations and at
-`5120x1440` before finishing the scene. Check that the material, lighting
-and response still read at each size. Resolve a weak composition here.
+On resize or rotation, recompute placement and clearance together. Preserve
+ongoing motion and toy state. Reprojecting the same cards must never replay
+their arrival or trigger a wave of retreat.
 
-## Choreograph the space
+## Prove the atmosphere in 3D
 
-- Derive the composition from the client's seat regions and pile locations.
-  In 1v1, establish the relationship between the two sides. In desktop
-  four-player Commander, carry the same boundary motif through four
-  equally sized play spaces. Follow the visible pair on the phone pager.
-  In Dandân, compose around the shared library at middle left and its piles.
-  Keep decoration visible along the edges even at maximum density.
-- Let 3D features extend into empty play space at the start. Only
-  the resting footprints of committed battlefield cards drive local retreat.
-  Make room smoothly as soon as placement is committed. Leave distant areas
-  undisturbed. After cards leave, wait for the layout to settle and let
-  the scenery return gradually. Handle a reversal mid-motion without a jump.
-- Drags, previews, hands, the stack, and controls never request clearance.
-  Keep them readable and free to cross the scene. Other visible events can
-  inspire subtle cues if they suit the place. A spell might warm a reflection
-  for a moment. It cannot push scenery aside or compete with a game effect.
-- When the window resizes or rotates, recompute placement and clearance
-  together from the new layout. Preserve the scene, ongoing motion and toy
-  state. A new projection of the same cards should never replay their arrival
-  or send a wave of retreat across the board.
+Finish one representative area first, from beneath a real card out to a
+sculpted edge feature. Use real geometry for silhouettes and moving parts.
+Build realistic materials with physically based shaders. Give each surface
+believable relief, roughness and reflectance. Let cards and scenery share the
+light. Cast shadows should agree in direction, and contact shadows should
+soften as objects lift. Keep the concept image outside the build.
+
+Compare the client with the chosen mockup at the same moment and play size.
+Does the card sit convincingly on the surface? Can you distinguish materials
+by how they catch the light? Does moving a feature change the shadows as
+expected? Render both phone orientations and `5120x1440` too. If the scene
+feels flat or loses its atmosphere, revise the geometry, shaders, lighting
+or composition and compare again before building out the rest.
 
 ## Reward idle hands
 
-Let gameplay and UI handle input first. On an otherwise unused click or tap,
-sound the material at the point of contact. Give at least one discoverable
-prop a repeatable response. Let successive touches add momentum, then let it
-dissipate. Keep a toy reachable on a busy board. Bound motion and overlapping
-sounds so rapid tapping stays pleasant. Respect sound and reduced-motion
-settings. Keep these effects local to presentation and independent of game
-decisions and randomness.
+Give gameplay and UI first use of every input. An unused click or tap on bare
+scenery should sound like contact with that material. Make a toy discoverable
+through its shape and placement. For example, a tap spins a wheel, another
+adds momentum, and friction brings it to rest. Allow a more pronounced local
+response to deliberate play. Bound motion and overlapping sounds so repeated
+taps stay pleasant. Project hit areas with the moving props. Respect audio
+and reduced-motion settings. Keep effects local to presentation and independent
+of game decisions and randomness.
 
 ## Put the scene in play
 
-Register the finished scene as a `TableScene` in `TABLE_SCENES`
-(`client/crates/kit_base/src/table_scene.rs`) under a stable name, and build it
-for that name in `Renderer::build_table`
-(`client/crates/vellum_render/src/renderer.rs`). Keep existing scenes
-registered. Each game draws one scene when it starts, from its replay file's
-name, so resume and tier changes keep it. A recording shows the first scene.
+Register a stable `TableScene` name in `TABLE_SCENES` in
+`client/crates/kit_base/src/table_scene.rs`. Keep existing scenes available.
+Make `Renderer::build_table` in `client/crates/vellum_render/src/renderer.rs`
+construct the correct scene for each name. While the renderer has only one
+scene type, extend the drawing and lighting paths to handle the new geometry
+and materials. Verify that switching names actually changes the picture.
 
-Select the new scene for inspection with `--background <name>` on
-`just client tree`, `png` and `film`. In a running app (`vl console`),
-`background list` shows the names, the scene on screen and the one drawn for
-the game, `background <name>` switches to that one, and `background auto`
-restores the drawn one. `every_table_scene_draws_in_both_tiers` in
-`client/crates/vellum_render/tests/all/tabletop.rs` draws every registered scene
-in both tiers.
+Include the scene in random rotation. Keep one draw throughout a match,
+including sideboarding and resume. The client currently runs standalone games
+and draws from the replay name. Recordings default to the first scene.
+**Pass `--background <name>` to each `just client tree`, `check`, `png` and
+`film` command when inspecting the new scene.** For example, set `scene` to
+the registered name and run the check and film on the same recording.
 
-## Play it back
+```sh
+just client check combat-attackers --background "$scene" --tier enhanced
+just client film combat-attackers --background "$scene" --tier enhanced --from start --to end
+```
 
-Run `just client test <prefix>` for the affected recordings across the window
-matrix in [the client profiles](../../../data/client/profiles/). Check motion
-with `just client check` and `film`. Layout checks cannot judge the scenery.
-Open matching PNGs in Baseline and Enhanced. Preserve the atmosphere within
-each tier’s rendering budget. Check reduced motion and the pregame view too.
+In `vl console`, use `background list` to see
+available names, `background <name>` to switch and `background auto` to
+restore the draw.
 
-- Compare sparse and crowded views at the three sizes above, on a tablet
-  (`1180x820@2`), on a tall phone (`430x932`) and at `5120x1440`. Try a size
-  between profiles. At `1920x1080`, compare `--scale 1` and `--scale 1.25`.
-  Look for seams, shimmering highlights and lost material detail.
-- Exercise a resize and a rotation back and forth in the same live client
-  state, headlessly. Change size mid-reaction and tap again after the change.
-  Check for jumps, stale shadows and misplaced hit areas. Use a
-  [table story](../../../client/crates/game_probe/AGENTS.md) with `safe`
-  insets to keep the toy clear of cutouts. For a headless resize example,
-  see how [game_compact.rs](../../../client/crates/app_client_tests/tests/all/game_compact.rs)
-  sends successive `surface` inputs to one client.
-- Follow sparse play through a growing row and a board wipe. Watch the
-  transition, including the pause before scenery returns. Drag and preview
-  across the same area and put a spell on the stack with positions unchanged.
-  Check that nothing retreats and that cards, arrows and prompts stay clear.
-- Try `combat-attackers`, `commander-pod-4`, a `pager-*` story and
-  `shared-piles-crowded`. Check the seams between seats and the space by the
-  shared deck. Check edge details at the narrowest size.
-- Replay single and repeated taps, including attempts over a card and a
-  control. Check the motion through rest and the sound cues in
-  `Frame::sounds`. Verify that gameplay wins every contested input.
+## Verify what the player sees and hears
 
-Show the concept beside the matching client view, the same moment in portrait
-and landscape, and a short film of the reaction. Report the sizes and scales
-checked, what changed in translation and what remains unverified. Keep run
+Run `just client test <prefix>` on affected recordings across the
+[window matrix](../../../data/client/profiles/) for layout faults. Run
+`every_table_scene_draws_in_both_tiers` in
+`client/crates/vellum_render/tests/all/tabletop.rs` for rendering coverage.
+Open matching PNGs and films of the selected scene in Baseline and Enhanced.
+Check the pregame view and reduced motion. Compare work per frame with the limits
+in `data/client/budgets.json` using `just client gate --json`. Report which
+scene the gate exercised. A pass on the default table leaves a new scene’s
+performance unverified.
+
+- Compare sparse and crowded views at the three sizes above, `1180x820@2`,
+  `430x932`, `5120x1440` and an intermediate size. At `1920x1080`, compare
+  `--scale 1` and `--scale 1.25`. Look for seams, shimmer and lost detail.
+- Rotate and resize the same headless client mid-reaction, then tap again.
+  Check for jumps, stale shadows and misplaced hit areas. See the successive
+  `surface` inputs in [game_compact.rs](../../../client/crates/app_client_tests/tests/all/game_compact.rs).
+  Use [table story](../../../client/crates/game_probe/AGENTS.md) `safe` insets
+  to check cutouts.
+- Film a growing row and a board wipe through the return to rest. Hold
+  battlefield positions fixed during a drag, a preview and a spell on the
+  stack. Verify that nothing retreats and cards, arrows and prompts stay clear.
+  Check any optional cues both when they start and when they end.
+- Inspect `combat-attackers`, `commander-pod-4`, a `pager-*` story,
+  `shared-verbs-piles` and `shared-piles-crowded`. Check boundaries, the shared
+  deck and persistent edge details at the narrowest size.
+- Test the bare surface, repeated taps on the toy, a card and a control.
+  Check sound cues in `Frame::sounds`, listen for repetition and clipping,
+  and verify that gameplay wins every contested input.
+
+Show the chosen concept beside the matching client view, the same moment in
+portrait and landscape, and a short film of the reaction. Report tested sizes
+and scales, what changed in translation and anything unverified. Keep run
 output out of version control.
