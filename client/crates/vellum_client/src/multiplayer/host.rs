@@ -16,6 +16,7 @@
 //! No call into `Sessions` is made while the room's lock is held: the game's thread takes
 //! that lock to send a guest its view, and a command waits on the game's thread.
 
+mod answer;
 mod room;
 
 use std::path::{Path, PathBuf};
@@ -26,11 +27,12 @@ use std::time::{Duration, Instant};
 use app_client::{Failure, Input};
 use vellum_host::{Handle, Inbox, spawn_named};
 use vellum_link::{Connection, HANDSHAKE_TIMEOUT, Invite, Link, LinkError, Outbox, PING_INTERVAL};
-use vellum_protocol::multiplayer::{Message, Refusal, RoomState, SeatCommand, SeatReply};
+use vellum_protocol::multiplayer::{Message, Refusal, RoomState};
 use vellum_protocol::protocol::Status;
 use vellum_protocol::{GameUpdate, SessionError, SessionId};
 use vellum_session::{Seat, Sessions, StartGame};
 
+use answer::answer;
 pub(crate) use room::Room;
 pub use room::{CONSTRUCTED, DANDAN};
 use room::{Key, Place, Player, Reopened};
@@ -755,48 +757,6 @@ fn handle(
         | Message::Update(_)
         | Message::Ping { .. }
         | Message::Pong { .. } => Flow::Bad("a guest sent a message only a host sends"),
-    }
-}
-
-/// The reply to the command of the guest at `seat`, which acts only for that seat. Without a
-/// game in progress it is refused.
-fn answer(
-    sessions: &Sessions,
-    seat: Seat,
-    game: Option<SessionId>,
-    command: &SeatCommand,
-) -> SeatReply {
-    let decided = |decision, result| SeatReply::DecisionAction { decision, result };
-    if game.is_none() {
-        let error = SessionError::Ended;
-        return match command {
-            SeatCommand::Click(_) => SeatReply::Click(Err(error)),
-            SeatCommand::Choose(r) => decided(r.decision, Err(error)),
-            SeatCommand::Cancel(r) => decided(r.decision, Err(error)),
-            SeatCommand::Undo(r) => decided(r.decision, Err(error)),
-            SeatCommand::Delegate(r) => decided(r.decision, Err(error)),
-            SeatCommand::Shortcut(r) => decided(r.decision, Err(error)),
-            SeatCommand::PassOn(_)
-            | SeatCommand::SetStops(_)
-            | SeatCommand::Concede(_)
-            | SeatCommand::Respond(_)
-            | SeatCommand::CancelProposal(_) => SeatReply::Done(Err(error)),
-        };
-    }
-    match command {
-        &SeatCommand::Click(r) => SeatReply::Click(sessions.click_as(seat, r)),
-        &SeatCommand::Choose(r) => decided(r.decision, sessions.choose_as(seat, r)),
-        SeatCommand::Cancel(r) => decided(r.decision, sessions.cancel_as(seat, r.decision)),
-        SeatCommand::Undo(r) => decided(r.decision, sessions.undo_as(seat, r.decision)),
-        SeatCommand::Delegate(r) => decided(r.decision, sessions.delegate_as(seat, r.decision)),
-        SeatCommand::Shortcut(r) => decided(r.decision, sessions.propose_as(seat, r.clone())),
-        SeatCommand::PassOn(r) => SeatReply::Done(sessions.pass_on_as(seat, r.decision)),
-        SeatCommand::SetStops(r) => {
-            SeatReply::Done(sessions.set_stops_as(seat, r.session, r.stops))
-        }
-        SeatCommand::Concede(r) => SeatReply::Done(sessions.concede_as(seat, r.session)),
-        &SeatCommand::Respond(r) => SeatReply::Done(sessions.respond_shortcut_as(seat, r)),
-        &SeatCommand::CancelProposal(r) => SeatReply::Done(sessions.cancel_proposal_as(seat, r)),
     }
 }
 
