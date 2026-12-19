@@ -33,6 +33,7 @@ mod over_under;
 mod render;
 mod shader_cost;
 mod shadow;
+mod sickness_smoke;
 mod tabletop;
 mod text;
 mod vfx;
