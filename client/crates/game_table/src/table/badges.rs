@@ -16,6 +16,7 @@ mod tags;
 use named::Name;
 pub use named::counter_label;
 
+use game_art::art::spinner;
 use game_art::badges::{GLYPHS, Label, Tone};
 use glam::{Affine3A, Quat, Vec2};
 use vellum_protocol::protocol::{DesignationView, ExileCastKind, ObjectView, PlayerView, ZoneName};
@@ -110,6 +111,9 @@ pub struct Badges {
     /// Where the atlas holds the marks of stun and shield counters' discs.
     stun: Option<Sprite>,
     shield: Option<Sprite>,
+    /// Where the atlas holds the three layers of the spinner drawn over a card whose scan is
+    /// still loading (`spinner::CARD_LAYERS`), in their order.
+    spinner: [Option<Sprite>; 3],
     /// The lines of text of the permanents of the views so far.
     tags: tags::Tags,
 }
@@ -215,6 +219,22 @@ impl Badges {
                 *dst = Some(Sprite { page, rect: c.rect });
             }
         }
+        for (layer, dst) in spinner::CARD_LAYERS.iter().zip(&mut self.spinner) {
+            if let Some(c) = cells
+                .iter()
+                .rfind(|c| c.icon == layer.icon && c.size == spinner::CARD_SIZE && c.shadow == 0)
+            {
+                *dst = Some(Sprite { page, rect: c.rect });
+            }
+        }
+    }
+
+    /// Where the atlas holds the layers of the loading spinner, in the order of
+    /// `spinner::CARD_LAYERS`, once every one of them is there.
+    #[must_use]
+    pub fn spinner(&self) -> Option<[Sprite; 3]> {
+        let [a, b, c] = self.spinner;
+        Some([a?, b?, c?])
     }
 
     /// Shapes the label of every named counter on a permanent of `objects` not shaped yet, and

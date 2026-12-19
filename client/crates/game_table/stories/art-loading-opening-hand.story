@@ -1,6 +1,6 @@
 story table 1728x1117 desktop
 // A bug report's moment, the opening hand, with every card's scan held back so each card
-// shows the shimmer that says its art is loading. The player said: we should show some kind
+// shows the spinner that says its art is loading. The player said: we should show some kind
 // of subtle loading indicator on cards while we are loading their art
 capture art-loading-opening-hand 1766666678 you 2 catch-up
 story-catalog []

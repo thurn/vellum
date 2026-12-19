@@ -427,8 +427,9 @@ pub struct SicknessSmoke {
     pub period_s: f32,
 }
 
-/// The shimmer over the art box of a card whose scan has not arrived yet (`own.json`'s
-/// `art_loading`), and how it fades once the scan is there.
+/// The marks over the art box of a card whose scan has not arrived yet (`own.json`'s
+/// `art_loading`): a shimmer, and the thinking spinner on a soft dark disc. How they fade once
+/// the scan is there.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ArtLoading {
@@ -449,6 +450,14 @@ pub struct ArtLoading {
     /// The Baseline glow's opacity at the top and the bottom of its breath.
     #[serde(deserialize_with = "vector")]
     pub baseline_opacity: Vec2,
+    /// The spinner's side as a share of the card's width.
+    #[serde(deserialize_with = "positive")]
+    pub spinner: f32,
+    /// The dark disc behind the spinner, which keeps it legible on a bright stand-in: its color
+    /// with its strongest opacity, and its side as a share of the spinner's.
+    pub backing: [u8; 4],
+    #[serde(deserialize_with = "positive")]
+    pub backing_size: f32,
 }
 
 /// A token coin's size and middle, in card widths and heights.

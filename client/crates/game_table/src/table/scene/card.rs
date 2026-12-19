@@ -151,7 +151,7 @@ impl Table {
         effects::card::write(effects, dress.effects, target, dress.now, &held, builder);
         self.write_shadow((Some(slot), object.place), &look.pose, under_way, builder);
         let band = builder.node_band(at);
-        self.write_loading((slot, loading), &look.pose, (dress.now, band), builder);
+        self.write_loading((slot, loading), &look.pose, (dress, band), builder);
         let mythic = self.mythic(name, listed, left_stack, faces);
         own::write_any(
             (slot, shown, landed, mythic),
@@ -179,14 +179,15 @@ impl Table {
         builder.clear_owner();
     }
 
-    /// Writes the shimmer of the card in `slot`, posed at `pose`, while its scan is `loading` or
-    /// has just arrived (`table::loading`). Marks on a card in a hand, on the stack or in flight
+    /// Writes the shimmer and spinner of the card in `slot`, posed at `pose`, while its scan is
+    /// `loading` or has just arrived (`table::loading`), at the time `dress` gives and with the
+    /// spinner's layers its badges hold. Marks on a card in a hand, on the stack or in flight
     /// lie in the band of raised marks, as `write_look` places the card itself.
     fn write_loading(
         &self,
         (slot, loading): (usize, bool),
         pose: &Pose,
-        (now, band): (u64, PaintBand),
+        (dress, band): (&Dress<'_>, PaintBand),
         builder: &mut FrameBuilder,
     ) {
         let marks = if pose.position.z < self.data.light.on_table_below {
@@ -197,7 +198,8 @@ impl Table {
         loading::write(
             (&self.loads, slot, loading),
             (pose, &self.data.own),
-            (now, band.records(marks)),
+            (dress.now, band.records(marks)),
+            (dress.badges.spinner(), self.data.hud.thinking.turn_ns()),
             builder,
         );
     }

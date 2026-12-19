@@ -1507,12 +1507,15 @@ recordings do not show them.
   (I3Te0m1bBFw 29:42.9).
 - **A card whose art is still loading.** Arena downloads its art before a match,
   so its recordings never show a card waiting for it. Until a card's scan
-  arrives, the card shows the card back's picture with a slow pale light
-  sweeping across its art box every two seconds, built from the procedural
-  effects Vellum already draws; the Baseline tier shows a soft glow there that
-  breathes. The light fades out over 0.35 s as the scan appears. A card whose
-  scan is already there shows none. With Reduce Motion the light stands still. A
-  substitute card is never drawn in its place.
+  arrives, the card shows the stand-in picture with the opponent's thinking
+  spinner turning in the middle of its art box, on a soft dark disc, over a slow
+  pale light that sweeps across the art box (the Baseline tier shows a soft glow
+  there that breathes instead of the light). A light alone was taken for the
+  card's art, so the spinner is what says the art is loading. The spinner and
+  the light fade out over 0.35 s as the scan appears. A card whose scan is
+  already there shows none, in the hand, on the stack and on the battlefield
+  alike. With Reduce Motion the spinner and the light stand still. A substitute
+  card is never drawn in its place.
 - **A condition that allows an extra mode.** Flame of Anor uses the modal card
   chooser. With a Wizard, the first pick adds a thumbnail of the chosen mode and
   makes Done available. Done advances to targeting with that mode. Picking a

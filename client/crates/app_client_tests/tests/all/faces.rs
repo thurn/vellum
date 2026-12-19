@@ -3,13 +3,14 @@
 
 use app_client::Input;
 use app_client::{Client, Config};
+use game_hud::art::spinner;
 use game_probe::agent::blank_cards;
 use game_table::faces::{CARD_BACK, FaceList};
 use game_table::table::labels::LOADING;
 use kit_frame::frame::{Frame, Material, Role, StateBits, TextureArray, Vfx, sprites};
 use kit_probe::agent::{Context, Rule};
 use kit_ui::input::Input as DeviceInput;
-use kit_ui::input::{AssetReady, FaceId, FaceSize, Insets, Lifecycle, Size, Tier};
+use kit_ui::input::{AssetReady, FaceId, FaceSize, IconCell, Insets, Lifecycle, Size, Tier};
 use vellum_card_records::{CardRecords, TokenMakers, card_records_among};
 use vellum_protocol::protocol::{Side, StackItem, ZoneName};
 use vellum_protocol::script::Reset;
@@ -94,6 +95,27 @@ fn blank(frame: &Frame) -> Vec<String> {
         .collect()
 }
 
+/// Where a made-up icon page holds the three layers of the card-size spinner.
+fn spinner_cells() -> AssetReady {
+    let cells = (spinner::CARD_LAYERS.iter().zip(0u16..))
+        .map(|(layer, nth)| IconCell {
+            icon: layer.icon,
+            size: spinner::CARD_SIZE,
+            rect: [nth * 128, 0, 128, 128],
+            shadow: 0,
+        })
+        .collect();
+    AssetReady::Icons { page: 1, cells }
+}
+
+/// How many spinners `frame` draws: the icon records of the spinner's head, the last layer.
+fn spinners(frame: &Frame) -> usize {
+    let head = [256, 0, 128, 128];
+    (frame.draws.iter())
+        .filter(|d| d.material == Material::Icon as u8 && d.uv == head)
+        .count()
+}
+
 /// The cards `frame` draws face up whose scans are loading, and how many shimmers it draws over
 /// art boxes: `Vfx::ArtLoading` in the Enhanced tier, a soft disc of light in the Baseline tier.
 fn loading(frame: &Frame) -> (usize, usize) {
@@ -116,7 +138,7 @@ fn loading(frame: &Frame) -> (usize, usize) {
 #[test]
 fn a_face_that_has_not_arrived_leaves_its_cards_on_layer_zero_loading() {
     for tier in [Tier::Baseline, Tier::Enhanced] {
-        let mut client = client(|_| Vec::new());
+        let mut client = client(|_| vec![spinner_cells()]);
         client.handle(Input::Device(DeviceInput::Tier(tier)));
         let frame = client.frame(0);
         let (faces, _) = layers(frame, "Island", 0);
@@ -143,6 +165,11 @@ fn a_face_that_has_not_arrived_leaves_its_cards_on_layer_zero_loading() {
         assert!(face_up > 0);
         assert_eq!(loading(frame), (face_up, face_up), "{tier:?}");
         assert_eq!(
+            spinners(frame),
+            face_up,
+            "a spinner on each loading card, {tier:?}"
+        );
+        assert_eq!(
             blank(frame),
             Vec::<String>::new(),
             "a loading card is not blank"
@@ -153,7 +180,7 @@ fn a_face_that_has_not_arrived_leaves_its_cards_on_layer_zero_loading() {
 
 #[test]
 fn a_scan_arriving_fades_its_shimmer_and_a_cached_scan_shows_none() {
-    let mut client = client(|_| Vec::new());
+    let mut client = client(|_| vec![spinner_cells()]);
     client.handle(Input::Device(DeviceInput::Tier(Tier::Enhanced)));
     let (before, _) = loading(client.frame(0));
     for ready in client.faces().all_ready().collect::<Vec<_>>() {
@@ -163,6 +190,7 @@ fn a_scan_arriving_fades_its_shimmer_and_a_cached_scan_shows_none() {
     let (cards, shimmers) = loading(fading);
     assert_eq!(cards, 0, "no card is loading once its scan is there");
     assert_eq!(shimmers, before, "each shimmer fades out where it was");
+    assert_eq!(spinners(fading), before, "each spinner fades with it");
     let fade = |frame: &Frame| {
         (frame.draws.iter())
             .find(|d| d.is_vfx() && d.uv[0] == Vfx::ArtLoading as u16)
@@ -171,10 +199,20 @@ fn a_scan_arriving_fades_its_shimmer_and_a_cached_scan_shows_none() {
     let half = fade(client.frame(16 * MS + 175 * MS)).expect("still fading");
     assert!((0.4..0.6).contains(&half), "{half}");
     assert_eq!(loading(client.frame(MS * 1000)), (0, 0), "faded out");
+    assert_eq!(
+        spinners(client.frame(MS * 1000)),
+        0,
+        "no spinner once faded"
+    );
 
-    let mut cached = self::client(|list| list.all_ready().collect());
+    let mut cached = self::client(|list| list.all_ready().chain([spinner_cells()]).collect());
     cached.handle(Input::Device(DeviceInput::Tier(Tier::Enhanced)));
     assert_eq!(loading(cached.frame(0)), (0, 0));
+    assert_eq!(
+        spinners(cached.frame(0)),
+        0,
+        "a cached scan shows no spinner"
+    );
 }
 
 #[test]

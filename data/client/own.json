@@ -14,7 +14,10 @@
     "tint": [235, 240, 255, 120],
     "fade_ms": 350,
     "baseline_period_ms": 1800,
-    "baseline_opacity": [0.2, 0.5]
+    "baseline_opacity": [0.2, 0.5],
+    "spinner": 0.36,
+    "backing": [4, 8, 14, 215],
+    "backing_size": 3.4
   },
   "away": {
     "reach": 0.92,
