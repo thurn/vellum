@@ -16,7 +16,7 @@ use super::counts::players::orb_point;
 use crate::art::orb;
 use glam::Vec2;
 use kit_base::tokens::{size, space};
-use kit_ui::element::{Align, Anchor, Element, row};
+use kit_ui::element::{Align, Anchor, Element, Justify, row};
 use kit_ui::widgets::{button, tip_label};
 
 /// A press on Let AI play under a waiting player's orb, for their seat in the room.
@@ -139,6 +139,16 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
     let words = input.words;
     let label = tip_label(words.format(&Msg::hud_waiting_for(waiting.name)))
         .name(LABELS[waiting.side.index()]);
+    // With a button beside it the label is as tall as the button, its text centred, so the two
+    // read as one group rather than a small tag hanging next to a taller button.
+    let label = if hosts {
+        label
+            .height(size::BUTTON_HEIGHT)
+            .align_items(Align::Center)
+            .justify_content(Justify::Center)
+    } else {
+        label
+    };
     let band = input
         .pager
         .zip(input.view)
