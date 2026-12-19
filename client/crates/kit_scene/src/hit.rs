@@ -115,29 +115,34 @@ fn redirect(frame: &Frame, point: Vec2, index: u32) -> u32 {
     host.unwrap_or(index)
 }
 
-/// The first element of the flat layer that is drawn over element `index` at `point` on a
-/// panel of its own (`StateBits::PAINTED`), if any. Elements inside `index` are not counted.
-/// One the pointer goes through leaves a press at `point` reaching `index`, so `hit` misses it,
-/// but its fill can obscure `index`. A tint declared for controls that stay active is allowed,
-/// and so is an element that is leaving (`StateBits::DEPARTING`), such as a dropdown's list as
-/// it fades back into its field: it is drawn only until its leave ends, and what is under it
-/// is pressed through it meanwhile.
-#[must_use]
-pub fn painted_over(frame: &Frame, index: u32, point: Vec2) -> Option<u32> {
+/// Elements of the flat layer drawn after `index` in paint order that can cover what lies under
+/// them: painted panels (`StateBits::PAINTED`) with positive opacity outside `index`. A dimming
+/// tint declared for controls that stay active (`StateBits::DIMMING | StateBits::PASSES`) is
+/// skipped, and so is an element that is leaving (`StateBits::DEPARTING`), such as a dropdown's
+/// list as it fades back into its field: it is drawn only until its leave ends, so it neither
+/// blocks presses nor hides what lies under it.
+pub fn panels_over(frame: &Frame, index: u32) -> impl Iterator<Item = u32> + '_ {
     frame
         .paint_order()
-        .skip_while(|&other| other != index)
+        .skip_while(move |&other| other != index)
         .skip(1)
-        .find(|&other| {
+        .filter(move |&other| {
             let element = &frame.resolved[other as usize];
             element.place == Place::Layer
                 && element.state.has(StateBits::PAINTED)
                 && !element.state.has(StateBits::DIMMING | StateBits::PASSES)
                 && !element.state.has(StateBits::DEPARTING)
                 && element.opacity > 0.0
-                && within(element, point)
                 && !is_within(frame, other, index)
         })
+}
+
+/// The first covering panel (`panels_over`) drawn over element `index` at `point`, if any.
+/// One the pointer goes through leaves a press at `point` reaching `index`, so `hit` misses it,
+/// but its fill can obscure `index`.
+#[must_use]
+pub fn painted_over(frame: &Frame, index: u32, point: Vec2) -> Option<u32> {
+    panels_over(frame, index).find(|&other| within(&frame.resolved[other as usize], point))
 }
 
 /// The largest rectangle, by area, inside element `index` where a press reaches that element

@@ -9,8 +9,8 @@ use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
 use super::seen::{flat_controls, opaque, seen_lines, shrunk};
 use glam::Vec2;
-use kit_frame::frame::{Frame, Place, Role, StateBits};
-use kit_scene::hit::{intersection, is_within, visible_bounds, within};
+use kit_frame::frame::{Frame, Role, StateBits};
+use kit_scene::hit::{intersection, is_within, panels_over, visible_bounds, within};
 use kit_ui::input::Rect;
 
 /// Text overlaps nothing: no line of text (`Frame::lines`) crosses a line of another element's
@@ -109,32 +109,16 @@ fn hidden(
         Vec2::new(under.x, under.bottom()),
         Vec2::new(under.right(), under.bottom()),
     ];
-    frame
-        .paint_order()
-        .skip_while(|&other| other != behind)
-        .skip(1)
-        .filter(|&other| covers(frame, behind, other))
-        .any(|other| {
-            let element = &frame.resolved[other as usize];
-            if line
-                && !frame.resolved[front as usize].interactive
-                && element.role != Role::List
-                && is_within(frame, front, other)
-            {
-                corners.iter().all(|&corner| within(element, corner))
-            } else {
-                within(element, middle)
-            }
-        })
-}
-
-/// Whether element `other`, drawn after element `behind`, can cover it: a panel of the flat
-/// layer outside `behind`, as `hit::painted_over` counts one.
-fn covers(frame: &Frame, behind: u32, other: u32) -> bool {
-    let element = &frame.resolved[other as usize];
-    element.place == Place::Layer
-        && element.state.has(StateBits::PAINTED)
-        && !element.state.has(StateBits::DIMMING | StateBits::PASSES)
-        && element.opacity > 0.0
-        && !is_within(frame, other, behind)
+    panels_over(frame, behind).any(|other| {
+        let element = &frame.resolved[other as usize];
+        if line
+            && !frame.resolved[front as usize].interactive
+            && element.role != Role::List
+            && is_within(frame, front, other)
+        {
+            corners.iter().all(|&corner| within(element, corner))
+        } else {
+            within(element, middle)
+        }
+    })
 }

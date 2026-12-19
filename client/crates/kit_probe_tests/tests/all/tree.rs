@@ -150,3 +150,103 @@ fn press_point_reaches_a_card_whose_centre_is_covered_by_its_neighbour() {
     assert_eq!(hit(frame, point), Some(left));
     assert_eq!(hit(frame, press_point(frame, right).unwrap()), Some(right));
 }
+
+#[test]
+fn painted_over_and_text_overlap_share_the_covering_panel_rule() {
+    use kit_probe::agent::{Context, Rule, text_overlap::text_overlap};
+    use kit_scene::hit::{painted_over, panels_over};
+    use kit_ui::input::{Insets, Rect, Size};
+
+    let build = |panel_state: StateBits, panel_opacity: f32| {
+        let mut frame = Frame::with_capacity(3, 0, 64);
+        let mut builder = FrameBuilder::new(
+            &mut frame,
+            Tier::Baseline,
+            crate::test_data::data().card.size(),
+        );
+        let box_rect = Rect {
+            x: 20.0,
+            y: 20.0,
+            width: 80.0,
+            height: 20.0,
+        };
+        let corners = [
+            Vec2::new(box_rect.x, box_rect.y),
+            Vec2::new(box_rect.right(), box_rect.y),
+            Vec2::new(box_rect.right(), box_rect.bottom()),
+            Vec2::new(box_rect.x, box_rect.bottom()),
+        ];
+        let first = builder.resolved(
+            "first",
+            Resolved {
+                corners,
+                ..rectangle(1, u32::MAX, Role::Text, None, Vec2::new(20.0, 20.0))
+            },
+        );
+        builder.line(first, box_rect, 14.0, 34.0, "First");
+        let second = builder.resolved(
+            "second",
+            Resolved {
+                corners,
+                ..rectangle(2, u32::MAX, Role::Text, None, Vec2::new(20.0, 20.0))
+            },
+        );
+        builder.line(second, box_rect, 14.0, 34.0, "Second");
+        let panel = builder.resolved(
+            "panel",
+            Resolved {
+                corners,
+                opacity: panel_opacity,
+                state: panel_state,
+                ..rectangle(3, u32::MAX, Role::Region, None, Vec2::new(20.0, 20.0))
+            },
+        );
+        builder.finish();
+        (frame, first, panel, box_rect.centre())
+    };
+
+    let data = crate::test_data::data();
+    let context = Context {
+        size_class: kit_scene::SizeClass::Regular,
+        checks: data
+            .profiles
+            .for_size_class(kit_scene::SizeClass::Regular)
+            .checks,
+        audit: data.audit,
+        size: Size {
+            width: 800.0,
+            height: 600.0,
+        },
+        safe_area: Insets::default(),
+        at: 0,
+    };
+
+    // An opaque painted panel covers the pair: painted_over finds it and text_overlap sees
+    // the lower line as hidden.
+    let (opaque, first, panel, mid) = build(StateBits(StateBits::PAINTED), 1.0);
+    assert_eq!(panels_over(&opaque, first).collect::<Vec<_>>(), vec![panel]);
+    assert_eq!(painted_over(&opaque, first, mid), Some(panel));
+    assert!(text_overlap(&opaque, &context).is_empty());
+
+    // A departing panel, a pass-through dimming tint, or a transparent panel does not cover
+    // what lies under it in either painted_over or text_overlap.
+    for (state, opacity) in [
+        (StateBits(StateBits::PAINTED | StateBits::DEPARTING), 1.0),
+        (
+            StateBits(StateBits::PAINTED | StateBits::PASSES | StateBits::DEPARTING),
+            0.5,
+        ),
+        (
+            StateBits(StateBits::PAINTED | StateBits::DIMMING | StateBits::PASSES),
+            1.0,
+        ),
+        (StateBits(StateBits::PAINTED), 0.0),
+    ] {
+        let (frame, first, _, mid) = build(state, opacity);
+        assert!(panels_over(&frame, first).next().is_none());
+        assert_eq!(painted_over(&frame, first, mid), None);
+        let faults = text_overlap(&frame, &context);
+        assert_eq!(faults.len(), 1);
+        assert_eq!(faults[0].rule, Rule::TextOverlap);
+    }
+}
