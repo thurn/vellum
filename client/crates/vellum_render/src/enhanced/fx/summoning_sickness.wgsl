@@ -1,10 +1,10 @@
-// Dark smoke round a summoning-sick creature, as MTG Arena draws it (`g_Oit-lEcs4` at 2:38,
-// Mindspring Merfolk): a soft, translucent band of smoke that hugs the outside of the card's
-// frame and churns slowly round it, billowing out further in some places than others, and
-// leaving the art clear. The quad is the card grown by `SICKNESS_SMOKE_PAD` card widths on each
-// side, as `kit_frame`'s `SICKNESS_SMOKE_PAD` grows it. The smoke starts on the card's black
-// frame and ends at most 0.15 card widths out, inside the quad, so it needs no fade at the
-// quad's edge.
+// Pale smoke round a summoning-sick creature, shaped and moving as MTG Arena's dark smoke
+// (`g_Oit-lEcs4` at 2:38, Mindspring Merfolk): a soft, translucent band of smoke that hugs the
+// outside of the card's frame and churns slowly round it, billowing out further in some places
+// than others, and leaving the art clear. The quad is the card grown by `SICKNESS_SMOKE_PAD`
+// card widths on each side, as `kit_frame`'s `SICKNESS_SMOKE_PAD` grows it. The smoke starts on
+// the card's black frame and ends at most 0.15 card widths out, inside the quad, so it needs no
+// fade at the quad's edge.
 const VFX_SUMMONING_SICKNESS: u32 = 42u;
 // Matches kit_frame's SICKNESS_SMOKE_PAD.
 const SICKNESS_SMOKE_PAD: f32 = 0.24;
@@ -32,15 +32,19 @@ fn shade_summoning_sickness(
     let far = vfx_fbm(vec2<f32>(cos(b), sin(b)) * (1.3 * ring) + vec2<f32>(5.2, 1.7));
     let smoke = 0.6 * near + 0.4 * far;
     // Where the smoke is thick it billows out up to 0.15 card widths, and where it is thin it
-    // stays a narrow shadow along the frame.
+    // stays a narrow band along the frame, so the band breaks into wisps as Arena's does.
     let reach = 0.085 + 0.065 * smoothstep(0.22, 0.6, smoke);
     let on_frame = smoothstep(-0.03, 0.0, d);
     let out = sqrt(1.0 - smoothstep(-0.01, reach, d));
-    let density = on_frame * out * (0.3 + 0.7 * smoothstep(0.2, 0.7, smoke));
-    let alpha = min(density * 1.05, 0.95) * tint.a;
-    // The thickest wisps catch grey light, so the smoke has body on Vellum's dark table, where
-    // dark smoke alone barely shows.
-    let lit = smoothstep(0.45, 0.8, near) * smoothstep(0.0, 0.04, d) * 0.4;
-    let color = mix(tint.rgb, vec3<f32>(0.36, 0.40, 0.46), lit);
+    let density = on_frame * out * (0.15 + 0.85 * smoothstep(0.22, 0.7, smoke));
+    // Arena's smoke is dark on its light table. Vellum's table is dark, where black smoke can
+    // reach at most about 2:1 contrast, so the smoke is pale (`tint`) and only a thin dark rim
+    // next to the frame keeps it from merging with the card's own edge.
+    let rim = 1.0 - smoothstep(0.0, 0.035, d);
+    let alpha = max(min(density * 0.95, 0.85), 0.55 * rim * on_frame) * tint.a;
+    // The thickest wisps catch more light, so the smoke has body and churns visibly.
+    let lit = smoothstep(0.5, 0.85, near) * smoothstep(0.0, 0.04, d) * 0.6;
+    let pale = mix(tint.rgb, vec3<f32>(0.86, 0.9, 0.96), lit);
+    let color = mix(pale, vec3<f32>(0.02, 0.025, 0.04), rim);
     return vec4<f32>(color * alpha, alpha);
 }
