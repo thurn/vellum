@@ -71,7 +71,9 @@ NO_OBJECT_EVENTS: frozenset[str] = frozenset({"Phase", "ChaosEnsues", "SetInMoti
 PLAYER_SPECS: frozenset[str] = frozenset(
     {"TargetSpec::player()", "TargetSpec::opponent()"}
 )
-YOUR_GRAVEYARD: re.Pattern[str] = re.compile(r"\bcards? in your graveyard\b", re.IGNORECASE)
+YOUR_GRAVEYARD: re.Pattern[str] = re.compile(
+    r"\bcards? in your graveyard\b", re.IGNORECASE
+)
 YOUR_HAND: re.Pattern[str] = re.compile(
     r"\byour hand\b|\bcards? in hand\b", re.IGNORECASE
 )

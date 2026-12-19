@@ -4,6 +4,7 @@ mod debug;
 mod devotion;
 mod payment;
 mod reduce;
+mod terms;
 
 pub use devotion::devotion_symbols;
 pub use payment::{HybridCounts, SymbolCount};
@@ -639,16 +640,6 @@ impl Term {
             kinds: Kinds::Fixed(1 << color.index()),
             amount,
             uniform: false,
-        }
-    }
-
-    /// `amount` mana of any one color, all of one kind chosen together, as "Add X mana of any one
-    /// color, where X is this creature's power." says: the five colors, not colorless.
-    pub const fn counted_of_one_color(amount: Amount) -> Term {
-        Term {
-            kinds: Kinds::Fixed(0b1_1111),
-            amount,
-            uniform: true,
         }
     }
 

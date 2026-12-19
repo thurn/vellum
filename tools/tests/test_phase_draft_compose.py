@@ -188,17 +188,21 @@ def test_a_target_head_that_phase_cut_short_is_rejected() -> None:
 
 
 def test_a_counted_amount_of_any_one_color_is_one_term() -> None:
-    """"{2}, {T}: Add X mana of any one color, where X is the number of other Gates you
+    """ "{2}, {T}: Add X mana of any one color, where X is the number of other Gates you
     control." counts in one term whose mana is all of one color."""
     expression, _ = read("baldur's gate", index=1)
-    assert expression.startswith("Ability::mana_of(Cost::of(mana(\"{2}\"), &[CostPart::TAP]), &[")
+    assert expression.startswith(
+        'Ability::mana_of(Cost::of(mana("{2}"), &[CostPart::TAP]), &['
+    )
     assert "Term::counted_of_one_color(Amount::Count(&Objects::Other(" in expression
 
 
 def test_a_counted_amount_of_colorless_mana_is_one_term() -> None:
-    """"{T}: Add {C} for each Locus on the battlefield." counts colorless mana."""
+    """ "{T}: Add {C} for each Locus on the battlefield." counts colorless mana."""
     expression, _ = read("cloudpost")
-    assert expression.startswith("Ability::mana_of(Cost::TAP, &[Term::counted(ManaColor::Colorless, ")
+    assert expression.startswith(
+        "Ability::mana_of(Cost::TAP, &[Term::counted(ManaColor::Colorless, "
+    )
 
 
 def test_a_counted_amount_of_fewer_than_five_colors_is_rejected() -> None:
