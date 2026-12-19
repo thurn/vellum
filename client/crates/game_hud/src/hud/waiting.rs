@@ -18,7 +18,7 @@ use super::counts::players::orb_point;
 use crate::art::orb;
 use glam::Vec2;
 use kit_base::tokens::{size, space};
-use kit_ui::element::{Align, Anchor, Element, Justify, row};
+use kit_ui::element::{Align, Anchor, Element, Justify, column, row};
 use kit_ui::widgets::{button, tip_label};
 
 /// A press on Let AI play or Open seat under a waiting player's orb, for their seat in the room.
@@ -157,7 +157,9 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
         .pager
         .zip(input.view)
         .and_then(|(_, view)| super::phase::middle_band(input.profile, view));
-    let mut element = row()
+    // On the phone pager's middle band the label and two buttons stack, since at a large font
+    // scale the buttons side by side are wider than the window.
+    let mut element = if band.is_some() { column() } else { row() }
         .name(LINES[waiting.side.index()])
         .align_items(Align::Center)
         .gap(space::S)
