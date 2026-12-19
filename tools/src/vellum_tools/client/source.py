@@ -64,12 +64,28 @@ STREAM_FD = 3
 def take_in_script() -> str:
     """The script lines that read the tar stream into [`SOURCE`]. GNU tar stops at the archive's
     end marker, so `cat` reads whatever padding follows it. The machine must read the whole
-    stream, or the Mac's tar waits on the pipe for ever."""
+    stream, or the Mac's tar waits on the pipe for ever.
+
+    `rsync` keeps the modification times of unchanged files, so Cargo rebuilds only what
+    changed. On cygnus, which runs these scripts natively in the host's home, it once exited
+    with 23 ("some files could not be transferred") on every run for a day, and the script's
+    `set -e` stopped the startup count there. So a failed copy is reported with its code, and
+    the copy is replaced whole with the files that arrived: that costs one rebuild of the
+    workspace's own crates, where the failure cost every count."""
     return f"""rm -rf {INCOMING} && mkdir -p {INCOMING} {SOURCE}
 tar -x -C {INCOMING} <&{STREAM_FD}
 cat <&{STREAM_FD} >/dev/null
 exec {STREAM_FD}<&-
-rsync -r --checksum --delete {INCOMING}/ {SOURCE}/
+if ! rsync -r --checksum --delete {INCOMING}/ {SOURCE}/; then
+  echo "client sources: rsync could not update {SOURCE}; replacing it" >&2
+  chmod -R u+rwX {SOURCE} 2>/dev/null || true
+  if ! rm -rf {SOURCE}; then
+    echo "client sources: cannot remove {SOURCE}; files not owned by $(id -un):" >&2
+    find {SOURCE} ! -user "$(id -u)" -print 2>/dev/null | head -n 20 >&2
+    exit 1
+  fi
+  mv {INCOMING} {SOURCE}
+fi
 """
 
 

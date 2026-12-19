@@ -75,6 +75,36 @@ def test_only_the_take_in_lines_read_the_stream(
     ).read_text() == "fn main() {}\n"
 
 
+def test_a_failed_rsync_replaces_the_copy(tmp_path: Path, bash_executable: str) -> None:
+    """On cygnus rsync once exited 23 on every startup count for a day, and `set -e` stopped
+    each one. A failed copy is now replaced whole with the files that arrived."""
+    sent = tmp_path / "sent"
+    (sent / "engine").mkdir(parents=True)
+    (sent / "engine" / "lib.rs").write_text("fn main() {}\n")
+    archive = subprocess.run(
+        ["tar", "-c", "-f", "-", "-C", str(sent), "engine"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    home = tmp_path / "home"
+    (home / "client-source" / "stale").mkdir(parents=True)
+    (home / "client-source" / "stale" / "old.rs").write_text("old\n")
+    shell = 'export HOME="$PWD"\nset -e\nrsync() { return 23; }\n'
+    done = subprocess.run(
+        [bash_executable, "-c", shell + source.stream_script(source.take_in_script())],
+        input=archive,
+        cwd=home,
+        capture_output=True,
+        check=True,
+        timeout=60,
+    )
+    assert b"replacing it" in done.stderr
+    assert (
+        home / "client-source" / "engine" / "lib.rs"
+    ).read_text() == "fn main() {}\n"
+    assert not (home / "client-source" / "stale").exists()
+
+
 def test_a_file_list_longer_than_a_pipe_holds_is_sent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
