@@ -1,0 +1,240 @@
+//! The question the machine of casting a spell or activating an ability asks at each step,
+//! and how an answer moves it on.
+//!
+//! Implements: none. Asks and applies the choices of the steps its parent module implements.
+
+use super::super::costs::{spent_by_entry, total_cost};
+use super::super::divide;
+use super::super::mana_payment;
+use super::super::parts;
+use super::super::phyrexian;
+use super::super::replicate;
+use super::super::spent;
+use super::super::targets::{target_candidates, target_options};
+use super::{
+    advance, after_mana, announcing, pay_total, settle_optional_payment, target_spec, top,
+};
+use crate::bitboard::Bitboard;
+use crate::card::{Part, Prompt, Purpose};
+use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
+use crate::fixed::Full;
+use crate::layout::{Layout, Queue, UnsignedNumber as _, index};
+use crate::mana;
+use crate::replacement::event::Sink;
+use crate::state::{CastStep, Casting, State, Target};
+use crate::table::GameTable;
+
+/// The open question of the machine.
+pub(crate) fn decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+) -> Result<Decision<L>, Full> {
+    let ask = |kind: DecisionKind, candidates: Candidates<L>, prompt: Prompt| Decision {
+        player: c.player,
+        decider: c.player,
+        kind,
+        candidates,
+        prompt,
+        about: Bitboard::EMPTY,
+        filter: None,
+    };
+    let options = |kind, list, prompt| ask(kind, Candidates::Options(list), prompt);
+    Ok(match c.step {
+        CastStep::X => options(
+            DecisionKind::X,
+            super::super::x_options::x_options(s, t, c)?,
+            Prompt::new(Purpose::X),
+        ),
+        CastStep::Phyrexian => phyrexian::decision(s, t, c)?,
+        CastStep::Replicate { most } => replicate::decision(t, top(s), c.player, most)?,
+        CastStep::Splice => super::super::splice::decision(s, t, c)?,
+        CastStep::Reduced => super::super::reduced::decision(s, t, c)?,
+        CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
+        CastStep::Modes(picks) => super::super::modal::decision(s, t, c, picks)?,
+        CastStep::TargetCount => divide::target_count_decision(
+            s,
+            t,
+            c,
+            target_spec(s, t, top(s), c.spec).expect("the pending target spec"),
+            target_options(s, t, c).count(s),
+        )?,
+        // The targets of one spec are one prompt, which says how many are still to choose.
+        // A spec that can choose players lists them as options, by seat, which a `Choice`
+        // counts in, and then any objects it can also choose, in the candidate order. One
+        // that chooses abilities on the stack lists them as options too.
+        CastStep::Target { left } => ask(
+            DecisionKind::Target,
+            target_candidates(s, t, c)?,
+            Prompt::new(Purpose::Target).most(u16::from(left)),
+        ),
+        CastStep::Divide {
+            place,
+            remaining,
+            most,
+        } => return divide::decision(s, t, top(s), c.player, place, remaining, most),
+        CastStep::Plan | CastStep::PlanAfterMana { .. }
+            if super::super::outlets::offered(s, t, c.player) =>
+        {
+            super::super::outlets::plan_decision(s, t, sink, c)?
+        }
+        CastStep::Plan | CastStep::PlanAfterMana { .. } => {
+            let entry = top(s);
+            let cost = total_cost(s, t, entry, c)?;
+            let mut matched = cost;
+            let plans =
+                mana_payment::plans(s, t, sink, entry, c.cost_choice(), &mut matched, false)?;
+            let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
+            for i in 0..plans.len() {
+                list.push(Opt::Plan(index::<L>(i)))?;
+            }
+            let plan = Prompt::new(Purpose::Mana)
+                .cost(cost.prompt_cost())
+                .part(Part::Plan);
+            options(DecisionKind::PaymentPlan, list, plan)
+        }
+        CastStep::Manual { remaining } => mana_payment::manual_decision(s, t, c, remaining)?,
+        CastStep::Objects(_) => parts::decision(s, t, c)?,
+        CastStep::Outlet {
+            slot,
+            ability,
+            paid,
+            payment,
+        } => super::super::outlets::outlet_decision(s, t, c, slot, ability, paid, payment)?,
+    })
+}
+
+/// Applies an answer to the machine's question: an option, or an object for a target.
+#[allow(clippy::too_many_lines)]
+pub(crate) fn perform<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+    option: Option<Opt<L>>,
+    object: Option<L::Slot>,
+) -> Result<(), Full> {
+    let num = |msg| match option {
+        Some(Opt::Number(n)) => n.to_u8_saturating(),
+        _ => unreachable!("{msg}"),
+    };
+    match c.step {
+        CastStep::X => {
+            let Some(Opt::Number(x)) = option else {
+                unreachable!("an X answer");
+            };
+            s.announce_x(x);
+            c.step = phyrexian::after_x(s, t, top(s), c.free());
+            settle_optional_payment(s, t, &mut c)?;
+        }
+        CastStep::Phyrexian => {
+            c.phyrexian_life = num("Phyrexian life");
+            c.step = replicate::after_phyrexian(s, t, top(s));
+            if matches!(c.step, CastStep::Replicate { .. }) {
+                replicate::settle(s, t, &mut c)?;
+            }
+        }
+        CastStep::Replicate { .. } => {
+            let Some(Opt::Number(count)) = option else {
+                unreachable!("a replicate count");
+            };
+            c.replicates = count;
+            c.step = super::super::modal::first(s, t, top(s));
+        }
+        // One card spliced at a time, until none is left to splice or the player is done.
+        CastStep::Splice => {
+            if !super::super::splice::choose(s, t, sink, &c, option, object)?
+                || !super::super::splice::asks(s, t, &c)?
+            {
+                c.step = announcing(s, t, c.free());
+                settle_optional_payment(s, t, &mut c)?;
+            }
+        }
+        CastStep::Reduced => {
+            super::super::reduced::choose(s, t, &mut c, option, object)?;
+            return pay_total(s, t, sink, c);
+        }
+        CastStep::CostChoice => return super::super::cost_choice::perform(s, t, sink, c, option),
+        CastStep::Modes(picks) => {
+            let x = super::super::costs::announces_x(t, top(s), c.free());
+            c.step = super::super::modal::answer(s, t, &c, picks, option, x)?;
+        }
+        CastStep::TargetCount => {
+            c.step = CastStep::Target {
+                left: num("target count"),
+            }
+        }
+        CastStep::Target { left } => {
+            let target = match (option, object) {
+                (Some(Opt::Player(player)), _) => Target::player(c.spec, player),
+                (Some(Opt::Ability(place)), _) => {
+                    let place = s.peel_stack_entry(place.into())?;
+                    Target::ability(c.spec, place)
+                }
+                (Some(Opt::Object(slot)), _) | (_, Some(slot)) => {
+                    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+                    let slot = crate::objects::copy::peel_spell_copy(s, t, sink, slot)?;
+                    Target::object(c.spec, s.object_ref(slot))
+                }
+                _ => unreachable!("a target"),
+            };
+            s.announce_target(target)?;
+            c.step = CastStep::Target { left: left - 1 };
+        }
+        CastStep::Divide {
+            place, remaining, ..
+        } => return divide::announce(s, t, sink, c, place, remaining, option),
+        CastStep::Plan | CastStep::PlanAfterMana { .. }
+            if !matches!(option, Some(Opt::Plan(_))) =>
+        {
+            let option = option.expect("an answer to a payment");
+            return super::super::outlets::take(s, t, sink, c, option, false);
+        }
+        CastStep::Plan | CastStep::PlanAfterMana { .. } => {
+            let Some(Opt::Plan(i)) = option else {
+                unreachable!("a payment plan");
+            };
+            let entry = top(s);
+            let mut matched = total_cost(s, t, entry, &c)?;
+            let paying = mana::Paying::entry(s, t, entry);
+            let exclude = spent_by_entry(s, t, entry);
+            let plans =
+                mana_payment::plans(s, t, sink, entry, c.cost_choice(), &mut matched, false)?;
+            let spent = mana::pay(
+                s,
+                t,
+                sink,
+                c.player,
+                matched,
+                exclude,
+                plans.get(i.into()).expect("an offered plan"),
+                paying,
+            )?;
+            spent::record(s, t, &c, spent)?;
+            return after_mana(s, t, sink, c);
+        }
+        CastStep::Objects(_) => return parts::perform(s, t, sink, c, option, object),
+        CastStep::Outlet {
+            slot,
+            ability,
+            paid,
+            payment,
+        } => {
+            return super::super::outlets::perform_outlet(
+                s, t, sink, c, slot, ability, paid, payment, option, object,
+            );
+        }
+        CastStep::Manual { remaining } => {
+            return mana_payment::perform_manual(
+                s,
+                t,
+                sink,
+                c,
+                remaining,
+                option.expect("a manual payment"),
+            );
+        }
+    }
+    advance(s, t, sink, c)
+}
