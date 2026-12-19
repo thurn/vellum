@@ -488,8 +488,10 @@ pub fn shared_recording(name: &str, seat: Side) -> Result<Arc<Recording>, String
 ///
 /// When there is no such recording for `seat`, or it could not be recorded.
 pub fn uncached_recording(name: &str, seat: Side) -> Result<Recording, String> {
-    recording_with(name, seat, |name, seat| recordings::decode(name, seat).map(Arc::new))
-        .map(Arc::unwrap_or_clone)
+    recording_with(name, seat, |name, seat| {
+        recordings::decode(name, seat).map(Arc::new)
+    })
+    .map(Arc::unwrap_or_clone)
 }
 
 fn recording_with(
