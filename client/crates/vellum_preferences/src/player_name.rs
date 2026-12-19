@@ -19,6 +19,10 @@ fn first_name(full: &str) -> Option<String> {
 
 #[cfg(target_os = "macos")]
 mod platform {
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "every platform's `full_name` returns `Option`, and other platforms can fail"
+    )]
     pub(super) fn full_name() -> Option<String> {
         Some(objc2_foundation::NSFullUserName().to_string())
     }
