@@ -26,7 +26,7 @@ import re
 
 from ... import set_groups
 from ..amounts import amount
-from ..build import Build, token_face
+from ..build import Build, token_constant, token_face
 from ..node import COLORS, Json, Node, Unsupported, fixed, number, tag
 from ..registry import EFFECTS
 from ..targets import objects_of
@@ -230,20 +230,6 @@ def token_record(code: Node, name: str, keywords: list[str], build: Build) -> Js
     return matches[0]
 
 
-def crate_agrees(record: Json, build: Build) -> None:
-    """Refuses a token whose printings, as the cards of this card's crate link them, differ.
-    The crate's build script gives the crate one `printed::token::` face per token name,
-    from the printings its cards link, and fails the whole crate when they differ (as
-    Penumbra Wurm's black 6/6 Wurm with trample and Roar of the Wurm's green 6/6 Wurm do in
-    one crate). Every such card is refused, whichever is drafted first."""
-    faces = build.crate_token_faces(str(record["name"])) | {token_face(record)}
-    if len(faces) > 1:
-        raise reject_record(
-            f"the cards of this crate link {len(faces)} printings of "
-            f"{record['name']!r} that differ"
-        )
-
-
 def cast_face(record: Json) -> Json:
     faces = record.get("faces")
     if not isinstance(faces, list) or len(faces) != 1 or not isinstance(faces[0], dict):
@@ -283,11 +269,13 @@ def named_static(code: Node, name: str, build: Build) -> str:
     if unaccounted_clause(build):
         raise reject_record("the description has a clause Phase's fields do not")
     record = token_record(code, name, keywords, build)
-    crate_agrees(record, build)
+    # When the cards of this card's crate link printings of the token that differ, the
+    # crate's build script names each with a suffixed constant, and the file names its own.
+    token_name = str(record["name"])
+    face = token_face(record, token_name)
+    printing = token_constant(token_name, face, build.crate_token_faces(token_name))
     static = re.sub(r"\W+", "_", name).strip("_").upper()
-    declaration = (
-        f"static {static}: CardDef = Token::{set_groups.camel(str(record['name']))}"
-    )
+    declaration = f"static {static}: CardDef = Token::{set_groups.camel(printing)}"
     if keywords:
         declaration += (
             ".keywords("

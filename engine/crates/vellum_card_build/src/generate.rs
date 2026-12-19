@@ -8,8 +8,10 @@ use crate::catalogs::Catalogs;
 use crate::complete::{self, Group, Keywords, complete_from_store};
 use crate::files::{CardFile, card_files, set_crates};
 use crate::names::{camel, constant, constant_of_camel};
-use crate::printed::{Subtypes, faces, shape_source, token_face};
+use crate::printed::{Subtypes, faces, shape_source};
 use crate::store::{Record, Store};
+use crate::tokens::{TokenOut, UsedToken};
+use vellum_card_store::TokenLink;
 
 /// The constants `text` reads from a module: each `<module>::<CONSTANT>`, where `module` is
 /// `names::` or `printed::token::`.
@@ -50,7 +52,7 @@ pub(crate) fn camels_used<'a>(text: &'a str, prefix: &str) -> Vec<&'a str> {
 
 /// The `names` constant a `Card::<used>` or `Token::<used>` in a file means, checked to spell
 /// back to `used`: `name_of` looks the constant up.
-fn constant_of_used(
+pub(crate) fn constant_of_used(
     used: &str,
     prefix: &str,
     name_of: impl Fn(&str) -> Result<String, String>,
@@ -126,9 +128,13 @@ pub struct Printed<'a> {
     /// The source of each non-single shape, keyed by the name of its front face.
     shapes: Vec<(String, String)>,
     /// The tokens the crate's cards make, as their records link them.
-    links: Vec<vellum_card_store::TokenLink>,
-    /// The `printed::token::` constants its files use.
-    tokens: Vec<String>,
+    pub(crate) links: Vec<TokenLink>,
+    /// The tokens every card first printed in the crate's sets makes, whether or not it has a
+    /// file: what decides whether a token name's constants are suffixed ([`crate::tokens`]),
+    /// so that a file's constant does not change as other cards gain files.
+    pub(crate) group_links: Vec<TokenLink>,
+    /// The `printed::token::` and `Token::` constants its files use.
+    tokens: Vec<UsedToken>,
 }
 
 impl<'a> Printed<'a> {
@@ -139,8 +145,17 @@ impl<'a> Printed<'a> {
             faces: Vec::new(),
             shapes: Vec::new(),
             links: Vec::new(),
+            group_links: Vec::new(),
             tokens: Vec::new(),
         }
+    }
+
+    /// Notes the tokens every card first printed in `sets` makes.
+    fn group(&mut self, sets: &[String]) -> Result<(), String> {
+        for name in self.store.first_printed_in(sets) {
+            self.group_links.extend(self.store.card(name)?.tokens);
+        }
+        Ok(())
     }
 
     /// Adds the faces of `record`, a card with a file in the crate, and the tokens it makes.
@@ -164,10 +179,11 @@ impl<'a> Printed<'a> {
     }
 
     /// Reads a file of the crate: refuses a typed characteristic and notes the tokens it
-    /// uses. A shared module whose token has printings that differ chooses one with a line
+    /// uses. `own` is the tokens the file's card makes, none for a shared module. A shared
+    /// module whose token has printings that differ chooses one with a line
     /// `// Token printings as made by: <card name>`, which takes the tokens that card's record
     /// links, as a card file's own record does.
-    fn file(&mut self, path: &Path, text: &str) -> Result<(), String> {
+    fn file(&mut self, path: &Path, text: &str, own: &[TokenLink]) -> Result<(), String> {
         if let Some(call) = typed_characteristic(text) {
             return Err(format!(
                 "{}: a printed characteristic is typed by hand ({call}...): the face starts \
@@ -175,6 +191,7 @@ impl<'a> Printed<'a> {
                 path.display()
             ));
         }
+        let mut own = own.to_vec();
         for line in text.lines() {
             if let Some(name) = line.trim().strip_prefix(TOKENS_MADE_BY) {
                 let record = self
@@ -182,59 +199,22 @@ impl<'a> Printed<'a> {
                     .card(name.trim())
                     .map_err(|e| format!("{}: {e}", path.display()))?;
                 self.links.extend(record.tokens.iter().cloned());
+                own.extend(record.tokens);
             }
         }
-        for used in constants_used(text, "printed::token::") {
-            if !self.tokens.iter().any(|t| t == used) {
-                self.tokens.push(used.to_string());
-            }
-        }
-        for used in camels_used(text, "Token::") {
-            let spelled = constant_of_used(used, "Token::", |c| {
-                self.store
-                    .tokens_by_constant(c)
-                    .map(|(name, _)| name.to_string())
-            })
-            .map_err(|e| format!("{}: {e}", path.display()))?;
-            if !self.tokens.contains(&spelled) {
-                self.tokens.push(spelled);
-            }
+        let used = constants_used(text, "printed::token::")
+            .into_iter()
+            .map(|c| (c, false))
+            .chain(camels_used(text, "Token::").into_iter().map(|c| (c, true)));
+        for (written, camel) in used {
+            self.tokens.push(UsedToken {
+                written: written.to_string(),
+                camel,
+                path: path.to_path_buf(),
+                own: own.clone(),
+            });
         }
         Ok(())
-    }
-
-    /// The source of the token `printed::token::<spelled>`, and of its back face if it
-    /// transforms: the one record a card of the crate links, or the store's records of that
-    /// name, which must agree.
-    fn token(&self, spelled: &str) -> Result<(String, Option<String>), String> {
-        let (name, records) = self.store.tokens_by_constant(spelled)?;
-        let linked: Vec<&Record> = records
-            .iter()
-            .filter(|r| {
-                self.links
-                    .iter()
-                    .any(|l| l.name == name && l.scryfall_id == r.scryfall_id)
-            })
-            .collect();
-        let chosen = if linked.is_empty() {
-            records.iter().collect()
-        } else {
-            linked
-        };
-        let mut sources = Vec::new();
-        for record in chosen {
-            sources.push(token_face(record, name, self.subtypes)?);
-        }
-        sources.sort_unstable();
-        sources.dedup();
-        match &sources[..] {
-            [source] => Ok(source.clone()),
-            [] => Err(format!("{name}: no record in the card store")),
-            _ => Err(format!(
-                "printed::token::{spelled}: the store's printings of {name} differ; a card \
-                 of this crate must make it to choose one"
-            )),
-        }
     }
 
     /// The `printed` module.
@@ -253,23 +233,32 @@ impl<'a> Printed<'a> {
         }
         out.push_str("    pub mod token {\n");
         let (mut tokens, mut backs) = (Vec::new(), Vec::new());
-        for spelled in &self.tokens {
-            let (source, back) = self.token(spelled)?;
+        let mut written: Vec<String> = Vec::new();
+        for used in &self.tokens {
+            let TokenOut {
+                constant: spelled,
+                camel,
+                source,
+                back,
+            } = self.resolve(used)?;
+            if written.contains(&spelled) {
+                continue;
+            }
             writeln!(
                 out,
                 "        pub const {spelled}: vellum_card::Face = {source};"
             )
             .unwrap();
-            let (name, _) = self.store.tokens_by_constant(spelled)?;
-            tokens.push((camel(name)?, format!("printed::token::{spelled}")));
+            tokens.push((camel.clone(), format!("printed::token::{spelled}")));
             if let Some(back) = back {
                 writeln!(
                     out,
                     "        pub const {spelled}_BACK: vellum_card::Face = {back};"
                 )
                 .unwrap();
-                backs.push((camel(name)?, format!("printed::token::{spelled}_BACK")));
+                backs.push((camel, format!("printed::token::{spelled}_BACK")));
             }
+            written.push(spelled);
         }
         out.push_str("    }\n}\n\n");
         let faces: Vec<(String, String)> = self
@@ -367,6 +356,7 @@ fn set_crate_source_for_files(
     printed: &mut Printed,
 ) -> Result<String, String> {
     let store = printed.store;
+    printed.group(group.sets)?;
     // This crate's own cards' names, and the other cards' names its files use.
     let mut constants = BTreeMap::new();
     let mut used_names = BTreeMap::new();
@@ -383,8 +373,9 @@ fn set_crate_source_for_files(
         let own = constant(name)?;
         let text = std::fs::read_to_string(&file.path)
             .map_err(|e| format!("{}: {e}", file.path.display()))?;
-        printed.card(&store.card(name)?)?;
-        printed.file(&file.path, &text)?;
+        let record = store.card(name)?;
+        printed.card(&record)?;
+        printed.file(&file.path, &text, &record.tokens)?;
         for used in constants_used(&text, "names::") {
             if !used_names.contains_key(used) {
                 let named = store
@@ -536,7 +527,7 @@ pub fn shared_source(dir: &Path, printed: &mut Printed) -> Result<String, String
     for path in paths {
         let text =
             std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        printed.file(&path, &text)?;
+        printed.file(&path, &text, &[])?;
     }
     printed.source()
 }

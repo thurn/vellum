@@ -92,7 +92,25 @@ fn store_text() -> String {
             &[&face("Human Token", "Token Creature — Human", &rest)],
         )
     };
+    // Two cards of one set that each make a Human Token, printed white and red.
+    let maker = |name, id, token| {
+        record(
+            "card",
+            name,
+            id,
+            Some("lea"),
+            &[&face(name, "Sorcery", ",\"mana_cost\":\"{1}\"")],
+        )
+        .replace(
+            "\"layout\"",
+            &format!(
+                "\"tokens\":[{{\"name\":\"Human Token\",\"scryfall_id\":\"{token}\"}}],\"layout\""
+            ),
+        )
+    };
     let mut lines = [
+        maker("Test Muster", "m", "h1"),
+        maker("Test Rally", "r", "h2"),
         record(
             "card",
             "Fire // Ice",
@@ -353,6 +371,67 @@ fn a_shared_token_rejects_conflicting_printings() {
     let subtypes = subtypes();
     let error = shared_source(&shared.0, &mut Printed::new(&store, &subtypes)).unwrap_err();
     assert!(error.contains("printings of Human Token differ"), "{error}");
+    assert!(
+        error.contains("printed::token::HUMAN_TOKEN_W (Token::HumanTokenW)")
+            && error.contains("printed::token::HUMAN_TOKEN_R (Token::HumanTokenR)"),
+        "{error}"
+    );
+}
+
+/// Two cards of one crate that make printings of one token name that differ each name their
+/// own printing with a constant suffixed by its colors, and the bare constant then fails with
+/// the suffixed ones, as does a file naming a printing its own card does not make.
+#[test]
+fn two_printings_of_one_token_name_share_a_crate() {
+    let store = Store::parse(&store_text()).unwrap();
+    let scratch = Scratch::new("token-printings");
+    scratch.write("lea/test_muster.rs", "Token::HumanTokenW");
+    scratch.write("lea/test_rally.rs", "printed::token::HUMAN_TOKEN_R");
+    let source = crate_source(&scratch.0, &store).unwrap();
+    for wanted in [
+        "pub const HUMAN_TOKEN_W: vellum_card::Face = vellum_card::Face::EMPTY",
+        "pub const HUMAN_TOKEN_R: vellum_card::Face = vellum_card::Face::EMPTY",
+        "pub const HumanTokenW: vellum_card::Face = printed::token::HUMAN_TOKEN_W;",
+        "pub const HumanTokenR: vellum_card::Face = printed::token::HUMAN_TOKEN_R;",
+    ] {
+        assert!(source.contains(wanted), "{wanted} in {source}");
+    }
+    assert!(!source.contains("HUMAN_TOKEN:"), "{source}");
+
+    scratch.write("lea/test_rally.rs", "Token::HumanToken");
+    let error = crate_source(&scratch.0, &store).unwrap_err();
+    assert!(
+        error.contains("printings of Human Token differ")
+            && error.contains("printed::token::HUMAN_TOKEN_W (Token::HumanTokenW)"),
+        "{error}"
+    );
+
+    scratch.write("lea/test_rally.rs", "printed::token::HUMAN_TOKEN_W");
+    let error = crate_source(&scratch.0, &store).unwrap_err();
+    assert!(
+        error.contains(
+            "test_rally.rs: printed::token::HUMAN_TOKEN_W: this file's card makes no \
+                        Human Token with that face"
+        ),
+        "{error}"
+    );
+
+    // Whether a name's constants are suffixed is decided by every card of the crate's sets,
+    // with a file or not, so a lone file names its printing as it will once both have files.
+    std::fs::remove_file(scratch.0.join("lea/test_rally.rs")).unwrap();
+    let sets = ["lea".to_string()];
+    let group = Group {
+        sets: &sets,
+        keywords: Group::NONE.keywords,
+    };
+    let source = set_crate_source(
+        &scratch.0,
+        "../crate",
+        &group,
+        &mut Printed::new(&store, &subtypes()),
+    )
+    .unwrap();
+    assert!(source.contains("pub const HUMAN_TOKEN_W:"), "{source}");
 }
 
 /// A card file never types what its record prints, and a face the engine cannot hold fails

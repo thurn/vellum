@@ -222,6 +222,11 @@ impl Store {
             .ok_or(format!("{name}: no record in the card store"))
     }
 
+    /// The records of the token or emblem named `name`.
+    pub fn tokens_named(&self, name: &str) -> Vec<Record> {
+        vellum_card_store::Store::new(self.text.as_bytes()).tokens(name)
+    }
+
     /// The token or emblem a `printed::token::<constant>` means, and each of its records.
     ///
     /// # Errors

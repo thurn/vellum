@@ -1910,5 +1910,230 @@
     "text": "You can't sacrifice a Blood token to pay multiple costs."
    }
   ]
+ },
+ "Penumbra Wurm": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Wurm"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Trample"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Penumbra Wurm",
+  "non_ability_text": null,
+  "oracle_text": "Trample\nWhen this creature dies, create a 6/6 black Wurm creature token with trample.",
+  "power": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "printings": [
+   "APC",
+   "PLST",
+   "UMA",
+   "VMA"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "abccb19f-098b-4453-b7bc-838ad5914ebe",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature dies, create a 6/6 black Wurm creature token with trample.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Black"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [
+       "Trample"
+      ],
+      "name": "Wurm",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 6
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 6
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Wurm"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Roar of the Wurm": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Create a 6/6 green Wurm creature token.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "Green"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "enters_attacking": false,
+     "keywords": [],
+     "name": "Wurm",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 6
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 6
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Wurm"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Flashback": {
+     "data": {
+      "generic": 3,
+      "shards": [
+       "Green"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 6,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Roar of the Wurm",
+  "non_ability_text": null,
+  "oracle_text": "Create a 6/6 green Wurm creature token.\nFlashback {3}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "power": null,
+  "printings": [
+   "DDS",
+   "EMA",
+   "F07",
+   "HA3",
+   "ODY",
+   "PLST",
+   "PRM",
+   "VMA",
+   "WC02",
+   "WC03"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "b8b9e6fd-b3ed-4fbc-8753-74018fa33caa",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
  }
 }

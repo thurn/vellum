@@ -28,6 +28,7 @@ pub mod names;
 pub mod printed;
 pub mod shortcuts;
 pub mod store;
+pub mod tokens;
 
 pub use generate::{
     Printed, card_names, names_source, registry, registry_source, set_crate, set_crate_source,

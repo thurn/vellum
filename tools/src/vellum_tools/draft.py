@@ -390,12 +390,12 @@ def linked_token_faces() -> dict[tuple[str, str], frozenset[str]]:
     """For each crate and token name, the distinct faces (`phase_draft.build.token_face`)
     of that token's printings that the crate's cards link, from the whole store."""
     groups = crate_groups()
-    faces: dict[str, str] = {}
+    tokens: dict[str, Json] = {}
     links: list[tuple[str, str, str]] = []
     with card_store.Store() as store:
         for kind, record in store:
             if kind == "token":
-                faces[str(record["scryfall_id"])] = token_face(record)
+                tokens[str(record["scryfall_id"])] = record
                 continue
             try:
                 crate = groups.group_of(record)
@@ -405,8 +405,9 @@ def linked_token_faces() -> dict[tuple[str, str], frozenset[str]]:
                 links.append((crate, str(part["name"]), str(part["scryfall_id"])))
     out: dict[tuple[str, str], set[str]] = {}
     for crate, name, scryfall_id in links:
-        if scryfall_id in faces:
-            out.setdefault((crate, name), set()).add(faces[scryfall_id])
+        if scryfall_id in tokens:
+            face = token_face(tokens[scryfall_id], name)
+            out.setdefault((crate, name), set()).add(face)
     return {key: frozenset(value) for key, value in out.items()}
 
 

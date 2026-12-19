@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import cast
 
+from .. import set_groups
 from .node import Json, Unsupported
 
 # A predicate over (Phase field, raw node) that a keyword reader adds to `Build.drops`.
@@ -15,10 +17,104 @@ Drop = Callable[[str, Json], bool]
 Split = Callable[[str, Json], list[Json] | None]
 
 
-def token_face(record: Json) -> str:
-    """The printed faces of a token record as one comparable text: two printings of a token
-    with equal texts start the same `printed::token::` face."""
-    return json.dumps(record.get("faces"), sort_keys=True)
+# The face fields the build script's printed face reads (`face_source` in
+# `engine/crates/vellum_card_build/src/printed.rs`), and the words of a face's text that
+# change it.
+FACE_FIELDS = (
+    "name",
+    "mana_cost",
+    "type_line",
+    "colors",
+    "color_indicator",
+    "power",
+    "toughness",
+    "loyalty",
+    "defense",
+)
+FACE_WORDS = ("changeling", "devoid", "prototype", "+ |")
+
+
+def token_face(record: Json, name: str) -> str:
+    """The printed face of the token `name` that a token record holds, as one comparable
+    text: two printings with equal texts start the same `printed::token::` face. It holds
+    what the build script's `token_face` reads (`vellum_card_build`'s `printed.rs`): of two
+    tokens printed on one card, the face named `name`; of a double-faced token that
+    transforms, both faces; of another double-faced token, its front. A face's keywords are
+    not part of it: a card file adds a token's keywords itself."""
+    faces = [
+        f for f in cast(list[Json], record.get("faces") or []) if isinstance(f, dict)
+    ]
+    layout = record.get("layout")
+    if layout == "flip" and all(
+        str(f.get("type_line", "")).startswith("Token") for f in faces
+    ):
+        faces = [f for f in faces if f.get("name") == name]
+    elif layout == "double_faced_token" and not (
+        faces and "Transform this" in str(faces[0].get("oracle_text") or "")
+    ):
+        faces = faces[:1]
+    kept: list[dict[str, object]] = []
+    for face in faces:
+        text = str(face.get("oracle_text") or "").lower()
+        fields: dict[str, object] = {k: face.get(k) for k in FACE_FIELDS}
+        fields["words"] = [w for w in FACE_WORDS if w in text]
+        kept.append(fields)
+    return json.dumps(kept, sort_keys=True)
+
+
+def token_constant(name: str, face: str, faces: frozenset[str]) -> str:
+    """The `printed::token::` constant of the face `face` (a `token_face`) of the token
+    `name`, among `faces`, the distinct faces of that name the cards of its crate link.
+
+    The build script's `vellum_card_build::tokens` spells the same: the bare constant of
+    the name when it has one face, else the name's constant with a suffix of the colors
+    (`W`, `U`, `B`, `R`, `G`, or `C` for none), the power and toughness (`6_6`) and the type
+    line without "Token", only as far as needed to tell the faces apart."""
+    bare = set_groups.constant(name)
+    every = sorted(faces | {face})
+    if len(every) == 1:
+        return bare
+    parts = {f: suffix_parts(name, f) for f in every}
+    for depth in (1, 2, 3):
+        suffixes = {f: "_".join(p for p in parts[f][:depth] if p) for f in every}
+        if len(set(suffixes.values())) == len(every):
+            return f"{bare}_{suffixes[face]}"
+    raise Unsupported(
+        f"Token: printings of {name!r} differ in more than colors, power and toughness, "
+        "and type line",
+        "effect:Token.printings",
+    )
+
+
+def suffix_parts(name: str, face: str) -> tuple[str, str, str]:
+    """The colors, power and toughness, and type line without "Token" of the face of a
+    `token_face` named `name`, or of its front, as a suffix spells them."""
+    faces = cast(list[Json], json.loads(face))
+    named = [f for f in faces if isinstance(f, dict) and f.get("name") == name]
+    first = cast(Json, (named or faces or [{}])[0])
+    indicator = first.get("color_indicator")
+    colors = cast(
+        list[str],
+        indicator if isinstance(indicator, list) else first.get("colors") or [],
+    )
+    letters = "".join(c for c in "WUBRG" if c in colors) or "C"
+    power, toughness = first.get("power"), first.get("toughness")
+    strength = (
+        f"{stat(str(power))}_{stat(str(toughness))}"
+        if power is not None and toughness is not None
+        else ""
+    )
+    line = str(first.get("type_line", "")).strip()
+    line = line.removeprefix("Token").strip()
+    return letters, strength, set_groups.constant(line) if line else ""
+
+
+def stat(value: str) -> str:
+    """A power or toughness as a constant can spell it: its letters and digits, `*` as X."""
+    spelled = "".join(
+        c for c in value.replace("*", "X") if c.isascii() and c.isalnum()
+    ).upper()
+    return spelled or "X"
 
 
 @dataclass(frozen=True)
@@ -94,9 +190,8 @@ class Build:
     # printing of the token that this card links, where the store has several of that name.
     card_name: str = ""
     # The distinct `token_face`s of the token printings of one name that the cards of this
-    # card's crate link. A crate has one `printed::token::` constant per token name, which
-    # the crate's build script takes from the printings its cards link, so a token whose
-    # name the crate's cards link in printings that differ fails the whole crate's build.
+    # card's crate link, with files or not. When they differ, the crate's build script names
+    # each with a suffixed `printed::token::` constant (`token_constant`).
     crate_token_faces: Callable[[str], frozenset[str]] = field(
         default=lambda _: frozenset()
     )

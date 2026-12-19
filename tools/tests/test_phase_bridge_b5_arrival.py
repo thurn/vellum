@@ -2,13 +2,14 @@
 
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 
 from vellum_tools import card_store
 from vellum_tools.phase_draft import effects
 from vellum_tools.phase_draft.bridge import b5_arrival
-from vellum_tools.phase_draft.build import Build
+from vellum_tools.phase_draft.build import Build, token_constant, token_face
 from vellum_tools.phase_draft.node import Json, Node, Unsupported
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b5-arrival.json"
@@ -212,28 +213,53 @@ def test_a_named_card_makes_its_token_choice_a_line_of_the_file() -> None:
     assert f"// Token printings as made by: {name}" in build.uses
 
 
-def test_a_token_whose_crate_links_printings_that_differ_is_rejected() -> None:
-    """A crate's build script gives it one `printed::token::` face per token name, from the
-    printings its cards link, and panics when those differ, which fails every card of the
-    crate. So a card is refused when its crate links another printing of its token."""
-    name = "Aatchik, Emerald Radian"
-    description = trigger(name)["description"]
-    assert isinstance(description, str)
-    build = Build(
-        made_tokens=lambda: made(name),
-        crate_token_faces=lambda token: frozenset({token, "another printing"}),
-    )
-    with pytest.raises(Unsupported, match="printings of 'Insect Token' that differ"):
-        read(execute(name)["effect"], description, build)
-
-
-def test_the_crate_of_both_wurm_makers_links_two_wurm_faces() -> None:
-    """Penumbra Wurm's black 6/6 Wurm with trample and Roar of the Wurm's green 6/6 Wurm are
-    both in `cards_2001`, whose build script panicked when drafts of both made a Wurm.
-    """
+def wurm_maker(name: str) -> tuple[str, Build]:
+    """Reads the Wurm token of `name`, one of the two Wurm makers of the crate `cards_2001`,
+    with the faces of the Wurm Token that the cards of its crate link."""
     from vellum_tools import draft
 
     with card_store.Store() as store:
-        record = store.card("Roar of the Wurm")
+        record = store.card(name)
     assert record is not None
-    assert len(draft.crate_token_faces(record, "Wurm Token")) == 2
+    build = Build(
+        made_tokens=lambda: made(name),
+        crate_token_faces=lambda token: draft.crate_token_faces(record, token),
+    )
+    found = CARDS[name]
+    executes = (
+        [t["execute"] for t in cast(list[Json], found["triggers"])]
+        if found["triggers"]
+        else cast(list[Json], found["abilities"])
+    )
+    effect = cast(Json, executes[0])["effect"]
+    return read(effect, cast(str, found["oracle_text"]), build)
+
+
+def test_two_wurm_makers_of_one_crate_name_their_own_printings() -> None:
+    """Penumbra Wurm's black 6/6 Wurm with trample and Roar of the Wurm's green 6/6 Wurm
+    are both in `cards_2001`. The crate's build script names each printing with a constant
+    suffixed by its colors, and each card's file names the printing its own card makes.
+    """
+    _, build = wurm_maker("Penumbra Wurm")
+    assert build.statics == [
+        "static WURM: CardDef = Token::WurmTokenB.keywords(Keywords::TRAMPLE).card();"
+    ]
+    _, build = wurm_maker("Roar of the Wurm")
+    assert build.statics == ["static WURM: CardDef = Token::WurmTokenG.card();"]
+
+
+def test_printings_that_only_a_suffix_of_colors_stats_and_types_cannot_part_are_rejected() -> (
+    None
+):
+    """Two printings of one token name whose faces differ in a characteristic no suffix
+    spells, such as a mana cost, leave the file no constant to name its own."""
+    with card_store.Store() as store:
+        record = store.card("Roar of the Wurm")
+        assert record is not None
+        wurm = store.made_by(record)[0]
+    face = token_face(wurm, "Wurm Token")
+    faces = cast(list[Json], wurm["faces"])
+    other = {**wurm, "faces": [{**cast(dict[str, Json], faces[0]), "mana_cost": "{G}"}]}
+    with pytest.raises(Unsupported) as error:
+        token_constant("Wurm Token", face, frozenset({token_face(other, "Wurm Token")}))
+    assert error.value.node_kind == "effect:Token.printings"
