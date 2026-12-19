@@ -114,8 +114,8 @@ def test_a_siege_is_rejected_until_its_intrinsic_ability_is_written() -> None:
 def test_a_fuse_card_is_rejected_but_its_unfused_neighbour_is_not() -> None:
     fused = record("split", ("fire", "Instant"), ("ice", "Instant"))
     fused["faces"][1]["oracle_text"] += "\nFuse (You may cast both halves.)"  # type: ignore[index]
-    assert [c.node_kind for c in draft_faces.compose(fused, PHASE, tuple).unresolved] == [
-        "layout:fuse"
-    ]
+    assert [
+        c.node_kind for c in draft_faces.compose(fused, PHASE, tuple).unresolved
+    ] == ["layout:fuse"]
     plain = record("split", ("fire", "Instant"), ("ice", "Instant"))
     assert draft_faces.compose(plain, PHASE, tuple).complete

@@ -86,14 +86,25 @@ def unsupported_shape(record: Json) -> list[Clause]:
     """A card whose layout needs an intrinsic ability or a combined face that this draft
     does not write. A Siege needs `Ability::siege()` first among its front face's abilities
     and a fused split card needs `Face::fused(..)` with a combined spell; without them the
-    definition check panics in const evaluation, so each blocks the card with its reason."""
+    definition check panics in const evaluation, so each blocks the card with its reason.
+    """
     faces = cast(list[Json], record.get("faces", []))
     text = " ".join(str(face.get("oracle_text", "")) for face in faces)
     types = " ".join(str(face.get("type_line", "")) for face in faces)
     if "Siege" in types.split():
-        return [Clause(str(record.get("name")), "A Siege needs Ability::siege()", "layout:Siege")]
+        return [
+            Clause(
+                str(record.get("name")),
+                "A Siege needs Ability::siege()",
+                "layout:Siege",
+            )
+        ]
     if re.search(r"^Fuse\b", text, re.MULTILINE):
-        return [Clause(str(record.get("name")), "A fuse card needs a fused face", "layout:fuse")]
+        return [
+            Clause(
+                str(record.get("name")), "A fuse card needs a fused face", "layout:fuse"
+            )
+        ]
     return []
 
 

@@ -453,9 +453,13 @@ def mana(code: Node, build: Build) -> str:
         color = next(iter(names))
         if color not in COLORS or any(not isinstance(c, str) for c in colors):
             raise reject("Mana", "produced.colors", f"unsupported {color!r}")
-        result = f"add_mana_of_kind(you(), ManaColor::{color}, Amount::Fixed({len(colors)}))"
+        result = (
+            f"add_mana_of_kind(you(), ManaColor::{color}, Amount::Fixed({len(colors)}))"
+        )
     elif kind == "Colorless":
-        result = f"add_mana_of_kind(you(), ManaColor::Colorless, Amount::Fixed({count}))"
+        result = (
+            f"add_mana_of_kind(you(), ManaColor::Colorless, Amount::Fixed({count}))"
+        )
     elif kind == "AnyOneColor":
         options = items(produced.take("color_options"))
         if sorted(map(str, options)) != sorted(c for c in COLORS if c != "Colorless"):
