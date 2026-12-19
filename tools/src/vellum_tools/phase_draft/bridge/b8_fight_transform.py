@@ -11,11 +11,11 @@ exactly the one target it names.
 - A side that is a new target ("target creature you control") becomes the next `TargetSpec`,
   and its expression is renumbered to `nth_target(n)`, because the target reader always
   writes `target()`.
-- "Another target creature" in a spell, beside a first target, is `TargetSpec::distinct()`
-  (CR 115.3: "the same target can't be chosen multiple times for any one instance of the
-  word 'target' on the spell"; two words of "target" may name one object unless the text
-  says "another"). In a permanent's ability beside the permanent itself the target reader
-  already writes `.other()`.
+- "Another target creature" in a spell, beside a first target, is `TargetSpec::distinct()`.
+  CR 115.3: "If the spell or ability uses the word "target" in multiple places, the same
+  object or player can be chosen once for each instance of the word "target" (as long as it
+  fits the targeting criteria)." The word "another" takes that freedom away. In a
+  permanent's ability beside the permanent itself the target reader already writes `.other()`.
 - `SelfRef`, `EnchantedBy` and `ParentTarget` sides name an object no target chooses.
 
 Rejected, each as `effect:Fight.<field>`, because Phase has lost words from the Oracle text:
