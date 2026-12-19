@@ -17,10 +17,34 @@ use super::{Client, Screen, features, own, result};
 
 impl Client {
     /// The frame at `now`, in nanoseconds since the client started.
+    ///
+    /// A part of the frame can read what a later part of the same frame changes: the step row,
+    /// the prompt and the revealed cards' pill read the table before the table ends or starts a
+    /// script or opens a span, and the inspector, pile counts and hover read what this frame drew
+    /// under the pointer. When drawing changed any of those, `settling` says so, and a host that
+    /// draws again at the same time, after `prepare`, until it does not, gets a frame that is a
+    /// function of `now` and the inputs alone, however often or seldom it drew before
+    /// (docs/vellum-3d.md, "Determinism").
     pub fn frame(&mut self, now: u64) -> &Frame {
-        if self.hold_bug_picture(now) || self.reuse_game_frame(now) {
-            return &self.frame;
+        self.settle = false;
+        if !(self.hold_bug_picture(now) || self.reuse_game_frame(now)) {
+            let progress = self.show.script_progress();
+            self.draw(now);
+            self.settle |= self.show.script_progress() != progress;
         }
+        &self.frame
+    }
+
+    /// Whether the frame just drawn changed what an earlier part of it read, so that a frame
+    /// drawn again at the same time differs (`Client::frame`).
+    #[must_use]
+    pub fn settling(&self) -> bool {
+        self.settle
+    }
+
+    /// Draws the frame at `now`, and sets `settle` from what drawing it changed under the
+    /// pointer and in the prompt and opening.
+    fn draw(&mut self, now: u64) {
         self.now = now;
         let hovered_pile = self.hovered_pile();
         self.features.begin_frame(now);
@@ -128,7 +152,6 @@ impl Client {
         self.finish_frame(now, table_now, transitioning);
         self.update_navigation(transitioning);
         self.place_story();
-        &self.frame
     }
 
     /// Whether a menu open now draws over the empty table. The menu draws over a game in
@@ -202,6 +225,11 @@ impl Client {
         let own_due = self.features.prompts.due() && self.show.settled();
         let inspecting = self.features.inspector().needs_frame(self.hovered_slot());
         let opening_pending = self.features.opening.view_pending(&self.show);
+        let piles_due = self
+            .features
+            .piles()
+            .due(self.show.pointer().hovered_pile());
+        self.settle = hover_pose_changed || own_due || opening_pending || inspecting || piles_due;
         // The console pauses the table, but a report beneath it can still finish its capture.
         self.wake = if self.console_open() && !transitioning {
             self.bug_wake(table_now)
@@ -212,10 +240,7 @@ impl Client {
             || own_due
             || opening_pending
             || inspecting
-            || self
-                .features
-                .piles()
-                .due(self.show.pointer().hovered_pile())
+            || piles_due
         {
             Wake::Now
         } else {

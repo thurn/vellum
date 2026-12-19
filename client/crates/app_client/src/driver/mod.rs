@@ -19,6 +19,7 @@ mod gesture;
 mod glyphs;
 mod keys;
 mod playthrough;
+mod rate;
 mod recording;
 mod setup;
 pub use setup::Opening;
@@ -90,6 +91,21 @@ enum RenderState {
     NeedsSettle,
 }
 
+/// The most times `Page::render` draws a frame again at one time while the client is settling
+/// (`Client::settling`): bounded, so that a client that never settles cannot hold the clock.
+const SETTLE_DRAWS: usize = 2;
+
+/// Where `Page::advance_until` stops the clock on its way to its target.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stops {
+    /// At every tick while the client asks to be drawn at every tick, as a display draws it.
+    EveryTick,
+    /// Only where the client or the recording has an event of its own (`Page::next_event`).
+    /// The check pass stops so: a frame depends only on the clock and the inputs
+    /// (`Client::frame`), so the ticks between two check times change nothing it reads.
+    Events,
+}
+
 /// A recording played through a client, for one seat in one window.
 pub struct Page {
     /// The recording and what is read from it, shared with the pages `fresh` makes, which
@@ -155,6 +171,8 @@ pub struct Page {
     /// Whether nothing has run on the client since `begin` gave it the recording's start, so
     /// that the page equals a fresh copy of itself (`Page::fresh`).
     clean: bool,
+    /// Where `advance_until` stops the clock on its way to its target.
+    stops: Stops,
 }
 
 impl Page {
@@ -669,6 +687,7 @@ impl Page {
             return;
         }
         let had_input = self.given_at.last().is_some_and(|&at| at == self.now);
+        let mut settled = 0;
         loop {
             self.client.prepare_scroll(self.now);
             self.client.prepare_story(self.now);
@@ -688,6 +707,12 @@ impl Page {
                 answered = true;
             }
             if !answered {
+                // A frame that changed what an earlier part of it read is drawn again, so that
+                // the frame at a time is the same however often the clock was stopped before.
+                if self.client.settling() && settled < SETTLE_DRAWS {
+                    settled += 1;
+                    continue;
+                }
                 break;
             }
         }
@@ -744,8 +769,11 @@ impl Page {
                 return;
             }
             let waiting = held != Some(self.released);
-            self.now = self
-                .next_frame()
+            let next = match self.stops {
+                Stops::EveryTick => self.next_frame(),
+                Stops::Events => self.next_event(),
+            };
+            self.now = next
                 .min(self.reply_due().filter(|_| waiting).unwrap_or(u64::MAX))
                 .min(target);
             self.render_state = RenderState::Dirty;

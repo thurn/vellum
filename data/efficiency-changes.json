@@ -2590,5 +2590,10 @@
     "label": "`just card ingest --measure` runs the `ui` and `fuzz` steps only over the cards that passed every earlier step, since a card that already failed cannot land in the run. In the measuring run over every crate on Dec 19, 2026, those two steps took 74 of the run's 106.5 minutes (fuzz 3,173 s for 104,596 games, mostly singles of the 5,200 cards in a failing pool game; ui 1,249 s) and changed no outcome, because every one of the 9,993 cards had already failed an earlier step. Expected saving: most of those 74 minutes in every measuring run, less the fixed cost of the two steps' builds (about 280 s for fuzz).",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The `client-interface` check pass draws a recording only at its check times, once each, instead of at every tick between them and twice at each animating instant. This relies on the client's frame being a function of its clock and inputs: the replay driver now draws again at one time while `Client::settling` says a draw changed what an earlier part of the frame read (the step row, prompt and revealed cards' pill read the table before it ended a script or opened a span), and a script compiled over frames compiles its steps by its clock rather than by frames drawn. On 2,953 checks (every 70th listed), interleaved runs on Dec 19, 2026 took 141.0 to 141.4 user-seconds before and 120.8 to 120.9 after (-14.5%), with the same verdicts. The family spent about 120 core-hours a week, so expected saving: about 17 core-hours a week.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

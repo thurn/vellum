@@ -13,7 +13,9 @@ CLIENT_SOURCE = "client/crates/app_client/src/client/mod.rs"
 # the feature registry itself. Review new shared state here. A screen, overlay or HUD
 # piece keeps its transient state in its own registered Feature::State. `words` is the one
 # formatter every view that draws a message is passed. `table_scenes` is the gameplay background
-# drawn for the session's game, which every frame carries beside `tier`.
+# drawn for the session's game, which every frame carries beside `tier`. `settle` is frame
+# coordination beside `wake`: whether the frame just drawn changed what an earlier part of it
+# read, so that a host draws again at the same time (`Client::settling`).
 CORE_FIELDS = """
 frame: Frame
 probe: Option<game_probe::explain::Probe>
@@ -30,6 +32,7 @@ views: usize
 platform: Platform
 now: u64
 wake: Wake
+settle: bool
 requests: VecDeque<Request>
 commands: VecDeque<SessionCommand>
 tier: Tier

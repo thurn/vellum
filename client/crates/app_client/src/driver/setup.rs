@@ -157,6 +157,7 @@ impl Page {
             stub_atlas: true,
             render_state: super::RenderState::Dirty,
             clean: false,
+            stops: super::Stops::EveryTick,
         };
         page.begin()
             .map_err(|error| DriverError(error.to_string()))?;
@@ -375,6 +376,7 @@ impl Page {
             stub_atlas: self.stub_atlas,
             render_state: super::RenderState::Dirty,
             clean: false,
+            stops: super::Stops::EveryTick,
         };
         page.begin()
             .expect("the replay font was already registered");

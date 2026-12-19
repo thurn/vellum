@@ -174,6 +174,20 @@ objects, shaping text or laying out a changed feature. Fixed ordering and seeded
 particle motion make the output reproducible. Playback tests own the clock and
 can stop between any two inputs.
 
+A frame is also a function of its time and the inputs alone, however often the
+host drew before it: a host that skips frames sees what one that draws every
+display refresh sees, provided it draws again at the same time while
+`Client::settling` says so. The client says so when drawing changed something an
+earlier part of the frame read: a script ended or began, or an arrow, mark or
+revealed card opened or ended (the step row, the prompt and the revealed cards'
+pill read the table before it is drawn), or the hover, the inspector or a pile
+count changed with what the frame drew under the pointer. The replay driver
+(`Page::render`) draws again so. A script compiled over frames compiles its
+steps by the time on its clock, never by the number of frames drawn. The
+interface check pass relies on all this: it draws only at its check times, once
+each, and `drawing_rate_differences_*` in `vellum_inspect_tests` holds the
+property on a few recordings.
+
 A view that arrives during a script queues behind it. If the window changes
 during playback, the client recomputes the resting layout and preserves
 continuity into the new poses.

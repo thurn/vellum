@@ -131,6 +131,8 @@ pub struct Lit {
     /// over every script played so far, of how much shorter it took in real time than on its
     /// own clock.
     ahead: u64,
+    /// How many times a span has opened, begun to go or been forgotten (`Lit::changes`).
+    changes: u64,
 }
 
 impl Lit {
@@ -143,7 +145,15 @@ impl Lit {
             streaks: Vec::with_capacity(capacity),
             aims: Vec::with_capacity(capacity),
             ahead: 0,
+            changes: 0,
         }
+    }
+
+    /// A count that grows whenever a span opens, begins to go or is forgotten, so that a
+    /// caller can tell whether the spans changed between two times it looked.
+    #[must_use]
+    pub fn changes(&self) -> u64 {
+        self.changes
     }
 
     /// The arrows to the pointer drawn now.
@@ -182,6 +192,7 @@ impl Lit {
     }
 
     fn open_span(&mut self, span: Span, over: Interval, whole: u64) {
+        self.changes += 1;
         if let Span::Revealed { slot, cause } = span {
             for open in &mut self.open {
                 if let Span::Revealed {
@@ -220,6 +231,7 @@ impl Lit {
             .find(|open| open.ends.is_none() && matches(&open.span))
         {
             open.ends = Some(over);
+            self.changes += 1;
         }
     }
 
@@ -260,6 +272,7 @@ impl Lit {
 
     /// Drops every span and streak, as a script with a reset does.
     pub fn clear(&mut self) {
+        self.changes += 1;
         self.open.clear();
         self.streaks.clear();
     }
@@ -267,8 +280,12 @@ impl Lit {
     /// Forgets the spans that finished going and the streaks that ended by `now`. Allocates
     /// nothing.
     pub fn advance(&mut self, now: u64) {
+        let before = self.open.len();
         self.open
             .retain(|open| open.ends.is_none_or(|ends| ends.to > now));
+        if self.open.len() != before {
+            self.changes += 1;
+        }
         self.streaks.retain(|run| run.over.to > now);
     }
 }

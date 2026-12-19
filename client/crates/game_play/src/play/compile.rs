@@ -173,10 +173,16 @@ pub(crate) fn compile<'a>(
     (compiled, played)
 }
 
-/// How many steps of a script `Compiling::advance` compiles at least each time it is called,
-/// beyond those it must: enough to reach the later beats of a long script well before they
-/// begin, which leaves the frames that must compile a beat as it begins little to do.
+/// How many steps of a script compiled over frames are compiled, beyond those the frames must
+/// have, for each 60th of a second of its clock (`COMPILE_FRAME`) from its start: enough to
+/// reach the later beats of a long script well before they begin, which leaves the frames that
+/// must compile a beat as it begins little to do.
 pub const STEPS_PER_ADVANCE: usize = 4;
+
+/// The display frame `STEPS_PER_ADVANCE` is counted in, in nanoseconds of a script's clock. The
+/// steps compiled by a time are counted from the time alone, never from how many frames were
+/// drawn, so that a host that draws seldom shows what one that draws every frame shows.
+pub const COMPILE_FRAME: u64 = 16_666_667;
 
 /// A script being compiled one step at a time, in order, so that its compiling can be spread
 /// over several frames (docs/vellum-3d.md, "Threads"). Laying a beat out in time is cheap and

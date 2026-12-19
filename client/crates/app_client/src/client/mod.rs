@@ -130,6 +130,9 @@ pub struct Client {
     /// The `now` of the latest frame: the time of every input since, which has none of its own.
     now: u64,
     wake: Wake,
+    /// Whether the frame just drawn changed what an earlier part of the same frame read
+    /// (`Client::settling`).
+    settle: bool,
     requests: VecDeque<Request>,
     commands: VecDeque<SessionCommand>,
     tier: Tier,
@@ -165,6 +168,7 @@ impl Client {
             platform: Platform::Mac,
             now: 0,
             wake: Wake::Never,
+            settle: false,
             requests: VecDeque::new(),
             commands: VecDeque::new(),
             tier: Tier::Baseline,

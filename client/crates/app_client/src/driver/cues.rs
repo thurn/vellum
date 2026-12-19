@@ -192,10 +192,21 @@ impl Page {
     }
 
     pub(super) fn next_frame(&self) -> u64 {
+        self.next_stop(true)
+    }
+
+    /// [`Self::next_frame`] without the ticks of a client that asks to be drawn at every tick:
+    /// only a time the client asked for (`Wake::At`), a notice's end and a recorded pointer
+    /// move.
+    pub(super) fn next_event(&self) -> u64 {
+        self.next_stop(false)
+    }
+
+    fn next_stop(&self, ticks: bool) -> u64 {
         let wake = match self.client.wake() {
-            Wake::Now => self.now + self.tick.0,
+            Wake::Now if ticks => self.now + self.tick.0,
             Wake::At(time) => time.max(self.now + 1),
-            Wake::Never => u64::MAX,
+            Wake::Now | Wake::Never => u64::MAX,
         };
         // A frame falls when each notice ends, so that the first frame at rest after a notice
         // that outlasted its script is at the same time however often the clock was stopped. A

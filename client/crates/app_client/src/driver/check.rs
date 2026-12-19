@@ -71,14 +71,14 @@ struct Judged {
     under_opening: bool,
 }
 
-struct CheckSchedule {
+pub(super) struct CheckSchedule {
     checked: BTreeSet<u64>,
     found: Vec<Found>,
     face_checks: Vec<game_probe::agent::face_check::FaceCheck>,
     judged: Vec<Judged>,
     naming: BTreeSet<u64>,
     sampled: BTreeSet<u64>,
-    all: BTreeSet<u64>,
+    pub(super) all: BTreeSet<u64>,
 }
 
 impl CheckSchedule {
@@ -148,7 +148,7 @@ impl Page {
         )
     }
 
-    fn check_schedule(&self, played: &Page, end: u64, mode: Mode) -> CheckSchedule {
+    pub(super) fn check_schedule(&self, played: &Page, end: u64, mode: Mode) -> CheckSchedule {
         let history = played.client.history();
         let audit = played.client.data().audit;
         let checked: Vec<u64> = match mode {
@@ -365,6 +365,9 @@ impl Page {
         }
 
         self.set_looking(true);
+        // A frame is a function of the clock and the inputs (`Client::frame`), so the pass draws
+        // only at the times it reads, once each (`Page::frame_once`).
+        self.stops = super::Stops::Events;
         let mut faults = Vec::new();
         // The arrows of the last frame the frame checks ran on, for "lines hold".
         let mut kept: Vec<KeptArrow> = Vec::new();
@@ -381,7 +384,7 @@ impl Page {
             let mut context = self.context();
             context.at = t;
             let size = self.size;
-            self.frame();
+            self.frame_once();
             let frame = self.client.last_frame();
             if checked.contains(&t) {
                 observe(frame);

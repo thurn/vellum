@@ -34,7 +34,7 @@ use vellum_protocol::protocol::PlayerView;
 use vellum_protocol::script::{StepTiming, Table as Played};
 
 use super::Show;
-use super::compile::{Compiled, Compiling, STEPS_PER_ADVANCE};
+use super::compile::{COMPILE_FRAME, Compiled, Compiling, STEPS_PER_ADVANCE};
 use super::ended::{ended, numbered};
 use super::playing::{Waiting, timings_of};
 use super::step::numbers_of;
@@ -61,23 +61,27 @@ self_cell!(
     }
 );
 
-/// A script being compiled over frames, with what it is compiled from.
-pub(super) struct Part(Cell);
+/// A script being compiled over frames, with what it is compiled from and how many of its steps
+/// are compiled.
+pub(super) struct Part(Cell, usize);
 
 impl Part {
     /// Begins compiling `inputs`' script into `out`, played over `table`, from the view the
     /// table shows. With `records`, it keeps the records the interface checks read.
     pub(super) fn new(inputs: Inputs, table: &Table, records: bool, out: &mut Compiled) -> Self {
-        Self(Cell::new(inputs, |inputs| {
-            let timings = timings_of(&inputs.after, inputs.timings.as_deref());
-            Compiling::new(
-                Some((&inputs.before.view, &inputs.from)),
-                (&inputs.after.view, timings),
-                table,
-                (records, inputs.shown),
-                out,
-            )
-        }))
+        Self(
+            Cell::new(inputs, |inputs| {
+                let timings = timings_of(&inputs.after, inputs.timings.as_deref());
+                Compiling::new(
+                    Some((&inputs.before.view, &inputs.from)),
+                    (&inputs.after.view, timings),
+                    table,
+                    (records, inputs.shown),
+                    out,
+                )
+            }),
+            0,
+        )
     }
 
     /// Whether the script plays step by step (`Compiling::moves`).
@@ -90,11 +94,20 @@ impl Part {
         self.0.with_dependent(|_, compiling| compiling.done())
     }
 
-    /// Compiles into `out` as `Compiling::advance` does, and returns how many steps it compiled.
+    /// Compiles into `out` as `Compiling::advance` does, until `STEPS_PER_ADVANCE` steps are
+    /// compiled for each `COMPILE_FRAME` of the script's clock by `until`, counting the frame
+    /// at its start. Returns how many steps it compiled. What is compiled by a time is the same
+    /// however many times this was called before it.
     pub(super) fn advance(&mut self, table: &Table, out: &mut Compiled, until: u64) -> usize {
-        self.0.with_dependent_mut(|_, compiling| {
-            compiling.advance(table, out, (until, STEPS_PER_ADVANCE))
-        })
+        let frames = usize::try_from(until / COMPILE_FRAME).map_or(usize::MAX, |f| f + 1);
+        let least = frames
+            .saturating_mul(STEPS_PER_ADVANCE)
+            .saturating_sub(self.1);
+        let count = self
+            .0
+            .with_dependent_mut(|_, compiling| compiling.advance(table, out, (until, least)));
+        self.1 += count;
+        count
     }
 
     /// Compiles every step left into `out`, and completes it (`Compiling::finish`). Returns how

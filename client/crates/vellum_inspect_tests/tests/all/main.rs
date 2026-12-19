@@ -12,6 +12,7 @@ mod chrome;
 mod cli;
 mod conventions;
 mod differential;
+mod drawing_rate;
 mod enhanced_effects;
 mod explain;
 mod faults;

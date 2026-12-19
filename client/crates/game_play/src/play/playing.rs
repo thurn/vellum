@@ -197,6 +197,20 @@ impl Playing {
 }
 
 impl Show {
+    /// Where the table is in its scripts: how many views it has shown at rest, the number of
+    /// the script it plays, if any, and how often its spans have changed (`Lit::changes`). A
+    /// frame that ends or starts a script, or opens or ends a span, changes it, and what was
+    /// drawn before the table in that frame (the step row, the prompt, the revealed cards'
+    /// pill) read the table as it was before.
+    #[must_use]
+    pub fn script_progress(&self) -> (usize, Option<usize>, u64) {
+        (
+            self.views_shown,
+            self.playing.as_ref().map(|playing| playing.number),
+            self.lit.changes(),
+        )
+    }
+
     /// The latest view’s resting objects, including any scripts still to play.
     #[must_use]
     pub fn latest_objects(&self) -> &Objects {
