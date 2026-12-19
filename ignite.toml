@@ -174,6 +174,13 @@ rules = [
   # verdict needs no gate, so rebasing the tree for age alone only rebuilt it. `false` rebases
   # every aged base.
   keep_aged_base_with_verdict = true
+  # From 2026-12-17 to 2026-12-19, 24.4 of the 34.6 core-hours of agents' warm compiler CPU that
+  # could be attributed (70%) came after the tree's base moved, mostly from `ignite sync`, and
+  # 10.2 after the agent's own edit. A branch whose files nobody else changed gains nothing from
+  # a newer base before it lands, and `ignite land` rebases onto `staging` itself. So `ignite
+  # sync` keeps the base when no file the branch changes changed on `staging` since it, and
+  # `ignite sync --rebase` moves it anyway. `false` rebases on every sync.
+  keep_base_on_sync = true
   # Separate edits to one file can each pass the line limit and exceed it after replay.
   recheck_on_overlap = ["source:file-length"]
   # Two changes can each compile alone and not together. On 2026-12-10 a cloud landing whose

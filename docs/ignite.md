@@ -453,7 +453,11 @@ The verbs an agent uses while working:
   reported step for 30 minutes, followed by 15 more minutes without progress. If
   the verb has no reported step, the first limit is 45 minutes from its start.
 
-- `ignite sync` rebases the tree's branch onto the `staging` tip.
+- `ignite sync` rebases the tree's branch onto the `staging` tip. With
+  `[land] keep_base_on_sync`, it keeps the branch's base when no file the branch
+  changes has changed on `staging` since that base, so the tree's builds stay
+  warm; `ignite sync --rebase` moves the base anyway. `ignite land` always
+  rebases onto the tip itself.
 
 - `ignite land` lands the checked commits: it finds the tree's verdict (or runs
   the gate when there is none), rebases the commits onto the tip without a

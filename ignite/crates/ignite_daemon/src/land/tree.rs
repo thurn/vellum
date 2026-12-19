@@ -4,7 +4,7 @@ use super::{
     stop,
 };
 impl Landing {
-    pub(super) fn sync(&self, ctx: &Context, caller: Option<u32>) -> Reply {
+    pub(super) fn sync(&self, ctx: &Context, caller: Option<u32>, rebase: bool) -> Reply {
         let run = || -> Result<Reply, Stop> {
             if let Some(reply) = self.sync_stack(ctx, caller)? {
                 return Ok(reply);
@@ -12,9 +12,56 @@ impl Landing {
             let held = self.held_tree(ctx, false)?;
             let (tip, onto) =
                 crate::claim::staging_tip(ctx).map_err(|e| Box::new(error_reply(&e)))?;
+            if !rebase
+                && ctx.config.land.keep_base_on_sync
+                && let Some(kept) = self.kept_base(ctx, &held, &tip)?
+            {
+                return Ok(kept);
+            }
             Self::sync_onto(ctx, &held, &tip, &onto)
         };
         run().unwrap_or_else(|stop| *stop)
+    }
+
+    /// `[land] keep_base_on_sync`: a reply that keeps the branch's base, when the base is not
+    /// the tip and no file the branch changes has changed on the tip since the base. Moving the
+    /// base would only make the tree rebuild what the newer commits changed, and nothing about
+    /// the branch's own files would differ. `ignite land` rebases onto the tip itself, so a kept
+    /// base never reaches the integration branch. `None` when the sync must rebase.
+    fn kept_base(
+        &self,
+        ctx: &Context,
+        held: &TicketTree,
+        tip: &super::Commit,
+    ) -> Result<Option<Reply>, Stop> {
+        let io = |e| Box::new(error_reply(&e));
+        let branch_head = self.trees.head(&held.path).map_err(io)?;
+        let base = ctx.git.merge_base(&held.path, &branch_head, tip).map_err(io)?;
+        if &base == tip {
+            return Ok(None);
+        }
+        let mine = ctx.git.changed(&base, &branch_head).map_err(io)?;
+        let theirs = ctx.git.changed(&base, tip).map_err(io)?;
+        if mine.iter().any(|path| theirs.contains(path)) {
+            return Ok(None);
+        }
+        let staging = &ctx.config.repository.staging;
+        let lines = vec![
+            line(
+                "kept",
+                format!(
+                    "base {}: none of the branch's {} files changed on {staging} {} since",
+                    short(&base),
+                    mine.len(),
+                    short(tip)
+                ),
+            ),
+            line(
+                "next",
+                "ignite land rebases onto the tip; ignite sync --rebase moves it now",
+            ),
+        ];
+        Ok(Some(Reply::text(Exit::Success, render(&lines))))
     }
 
     pub(super) fn sync_onto(

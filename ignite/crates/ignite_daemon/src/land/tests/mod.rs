@@ -16,6 +16,7 @@ mod recheck;
 mod release;
 mod repo;
 mod stack;
+mod sync_base;
 mod train;
 mod verdict;
 mod watch;

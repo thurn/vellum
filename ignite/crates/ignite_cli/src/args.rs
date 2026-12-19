@@ -67,8 +67,13 @@ pub enum Command {
         #[arg(long)]
         rerun: bool,
     },
-    /// Rebase the tree's branch onto the tip.
-    Sync,
+    /// Rebase the tree's branch onto the tip. With `[land] keep_base_on_sync`, the base stays
+    /// when no file the branch changes changed on the tip since it.
+    Sync {
+        /// Rebase onto the tip even when no file the branch changes changed there.
+        #[arg(long)]
+        rebase: bool,
+    },
     /// Rebase, run the gate, land the commits, close the ticket and release the tree.
     Land {
         /// Run this gate in a landing checkout and stack one same-worker successor.
@@ -593,7 +598,7 @@ impl Command {
             Command::Close { .. } => "close",
             Command::Test { .. } => "test",
             Command::Check { .. } => "check",
-            Command::Sync => "sync",
+            Command::Sync { .. } => "sync",
             Command::Land { .. } => "land",
             Command::Release { .. } => "release",
             Command::Run { .. } => "run",

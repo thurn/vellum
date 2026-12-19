@@ -159,7 +159,8 @@ impl Verb for LandVerb {
     }
 }
 
-/// `ignite sync`: rebases the tree's branch onto the tip.
+/// `ignite sync [--rebase]`: rebases the tree's branch onto the tip, or keeps its base (see
+/// [`Landing::kept_base`]).
 pub struct SyncVerb {
     pub landing: Arc<Landing>,
 }
@@ -174,10 +175,12 @@ impl Verb for SyncVerb {
     }
 
     fn run(&self, ctx: &Context, req: &Request) -> Reply {
-        if !req.args.is_empty() {
-            return Reply::text(Exit::Usage, "usage: ignite sync");
-        }
-        self.landing.sync(ctx, req.pid)
+        let rebase = match req.args.as_slice() {
+            [] => false,
+            [flag] if flag == "--rebase" => true,
+            _ => return Reply::text(Exit::Usage, "usage: ignite sync [--rebase]"),
+        };
+        self.landing.sync(ctx, req.pid, rebase)
     }
 }
 
