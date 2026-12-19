@@ -13,6 +13,7 @@ use crate::bugs::Bugs;
 use crate::console::ConsoleService;
 use crate::fixture::Fixture;
 use crate::frame_log::Run;
+use crate::multiplayer::connect_iroh;
 use crate::places::{checkout, now_ms};
 use crate::session::{self, Live};
 use crate::settings::Saver;
@@ -224,9 +225,14 @@ pub(crate) fn surface_live_feed(
         {
             let inbox = inbox.clone();
             move || {
-                let live = Live::new(Some(dirs.clone()), inbox.clone())
-                    .uploading(replays.clone())
-                    .with_recovery_mode(in_recovery);
+                // Hosting and joining are connected for every game, including a stand-in
+                // game and recovery mode, because they cost nothing until a player uses them.
+                let live = connect_iroh(
+                    Live::new(Some(dirs.clone()), inbox.clone())
+                        .uploading(replays.clone())
+                        .with_recovery_mode(in_recovery),
+                    Some(dirs.data.clone()),
+                );
                 match &resolved {
                     Some((agent, deck, opponent, seed)) => live
                         .with_stand_in(agent, Some(deck), Some(opponent), Some(*seed))

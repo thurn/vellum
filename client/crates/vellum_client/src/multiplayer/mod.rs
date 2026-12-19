@@ -1,6 +1,7 @@
 //! Games between several players' apps: the host's room and its guests' links ([`host`]), and
 //! the guest's session ([`guest`]), which plays a game another player's app hosts.
 
+pub mod connect;
 pub mod guest;
 pub mod host;
 
@@ -13,6 +14,7 @@ use vellum_host::Inbox;
 use vellum_protocol::GameUpdate;
 use vellum_session::{Seat, Sessions};
 
+pub use connect::{connect, connect_iroh};
 pub use guest::{Dial, Guest, Last, Remote, Timing};
 pub use host::{Accept, Endpoint, Hosting, Open};
 

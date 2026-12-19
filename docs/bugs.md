@@ -32,6 +32,17 @@ fixed in the same session. Newest first.
   that verifying an epic that ships a player-facing feature exercise it in a
   client built as the installed app is built.
 
+- **The installed app could not host, join or rejoin.** In `Vellum.app`, Host
+  game, Join and Rejoin all failed with "the session refused a command"
+  (`disconnected`). The app built its `Live` session in `app/feeds.rs`, a second
+  place from the standalone binary's `app/run.rs`, and only `run.rs` had been
+  given `hosting_with` and `joining_as`, so `OpenRoom`, `Join` and `Rejoin`
+  found no endpoint or guest to use. An earlier fix connected only `run.rs`.
+  Prevention: `multiplayer::connect` (and `connect_iroh`) is the one function
+  that connects a `Live` to multiplayer, and both places call it. The test
+  `client/crates/vellum_client/tests/all/connect.rs` opens a room and joins it
+  on apps built through that function.
+
 - **Abilities that work everywhere skipped the command zone.** After the command
   zone got a bit in `ZoneSet`, `ZoneSet::ALL` (built as "every bit below
   `Nowhere`") and `ZoneSet::iter` (a hand-written list of six zones) still left
