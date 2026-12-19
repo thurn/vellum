@@ -215,13 +215,13 @@ fn colored_symbols_need_units_of_their_color() {
 
 #[test]
 fn cached_funds_merge_restricted_mana_into_the_sources_actual_bucket() {
-    use vellum_card::ManaRestriction;
+    use vellum_card::{AlsoPays, ManaRestriction};
 
     use crate::facade::card::{FaceIx, ManaSet};
 
     static CREATURES: ManaRestriction = ManaRestriction {
         cast: vellum_card::Filter::Types(Types::CREATURE),
-        abilities: None,
+        also: AlsoPays::Nothing,
         rider: None,
     };
     static SOURCE: CardDef = vellum_card::card(

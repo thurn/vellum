@@ -6,7 +6,7 @@
 
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::{
-    AbilityIx, ManaCost, ManaRestriction, ObjectAbility, Subtype, Words, Zone as CardZone,
+    AbilityIx, AlsoPays, ManaCost, ManaRestriction, ObjectAbility, Subtype, Words, Zone as CardZone,
 };
 
 use super::cast::{Game, cast};
@@ -32,7 +32,7 @@ const COLORLESS_ELDRAZI: Filter =
 /// Eldrazi."
 static ELDRAZI_ONLY: ManaRestriction = ManaRestriction {
     cast: COLORLESS_ELDRAZI,
-    abilities: Some(&COLORLESS_ELDRAZI),
+    also: AlsoPays::AbilitiesOf(&COLORLESS_ELDRAZI),
     rider: None,
 };
 

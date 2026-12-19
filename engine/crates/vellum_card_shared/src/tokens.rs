@@ -5,14 +5,15 @@
 use crate::{Token, TokenBack};
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    add_counters, create_tapped_tokens, create_tokens, draw, explore, gain_life, lose_life, scry,
-    sequence, target, this, those, you,
+    add_counters, create_tapped_tokens, create_tokens, draw, exile, explore, gain_life, land,
+    lose_life, permit_cast, scry, search, sequence, target, this, those, top_of_library, you,
 };
 use vellum_card::phrases::{creature_you_control, whenever_attacks};
 use vellum_card::{
-    Ability, Amount, Army, CardDef, Condition, Cost, CostPart, CounterKind, Effect, Filter,
-    KeywordEffect, Keywords, LayerSpec, ManaColor, ManaCost, ManaSet, Modification, Objects,
-    Players, Subtype, TargetSpec, Trigger, Types, Zone, card, card_with_shape,
+    Ability, AlsoPays, Amount, Army, CardDef, CastTerms, Condition, Cost, CostPart, CounterKind,
+    Duration, Effect, Filter, Found, KeywordEffect, Keywords, LayerSpec, ManaColor, ManaCost,
+    ManaRestriction, ManaSet, Modification, Objects, Players, Subtype, Supertypes, TargetSpec,
+    Trigger, Types, Zone, card, card_with_shape,
 };
 
 /// A token's name where the effect creating it gives none
@@ -99,6 +100,128 @@ pub static MAP: CardDef = Token::MapToken
     .target(&TargetSpec::permanent(creature_you_control()))
     .as_a_sorcery()
     .effect(&explore(target()))])
+    .card();
+
+/// The Gold token's name: its subtype plus the word "Token"
+/// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
+pub const GOLD_TOKEN: &str = "Gold Token";
+
+/// The predefined Gold token
+/// ([CR 111.10c](https://yawgatog.com/resources/magic-rules/#R11110c)): "A Gold token is a
+/// colorless Gold artifact token with “Sacrifice this token: Add one mana of any color.”" Its
+/// ability is a mana ability, as Treasure's is.
+pub static GOLD: CardDef = Token::GoldToken
+    .abilities(&[Ability::mana(
+        Cost::of_parts(&[CostPart::SACRIFICE]),
+        // W, U, B, R and G.
+        ManaSet {
+            colors: 0b1_1111,
+            amount: 1,
+        },
+    )])
+    .card();
+
+/// What Powerstone mana may pay for: anything but a nonartifact spell.
+static ARTIFACT_SPELLS_AND_EVERYTHING_ELSE: ManaRestriction = ManaRestriction {
+    cast: Filter::Types(Types::ARTIFACT),
+    also: AlsoPays::Everything,
+    rider: None,
+};
+
+/// The Powerstone token's name: its subtype plus the word "Token"
+/// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
+pub const POWERSTONE_TOKEN: &str = "Powerstone Token";
+
+/// The predefined Powerstone token
+/// ([CR 111.10h](https://yawgatog.com/resources/magic-rules/#R11110h)): "A Powerstone token is a
+/// colorless Powerstone artifact token with “{T}: Add {C}. This mana can’t be spent to cast a
+/// nonartifact spell.”" Its mana pays for any ability and any cost but a nonartifact spell's
+/// ([`AlsoPays::Everything`]).
+pub static POWERSTONE: CardDef = Token::PowerstoneToken
+    .abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless))
+        .spent_only(&ARTIFACT_SPELLS_AND_EVERYTHING_ELSE)])
+    .card();
+
+/// The Blood token's name: its subtype plus the word "Token"
+/// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
+pub const BLOOD_TOKEN: &str = "Blood Token";
+
+/// The predefined Blood token
+/// ([CR 111.10g](https://yawgatog.com/resources/magic-rules/#R11110g)): "A Blood token is a
+/// colorless Blood artifact token with “{1}, {T}, Discard a card, Sacrifice this token: Draw a
+/// card.”"
+pub static BLOOD: CardDef = Token::BloodToken
+    .abilities(&[Ability::activated(Cost::of(
+        ManaCost::generic(1),
+        &[
+            CostPart::TAP,
+            CostPart::discard(Filter::Any),
+            CostPart::SACRIFICE,
+        ],
+    ))
+    .effect(&draw(you(), 1))])
+    .card();
+
+/// The Junk token's name: its subtype plus the word "Token"
+/// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
+pub const JUNK_TOKEN: &str = "Junk Token";
+
+/// The predefined Junk token
+/// ([CR 111.10t](https://yawgatog.com/resources/magic-rules/#R11110t)): "A Junk token is a
+/// colorless Junk artifact token with “{T}, Sacrifice this token: Exile the top card of your
+/// library. You may play that card this turn. Activate only as a sorcery.”"
+pub static JUNK: CardDef = Token::JunkToken
+    .abilities(&[
+        Ability::activated(Cost::of_parts(&[CostPart::TAP, CostPart::SACRIFICE]))
+            .as_a_sorcery()
+            .effect(&sequence(&[
+                exile(top_of_library(&you(), 1)),
+                permit_cast(
+                    you(),
+                    those(),
+                    Duration::EndOfTurn,
+                    CastTerms::PLAIN.played().worded_this_turn(),
+                ),
+            ])),
+    ])
+    .card();
+
+/// The Lander token's name: its subtype plus the word "Token"
+/// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
+pub const LANDER_TOKEN: &str = "Lander Token";
+
+/// The predefined Lander token
+/// ([CR 111.10u](https://yawgatog.com/resources/magic-rules/#R11110u)): "A Lander token is a
+/// colorless Lander artifact token with “{2}, {T}, Sacrifice this token: Search your library
+/// for a basic land card, put it onto the battlefield tapped, then shuffle.”"
+pub static LANDER: CardDef = Token::LanderToken
+    .abilities(&[Ability::activated(Cost::of(
+        ManaCost::generic(2),
+        &[CostPart::TAP, CostPart::SACRIFICE],
+    ))
+    .effect(&search(
+        you(),
+        Filter::All(&[Filter::Supertypes(Supertypes::BASIC), land()]),
+        Found::OntoBattlefieldTapped,
+    ))])
+    .card();
+
+/// The Mutagen token's name: its subtype plus the word "Token"
+/// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
+pub const MUTAGEN_TOKEN: &str = "Mutagen Token";
+
+/// The predefined Mutagen token
+/// ([CR 111.10v](https://yawgatog.com/resources/magic-rules/#R11110v)): "A Mutagen token is a
+/// colorless Mutagen artifact token with “{1}, {T}, Sacrifice this token: Put a +1/+1 counter
+/// on target creature. Activate only as a sorcery.”"
+pub static MUTAGEN: CardDef = Token::MutagenToken
+    .abilities(&[Ability::activated(Cost::of(
+        ManaCost::generic(1),
+        &[CostPart::TAP, CostPart::SACRIFICE],
+    ))
+    .target(&TargetSpec::creature())
+    .as_a_sorcery()
+    .effect(&add_counters(target(), CounterKind::PlusOne, 1))])
     .card();
 
 /// The Eldrazi Spawn token created by spells and abilities that give it a mana ability.

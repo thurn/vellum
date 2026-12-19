@@ -12,7 +12,7 @@ use crate::prelude::*;
 
 static CREATURE_SPELLS: ManaRestriction = ManaRestriction {
     cast: creature(),
-    abilities: None,
+    also: AlsoPays::Nothing,
     rider: None,
 };
 

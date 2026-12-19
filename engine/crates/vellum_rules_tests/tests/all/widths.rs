@@ -849,12 +849,12 @@ fn three_hundred_floating_mana_can_pay_two_hundred_eighty() {
 #[test]
 fn a_wide_generic_cost_combines_floating_and_restricted_mana() {
     use vellum_card::{
-        CardDef, Cost, CostPart, Face, ManaColor, ManaCost, ManaRestriction, ManaSet,
+        AlsoPays, CardDef, Cost, CostPart, Face, ManaColor, ManaCost, ManaRestriction, ManaSet,
     };
 
     static CREATURES: ManaRestriction = ManaRestriction {
         cast: vellum_card::Filter::Types(Types::CREATURE),
-        abilities: None,
+        also: AlsoPays::Nothing,
         rider: None,
     };
     static SOURCE: CardDef = vellum_card::card(

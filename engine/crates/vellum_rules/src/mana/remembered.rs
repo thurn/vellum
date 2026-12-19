@@ -13,7 +13,9 @@
 //!
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
-use vellum_card::{AbilityIx, Behavior, Effect, Filter, ManaRestriction, ObjectAbility, Players};
+use vellum_card::{
+    AbilityIx, AlsoPays, Behavior, Effect, Filter, ManaRestriction, ObjectAbility, Players,
+};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, ManaColor, Words};
@@ -54,8 +56,8 @@ pub struct Paying<L: Layout = Small> {
 }
 
 impl<L: Layout> Paying<L> {
-    /// A payment for no spell: an ability's cost, or one an effect asks for. Restricted mana
-    /// pays none of it.
+    /// A payment for no spell: an ability's cost, or one an effect asks for. Only mana whose
+    /// restriction pays for everything but other spells ([`AlsoPays::Everything`]) pays it.
     pub const NOTHING: Paying<L> = Paying {
         spell: None,
         object: None,
@@ -206,11 +208,14 @@ impl<L: Layout> Paying<L> {
         self.colors
     }
 
-    /// Whether restricted mana may pay any of it: a spell, or an ability of a permanent some
-    /// restriction accepts, in a game whose cards make such mana. One AND in any other game.
+    /// Whether restricted mana may pay any of it: a spell, an ability of a permanent some
+    /// restriction accepts, or anything at all where some restriction lets its mana pay for
+    /// everything but other spells ([`AlsoPays::Everything`]), in a game whose cards make such
+    /// mana. One AND in any other game.
     #[inline]
     pub(crate) fn reads_restrictions(&self, t: &GameTable) -> bool {
-        (self.spell.is_some() || self.abilities != 0) && t.can(Capability::RemembersMana)
+        t.can(Capability::RemembersMana)
+            && (self.spell.is_some() || self.abilities != 0 || pays_everything(t))
     }
 
     /// Whether mana under the restriction the game numbered `restriction` may be spent on it,
@@ -227,7 +232,8 @@ impl<L: Layout> Paying<L> {
         chosen_type: u8,
     ) -> bool {
         let Some((card, face)) = self.spell else {
-            return restriction.index() < 32 && self.abilities & (1 << restriction.index()) != 0;
+            return (restriction.index() < 32 && self.abilities & (1 << restriction.index()) != 0)
+                || t.restriction(restriction).also == AlsoPays::Everything;
         };
         let restriction: &ManaRestriction = t.restriction(restriction);
         let spell: &Face = t.def(card).face(face);
@@ -236,6 +242,19 @@ impl<L: Layout> Paying<L> {
         }
         rule_change::accepts(restriction.cast, spell, 0)
     }
+}
+
+/// Whether some restriction of the game lets its mana pay for everything but the spells it
+/// rejects ([`AlsoPays::Everything`]), as "This mana can't be spent to cast a nonartifact
+/// spell." does ([CR 106.6]): "Some spells or abilities that produce mana restrict how that
+/// mana can be spent". The game numbers such restrictions last.
+///
+/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+#[inline]
+fn pays_everything(t: &GameTable) -> bool {
+    t.restrictions()
+        .last()
+        .is_some_and(|r| r.also == AlsoPays::Everything)
 }
 
 /// Whether mana under a restriction to the spells `filter` accepts may pay for a spell cast as
@@ -369,7 +388,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Paying
     let mut abilities = 0u32;
     for (i, restriction) in t.restrictions().iter().enumerate() {
         // The game numbers the restrictions that pay for abilities first.
-        let Some(filter) = restriction.abilities else {
+        let AlsoPays::AbilitiesOf(filter) = restriction.also else {
             break;
         };
         if filter.matches(s, t, slot, you, &Words::NONE) {

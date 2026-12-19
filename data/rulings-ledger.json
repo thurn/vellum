@@ -950,6 +950,28 @@
       ]
     }
   ],
+  "Argothian Opportunist": [
+    {
+      "published_at": "2022-10-14",
+      "hash": "2187b2128a76",
+      "scenario": [
+        "Powerstone mana cannot cast a nonartifact spell, nor pay {W}",
+        "Powerstone mana casts an artifact spell and pays for equip"
+      ]
+    },
+    {
+      "published_at": "2022-10-14",
+      "hash": "b1f80d546797",
+      "untestable": "Needs an effect that creates a copy of a Powerstone token, such as Mechanized Production, which is not implemented. Argothian Opportunist itself creates it tapped."
+    },
+    {
+      "published_at": "2022-10-14",
+      "hash": "bafea276b346",
+      "scenario": [
+        "Powerstone mana casts an artifact spell and pays for equip"
+      ]
+    }
+  ],
   "Armasaur Guide": [
     {
       "published_at": "2024-11-08",
@@ -1579,6 +1601,23 @@
       ]
     }
   ],
+  "Blood Servitor": [
+    {
+      "published_at": "2025-01-24",
+      "hash": "0c305f58da8e",
+      "untestable": "Needs a card with \"whenever you sacrifice a Blood token\", such as Voldaren Bloodcaster, which is not implemented."
+    },
+    {
+      "published_at": "2025-01-24",
+      "hash": "fc0625567e63",
+      "untestable": "Needs an effect that refers to Blood tokens, such as Bloodvial Purveyor's count of them, which is not implemented."
+    },
+    {
+      "published_at": "2025-01-24",
+      "hash": "edbcb8508255",
+      "untestable": "Needs a second cost that could sacrifice the Blood while its own ability is paid for, such as a mana ability that sacrifices an artifact; scenarios activate no mana ability by hand, as Vellum offers none at priority."
+    }
+  ],
   "Bloodbraid Elf": [
     {
       "published_at": "2021-06-18",
@@ -2106,6 +2145,27 @@
       "published_at": "2025-06-06",
       "hash": "1160d75863c6",
       "untestable": "Pithing Needle is the available card-name interaction. Petty Theft has no activated ability, so no implemented effect distinguishes choosing its Adventure name."
+    }
+  ],
+  "Break Down": [
+    {
+      "published_at": "2024-03-08",
+      "hash": "2b4e736df4e8",
+      "untestable": "Needs a second ability whose cost sacrifices a Junk token, such as Junk Jet's, which is not implemented."
+    },
+    {
+      "published_at": "2024-03-08",
+      "hash": "263a03ce4cd4",
+      "scenario": [
+        "Break Down's Junk exiles the top card, which may be played this turn"
+      ]
+    },
+    {
+      "published_at": "2024-03-08",
+      "hash": "f7c0021d3999",
+      "scenario": [
+        "Break Down makes no Junk when its only target leaves"
+      ]
     }
   ],
   "Brisela, Voice of Nightmares": [
@@ -5988,6 +6048,22 @@
       "hash": "01174ec29f09",
       "scenario": [
         "The controller of an indestructible land can still search"
+      ]
+    }
+  ],
+  "Gild": [
+    {
+      "published_at": "2014-02-01",
+      "hash": "513d8fe2b393",
+      "scenario": [
+        "Gild makes no Gold when its only target leaves"
+      ]
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "e1bcbc11677c",
+      "scenario": [
+        "Gild exiles a creature, and its Gold is sacrificed for white mana"
       ]
     }
   ],
@@ -16270,6 +16346,21 @@
       "scenario": [
         "Horsemanship can't be blocked by flying or reach"
       ]
+    }
+  ],
+  "Zoo Escapees": [
+    {
+      "published_at": "2026-01-27",
+      "hash": "dbf2afd25abb",
+      "scenario": [
+        "Zoo Escapees' Mutagen puts a +1/+1 counter on a creature",
+        "A Mutagen is activated only as a sorcery"
+      ]
+    },
+    {
+      "published_at": "2026-01-27",
+      "hash": "d8af73ae9abd",
+      "untestable": "Zoo Escapees' ability has no target, so no target of it can become illegal."
     }
   ],
   "Zuko, Exiled Prince": [

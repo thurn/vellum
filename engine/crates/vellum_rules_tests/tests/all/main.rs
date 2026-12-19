@@ -242,6 +242,7 @@ mod source_durations;
 mod special_actions;
 mod speed;
 mod spell_costs;
+mod spent_on_anything_else;
 mod splice;
 mod split_second;
 mod stack_creation;

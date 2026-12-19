@@ -10,7 +10,7 @@ use crate::continuous::{AbilitySources, Governed, HandSize, Named, RuleChange, S
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::mana::ManaRestriction;
+use crate::mana::{AlsoPays, ManaRestriction};
 use clauses::{abilities_of, combat_limit, zone_list};
 
 impl Ctx {
@@ -740,10 +740,17 @@ impl Ctx {
     }
 
     /// "Spend this mana only to cast a creature spell of the chosen type, and that spell
-    /// can't be countered." ([CR 106.6]).
+    /// can't be countered." or "This mana can't be spent to cast a nonartifact spell."
+    /// ([CR 106.6]).
     ///
     /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
-    pub(super) fn spend_only(&mut self, restriction: &ManaRestriction) -> String {
+    pub(super) fn spend_only(&mut self, restriction: &'static ManaRestriction) -> String {
+        if restriction.also == AlsoPays::Everything {
+            let spell = self
+                .noun(Filter::Not(&restriction.cast), Kind::Spell)
+                .indefinite(Kind::Spell);
+            return format!("This mana can't be spent to cast {spell}.");
+        }
         let spell = self
             .noun(restriction.cast, Kind::Spell)
             .indefinite(Kind::Spell);
@@ -756,7 +763,7 @@ impl Ctx {
             Some(_) => ", and that spell is changed",
             None => "",
         };
-        if let Some(&abilities) = restriction.abilities {
+        if let AlsoPays::AbilitiesOf(&abilities) = restriction.also {
             // "Spend this mana only to cast colorless Eldrazi spells or activate abilities of
             // colorless Eldrazi.": Oracle text says both halves in the plural.
             let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
