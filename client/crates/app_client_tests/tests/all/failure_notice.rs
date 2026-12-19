@@ -3,7 +3,7 @@
 //! the game, a tap on it takes it away, and a refused command shows nothing.
 
 use app_client::command::{Reply, SessionCommand};
-use app_client::{Client, Config, Failure, Input};
+use app_client::{Client, Config, Failure, Input, SaveFailure};
 use glam::Vec2;
 use kit_frame::frame::{Frame, Role};
 use kit_ui::input::Input as DeviceInput;
@@ -74,8 +74,8 @@ fn each_failure_shows_its_words_and_only_a_stopped_game_offers_resume() {
             false,
         ),
         (
-            Failure::SaveFailed,
-            "Could not save. Check disk space.",
+            Failure::SaveFailed(SaveFailure::default()),
+            "Could not save.",
             false,
         ),
         (Failure::SettingsReset, "Settings were reset.", false),
@@ -125,9 +125,13 @@ fn a_tap_on_the_panel_dismisses_it_without_resuming() {
 fn a_later_failure_replaces_the_notice() {
     let mut client = client_on_start();
     client.handle(Input::Failure(Failure::GameStopped));
-    client.handle(Input::Failure(Failure::SaveFailed));
+    client.handle(Input::Failure(Failure::SaveFailed(SaveFailure {
+        kind: "settings",
+        disk_full: false,
+    })));
     let shown = frame(&mut client, 1);
-    assert!(reads(&shown, "Could not save. Check disk space."));
+    assert!(reads(&shown, "Could not save settings."));
+    assert!(!reads(&shown, "Check disk space."));
     assert!(!reads(&shown, "The game stopped."));
     assert!(named(&shown, Role::Button, "Resume").is_none());
 }
@@ -283,4 +287,17 @@ fn console_hint_shows_platform_wording_and_opens_console() {
         reads(&compact_frame, "Hold three fingers for the debug console."),
         "gesture hint wording"
     );
+}
+
+#[test]
+fn a_full_disk_adds_the_advice_to_check_disk_space() {
+    let mut client = client_on_start();
+    client.handle(Input::Failure(Failure::SaveFailed(SaveFailure {
+        kind: "ledger",
+        disk_full: true,
+    })));
+    assert!(reads(
+        &frame(&mut client, 1),
+        "Could not save the game history. Check disk space."
+    ));
 }

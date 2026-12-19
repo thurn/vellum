@@ -5,7 +5,7 @@
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use app_client::{Failure, Input};
+use app_client::{Failure, Input, SaveFailure};
 use vellum_client::app::journal::report_write_failures;
 use vellum_host::Inbox;
 use vellum_session::journal;
@@ -30,10 +30,46 @@ pub(super) fn reporting_write_failures() -> (MutexGuard<'static, ()>, Receiver<I
 fn several_failed_writes_show_one_save_failed_notice() {
     let (_guard, inputs) = reporting_write_failures();
     let error = std::io::Error::other("no space left on device");
-    journal::write_failed("replay", &error);
-    journal::write_failed("ledger", &error);
+    journal::write_failed_io("replay", None, &error);
+    journal::write_failed_io("ledger", None, &error);
     let notices: Vec<Input> = inputs.try_iter().collect();
-    assert_eq!(notices, [Input::Failure(Failure::SaveFailed)]);
+    let first = SaveFailure {
+        kind: "replay",
+        disk_full: false,
+    };
+    assert_eq!(notices, [Input::Failure(Failure::SaveFailed(first))]);
+}
+
+#[test]
+fn a_failed_write_says_a_full_disk_only_when_the_disk_is_full() {
+    let (_guard, inputs) = reporting_write_failures();
+    journal::write_failed_io(
+        "ledger",
+        None,
+        &std::io::Error::from(std::io::ErrorKind::StorageFull),
+    );
+    let full = SaveFailure {
+        kind: "ledger",
+        disk_full: true,
+    };
+    assert_eq!(
+        inputs.try_iter().collect::<Vec<_>>(),
+        [Input::Failure(Failure::SaveFailed(full))]
+    );
+}
+
+#[test]
+fn a_failed_write_that_is_not_a_full_disk_does_not_mention_disk_space() {
+    let (_guard, inputs) = reporting_write_failures();
+    journal::write_failed("settings", &"the settings lock is held");
+    let held = SaveFailure {
+        kind: "settings",
+        disk_full: false,
+    };
+    assert_eq!(
+        inputs.try_iter().collect::<Vec<_>>(),
+        [Input::Failure(Failure::SaveFailed(held))]
+    );
 }
 
 #[cfg(unix)]
@@ -235,7 +271,10 @@ fn play_read_only_to_end(data: &std::path::Path, start: &vellum_protocol::StartR
     assert!(over, "game did not reach game over");
     assert!(!stopped, "game panicked on read-only data folder");
     let notices: Vec<Input> = failures.try_iter().collect();
-    assert_eq!(notices, [Input::Failure(Failure::SaveFailed)]);
+    assert!(matches!(
+        notices[..],
+        [Input::Failure(Failure::SaveFailed(_))]
+    ));
 
     let records = journal_since(anchor.as_ref());
     assert!(
@@ -301,7 +340,9 @@ fn play_read_only_then_make_writable(
                     if !made_writable
                         && failures
                             .recv_timeout(Duration::from_secs(10))
-                            .is_ok_and(|input| input == Input::Failure(Failure::SaveFailed))
+                            .is_ok_and(|input| {
+                                matches!(input, Input::Failure(Failure::SaveFailed(_)))
+                            })
                     {
                         saw_notice = true;
                         lock.make_writable();

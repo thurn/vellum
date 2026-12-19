@@ -144,7 +144,7 @@ impl Ledger {
 
     fn retire(pending: &Path) {
         if let Err(error) = fs::remove_file(pending) {
-            journal::write_failed("ledger", &format!("{}: {error}", pending.display()));
+            journal::write_failed_io("ledger", Some(pending), &error);
         }
     }
 
@@ -260,8 +260,8 @@ impl Ledger {
 
     /// Reports that the ledger or its checkpoint could not be written. The message names the
     /// file, which the error alone does not.
-    fn write_failed(&self, error: &dyn std::fmt::Display) {
-        journal::write_failed("ledger", &format!("{}: {error}", self.path.display()));
+    fn write_failed(&self, error: &io::Error) {
+        journal::write_failed_io("ledger", Some(&self.path), error);
     }
 }
 

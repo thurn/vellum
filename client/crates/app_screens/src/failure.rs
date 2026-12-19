@@ -26,8 +26,8 @@ pub enum Failure {
     GameStopped,
     /// A saved game could not be restored, so the player starts without it.
     SaveNotRestored,
-    /// Saving the game failed. Play goes on.
-    SaveFailed,
+    /// Writing the player's data failed. Play goes on.
+    SaveFailed(SaveFailure),
     /// The saved settings could not be read, so the defaults apply.
     SettingsReset,
     /// The session refused to start the game the player asked for, so the start screen is
@@ -51,12 +51,47 @@ pub enum Failure {
     HostLost,
 }
 
+/// What a failed write was writing and whether the disk was full, which decides what the notice
+/// says.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SaveFailure {
+    /// The kind of data (`journal::write_failed`'s kinds, such as `"settings"`); empty when
+    /// unknown.
+    pub kind: &'static str,
+    /// The write failed because the disk was full or over its quota.
+    pub disk_full: bool,
+}
+
+impl SaveFailure {
+    /// The notice's line: what could not be saved, and the advice to check disk space only when
+    /// the disk was full.
+    fn text(self) -> String {
+        let what = match self.kind {
+            "replay" => " the game",
+            "ledger" => " the game history",
+            "deck" => " the deck",
+            "bug" => " the bug report",
+            "settings" => " settings",
+            _ => "",
+        };
+        let advice = if self.disk_full {
+            " Check disk space."
+        } else {
+            ""
+        };
+        format!("Could not save{what}.{advice}")
+    }
+}
+
 impl Failure {
     /// Every failure, in declaration order.
     pub const ALL: [Self; 13] = [
         Self::GameStopped,
         Self::SaveNotRestored,
-        Self::SaveFailed,
+        Self::SaveFailed(SaveFailure {
+            kind: "",
+            disk_full: false,
+        }),
         Self::SettingsReset,
         Self::GameNotStarted,
         Self::RepeatedPanic,
@@ -86,7 +121,7 @@ impl Failure {
         match self {
             Self::GameStopped => "The game stopped.".to_owned(),
             Self::SaveNotRestored => "A saved game could not be restored.".to_owned(),
-            Self::SaveFailed => "Could not save. Check disk space.".to_owned(),
+            Self::SaveFailed(failure) => failure.text(),
             Self::SettingsReset => "Settings were reset.".to_owned(),
             Self::GameNotStarted => "The game could not start.".to_owned(),
             Self::VersionMismatch | Self::VersionMismatchUpdate => {
@@ -125,7 +160,7 @@ impl Failure {
         match self {
             Self::GameStopped => "game-stopped",
             Self::SaveNotRestored => "save-not-restored",
-            Self::SaveFailed => "save-failed",
+            Self::SaveFailed(_) => "save-failed",
             Self::SettingsReset => "settings-reset",
             Self::GameNotStarted => "game-not-started",
             Self::RepeatedPanic => "repeated-panic",

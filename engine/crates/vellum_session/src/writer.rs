@@ -375,7 +375,7 @@ fn write_each(queue: &Queue, mut disk: Box<dyn Disk>) {
         };
         let result = item.save(disk.as_mut());
         if let Err(error) = &result {
-            journal::write_failed("replay", &format!("{}: {error}", item.path.display()));
+            journal::write_failed_io("replay", Some(&item.path), error);
         }
         let mut pending = queue.lock();
         // A failed file stays pending, unless a newer one arrived while it was being written.

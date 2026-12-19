@@ -89,8 +89,8 @@ static JOURNAL: LazyLock<Journal> = LazyLock::new(|| Journal {
     sink: Mutex::new(None),
 });
 
-/// What a failed write of the player's data calls, with its kind.
-type WriteFailedHook = dyn Fn(&'static str) + Send + Sync;
+/// What a failed write of the player's data calls, with its kind and whether the disk was full.
+type WriteFailedHook = dyn Fn(&'static str, bool) + Send + Sync;
 
 /// The hook [`on_write_failed`] set, if any.
 static WRITE_FAILED: RwLock<Option<Arc<WriteFailedHook>>> = RwLock::new(None);
@@ -228,6 +228,24 @@ pub fn error(source: &str, message: impl Into<String>, data: Value) {
 /// Reports that writing the player's data of `kind` failed with `error`: journals it, and calls
 /// the hook [`on_write_failed`] set with `kind`. The module comment lists the kinds.
 pub fn write_failed(kind: &'static str, error: &dyn Display) {
+    report_write_failed(kind, error, false);
+}
+
+/// Like [`write_failed`] for an I/O error, which also tells the hook whether the disk was full
+/// (`io::ErrorKind::StorageFull` or `QuotaExceeded`), so the player is only sent to check disk
+/// space when that is the cause. `path`, when given, is named in the journaled message.
+pub fn write_failed_io(kind: &'static str, path: Option<&Path>, error: &io::Error) {
+    let full = matches!(
+        error.kind(),
+        io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded
+    );
+    match path {
+        Some(path) => report_write_failed(kind, &format!("{}: {error}", path.display()), full),
+        None => report_write_failed(kind, error, full),
+    }
+}
+
+fn report_write_failed(kind: &'static str, error: &dyn Display, disk_full: bool) {
     self::error(
         "write",
         format!("could not save the {kind}: {error}"),
@@ -238,7 +256,7 @@ pub fn write_failed(kind: &'static str, error: &dyn Display) {
         .unwrap_or_else(PoisonError::into_inner)
         .clone();
     if let Some(hook) = hook {
-        hook(kind);
+        hook(kind, disk_full);
     }
 }
 
@@ -370,9 +388,9 @@ mod tests {
     fn a_failed_write_is_journaled_and_calls_the_hook_with_its_kind() {
         let (send, receive) = std::sync::mpsc::channel();
         // A hook can replace itself. Run it on a thread so the test can report a deadlock.
-        on_write_failed(Box::new(move |kind| {
+        on_write_failed(Box::new(move |kind, _| {
             if kind == "ledger" {
-                on_write_failed(Box::new(|_| {}));
+                on_write_failed(Box::new(|_, _| {}));
                 let _ = send.send(kind);
             }
         }));

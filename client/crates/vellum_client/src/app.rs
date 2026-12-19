@@ -701,7 +701,7 @@ impl Feed for AppFeed {
         if let Some(marker) = self.exit.marker.as_ref().filter(|_| !self.exit.handed_off)
             && let Err(error) = std::fs::write(marker, b"")
         {
-            vellum_session::journal::write_failed("quit marker", &error);
+            vellum_session::journal::write_failed_io("quit marker", None, &error);
         }
     }
 

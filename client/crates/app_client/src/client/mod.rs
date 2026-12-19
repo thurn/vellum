@@ -14,7 +14,7 @@ mod explain;
 mod failure;
 pub(crate) use crate::command::{Reply, Request, SessionCommand};
 pub use event::Input;
-pub use failure::Failure;
+pub use failure::{Failure, SaveFailure};
 mod card_input;
 mod drawing;
 mod features;

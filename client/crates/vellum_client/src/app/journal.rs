@@ -4,7 +4,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use app_client::{Failure, Input};
+use app_client::{Failure, Input, SaveFailure};
 use vellum_host::Inbox;
 use vellum_session::journal;
 use vellum_shell::Dirs;
@@ -68,15 +68,18 @@ pub fn claim_data_folder(
 }
 
 /// Makes every failed write of the player's data (`journal::write_failed`) show the notice that
-/// saving failed, by sending `Input::Failure(Failure::SaveFailed)` to `inbox`. Only the first
+/// saving failed, by sending `Input::Failure(Failure::SaveFailed(..))` to `inbox`, naming the kind and whether the disk was full. Only the first
 /// failure sends it, so the player sees one notice however many writes fail; the journal still
 /// gets every one. A test that fails a write calls this to see the notice the app would show.
 pub fn report_write_failures(inbox: Inbox) {
     let reported = AtomicBool::new(false);
-    journal::on_write_failed(Box::new(move |kind| {
+    journal::on_write_failed(Box::new(move |kind, disk_full| {
         super::telemetry::write_failed(kind);
         if !reported.swap(true, Ordering::Relaxed) {
-            inbox.send(Input::Failure(Failure::SaveFailed));
+            inbox.send(Input::Failure(Failure::SaveFailed(SaveFailure {
+                kind,
+                disk_full,
+            })));
         }
     }));
 }

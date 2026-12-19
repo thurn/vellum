@@ -2,8 +2,8 @@
 //! and the menu. Ordinary refused commands stay local to their controls.
 
 use super::{Client, SessionCommand};
-pub use app_screens::failure::Failure;
 use app_screens::failure::{self, Press};
+pub use app_screens::failure::{Failure, SaveFailure};
 use app_screens::screens::{Screen, Sheet};
 use game_table::profiles::Profile;
 use kit_base::data::profiles::SlotName;
