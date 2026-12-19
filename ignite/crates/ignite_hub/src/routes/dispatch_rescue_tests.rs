@@ -275,3 +275,77 @@ fn an_overdue_linux_sweep_goes_to_the_cloud_in_the_daytime_unless_it_needs_a_hos
     let reply = send(&mut db, &claim, finished.plus_seconds(1.));
     assert!(reply.assigned.is_none() && reply.declined.is_none());
 }
+
+/// On 2026-12-18 a cloud session's lease on a rescued sweep ran out without a report, and a
+/// later turn on the sweep replaced its attempt. Each later claim on the rescue ticket first
+/// ends the old run, whose interruption the hub refused as a report on a replaced lease, so the
+/// claim answered 500 and the old run stayed open for every session that tried.
+#[test]
+fn a_claim_ends_an_old_run_whose_lease_was_replaced_and_leases_again() {
+    let mut db = cygnus_gone_silent();
+    let noon = at(2. * 86_400. + 6. * 3600.);
+    let pin = "a".repeat(40);
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES (?1,?1,?2)",
+        rusqlite::params![pin, noon.to_string()],
+    )
+    .unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap().with_local_offset(|| -480);
+    upkeep.pass(&mut db, noon).unwrap();
+    let ticket: TicketId = rescues(&db)[0].1.parse().unwrap();
+    let claim = serde_json::to_vec(&AuditRequest::Nightly {
+        ticket: ticket.clone(),
+    })
+    .unwrap();
+    let writer = Writer {
+        machine: "cloud-s1".parse().unwrap(),
+        actor: "s1".into(),
+    };
+    let send = |db: &mut rusqlite::Connection, now| {
+        let reply = audit_work::handle(db, &writer, Some(&ticket), &claim, now);
+        assert_eq!(
+            reply.status,
+            200,
+            "{}",
+            String::from_utf8_lossy(&reply.body)
+        );
+        serde_json::from_slice::<AuditReply>(&reply.body).unwrap()
+    };
+    let first = send(&mut db, noon)
+        .assigned
+        .expect("the cloud leases the sweep");
+    let old = first.matrix.unwrap().attempt;
+
+    // The lease runs out without a report, and cygnus returns long enough to take a turn on
+    // the sweep, which replaces the lease's attempt, then goes silent again.
+    let back = noon.plus_seconds(audits::rescue::LEASE_S + 60.);
+    cygnus_seen(&db, back);
+    let turn = tip_coverage::native::apply(
+        &mut db,
+        &"m-cygnus".parse().unwrap(),
+        &Request::Claim {
+            master: pin.parse().unwrap(),
+            yielding: None,
+        },
+        back,
+    )
+    .unwrap()
+    .job
+    .expect("the host takes a turn on the sweep");
+    assert_ne!(turn.attempt, old);
+
+    let gone = back.plus_seconds(fleet_settings::ONLINE_SECONDS + 60.);
+    let reply = send(&mut db, gone);
+    let finished: bool = db
+        .query_row(
+            "SELECT finished_at IS NOT NULL FROM audit_runs WHERE id=?1",
+            [first.id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(finished, "the claim ends the old run");
+    assert!(
+        reply.assigned.is_some() || reply.declined.is_some(),
+        "the claim answers with a lease or a reason"
+    );
+}

@@ -574,6 +574,19 @@ pub(super) fn settle_matrix(
             report.clone()
         }
         Some(_) => return Err(invalid("wrong cloud matrix result")),
+        // A run that ends without a report (its session gave up, or the ticket's next claim
+        // abandons it) whose lease the host or a later claim has since replaced has nothing to
+        // record: the sweep now runs a newer attempt, possibly on another pin. Reporting its
+        // interruption would be refused as a stale report and fail the abandoning claim, so
+        // every later claim on the ticket would answer 500 and the run would stay open.
+        None if !native_coverage::active(conn)?.iter().any(|row| {
+            row.schedule.same_sweep(&held.schedule)
+                && row.attempt == held.attempt
+                && row.target.as_ref() == Some(target)
+        }) =>
+        {
+            return Ok(());
+        }
         None => Request::Report {
             family: held.schedule.family.clone(),
             platform: held.schedule.platform,
