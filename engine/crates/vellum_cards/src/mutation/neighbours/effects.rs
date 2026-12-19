@@ -113,13 +113,53 @@ pub(super) fn effect_neighbours(
     }
 }
 
-/// The neighbours of the node `effect` itself, at `at`, with its sites recorded.
+/// The neighbours of the node `effect` itself, at `at`, with its sites recorded. A node of the
+/// instruction that `local` asks no neighbours for records a site with none ([`super::cover`]).
 fn recorded(effect: &'static Effect, at: &str) -> Vec<(Kind, String, Effect)> {
     at_node(at, || {
+        let since = super::recorded_count();
         let found = local(effect);
         record(effect, found.len());
+        if super::recording() {
+            super::cover(since, own_nodes(effect));
+        }
         found
     })
+}
+
+/// The `what` of each node the walk of `effect` meets that is no node of an instruction
+/// [`effect_neighbours`] descends into: the nodes of the instruction itself.
+fn own_nodes(effect: &'static Effect) -> Vec<String> {
+    let mut nodes = Vec::new();
+    effect.walk(&mut |node| nodes.push(super::node_what(node)));
+    for child in children(effect) {
+        child.walk(&mut |node| {
+            let what = super::node_what(node);
+            if let Some(i) = nodes.iter().position(|w| *w == what) {
+                nodes.swap_remove(i);
+            }
+        });
+    }
+    nodes
+}
+
+/// The instructions [`effect_neighbours`] descends into from `effect`.
+fn children(effect: &'static Effect) -> Vec<&'static Effect> {
+    match *effect {
+        Effect::Sequence(effects) => effects.iter().collect(),
+        Effect::If {
+            then, otherwise, ..
+        } => std::iter::once(then).chain(otherwise).collect(),
+        Effect::May { effect, .. }
+        | Effect::Unless { effect, .. }
+        | Effect::ForEachPlayer { effect, .. }
+        | Effect::ForEachObject { effect, .. }
+        | Effect::Repeat { body: effect, .. } => vec![effect],
+        Effect::RollDie(vellum_card::Roll { results, .. }) => {
+            results.iter().flat_map(|result| result.effect).collect()
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// Records the sites of the instruction `effect`, which has `found` neighbours of its own: the

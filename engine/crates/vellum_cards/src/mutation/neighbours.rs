@@ -17,8 +17,10 @@
 //! as a fateseal of exactly one card.
 //!
 //! A node the code makes no mutant for lands unchecked, so [`unmutated`] lists each one: every
-//! place that asks for the neighbours of one node passes them through [`site`], and a walk of
-//! the definition ([`CardDef::walk`]) counts the nodes the code never reached.
+//! place that asks for the neighbours of one node passes them through [`site`], each
+//! instruction, ability and face then records a site with no neighbour for each node of its own
+//! that its code did not ask about ([`covered`]), and a walk of the definition
+//! ([`CardDef::walk`]) counts the nodes the code never reached.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -136,6 +138,82 @@ pub(super) fn at<R>(node: &str, f: impl FnOnce() -> R) -> R {
     out
 }
 
+/// How many sites have been recorded so far, for [`cover`].
+fn recorded_count() -> usize {
+    SITES.with_borrow(|sites| sites.as_ref().map_or(0, Vec::len))
+}
+
+/// The `what` of a node a walk meets, as its site records it.
+fn node_what(node: Node<'_>) -> String {
+    match node {
+        Node::Filter(v) => what("Filter", v),
+        Node::Amount(v) => what("Amount", v),
+        Node::Condition(v) => what("Condition", v),
+        Node::Objects(v) => what("Objects", v),
+        Node::Players(v) => what("Players", v),
+        Node::PlacedCounter(v) => what("CounterKind", &v),
+    }
+}
+
+/// Records a site with no neighbour, at the node [`at`] names, for each node in `nodes` (each a
+/// `what`) that no site recorded since the `since`th has. A node held by an instruction whose
+/// neighbour code does not ask for its neighbours is then reported as a node no mutant changes,
+/// not as one the mutation code never reached.
+fn cover(since: usize, nodes: Vec<String>) {
+    let mut left = nodes;
+    SITES.with_borrow(|sites| {
+        for site in sites.iter().flatten().skip(since) {
+            if let Some(i) = left.iter().position(|w| *w == site.what) {
+                left.swap_remove(i);
+            }
+        }
+    });
+    for what in left {
+        HERE.with_borrow(|node| record(node, || what, 0));
+    }
+}
+
+/// Runs `f`, which asks for the neighbours of the part of a definition that `walk` walks, with
+/// `node` as the node [`here`] records at, and then records a site with no neighbour for each
+/// node of the walk that no site recorded while `f` ran ([`cover`]). A part of an ability or a
+/// face whose neighbour code does not reach one of its nodes then reports that node as one no
+/// mutant changes, not as one the mutation code never reached.
+fn covered<R>(node: &str, walk: impl FnOnce(&mut dyn FnMut(Node<'_>)), f: impl FnOnce() -> R) -> R {
+    if !recording() {
+        return f();
+    }
+    at(node, || {
+        let since = recorded_count();
+        let out = f();
+        let mut nodes = Vec::new();
+        walk(&mut |part| nodes.push(node_what(part)));
+        cover(since, nodes);
+        out
+    })
+}
+
+/// Calls `visit` with each node of `face` that [`CardDef::walk`] meets outside its abilities:
+/// its cast condition, the conditions of its alternative costs, and the parts of its
+/// additional cost and of its casting options.
+fn face_walk(face: &Face, visit: &mut dyn FnMut(Node<'_>)) {
+    if let Some(condition) = face.cast_condition {
+        condition.walk(visit);
+    }
+    for option in face.casting {
+        if let vellum_card::CastingOption::Alternative {
+            condition: Some(condition),
+            ..
+        } = option
+        {
+            condition.walk(visit);
+        }
+    }
+    let options = face.casting.iter().flat_map(|option| option.parts());
+    for part in face.additional_cost.iter().chain(options) {
+        part.walk(visit);
+    }
+}
+
 /// Runs `f` with each node it records starting with `prefix`.
 fn within<R>(prefix: &str, f: impl FnOnce() -> R) -> R {
     if !recording() {
@@ -170,19 +248,13 @@ pub(super) fn unmutated(def: &'static CardDef) -> Vec<String> {
 
 /// [`unmutated`], leaving out each `what` that `no_neighbour` lists.
 fn unmutated_except(def: &'static CardDef, no_neighbour: &[(&str, &str)]) -> Vec<String> {
-    struct Stop;
-    impl Drop for Stop {
-        fn drop(&mut self) {
-            SITES.set(None);
-        }
-    }
-    SITES.set(Some(Vec::new()));
-    let stop = Stop;
-    mutants(def);
-    let sites = SITES.take().unwrap_or_default();
-    drop(stop);
+    lines(def, &sites(def), no_neighbour)
+}
+
+/// [`unmutated_except`]'s lines for `def`, given the sites recorded while its mutants were made.
+fn lines(def: &'static CardDef, sites: &[Site], no_neighbour: &[(&str, &str)]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for site in &sites {
+    for site in sites {
         let line = format!("{}: {}", site.node, site.what);
         if site.found == 0
             && !no_neighbour.iter().any(|&(what, _)| what == site.what)
@@ -217,6 +289,22 @@ fn unmutated_except(def: &'static CardDef, no_neighbour: &[(&str, &str)]) -> Vec
         }
     }
     out
+}
+
+/// The sites recorded while the mutants of `def` are made.
+fn sites(def: &'static CardDef) -> Vec<Site> {
+    struct Stop;
+    impl Drop for Stop {
+        fn drop(&mut self) {
+            SITES.set(None);
+        }
+    }
+    SITES.set(Some(Vec::new()));
+    let stop = Stop;
+    mutants(def);
+    let sites = SITES.take().unwrap_or_default();
+    drop(stop);
+    sites
 }
 
 fn leak<T>(value: T) -> &'static T {
@@ -443,7 +531,12 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
         } else {
             format!("{}: ", face.name)
         };
-        for (node, kind, neighbour, changed) in faces::neighbours(face, &face_name) {
+        let found = covered(
+            &format!("{face_name}face"),
+            |visit| face_walk(face, visit),
+            || faces::neighbours(face, &face_name),
+        );
+        for (node, kind, neighbour, changed) in found {
             out.push(Mutant {
                 node: format!("{face_name}{node}"),
                 neighbour,
@@ -478,6 +571,8 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
                 // chooses no target and never resolves. On an Aura it is only an enchant
                 // ability, and what that may enchant reads no part a mutant would change.
                 if granted && ability.kind() == AbilityKind::Spell {
+                    let at = format!("{face_name}granted ability {i}");
+                    covered(&at, |visit| ability.walk(visit), || ());
                     continue;
                 }
                 let what = if granted {
@@ -486,9 +581,12 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
                     "ability"
                 };
                 let at = format!("{face_name}{what} {i}");
-                for (node, kind, neighbour, changed) in
-                    ability_neighbours(ability, list, (!granted).then_some(face), &at)
-                {
+                let found = covered(
+                    &at,
+                    |visit| ability.walk(visit),
+                    || ability_neighbours(ability, list, (!granted).then_some(face), &at),
+                );
+                for (node, kind, neighbour, changed) in found {
                     if !reads_link && neighbour.starts_with(LINKED) {
                         continue;
                     }

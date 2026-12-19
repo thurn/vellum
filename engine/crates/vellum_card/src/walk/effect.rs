@@ -302,7 +302,7 @@ impl Effect {
         }
     }
 
-    pub(super) fn walk(&self, visit: Visit) {
+    pub fn walk(&self, visit: Visit) {
         if let Some(kind) = self.placed_counter() {
             visit(Node::PlacedCounter(kind));
         }

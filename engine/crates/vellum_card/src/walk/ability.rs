@@ -227,7 +227,7 @@ impl Ability {
 }
 
 impl CostPart {
-    pub(super) fn walk(&self, visit: Visit) {
+    pub fn walk(&self, visit: Visit) {
         match self {
             CostPart::This(CostAction::PutCounters(kind, _)) => visit(Node::PlacedCounter(*kind)),
             CostPart::This(_)

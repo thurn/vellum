@@ -1,6 +1,6 @@
 //! The nodes [`unmutated`] reports, on real cards.
 
-use super::{unmutated, unmutated_except};
+use super::{lines, unmutated, unmutated_except};
 use crate::CARDS;
 
 fn card(name: &str) -> &'static vellum_card::CardDef {
@@ -36,14 +36,44 @@ fn a_listed_value_is_left_out() {
     );
 }
 
-/// Dark Ritual's "add {B}{B}{B}" adds mana to you. Its neighbours change the amount, and no
-/// code asks for the neighbours of the player, so the walk meets a `Players` the code never
-/// recorded.
+/// Dark Ritual's "add {B}{B}{B}" adds mana to you. Its neighbours change the mana, and no
+/// neighbour code asks for the player's, so the player is a node no mutant changes.
 #[test]
-fn a_node_the_code_never_reaches_is_reported_as_unvisited() {
+fn a_node_no_neighbour_code_asks_for_is_reported() {
     let found = unmutated(card("Dark Ritual"));
     assert!(
-        found.contains(&"unvisited: Players x1".to_owned()),
+        found.contains(&"ability 0: Players::You".to_owned()),
         "{found:?}"
     );
+}
+
+/// With no site recorded, each node the walk of Dark Ritual meets is one the mutation code
+/// never reached.
+#[test]
+fn a_node_with_no_site_is_reported_as_unvisited() {
+    let found = lines(card("Dark Ritual"), &[], &[]);
+    assert_eq!(
+        found,
+        vec![
+            "unvisited: Amount x1".to_owned(),
+            "unvisited: Players x1".to_owned()
+        ]
+    );
+}
+
+/// The mutation code records a site for every node the walk of a definition meets, so no card
+/// file has a node it never reached.
+#[test]
+fn every_walked_node_of_every_card_has_a_site() {
+    let unvisited: Vec<String> = CARDS
+        .cards()
+        .iter()
+        .flat_map(|&def| {
+            unmutated(def)
+                .into_iter()
+                .filter(|line| line.starts_with("unvisited:"))
+                .map(move |line| format!("{}: {line}", def.name))
+        })
+        .collect();
+    assert_eq!(unvisited, Vec::<String>::new());
 }
