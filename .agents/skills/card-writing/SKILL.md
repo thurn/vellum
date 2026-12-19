@@ -49,6 +49,12 @@ Use the classification from `just set plan <code>`.
 | `vocabulary` | One `tier:high` ticket per group that needs the same new vocabulary entry. |
 | `mechanism` | A `tier:high` design ticket for the missing engine support. |
 
+Cards with a complete draft are ingested in bulk by `just card ingest`, so the
+`drafted` tier now holds the cards that ingest rejected. Each card's outcome and
+bucket are in `$VELLUM_CACHE/phase/ingest-<crates>.json`. A card file with a
+`// Phase draft` line has been read by no one. Whoever changes such a file by
+hand deletes that line in the same change.
+
 ## Composing a definition
 
 The vocabulary is the public API of `vellum_card`. If the draft has gaps, read
