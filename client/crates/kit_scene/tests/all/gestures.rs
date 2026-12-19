@@ -88,7 +88,6 @@ impl Scene {
                     TouchPolicy {
                         hold: Hold::Long,
                         delayed_pickup: true,
-                        ..TouchPolicy::default()
                     },
                 )
             },
