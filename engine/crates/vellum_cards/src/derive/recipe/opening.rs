@@ -14,8 +14,10 @@ use crate::derive::position::{LAST_TURN, Place, TURN, preamble, printed, start};
 use crate::{CARDS, names, props};
 
 mod mana;
+mod unblocked;
 
 pub(in crate::derive) use mana::{priced_mana_openings, spent_kind_openings, spent_mana_openings};
+pub(in crate::derive) use unblocked::unblocked_return_openings;
 
 pub(in crate::derive) struct Opening {
     pub(in crate::derive) label: String,
