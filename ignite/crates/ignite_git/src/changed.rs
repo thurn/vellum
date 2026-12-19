@@ -310,10 +310,7 @@ pub fn uncommitted_under(root: &Path, paths: &[String]) -> Result<WorktreeChange
     );
     diff.args(pathspecs());
     let diff = cmd::checked(&mut diff)?;
-    let mut untracked = cmd::git(
-        root,
-        ["ls-files", "-z", "--others", "--"],
-    );
+    let mut untracked = cmd::git(root, ["ls-files", "-z", "--others", "--"]);
     untracked.args(pathspecs());
     let untracked = cmd::checked(&mut untracked)?;
     let mut changed: BTreeSet<String> = untracked
