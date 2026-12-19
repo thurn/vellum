@@ -111,7 +111,7 @@ fn wait_invite(inputs: &Receiver<Input>) -> String {
         match inputs.recv_timeout(left) {
             Ok(Input::Room(room)) => return room.invite,
             Ok(_) => {}
-            Err(_) => panic!("the host was never shown its room"),
+            Err(error) => panic!("the host was never shown its room: {error}"),
         }
     }
 }
