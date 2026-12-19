@@ -4,7 +4,6 @@
 //! engine panicked. A joined guest's console refuses to rewind or resume, because only the
 //! host's app runs the game.
 
-use std::collections::HashSet;
 use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Instant;
@@ -53,14 +52,15 @@ fn console(live: &Live, data: &Path) -> (ConsoleService, Receiver<Input>) {
 /// game the guest played on in.
 fn guest_plays_on(host: &mut Host, guest: &Connection<Message>, old: SessionId) -> SessionId {
     let deadline = Instant::now() + WAIT;
-    let (mut session, mut sent, mut answered) = (None, None, HashSet::new());
+    let (mut session, mut sent, mut answered) = (None, None, Vec::new());
     let mut n = 9000;
     while Instant::now() < deadline {
         if let Some(update) = host.live.sessions().current()
             && update.session != old
             && let Status::Deciding { decision } = update.view.status
-            && answered.insert(decision.id)
+            && !answered.contains(&decision.id)
         {
+            answered.push(decision.id);
             host.live.run(SessionCommand::Choose(choose(decision.id)));
         }
         match guest.receive_timeout(STEP) {
