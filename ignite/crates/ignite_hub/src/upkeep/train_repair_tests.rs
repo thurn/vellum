@@ -648,3 +648,80 @@ fn a_repair_that_would_invalidate_most_cached_verdicts_is_refused_past_the_deadl
         "a repair of a check with a product catch is accepted"
     );
 }
+
+#[test]
+fn a_train_repair_ticket_closes_once_its_checks_are_switched_off_for_the_train() {
+    use ignite_store::hub::train::switch_offs::{self, SwitchOff};
+
+    let clock = start();
+    let (mut conn, train, original) = setup(clock.now());
+    let mut upkeep = crate::upkeep::Upkeep::new(None).unwrap();
+    let (lease, keys) = verdicts(
+        &mut conn,
+        &train.pin,
+        &["unit:one", "unit:two"],
+        false,
+        clock.now(),
+    );
+    let attribution = write(&mut conn, |tx| {
+        train::set_phase(tx, &lease, Phase::Repairing, clock.now())?;
+        self::lease(
+            tx,
+            &train.pin,
+            &TrainOperation::Attribute(Os::Linux),
+            clock.now(),
+        )
+    });
+    let owner = attribute(&mut conn, &attribution, &keys[0], &original, clock.now());
+    assert_eq!(
+        attribute(&mut conn, &attribution, &keys[1], &original, clock.now()),
+        owner
+    );
+
+    // Switching off one of two failing checks leaves the repair ticket open for the other.
+    write(&mut conn, |tx| {
+        switch_offs::record(
+            tx,
+            &SwitchOff {
+                check: keys[0].check.clone(),
+                result: keys[0].clone(),
+                pin: train.pin.clone(),
+                ticket: Some(owner.parse().unwrap()),
+                reason: "switched off for the train".into(),
+                at: clock.now(),
+            },
+        )
+    });
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(ticket(&conn, &owner).status, Status::Open);
+
+    // Once the remaining check is also switched off, upkeep closes the repair ticket even though
+    // neither switched-off check will ever appear in `evidence.passed`, and does not reopen it.
+    write(&mut conn, |tx| {
+        switch_offs::record(
+            tx,
+            &SwitchOff {
+                check: keys[1].check.clone(),
+                result: keys[1].clone(),
+                pin: train.pin.clone(),
+                ticket: Some(owner.parse().unwrap()),
+                reason: "switched off for the train".into(),
+                at: clock.now(),
+            },
+        )
+    });
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(ticket(&conn, &owner).status, Status::Closed);
+
+    clock.advance(60.0);
+    assert!(
+        upkeep
+            .pass(&mut conn, clock.now())
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
+    assert_eq!(ticket(&conn, &owner).status, Status::Closed);
+}

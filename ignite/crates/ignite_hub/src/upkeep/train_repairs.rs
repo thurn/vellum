@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use ignite_core::ids::{MachineId, TicketId};
+use ignite_core::ids::{CheckName, MachineId, TicketId};
 use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
 use ignite_core::protocol::tickets::{
     BatchRequest, Operation, Status, Ticket, TicketFields, TicketType,
@@ -102,6 +102,9 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     };
     let mut owners = repairs::owners(&tx, train.pin.train)?;
     let evidence = train::evidence(&tx, &train.pin)?;
+    let switched_off: BTreeSet<CheckName> = train::switch_offs::checks(&tx, train.pin.train)?
+        .into_iter()
+        .collect();
     let mut filed = Vec::new();
     // A failed check is filed as soon as a verifier reports it, even while the generation is
     // still verifying, and each later failure joins the same ticket, so its worker starts at
@@ -118,6 +121,9 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             .filter(|_| settled)
             .map(|r| (r, true));
         for (result, no_verdict) in failures.chain(unanswered) {
+            if switched_off.contains(&result.check) {
+                continue;
+            }
             let sighting = Sighting {
                 pin: train.pin.clone(),
                 platform: snapshot.platform,
@@ -176,7 +182,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
         if repair.evidence.is_empty() {
             continue;
         }
-        if cleared(repair, &evidence) {
+        if cleared(repair, &evidence, &switched_off) {
             close(
                 &mut tx,
                 owner,
@@ -229,7 +235,11 @@ fn same_check(a: &ResultKey, b: &ResultKey) -> bool {
     a.check == b.check && a.platform == b.platform
 }
 
-fn cleared(repair: &Repair, evidence: &[Evidence]) -> bool {
+fn cleared(
+    repair: &Repair,
+    evidence: &[Evidence],
+    switched_off: &BTreeSet<CheckName>,
+) -> bool {
     if let Cause::Infrastructure(platform) = repair.cause {
         return evidence
             .iter()
@@ -240,12 +250,13 @@ fn cleared(repair: &Repair, evidence: &[Evidence]) -> bool {
         .iter()
         .filter_map(|s| s.result.as_ref())
         .all(|result| {
-            !evidence
-                .iter()
-                .any(|e| e.failed.iter().any(|r| same_check(r, result)))
-                && evidence
+            switched_off.contains(&result.check)
+                || (!evidence
                     .iter()
-                    .any(|e| e.passed.iter().any(|r| same_check(r, result)))
+                    .any(|e| e.failed.iter().any(|r| same_check(r, result)))
+                    && evidence
+                        .iter()
+                        .any(|e| e.passed.iter().any(|r| same_check(r, result))))
         })
 }
 
