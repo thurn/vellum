@@ -172,3 +172,43 @@ fn a_rotated_card_near_the_end_of_the_fan_has_a_full_press_square() {
         }
     }
 }
+
+/// A wheel event with both axes, as a trackpad swipe sends it.
+fn swipe(at: Vec2, delta: Vec2) -> Input {
+    Input::Device(DeviceInput::Pointer(Pointer {
+        id: 0,
+        kind: PointerKind::Mouse,
+        phase: PointerPhase::Wheel,
+        position: at,
+        button: Button::None,
+        wheel: delta,
+        modifiers: Modifiers::default(),
+    }))
+}
+
+#[test]
+fn a_vertical_or_slanted_trackpad_swipe_scrolls_the_fan_by_its_larger_axis() {
+    // A mostly vertical swipe carries a little sideways drift; the fan used to take only the
+    // drift and barely moved.
+    for (delta, expected) in [
+        (Vec2::new(0.0, -40.0), 40.0),
+        (Vec2::new(2.0, -40.0), 40.0),
+        (Vec2::new(-40.0, 3.0), 40.0),
+    ] {
+        let (mut client, mut now) = captured_search(Insets::default());
+        let scroll = client.table().tray_scroll(0).expect("44 cards scroll");
+        let at = scroll.region.centre();
+        // Start mid-fan so either direction has room.
+        client.handle(swipe(at, Vec2::new(-scroll.limit / 2.0, 0.0)));
+        settle(&mut client, &mut now);
+        let before = client.table().tray_scroll(0).unwrap().offset;
+        client.handle(swipe(at, delta));
+        settle(&mut client, &mut now);
+        let after = client.table().tray_scroll(0).unwrap().offset;
+        assert!(
+            (after - before - expected).abs() < 0.01,
+            "swipe {delta}: the fan moved {} of {expected}",
+            after - before
+        );
+    }
+}

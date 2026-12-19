@@ -96,17 +96,29 @@ impl Client {
         true
     }
 
-    /// A mouse with a vertical wheel can still browse a horizontal reveal tray.
+    /// A mouse with a vertical wheel can still browse a horizontal reveal tray. A trackpad
+    /// swipe that is mostly vertical also carries a few points of sideways drift, which would
+    /// otherwise be all a horizontal tray took from it, so a tray follows the larger axis.
     fn wheel_target(
         &self,
         point: &ScenePoint,
         rows: bool,
         wheel: &mut Vec2,
     ) -> Option<(Target, Viewport)> {
+        let turned = Vec2::new(wheel.y, 0.0);
+        if wheel.y.abs() > wheel.x.abs()
+            && let Some(target) = self
+                .scroll_target(point, rows, Some(turned))
+                .filter(|(target, view)| {
+                    matches!(target, Target::Tray(_)) && view.axes().y == 0.0
+                })
+        {
+            *wheel = turned;
+            return Some(target);
+        }
         if let Some(target) = self.scroll_target(point, rows, Some(*wheel)) {
             return Some(target);
         }
-        let turned = Vec2::new(wheel.y, 0.0);
         let target = self
             .scroll_target(point, rows, Some(turned))
             .filter(|(target, _)| matches!(target, Target::Tray(_)))?;
