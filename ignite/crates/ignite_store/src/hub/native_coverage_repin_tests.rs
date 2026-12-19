@@ -95,7 +95,9 @@ fn stuck_attempts_in_a_row_back_off_until_one_progresses() {
     let (mut conn, host, _) = setup();
     let mut at = 0.;
     let mut waits = Vec::new();
-    for master in ["aaaa", "bbbb", "cccc", "dddd", "eeee", "ffff", "abab", "acac"] {
+    for master in [
+        "aaaa", "bbbb", "cccc", "dddd", "eeee", "ffff", "abab", "acac",
+    ] {
         let job = apply(&mut conn, &host, &claim(master), now(at))
             .unwrap()
             .job
@@ -106,10 +108,17 @@ fn stuck_attempts_in_a_row_back_off_until_one_progresses() {
         let row = active(&conn).unwrap().remove(0);
         waits.push(row.next_try.seconds_since(now(at)));
         // Not offered before its wait is over.
-        assert!(apply(&mut conn, &host, &claim(master), now(at + waits.last().unwrap() - 1.))
+        assert!(
+            apply(
+                &mut conn,
+                &host,
+                &claim(master),
+                now(at + waits.last().unwrap() - 1.)
+            )
             .unwrap()
             .job
-            .is_none());
+            .is_none()
+        );
         at += waits.last().unwrap();
     }
     assert_eq!(
