@@ -249,3 +249,33 @@ def test_rejects_a_cast_from_zone_whose_target_phase_dropped() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         phase_draft.ability(node("cast_from_zone_any"))
     assert raised.value.node_kind == "effect:CastFromZone@Any"
+
+
+def test_translates_a_permission_to_play_the_card_an_effect_exiled() -> None:
+    drafted = phase_draft.triggered(node("exile_then_grant_play")).expression()
+    assert (
+        "exile(top_of_library(&you(), 1)), permit_cast(you(), those(), "
+        "Duration::EndOfTurn, CastTerms::PLAIN.played().worded_this_turn())" in drafted
+    )
+
+
+def test_rejects_a_permission_whose_cards_no_exile_names() -> None:
+    value = node("exile_then_grant_play")
+    value["execute"]["effect"] = {
+        "type": "Draw",
+        "count": {"type": "Fixed", "value": 1},
+        "target": {"type": "Controller"},
+    }
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.triggered(value)
+    assert raised.value.node_kind != ""
+
+
+def test_rejects_a_permission_that_lasts_longer_than_the_turn() -> None:
+    value = node("exile_then_grant_play")
+    value["execute"]["sub_ability"]["effect"]["permission"]["duration"] = (
+        "UntilYourNextTurn"
+    )
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.triggered(value)
+    assert raised.value.node_kind == "GrantCastingPermission.duration"

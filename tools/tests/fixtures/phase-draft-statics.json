@@ -361,6 +361,132 @@
   "sub_ability": null,
   "target_prompt": null
  },
+ "Balduvian Frostwaker": {
+  "condition": null,
+  "cost": {
+   "costs": [
+    {
+     "cost": {
+      "generic": 0,
+      "shards": [
+       "Blue"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    {
+     "type": "Tap"
+    }
+   ],
+   "type": "Composite"
+  },
+  "description": "{U}, {T}: Target snow land becomes a 2/2 blue Elemental creature with flying. It's still a land.",
+  "duration": "Permanent",
+  "effect": {
+   "duration": "Permanent",
+   "static_abilities": [
+    {
+     "active_zones": [],
+     "affected": {
+      "type": "ParentTarget"
+     },
+     "affected_zone": null,
+     "characteristic_defining": false,
+     "condition": null,
+     "description": "become a 2/2 blue Elemental creature with flying",
+     "effect_zone": null,
+     "mode": "Continuous",
+     "modifications": [
+      {
+       "type": "SetPower",
+       "value": 2
+      },
+      {
+       "type": "SetToughness",
+       "value": 2
+      },
+      {
+       "colors": [
+        "Blue"
+       ],
+       "type": "SetColor"
+      },
+      {
+       "keyword": "Flying",
+       "type": "AddKeyword"
+      },
+      {
+       "core_type": "Creature",
+       "type": "AddType"
+      },
+      {
+       "subtype": "Elemental",
+       "type": "AddSubtype"
+      }
+     ]
+    }
+   ],
+   "target": {
+    "controller": null,
+    "properties": [
+     {
+      "type": "HasSupertype",
+      "value": "Snow"
+     }
+    ],
+    "type": "Typed",
+    "type_filters": [
+     "Land"
+    ]
+   },
+   "type": "GenericEffect"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": "Permanent",
+   "effect": {
+    "duration": "Permanent",
+    "static_abilities": [
+     {
+      "active_zones": [],
+      "affected": {
+       "type": "SelfRef"
+      },
+      "affected_zone": null,
+      "characteristic_defining": false,
+      "condition": null,
+      "description": "It's still a land",
+      "effect_zone": null,
+      "mode": "Continuous",
+      "modifications": [
+       {
+        "core_type": "Land",
+        "type": "AddType"
+       }
+      ]
+     }
+    ],
+    "target": null,
+    "type": "GenericEffect"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "target_prompt": null
+ },
  "Belt of Giant Strength": {
   "active_zones": [],
   "affected": {
@@ -459,6 +585,112 @@
   "optional_targeting": false,
   "sorcery_speed": false,
   "sub_ability": null,
+  "target_prompt": null
+ },
+ "Cave of the Frost Dragon": {
+  "condition": null,
+  "cost": {
+   "cost": {
+    "generic": 4,
+    "shards": [
+     "White"
+    ],
+    "type": "Cost"
+   },
+   "type": "Mana"
+  },
+  "description": "{4}{W}: This land becomes a 3/4 white Dragon creature with flying until end of turn. It's still a land.",
+  "duration": "UntilEndOfTurn",
+  "effect": {
+   "duration": "UntilEndOfTurn",
+   "static_abilities": [
+    {
+     "active_zones": [],
+     "affected": {
+      "type": "SelfRef"
+     },
+     "affected_zone": null,
+     "characteristic_defining": false,
+     "condition": null,
+     "description": "become a 3/4 white Dragon creature with flying",
+     "effect_zone": null,
+     "mode": "Continuous",
+     "modifications": [
+      {
+       "type": "SetPower",
+       "value": 3
+      },
+      {
+       "type": "SetToughness",
+       "value": 4
+      },
+      {
+       "colors": [
+        "White"
+       ],
+       "type": "SetColor"
+      },
+      {
+       "keyword": "Flying",
+       "type": "AddKeyword"
+      },
+      {
+       "core_type": "Creature",
+       "type": "AddType"
+      },
+      {
+       "subtype": "Dragon",
+       "type": "AddSubtype"
+      }
+     ]
+    }
+   ],
+   "target": null,
+   "type": "GenericEffect"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": "Permanent",
+   "effect": {
+    "duration": "Permanent",
+    "static_abilities": [
+     {
+      "active_zones": [],
+      "affected": {
+       "type": "SelfRef"
+      },
+      "affected_zone": null,
+      "characteristic_defining": false,
+      "condition": null,
+      "description": "It's still a land",
+      "effect_zone": null,
+      "mode": "Continuous",
+      "modifications": [
+       {
+        "core_type": "Land",
+        "type": "AddType"
+       }
+      ]
+     }
+    ],
+    "target": null,
+    "type": "GenericEffect"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
   "target_prompt": null
  },
  "Dream Chisel": {

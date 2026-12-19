@@ -298,3 +298,31 @@ def test_the_color_of_your_choice_needs_the_ability_to_say_so() -> None:
     with pytest.raises(phase_draft.Unsupported) as error:
         chosen_color("Alseid of Life's Bounty", "gain protection from red")
     assert error.value.node_kind == "AddKeyword:Protection"
+
+
+def test_an_effect_with_no_stated_end_is_indefinite_and_drops_its_still_a_land_rider() -> (
+    None
+):
+    expression = phase_draft.ability(
+        copy.deepcopy(CARDS["Balduvian Frostwaker"])
+    ).expression()
+    assert "Duration::Indefinite" in expression
+    assert expression.count("modify(") == 1
+    assert "AddTypes(Types::LAND)" not in expression
+
+
+def test_a_still_a_land_rider_after_a_stated_duration_is_dropped() -> None:
+    expression = phase_draft.ability(
+        copy.deepcopy(CARDS["Cave of the Frost Dragon"])
+    ).expression()
+    assert "Duration::EndOfTurn" in expression
+    assert expression.count("modify(") == 1
+    assert "Indefinite" not in expression
+
+
+def test_a_permanent_duration_in_text_that_states_one_is_refused() -> None:
+    value = copy.deepcopy(CARDS["Balduvian Frostwaker"])
+    value["description"] = "{U}, {T}: Target snow land becomes a creature until your next turn."
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(value)
+    assert raised.value.node_kind == "duration:Permanent"
