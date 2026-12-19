@@ -18,13 +18,9 @@ pub struct SystemMotion;
 
 impl ReadReduceMotion for SystemMotion {
     fn read_reduce_motion(&self) -> Option<bool> {
-        #[cfg(all(feature = "winit", target_os = "macos"))]
+        #[cfg(all(feature = "winit", any(target_os = "macos", target_os = "windows")))]
         {
-            Some(crate::macos_motion::reduce_motion())
-        }
-        #[cfg(all(feature = "winit", target_os = "windows"))]
-        {
-            crate::windows_motion::reduce_motion()
+            vellum_preferences::reduce_motion()
         }
         #[cfg(not(all(feature = "winit", any(target_os = "macos", target_os = "windows"))))]
         {

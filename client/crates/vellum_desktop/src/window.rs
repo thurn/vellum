@@ -210,7 +210,7 @@ impl App {
             client.pad_tuning(),
             focused,
         );
-        let motion = system_motion();
+        let motion = vellum_preferences::reduce_motion();
         // The first reading of the Linux preference arrives as `UserEvent::ReduceMotion`.
         #[cfg(target_os = "linux")]
         crate::linux_motion::refresh(&self.proxy);
@@ -448,7 +448,7 @@ impl Running {
     fn focus_changed(&mut self, focused: bool) {
         // winit does not expose Windows' settings-change broadcast.
         #[cfg(windows)]
-        if focused && let Some(reduced) = system_motion() {
+        if focused && let Some(reduced) = vellum_preferences::reduce_motion() {
             self.reduce_motion(reduced);
         }
         self.gamepad.set_focused(focused);
@@ -521,28 +521,6 @@ fn event_age(event: &WindowEvent) -> Option<std::time::Duration> {
         crate::macos::event_age()
     }
     #[cfg(not(target_os = "macos"))]
-    {
-        None
-    }
-}
-
-#[cfg_attr(
-    target_os = "macos",
-    allow(
-        clippy::unnecessary_wraps,
-        reason = "other platforms can lack a system preference"
-    )
-)]
-fn system_motion() -> Option<bool> {
-    #[cfg(windows)]
-    {
-        crate::windows_motion::reduce_motion()
-    }
-    #[cfg(target_os = "macos")]
-    {
-        Some(crate::macos_motion::reduce_motion())
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
     {
         None
     }

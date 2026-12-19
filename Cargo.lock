@@ -7638,6 +7638,7 @@ dependencies = [
  "sha2",
  "vellum_gamepad",
  "vellum_pad",
+ "vellum_preferences",
  "vellum_update",
  "windows-sys 0.61.2",
  "winit",
@@ -7709,6 +7710,7 @@ dependencies = [
  "vellum_card_store",
  "vellum_gamepad",
  "vellum_host",
+ "vellum_preferences",
  "vellum_protocol",
  "vellum_render",
  "vellum_test_files",
@@ -7863,6 +7865,16 @@ dependencies = [
  "vellum_protocol",
  "vellum_render",
  "vellum_test_files",
+]
+
+[[package]]
+name = "vellum_preferences"
+version = "0.1.0"
+dependencies = [
+ "client_workspace_hack",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

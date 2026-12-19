@@ -696,7 +696,7 @@ fn send_startup_inputs(frames: &mut FrameLoop<Pacer>, translator: &Translator) {
     frames.handle(Input::Device(DeviceInput::Platform {
         mac: cfg!(target_os = "macos"),
     }));
-    if let Some(tag) = crate::language::system_language() {
+    if let Some(tag) = vellum_preferences::system_language() {
         frames.handle(Input::Device(DeviceInput::Language(tag)));
     }
     crate::motion::send_system_motion(frames, &crate::motion::SystemMotion);

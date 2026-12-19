@@ -31,8 +31,6 @@ pub mod gamepad;
 mod headless;
 mod images;
 mod inbox;
-#[cfg(all(feature = "winit", not(any(target_os = "ios", target_os = "android"))))]
-mod language;
 mod language_table;
 #[cfg(all(feature = "winit", target_os = "macos"))]
 mod macos;
@@ -47,8 +45,6 @@ pub mod timing;
 #[cfg(all(feature = "winit", not(any(target_os = "ios", target_os = "android"))))]
 mod window_attributes;
 mod windowless;
-#[cfg(all(feature = "winit", target_os = "windows"))]
-mod windows_motion;
 #[cfg(all(feature = "winit", not(any(target_os = "ios", target_os = "android"))))]
 mod winit_host;
 

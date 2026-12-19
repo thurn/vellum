@@ -1,10 +1,9 @@
-//! The operating system's preferred language, read by the desktop host at startup so the client
-//! core never reads system state directly.
+//! The operating system's preferred language, which the desktop hosts read at startup.
 
 /// The system's preferred language as a BCP 47 language tag (such as `"fr-CA"` or `"ja"`), or
 /// `None` when the platform has no API wired here or reports nothing.
 #[must_use]
-pub(crate) fn system_language() -> Option<String> {
+pub fn system_language() -> Option<String> {
     platform::preferred_language().filter(|tag| !tag.is_empty())
 }
 

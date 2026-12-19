@@ -47,7 +47,6 @@ mod gamepad;
 mod guard;
 mod instance;
 mod invite;
-mod language;
 mod library;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -83,8 +82,6 @@ mod window;
 mod window_settings;
 #[cfg(windows)]
 mod windows;
-#[cfg(windows)]
-mod windows_motion;
 #[cfg(windows)]
 mod windows_pipe;
 

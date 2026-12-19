@@ -1,6 +1,8 @@
-//! macOS reduce-motion preference: reads `NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion`
-//! and observes `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification` so changes reach the
-//! event loop while the window is open.
+//! Observes macOS's `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, so changes to
+//! the reduce-motion preference reach the event loop while the window is open. The first reading
+//! comes from `vellum_preferences::reduce_motion`. The observer class is this host's own, not
+//! shared with `vellum_host`, because both can run in one process and an Objective-C class name
+//! may be registered only once.
 
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -10,12 +12,6 @@ use objc2_foundation::{NSNotification, NSObject};
 use winit::event_loop::EventLoopProxy;
 
 use crate::window::UserEvent;
-
-/// Whether macOS currently has Reduce Motion enabled in Accessibility Display settings.
-#[must_use]
-pub(crate) fn reduce_motion() -> bool {
-    NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
-}
 
 struct Ivars {
     proxy: EventLoopProxy<UserEvent>,

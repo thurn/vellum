@@ -155,7 +155,7 @@ impl Client {
             memory_bytes: 0,
         };
         let language =
-            crate::language::system_language().map(|tag| CString::new(tag).unwrap_or_default());
+            vellum_preferences::system_language().map(|tag| CString::new(tag).unwrap_or_default());
         let language = language
             .as_ref()
             .map_or(std::ptr::null(), |tag| tag.as_ptr());

@@ -14,7 +14,7 @@ default = ["winit"]
 # The desktop window and its events (`WinitHost`, `Translator`), with the clipboard and the macOS
 # display link they use. The static app has it; the desktop library, which is given its window by
 # the program that loads it, leaves it out.
-winit = ["dep:winit", "dep:arboard", "dep:vellum_gamepad", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:objc2-quartz-core"]
+winit = ["dep:winit", "dep:arboard", "dep:vellum_gamepad", "dep:vellum_preferences", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:objc2-quartz-core"]
 # `Headless`, which plays a recording through the test driver and draws its frames offscreen.
 headless = ["dep:game_probe"]
 # `--drive`, which plays a script of actions through the frame loop. Only a debug build of the
@@ -99,6 +99,9 @@ arboard = { version = "3.4.1", default-features = false, optional = true }
 # Reads game controllers on supported desktops (src/gamepad.rs) with the reader the installed
 # host shares, in place of a copy of it here.
 vellum_gamepad = { workspace = true, optional = true }
+# The system language and reduce-motion preference, with the reader the installed host shares,
+# in place of a copy of it here.
+vellum_preferences = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # The same arboard, with its Wayland data-control support, so copy and paste work on a Wayland
@@ -108,16 +111,14 @@ arboard = { version = "3.4.1", default-features = false, features = ["wayland-da
 # The display link that asks macOS for the display's highest refresh rate (src/macos.rs): winit
 # and wgpu offer none, and without one the prototype's window ran at 60 Hz on a 120 Hz display.
 # The same crates read each mouse event's time stamp, which winit drops, the pointer's current
-# position during a drag (`NSEvent`'s `mouseLocation`), the system's
-# preferred language (`NSLocale::preferredLanguages` in src/language.rs), and the system's
-# reduce-motion preference (`NSWorkspace`'s `accessibilityDisplayShouldReduceMotion` and its
-# change notification in src/macos_motion.rs). These replace hand-written Objective-C message
+# position during a drag (`NSEvent`'s `mouseLocation`), and the change notification of the
+# system's reduce-motion preference (src/macos_motion.rs). These replace hand-written Objective-C message
 # sends. They also show the alert for an error that stops the app before it has a window
 # (src/dialog.rs), in place of printing it to a stream nobody sees.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6.5", optional = true }
 objc2-app-kit = { version = "0.3.2", default-features = false, optional = true, features = ["std", "NSAccessibility", "NSAlert", "NSApplication", "NSButton", "NSControl", "NSEvent", "NSResponder", "NSRunningApplication", "NSView", "NSWindow", "NSWorkspace", "objc2-quartz-core"] }
-objc2-foundation = { version = "0.3.2", default-features = false, optional = true, features = ["std", "NSArray", "NSLocale", "NSNotification", "NSObject", "NSRunLoop", "NSString"] }
+objc2-foundation = { version = "0.3.2", default-features = false, optional = true, features = ["std", "NSArray", "NSNotification", "NSObject", "NSRunLoop", "NSString"] }
 objc2-quartz-core = { version = "0.3.2", default-features = false, optional = true, features = ["std", "CABase", "CADisplayLink", "CAFrameRateRange"] }
 
 # Exercises the phone host's Metal surface on Apple silicon without opening a window.
@@ -137,10 +138,8 @@ libc = "0.2.191"
 libc = "0.2.191"
 ndk-sys = "0.6.0"
 
-# Thread priorities (SetThreadPriority in src/threads.rs) and the system's preferred language
-# (GetUserDefaultLocaleName in src/language.rs, via Win32_Globalization). The animation preference
-# (SystemParametersInfoW in src/windows_motion.rs) and the native error dialog (MessageBoxW in
-# src/dialog.rs, which replaces printing to a stream nobody sees) use Win32_UI_WindowsAndMessaging.
-# These replace hand-written declarations of the Win32 functions.
+# Thread priorities (SetThreadPriority in src/threads.rs) and the native error dialog (MessageBoxW
+# in src/dialog.rs, which replaces printing to a stream nobody sees), in place of hand-written
+# declarations of the Win32 functions.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }

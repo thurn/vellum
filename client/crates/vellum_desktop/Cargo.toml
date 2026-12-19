@@ -54,16 +54,19 @@ arboard = { version = "3.4.1", default-features = false, features = ["wayland-da
 vellum_gamepad.workspace = true
 # The controller event types the reader sends.
 vellum_pad.workspace = true
+# The system language and reduce-motion preference, read as the developer host reads them, in
+# place of a copy of the platform calls here.
+vellum_preferences.workspace = true
 
 # The layer-backed view whose `CAMetalLayer` the library draws into, and the display link on it
 # that asks macOS for the rate the library wants, which winit offers neither of. These replace
 # hand-written Objective-C message sends. AppKit and Foundation also read the pointer's position
-# during a drag and each mouse and key event's time stamp, language and motion preferences, and
+# during a drag and each mouse and key event's time stamp, observe the motion preference, and
 # show the startup alert. The releases vellum_host already links.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSAlert", "NSApplication", "NSButton", "NSControl", "NSEvent", "NSGraphics", "NSMenu", "NSMenuItem", "NSProgressIndicator", "NSResponder", "NSRunningApplication", "NSScreen", "NSTextField", "NSView", "NSWindow", "NSWorkspace", "objc2-quartz-core"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSDate", "NSGeometry", "NSLocale", "NSNotification", "NSObject", "NSRunLoop", "NSString"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSDate", "NSGeometry", "NSNotification", "NSObject", "NSRunLoop", "NSString"] }
 objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "CABase", "CADisplayLink", "CAFrameRateRange", "CALayer", "CAMetalLayer", "objc2-core-foundation"] }
 # `proc_pidinfo`, which says when the kernel created the process (src/startup.rs), in place of
 # hand-written declarations of it and its struct. The release vellum_client already links.
@@ -73,10 +76,10 @@ libc = "0.2.191"
 # COM (`IShellLinkW`), the registry and process creation flags, in place of hand-written
 # declarations. `RegCreateKeyExW` needs `Win32_Security` for its security attributes parameter.
 # `K32GetProcessMemoryInfo` reads the swap measurement's resident memory.
-# This also reads the system language and animation preference and shows startup errors.
+# This also shows startup errors.
 # The release is already in Cargo.lock.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 [dev-dependencies]
 # Matches the workspace's updater features in standalone tests.
 vellum_update = { path = "../vellum_update" }
