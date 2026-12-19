@@ -341,11 +341,13 @@ fn variable_energy_payment_uses_the_exact_balance_and_answer() {
     use crate::facade::decision::{Candidates, Replay, Step};
     use crate::facade::{Scratch, apply, next};
 
-    for (balance, paid) in [
-        (128, 33),
-        (129, 33),
-        (70_003, 66_001),
-        (u64::MAX, u64::MAX - 7),
+    for (balance, answer, paid) in [
+        (128, Choice(33), 33),
+        (129, Choice::Number(33), 33),
+        (255, Choice(0), 0),
+        (256, Choice(1), 256),
+        (70_003, Choice::Number(66_001), 66_001),
+        (u64::MAX, Choice::Number(u64::MAX - 7), u64::MAX - 7),
     ] {
         let (game, field, _) = sweep_game();
         let mut state = game.s.widen();
@@ -373,19 +375,20 @@ fn variable_energy_payment_uses_the_exact_balance_and_answer() {
             panic!("expected a payment");
         };
         assert_eq!(payment.prompt.purpose, Purpose::PayAnyCounters);
-        let answer = if balance == 128 {
+        if balance == 128 {
             assert_eq!(
                 payment.candidates.options().collect::<Vec<_>>(),
                 (0..=balance).map(Opt::Number).collect::<Vec<_>>(),
             );
-            Choice(33)
+            assert!(!payment.accepts(Choice::Number(33)));
         } else {
             assert_eq!(payment.candidates, Candidates::NumberRange(balance));
+            assert!(!payment.accepts(Choice(2)));
             if let Some(over) = balance.checked_add(1) {
                 assert_eq!(payment.candidates.option(Choice::Number(over)), None);
             }
-            Choice::Number(paid)
-        };
+        }
+        assert!(payment.accepts(answer));
         assert_eq!(payment.candidates.option(answer), Some(Opt::Number(paid)));
         apply(&mut state, &game.t, &mut scratch, &mut Replay, answer);
         assert_eq!(state.player_counters_of(game.me, ENERGY), balance - paid);

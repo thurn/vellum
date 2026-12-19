@@ -729,8 +729,8 @@ pub(crate) fn answer<L: Layout>(
         return Ok(Choice(0));
     }
     let asking = &mut sink.asking;
-    if let Some(c) = asking.recorded() {
-        return Ok(c);
+    if let Some(i) = asking.recorded_index() {
+        return Ok(Choice(i.into()));
     }
     if asking.is_open() {
         return Err(asking.stop(d.clone()));

@@ -112,7 +112,11 @@ pub(crate) fn step_actions<L: Layout>(
         std::mem::swap(s, spare);
         if inline {
             match resolve::answer_inline(s, spare, a, &question) {
-                Some(c) => crate::resolution::record_choice(&mut record, &question, c, false)?,
+                Some(c) => {
+                    crate::resolution::record_choice(&question, c, false, |word| {
+                        record.push(word)
+                    })?;
+                }
                 None => return Ok(()),
             }
             continue;

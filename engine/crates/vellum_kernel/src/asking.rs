@@ -230,28 +230,44 @@ impl<L: Layout> Asking<L> {
         Ok(())
     }
 
-    /// The next recorded answer, if the record has one left.
+    /// Reads a single index, such as a candidate position or a hidden pick's slot.
     #[inline]
-    pub fn recorded(&mut self) -> Option<Choice> {
+    pub fn recorded_index(&mut self) -> Option<L::Index> {
         let &answer = self.record.as_slice().get(self.used)?;
         self.used += 1;
-        Some(Choice(answer.into()))
+        Some(answer)
     }
 
-    /// Reads one range answer. Its maximum selects the encoding, so a paused run
-    /// reads the same record after the state widens.
-    pub fn recorded_number(&mut self, max: L::Count) -> Option<Choice> {
-        if max <= L::Count::from(u8::MAX) {
-            return self
-                .recorded()
-                .map(|choice| Choice::Number(u64::from(choice.index())));
+    // A game can widen between writing and reading an answer. Only the original
+    // maximum determines whether the amount takes one entry or four 16-bit words.
+    fn number_words(max: L::Count) -> usize {
+        if max <= L::Count::from(u8::MAX) { 1 } else { 4 }
+    }
+
+    /// Records the amount selected from a range, including a pick of either endpoint.
+    pub fn record_number(
+        max: L::Count,
+        choice: Choice,
+        mut push: impl FnMut(L::Index) -> Result<(), Full>,
+    ) -> Result<(), Full> {
+        let mut number: u64 = choice.in_range(max).ok_or_else(Full::here)?.into();
+        for _ in 0..Self::number_words(max) {
+            let word = usize::try_from(number & u64::from(u16::MAX)).map_err(|_| Full::here())?;
+            push(L::Index::try_from(word).map_err(|_| Full::here())?)?;
+            number >>= 16;
         }
-        let words = self.record.as_slice().get(self.used..self.used + 4)?;
-        self.used += 4;
-        let number = words.iter().rev().fold(0, |high, &word| {
+        Ok(())
+    }
+
+    /// Reads an amount recorded by [`Self::record_number`]. An incomplete answer
+    /// leaves the next entry untouched.
+    pub fn recorded_number(&mut self, max: L::Count) -> Option<u64> {
+        let end = self.used + Self::number_words(max);
+        let words = self.record.as_slice().get(self.used..end)?;
+        self.used = end;
+        Some(words.iter().rev().fold(0, |high, &word| {
             (high << 16) | u64::from(Into::<u16>::into(word))
-        });
-        Some(Choice::Number(number))
+        }))
     }
 
     /// Whether a question with no recorded answer stops the run.

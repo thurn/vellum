@@ -10,7 +10,7 @@ use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt, Outcome, Sta
 use crate::fixed::Full;
 use crate::game::start;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::profile::{self, Stops};
 use crate::replacement::event::{Cause, Sink, StackIx};
 #[cfg(debug_assertions)]
@@ -599,7 +599,7 @@ fn perform<L: Layout>(
     if t.can(crate::table::Capability::ManaReplacementOrder) {
         if let Pending::ManaAction(action) = s.pending() {
             let mut action = action.clone();
-            crate::resolution::record_choice(&mut action.record, d, c, false)?;
+            crate::resolution::record_choice(d, c, false, |word| action.record.push(word))?;
             return mana_action::perform(s, t, x, a, action);
         }
         if s.has_mana_changes()

@@ -422,23 +422,6 @@ pub(crate) fn controlled<L: Layout>(s: &State<L>, mut d: Decision<L>) -> Decisio
     d
 }
 
-#[cold]
-fn resolve_range<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    x: &mut Scratch<L>,
-    a: &mut dyn Answers<L>,
-    d: &Decision<L>,
-    c: Choice,
-) -> Result<(), Full> {
-    let mut record = L::Queue::default();
-    crate::resolution::record_choice(&mut record, d, c, false)?;
-    for &word in record.as_slice() {
-        s.record_answer(word)?;
-    }
-    resolve::resolve(s, t, x, a)
-}
-
 /// Answers a question of the casting machine, a paused resolution, if one is open, or one of the rules' own questions that a general kind asks: the
 /// pending state says which question it is, where the kind says only the form of its answer.
 #[allow(clippy::too_many_lines)]
@@ -454,16 +437,13 @@ pub(super) fn perform_machine<L: Layout>(
     Some(match *s.pending() {
         Pending::ManaAction(_) => unreachable!("mana actions are replayed before the machine"),
         Pending::Resolving(ref r) => {
-            if matches!(d.candidates, Candidates::NumberRange(_)) {
-                return Some(resolve_range(s, t, x, a, d, c));
-            }
-            let answer = resolve::recorded(d, index::<L>(usize::from(c.index())), r.asks_hidden());
-            s.record_answer(answer)
+            crate::resolution::record_choice(d, c, r.asks_hidden(), |word| s.record_answer(word))
                 .and_then(|()| resolve::resolve(s, t, x, a))
         }
-        Pending::StepActions(_) | Pending::TurnStart(_) => s
-            .record_answer(index::<L>(usize::from(c.index())))
-            .and_then(|()| paused_step::step_actions(s, t, x, a)),
+        Pending::StepActions(_) | Pending::TurnStart(_) => {
+            crate::resolution::record_choice(d, c, false, |word| s.record_answer(word))
+                .and_then(|()| paused_step::step_actions(s, t, x, a))
+        }
         Pending::Casting(casting) => {
             let (option, object) = (d.candidates.option(c), d.candidates.object(c));
             act(s, &mut x.events, d.player, option);
@@ -637,12 +617,12 @@ pub(super) fn perform_machine<L: Layout>(
             // card", and the last with this answer.
             let mut record = [index::<L>(catalog::PAGE); 8];
             let pages = usize::from(page);
-            let done = match record.get_mut(pages) {
-                Some(last) => {
-                    *last = index::<L>(c.index().into());
+            let done = match (record.get_mut(pages), c) {
+                (Some(last), Choice::Index(i)) => {
+                    *last = index::<L>(i.into());
                     x.events.asking.begin(&record[..=pages], false)
                 }
-                None => Err(Full::here()),
+                _ => Err(Full::here()),
             };
             let done = done.and_then(|()| enter_played(s, t, &mut x.events, slot, pay_life));
             x.events.asking.end();

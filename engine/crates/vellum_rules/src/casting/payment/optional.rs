@@ -12,7 +12,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use super::{UNLESS_LIFE, has_left, may_pay, may_pay_life, may_pay_mana_and_life};
 use crate::bitboard::Bitboard;
 use crate::card::{Players, Prompt, Purpose, Stop};
-use crate::decision::{Decision, Opt};
+use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
@@ -202,12 +202,7 @@ pub(crate) fn may_pay_any_counters<L: Layout>(
         )?
     } else {
         let prompt = Prompt::pay_any_counters(kind, 0);
-        let d = Decision::number_range(player, prompt, available);
-        let answer = resolution.answer_range(game, &d)?;
-        let Some(Opt::Number(paid)) = d.candidates.option(answer) else {
-            return Err(Full::here().into());
-        };
-        paid
+        resolution.answer_range(game, player, prompt, available)?
     };
     if paid > game.state.player_counters_of(player, kind) {
         return Err(Full::here().into());

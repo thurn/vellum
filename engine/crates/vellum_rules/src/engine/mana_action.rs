@@ -42,9 +42,12 @@ pub(super) fn start<L: Layout>(
     } else {
         return None;
     };
+    let Choice::Index(choice) = choice else {
+        return None;
+    };
     Some(ManaAction {
         start,
-        choice: choice.index(),
+        choice,
         record: Default::default(),
     })
 }
@@ -74,7 +77,9 @@ pub(super) fn perform<L: Layout>(
                 let Some(answer) = resolve::answer_inline(s, &projected, a, &question) else {
                     return Ok(());
                 };
-                crate::resolution::record_choice(&mut action.record, &question, answer, false)?;
+                crate::resolution::record_choice(&question, answer, false, |word| {
+                    action.record.push(word)
+                })?;
             }
             Err(full) => {
                 x.events.truncate(mark);

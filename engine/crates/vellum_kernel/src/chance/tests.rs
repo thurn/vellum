@@ -237,6 +237,6 @@ fn an_ineligible_random_card_is_replaced_in_place_before_the_next_pause() {
         super::pick_at_random(&mut s, &t, &mut sink, [old, legal].into_iter().collect()).unwrap(),
         legal
     );
-    assert!(sink.asking.recorded().is_some());
-    assert!(sink.asking.recorded().is_none());
+    assert!(sink.asking.recorded_index().is_some());
+    assert!(sink.asking.recorded_index().is_none());
 }

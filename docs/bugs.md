@@ -1845,9 +1845,11 @@ fixed in the same session. Newest first.
 - **A player with 129 energy could not pay 33.** Variable counter payments
   sampled larger balances and truncated the maximum. The decision carries the
   whole range and the resolution checks the amount against the current balance.
-  Rules tests exercise the boundary, full-width balances, and widening while a
-  resolution still needs an earlier payment. The Wrath of the Skies scenario
-  verifies that spending 33 of 129 leaves 96 energy.
+  `Choice::in_range` checks both typed amounts and endpoint picks. The record
+  writer and reader share `Asking::number_words`, so widening the game cannot
+  change how many entries a payment occupies. Rules tests exercise both
+  boundaries, full-width balances and widening between payments. The Wrath of
+  the Skies scenario verifies that spending 33 of 129 leaves 96 energy.
 
 - **Veil of Summer could not express both of its temporary game rules.** The
   card table gave each ability only one rule number. It now numbers each rule

@@ -11,7 +11,7 @@ use crate::bitboard::{Bitboard, Slots};
 use crate::chosen::ANOTHER;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Number, Queue, Small};
+use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber};
 use crate::observation::Observation;
 use crate::reference::Permanent;
 use crate::state::{StackEntry, State};
@@ -66,6 +66,17 @@ impl Choice {
     #[inline]
     pub fn at(position: impl TryInto<u16>) -> Choice {
         Choice::Index(position.try_into().unwrap_or(u16::MAX))
+    }
+
+    /// The amount selected from zero through `max`. A player can name the amount
+    /// directly or pick one of the two endpoints offered as candidates.
+    pub fn in_range<N: UnsignedNumber>(self, max: N) -> Option<N> {
+        match self {
+            Self::Index(0) => Some(N::ZERO),
+            Self::Index(1) => Some(max),
+            Self::Index(_) => None,
+            Self::Number(n) => N::try_from_u64(n).filter(|&amount| amount <= max),
+        }
     }
 
     /// The index of an enumerated answer.
@@ -340,13 +351,7 @@ impl<L: Layout> Candidates<L> {
     /// The option a choice names, for option candidates.
     pub fn option(&self, c: Choice) -> Option<Opt<L>> {
         if let Candidates::NumberRange(max) = self {
-            let number = match c {
-                Choice::Number(n) => L::Count::try_from_u64(n)?,
-                Choice::Index(0) => L::Count::ZERO,
-                Choice::Index(1) => *max,
-                Choice::Index(_) => return None,
-            };
-            return (number <= *max).then_some(Opt::Number(number));
+            return c.in_range(*max).map(Opt::Number);
         }
         let Choice::Index(i) = c else { return None };
         match self {

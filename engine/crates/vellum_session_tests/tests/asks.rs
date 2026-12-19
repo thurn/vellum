@@ -506,6 +506,36 @@ fn abhorrent_oculus_asks_for_graveyard_cards_then_a_card_to_manifest() {
 }
 
 #[test]
+fn energy_payments_offer_each_small_amount_or_the_endpoints_and_the_full_range() {
+    use vellum_session::prompt::ShapeBody;
+    use vellum_session::protocol::Candidate;
+
+    let offers: Vec<_> = decisions(library::choices::PAY_ANY_COUNTERS)
+        .into_iter()
+        .filter(|d| d.prompt.is(Purpose::PayAnyCounters))
+        .map(|d| {
+            let amounts: Vec<_> = d
+                .candidates
+                .iter()
+                .map(|c| match c.option {
+                    Candidate::Number { n } => n,
+                    _ => panic!("expected an energy amount"),
+                })
+                .collect();
+            let max = match d.prompt.body {
+                ShapeBody::Number { range_max, .. } => range_max,
+                _ => None,
+            };
+            (amounts, max)
+        })
+        .collect();
+    assert_eq!(
+        offers,
+        [(vec![0, 1, 2, 3], None), (vec![0, 129], Some(129))]
+    );
+}
+
+#[test]
 fn a_subgame_mulligan_prompt_counts_the_subgame_hand() {
     use vellum_engine::DecisionKind;
     use vellum_scenario::{Action, P0, P1, Pick};

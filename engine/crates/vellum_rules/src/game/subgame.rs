@@ -38,19 +38,26 @@ impl<L: Layout> Resolution<'_, L> {
             return Err(Stop::Full(Full::here()));
         }
         debug_assert!(self.ability.starts_subgame(), "an undeclared subgame");
-        if let Some(answer) = game.sink.asking.recorded() {
+        if let Some(answer) = game.sink.asking.recorded_index() {
+            let result: usize = answer.into();
+            let outcome = match result {
+                0 => Outcome::Draw,
+                n => {
+                    let seat = Seat::ALL
+                        .get(n - 1)
+                        .copied()
+                        .filter(|&seat| game.state.seated().contains(seat))
+                        .ok_or_else(Full::here)?;
+                    Outcome::Win(seat)
+                }
+            };
             game.state.spend_subgame_seed();
             // The physical cards never left these library slots in the suspended position.
             // A shared library is one library, shuffled once.
             for player in game.state.zone_owners(Zone::Library).in_seat_order() {
                 shuffle::shuffle(game, player)?;
             }
-            return Ok(if answer.index() == 0 {
-                Outcome::Draw
-            } else {
-                let seat = u8::try_from(answer.index() - 1).expect("a recorded seat");
-                Outcome::Win(Seat::new(seat))
-            });
+            return Ok(outcome);
         }
 
         // The suspended resolution needs a question to hold its record. This question

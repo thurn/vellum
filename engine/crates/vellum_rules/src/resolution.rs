@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Stores a resolution and manages replay of its answers.
 
-use crate::card::{Ability, AbilityKind, CastingIx, FilterIx, ManaColor, Stop, Words};
+use crate::card::{Ability, AbilityKind, CastingIx, FilterIx, ManaColor, Prompt, Stop, Words};
 use crate::casting;
 use crate::decision::{
     Answers, Candidates, Choice, Decision, DecisionKind, Opt, Outcome, StallReason,
@@ -13,12 +13,12 @@ use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue, Small, index};
+use crate::layout::{Layout, Queue, Small};
 use crate::observation::Observation;
 use crate::profile::Stops;
 use crate::state::{
     ObjectRef, PendingTrigger, Shares, StackEntry, StackItem, Target, TargetPlace, TargetPlaces,
-    TriggerInfo, hidden_pick_of,
+    TriggerInfo, hidden_pick_answer, hidden_pick_of,
 };
 
 /// One resolution of a spell or ability: what is resolving, and the record its questions are
@@ -227,18 +227,18 @@ impl<'a, L: Layout> Resolution<'a, L> {
     pub(crate) fn answer_range(
         &mut self,
         game: &mut Game<'_, L>,
-        d: &Decision<L>,
-    ) -> Result<Choice, Stop> {
+        player: Seat,
+        prompt: Prompt,
+        max: L::Count,
+    ) -> Result<L::Count, Stop> {
         if game.state.outcome().is_some() {
             return Err(Stop::Pause);
         }
-        let Candidates::NumberRange(max) = d.candidates else {
-            unreachable!("a range answer belongs to a numeric range");
+        let choice = match game.sink.asking.recorded_number(max) {
+            Some(amount) => Choice::Number(amount),
+            None => self.ask::<true>(game, &Decision::number_range(player, prompt, max))?,
         };
-        if let Some(choice) = game.sink.asking.recorded_number(max) {
-            return Ok(choice);
-        }
-        self.ask::<true>(game, d)
+        choice.in_range(max).ok_or_else(|| Full::here().into())
     }
 
     #[inline]
@@ -259,8 +259,8 @@ impl<'a, L: Layout> Resolution<'a, L> {
         if d.len() == 1 && !ask_lone && game.state.profile().stops != Stops::Forced {
             return Ok(Choice(0));
         }
-        if let Some(c) = game.sink.asking.recorded() {
-            return Ok(c);
+        if let Some(i) = game.sink.asking.recorded_index() {
+            return Ok(Choice(i.into()));
         }
         self.ask::<WITH_ABILITY>(game, d)
     }
@@ -295,8 +295,8 @@ impl<'a, L: Layout> Resolution<'a, L> {
         if game.state.outcome().is_some() {
             return Err(Stop::Pause);
         }
-        if let Some(c) = game.sink.asking.recorded() {
-            return Ok(hidden_pick_of::<L>(index::<L>(usize::from(c.index()))));
+        if let Some(slot) = game.sink.asking.recorded_index() {
+            return Ok(hidden_pick_of::<L>(slot));
         }
         match self.ask::<false>(game, d) {
             Ok(c) => Ok(picked(d, c)),
@@ -356,35 +356,25 @@ impl<'a, L: Layout> Resolution<'a, L> {
     }
 }
 
-/// Appends the answer in the representation its question uses.
+/// Paused and inline answers use the same record. A hidden pick stores the slot
+/// it picked, a range stores the amount, and other questions store a candidate index.
 pub(crate) fn record_choice<L: Layout>(
-    record: &mut L::Queue<L::Index, 32>,
     question: &Decision<L>,
     choice: Choice,
     hidden: bool,
+    mut push: impl FnMut(L::Index) -> Result<(), Full>,
 ) -> Result<(), Full> {
     if let Candidates::NumberRange(max) = question.candidates {
-        let Some(Opt::Number(number)) = question.candidates.option(choice) else {
-            return Err(Full::here());
-        };
-        let number = crate::layout::UnsignedNumber::to_u64(number);
-        if max <= L::Count::from(u8::MAX) {
-            return record.push(index::<L>(
-                usize::try_from(number).map_err(|_| Full::here())?,
-            ));
-        }
-        for shift in [0, 16, 32, 48] {
-            let word = u16::try_from((number >> shift) & u64::from(u16::MAX))
-                .expect("the mask leaves one word");
-            record.push(index::<L>(usize::from(word)))?;
-        }
-        return Ok(());
+        return vellum_kernel::asking::Asking::<L>::record_number(max, choice, push);
     }
-    record.push(crate::stack::resolve::recorded(
-        question,
-        index::<L>(usize::from(choice.index())),
-        hidden,
-    ))
+    let Choice::Index(i) = choice else {
+        return Err(Full::here());
+    };
+    if hidden {
+        push(hidden_pick_answer::<L>(picked(question, choice)))
+    } else {
+        push(L::Index::try_from(usize::from(i)).map_err(|_| Full::here())?)
+    }
 }
 
 /// The object a hidden pick's answer `c` picked, or none ([`Resolution::answer_hidden`]).

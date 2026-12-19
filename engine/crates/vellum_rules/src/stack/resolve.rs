@@ -33,7 +33,7 @@ use crate::scratch::Scratch;
 use crate::stack::{batch, trigger};
 use crate::state::{
     AbilityRef, CounterKind, Pending, PendingTrigger, Shares, StackEntry, StackItem, State,
-    TargetPlaces, TriggeredAbility, Zone, hidden_pick_answer, placed,
+    TargetPlaces, TriggeredAbility, Zone, placed,
 };
 use crate::table::{Capability, GameTable};
 use crate::{interpret, replacement};
@@ -240,7 +240,9 @@ fn resolve_on_copy<L: Layout>(
         }
         if inline {
             match answer_inline(s, spare, a, &question) {
-                Some(c) => crate::resolution::record_choice(&mut record, &question, c, hidden)?,
+                Some(c) => crate::resolution::record_choice(&question, c, hidden, |word| {
+                    record.push(word)
+                })?,
                 None => return Ok(()),
             }
             continue;
@@ -280,16 +282,6 @@ pub(crate) fn answer_inline<L: Layout>(
     };
     debug_assert!(c.is_some(), "an inline answer source declined to answer");
     Some(c.unwrap_or(Choice(0)))
-}
-
-/// The record's entry for the answer at index `c` to `question`: the index itself, or for a
-/// hidden pick the slot it picked ([`crate::state::Resolving`], "Hidden picks").
-pub(crate) fn recorded<L: Layout>(question: &Decision<L>, c: L::Index, hidden: bool) -> L::Index {
-    if !hidden {
-        return c;
-    }
-    let picked = crate::resolution::picked(question, Choice(c.into()));
-    hidden_pick_answer::<L>(picked)
 }
 
 /// `a`'s answer to `question`, asked of the player controlling its player this turn.
