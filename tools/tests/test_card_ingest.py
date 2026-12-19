@@ -629,9 +629,9 @@ def test_build_script_failure_rejects_only_the_card_that_breaks_it(
 def test_an_oracle_panic_rejects_only_the_cards_whose_own_run_panics(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`vl oracle` writes no report when one card's scenario panics. The step splits the cards
-    until each panicking card runs alone, so the others are judged by the runs that finished,
-    in a number of runs logarithmic in the cards."""
+    """`vl oracle` writes no report when a card panics after the dump, while it plays. The step
+    splits the cards until each panicking card runs alone, so the others are judged by the runs
+    that finished, in a number of runs logarithmic in the cards."""
     from vellum_tools.card_ingest.report import Report
     from vellum_tools.card_ingest.steps import oracles
 
@@ -681,6 +681,101 @@ def test_an_oracle_panic_rejects_only_the_cards_whose_own_run_panics(
     }
     # One run of all 16, then halves down to each panicking card: 1 + 2 + 4 + 4 + 4.
     assert len(runs) == 15
+
+
+def test_dump_panics_are_isolated_before_one_combined_playback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two cards whose scenario dumps panic among 16: `vl oracle` runs once, dumps in halves
+    until each panicking card dumps alone, and plays the other 14 cards' scenarios in one
+    playback per engine, in the cards' order. The step rejects only the two."""
+    import contextlib
+    import io
+
+    from vellum_tools import oracle_exports, oracles as vl_oracles, xmage_java
+    from vellum_tools.card_ingest.report import Report
+    from vellum_tools.card_ingest.steps import oracles
+
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    cards = [
+        driver.Card(f"Card {n}", tmp_path / f"card_{n}.rs", "cards_1993", None, {})  # type: ignore[arg-type]
+        for n in range(16)
+    ]
+    names = [c.name for c in cards]
+    panicking = {"Card 3", "Card 12"}
+    panic = (
+        "thread 'main' panicked at engine/crates/vellum_cards/src/derive/mod.rs:88:5:\n"
+        "no scenario for this cost"
+    )
+    dumps: list[list[str]] = []
+
+    def dump(_path: Path, _log: Path, group: list[str]) -> list[card_store.Json]:
+        dumps.append(group)
+        if panicking & set(group):
+            raise vl_oracles.StepFailed(
+                f"vellum_scenario dump failed\n{panic}\nnote: x"
+            )
+        # Every card's own scenarios and the generated ones, whatever cards were named.
+        return [{"card": n, "name": s} for n in names for s in ("a", "b")] + [
+            {"card": "Generated", "name": "g"}
+        ]
+
+    playbacks: dict[str, list[list[str]]] = {"xmage": [], "forge": []}
+
+    def check(engine: str) -> Callable[..., dict[str, object]]:
+        def run(exports: oracle_exports.Exports, _: Path) -> dict[str, object]:
+            playbacks[engine].append([str(e["card"]) for e in exports.forge])
+            scenarios = [{**e, "status": "pass"} for e in exports.forge]
+            return {"pass": len(scenarios), "fail": 0, "scenarios": scenarios}
+
+        return run
+
+    def prepare(
+        entries: list[card_store.Json], _checkout: Path
+    ) -> oracle_exports.Exports:
+        java = [
+            xmage_java.Export(str(e["card"]), str(e["name"]), f"s{i}")
+            for i, e in enumerate(entries)
+        ]
+        return oracle_exports.Exports(java, entries, [])  # type: ignore[arg-type]
+
+    monkeypatch.setattr(vl_oracles, "dump_scenarios", dump)
+    monkeypatch.setattr(vl_oracles, "require_built", lambda: None)
+    monkeypatch.setattr(vl_oracles, "check_xmage", check("xmage"))
+    monkeypatch.setattr(vl_oracles, "check_forge", check("forge"))
+    monkeypatch.setattr(oracle_exports.Exports, "prepare", prepare)
+    commands: list[list[str]] = []
+
+    def fake(
+        args: list[str], *_: object, **__: object
+    ) -> subprocess.CompletedProcess[str]:
+        named = args[args.index("oracle") + 1 : args.index("--no-sim")]
+        commands.append(named)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = vl_oracles.oracle(
+                argparse.Namespace(cards=named, no_sim=True, lock_wait=None)
+            )
+        return subprocess.CompletedProcess[str](
+            args, code, out.getvalue(), err.getvalue()
+        )
+
+    monkeypatch.setattr(card_check, "command", fake)
+    report = Report(["cards_1993"])
+    passed = oracles.STEP.run(cards, report, measure=False)
+    kept = [n for n in names if n not in panicking]
+    assert [c.name for c in passed] == kept
+    assert {
+        name: [(f["bucket"], f["detail"]) for f in found]
+        for name, found in report.failures.items()
+        if found
+    } == {name: [("oracle:crashed", panic)] for name in sorted(panicking)}
+    # One oracle command; dumps of all 16, then halves down to each panicking card
+    # (1 + 2 + 4 + 4 + 4); one playback per engine of the 14 cards' every scenario, in order.
+    assert commands == [names]
+    assert len(dumps) == 15
+    combined = [n for n in kept for _ in ("a", "b")]
+    assert playbacks == {"xmage": [combined], "forge": [combined]}
 
 
 def test_an_oracle_run_that_fails_without_a_panic_is_not_split(
