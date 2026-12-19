@@ -462,8 +462,7 @@ fn stale_pin(row: &Coverage, master: &ignite_core::ids::Commit, now: Timestamp) 
         && ((!row.rotation && (row.stuck || row.pinned_share != row.schedule.cpu_minutes))
             || row.started.is_some_and(|at| {
                 let interval = f64::from(row.schedule.hours) * 3600.;
-                now.seconds_since(at)
-                    >= interval.max(ignite_core::tipround::native::REPAIR_AFTER_S)
+                now.seconds_since(at) >= interval.max(ignite_core::tipround::native::REPAIR_AFTER_S)
             }))
 }
 
