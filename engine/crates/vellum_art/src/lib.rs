@@ -6,7 +6,8 @@
 //! asks for the same path, a back's under `/backs`. A hit is read from the cache; a miss
 //! goes to a single download queue that fetches one image at a time, at least
 //! [`INTERVAL`] apart, as Scryfall's API guidelines ask (<https://scryfall.com/docs/api>), and
-//! writes it to the cache atomically.
+//! writes it to the cache atomically. [`ArtCache::hurry`] moves an image's download ahead of
+//! every other, so that the scans of the cards on screen arrive before the rest of a match's.
 //!
 //! A request is answered once, when its job ends: with the file when a try succeeds, or with
 //! an [`ArtError`] when the image is missing or cannot be had. A try that fails for a reason
@@ -41,7 +42,7 @@ use vellum_threads::{Handle, spawn_named};
 
 pub use crate::cache_file::{report_cache_error, set_cache_error_handler, touch};
 use crate::clock::{Clock, System};
-use crate::download::{Downloader, Job};
+use crate::download::{Downloader, Job, Message};
 pub use crate::download::{LEFTOVER_AGE, remove_leftovers};
 use crate::missing::Missing;
 
@@ -222,7 +223,7 @@ pub struct ArtCache {
     missing: Arc<Mutex<Missing>>,
     answered: Arc<Signal>,
     /// `None` only while the cache drops.
-    jobs: Option<mpsc::Sender<Job>>,
+    jobs: Option<mpsc::Sender<Message>>,
     /// Raised when the cache drops, so that the thread abandons a download under way and the
     /// jobs still queued.
     stop: Arc<AtomicBool>,
@@ -277,6 +278,18 @@ impl ArtCache {
         self.queue(path, true)
     }
 
+    /// Downloads the image at `path` before every image not hurried, once a request asks for
+    /// it, whether that request is queued now or comes later. A request queued now goes behind
+    /// those of images hurried before; one that comes later, behind every hurried request
+    /// already queued. It downloads nothing by itself, so hurrying an image that no
+    /// request asks for costs no download. Touches no file: a thread that draws frames may
+    /// call it.
+    pub fn hurry(&self, path: &str) -> Result<(), ArtError> {
+        let image = Image::parse(path).ok_or(ArtError::NotAnImage)?;
+        let jobs = self.jobs.as_ref().ok_or_else(stopped)?;
+        jobs.send(Message::Hurry(image.path)).map_err(|_| stopped())
+    }
+
     /// Removes a cached image, accepting an already absent file.
     pub fn discard(&self, path: &str) -> Result<(), ArtError> {
         let image = Image::parse(path).ok_or(ArtError::NotAnImage)?;
@@ -320,11 +333,11 @@ impl ArtCache {
         self.jobs
             .as_ref()
             .ok_or_else(stopped)?
-            .send(Job {
+            .send(Message::Job(Job {
                 image,
                 reply,
                 retry,
-            })
+            }))
             .map_err(|_| stopped())?;
         Ok(Fetch::Queued(answer))
     }

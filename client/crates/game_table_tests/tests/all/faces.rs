@@ -296,3 +296,24 @@ fn an_adventure_card_carries_both_faces_for_either_lookup_with_its_active_box() 
     assert_eq!(island.adventure_box(), None);
     assert!(!island.is_adventure_active());
 }
+
+/// The host downloads the scans of these faces first, so a card in the graveyard, or one the
+/// viewer cannot see, is not among them.
+#[test]
+fn the_faces_in_view_are_the_hands_then_the_stack_then_the_battlefield() {
+    use vellum_protocol::protocol::{Side, ZoneName};
+    let names = ["Island", "Forest", "Swamp", "Mountain", "Plains"];
+    let records = card_records_among(names, TokenMakers::NONE);
+    let list = FaceList::from_records(&records);
+    let mut builder = ViewBuilder::new();
+    builder.card(ZoneName::Battlefield, Side::YOU, "Island");
+    builder.card(ZoneName::Graveyard, Side::YOU, "Forest");
+    builder.card(ZoneName::Stack, Side::OPPONENT, "Swamp");
+    builder.card(ZoneName::Hand, Side::YOU, "Mountain");
+    builder.card(ZoneName::Hand, Side::OPPONENT, "Plains").name = None;
+    let view = builder.build();
+
+    let faces: Vec<_> = list.in_view(&view).collect();
+    let face = |name| list.find(name).unwrap();
+    assert_eq!(faces, [face("Mountain"), face("Swamp"), face("Island")]);
+}

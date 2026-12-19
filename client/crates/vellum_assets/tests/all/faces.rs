@@ -519,3 +519,89 @@ fn each_changed_cost_is_a_picture_of_its_own() {
     );
     assert_ne!(face("{4}{U}").key, printed.key);
 }
+
+/// An address that answers every request with `body` and reports each request's path. It holds
+/// its answer to the first request until the returned sender drops.
+fn ordered_server(body: Vec<u8>) -> (String, Receiver<String>, std::sync::mpsc::Sender<()>) {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let (paths, requested) = std::sync::mpsc::channel();
+    let (release, held) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        for (n, stream) in listener.incoming().enumerate() {
+            let Ok(mut stream) = stream else { continue };
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut line = String::new();
+            let _ = reader.read_line(&mut line);
+            loop {
+                let mut header = String::new();
+                if reader.read_line(&mut header).unwrap_or(0) == 0 || header.trim().is_empty() {
+                    break;
+                }
+            }
+            let path = line
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or_default()
+                .to_owned();
+            if paths.send(path).is_err() {
+                return;
+            }
+            if n == 0 {
+                let _ = held.recv();
+            }
+            let _ = write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: {}\r\n\
+                 Connection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = stream.write_all(&body);
+        }
+    });
+    (origin, requested, release)
+}
+
+/// In the first game after launch, with a cold scan cache, five of the seven cards in the
+/// opening hand still showed Vellum's frame ten seconds after the deal: every face's scan was
+/// downloaded one at a time in face order, the card back and then the cards by name. The faces
+/// on screen are hurried, so their scans download before every other face's.
+#[test]
+fn the_scans_of_the_faces_on_screen_download_first() {
+    let scratch = Scratch::new("hurry");
+    let (origin, requested, release) = ordered_server(scan());
+    let origins = Origins {
+        cards: &origin,
+        backs: &origin,
+    };
+    let mut assets = Preparer::new(Config {
+        art: Arc::new(ArtCache::new(scratch.0.join("art"), origins)),
+        faces_dir: scratch.0.join("faces"),
+        // One worker asks for the card back's scan first, which the server holds while the
+        // other faces are queued behind it.
+        workers: 1,
+        wake: Arc::new(|| {}),
+        start: || {},
+    });
+    let faces = test_faces(8);
+    let remote = |face: &MatchFace| {
+        let scan = &face.scan;
+        scan.strip_prefix("/backs").unwrap_or(scan).to_owned()
+    };
+    let order: Vec<String> = faces.faces.iter().map(remote).collect();
+    let results = assets.prepare_match(faces, &[Format::Rgba8]);
+    // Every face is drawn as Vellum's frame after its scan was asked for.
+    let drawn = receive(&results, order.len());
+    assert!(drawn.iter().all(|face| face_layer(face).1 == Source::Drawn));
+    let hand = [FaceId(7), FaceId(3)];
+    assets.hurry(hand);
+    drop(release);
+
+    let paths: Vec<String> = (0..order.len())
+        .map(|_| requested.recv_timeout(HANG).unwrap())
+        .collect();
+    let mut expected = vec![order[0].clone(), order[7].clone(), order[3].clone()];
+    expected.extend([1, 2, 4, 5, 6, 8].map(|at: usize| order[at].clone()));
+    assert_eq!(paths, expected);
+}

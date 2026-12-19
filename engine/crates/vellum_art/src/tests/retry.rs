@@ -16,14 +16,14 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, mpsc};
 
 /// A clock that moves only when the test moves it.
-struct Fake {
+pub(super) struct Fake {
     start: Instant,
     unix: u64,
     elapsed: Mutex<Duration>,
 }
 
 impl Fake {
-    fn new() -> Arc<Self> {
+    pub(super) fn new() -> Arc<Self> {
         Arc::new(Self {
             start: Instant::now(),
             unix: 1_764_547_200,
@@ -66,7 +66,7 @@ fn downloader(dir: &Path, origin: &str, clock: &Arc<Fake>) -> Downloader {
 }
 
 /// Moves the clock to when the next job is due, tries it, and says how far the clock moved.
-fn next(downloader: &mut Downloader, clock: &Fake) -> Duration {
+pub(super) fn next(downloader: &mut Downloader, clock: &Fake) -> Duration {
     let wait = downloader.wait().expect("a job is queued or waiting");
     clock.advance(wait);
     assert!(downloader.step(), "a job was due");

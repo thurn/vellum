@@ -8,6 +8,7 @@ mod adventure;
 mod cost;
 mod dynamic;
 mod held;
+mod in_view;
 mod plates;
 mod rooms;
 

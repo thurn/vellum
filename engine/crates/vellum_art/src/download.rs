@@ -1,7 +1,8 @@
 //! The download thread: one image at a time, at least [`INTERVAL`] apart, with tries that
-//! failed for a reason that may pass kept aside until their delay is up.
+//! failed for a reason that may pass kept aside until their delay is up. Jobs for a hurried
+//! image are tried before every other job.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -28,6 +29,13 @@ pub(crate) const MAX_DELAY: Duration = Duration::from_mins(5);
 pub(crate) const BUSY_DELAY: Duration = Duration::from_secs(60);
 /// The longest a 429's `Retry-After` may pause the queue.
 const MAX_BUSY_DELAY: Duration = Duration::from_hours(1);
+
+/// What the cache sends its download thread.
+pub(crate) enum Message {
+    Job(Job),
+    /// Hurry the image at this path (`ArtCache::hurry`).
+    Hurry(String),
+}
 
 /// A request for one image, answered once on `reply` when the job ends.
 pub(crate) struct Job {
@@ -89,8 +97,15 @@ pub(crate) struct Downloader {
     pub(crate) answered: Arc<Signal>,
     /// Raised when the cache drops.
     pub(crate) stop: Arc<AtomicBool>,
-    /// Jobs not tried yet, in the order they came.
+    /// Jobs not tried yet for a hurried image, in the order they were hurried or came.
+    first: VecDeque<Job>,
+    /// Jobs not tried yet for any other image, in the order they came.
     fresh: VecDeque<Job>,
+    /// The images hurried and not yet downloaded, whose jobs, queued now or later, go to
+    /// `first`. A hurried image that no job ever asks for, because its face was already in the
+    /// client's cache of compressed faces, stays here for as long as the cache lives: a path
+    /// for each card a player saw.
+    hurried: HashSet<String>,
     /// Jobs whose last try failed.
     retries: Vec<Waiting>,
     /// Until when a 429 paused the queue.
@@ -119,7 +134,9 @@ impl Downloader {
             missing: Arc::new(Mutex::new(missing)),
             answered: Arc::default(),
             stop: Arc::default(),
+            first: VecDeque::new(),
             fresh: VecDeque::new(),
+            hurried: HashSet::new(),
             retries: Vec::new(),
             paused_until: None,
             last: None,
@@ -133,11 +150,11 @@ impl Downloader {
 
     /// Serves jobs until the queue closes or the cache drops. Returning drops the jobs still
     /// queued or waiting, whose requesters then see the queue stopped.
-    pub(crate) fn run(mut self, queue: &mpsc::Receiver<Job>) {
+    pub(crate) fn run(mut self, queue: &mpsc::Receiver<Message>) {
         loop {
             loop {
                 match queue.try_recv() {
-                    Ok(job) => self.accept(job),
+                    Ok(message) => self.take(message),
                     Err(TryRecvError::Empty) => break,
                     Err(TryRecvError::Disconnected) => return,
                 }
@@ -153,19 +170,44 @@ impl Downloader {
                 Some(wait) => queue.recv_timeout(wait),
             };
             match received {
-                Ok(job) => self.accept(job),
+                Ok(message) => self.take(message),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return,
             }
         }
     }
 
-    /// Answers a job at once when it needs no download, or else queues it.
+    fn take(&mut self, message: Message) {
+        match message {
+            Message::Job(job) => self.accept(job),
+            Message::Hurry(path) => self.hurry(path),
+        }
+    }
+
+    /// Answers a job at once when it needs no download, or else queues it: first when its
+    /// image was hurried.
     pub(crate) fn accept(&mut self, job: Job) {
         match self.local(&job.image) {
             Some(answer) => self.answer(job, answer),
+            None if self.hurried.contains(&job.image.path) => self.first.push_back(job),
             None => self.fresh.push_back(job),
         }
+    }
+
+    /// Moves the jobs queued for the image at `path` behind the hurried jobs, ahead of every
+    /// other, and sends the jobs that ask for it later there too. Downloads nothing by itself.
+    pub(crate) fn hurry(&mut self, path: String) {
+        let mut at = 0;
+        while at < self.fresh.len() {
+            if self.fresh[at].image.path == path
+                && let Some(job) = self.fresh.remove(at)
+            {
+                self.first.push_back(job);
+            } else {
+                at += 1;
+            }
+        }
+        self.hurried.insert(path);
     }
 
     /// Tries the next job that is due, if one is. A job never tried comes before one whose
@@ -175,7 +217,7 @@ impl Downloader {
         if self.gate().is_some_and(|gate| now < gate) {
             return false;
         }
-        if let Some(job) = self.fresh.pop_front() {
+        if let Some(job) = self.first.pop_front().or_else(|| self.fresh.pop_front()) {
             self.attempt(job, 0);
             return true;
         }
@@ -196,7 +238,7 @@ impl Downloader {
 
     /// How long until a job is due, or `None` when no job is queued or waiting.
     pub(crate) fn wait(&self) -> Option<Duration> {
-        let earliest = if self.fresh.is_empty() {
+        let earliest = if self.first.is_empty() && self.fresh.is_empty() {
             self.retries
                 .iter()
                 .map(|waiting| waiting.not_before)
@@ -253,8 +295,11 @@ impl Downloader {
         let file = job.image.file(&self.dir);
         let failure = match result {
             Ok(bytes) => {
-                let written = write_atomically(&file, &bytes).map(|()| file);
-                self.answer(job, written.map_err(ArtError::Io));
+                let written = write_atomically(&file, &bytes);
+                if written.is_ok() {
+                    self.answer_others(&job.image.path, || Ok(file.clone()));
+                }
+                self.answer(job, written.map(|()| file).map_err(ArtError::Io));
                 return;
             }
             Err(failure) => failure,
@@ -264,6 +309,8 @@ impl Downloader {
             Failure::Missing => {
                 eprintln!("vellum_art: Scryfall has no image at {path}");
                 missing::lock(&self.missing).remember(path, self.clock.unix());
+                let path = path.clone();
+                self.answer_others(&path, || Err(ArtError::Missing));
                 self.answer(job, Err(ArtError::Missing));
             }
             Failure::Final(e) => {
@@ -297,6 +344,38 @@ impl Downloader {
             failures,
             not_before,
         });
+    }
+
+    /// Ends every other job for the image at `path`, queued or waiting to be tried again, with
+    /// what `answer` makes, once a try has settled that image: a client that asks for one scan
+    /// at two sizes, or a scan that was hurried, need not wait for the second job's turn. The
+    /// image is no longer hurried.
+    fn answer_others(&mut self, path: &str, answer: impl Fn() -> Result<PathBuf, ArtError>) {
+        self.hurried.remove(path);
+        let mut others = Vec::new();
+        for queue in [&mut self.first, &mut self.fresh] {
+            let mut at = 0;
+            while at < queue.len() {
+                if queue[at].image.path == path
+                    && let Some(job) = queue.remove(at)
+                {
+                    others.push(job);
+                } else {
+                    at += 1;
+                }
+            }
+        }
+        let mut at = 0;
+        while at < self.retries.len() {
+            if self.retries[at].job.image.path == path {
+                others.push(self.retries.swap_remove(at).job);
+            } else {
+                at += 1;
+            }
+        }
+        for job in others {
+            self.answer(job, answer());
+        }
     }
 
     /// Ends `job` with `answer`.

@@ -447,6 +447,9 @@ impl Assets {
         if self.active == Some(client.face_generation())
             && client.faces().faces().len() <= self.listed.0
         {
+            // With a cold scan cache, the cards on screen would otherwise wait for every
+            // scan before theirs in face order.
+            self.faces.hurry(client.faces_in_view());
             self.faces.keep(client.shown_full_faces());
             let wanted = client.wanted_faces().collect::<Vec<_>>();
             for face in wanted {

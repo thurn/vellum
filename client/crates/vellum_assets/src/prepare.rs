@@ -22,9 +22,12 @@
 //! The thread that calls the `Preparer` only lists faces and sends jobs down a channel; it takes
 //! no lock that a worker takes. Workers share the job queue's lock among themselves.
 //!
+//! [`Preparer::hurry`] downloads the scans of the faces on screen before the others.
+//!
 //! Dropping the `Preparer` stops and joins every thread it started, so that none calls the
 //! host's `wake` after the drop returns.
 
+mod hurry;
 mod retry;
 
 use retry::retry_scan;
@@ -207,6 +210,8 @@ pub struct Preparer {
     slots: Slots,
     /// Numbers matches and full-size assignments, so that a stale job can be told apart.
     counter: u64,
+    /// The match whose faces `hurry` has hurried, and by [`FaceId`] which ones.
+    hurried: (u64, Vec<bool>),
 }
 
 impl Preparer {
@@ -252,6 +257,7 @@ impl Preparer {
             game: None,
             slots: Slots::default(),
             counter: 0,
+            hurried: (0, Vec::new()),
         }
     }
 

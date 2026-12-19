@@ -744,6 +744,18 @@ impl Client {
             .chain(preview.into_iter().flatten())
     }
 
+    /// The faces of the cards in the hands, on the stack and on the battlefield of the latest
+    /// view (`FaceList::in_view`), whose scans the host downloads before the others'. None
+    /// while a story's board is shown.
+    pub fn faces_in_view(&self) -> impl Iterator<Item = FaceId> + '_ {
+        let view = (!self.active_story_faces())
+            .then(|| self.show.latest())
+            .flatten()
+            .map(|update| &update.view);
+        let list = self.show.faces().list();
+        view.into_iter().flat_map(move |view| list.in_view(view))
+    }
+
     /// The faces the table shows at full size now (`Faces::shown_full`), whose full-size layers
     /// the host's asset workers reuse last. None while a story's board is shown.
     #[must_use]

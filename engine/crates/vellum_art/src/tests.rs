@@ -1,6 +1,7 @@
 //! The cache through its public calls, against local stub servers. `retry` drives the
 //! download thread's scheduler a step at a time on a clock it sets.
 
+mod first;
 mod retry;
 
 use std::io::{BufRead, BufReader, Write};
