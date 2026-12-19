@@ -31,8 +31,12 @@ use crate::routes::dispatch::{Routing, finding_route};
 const CLOUD_OS: Os = Os::Linux;
 
 /// Files a rescue ticket for `row` when the cloud can take its overdue sweep, and returns the
-/// open rescue ticket of the sweep's current deadline, if there is one. Upkeep files at most one
-/// rescue for each deadline: once its ticket closes, the host or an operator takes over.
+/// open rescue ticket of the sweep's current deadline, if there is one. Once a deadline's rescue
+/// closes, upkeep files another for that deadline only after the host has taken the sweep back:
+/// its latest turn began after the close. Otherwise a rescue whose cloud run ended without a
+/// pass would be filed again and again for the same deadline. On 2026-12-18 the rescue of
+/// `client-corpus` closed because cygnus was active again, cygnus ran the sweep for 31 minutes
+/// and was switched off, and no rescue was offered until a justiciar reopened the old one.
 pub(super) fn offer(
     conn: &mut Connection,
     row: &Coverage,
@@ -43,8 +47,14 @@ pub(super) fn offer(
     };
     let family = &row.schedule.family;
     let due = row.due.millis();
-    if let Some((id, status)) = filed(conn, family, due)? {
-        return Ok((status != "closed").then_some(id));
+    let previous = filed(conn, family, due)?;
+    if let Some(previous) = &previous {
+        let Some(closed) = previous.closed else {
+            return Ok(Some(previous.id.clone()));
+        };
+        if row.claimed.is_none_or(|claimed| claimed <= closed) {
+            return Ok(None);
+        }
     }
     let rescue = Rescue {
         family: family.clone(),
@@ -79,7 +89,15 @@ pub(super) fn offer(
             fields,
             parent: None,
             deps: Vec::new(),
-            request_key: Some(format!("native-rescue-{CLOUD_OS}-{family}-{due}")),
+            request_key: Some(match &previous {
+                Some(previous) => {
+                    format!(
+                        "native-rescue-{CLOUD_OS}-{family}-{due}-after-{}",
+                        previous.id
+                    )
+                }
+                None => format!("native-rescue-{CLOUD_OS}-{family}-{due}"),
+            }),
         }],
     };
     Ok(
@@ -161,17 +179,34 @@ fn cloud_for(conn: &Connection, row: &Coverage, now: Timestamp) -> Result<Option
         .then_some(cloud))
 }
 
-/// The newest rescue ticket filed for `family`'s deadline `due`, with its status.
-fn filed(conn: &Connection, family: &str, due: i64) -> Result<Option<(String, String)>> {
-    Ok(conn
+/// A rescue ticket already filed for a deadline.
+struct Filed {
+    id: String,
+    /// When it closed, or `None` while it is open.
+    closed: Option<Timestamp>,
+}
+
+/// The newest rescue ticket filed for `family`'s deadline `due`.
+fn filed(conn: &Connection, family: &str, due: i64) -> Result<Option<Filed>> {
+    let row: Option<(String, String, Option<String>)> = conn
         .query_row(
-            "SELECT id, status FROM tickets
+            "SELECT id, status, closed_at FROM tickets
              WHERE json_extract(metadata, '$.native_rescue.family') = ?1
                AND json_extract(metadata, '$.native_rescue.platform') = ?2
                AND json_extract(metadata, '$.native_rescue.due') = ?3
              ORDER BY created_at DESC LIMIT 1",
             params![family, CLOUD_OS.as_str(), due],
-            |r| Ok((r.get(0)?, r.get(1)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
-        .optional()?)
+        .optional()?;
+    Ok(row.map(|(id, status, closed_at)| Filed {
+        id,
+        // A closed ticket without a parseable close time counts as closed long ago, so the
+        // host's next turn lets upkeep offer the sweep again.
+        closed: (status == "closed").then(|| {
+            closed_at
+                .and_then(|at| at.parse().ok())
+                .unwrap_or(Timestamp::from_millis(0))
+        }),
+    }))
 }

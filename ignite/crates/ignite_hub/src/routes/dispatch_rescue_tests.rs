@@ -11,8 +11,10 @@ use ignite_core::fleet::CloudPolicy;
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::MachineRegister;
+use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::tipround::native::{Request, Schedule};
 use ignite_core::tipround::shared::Policy;
+use ignite_store::hub::batch;
 use ignite_store::hub::{audits, candidate_round, fleet, fleet_settings, tip_coverage};
 use serde_json::json;
 
@@ -39,20 +41,7 @@ fn cygnus_gone_silent() -> rusqlite::Connection {
     let mut db = open();
     let start = at(0.);
     // The only fleet Linux machine registers once and then goes silent.
-    fleet::register(
-        &db,
-        &MachineRegister {
-            machine: "m-cygnus".parse().unwrap(),
-            name: "cygnus".into(),
-            os: Os::Linux,
-            cores: 16,
-            memory_mb: 65_536,
-            families: Vec::new(),
-            version: String::new(),
-        },
-        start,
-    )
-    .unwrap();
+    cygnus_seen(&db, start);
     let mut settings = fleet_settings::settings(&db).unwrap();
     settings.cloud = Some(CloudPolicy {
         enabled: true,
@@ -105,6 +94,95 @@ fn cygnus_gone_silent() -> rusqlite::Connection {
     });
     candidate_round::publish_schedules(&db, &policy, &schedules, start).unwrap();
     db
+}
+
+/// Cygnus registers, which counts as a heartbeat at `now`.
+fn cygnus_seen(db: &rusqlite::Connection, now: ignite_core::time::Timestamp) {
+    fleet::register(
+        db,
+        &MachineRegister {
+            machine: "m-cygnus".parse().unwrap(),
+            name: "cygnus".into(),
+            os: Os::Linux,
+            cores: 16,
+            memory_mb: 65_536,
+            families: Vec::new(),
+            version: String::new(),
+        },
+        now,
+    )
+    .unwrap();
+}
+
+/// Closes `id` as an operator would at `now`.
+fn close(db: &mut rusqlite::Connection, id: &str, now: ignite_core::time::Timestamp) {
+    let request = BatchRequest {
+        preconditions: Vec::new(),
+        ops: vec![Operation::Close {
+            id: id.to_owned(),
+            reason: "a fleet linux machine is active again".into(),
+            include_ready: false,
+        }],
+    };
+    batch::apply(db, &request, "operator", "m-1", now).unwrap();
+}
+
+/// On 2026-12-18 the rescue of an overdue sweep closed because cygnus was active again. Cygnus
+/// ran the sweep for one turn and was switched off before it finished, and upkeep offered the
+/// cloud nothing more, because it filed one rescue per deadline.
+#[test]
+fn a_sweep_the_host_took_back_and_left_unfinished_goes_to_the_cloud_again() {
+    let mut db = cygnus_gone_silent();
+    let noon = at(2. * 86_400. + 6. * 3600.);
+    let pin = "a".repeat(40);
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES (?1,?1,?2)",
+        rusqlite::params![pin, noon.to_string()],
+    )
+    .unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap().with_local_offset(|| -480);
+    upkeep.pass(&mut db, noon).unwrap();
+    let first = rescues(&db);
+    assert_eq!(first.len(), 1);
+
+    // The rescue closes without a pass, and the host has not run the sweep since: upkeep does
+    // not file the same deadline's rescue again.
+    close(&mut db, &first[0].1, noon.plus_seconds(60.));
+    upkeep.pass(&mut db, noon.plus_seconds(120.)).unwrap();
+    assert_eq!(rescues(&db), first);
+
+    // Cygnus comes back and takes a turn on the sweep, then goes silent again.
+    let back = noon.plus_seconds(600.);
+    cygnus_seen(&db, back);
+    let turn = tip_coverage::native::apply(
+        &mut db,
+        &"m-cygnus".parse().unwrap(),
+        &Request::Claim {
+            master: pin.parse().unwrap(),
+            yielding: None,
+        },
+        back,
+    )
+    .unwrap();
+    assert_eq!(
+        turn.job.map(|job| job.schedule.family),
+        Some(PORTABLE.to_owned()),
+        "the host takes the overdue sweep back"
+    );
+    upkeep.pass(&mut db, back.plus_seconds(60.)).unwrap();
+    assert_eq!(
+        rescues(&db),
+        first,
+        "nothing is offered while cygnus is active"
+    );
+
+    let gone = back.plus_seconds(fleet_settings::ONLINE_SECONDS + 60.);
+    upkeep.pass(&mut db, gone).unwrap();
+    let again = rescues(&db);
+    assert_eq!(again.len(), 2, "the sweep goes to the cloud again");
+    assert_eq!(again[1].0, PORTABLE);
+    upkeep.pass(&mut db, gone.plus_seconds(60.)).unwrap();
+    assert_eq!(rescues(&db), again);
 }
 
 #[test]
