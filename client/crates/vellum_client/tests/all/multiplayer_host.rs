@@ -647,6 +647,7 @@ fn a_single_player_game_saved_after_the_hosted_game_is_the_one_continued() {
     let mut again = self::host(data.path(), None);
     assert_eq!(again.launch(), (Some(Continuable::Solo), true));
     again.live.end();
+}
 
 /// Opening the invite of the room this app hosts (an invite whose key is the room's, however
 /// its relay reads) shows the host that room again and joins nothing: the host's app has no
