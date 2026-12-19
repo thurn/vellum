@@ -104,7 +104,7 @@ pub(super) fn target_source(
 /// Player 0 casts the card in hand for its casting option at index `option`, then targets it
 /// with their own sorcery, which puts it into its owner's library: the card leaves the
 /// battlefield without dying, and the cost counts as paid as it leaves.
-pub(super) fn target_source_cast_for(
+pub(super) fn paid_removal(
     def: &'static CardDef,
     place: Place,
     source: &'static str,
