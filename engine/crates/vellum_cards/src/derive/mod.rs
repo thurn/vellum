@@ -118,15 +118,7 @@ pub fn all() -> &'static [(&'static str, &'static [Scenario])] {
         });
         generated
             .into_iter()
-            .map(|(def, generated)| {
-                assert!(
-                    generated.failures.is_empty(),
-                    "{}: generated runs that could not be played:\n{}",
-                    def.name,
-                    generated.failures.join("\n")
-                );
-                (def.name, &*Vec::leak(generated.scenarios))
-            })
+            .map(|(def, generated)| (def.name, refusing_failures(def, generated)))
             .collect()
     })
 }
@@ -162,6 +154,28 @@ fn positions(
 }
 
 /// `def`'s generated scenarios.
+/// One card's generated scenarios as [`all`] gives them: none for a card of [`custom`], and it
+/// refuses a card a run of which could not be played. Generating one card costs nothing for the
+/// others, and a card that panics stops only the caller that asked for it.
+pub fn of_card(def: &'static CardDef) -> &'static [Scenario] {
+    if has_custom_body(def) {
+        return &[];
+    }
+    refusing_failures(def, for_card(def))
+}
+
+/// The scenarios of `generated`, or a panic naming `def` when one of its runs could not be
+/// played.
+fn refusing_failures(def: &'static CardDef, generated: Generated) -> &'static [Scenario] {
+    assert!(
+        generated.failures.is_empty(),
+        "{}: generated runs that could not be played:\n{}",
+        def.name,
+        generated.failures.join("\n")
+    );
+    Vec::leak(generated.scenarios)
+}
+
 pub fn for_card(def: &'static CardDef) -> Generated {
     for_card_with(&CARDS, def)
 }

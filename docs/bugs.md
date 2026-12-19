@@ -6,6 +6,29 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A land that taps itself and another Gate reached a decision with no
+  options.** In a `card ingest --measure` run of 250 drafts, every card that
+  reached the oracle step was rejected because `vellum_scenario dump` panicked
+  at `debug_assert!(!d.is_empty())` in `engine.rs`. Heap Gate's third ability
+  costs "{1}, {T}, Tap an untapped Gate you control", and Heap Gate is itself a
+  Gate. The legality checks (`ability_payable` in `casting/legal/activation.rs`
+  and `parts_payable` in `casting/cost_choice.rs`) counted Heap Gate as the
+  untapped Gate, because it is untapped until its own {T} is paid. So the
+  ability was offered with no other Gate on the battlefield. The parts are paid
+  in printed order, so {T} tapped Heap Gate first and the choice of a Gate to
+  tap had no candidates. CR 118.3 says "a permanent that's already tapped can't
+  be tapped to pay a cost", so the source can't pay both parts.
+  `parts::beside_source` now reads a chosen tap part as "another" whenever the
+  same cost taps its source, as `mana/outlet.rs` already did for mana abilities.
+  Guards: the scenario "Heap Gate alone can't tap itself twice for a Treasure"
+  in `cards_2022_h1/clb/heap_gate.rs`, and the generated scenario that activates
+  the ability with another Gate. The panic hid every oracle result because the
+  dump generated scenarios for every card in the build, including drafts the
+  oracle run did not name. A dump that names cards now generates only theirs
+  (`derive::of_card`), and the ingest oracle and UI steps split a crashing run
+  in halves. No type can express "the source is already spent by another part",
+  so the empty-decision assertion and generated scenarios remain the guard.
+
 - **Four-player Commander games failed the attack reference check under
   Propaganda.** Starting single-player Commander with Fair deal on in a debug
   build stopped the session after minutes: `assert_sound` panicked with "attack

@@ -246,3 +246,32 @@ def test_the_landing_gate_records_only_audited_cards(
     )
     list(corpus.coverage(["cards_1993"], tmp_path, tmp_path))
     assert recorded == [("--cards", "Audited Bear")]
+
+
+def test_a_crashing_sweep_rejects_only_the_card_whose_own_sweep_crashes(
+    tmp_path: Path, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When recording one card's pack crashes, the step sweeps halves until that card is
+    alone. The others keep their own sweep's faults, and the notes add up every sweep.
+    """
+    crashing: str = "Crashing Bear"
+
+    def swept(names: list[str]) -> ui.Layout:
+        if crashing in names:
+            raise subprocess.CalledProcessError(101, ["vellum_record"], "", "panicked")
+        return fakes.swept(names)
+
+    monkeypatch.setattr(ui, "swept", swept)
+    names = [PASSING, CRAMPED, crashing, "Other Bear", "Fourth Bear"]
+    report = Report(["cards_1993"])
+    passed = ui.STEP.run([card(tmp_path, n) for n in names], report, measure=False)
+    assert [c.name for c in passed] == [PASSING, "Other Bear", "Fourth Bear"]
+    assert failures(report) == {
+        CRAMPED: ["layout:overlap"],
+        crashing: ["layout:crashed"],
+    }
+    assert sorted(n for r in fakes.recorded for n in r) == sorted(
+        n for n in names if n != crashing
+    )
+    assert report.notes["ui"]["recordings"] == 8  # type: ignore[index]
+    assert report.notes["ui"]["tests"] == 16  # type: ignore[index]

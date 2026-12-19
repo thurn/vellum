@@ -134,7 +134,8 @@ pub(crate) fn parts_payable<L: Layout>(
 ) -> bool {
     cost.parts().iter().all(|part| match part {
         CostPart::Chosen(action, chosen) => {
-            super::parts::payable_through(s, t, player, itself, *action, chosen, words)
+            let chosen = super::parts::beside_source(*action, chosen, cost.parts());
+            super::parts::payable_through(s, t, player, itself, *action, &chosen, words)
         }
         CostPart::Life(n) => life::can_pay(s, t, player, *n),
         CostPart::PayCounters(kind, _) => {

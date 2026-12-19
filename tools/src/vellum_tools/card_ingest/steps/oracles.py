@@ -8,6 +8,10 @@ rejects the card (bucket `oracle:<engine>:failed`). So does one that passes in n
 both report it `unsupported` (`oracle:<engine>:<reason>`) or it is only `allowlisted`. A card
 with no exported scenario is rejected too.
 
+A run that panics names no card, so the cards are split in halves and run again (`split.py`),
+and only a card whose own run panics is rejected (`oracle:crashed`, with the panic). A run that
+fails in some other way, with no report, rejects every card in it (`oracle:could not run`).
+
 Each rejection says whether the rule before 2026-12-15 would have passed the card (`old_rule`):
 that asked only that one generated scenario pass in one oracle and none fail.
 """
@@ -21,6 +25,7 @@ from typing import TYPE_CHECKING, cast
 
 from ... import card_check, card_store, paths
 from .generated import crash
+from .split import split
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -72,25 +77,40 @@ def old_rule(by_engine: dict[str, list[Json]]) -> bool:
     ) and (not any(s["status"] == "fail" for s in every))
 
 
+def played(cards: list[Card]) -> Json | str:
+    """The full report of one oracle run of the cards, or what the run said when it wrote
+    none."""
+    result = card_check.command(command([c.name for c in cards]), paths.REPO)
+    summary = card_check.oracle_summary(result.stdout)
+    if summary is not None and "report" in summary:
+        try:
+            return cast(Json, json.loads(Path(str(summary["report"])).read_text()))
+        except (OSError, ValueError):
+            pass
+    return crash(result.stdout + result.stderr)
+
+
 class Oracles:
     name = "oracles"
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
-        if not cards:
-            return []
-        result = card_check.command(command([c.name for c in cards]), paths.REPO)
-        summary = card_check.oracle_summary(result.stdout)
-        full: Json | None = None
-        if summary is not None and "report" in summary:
-            try:
-                full = cast(Json, json.loads(Path(str(summary["report"])).read_text()))
-            except (OSError, ValueError):
-                full = None
-        if full is None:
-            error = crash(result.stdout + result.stderr)
-            for card in cards:
+        found = split(cards, played, lambda error: "panicked at" in error)
+        for card, error in found.crashed:
+            report.reject(card, "oracle", error, "oracle:crashed")
+        for group, error in found.failed:
+            for card in group:
                 report.reject(card, "oracle", error, "oracle:could not run")
-            return []
+        passed = {
+            card.name
+            for group, full in found.finished
+            for card in self.judged(group, full, report)
+        }
+        return [c for c in cards if c.name in passed]
+
+    @staticmethod
+    def judged(cards: list[Card], full: Json, report: Report) -> list[Card]:
+        """Rejects each card whose scenarios the report says did not all pass. Returns the
+        others."""
         passed: list[Card] = []
         for card in cards:
             by_engine = {

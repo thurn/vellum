@@ -587,3 +587,88 @@ def test_build_script_failure_rejects_only_the_card_that_breaks_it(
     assert passed == [c for c in cards if c is not bad]
     assert all(c.path.is_file() for c in passed)
     assert not list(tmp_path.rglob("*.hidden"))
+
+
+def test_an_oracle_panic_rejects_only_the_cards_whose_own_run_panics(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`vl oracle` writes no report when one card's scenario panics. The step splits the cards
+    until each panicking card runs alone, so the others are judged by the runs that finished,
+    in a number of runs logarithmic in the cards."""
+    from vellum_tools.card_ingest.report import Report
+    from vellum_tools.card_ingest.steps import oracles
+
+    cards = [
+        driver.Card(f"Card {n}", tmp_path / f"card_{n}.rs", "cards_1993", None, {})  # type: ignore[arg-type]
+        for n in range(16)
+    ]
+    panicking: set[str] = {"Card 3", "Card 12"}
+    runs: list[list[str]] = []
+
+    def fake(
+        args: list[str], *_: object, **__: object
+    ) -> subprocess.CompletedProcess[str]:
+        names = args[args.index("oracle") + 1 : args.index("--no-sim")]
+        runs.append(names)
+        if panicking & set(names):
+            err = (
+                "thread '<unnamed>' panicked at engine/crates/vellum_rules/src/engine.rs:275:9:\n"
+                "assertion failed: !d.is_empty()\nnote: run with `RUST_BACKTRACE=1`\n"
+            )
+            return subprocess.CompletedProcess[str](args, 101, "", err)
+        full = tmp_path / f"oracle-{len(runs)}.json"
+        played = [{"card": n, "name": "a", "status": "pass"} for n in names]
+        full.write_text(json.dumps({"xmage": {"scenarios": played}}))
+        out = json.dumps({"report": str(full)}) + "\n"
+        return subprocess.CompletedProcess[str](args, 0, out, "")
+
+    monkeypatch.setattr(card_check, "command", fake)
+    report = Report(["cards_1993"])
+    passed = oracles.STEP.run(cards, report, measure=False)
+    assert [c.name for c in passed] == [
+        c.name for c in cards if c.name not in panicking
+    ]
+    assert {
+        name: [(f["bucket"], f["detail"]) for f in found]
+        for name, found in report.failures.items()
+        if found
+    } == {
+        name: [
+            (
+                "oracle:crashed",
+                "thread '<unnamed>' panicked at engine/crates/vellum_rules/src/engine.rs:275:9:\n"
+                "assertion failed: !d.is_empty()",
+            )
+        ]
+        for name in sorted(panicking)
+    }
+    # One run of all 16, then halves down to each panicking card: 1 + 2 + 4 + 4 + 4.
+    assert len(runs) == 15
+
+
+def test_an_oracle_run_that_fails_without_a_panic_is_not_split(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failure no card causes, such as a build error, fails every card in one run."""
+    from vellum_tools.card_ingest.report import Report
+    from vellum_tools.card_ingest.steps import oracles
+
+    cards = [
+        driver.Card(f"Card {n}", tmp_path / f"card_{n}.rs", "cards_1993", None, {})  # type: ignore[arg-type]
+        for n in range(4)
+    ]
+    runs: list[list[str]] = []
+
+    def fake(
+        args: list[str], *_: object, **__: object
+    ) -> subprocess.CompletedProcess[str]:
+        runs.append(args)
+        return subprocess.CompletedProcess[str](args, 1, "", "error: linker failed\n")
+
+    monkeypatch.setattr(card_check, "command", fake)
+    report = Report(["cards_1993"])
+    assert oracles.STEP.run(cards, report, measure=False) == []
+    assert len(runs) == 1
+    assert {str(f["bucket"]) for found in report.failures.values() for f in found} == {
+        "oracle:could not run"
+    }

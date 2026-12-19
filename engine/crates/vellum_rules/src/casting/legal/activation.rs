@@ -672,7 +672,8 @@ fn ability_payable<L: Layout>(
 ) -> bool {
     parts.iter().all(|part| match part {
         CostPart::Chosen(action, chosen) => {
-            parts::payable_through(s, t, player, slot, *action, chosen, words)
+            let chosen = parts::beside_source(*action, chosen, parts);
+            parts::payable_through(s, t, player, slot, *action, &chosen, words)
         }
         CostPart::Materials(chosen) => parts::materials_payable(s, t, player, slot, chosen, words),
         CostPart::This(_)

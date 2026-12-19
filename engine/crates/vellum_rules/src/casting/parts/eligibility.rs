@@ -3,7 +3,7 @@
 //! Implements: none. Reads cost filters for the rules declared by the parent module.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Chosen, CostAction, Measure, Purpose, Words};
+use crate::card::{Chosen, CostAction, CostPart, Measure, Purpose, Words};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -88,6 +88,22 @@ fn this_colors<L: Layout>(s: &State<L>, t: &GameTable, itself: L::Slot, chosen: 
         u32::from(s.colors(t, itself).0)
     } else {
         0
+    }
+}
+
+/// The part `chosen` read as the legality check must read it within the cost whose parts are
+/// `parts`: where those parts tap the source (`{T}`) and this part taps chosen permanents, the
+/// source is not one of them, as though the part said "another". See
+/// [CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "a permanent that's already
+/// tapped can't be tapped to pay a cost". The source can't be tapped for both parts, so a land
+/// that is a Gate and costs "{T}, Tap an untapped Gate you control" needs a second Gate.
+pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPart]) -> Chosen {
+    let taps_source = parts
+        .iter()
+        .any(|part| matches!(part, CostPart::This(CostAction::Tap)));
+    Chosen {
+        other: chosen.other || (action == CostAction::Tap && taps_source),
+        ..*chosen
     }
 }
 

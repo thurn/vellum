@@ -16,7 +16,9 @@ code reruns.
    signatures, as `just client corpus --sweep` does, but only in the narrowest desktop window
    and the phone window (`WINDOWS`), where space is tightest. A card whose recording has a fault
    is rejected (bucket `layout:<rule>`). Signatures missing from the corpus are ignored, since
-   the corpus never names a draft.
+   the corpus never names a draft. When recording or inspecting the pack fails, the cards are
+   split in halves and swept again (`split.py`), so only a card whose own sweep fails is
+   rejected (`layout:crashed`).
 3. The report's notes hold, under `ui`, the moments played, the recordings and interface tests
    run, and the CPU-seconds the step's checks spent, its builds left out.
 
@@ -40,6 +42,7 @@ from ... import card_check, paths
 from ...client import corpus, pack
 from ...client import cli as client_cli
 from ...ignite import script
+from .split import split
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -254,15 +257,37 @@ class Ui:
     @staticmethod
     def layout(cards: list[Card], report: Report, failed: set[str]) -> Layout | None:
         """Records and inspects the cards' recordings, rejecting each card with a fault.
-        A fault no card can be found for rejects them all."""
-        by_slug = {script.slug(c.name): c for c in cards}
-        try:
-            result = swept([c.name for c in cards])
-        except (OSError, ValueError, subprocess.CalledProcessError) as error:
-            for card in cards:
-                report.reject(card, "ui", str(error), "layout:sweep")
-                failed.add(card.name)
+        A fault no card can be found for rejects every card of its sweep."""
+
+        def sweep(group: list[Card]) -> Layout | str:
+            try:
+                return swept([c.name for c in group])
+            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                return str(error)
+
+        found = split(cards, sweep)
+        for card, error in found.crashed:
+            report.reject(card, "ui", error, "layout:crashed")
+            failed.add(card.name)
+        for group, result in found.finished:
+            Ui.faulted(group, result, report, failed)
+        if not found.finished:
             return None
+        return Layout(
+            corpus.Sweep(
+                [m for _, r in found.finished for m in r.sweep.missing],
+                [f for _, r in found.finished for f in r.sweep.faults],
+                sum(r.sweep.tests for _, r in found.finished),
+            ),
+            sum(r.recordings for _, r in found.finished),
+        )
+
+    @staticmethod
+    def faulted(
+        cards: list[Card], result: Layout, report: Report, failed: set[str]
+    ) -> None:
+        """Rejects each of the swept cards that the sweep found a fault in."""
+        by_slug = {script.slug(c.name): c for c in cards}
         found: dict[str, dict[str, list[str]]] = {}
         for fault in result.sweep.faults:
             slug = owner(fault)
@@ -276,7 +301,6 @@ class Ui:
             for bucket, lines in buckets.items():
                 report.reject(by_slug[slug], "ui", "\n".join(lines[:20]), bucket)
                 failed.add(by_slug[slug].name)
-        return result
 
 
 STEP = Ui()
