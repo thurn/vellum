@@ -600,7 +600,7 @@
       "shows": "region \"Opponent's can't gain life\""
     },
     "Vanishing and time counters": {
-      "recording": "keldon-marauders/generated-62-to-upkeep-of-turn-4-on-the-battlefield-with-filter-partners",
+      "recording": "keldon-marauders/generated-17-to-upkeep-of-turn-4-on-the-battlefield",
       "at": "end",
       "shows": "card \"Keldon Marauders\" battlefield.yours.creatures"
     },
