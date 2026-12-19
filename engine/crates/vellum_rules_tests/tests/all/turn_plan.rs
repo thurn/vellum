@@ -4,7 +4,7 @@ use vellum_card::Span;
 use vellum_card::effect::build::{draw, gain_life, this, untap_up_to, you};
 use vellum_card::{
     Ability, AbilityIx, CardDef, Face, Governed, Keywords, Players, Replacement, RuleChange, Says,
-    Trigger, Types, When,
+    StepSet, Trigger, Types, When,
 };
 use vellum_kernel::format::Format;
 use vellum_kernel::table::Capability;
@@ -112,7 +112,10 @@ fn two_upkeeps_stop_and_the_last_insertion_plays_first() {
     let t = table();
     assert!(t.can(Capability::TurnStructure));
     let mut profile = Profile::SMART;
-    let stops = StepStops::NONE.with(TurnStep::Upkeep, true, true);
+    let stops = StepStops {
+        own: StepSet::of(&[TurnStep::Upkeep]),
+        ..StepStops::NONE
+    };
     profile.custom_stops[Seat::P0.index()] = stops;
     let mut s = State::new(&t, 1, profile).unwrap();
     s.board().begin_at(3, Seat::P0, TurnStep::Upkeep);

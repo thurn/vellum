@@ -378,12 +378,11 @@ pub fn toggled(set: StepSet, step: Step) -> StepSet {
         }
         _ => &[step],
     };
-    let mut steps: Vec<Step> = set.steps().map(Step::from).collect();
-    if group.iter().any(|step| steps.contains(step)) {
-        steps.retain(|held| !group.contains(held));
+    if group.iter().any(|&step| set.has(step.into())) {
+        group
+            .iter()
+            .fold(set, |set, &step| set.without(step.into()))
     } else {
-        steps.extend_from_slice(group);
+        group.iter().fold(set, |set, &step| set.with(step.into()))
     }
-    let steps: Vec<_> = steps.into_iter().map(Into::into).collect();
-    StepSet::of(&steps)
 }

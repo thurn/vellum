@@ -1,7 +1,7 @@
 //! Where the player's own stops are set.
 
 use serde::{Deserialize, Serialize};
-use vellum_card::TurnStep;
+pub use vellum_card::StepSet;
 use vellum_kernel::profile::{StepStops, Stops};
 
 use super::Step;
@@ -20,9 +20,11 @@ pub struct StopsSetting {
     pub full_control: bool,
     /// The steps of the viewer's own turns where they stop with the stack empty, as Arena's
     /// phase stops: by default their main phases, and combat once creatures attack.
+    #[serde(with = "step_list")]
     pub yours: StepSet,
     /// The steps of the opponent's turns where the viewer stops with the stack empty: by
     /// default combat once creatures attack, and the end step.
+    #[serde(with = "step_list")]
     pub theirs: StepSet,
     /// Whether mana costs are paid from the viewer's permanents without asking which to tap.
     pub auto_tap: bool,
@@ -43,17 +45,8 @@ impl StopsSetting {
     /// The smart stops' default steps.
     pub const SMART: StopsSetting = StopsSetting {
         full_control: false,
-        yours: StepSet::of(&[
-            TurnStep::PrecombatMain,
-            TurnStep::DeclareAttackers,
-            TurnStep::DeclareBlockers,
-            TurnStep::PostcombatMain,
-        ]),
-        theirs: StepSet::of(&[
-            TurnStep::DeclareAttackers,
-            TurnStep::DeclareBlockers,
-            TurnStep::End,
-        ]),
+        yours: StepStops::SMART.own,
+        theirs: StepStops::SMART.theirs,
         auto_tap: true,
         auto_order: true,
         auto_replacement: true,
@@ -74,15 +67,10 @@ impl StopsSetting {
 
     /// The steps as the engine holds them for the viewer.
     pub fn step_stops(self) -> StepStops {
-        TurnStep::ALL
-            .into_iter()
-            .fold(StepStops::NONE, |stops, step| {
-                stops.with(step, true, self.yours.has(step)).with(
-                    step,
-                    false,
-                    self.theirs.has(step),
-                )
-            })
+        StepStops {
+            own: self.yours,
+            theirs: self.theirs,
+        }
     }
 }
 
@@ -92,43 +80,23 @@ impl Default for StopsSetting {
     }
 }
 
-/// A set of steps of the turn, which the wire carries as a list of [`Step`]s.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct StepSet(u16);
+/// A [`StepSet`] as the wire and saved settings carry it: a list of [`Step`]s, in turn order.
+mod step_list {
+    use serde::{Deserialize, Deserializer, Serializer};
+    use vellum_card::{StepSet, TurnStep};
 
-impl StepSet {
-    pub const fn of(steps: &[TurnStep]) -> StepSet {
-        let mut bits = 0;
-        let mut i = 0;
-        while i < steps.len() {
-            bits |= 1 << steps[i] as u16;
-            i += 1;
-        }
-        StepSet(bits)
+    use super::Step;
+
+    #[allow(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "serde's `with` passes the field by reference"
+    )]
+    pub fn serialize<S: Serializer>(set: &StepSet, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(set.steps().map(Step::from))
     }
 
-    pub const fn has(self, step: TurnStep) -> bool {
-        self.0 & (1 << step as u16) != 0
-    }
-
-    pub fn steps(self) -> impl Iterator<Item = TurnStep> {
-        TurnStep::ALL
-            .into_iter()
-            .filter(move |&step| self.has(step))
-    }
-}
-
-impl Serialize for StepSet {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.collect_seq(self.steps().map(Step::from))
-    }
-}
-
-impl<'de> Deserialize<'de> for StepSet {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<StepSet, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<StepSet, D::Error> {
         let steps = Vec::<Step>::deserialize(deserializer)?;
-        Ok(StepSet(steps.into_iter().fold(0, |bits, step| {
-            bits | 1 << TurnStep::from(step) as u16
-        })))
+        Ok(steps.into_iter().map(TurnStep::from).collect())
     }
 }

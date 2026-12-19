@@ -5,7 +5,7 @@
 
 use std::hash::{Hash, Hasher};
 
-use vellum_card::TurnStep;
+use vellum_card::{StepSet, TurnStep};
 
 use crate::ids::Seat;
 use crate::player_set::PlayerSet;
@@ -36,70 +36,49 @@ pub enum Stops {
 /// combat damage steps").
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct StepStops {
-    /// One bit per step of the player's own turns, by [`TurnStep`] order.
-    own: u16,
-    /// One bit per step of the opponent's turns.
-    theirs: u16,
+    /// The steps of the player's own turns where they stop.
+    pub own: StepSet,
+    /// The steps of the opponent's turns where they stop.
+    pub theirs: StepSet,
 }
 
 impl StepStops {
     /// No step: priority only while the stack holds something.
-    pub const NONE: StepStops = StepStops { own: 0, theirs: 0 };
+    pub const NONE: StepStops = StepStops {
+        own: StepSet::NONE,
+        theirs: StepSet::NONE,
+    };
     /// The smart stops' steps (§15): "their own main phases, after attackers and after
     /// blockers are declared, the opponent's end step".
     pub const SMART: StepStops = StepStops {
-        own: bit(TurnStep::PrecombatMain)
-            | bit(TurnStep::DeclareAttackers)
-            | bit(TurnStep::DeclareBlockers)
-            | bit(TurnStep::PostcombatMain),
-        theirs: bit(TurnStep::DeclareAttackers)
-            | bit(TurnStep::DeclareBlockers)
-            | bit(TurnStep::End),
+        own: StepSet::of(&[
+            TurnStep::PrecombatMain,
+            TurnStep::DeclareAttackers,
+            TurnStep::DeclareBlockers,
+            TurnStep::PostcombatMain,
+        ]),
+        theirs: StepSet::of(&[
+            TurnStep::DeclareAttackers,
+            TurnStep::DeclareBlockers,
+            TurnStep::End,
+        ]),
     };
 
-    /// Whether the player stops in `step` of their own turn (`own`) or their opponent's.
+    /// The steps where the player stops in a turn where they are the active player (`active`)
+    /// or not.
     #[inline]
-    pub const fn has(self, step: TurnStep, own: bool) -> bool {
-        (if own { self.own } else { self.theirs }) & bit(step) != 0
-    }
-
-    /// These stops, with `step` of the player's own turns (`own`) or their opponent's a stop
-    /// or not (`on`).
-    #[must_use]
-    pub const fn with(self, step: TurnStep, own: bool, on: bool) -> StepStops {
-        const fn set(bits: u16, step: TurnStep, on: bool) -> u16 {
-            if on {
-                bits | bit(step)
-            } else {
-                bits & !bit(step)
-            }
-        }
-        if own {
-            StepStops {
-                own: set(self.own, step, on),
-                theirs: self.theirs,
-            }
-        } else {
-            StepStops {
-                own: self.own,
-                theirs: set(self.theirs, step, on),
-            }
-        }
+    pub const fn in_turn(self, active: bool) -> StepSet {
+        if active { self.own } else { self.theirs }
     }
 
     /// Whether a player who is the active player (`active`) or not stops in `step` with the
     /// stack empty, with creatures attacking (`attacking`, asked only for a combat step).
     #[inline]
     pub fn stops_in(self, step: TurnStep, active: bool, attacking: impl FnOnce() -> bool) -> bool {
-        self.has(step, active)
+        self.in_turn(active).has(step)
             && (!matches!(step, TurnStep::DeclareAttackers | TurnStep::DeclareBlockers)
                 || attacking())
     }
-}
-
-/// [`StepStops`]' bit for `step`.
-const fn bit(step: TurnStep) -> u16 {
-    1 << step.index()
 }
 
 /// The budgets whose exhaustion is `Outcome::Stalled` (architecture §12.3).

@@ -138,6 +138,7 @@ fn a_prompt_view_with_plain_strings_reads_as_literals() {
 mod multiplayer;
 mod shortcut;
 mod side;
+mod stops;
 
 /// A request from before `StartRequest::deck` existed names no deck, and plays a random one.
 #[test]

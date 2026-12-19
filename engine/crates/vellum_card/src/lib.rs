@@ -94,7 +94,7 @@ pub use effect::{
 pub use effect::{Choose, PutTo, Revealed};
 pub use facts::Quantities;
 pub use filter::{Filter, Stat, StatValue};
-pub use ids::{Seat, TurnPhase, TurnStep, Zone, ZoneSet};
+pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};
 pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
 pub use mana::{
     Hybrid, INTRINSIC_MANA, Kinds, ManaColor, ManaCost, ManaRestriction, ManaSet, Term, mana,

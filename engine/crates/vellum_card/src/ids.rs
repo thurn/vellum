@@ -288,6 +288,82 @@ impl TurnStep {
     ];
 }
 
+/// A set of the steps of a turn, a bit for each, at the step's position in [`TurnStep::ALL`].
+/// It has no order of its own: [`Self::steps`] walks it in turn order.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct StepSet(u16);
+
+impl StepSet {
+    pub const NONE: StepSet = StepSet(0);
+
+    /// The steps `steps` names.
+    #[must_use]
+    pub const fn of(steps: &[TurnStep]) -> StepSet {
+        let mut set = StepSet::NONE;
+        let mut i = 0;
+        while i < steps.len() {
+            set = set.with(steps[i]);
+            i += 1;
+        }
+        set
+    }
+
+    /// The bit of `step`. The assertion below the type keeps every step's bit inside the word.
+    #[inline]
+    const fn bit(step: TurnStep) -> u16 {
+        1 << step.index()
+    }
+
+    #[inline]
+    pub const fn has(self, step: TurnStep) -> bool {
+        self.0 & StepSet::bit(step) != 0
+    }
+
+    /// The set with `step` in it too.
+    #[inline]
+    #[must_use]
+    pub const fn with(self, step: TurnStep) -> StepSet {
+        StepSet(self.0 | StepSet::bit(step))
+    }
+
+    /// The set without `step`.
+    #[inline]
+    #[must_use]
+    pub const fn without(self, step: TurnStep) -> StepSet {
+        StepSet(self.0 & !StepSet::bit(step))
+    }
+
+    #[inline]
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    /// The steps of the set, in turn order.
+    pub fn steps(self) -> impl Iterator<Item = TurnStep> + Clone {
+        TurnStep::ALL
+            .into_iter()
+            .filter(move |&step| self.has(step))
+    }
+}
+
+impl FromIterator<TurnStep> for StepSet {
+    fn from_iter<I: IntoIterator<Item = TurnStep>>(steps: I) -> StepSet {
+        steps.into_iter().fold(StepSet::NONE, StepSet::with)
+    }
+}
+
+/// [`TurnStep::ALL`] lists every step at its own index, so [`TurnStep::index`] is a step's
+/// position there, and the word holds a bit for each of them.
+const _: () = {
+    assert!(TurnStep::ALL.len() <= u16::BITS as usize);
+    assert!(TurnStep::Cleanup.index() + 1 == TurnStep::ALL.len());
+    let mut i = 0;
+    while i < TurnStep::ALL.len() {
+        assert!(TurnStep::ALL[i].index() == i);
+        i += 1;
+    }
+};
+
 /// A phase that can be added to a turn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TurnPhase {
