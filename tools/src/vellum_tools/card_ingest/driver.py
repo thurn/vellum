@@ -29,7 +29,8 @@ bucket of the steps through `oracles` are as if `ui` and `fuzz` had run on every
 be higher than a full run would give for a card that would also have failed `ui` or `fuzz`.
 `--dry-run` drafts and reports which
 cards have a complete draft and writes no card file. The report goes to
-`$VELLUM_CACHE/phase/ingest-<crates>.json` unless `--report` names another path. Its note
+`$VELLUM_CACHE/phase/ingest-<crates>.json` unless `--report` names another path (a value with no `/` is a file name in
+that `phase/` directory). Its note
 `seconds` gives the wall time of selecting, writing, each step and the whole run, and each of
 those writes a line to `IGNITE_PROGRESS_FILE` (`progress.say`) as it starts, so that
 `ignite run --hang-limit` shows which step a long run is in.
@@ -262,9 +263,38 @@ def report_path(crates: Sequence[str]) -> Path:
     return paths.cache_root() / "phase" / f"ingest-{'-'.join(crates)}.json"
 
 
+def destination_of(report: str | None, crates: Sequence[str]) -> Path:
+    """Where the report goes: the default path without `--report`, a file name in the cache's
+    `phase/` directory when the value has no directory separator, else the path given.
+    """
+    if not report:
+        return report_path(crates)
+    if "/" not in report and "\\" not in report:
+        return paths.cache_root() / "phase" / report
+    return Path(report)
+
+
+def check_writable(destination: Path) -> None:
+    """Creates the report's directory and opens the report and its summary for writing, so a
+    bad path fails in seconds and not after every step has run. A file that was not there
+    before is removed again; one that was there is left as it was. Raises `OSError`."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    for path in (destination, summary_path(destination)):
+        existed = path.exists()
+        with path.open("a", encoding="utf-8"):
+            pass
+        if not existed:
+            path.unlink()
+
+
 def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
     crates = list(args.crate)
-    destination = Path(args.report) if args.report else report_path(crates)
+    destination = destination_of(args.report, crates)
+    try:
+        check_writable(destination)
+    except OSError as error:
+        print(f"card ingest: cannot write the report to {destination}: {error}")
+        return 1
     report = Report(crates, phase_coverage.release_of(), args.measure, head_commit())
     with Timer(report, "total"):
         run(args, crates, report, sources)
@@ -309,7 +339,15 @@ def run(
 
 
 def finish(report: Report, destination: Path) -> int:
-    report.write(destination)
+    try:
+        report.write(destination)
+    except OSError as error:
+        # The figures of a finished run are never lost: they go to the default path.
+        fallback = report_path(report.crates)
+        print(f"card ingest: cannot write {destination}: {error}")
+        report.write(fallback)
+        print(f"card ingest: wrote the report to {fallback} instead of {destination}")
+        destination = fallback
     for line in report.lines():
         print(line)
     seconds = report.notes.get("seconds")
@@ -327,4 +365,4 @@ def merge(args: argparse.Namespace) -> int:
     except ValueError as error:
         print(f"card ingest-merge: {error}")
         return 1
-    return finish(merged, Path(args.report))
+    return finish(merged, destination_of(args.report, merged.crates))

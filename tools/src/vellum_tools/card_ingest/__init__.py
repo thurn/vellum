@@ -33,14 +33,18 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     )
     p.add_argument(
         "--report",
-        help="where to write the JSON report (default $VELLUM_CACHE/phase/ingest-<crates>.json)",
+        help="where to write the JSON report; a name with no / is a file in the cache's phase/ directory (default ingest-<crates>.json there)",
     )
     p.set_defaults(func=run)
     m = commands.add_parser(
         "ingest-merge",
         help="combine the reports of ingest runs over disjoint crates into one report",
     )
-    m.add_argument("--report", required=True, help="where to write the merged report")
+    m.add_argument(
+        "--report",
+        required=True,
+        help="where to write the merged report; a name with no / is a file in the cache's phase/ directory",
+    )
     m.add_argument(
         "reports",
         nargs="+",

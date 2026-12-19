@@ -701,3 +701,57 @@ def test_an_oracle_run_that_fails_without_a_panic_is_not_split(
     assert {str(f["bucket"]) for found in report.failures.values() for f in found} == {
         "oracle:could not run"
     }
+
+
+def test_an_unwritable_report_fails_before_any_step(
+    sources: card.Sources, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    blocker = tmp_path / "file"
+    blocker.write_text("")
+
+    def no_run(*_: object, **__: object) -> None:
+        raise AssertionError("a step ran")
+
+    monkeypatch.setattr(driver, "run", no_run)
+    args = argparse.Namespace(
+        crate=["cards_1993"],
+        limit=None,
+        dry_run=False,
+        measure=False,
+        report=str(blocker / "sub" / "r.json"),
+    )
+    assert driver.ingest(args, sources) == 1
+    assert str(blocker / "sub" / "r.json") in capsys.readouterr().out
+
+
+def test_a_bare_report_name_is_a_file_in_the_cache_phase_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path))
+    assert driver.destination_of("x.json", ["a"]) == tmp_path / "phase" / "x.json"
+    assert driver.destination_of("d/x.json", ["a"]) == Path("d/x.json")
+    assert (
+        driver.destination_of(None, ["a", "b"])
+        == tmp_path / "phase" / "ingest-a-b.json"
+    )
+    driver.check_writable(tmp_path / "phase" / "x.json")
+    assert not (tmp_path / "phase" / "x.json").exists()
+
+
+def test_a_report_that_cannot_be_written_falls_back_to_the_default_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path))
+    report = driver.Report(["cards_1993"], "r", False, "")
+    bad = tmp_path / "missing" / "r.json"
+    original = driver.Report.write
+
+    def write(self: driver.Report, path: Path) -> None:
+        if path == bad:
+            raise OSError(30, "Read-only file system")
+        original(self, path)
+
+    monkeypatch.setattr(driver.Report, "write", write)
+    assert driver.finish(report, bad) == 0
+    assert (tmp_path / "phase" / "ingest-cards_1993.json").is_file()
+    assert str(bad) in capsys.readouterr().out
