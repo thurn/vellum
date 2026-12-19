@@ -3732,6 +3732,7 @@ dependencies = [
  "smallbox",
  "swash",
  "taffy",
+ "vellum_pad",
 ]
 
 [[package]]
@@ -7627,7 +7628,6 @@ dependencies = [
  "cc",
  "client_workspace_hack",
  "ed25519-dalek",
- "gilrs",
  "libc",
  "libloading",
  "objc2 0.6.5",
@@ -7636,6 +7636,8 @@ dependencies = [
  "objc2-quartz-core 0.3.2",
  "serde_json",
  "sha2",
+ "vellum_gamepad",
+ "vellum_pad",
  "vellum_update",
  "windows-sys 0.61.2",
  "winit",
@@ -7660,6 +7662,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_gamepad"
+version = "0.1.0"
+dependencies = [
+ "client_workspace_hack",
+ "gilrs",
+ "vellum_pad",
+ "vellum_threads",
+]
+
+[[package]]
 name = "vellum_host"
 version = "0.1.0"
 dependencies = [
@@ -7672,7 +7684,6 @@ dependencies = [
  "game_play",
  "game_probe",
  "game_table",
- "gilrs",
  "glam",
  "hex",
  "image",
@@ -7696,6 +7707,7 @@ dependencies = [
  "vellum_assets",
  "vellum_card_records",
  "vellum_card_store",
+ "vellum_gamepad",
  "vellum_host",
  "vellum_protocol",
  "vellum_render",
@@ -7819,6 +7831,13 @@ dependencies = [
  "tempfile",
  "vellum_workspace_hack",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "vellum_pad"
+version = "0.1.0"
+dependencies = [
+ "client_workspace_hack",
 ]
 
 [[package]]

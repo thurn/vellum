@@ -40,7 +40,6 @@ mod macos;
 mod macos_motion;
 mod motion;
 pub mod native_surface;
-pub mod pad_math;
 mod performance;
 pub mod rate;
 mod threads;

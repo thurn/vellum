@@ -16,7 +16,7 @@ use crate::events::{Event, Translator, is_fullscreen_key};
 use crate::ffi::{Api, VELLUM_LOW_MEMORY, VELLUM_RESUMED, VELLUM_SUSPENDED};
 use crate::focus::Focus;
 use crate::frames::{Clock, Plan, plan};
-use crate::gamepad::{DEFAULT_TUNING, Gamepad};
+use crate::gamepad::Gamepad;
 use crate::guard::use_version_for_launch;
 use crate::invite;
 use crate::library::Validator;
@@ -207,7 +207,7 @@ impl App {
         let pad_proxy = self.proxy.clone();
         let gamepad = Gamepad::start(
             move |event| pad_proxy.send_event(UserEvent::Pad(event)).is_ok(),
-            client.pad_tuning().unwrap_or(DEFAULT_TUNING),
+            client.pad_tuning(),
             focused,
         );
         let motion = system_motion();
@@ -339,9 +339,7 @@ impl App {
         if wake_cell.generation() != generation {
             // A different client now owns the surface. Its first frame supplies its own wake
             // and rate, including any new limit.
-            running
-                .gamepad
-                .set_pad(running.client.pad_tuning().unwrap_or(DEFAULT_TUNING));
+            running.gamepad.set_tuning(running.client.pad_tuning());
             running.resume();
             return;
         }

@@ -14,7 +14,7 @@ default = ["winit"]
 # The desktop window and its events (`WinitHost`, `Translator`), with the clipboard and the macOS
 # display link they use. The static app has it; the desktop library, which is given its window by
 # the program that loads it, leaves it out.
-winit = ["dep:winit", "dep:arboard", "dep:gilrs", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:objc2-quartz-core"]
+winit = ["dep:winit", "dep:arboard", "dep:vellum_gamepad", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:objc2-quartz-core"]
 # `Headless`, which plays a recording through the test driver and draws its frames offscreen.
 headless = ["dep:game_probe"]
 # `--drive`, which plays a script of actions through the frame loop. Only a debug build of the
@@ -96,9 +96,9 @@ winit = { version = "0.30.13", optional = true }
 # The system clipboard that a text field copies to and pastes from (src/clipboard.rs), in place of
 # hand-written pasteboard calls. Without its default `image-data` feature: only text is copied.
 arboard = { version = "3.4.1", default-features = false, optional = true }
-# Reads game controllers on supported desktops (src/gamepad.rs) in place of hand-written HID and
-# XInput calls. On Linux gilrs uses evdev and requires the libudev development package.
-gilrs = { version = "0.11.2", optional = true }
+# Reads game controllers on supported desktops (src/gamepad.rs) with the reader the installed
+# host shares, in place of a copy of it here.
+vellum_gamepad = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # The same arboard, with its Wayland data-control support, so copy and paste work on a Wayland

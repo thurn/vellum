@@ -17,7 +17,7 @@ use kit_ui::input::{
 };
 use vellum_host::Inbox;
 use vellum_host::focus::Focus;
-use vellum_host::gamepad::{Gamepad, PadAxis, PadClock, PadId, PadSource, RawPadEvent};
+use vellum_host::gamepad::{self, Gamepad, PadAxis, PadClock, PadId, PadSource, RawPadEvent};
 
 const PAD: Pad = Pad {
     dead_zone: 0.35,
@@ -102,12 +102,18 @@ impl Harness {
         ));
         let source_queue = Arc::clone(&queue);
         let source_clock = Arc::clone(&clock);
-        let gamepad = Gamepad::start_with(inbox, PAD, FakeClock(clock), move || {
-            Ok(FakeSource {
-                queue: source_queue,
-                clock: source_clock,
-            })
-        });
+        let gamepad = Gamepad::start_with(
+            gamepad::sender(inbox),
+            gamepad::tuning(PAD),
+            true,
+            FakeClock(clock),
+            move || {
+                Ok(FakeSource {
+                    queue: source_queue,
+                    clock: source_clock,
+                })
+            },
+        );
         Self {
             gamepad: Some(gamepad),
             queue,
@@ -270,7 +276,8 @@ fn disconnect_releases_held_buttons_and_directions_for_that_pad() {
     harness.send(RawPadEvent::ButtonDown(pad_a, PadButton::North));
     harness.send(RawPadEvent::AxisChanged(pad_a, PadAxis::LeftY, 0.9));
     harness.send(RawPadEvent::ButtonDown(pad_b, PadButton::South));
-    // Disconnect pad_a only: its held buttons and stick direction are released, then Disconnected.
+    // Disconnect pad_a only: Disconnected comes first, so that the client releases the held
+    // buttons without acting on them, then each held button and stick direction comes up.
     harness.send(RawPadEvent::Disconnected(pad_a));
     // pad_b is still connected and releases its button normally.
     harness.send(RawPadEvent::ButtonUp(pad_b, PadButton::South));
@@ -284,10 +291,10 @@ fn disconnect_releases_held_buttons_and_directions_for_that_pad() {
             PadEvent::Down(PadButton::North),
             moved(PadStick::LeftStick, PadDirection::Up, NavPhase::Down),
             PadEvent::Down(PadButton::South),
+            PadEvent::Disconnected,
             PadEvent::Up(PadButton::LeftTrigger),
             PadEvent::Up(PadButton::North),
             moved(PadStick::LeftStick, PadDirection::Up, NavPhase::Up),
-            PadEvent::Disconnected,
             PadEvent::Up(PadButton::South),
         ]
     );

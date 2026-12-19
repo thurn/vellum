@@ -65,7 +65,6 @@ mod macos_uninstall;
 mod memory;
 mod offscreen;
 mod pacer;
-mod pad_math;
 mod requests;
 #[cfg(any(target_os = "macos", test))]
 mod safe_area;

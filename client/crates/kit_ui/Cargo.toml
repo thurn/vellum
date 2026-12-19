@@ -12,6 +12,8 @@ workspace = true
 kit_base.workspace = true
 kit_text.workspace = true
 kit_frame.workspace = true
+# The controller event types `input` re-exports, which both desktop hosts' reader sends.
+vellum_pad.workspace = true
 glam.workspace = true
 parley.workspace = true
 smallbox.workspace = true

@@ -22,6 +22,7 @@ mod localized_faces;
 mod motion;
 mod native_surface;
 mod pacing;
+#[cfg(all(feature = "winit", not(any(target_os = "ios", target_os = "android"))))]
 mod pad_math;
 mod paints;
 mod render_scale;

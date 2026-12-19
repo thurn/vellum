@@ -489,11 +489,22 @@ impl Client {
         (unsafe { read(self.app, &raw mut settings) } != VELLUM_STATUS_FAILED).then_some(settings)
     }
 
-    pub fn pad_tuning(&self) -> Option<VellumPadTuning> {
-        let read = self.api.vellum_client_pad_tuning?;
+    /// The library's stick tuning, or the reader's default when the library gives none.
+    pub fn pad_tuning(&self) -> vellum_gamepad::Tuning {
+        let Some(read) = self.api.vellum_client_pad_tuning else {
+            return vellum_gamepad::Tuning::DEFAULT;
+        };
         let mut tuning = VellumPadTuning::default();
         // SAFETY: the client is live and the output is writable.
-        (unsafe { read(self.app, &raw mut tuning) } != VELLUM_STATUS_FAILED).then_some(tuning)
+        if unsafe { read(self.app, &raw mut tuning) } == VELLUM_STATUS_FAILED {
+            return vellum_gamepad::Tuning::DEFAULT;
+        }
+        vellum_gamepad::Tuning {
+            dead_zone: tuning.dead_zone,
+            hysteresis: tuning.hysteresis,
+            repeat_delay_ms: tuning.repeat_delay_ms,
+            repeat_interval_ms: tuning.repeat_interval_ms,
+        }
     }
 
     pub fn fullscreen(&mut self, fullscreen: bool) {

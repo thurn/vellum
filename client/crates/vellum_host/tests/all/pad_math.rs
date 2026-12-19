@@ -1,11 +1,11 @@
 //! The left stick's directions and a held direction's repeats, from the numbers of
 //! `data/client/input.json`, with no device and no clock.
 
-use kit_base::data::input::Pad;
-use vellum_host::pad_math::{Direction, Held, quantise};
+use vellum_gamepad::Tuning;
+use vellum_gamepad::math::{Direction, Held, quantise};
 
-fn pad() -> Pad {
-    crate::test_data::data().input.pad
+fn pad() -> Tuning {
+    vellum_host::gamepad::tuning(crate::test_data::data().input.pad)
 }
 
 #[test]

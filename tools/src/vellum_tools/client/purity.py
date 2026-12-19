@@ -78,6 +78,7 @@ SCENE_DEPENDENCIES: set[str] = SCENE_CRATES | {
     # no clock or thread; only `History::load_file`/`save_file` touch files, and no scene crate calls them.
     "vellum_console",
     "vellum_card_records",  # Reads the embedded card store; no clock, thread or file.
+    "vellum_pad",  # Controller event types: plain data, no clock, thread or file.
     "bytemuck",
     "glam",
     "taffy",

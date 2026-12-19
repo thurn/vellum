@@ -48,9 +48,12 @@ arboard = { version = "3.4.1", default-features = false }
 arboard = { version = "3.4.1", default-features = false, features = ["wayland-data-control"] }
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
-# Reads controller events in place of implementing IOKit, Windows and Linux evdev controller
-# APIs. On Linux it uses evdev and libudev, so building there needs the libudev development package.
-gilrs = "0.11.2"
+# Reads controllers with the reader the developer host shares (gilrs underneath), in place of a
+# copy of it here. On Linux gilrs uses evdev and libudev, so building there needs the libudev
+# development package.
+vellum_gamepad.workspace = true
+# The controller event types the reader sends.
+vellum_pad.workspace = true
 
 # The layer-backed view whose `CAMetalLayer` the library draws into, and the display link on it
 # that asks macOS for the rate the library wants, which winit offers neither of. These replace

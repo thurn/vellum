@@ -27,6 +27,8 @@ members = [
     "client/crates/vellum_desktop",
     "client/crates/vellum_assets",
     "client/crates/vellum_host",
+    "client/crates/vellum_pad",
+    "client/crates/vellum_gamepad",
     "client/crates/vellum_inspect",
     "client/crates/vellum_pictures",
     "client/crates/vellum_record",
@@ -93,6 +95,10 @@ serde_json = "1.0.154"
 
 # Ids, vectors, `Pose`, curves, design tokens, the data store.
 kit_base = { path = "client/crates/kit_base" }
+# Game controller events.
+vellum_pad = { path = "client/crates/vellum_pad" }
+# The controller reader both desktop hosts share.
+vellum_gamepad = { path = "client/crates/vellum_gamepad" }
 # Shaping, line breaking, glyph requests.
 kit_text = { path = "client/crates/kit_text" }
 # `Frame`, `Draw` and `Material`: everything a renderer reads.

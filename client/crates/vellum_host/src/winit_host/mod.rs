@@ -25,7 +25,7 @@ use crate::display::{Display, DisplayWatch};
 use crate::events::Translator;
 use crate::focus::Focus;
 use crate::frames::{Chosen, Feed, FrameLoop, Opened, Opening, Sleep};
-use crate::gamepad::Gamepad;
+use crate::gamepad::{self, Gamepad};
 use crate::inbox::Inbox;
 use crate::timing::{DisplayTick, FrameTiming, Outcome, Timing, elapsed};
 use crate::winit_screen::Screen;
@@ -351,7 +351,7 @@ impl<S: FnOnce(&mut Renderer, Opening) -> Chosen> App<S> {
             frames.start_timing(epoch);
         }
         let gamepad = (self.options.mode != WindowMode::Background)
-            .then(|| Gamepad::start(self.wake.clone(), pad_tuning));
+            .then(|| gamepad::start(self.wake.clone(), pad_tuning));
         Ok(Running {
             frames,
             screen: Screen::new(
@@ -529,7 +529,7 @@ impl<S: FnOnce(&mut Renderer, Opening) -> Chosen> ApplicationHandler<UserEvent> 
                         if let Input::Data(data) = &input
                             && let Some(gamepad) = &running.gamepad
                         {
-                            gamepad.set_pad(data.input.pad);
+                            gamepad.set_tuning(gamepad::tuning(data.input.pad));
                         }
                         if let Some(input) = running.focus.accept(input) {
                             running.frames.handle(input);

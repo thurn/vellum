@@ -62,7 +62,7 @@ fn forwards_buttons_directions_repeats_scroll_and_disconnect() {
         },
         &done,
         &AtomicBool::new(true),
-        &Mutex::new(DEFAULT_TUNING),
+        &Mutex::new(Tuning::DEFAULT),
     );
     let events = events.into_inner().unwrap();
     let movement = |phase| {
