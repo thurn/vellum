@@ -77,3 +77,16 @@ fn every_walked_node_of_every_card_has_a_site() {
         .collect();
     assert_eq!(unvisited, Vec::<String>::new());
 }
+
+/// Unsummon's "return target creature to its owner's hand" names its target, whose neighbour
+/// is "this", and the target's filter, whose neighbour is "target artifact".
+#[test]
+fn a_target_and_its_filter_have_neighbours() {
+    let found = unmutated(card("Unsummon"));
+    assert!(
+        !found
+            .iter()
+            .any(|line| line.ends_with("Objects::Target") || line.ends_with("Filter::Types")),
+        "{found:?}"
+    );
+}

@@ -36,6 +36,24 @@ pub mod scenarios {
     const FLASH_MANA: &[&str] = &[Card::Swamp, Card::Island, Card::Island];
 
     pub const SCENARIOS: &[Scenario] = &[
+        // Cast, it returns land cards from its caster's graveyard: a creature card beside them
+        // there and a land card in the opponent's graveyard are no legal targets.
+        Scenario::new("Life from the Loam returns two land cards")
+            .battlefield(P0, &[Card::Forest, Card::Forest])
+            .hand(P0, &[LOAM])
+            .graveyard(P0, &[Card::Plains, Card::Island, Prop::Vanilla])
+            .graveyard(P1, &[Card::Swamp])
+            .actions(&[
+                ME.casts(LOAM),
+                ME.target_count(2),
+                ME.targets(Card::Plains),
+                // The Island is the one legal target left, chosen unasked.
+                Resolve,
+                ME.has(Zone::Hand, Card::Plains, 1),
+                ME.has(Zone::Hand, Card::Island, 1),
+                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                THEM.has(Zone::Graveyard, Card::Swamp, 1),
+            ]),
         // The choice comes as the draw step begins, in no resolution: the dredge mills three
         // and Life from the Loam returns to the hand in place of the draw.
         Scenario::new("dredge in the draw step")

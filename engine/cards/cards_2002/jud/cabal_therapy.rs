@@ -37,9 +37,10 @@ pub mod scenarios {
     const THERAPY: &str = Card::CabalTherapy;
 
     pub const SCENARIOS: &[Scenario] = &[
+        // Only the target discards: the caster keeps their own card with the name.
         Scenario::new("Cabal Therapy discards every card with the chosen name")
             .battlefield(P0, &[Card::Swamp])
-            .hand(P0, &[THERAPY])
+            .hand(P0, &[THERAPY, Prop::Instant])
             .hand(P1, &[Prop::Instant, Prop::Instant, Prop::Artifact])
             .actions(&[
                 ME.casts(THERAPY),
@@ -49,6 +50,7 @@ pub mod scenarios {
                 THEM.has(Zone::Graveyard, Prop::Instant, 2),
                 THEM.has(Zone::Hand, Prop::Artifact, 1),
                 ME.has(Zone::Graveyard, THERAPY, 1),
+                ME.has(Zone::Hand, Prop::Instant, 1),
             ]),
         Scenario::new("Cabal Therapy naming a card not in the hand discards nothing")
             .battlefield(P0, &[Card::Swamp])

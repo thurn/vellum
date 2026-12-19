@@ -61,6 +61,24 @@ pub mod scenarios {
             Resolve,
             THEM.life(17),
         ]),
+        // Only the player it damaged can't gain life: its controller still can.
+        Scenario::new("Screaming Nemesis leaves its controller's life gain alone")
+            .interaction(&[Card::LightningBolt])
+            .at(1, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[NEMESIS, Prop::Flier])
+            .battlefield(P1, &[Card::Mountain, Card::Plains])
+            .hand(P1, &[Card::LightningBolt, Prop::Sorcery])
+            .actions(&[
+                THEM.casts(Card::LightningBolt),
+                THEM.targets(NEMESIS),
+                Resolve,
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(17),
+                THEM.casts(Prop::Sorcery),
+                Resolve,
+                ME.life(23),
+            ]),
         bolted(
             "Screaming Nemesis damaging a creature leaves life gain alone",
             &[Card::Mountain, Card::Plains, Prop::Vanilla, Prop::Vanilla],

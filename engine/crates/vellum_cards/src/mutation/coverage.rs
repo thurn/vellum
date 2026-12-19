@@ -46,6 +46,8 @@ fn witness(kind: Kind) -> Witness {
         // A copy of each opening plays on past the cleanup step.
         Kind::ModifyDuration => Generated("Giant Growth"),
         Kind::May => Generated("Trinket Mage"),
+        // Its counter as -1/-1 shrinks it where the card grows it.
+        Kind::PlacedCounter => Generated("Ajani's Pridemate"),
         Kind::SearchFilter => Generated("Liliana's Shade"),
         Kind::SearchCast => {
             let card = crate::names::PANGLACIAL_WURM;

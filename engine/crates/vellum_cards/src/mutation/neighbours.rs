@@ -763,6 +763,7 @@ mutation_kinds! {
     May,
     ModifyDuration,
     ModifyModification,
+    PlacedCounter,
     Prevention,
     PreventionSource,
     PutController,

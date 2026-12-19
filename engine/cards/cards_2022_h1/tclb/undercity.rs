@@ -309,6 +309,9 @@ pub mod scenarios {
             Resolve,
             ME.answers(DecisionKind::Mode, Pick::Number { n: 4 }),
             Resolve,
+            // Goaded, the Adventurer attacks in its controller's combat, whether asked or not.
+            advance_to(5, TurnStep::EndOfCombat),
+            THEM.life(13),
         ]);
 
     /// Every scenario, with the Undercity in its owner's sideboard as it is in a real game: the
