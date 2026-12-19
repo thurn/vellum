@@ -116,6 +116,10 @@ pub enum Input {
     ConsoleSuggestion(Option<String>),
     /// Leaves recovery mode (closes the recovery console banner/suggestion).
     LeaveRecovery,
+    /// The console's `resume` found that the newest game is a hosted room's: leaves recovery
+    /// mode and sends the session `SessionCommand::ResumeRoom`, which resumes the game with its
+    /// room open so that its guests can reconnect.
+    ResumeRoom,
     /// Persists and applies safe mode (Baseline tier, muted audio, reduced motion).
     SafeMode(bool),
     /// Draws the table in this gameplay background for the rest of the client session, or with

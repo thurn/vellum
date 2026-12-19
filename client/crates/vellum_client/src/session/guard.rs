@@ -32,7 +32,7 @@ pub(super) fn run<S: Session>(
 ) {
     let mut seen_panics: HashSet<(String, usize)> = HashSet::new();
     let mut session = Some(make());
-    shared.set(session.as_ref().and_then(Session::sessions));
+    shared.attach(session.as_ref());
     let began = catch_unwind(AssertUnwindSafe(|| {
         session.as_mut().expect("session built").begin();
     }));
@@ -47,7 +47,7 @@ pub(super) fn run<S: Session>(
             &*payload,
         )
     {
-        shared.set(None);
+        shared.attach(None::<&S>);
         return;
     }
     for work in commands {
@@ -93,7 +93,7 @@ pub(super) fn run<S: Session>(
             awaiting.fetch_sub(1, Ordering::SeqCst);
         }
     }
-    shared.set(None);
+    shared.attach(None::<&S>);
     if let Some(mut session) = session {
         let _ = catch_unwind(AssertUnwindSafe(|| session.end()));
     }
@@ -151,7 +151,7 @@ fn recover<S: Session>(
             "decision": panic_point.as_ref().map(|(_, index)| *index),
         }),
     );
-    shared.set(None);
+    shared.attach(None::<&S>);
     // Drop the broken session before rebuilding so any files or locks it held are released.
     let broken = session.take();
     let _ = catch_unwind(AssertUnwindSafe(|| drop(broken)));
@@ -164,7 +164,7 @@ fn recover<S: Session>(
         return false;
     }
     let fresh = make();
-    shared.set(fresh.sessions());
+    shared.attach(Some(&fresh));
     *session = Some(fresh);
     true
 }

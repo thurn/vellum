@@ -82,7 +82,8 @@ fn input(input: &Input) -> HandledBy {
         | Input::GameStarted { .. }
         | Input::AiMove { .. }
         | Input::Room(_)
-        | Input::LeaveRecovery => Library("The session and updater run in the library."),
+        | Input::LeaveRecovery
+        | Input::ResumeRoom => Library("The session and updater run in the library."),
     }
 }
 

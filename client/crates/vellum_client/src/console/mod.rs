@@ -81,6 +81,13 @@ impl ConsoleContext {
         self.sessions.get()
     }
 
+    /// Whether the session is joined to a game another player's app hosts. Only that app runs
+    /// the game, so this app has none to rewind or resume.
+    #[must_use]
+    pub fn joined(&self) -> bool {
+        self.sessions.is_joined()
+    }
+
     /// Returns the host inbox used to wake the frame thread or deliver inputs.
     #[must_use]
     pub fn inbox(&self) -> &Inbox {

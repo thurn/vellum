@@ -35,6 +35,7 @@ mod mobile_settings;
 mod multiplayer;
 mod multiplayer_guest;
 mod multiplayer_host;
+mod host_recover;
 #[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod native_crash;
 mod nav_game;

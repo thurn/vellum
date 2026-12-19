@@ -12,11 +12,11 @@ use app_client::Input;
 use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
 use app_screens::screens::start::Continuable;
 use vellum_host::Inbox;
-use vellum_protocol::GameUpdate;
+use vellum_protocol::{GameUpdate, SessionId};
 use vellum_session::{Seat, Sessions};
 
 pub use connect::{connect, connect_iroh};
-pub use guest::{Dial, Guest, Last, Remote, Timing};
+pub use guest::{Dial, Guest, JoinedWatch, Last, Remote, Timing};
 pub use host::{Accept, Endpoint, Hosting, Open};
 
 use crate::session::{Live, Session};
@@ -28,6 +28,7 @@ use host::Room;
 pub(crate) struct Joining {
     make: Option<Box<dyn FnMut() -> Guest>>,
     remote: Option<Remote>,
+    watch: JoinedWatch,
 }
 
 impl Joining {
@@ -61,7 +62,8 @@ impl Joining {
                 None => return Some(Reply::Done(Err(SessionError::BadInvite))),
             },
         };
-        let remote = self.remote.insert(Remote::new(guest, inbox.clone()));
+        let remote = Remote::new(guest, inbox.clone()).watched(self.watch.clone());
+        let remote = self.remote.insert(remote);
         Some(remote.run(SessionCommand::Join {
             invite: text,
             name: String::new(),
@@ -72,6 +74,11 @@ impl Joining {
         if let Some(mut remote) = self.remote.take() {
             remote.end();
         }
+    }
+
+    /// Shows whether a game is joined, to threads without access to this session.
+    pub(crate) fn watch(&self) -> JoinedWatch {
+        self.watch.clone()
     }
 }
 
@@ -130,6 +137,16 @@ impl Watch {
     pub(crate) fn host_view(&self, update: &GameUpdate) {
         if let Some(room) = self.room() {
             room.host_view(update);
+        }
+    }
+
+    /// A game started or resumed as `session`, saving to `replay`: the room hosted now plays
+    /// it when it is the room's game, whichever path replaced the room's earlier session
+    /// (the console's `rewind`, or a resume after the engine panicked).
+    pub(crate) fn game_started(&self, session: SessionId, replay: Option<&Path>) {
+        let save = replay.and_then(Path::file_stem).and_then(|s| s.to_str());
+        if let Some(room) = self.room() {
+            room.game_started(session, save);
         }
     }
 }
@@ -200,6 +217,18 @@ fn resumable_room(data: &Path) -> Option<Room> {
 /// Whether the host can go back to the room `room.json` in `data` keeps.
 fn resumable(data: &Path) -> bool {
     resumable_room(data).is_some()
+}
+
+/// Whether the newest save in `data` is the unfinished game of the room `room.json` keeps, so
+/// that resuming the newest game must reopen the room, never play the save alone as a
+/// single-player game.
+pub(crate) fn newest_is_hosted(data: &Path) -> bool {
+    let Some(room) = Room::read(data).filter(|room| !room.over) else {
+        return false;
+    };
+    let newest = vellum_session::newest_save(&data.join("replays"));
+    let stem = newest.as_deref().and_then(Path::file_stem).and_then(|s| s.to_str());
+    room.save.is_some() && room.save.as_deref() == stem
 }
 
 /// When `path` was last modified, in UTC RFC 3339 like `Room::updated` and `Last::updated`, or
@@ -336,10 +365,17 @@ impl Live {
         self.host_room(room, &data)
     }
 
+    /// Whether `SessionCommand::Resume` resumes the hosted room ([`newest_is_hosted`]).
+    pub(crate) fn resumes_room(&self) -> bool {
+        self.recovery_data_dir().is_some_and(newest_is_hosted)
+    }
+
     /// Opens the room kept in `room.json` with its own key, so that its invite still works,
     /// and resumes its game. A room whose game had not started reopens in its lobby with the
-    /// same seats, and the host's client shows its Room page.
-    fn resume_room(&mut self) -> Result<(), SessionError> {
+    /// same seats, and the host's client shows its Room page. When the room is open already
+    /// on its game, as after the game's engine panicked, it stays open, so that its guests
+    /// stay connected, and only its game resumes.
+    pub(crate) fn resume_room(&mut self) -> Result<(), SessionError> {
         let data = self.data()?;
         let mut room = Room::read(&data)
             .filter(|room| !room.over)
@@ -348,15 +384,20 @@ impl Live {
             room.starting = false;
             return self.host_room(room, &data);
         };
-        // A guest that reconnects before the game resumes may not change the seats.
-        room.starting = true;
-        self.host_room(room, &data)?;
+        let open = (self.hosting.current.as_ref()).is_some_and(|hosting| hosting.hosts_game(&save));
+        if !open {
+            // A guest that reconnects before the game resumes may not change the seats.
+            room.starting = true;
+            self.host_room(room, &data)?;
+        }
         self.forget_quit();
         let resumed = self.sessions().resume_save(&save);
         let session = match resumed.and_then(|resumed| resumed.session.ok_or(SessionError::Ended)) {
             Ok(session) => session,
             Err(error) => {
-                self.hosting.hosting()?.start_failed();
+                if !open {
+                    self.hosting.hosting()?.start_failed();
+                }
                 return Err(error);
             }
         };
