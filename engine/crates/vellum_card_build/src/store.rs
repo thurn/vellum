@@ -2,7 +2,7 @@
 //! and its records. `tools/src/vellum_tools/card_store.py` specifies the format; this reads
 //! the names with the standard library alone, and a record with `vellum_card_store`'s reader.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 pub use vellum_card_store::Record;
@@ -58,7 +58,9 @@ impl Store {
     ///
     /// When a card's name cannot be spelled as a module, or an alias names no record.
     pub fn parse(text: &str) -> Result<Self, String> {
-        let mut sets: HashMap<&str, String> = HashMap::new();
+        // By name, so that cards are added to `by_module` and the first bad name is reported in the
+        // same order on every build.
+        let mut sets: BTreeMap<&str, String> = BTreeMap::new();
         let mut aliases: Vec<(&str, String)> = Vec::new();
         let mut tokens_by_module: HashMap<String, Vec<String>> = HashMap::new();
         for line in text.lines() {
@@ -112,14 +114,13 @@ impl Store {
                 set.ok_or(format!("{name}: an alias of {target}, which is no card"))?,
             )?;
         }
-        let mut cards: Vec<Card> = sets
+        let cards: Vec<Card> = sets
             .iter()
             .map(|(&name, set)| Card {
                 name: name.to_string(),
                 set: set.clone(),
             })
             .collect();
-        cards.sort_unstable_by(|a, b| a.name.cmp(&b.name));
         Ok(Self {
             by_module,
             cards,

@@ -334,6 +334,10 @@ fn a_first_launch_downloads_its_files_at_once_and_skips_absent_copies() {
     }
     let asked = &http.asked.lock().unwrap().1;
     assert_eq!(asked.len(), http.stub.routes.len());
+    #[allow(
+        clippy::iter_over_hash_type,
+        reason = "every route is checked; the order only picks which missing one is reported"
+    )]
     for url in http.stub.routes.keys() {
         assert!(asked.contains(url), "{url} missing from {asked:?}");
     }

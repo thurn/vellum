@@ -12,6 +12,11 @@
 # differ in the last bit for some inputs, which made a seeded search play a different move on
 # macOS than on Linux. `vellum_search` uses `portable::exp` and `portable::ln` instead, which give
 # the same bits everywhere.
+#
+# So are the methods that walk a `HashMap` or `HashSet`, whose order changes from run to run: a
+# seeded search or a rules decision that read entries in that order would play differently each
+# time. A `for` loop over one is refused everywhere by `iter_over_hash_type` (Cargo.toml). Keep a
+# `BTreeMap` or a sorted list where order can matter.
 disallowed-methods = [
   { path = "vellum_card::definition::CardDef::face", reason = "ask a `State` query, which reads the characteristics the object's shape gives it, or allow this with the reason it means one printed face" },
   { path = "vellum_card::definition::CardDef::front", reason = "ask a `State` query, which reads the characteristics the object's shape gives it, or allow this with the reason it means the printed front face" },
@@ -38,4 +43,14 @@ disallowed-methods = [
   { path = "f64::sinh", reason = "the platform math library differs between macOS and Linux in the last bit, so a seeded search would differ by machine; use `crate::portable`" },
   { path = "f64::cosh", reason = "the platform math library differs between macOS and Linux in the last bit, so a seeded search would differ by machine; use `crate::portable`" },
   { path = "f64::tanh", reason = "the platform math library differs between macOS and Linux in the last bit, so a seeded search would differ by machine; use `crate::portable`" },
+  { path = "std::collections::HashMap::iter", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
+  { path = "std::collections::HashMap::iter_mut", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
+  { path = "std::collections::HashMap::keys", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
+  { path = "std::collections::HashMap::values", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
+  { path = "std::collections::HashMap::values_mut", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
+  { path = "std::collections::HashMap::drain", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
+  { path = "std::collections::HashMap::into_keys", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
+  { path = "std::collections::HashMap::into_values", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
+  { path = "std::collections::HashSet::iter", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
+  { path = "std::collections::HashSet::drain", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
 ]

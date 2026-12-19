@@ -149,6 +149,12 @@ missing_panics_doc = "allow"
 # Direct reads of a printed face (engine/clippy.toml says which and why). `vellum_rules` and
 # `vellum_search` deny them in their `lib.rs`; the kernel implements the queries that read faces.
 disallowed_methods = "allow"
+# A `for` loop over a `HashMap` or `HashSet` visits its entries in an order that changes from
+# run to run, so anything the loop sends, writes or reports first changes with it: the controller
+# thread sent two held pads' repeats, and the card build reported a bad card name, in hash order.
+# Loop over a `BTreeMap` or a sorted list instead, or allow this with the reason the order cannot
+# matter.
+iter_over_hash_type = "deny"
 
 # Debug builds keep line tables only, and leave them in the object files, so that linking is
 # faster. After a one-line edit to `vellum_scene`, `just client tree` took a median of 11.9 s with

@@ -5,7 +5,7 @@
 //! inject a fake `PadSource` and `PadClock` so button presses, stick quantisation, direction
 //! repeats, right-stick scrolling and disconnects are verified deterministically without hardware.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -30,7 +30,7 @@ const SCROLL_TICK_MS: u64 = 16;
 const SCROLL_POINTS_PER_SECOND: f32 = 480.0;
 
 /// Identifies one connected controller within a `PadSource`.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct PadId(pub usize);
 
 /// One stick axis on a controller, in `-1.0..=1.0` with positive `Y` up and positive `X` right.
@@ -270,7 +270,9 @@ fn run_loop<S: PadSource, C: PadClock>(
     focused: &AtomicBool,
     pad_lock: &Mutex<Pad>,
 ) {
-    let mut pads: HashMap<PadId, PadState> = HashMap::new();
+    // Ordered by pad, so that when two pads hold a direction their repeats are sent in the same
+    // order every time.
+    let mut pads: BTreeMap<PadId, PadState> = BTreeMap::new();
     let mut was_focused = focused.load(Ordering::Acquire);
 
     while !stop.load(Ordering::Acquire) {
@@ -314,7 +316,7 @@ fn run_loop<S: PadSource, C: PadClock>(
     }
 }
 
-fn clear_active_holds(pads: &mut HashMap<PadId, PadState>) {
+fn clear_active_holds(pads: &mut BTreeMap<PadId, PadState>) {
     for state in pads.values_mut() {
         state.dpad_held = None;
         state.stick_held = None;
@@ -323,7 +325,7 @@ fn clear_active_holds(pads: &mut HashMap<PadId, PadState>) {
 }
 
 fn advance_timers(
-    pads: &mut HashMap<PadId, PadState>,
+    pads: &mut BTreeMap<PadId, PadState>,
     tuning: &Pad,
     now_ms: u64,
     inbox: &Inbox,
@@ -363,7 +365,7 @@ fn advance_timers(
 }
 
 fn handle_event(
-    pads: &mut HashMap<PadId, PadState>,
+    pads: &mut BTreeMap<PadId, PadState>,
     tuning: &Pad,
     now_ms: u64,
     focused: bool,
@@ -395,7 +397,7 @@ fn handle_event(
 }
 
 fn handle_disconnect(
-    pads: &mut HashMap<PadId, PadState>,
+    pads: &mut BTreeMap<PadId, PadState>,
     id: PadId,
     focused: bool,
     inbox: &Inbox,
@@ -430,7 +432,7 @@ fn handle_disconnect(
 }
 
 fn handle_button_down(
-    pads: &mut HashMap<PadId, PadState>,
+    pads: &mut BTreeMap<PadId, PadState>,
     id: PadId,
     button: PadButton,
     now_ms: u64,
@@ -482,7 +484,7 @@ fn handle_button_down(
 }
 
 fn handle_button_up(
-    pads: &mut HashMap<PadId, PadState>,
+    pads: &mut BTreeMap<PadId, PadState>,
     id: PadId,
     button: PadButton,
     now_ms: u64,
@@ -536,7 +538,7 @@ fn handle_button_up(
 
 #[expect(clippy::too_many_arguments)]
 fn handle_axis(
-    pads: &mut HashMap<PadId, PadState>,
+    pads: &mut BTreeMap<PadId, PadState>,
     id: PadId,
     axis: PadAxis,
     value: f32,
@@ -611,7 +613,7 @@ fn update_left_stick(
 }
 
 fn next_timeout(
-    pads: &HashMap<PadId, PadState>,
+    pads: &BTreeMap<PadId, PadState>,
     tuning: &Pad,
     now_ms: u64,
     focused: bool,
