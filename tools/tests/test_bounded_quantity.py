@@ -18,10 +18,18 @@ def test_search_scores_read_numbers_through_the_bound(tmp_path: Path) -> None:
     write(tmp_path, f"{SEARCH}/expert/tests.rs", RAW)
     write(tmp_path, f"{SEARCH}/rollout/tests/huge.rs", RAW)
     write(tmp_path, "engine/crates/vellum_rules/src/life.rs", RAW)
-    write(tmp_path, f"{SEARCH}/eval.rs", "let life = life().quantity_i64(); // not to_i64\n")
+    write(
+        tmp_path,
+        f"{SEARCH}/eval.rs",
+        "let life = life().quantity_i64(); // not to_i64\n",
+    )
     assert bounded_quantity.check(tmp_path) == []
     write(tmp_path, f"{SEARCH}/eval.rs", "\n" + RAW)
-    write(tmp_path, f"{SEARCH}/expert/mod.rs", "let n = UnsignedNumber::to_i32_saturating(n);\n")
+    write(
+        tmp_path,
+        f"{SEARCH}/expert/mod.rs",
+        "let n = UnsignedNumber::to_i32_saturating(n);\n",
+    )
     method, ufcs = bounded_quantity.check(tmp_path)
     assert method.startswith(f"{SEARCH}/eval.rs:2: ")
     assert ufcs.startswith(f"{SEARCH}/expert/mod.rs:1: ")

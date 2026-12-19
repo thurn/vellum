@@ -48,7 +48,9 @@ def check(root: Path) -> list[str]:
                 continue
             for number, line in enumerate(path.read_text().splitlines(), 1):
                 if NAMED.search(line.split("//", 1)[0]):
-                    found.append(f"{rel}:{number}: reads a number past the bound: {ADVICE}")
+                    found.append(
+                        f"{rel}:{number}: reads a number past the bound: {ADVICE}"
+                    )
     return found
 
 
