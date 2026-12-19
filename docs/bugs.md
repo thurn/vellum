@@ -4990,12 +4990,13 @@ fixed in the same session. Newest first.
   console endpoint already did. A comment in `surface_live_feed`
   (`client/crates/vellum_client/src/app/feeds.rs`) lists every resource that
   function opens and says why each one is either deferred or safe to share.
-  Guards: `after_a_live_swap_the_new_client_saves_settings_and_answers_the_console`
-  in `client/crates/vellum_client/tests/all/live_swap.rs` performs the swap in
-  one process. `a_held_uploader_spools_but_sends_only_once_released` in
-  `vellum_telemetry`'s `retry.rs` checks the held uploader. No test sees the crash
-  handler, because both clients in one process share the crate's statics, which
-  two loaded libraries do not.
+  Guards:
+  `after_a_live_swap_the_new_client_saves_settings_and_answers_the_console` in
+  `client/crates/vellum_client/tests/all/live_swap.rs` performs the swap in one
+  process. `a_held_uploader_spools_but_sends_only_once_released` in
+  `vellum_telemetry`'s `retry.rs` checks the held uploader. No test sees the
+  crash handler, because both clients in one process share the crate's statics,
+  which two loaded libraries do not.
 
 - **After a live update every settings change showed "Could not save. Check disk
   space."** The journal said
