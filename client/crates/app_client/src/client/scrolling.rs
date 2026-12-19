@@ -109,9 +109,7 @@ impl Client {
         if wheel.y.abs() > wheel.x.abs()
             && let Some(target) = self
                 .scroll_target(point, rows, Some(turned))
-                .filter(|(target, view)| {
-                    matches!(target, Target::Tray(_)) && view.axes().y == 0.0
-                })
+                .filter(|(target, view)| matches!(target, Target::Tray(_)) && view.axes().y == 0.0)
         {
             *wheel = turned;
             return Some(target);
