@@ -521,7 +521,8 @@ fn continue_reopens_a_hosted_lobby_with_the_same_invite_until_the_room_is_over()
         again.live.run(SessionCommand::ResumeRoom),
         Reply::Done(Ok(()))
     );
-    let room = again.room(|room| room.state == RoomState::Gathering);
+    // The room is shown first without its invite, and again once the endpoint has opened.
+    let room = again.room(|room| room.state == RoomState::Gathering && !room.invite.is_empty());
     assert_eq!(room.invite, INVITE.link());
     assert_eq!(
         room.seats[1].player,
