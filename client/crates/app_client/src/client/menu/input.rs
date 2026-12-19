@@ -92,7 +92,7 @@ impl Client {
             self.release_menu_press(source);
             return;
         }
-        if self.input_tab_key(key) || self.bug_key(key) {
+        if self.capture_key(key) || self.bug_key(key) {
             return;
         }
         if self.layer.edited_id().is_some()
@@ -156,10 +156,10 @@ impl Client {
                     phase: NavPhase::Down
                 })
             ) {
-                self.clear_input_tab();
+                self.clear_input_section();
                 self.show_screen();
             } else {
-                self.input_tab_nav(event);
+                self.capture_nav(event);
             }
             return;
         }
@@ -193,7 +193,7 @@ impl Client {
             self.release_menu_press(source);
         } else if self.capturing_input() {
             if phase == NavPhase::Down {
-                self.input_tab_nav(&Input::Pad(PadEvent::Down(button)));
+                self.capture_nav(&Input::Pad(PadEvent::Down(button)));
             }
         } else if self.tool_shortcuts_active()
             && let Some(id) = self.rebinds().action_for_button("start", button.name())
@@ -241,7 +241,7 @@ impl Client {
         if self.binding_conflict() && nav != Nav::Confirm {
             if nav == Nav::Cancel {
                 self.menu_take_focus();
-                self.clear_input_tab();
+                self.clear_input_section();
                 self.show_screen();
             }
             return;

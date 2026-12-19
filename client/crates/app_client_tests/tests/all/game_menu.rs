@@ -332,7 +332,7 @@ fn settings_view(screen: app_screens::screens::Screen) -> kit_ui::element::Eleme
             )),
             data: std::sync::Arc::clone(&data),
             input: kit_scene::rebinds::Overrides::default(),
-            input_tab: settings::InputTabState::default(),
+            input_section: settings::InputSectionState::default(),
             mac: true,
             handheld: false,
         },

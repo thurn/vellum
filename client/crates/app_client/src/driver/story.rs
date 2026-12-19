@@ -280,7 +280,7 @@ mod playback {
             .into_iter()
             .find(|screen| Some(screen.name()) == input.screen.as_deref())
             .unwrap_or(Screen::Game);
-        let input_tab = settings_story_input_tab(input, &words);
+        let input_section = settings_story_input_section(input, &words);
         SettingsSheet::view(
             &settings::State {
                 dropdown: None,
@@ -296,35 +296,35 @@ mod playback {
                 layout: settings::Layout::new(Profile::for_window(&data.profiles, window)),
                 data: Arc::clone(data),
                 input: input.input.clone(),
-                input_tab,
+                input_section,
                 mac: true,
                 handheld: input.choice("host") == Some("handheld"),
             },
         )
     }
 
-    fn settings_story_input_tab(
+    fn settings_story_input_section(
         input: &SettingsStory,
         words: &game_table::words::Words,
-    ) -> settings::InputTabState {
+    ) -> settings::InputSectionState {
         use kit_scene::rebinds::Device;
         match input.choice("input-state") {
-            Some("capture-key") => settings::InputTabState {
+            Some("capture-key") => settings::InputSectionState {
                 capture: Some(("inspect".into(), Device::Keyboard)),
                 ..Default::default()
             },
-            Some("capture-button") => settings::InputTabState {
+            Some("capture-button") => settings::InputSectionState {
                 capture: Some(("inspect".into(), Device::Controller)),
                 ..Default::default()
             },
-            Some("conflict") => settings::InputTabState {
+            Some("conflict") => settings::InputSectionState {
                 conflict: Some(("inspect".into(), Device::Keyboard)),
                 notice: Some(words.format(&vellum_messages::Msg::screen_input_conflict(
                     "Primary", "Space",
                 ))),
                 ..Default::default()
             },
-            _ => settings::InputTabState::default(),
+            _ => settings::InputSectionState::default(),
         }
     }
 }

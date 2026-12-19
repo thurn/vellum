@@ -133,7 +133,7 @@ impl Client {
         let kept = opening || (was && matches!(sheet, Some(Sheet::Settings | Sheet::GameMenu)));
         if !kept {
             self.features.reset_sheet();
-            self.features.input_tab.clear();
+            self.clear_input_section();
         }
         if opening {
             self.features.bug_inspected = self.hovered_slot();

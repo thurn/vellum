@@ -251,7 +251,7 @@ impl Client {
     }
 
     /// Every keyboard shortcut a registered feature declares, in the registry's order, gathered
-    /// once, as the settings sheet's Input tab lists them and compares them on every frame.
+    /// once, as the settings sheet's Input section lists them and compares them on every frame.
     #[must_use]
     pub fn shortcuts() -> &'static [Shortcut] {
         static ALL: std::sync::LazyLock<Vec<Shortcut>> = std::sync::LazyLock::new(|| {

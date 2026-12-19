@@ -50,7 +50,7 @@ mod actions;
 mod analytics;
 mod idle;
 mod input;
-mod input_tab;
+mod input_section;
 mod inspect;
 mod item_pickup;
 mod motion;

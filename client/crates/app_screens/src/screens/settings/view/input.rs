@@ -71,8 +71,8 @@ pub(super) fn rows(input: &Inputs) -> Vec<Element> {
 fn with_notice(input: &Inputs, action: Option<&str>, control: Element) -> Element {
     let mut group = column().shrink(0.0).gap(space::S).child(control);
     group.role = kit_frame::frame::Role::Custom("setting");
-    if input.input_tab.notice_for.as_deref() == action
-        && let Some(notice) = &input.input_tab.notice
+    if input.input_section.notice_for.as_deref() == action
+        && let Some(notice) = &input.input_section.notice
     {
         group = group.child(
             text(notice)
@@ -176,12 +176,12 @@ fn cell(
     heading: &str,
 ) -> Element {
     let capturing = input
-        .input_tab
+        .input_section
         .capture
         .as_ref()
         .is_some_and(|(id, dev)| id == action_id && *dev == device);
     let conflicted = input
-        .input_tab
+        .input_section
         .conflict
         .as_ref()
         .is_some_and(|(id, dev)| id == action_id && *dev == device);

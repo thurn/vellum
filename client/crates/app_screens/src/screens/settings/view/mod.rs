@@ -9,6 +9,7 @@ mod input;
 mod menu;
 
 pub use input::describe_binding;
+pub(super) use menu::view as settings;
 
 use super::Inputs;
 use game_table::words::Words;
@@ -60,10 +61,4 @@ fn compact(input: &Inputs) -> bool {
 /// out those rows. An iPad is `Regular` in size but has no window to resize.
 fn operating_system_decides(input: &Inputs) -> bool {
     input.handheld || compact(input)
-}
-
-/// What the flat layer shows for Settings: the card, on the main menu and over a game alike.
-#[must_use]
-pub(super) fn settings(state: &super::State, input: &Inputs) -> Element {
-    menu::view(state, input)
 }

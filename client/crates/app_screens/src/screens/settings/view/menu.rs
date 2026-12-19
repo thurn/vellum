@@ -20,7 +20,7 @@ use kit_ui::widgets::{
 };
 use vellum_messages::Msg;
 
-pub(super) fn view(state: &State, input: &Inputs) -> Element {
+pub(in crate::screens::settings) fn view(state: &State, input: &Inputs) -> Element {
     let card = Card::fit(input.window, compact(input));
     let page = Page { card, input, state };
     let title = |msg| input.words.format(&msg);

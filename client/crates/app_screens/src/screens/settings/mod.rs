@@ -114,12 +114,12 @@ pub enum Request {
 
 /// Transient state of the Input section supplied by the client for rendering.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct InputTabState {
+pub struct InputSectionState {
     /// The cell currently waiting for a key or controller button press.
     pub capture: Option<(String, Device)>,
     /// The cell with a pending conflict that a second press will confirm.
     pub conflict: Option<(String, Device)>,
-    /// A conflict prompt or status notice shown at the top of the Input section.
+    /// A conflict prompt or status notice below the affected row.
     pub notice: Option<String>,
     /// The command whose row shows the notice. Reset has no command.
     pub notice_for: Option<String>,
@@ -138,7 +138,7 @@ pub struct Inputs {
     /// The player's saved shortcuts.
     pub input: Overrides,
     /// Capture, conflict and notice state for the Input section.
-    pub input_tab: InputTabState,
+    pub input_section: InputSectionState,
     /// Whether the keys are written as the Mac writes them.
     pub mac: bool,
     /// Whether the host is a phone or tablet, whose operating system decides the window and the

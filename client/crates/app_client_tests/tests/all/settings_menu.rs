@@ -113,7 +113,7 @@ fn a_reporting_row_s_info_button_starts_where_its_caption_ends() {
 const CRASH_CARD: &str = "text \"Send crash reports info card\"";
 
 #[test]
-fn section_navigation_keeps_gameplay_and_graphics_on_one_page() {
+fn section_navigation_keeps_gameplay_graphics_and_input_on_one_page() {
     let mut page = page();
     assert!(page.try_find("button \"Gameplay\"").is_err());
     assert!(page.try_find("button \"Auto Tap info\"").is_err());
@@ -124,6 +124,8 @@ fn section_navigation_keeps_gameplay_and_graphics_on_one_page() {
     focused(&mut page, "Quality Level");
     page.key(KeyCode::Tab);
     focused(&mut page, "Font Scale");
+    page.key_to(KeyCode::Tab, "Move up (Keyboard)");
+    focused(&mut page, "Move up (Keyboard)");
     assert_eq!(page.find("button \"close\"").rect(), top);
     page.nav(Nav::Cancel);
     focused(&mut page, "Settings");

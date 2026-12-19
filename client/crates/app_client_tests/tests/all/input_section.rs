@@ -21,7 +21,7 @@ fn in_game() -> Client {
 }
 
 /// Opens Settings over the game, whose Input section holds the bindings.
-fn open_input_tab(client: &mut Client) {
+fn open_settings(client: &mut Client) {
     click(client, Role::Button, "Menu");
     click(client, Role::Button, "Settings");
 }
@@ -133,7 +133,7 @@ fn saved(client: &mut Client) -> Option<Settings> {
 #[test]
 fn capture_key_into_free_cell_saves_and_updates_label() {
     let mut client = in_game();
-    open_input_tab(&mut client);
+    open_settings(&mut client);
     let _ = saved(&mut client);
 
     assert_eq!(cell_label(&mut client, "Inspect (Keyboard)"), "I");
@@ -158,7 +158,7 @@ fn capture_key_into_free_cell_saves_and_updates_label() {
 #[test]
 fn capture_controller_button_into_free_cell_saves_and_updates_label() {
     let mut client = in_game();
-    open_input_tab(&mut client);
+    open_settings(&mut client);
     let _ = saved(&mut client);
 
     assert_eq!(cell_label(&mut client, "Go to hand (Controller)"), "None");
@@ -186,7 +186,7 @@ fn capture_controller_button_into_free_cell_saves_and_updates_label() {
 #[test]
 fn escape_and_b_leave_capture_unchanged_and_capture_eats_wrong_device_inputs() {
     let mut client = in_game();
-    open_input_tab(&mut client);
+    open_settings(&mut client);
     let _ = saved(&mut client);
 
     // Keyboard capture ignores controller buttons other than B, and Escape cancels without closing
@@ -219,7 +219,7 @@ fn escape_and_b_leave_capture_unchanged_and_capture_eats_wrong_device_inputs() {
 #[test]
 fn taken_key_shows_conflict_and_is_stored_only_after_second_press() {
     let mut client = in_game();
-    open_input_tab(&mut client);
+    open_settings(&mut client);
     let _ = saved(&mut client);
 
     click(&mut client, Role::Button, "Inspect (Keyboard)");
@@ -253,9 +253,34 @@ fn taken_key_shows_conflict_and_is_stored_only_after_second_press() {
 }
 
 #[test]
+fn editing_another_cell_discards_the_pending_conflict() {
+    let mut client = in_game();
+    open_settings(&mut client);
+    let _ = saved(&mut client);
+
+    let conflict = "Primary uses Space. Press again to take it.";
+    click(&mut client, Role::Button, "Inspect (Keyboard)");
+    key_down(&mut client, KeyCode::Space);
+    assert!(has_text(&mut client, conflict));
+
+    click(&mut client, Role::Button, "Inspect (Controller)");
+    assert!(!has_text(&mut client, conflict));
+    assert_eq!(
+        cell_label(&mut client, "Inspect (Controller)"),
+        "Press a button"
+    );
+    pad_down(&mut client, PadButton::East);
+
+    click(&mut client, Role::Button, "Inspect (Keyboard)");
+    assert_eq!(cell_label(&mut client, "Inspect (Keyboard)"), "Press a key");
+    assert_eq!(cell_label(&mut client, "Primary (Keyboard)"), "Space");
+    assert!(saved(&mut client).is_none());
+}
+
+#[test]
 fn taken_controller_button_shows_conflict_and_is_stored_after_second_press() {
     let mut client = in_game();
-    open_input_tab(&mut client);
+    open_settings(&mut client);
     let _ = saved(&mut client);
 
     // Right trigger is the default full-control hold button: capturing it must not turn on full
@@ -286,7 +311,7 @@ fn taken_controller_button_shows_conflict_and_is_stored_after_second_press() {
 #[test]
 fn reset_restores_defaults_for_both_devices_and_shows_notice() {
     let mut client = in_game();
-    open_input_tab(&mut client);
+    open_settings(&mut client);
 
     click(&mut client, Role::Button, "Inspect (Keyboard)");
     key_down(&mut client, KeyCode::K);
@@ -312,7 +337,7 @@ fn new_binding_takes_effect_at_once_and_survives_save_and_load() {
     key_down(&mut live, KeyCode::P);
     assert!(live.next_command().is_none());
 
-    open_input_tab(&mut live);
+    open_settings(&mut live);
     let _ = saved(&mut live);
 
     click(&mut live, Role::Button, "Primary (Keyboard)");
@@ -329,6 +354,6 @@ fn new_binding_takes_effect_at_once_and_survives_save_and_load() {
     // Loading the saved settings into a new client restores the rebound key.
     let mut restored = in_game();
     restored.handle(Input::Settings(settings));
-    open_input_tab(&mut restored);
+    open_settings(&mut restored);
     assert_eq!(cell_label(&mut restored, "Primary (Keyboard)"), "P");
 }

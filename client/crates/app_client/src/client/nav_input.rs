@@ -75,7 +75,7 @@ impl Client {
             self.features.navigation.carried = Some(event);
             return;
         }
-        if self.input_tab_nav(&event) {
+        if self.capture_nav(&event) {
             self.features.navigation.carried = Some(event);
             return;
         }

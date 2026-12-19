@@ -51,7 +51,7 @@ pub struct InputAction {
     /// The name settings files store the player's bindings under. Never renamed, or a player's
     /// saved binding for it is lost.
     pub id: String,
-    /// The words the Input tab shows for the action.
+    /// The words the Input section shows for the action.
     pub label: String,
     /// One of `CONTEXTS`.
     pub context: String,

@@ -1,4 +1,4 @@
-//! The binding a key press makes, as the Settings sheet's Input tab writes it when the player
+//! The binding a key press makes, as the Settings sheet's Input section writes it when the player
 //! rebinds an action to a key.
 
 use kit_ui::input::{Key, KeyCode};

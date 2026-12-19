@@ -12,7 +12,7 @@ use crate::client::Client;
 
 impl Mounted for SettingsSheet {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
-        let input_tab = features.input_tab.view_state();
+        let input_section = features.input_section.view_state();
         Some(features.slot::<Self>().view(settings::Inputs {
             screen: inputs.screen,
             window: inputs.window,
@@ -21,7 +21,7 @@ impl Mounted for SettingsSheet {
             layout: settings::Layout::new(inputs.profile),
             data: Arc::clone(inputs.data),
             input: inputs.input.clone(),
-            input_tab,
+            input_section,
             mac: inputs.mac,
             handheld: inputs.handheld,
         }))

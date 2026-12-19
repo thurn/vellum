@@ -345,7 +345,7 @@ mod milestone_three {
                 ),
                 data: crate::test_data::data(),
                 input: settings.input,
-                input_tab: app_screens::screens::settings::InputTabState::default(),
+                input_section: app_screens::screens::settings::InputSectionState::default(),
                 mac: true,
                 handheld: false,
             },

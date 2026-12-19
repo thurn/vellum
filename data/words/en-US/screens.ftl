@@ -375,7 +375,7 @@ screen-analytics-yes = Sure
 # Composed: as the owner wrote it.
 screen-analytics-no = No Thanks
 
-### The Input tab's column and context headings and controller button names.
+### The Input section's column and context headings and controller button names.
 
 # Composed.
 screen-input-keyboard = Keyboard

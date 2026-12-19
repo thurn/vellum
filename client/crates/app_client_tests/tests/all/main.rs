@@ -58,7 +58,7 @@ mod hand_cost;
 mod handoff;
 mod hud;
 mod idle;
-mod input_tab;
+mod input_section;
 mod inspect;
 mod locale;
 mod menu_clicks;

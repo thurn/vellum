@@ -1,8 +1,7 @@
-//! Rebinding actions from the Settings sheet's Input tab: capturing a key or controller button,
-//! confirming conflicts before taking a binding from another action in the same context, and
-//! restoring the defaults.
+//! The Input section of Settings captures keys and controller buttons and restores defaults.
+//! Taking a binding from another action in the same context requires confirmation.
 
-use app_screens::screens::settings::{InputTabState, describe_binding};
+use app_screens::screens::settings::{InputSectionState, describe_binding};
 use kit_scene::binding::binding_for;
 use kit_scene::rebinds::{Device, Rebinds};
 use kit_ui::input::{Input as DeviceInput, Key, KeyCode, KeyPhase, PadButton, PadEvent};
@@ -12,101 +11,97 @@ use super::Client;
 use crate::command::Request;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Target {
+pub(super) struct Target {
     action: String,
     device: Device,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Conflict {
-    target: Target,
-    input: String,
-}
-
-/// Capture, pending conflict, and status notice for the Input tab.
+/// The Input section can edit only one binding at a time. A new edit
+/// replaces the previous prompt or notice.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct InputTab {
-    capture: Option<Target>,
-    conflict: Option<Conflict>,
-    notice: Option<String>,
-    notice_for: Option<String>,
+pub(super) enum InputSection {
+    #[default]
+    Idle,
+    Capturing(Target),
+    Conflict {
+        target: Target,
+        binding: String,
+        notice: String,
+    },
+    Saved {
+        action: String,
+        notice: String,
+    },
+    Reset(String),
 }
 
-impl InputTab {
-    pub(super) fn capturing(&self) -> bool {
-        self.capture.is_some()
-    }
-
-    pub(super) fn clear(&mut self) -> bool {
-        let had = self.capture.is_some() || self.conflict.is_some() || self.notice.is_some();
-        self.capture = None;
-        self.conflict = None;
-        self.notice = None;
-        self.notice_for = None;
-        had
-    }
-
-    pub(super) fn view_state(&self) -> InputTabState {
-        InputTabState {
-            capture: self
-                .capture
-                .as_ref()
-                .map(|target| (target.action.clone(), target.device)),
-            conflict: self
-                .conflict
-                .as_ref()
-                .map(|conflict| (conflict.target.action.clone(), conflict.target.device)),
-            notice: self.notice.clone(),
-            notice_for: self.notice_for.clone(),
+impl InputSection {
+    pub(super) fn view_state(&self) -> InputSectionState {
+        match self {
+            Self::Idle => InputSectionState::default(),
+            Self::Capturing(target) => InputSectionState {
+                capture: Some((target.action.clone(), target.device)),
+                ..Default::default()
+            },
+            Self::Conflict { target, notice, .. } => InputSectionState {
+                conflict: Some((target.action.clone(), target.device)),
+                notice_for: Some(target.action.clone()),
+                notice: Some(notice.clone()),
+                ..Default::default()
+            },
+            Self::Saved { action, notice } => InputSectionState {
+                notice_for: Some(action.clone()),
+                notice: Some(notice.clone()),
+                ..Default::default()
+            },
+            Self::Reset(notice) => InputSectionState {
+                notice: Some(notice.clone()),
+                ..Default::default()
+            },
         }
     }
 }
 
 impl Client {
-    /// Whether the Input tab is waiting for a key or controller button press to bind.
     pub(super) fn capturing_input(&self) -> bool {
-        self.features.input_tab.capturing()
+        matches!(self.features.input_section, InputSection::Capturing(_))
     }
 
     pub(super) fn binding_conflict(&self) -> bool {
-        self.features.input_tab.conflict.is_some()
+        matches!(self.features.input_section, InputSection::Conflict { .. })
     }
 
-    /// A disconnected controller cannot complete a capture or confirm
+    /// A disconnected controller cannot complete its capture or confirm
     /// a conflict. Leave a keyboard capture alone.
     pub(super) fn cancel_controller_binding(&mut self) {
-        let tab = &self.features.input_tab;
-        let target = tab
-            .capture
-            .as_ref()
-            .or_else(|| tab.conflict.as_ref().map(|conflict| &conflict.target));
-        if target.is_some_and(|target| target.device == Device::Controller) {
-            self.clear_input_tab();
+        if let InputSection::Capturing(target) | InputSection::Conflict { target, .. } =
+            &self.features.input_section
+            && target.device == Device::Controller
+        {
+            self.clear_input_section();
             self.show_screen();
         }
     }
 
-    /// Clears capture, pending conflict and notice when leaving the Input tab or closing settings.
-    pub(super) fn clear_input_tab(&mut self) -> bool {
-        self.features.input_tab.clear()
+    pub(super) fn clear_input_section(&mut self) {
+        self.features.input_section = InputSection::Idle;
     }
 
-    /// Pressing an Input tab cell either confirms its pending conflict or enters capture for it.
+    /// Pressing the same cell again confirms the proposed binding.
+    /// Pressing any other cell starts a fresh capture.
     pub(super) fn press_input_cell(&mut self, action: String, device: Device) -> bool {
         let target = Target { action, device };
-        if self
-            .features
-            .input_tab
-            .conflict
-            .as_ref()
-            .is_some_and(|conflict| conflict.target == target)
-            && let Some(conflict) = self.features.input_tab.conflict.take()
+        if let InputSection::Conflict {
+            target: pending,
+            binding,
+            ..
+        } = std::mem::take(&mut self.features.input_section)
+            && pending == target
         {
-            self.commit_input_binding(&conflict.target, &conflict.input);
-            return true;
+            self.commit_input_binding(&target, &binding);
+        } else {
+            self.features.input_section = InputSection::Capturing(target);
         }
-        self.clear_input_tab();
-        self.features.input_tab.capture = Some(target);
         true
     }
 
@@ -119,24 +114,22 @@ impl Client {
         self.settings.input = rebinds.into_overrides();
         self.requests
             .push_back(Request::SaveSettings(self.settings.clone()));
-        self.clear_input_tab();
-        self.features.input_tab.notice =
-            Some(self.words().format(&Msg::screen_input_reset_notice()));
+        self.features.input_section =
+            InputSection::Reset(self.words().format(&Msg::screen_input_reset_notice()));
         true
     }
 
-    /// Takes a key while the Input tab is capturing: Escape leaves capture unchanged, a named key
-    /// binds when capturing a keyboard cell, and every other key is eaten so nothing else acts on
-    /// it.
-    pub(super) fn input_tab_key(&mut self, key: Key) -> bool {
-        let Some(target) = self.features.input_tab.capture.clone() else {
+    /// Escape cancels capture. Only a keyboard cell can take the key,
+    /// but every key is consumed while capturing.
+    pub(super) fn capture_key(&mut self, key: Key) -> bool {
+        let InputSection::Capturing(target) = &self.features.input_section else {
             return false;
         };
         if key.phase != KeyPhase::Down {
             return true;
         }
         if key.code == KeyCode::Escape {
-            self.features.input_tab.capture = None;
+            self.clear_input_section();
             self.show_screen();
             return true;
         }
@@ -146,25 +139,24 @@ impl Client {
         let Some(binding) = binding_for(&key, self.mac()) else {
             return true;
         };
-        self.apply_captured_input(target, binding);
+        self.apply_captured_input(target.clone(), binding);
         true
     }
 
-    /// Takes controller and navigation events while the Input tab is capturing: B (`East`) leaves
-    /// capture unchanged, any other button binds when capturing a controller cell, and every other
-    /// event is eaten so nothing else acts on it.
-    pub(super) fn input_tab_nav(&mut self, event: &DeviceInput) -> bool {
-        let Some(target) = self.features.input_tab.capture.clone() else {
+    /// B cancels capture. Only a controller cell can take the button,
+    /// but every navigation event is consumed while capturing.
+    pub(super) fn capture_nav(&mut self, event: &DeviceInput) -> bool {
+        let InputSection::Capturing(target) = &self.features.input_section else {
             return false;
         };
         if let DeviceInput::Pad(PadEvent::Down(button)) = *event {
             if button == PadButton::East {
-                self.features.input_tab.capture = None;
+                self.clear_input_section();
                 self.show_screen();
                 return true;
             }
             if target.device == Device::Controller {
-                self.apply_captured_input(target, button.name().to_owned());
+                self.apply_captured_input(target.clone(), button.name().to_owned());
             }
         }
         true
@@ -186,7 +178,7 @@ impl Client {
                 .filter(|owner| *owner != target.action)
                 .and_then(|owner| self.input_action_label(owner))
         } else {
-            self.features.input_tab.capture = None;
+            self.clear_input_section();
             self.show_screen();
             return;
         };
@@ -197,13 +189,11 @@ impl Client {
                 owner_label.as_str(),
                 shown.as_str(),
             ));
-            self.features.input_tab.capture = None;
-            self.features.input_tab.notice_for = Some(target.action.clone());
-            self.features.input_tab.conflict = Some(Conflict {
+            self.features.input_section = InputSection::Conflict {
                 target,
-                input: binding,
-            });
-            self.features.input_tab.notice = Some(notice);
+                binding,
+                notice,
+            };
             self.show_screen();
             return;
         }
@@ -238,10 +228,10 @@ impl Client {
                 .as_deref()
                 .map_or_else(Msg::screen_input_saved, Msg::screen_input_lost),
         );
-        self.features.input_tab.capture = None;
-        self.features.input_tab.conflict = None;
-        self.features.input_tab.notice_for = Some(target.action.clone());
-        self.features.input_tab.notice = Some(notice);
+        self.features.input_section = InputSection::Saved {
+            action: target.action.clone(),
+            notice,
+        };
     }
 
     fn input_action_label(&self, id: &str) -> Option<String> {
