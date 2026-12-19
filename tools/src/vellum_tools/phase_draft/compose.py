@@ -226,6 +226,16 @@ def ability(
             produced.finish()
             body.finish()
             if restricted is not None:
+                # `Ability::once_each_turn` is built for activated abilities only, and a
+                # mana ability is a different `AbilityKind`, so its limit has no builder.
+                if any(
+                    isinstance(r, dict) and r.get("type") == "OnlyOnceEachTurn"
+                    for r in items(restricted)
+                ):
+                    raise Unsupported(
+                        "mana ability: activation_restrictions OnlyOnceEachTurn",
+                        "restriction.OnlyOnceEachTurn@Mana",
+                    )
                 mana = restrictions(restricted, mana, build)
             return Ability(gated(condition, build, mana))
         builder = f"Ability::activated({payment})"

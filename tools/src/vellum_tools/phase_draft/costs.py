@@ -28,6 +28,24 @@ def mana_cost(value: object) -> str:
     return f'mana("{symbols}")' if symbols else "ManaCost::NONE"
 
 
+# Shards of a card's own printed mana cost that the engine's cost notation cannot hold.
+# The card file's cost is generated from the card store, so a draft of such a card would
+# fail to build whatever its abilities say.
+UNHOLDABLE_SHARDS: frozenset[str] = frozenset({"Snow"})
+
+
+def check_printed_cost(value: object) -> None:
+    """Rejects a card whose printed mana cost has a symbol a cost cannot hold (snow)."""
+    if not isinstance(value, dict):
+        return
+    for shard in items(value.get("shards", [])):
+        if shard in UNHOLDABLE_SHARDS:
+            raise Unsupported(
+                f"mana cost.shards: a cost cannot hold {shard!r}",
+                f"mana cost.shards:{shard}",
+            )
+
+
 def cost_parts(value: object, build: Build) -> tuple[str, list[str]]:
     node = Node(value, "cost")
     kind = node.take("type")

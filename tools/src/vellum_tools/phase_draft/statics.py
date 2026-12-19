@@ -325,6 +325,13 @@ def add_keyword(node: Node, build: Build) -> str:
     keyword = node.take("keyword")
     if isinstance(keyword, str):
         name = re.sub(r"(?<!^)(?=[A-Z])", "_", keyword).upper()
+        if name == "FLANKING":
+            # Flanking is a keyword flag and a triggered ability, and a grant of it must
+            # list both (`Modification::grant(n)` of `Ability::flanking()` beside the
+            # flag). One modification cannot say both halves, so the grant is refused.
+            raise Unsupported(
+                f"AddKeyword: unsupported {keyword!r}", "AddKeyword:Flanking"
+            )
         if name in FLAGS:
             return f"Modification::AddKeywords(Keywords::{name})"
         raise Unsupported(

@@ -264,3 +264,65 @@ def test_a_target_the_parse_dropped_stops_the_draft() -> None:
     assert phase_draft.ability(divination).expression() == (
         "Ability::spell().effect(&draw(you(), 2))"
     )
+
+
+KOZILEKS_TRANSLATOR_MANA: dict[str, object] = {
+    "kind": "Activated",
+    "effect": {
+        "type": "Mana",
+        "produced": {
+            "type": "Colorless",
+            "count": {"type": "Fixed", "value": 1},
+        },
+    },
+    "cost": {"type": "PayLife", "amount": {"type": "Fixed", "value": 1}},
+    "sub_ability": None,
+    "duration": None,
+    "description": "Pay 1 life: Add {C}. Activate only once each turn.",
+    "target_prompt": None,
+    "sorcery_speed": False,
+    "condition": None,
+    "optional_targeting": False,
+    "optional": False,
+    "forward_result": False,
+}
+
+
+def test_a_mana_ability_limited_to_once_each_turn_is_rejected() -> None:
+    """A mana ability is not an `AbilityKind::Activated`, so `once_each_turn()` on it
+    panics when the card's static is evaluated."""
+    limited = {
+        **KOZILEKS_TRANSLATOR_MANA,
+        "activation_restrictions": [{"type": "OnlyOnceEachTurn"}],
+    }
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(limited)
+    assert raised.value.node_kind == "restriction.OnlyOnceEachTurn@Mana"
+    # The neighbouring shape without the limit still drafts.
+    assert phase_draft.ability(KOZILEKS_TRANSLATOR_MANA).expression()
+
+
+def test_a_grant_of_flanking_is_rejected_but_another_keyword_is_granted() -> None:
+    build = phase_draft.Build(oracle_lines=[])
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.statics.modification(
+            {"type": "AddKeyword", "keyword": "Flanking"}, build
+        )
+    assert raised.value.node_kind == "AddKeyword:Flanking"
+    assert (
+        phase_draft.statics.modification(
+            {"type": "AddKeyword", "keyword": "FirstStrike"}, build
+        )
+        == "Modification::AddKeywords(Keywords::FIRST_STRIKE)"
+    )
+
+
+def test_a_printed_snow_cost_is_rejected_but_a_colored_one_is_not() -> None:
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.costs.check_printed_cost(
+            {"type": "Cost", "shards": ["Snow"], "generic": 0}
+        )
+    assert raised.value.node_kind == "mana cost.shards:Snow"
+    phase_draft.costs.check_printed_cost(
+        {"type": "Cost", "shards": ["Black"], "generic": 4}
+    )

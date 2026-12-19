@@ -130,6 +130,10 @@ def phase_candidates(
     if crate_token_faces is not None:
         build.crate_token_faces = crate_token_faces
     reading = Reading(build)
+    try:
+        phase_draft.costs.check_printed_cost(cost)
+    except Unsupported as error:
+        reading.rejected.append(Clause("", str(error), error.node_kind))
     known = store_cards.keywords()
     keywords: set[str] = set()
     for keyword in phase_draft.items(entry.get("keywords", [])):
