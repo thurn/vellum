@@ -32,8 +32,19 @@
 //! can claim them. Reopening a closed ticket replaces its held checks and blocked tips with
 //! those of the new sighting so stale cached checks from an earlier occurrence cannot keep the
 //! reopened ticket from clearing, and automated comments or routing edits from worker or vizier
-//! sessions do not block upkeep from closing an unclaimed ticket once the build recovers. Other
-//! incomplete causes can be worked as soon as their tickets are open.
+//! sessions do not block upkeep from closing an unclaimed ticket once the build recovers.
+//!
+//! A hung command waits [`SETTLE_SECONDS`] too. Workers claimed three `Command hangs: oracle`
+//! tickets in a row and closed each with nothing to do: all three reported a hang at one commit,
+//! from tip verification that was still running on it, and were filed 40 to 100 minutes after a
+//! landing (made under another ticket, so its signature did not match) had given each Forge
+//! scenario its own deadline. Each run's output lists different leftover processes, so each
+//! report had a new signature and filed a new ticket. The alert was right about that commit and
+//! wrong about the tree. A hang that is still there makes the next tip's run hang too, which
+//! keeps its checks without a result, so the ticket stays open past the wait and is offered then;
+//! one that a later landing fixed lets the next tip report the checks, and
+//! [`crate::upkeep::clearing`] closes the ticket before a worker sees it. The other incomplete
+//! causes can be worked as soon as their tickets are open.
 //!
 //! A check of a machine-relative family that is listed without a calibration digest is
 //! refused (`NO_CALIBRATION_DIGEST`). An older daemon reported that refusal as an invalid manifest
@@ -99,7 +110,8 @@ pub const ROUND_LIMIT: usize = 5;
 /// How many of a cause's checks its ticket names.
 const LISTED: usize = ignite_core::protocol::hub::INCOMPLETE_LISTED;
 
-/// How long a new ticket for checks left unreported waits before a worker may claim it: the
+/// How long a new ticket for checks left unreported, or for a hung command, waits before a worker
+/// may claim it: the
 /// hour after which a waiting tip counts as stuck, which gives a later tip time to verify the
 /// same checks.
 pub const SETTLE_SECONDS: f64 = super::TIP_WAIT_SECONDS;
@@ -137,8 +149,11 @@ pub fn incomplete(
             change: filing::Change::Unchanged,
         });
     }
-    let settle =
-        (reason(report) == IncompleteReason::Unreported).then(|| now.plus_seconds(SETTLE_SECONDS));
+    let settle = matches!(
+        reason(report),
+        IncompleteReason::Unreported | IncompleteReason::Hung
+    )
+    .then(|| now.plus_seconds(SETTLE_SECONDS));
     let (host_pin, os_pin) = pins(reason(report));
     let labels: Vec<String> = [LABEL.to_owned(), format!("check:{family}")]
         .into_iter()
@@ -419,3 +434,7 @@ fn body(report: &IncompleteReport, cause: &Cause, checks: &[&CheckName]) -> Stri
 #[cfg(test)]
 #[path = "stuck_incomplete_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "stuck_incomplete_hung_tests.rs"]
+mod hung_tests;

@@ -307,7 +307,7 @@ pub fn settle_until(
 /// `metadata`. It must agree with [`verdict`] on which faults are watched. Faults it leaves out:
 ///
 /// - The other incomplete-check kinds ([`INCOMPLETE`]): `stuck_incomplete` sets their wait,
-///   an hour for checks left unreported and none for the remaining causes.
+///   an hour for checks left unreported and for a hung command, and none for the remaining causes.
 /// - Regression tickets, settled from verified results by `regressions::settle`, and the
 ///   filing-limit and filing-loop tickets: [`verdict`] does not watch them.
 pub fn settles(fault: &Fault, metadata: &BTreeMap<String, Value>) -> bool {
