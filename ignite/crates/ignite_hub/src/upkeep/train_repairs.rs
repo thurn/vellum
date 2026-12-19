@@ -235,11 +235,7 @@ fn same_check(a: &ResultKey, b: &ResultKey) -> bool {
     a.check == b.check && a.platform == b.platform
 }
 
-fn cleared(
-    repair: &Repair,
-    evidence: &[Evidence],
-    switched_off: &BTreeSet<CheckName>,
-) -> bool {
+fn cleared(repair: &Repair, evidence: &[Evidence], switched_off: &BTreeSet<CheckName>) -> bool {
     if let Cause::Infrastructure(platform) = repair.cause {
         return evidence
             .iter()
