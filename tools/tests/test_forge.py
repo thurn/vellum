@@ -7,7 +7,12 @@ import pytest
 
 from vellum_tools import card_store, forge, oracle_summary, paths
 from vellum_tools.card_facts import Cards, ESCAPE, FREE, Unsupported
-from vellum_tools.forge_payment import floating_mana, resolve_after_cast, taps
+from vellum_tools.forge_payment import (
+    floating_mana,
+    record_payment_pick,
+    resolve_after_cast,
+    taps,
+)
 
 Json = dict[str, object]
 
@@ -764,6 +769,16 @@ def test_sacrifice_pick_is_attached_to_the_cast(forced: bool) -> None:
         },
         {"op": "resolve"},
     ]
+
+
+def test_station_pick_is_attached_to_the_activation() -> None:
+    # Forge's AI would choose which creature pays station's tap cost (CR 702.184a), so the
+    # creature the player picked travels on the activation for the harness to replay.
+    pick = {"pick": "Card", "card": "Wetland Sambar"}
+    answer: Json = {"action": "Answer", "player": 0, "pick": pick}
+    paying: Json = {"op": "activate", "player": 0, "card": "Galvanizing Sawship"}
+    assert record_payment_pick(paying, answer, "station")
+    assert paying["station"] == [pick]
 
 
 def test_convoke_does_not_float_the_chosen_mana_source() -> None:

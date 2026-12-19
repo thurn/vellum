@@ -1385,7 +1385,8 @@ public final class VellumForgeHarness {
         SpellAbility withCostPayments(SpellAbility ability, JsonObject step) {
             boolean hasReturn = step.has("return-to-hand-cost");
             boolean hasSacrifice = step.has("sacrifice-cost");
-            if (!hasReturn && !hasSacrifice) {
+            boolean hasStation = step.has("station");
+            if (!hasReturn && !hasSacrifice && !hasStation) {
                 return ability;
             }
             Cost payment = ability.getPayCosts().copy();
@@ -1400,6 +1401,13 @@ public final class VellumForgeHarness {
                 payment.getCostParts().replaceAll(part -> part instanceof CostSacrifice sac && !sac.payCostFromSource()
                         ? new ScriptedSacrifice(sac, picks) : part);
                 sacrificePayment = picks;
+            }
+            if (hasStation) {
+                // CR 702.184a: station's cost is "Tap another untapped creature you control". The
+                // AI would choose the creature, so replay the one Vellum's player chose.
+                ArrayDeque<JsonObject> picks = costPicks(step, "station");
+                payment.getCostParts().replaceAll(part -> part instanceof CostTapType tap && !tap.payCostFromSource()
+                        ? new ScriptedTapType(tap, picks) : part);
             }
             ability.setPayCosts(payment);
             return ability;
@@ -1463,6 +1471,35 @@ public final class VellumForgeHarness {
                         getType().split(";"), payer, ability.getHostCard(), ability);
                 candidates = CardLists.filter(candidates, CardPredicates.UNTAPPED);
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, conspirePayment), ability, effect);
+            }
+        }
+
+        /** Replays the creatures Vellum chose when the AI pays an activated ability's tap cost. */
+        private final class ScriptedTapType extends CostTapType {
+            private final ArrayDeque<JsonObject> picks;
+
+            ScriptedTapType(CostTapType cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), cost.canTapSource);
+                this.picks = picks;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ((ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    // The AI would choose the creature itself; the script's choice is applied
+                    // when the cost is paid.
+                    return (T) PaymentDecision.number(0);
+                }
+                return super.accept(visitor);
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
+                        getType().split(";"), payer, ability.getHostCard(), ability);
+                candidates = CardLists.filter(candidates, CardPredicates.UNTAPPED);
+                return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
             }
         }
 

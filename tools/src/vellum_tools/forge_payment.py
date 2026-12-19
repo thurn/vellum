@@ -164,6 +164,7 @@ def record_payment_pick(
         "blight",
         "cost-choice",
         "tap-cost",
+        "station",
     ):
         return False
     if paying is None or paying.get("mana") or answer["player"] != paying["player"]:
