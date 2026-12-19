@@ -71,6 +71,7 @@ NO_OBJECT_EVENTS: frozenset[str] = frozenset({"Phase", "ChaosEnsues", "SetInMoti
 PLAYER_SPECS: frozenset[str] = frozenset(
     {"TargetSpec::player()", "TargetSpec::opponent()"}
 )
+YOUR_GRAVEYARD: re.Pattern[str] = re.compile(r"\bcards? in your graveyard\b", re.IGNORECASE)
 YOUR_HAND: re.Pattern[str] = re.compile(
     r"\byour hand\b|\bcards? in hand\b", re.IGNORECASE
 )
@@ -192,6 +193,13 @@ def hand_size(node: Node, build: Build) -> str:
     return "Amount::Count(&hand_of(&Players::You))"
 
 
+def graveyard_size(node: Node, build: Build) -> str:
+    """`qty:GraveyardSize` has no player field, so only "cards in your graveyard" is read."""
+    if not YOUR_GRAVEYARD.search(build.description):
+        raise reject("qty:GraveyardSize", "the wording does not name your graveyard")
+    return "Amount::Count(&graveyard_of(&Players::You))"
+
+
 def previous_amount(node: Node, build: Build) -> str:
     """`qty:PreviousEffectAmount`: "that many", what the instruction before did."""
     return "Amount::ThatMany"
@@ -295,6 +303,7 @@ QUANTITIES.register("Fixed", fixed_amount)
 QUANTITIES.register("ObjectCount", object_count)
 QUANTITIES.register("Variable", variable)
 QUANTITIES.register("HandSize", hand_size)
+QUANTITIES.register("GraveyardSize", graveyard_size)
 QUANTITIES.register("PreviousEffectAmount", previous_amount)
 QUANTITIES.register("TrackedSetSize", tracked_size)
 for _key, _stat in STATS.items():

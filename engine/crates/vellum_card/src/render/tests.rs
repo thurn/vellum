@@ -572,6 +572,7 @@ fn a_product_of_terms_renders_as_oracle_text() {
     static SIGNET: [Term; 2] = [Term::one(White), Term::one(Blue)];
     static COFFERS: [Term; 1] = [Term::counted(Black, Amount::Count(&SWAMPS))];
     static GATE: [Term; 1] = [Term::each_of(0b11, 2)];
+    static COUNTED: [Term; 1] = [Term::counted_of_one_color(Amount::Count(&SWAMPS))];
     let signet = Ability::mana_of(Cost::of(mana("{1}"), &[CostPart::TAP]), &SIGNET);
     assert_eq!(render_ability(&signet), "{1}, {T}: Add {W}{U}.");
     let coffers = Ability::mana_of(Cost::of(mana("{2}"), &[CostPart::TAP]), &COFFERS);
@@ -583,6 +584,11 @@ fn a_product_of_terms_renders_as_oracle_text() {
     assert_eq!(
         render_ability(&gate),
         "{W/U}, {T}: Add {W}{W}, {W}{U}, or {U}{U}."
+    );
+    let counted = Ability::mana_of(Cost::of(mana("{2}"), &[CostPart::TAP]), &COUNTED);
+    assert_eq!(
+        render_ability(&counted),
+        "{2}, {T}: Add X mana of any one color, where X is the number of Swamps you control."
     );
 }
 
