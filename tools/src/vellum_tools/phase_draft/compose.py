@@ -122,6 +122,31 @@ def gated(condition: object, build: Build, expression: str) -> str:
     return reader(Node(condition, "condition"), build, expression)
 
 
+CONST_TRIGGER = "Ability::triggered(&const { "
+
+
+def hoisted_trigger(head: str, build: Build) -> str:
+    """The trigger head `head`, with a `&const { Trigger::.. }` block that holds a slice
+    (`&[..]`) moved into a card-local `const`. A reference to a slice nested in a call's
+    arguments is not promoted to a static, so it would not outlive the block (E0716);
+    a `const` item's initializer is promoted whole."""
+    if not head.startswith(CONST_TRIGGER) or "&[" not in head:
+        return head
+    depth = 1
+    end = -1
+    for index in range(len(CONST_TRIGGER), len(head)):
+        depth += {"{": 1, "}": -1}.get(head[index], 0)
+        if depth == 0:
+            end = index
+            break
+    if end < 0:
+        raise Unsupported("trigger: unbalanced const block")
+    inner = head[len(CONST_TRIGGER) : end].strip()
+    name = f"TRIGGER_{len(build.statics)}"
+    build.statics.append(f"const {name}: Trigger = {inner};")
+    return f"Ability::triggered(&{name}{head[end + 1 :]}"
+
+
 def ability(
     value: object, build: Build | None = None, trigger: str = "", parent: bool = False
 ) -> Ability:
@@ -130,6 +155,7 @@ def ability(
     build = build if build is not None else Build()
     if not parent:
         build.new_ability()
+    trigger = hoisted_trigger(trigger, build)
     raw = value
     node = Node(value, "ability")
     kind = node.take("kind")

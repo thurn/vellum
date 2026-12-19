@@ -10,6 +10,7 @@ import pytest
 
 from vellum_tools import card_store, phase_draft
 from vellum_tools.phase_draft.build import Build
+from vellum_tools.phase_draft.compose import hoisted_trigger
 from vellum_tools.phase_draft.node import Unsupported
 from vellum_tools.phase_draft.triggers import abilities
 
@@ -222,8 +223,12 @@ def test_step_wordings_of_the_end_step_and_each_of_your_main_phases() -> None:
 
 def test_graveyard_wording_is_for_a_noncreature_subject() -> None:
     assert drafted("audacity#0").startswith("Ability::triggered(&Trigger::DIES)")
-    assert drafted("ashiok's reaper#0").startswith(
-        f"Ability::triggered(&const {{ Trigger::of({EVENT}::Dies, "
+    build = Build()
+    value = trigger("ashiok's reaper#0")
+    assert isinstance(value, dict)
+    abilities(value, build)
+    assert build.statics[0].startswith(
+        f"const TRIGGER_0: Trigger = Trigger::of({EVENT}::Dies, "
         f"{SUBJECT}::A(Filter::All(&[Filter::Types(Types::ENCHANTMENT), "
         "Filter::Whose(&Players::You)]))"
     )
@@ -267,10 +272,27 @@ def test_attack_qualifiers(key: str, head: str) -> None:
 
 
 def test_attack_alone_of_a_subtype_you_control() -> None:
-    assert drafted("akki ronin#attack", True).startswith(
-        "Ability::triggered(&const { Trigger::attacks_alone("
-        f"{SUBJECT}::A(Filter::AnyOf("
+    # The slice inside `Filter::AnyOf(&[..])` is not promoted to a static inside a
+    # `&const { }` block (E0716), so the trigger is a card-local `const` instead.
+    value = trigger("akki ronin#attack")
+    assert isinstance(value, dict)
+    build = Build()
+    result = abilities(value, build)
+    assert result[0].builder == "Ability::triggered(&TRIGGER_0)"
+    assert len(build.statics) == 1
+    assert build.statics[0].startswith(
+        "const TRIGGER_0: Trigger = Trigger::attacks_alone("
+        f"{SUBJECT}::A(Filter::AnyOf(&["
     )
+    assert build.statics[0].endswith(", Players::You);")
+    assert "&const" not in build.statics[0]
+
+
+def test_trigger_without_a_slice_stays_inline() -> None:
+    build = Build()
+    head = "Ability::triggered(&const { Trigger::attacks_alone(X, Players::You) })"
+    assert hoisted_trigger(head, build) == head
+    assert not build.statics
 
 
 def test_attack_first_time_each_turn() -> None:
