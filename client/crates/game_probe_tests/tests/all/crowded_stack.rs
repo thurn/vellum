@@ -70,8 +70,8 @@ fn fan() -> Frame {
 /// The centre of `rect` and points just inside its corners.
 fn points(rect: Rect) -> [Vec2; 5] {
     let inset = 0.5_f32.min(rect.width / 4.0).min(rect.height / 4.0);
-    let (left, right) = (rect.x + inset, rect.x + rect.width - inset);
-    let (top, bottom) = (rect.y + inset, rect.y + rect.height - inset);
+    let (left, right) = (rect.x + inset, rect.right() - inset);
+    let (top, bottom) = (rect.y + inset, rect.bottom() - inset);
     [
         rect.centre(),
         Vec2::new(left, top),

@@ -204,7 +204,7 @@ fn dock(input: &Inputs, buttons: Vec<Element>) -> Element {
         .min_width(size::BUTTON_WIDTH)
         .children(buttons);
     dock.anchor = Some(Anchor::Point(
-        Vec2::new(area.x + area.width, area.y + area.height),
+        Vec2::new(area.right(), area.bottom()),
         Vec2::ONE,
     ));
     dock

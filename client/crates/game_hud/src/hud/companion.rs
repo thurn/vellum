@@ -78,7 +78,7 @@ fn line(input: &HudIn<'_>, side: Side) -> Option<Element> {
     let (anchor_y, pivot_y) = match align_y {
         ProfileAlign::Start => (area.y, 0.0),
         ProfileAlign::Center => (area.y + area.height * 0.5, 0.5),
-        ProfileAlign::End => (area.y + area.height, 1.0),
+        ProfileAlign::End => (area.bottom(), 1.0),
     };
     let mut line = row()
         .name(name)

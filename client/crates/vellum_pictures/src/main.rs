@@ -307,8 +307,8 @@ const MARGIN: f32 = 16.0;
 pub(crate) fn around(rect: Rect, scale: f32, size: (u32, u32)) -> Region {
     let left = ((rect.x - MARGIN) * scale).floor().max(0.0) as u32;
     let top = ((rect.y - MARGIN) * scale).floor().max(0.0) as u32;
-    let right = (((rect.x + rect.width + MARGIN) * scale).ceil() as u32).min(size.0);
-    let bottom = (((rect.y + rect.height + MARGIN) * scale).ceil() as u32).min(size.1);
+    let right = (((rect.right() + MARGIN) * scale).ceil() as u32).min(size.0);
+    let bottom = (((rect.bottom() + MARGIN) * scale).ceil() as u32).min(size.1);
     Region {
         x: left.min(size.0.saturating_sub(1)),
         y: top.min(size.1.saturating_sub(1)),

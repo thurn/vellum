@@ -99,8 +99,8 @@ fn inside(rect: Rect, size: Size) -> bool {
 fn inside_of(rect: Rect, size: Size, safe: Insets) -> bool {
     rect.x >= safe.left
         && rect.y >= safe.top
-        && rect.x + rect.width <= size.width - safe.right
-        && rect.y + rect.height <= size.height - safe.bottom
+        && rect.right() <= size.width - safe.right
+        && rect.bottom() <= size.height - safe.bottom
 }
 
 /// Three agents, as a host offers them: the start screen plays against the first.
@@ -158,7 +158,7 @@ fn reveal(page: &mut Page, locator: &str) {
         let control = page.find(locator).rect();
         let delta = if control.y < body.y {
             50.0
-        } else if control.y + control.height > body.y + body.height {
+        } else if control.bottom() > body.bottom() {
             -50.0
         } else {
             return;
@@ -325,10 +325,7 @@ fn the_opening_hand_stands_in_rows_of_four_above_the_dock() {
             .min(page.find("button \"Keep 7\"").rect().y);
         for rect in &boxes {
             assert!(inside(*rect, size), "{rect:?} in {size:?}");
-            assert!(
-                rect.y + rect.height <= dock,
-                "{rect:?} above {dock} at {size:?}"
-            );
+            assert!(rect.bottom() <= dock, "{rect:?} above {dock} at {size:?}");
         }
     }
 }
@@ -424,7 +421,7 @@ fn the_bug_report_is_a_sheet_at_the_foot_that_keeps_its_draft_when_the_keyboard_
         let panel = page.find("region \"Report bug\"").rect();
         assert!(
             (panel.width - size.width).abs() < 1.0
-                && (panel.y + panel.height - (size.height - SAFE.bottom)).abs() < 1.0,
+                && (panel.bottom() - (size.height - SAFE.bottom)).abs() < 1.0,
             "a sheet as wide as the window at its foot: {panel:?} at {size:?}"
         );
         // The game's own controls around the report are the game screen's to place.
@@ -547,9 +544,9 @@ fn menu_card_preserves_its_shape_and_touch_targets_across_rotation_and_insets() 
                 "{target:?}"
             );
             assert!(target.y >= bottom && target.x >= card.x);
-            assert!(target.x + target.width <= card.x + card.width);
-            bottom = target.y + target.height;
-            assert!(bottom <= card.y + card.height);
+            assert!(target.right() <= card.right());
+            bottom = target.bottom();
+            assert!(bottom <= card.bottom());
         }
         assert_eq!(layout_faults(&mut page), Vec::<String>::new(), "{size:?}");
     }

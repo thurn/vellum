@@ -31,7 +31,7 @@ pub fn menu(profile: Profile, words: &Words, press: Action) -> Option<Element> {
     let mut button = icon_button(icons::MENU, &words.format(&Msg::screen_menu()));
     button.press = Some(press);
     button.anchor = Some(Anchor::Point(
-        Vec2::new(slot.x + slot.width, slot.y + slot.height / 2.0),
+        Vec2::new(slot.right(), slot.y + slot.height / 2.0),
         Vec2::new(1.0, 0.5),
     ));
     Some(button)
@@ -117,7 +117,7 @@ pub fn clear_of_shared_piles(profile: Profile, area: Rect, shared: bool) -> Rect
         return area;
     };
     let left = area.x.max(piles + space::M);
-    let right = (area.x + area.width).min(end - space::M);
+    let right = area.right().min(end - space::M);
     Rect {
         x: left,
         width: (right - left).max(0.0),
@@ -137,11 +137,7 @@ pub fn clear_of_shared_piles(profile: Profile, area: Rect, shared: bool) -> Rect
 pub fn phase_box(slot: Rect, shared: bool) -> Rect {
     let side = f32::from(icons::PHASE_SIDE);
     Rect {
-        x: if shared {
-            slot.x + slot.width - side
-        } else {
-            slot.x
-        },
+        x: if shared { slot.right() - side } else { slot.x },
         y: slot.y + (slot.height - side) / 2.0,
         width: side,
         height: side,

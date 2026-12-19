@@ -32,7 +32,7 @@ fn about_follows_the_host_version_and_scrolls_through_the_license_notices() {
     page.wheel(point, Vec2::new(0.0, -8000.0));
     page.still();
     let licenses_title = page.find("text \"Licenses\"").rect();
-    assert!(licenses_title.y >= body.y && licenses_title.y < body.y + body.height);
+    assert!(licenses_title.y >= body.y && licenses_title.y < body.bottom());
     let tree = page.tree();
     assert!(tree.contains("Apache-2.0"));
     assert!(tree.contains("MIT License"));
@@ -61,7 +61,7 @@ fn the_host_commit_and_release_stay_in_the_column_with_large_type() {
     let width = page.find("region \"menu body\"").rect();
     for name in ["Vellum", "v12345", "abd6574"] {
         let part = page.find(&format!("text \"{name}\"")).rect();
-        assert!(part.x >= width.x && part.x + part.width <= width.x + width.width);
+        assert!(part.x >= width.x && part.right() <= width.right());
     }
 }
 

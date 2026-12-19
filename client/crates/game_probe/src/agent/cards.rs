@@ -38,8 +38,8 @@ fn shows_a_top_card(frame: &Frame, pile: u32) -> bool {
         let at = bounds(card);
         card.role == Role::Card
             && card.opacity > 0.0
-            && (at.x..=at.x + at.width).contains(&middle.0)
-            && (at.y..=at.y + at.height).contains(&middle.1)
+            && (at.x..=at.right()).contains(&middle.0)
+            && (at.y..=at.bottom()).contains(&middle.1)
     })
 }
 
@@ -93,7 +93,7 @@ pub(super) fn opening_cards_on_screen(frame: &Frame, context: &Context) -> Vec<F
             }
             let rect = visible_bounds(card)?;
             // Allow half a logical point for rounding where the outline meets the edge.
-            if rect.x >= left - 0.5 && rect.x + rect.width <= right + 0.5 {
+            if rect.x >= left - 0.5 && rect.right() <= right + 0.5 {
                 return None;
             }
             let subject = Subject {

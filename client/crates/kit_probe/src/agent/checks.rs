@@ -161,16 +161,13 @@ pub fn on_screen(frame: &Frame, context: &Context) -> Vec<Fault> {
                 false
             } else if element.role == Role::Card && element.state.has(StateBits::HOVERED) {
                 // Half a point of slack for rounding where a card meets the edge exactly.
-                rect.y < safe.y - 0.5
-                    || rect.x < safe.x - 0.5
-                    || rect.x + rect.width > safe.x + safe.width + 0.5
+                rect.y < safe.y - 0.5 || rect.x < safe.x - 0.5 || rect.right() > safe.right() + 0.5
             } else if element.role == Role::Card {
                 // Use raw axis overlap rather than `intersection` because an edge-on card
                 // during a flip can project to zero width or height, which `intersection` treats
                 // as empty (`None`) even when the card is inside the safe area.
-                let overlap_x = (safe.x + safe.width).min(rect.x + rect.width) - safe.x.max(rect.x);
-                let overlap_y =
-                    (safe.y + safe.height).min(rect.y + rect.height) - safe.y.max(rect.y);
+                let overlap_x = safe.right().min(rect.right()) - safe.x.max(rect.x);
+                let overlap_y = safe.bottom().min(rect.bottom()) - safe.y.max(rect.y);
                 overlap_x < side.min(rect.width) || overlap_y < side.min(rect.height)
             } else {
                 !contains(safe, rect)

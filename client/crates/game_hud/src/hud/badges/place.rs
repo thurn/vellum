@@ -18,8 +18,8 @@ fn prompt_bar(input: &HudIn<'_>) -> Rect {
         window.size.height - window.safe_area.bottom - kit_ui::layout::DOCK_BOTTOM,
     );
     if let Some(slot) = input.profile.slot(SlotName::PromptBar) {
-        right = right.max(slot.rect.x + slot.rect.width);
-        bottom = bottom.max(slot.rect.y + slot.rect.height);
+        right = right.max(slot.rect.right());
+        bottom = bottom.max(slot.rect.bottom());
         // A window shorter than `SHORT_WINDOW_HEIGHT` scales the dock down into its corner
         // and tightens its bottom margin, so the buttons stand lower than the slot
         // (`scale_short_dock` in `prompts::bar::question`).
@@ -29,7 +29,7 @@ fn prompt_bar(input: &HudIn<'_>) -> Rect {
                 / (size::SHORT_WINDOW_HEIGHT - size::MIN_WINDOW_HEIGHT))
                 .clamp(0.0, 1.0);
             let inset = kit_ui::layout::DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN;
-            bottom = slot.rect.y + slot.rect.height + kit_ui::layout::DOCK_BOTTOM - inset;
+            bottom = slot.rect.bottom() + kit_ui::layout::DOCK_BOTTOM - inset;
         }
     }
     // The bar is as wide as its slot, or half the window where the profile places none.
@@ -74,7 +74,7 @@ pub(super) fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<
             .slot(SlotName::RevealedPile)
             .filter(|slot| kit_scene::hit::intersection(area, slot.rect).is_some())
         {
-            area.y = pile.rect.y + pile.rect.height + space::S;
+            area.y = pile.rect.bottom() + space::S;
         }
     } else if area.x + area.width / 2.0 < input.window.size.width / 2.0 {
         area.x += step;
@@ -117,7 +117,7 @@ pub(super) fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<
             ..area
         };
         if kit_scene::hit::intersection(first, stops).is_some() {
-            area.x = stops.x + stops.width + space::S + step;
+            area.x = stops.right() + space::S + step;
         }
     }
     if side != Side::YOU && kit_scene::hit::intersection(area, prompt_bar(input)).is_some() {
@@ -127,7 +127,7 @@ pub(super) fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<
         // "To Combat") are. A plate is opaque to presses, so it would sit over a button. The
         // row goes under the bar instead, or when the window has no room there, ends where the
         // bar's slot begins.
-        let below = bar.y + bar.height + space::S;
+        let below = bar.bottom() + space::S;
         if below + area.height <= input.window.size.height {
             area.y = below;
         } else {

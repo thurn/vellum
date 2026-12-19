@@ -90,7 +90,7 @@ pub fn pill_corner(profile: Profile, tuning: Revealed, monitor: Option<Rect>) ->
     let log_bottom = profile
         .slot(SlotName::LogToggle)
         .map_or(0.0, |slot| slot.rect.y + size::ICON_BUTTON + space::S);
-    let monitor_bottom = monitor.map_or(0.0, |rect| rect.y + rect.height + space::S);
+    let monitor_bottom = monitor.map_or(0.0, |r| r.bottom() + space::S);
     Vec2::new(corner.x, corner.y.max(log_bottom).max(monitor_bottom))
 }
 

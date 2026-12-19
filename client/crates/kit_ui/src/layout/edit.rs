@@ -424,8 +424,8 @@ impl Layer {
             for (bounds, _) in selection.geometry(layout) {
                 let line = rect_of(bounds);
                 left = left.min(line.x);
-                right = right.max(line.x + line.width);
-                bottom = bottom.max(line.y + line.height);
+                right = right.max(line.right());
+                bottom = bottom.max(line.bottom());
             }
             Rect {
                 x: left,

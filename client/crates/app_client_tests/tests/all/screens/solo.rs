@@ -305,7 +305,7 @@ fn large_text_in_a_short_window_leaves_start_within_reach_after_the_commander_co
     page.still();
     let start = page.find(START).rect();
     let area = page.find("region \"menu body\"").rect();
-    assert!(start.y >= area.y && start.y + start.height <= area.y + area.height);
+    assert!(start.y >= area.y && start.bottom() <= area.bottom());
     assert_eq!(page.focused_name(), "Start");
     assert!(!page.find(START).states().has(StateBits::DISABLED));
 }

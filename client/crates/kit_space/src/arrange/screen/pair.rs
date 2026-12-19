@@ -69,7 +69,7 @@ impl CascadeFan {
         let bounds = if second.is_some() {
             [drop_region(cascade_band, band), drop_region(fan_band, band)]
         } else {
-            let split = (base.x + base.width + fan.viewport.x) / 2.0;
+            let split = f32::midpoint(base.right(), fan.viewport.x);
             let both = (
                 cascade_band.0.min(fan_band.0),
                 cascade_band.1.max(fan_band.1),
@@ -86,7 +86,7 @@ impl CascadeFan {
                     both,
                     Rect {
                         x: split,
-                        width: band.x + band.width - split,
+                        width: band.right() - split,
                         ..band
                     },
                 ),
@@ -278,7 +278,7 @@ impl CascadeFan {
 }
 
 fn bottom(rect: Rect) -> f32 {
-    rect.y + rect.height
+    rect.bottom()
 }
 
 fn clamp_band(top: f32, end: f32, region: Rect) -> (f32, f32) {

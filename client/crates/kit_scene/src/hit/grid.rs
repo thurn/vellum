@@ -148,8 +148,8 @@ impl Grid {
         }
         let element = &frame.resolved[index as usize];
         let inset = 0.01_f32.min(area.width / 4.0).min(area.height / 4.0);
-        let (left, right) = (area.x + inset, area.x + area.width - inset);
-        let (top, bottom) = (area.y + inset, area.y + area.height - inset);
+        let (left, right) = (area.x + inset, area.right() - inset);
+        let (top, bottom) = (area.y + inset, area.bottom() - inset);
         [
             Vec2::new(left, top),
             Vec2::new(right, top),
@@ -194,8 +194,8 @@ impl Grid {
                 return;
             }
             if let Some(shared) = intersection(area, box_of(other)) {
-                xs.extend([shared.x, shared.x + shared.width]);
-                ys.extend([shared.y, shared.y + shared.height]);
+                xs.extend([shared.x, shared.right()]);
+                ys.extend([shared.y, shared.bottom()]);
             }
         };
         if pick_table.can_fast_path() {
@@ -252,8 +252,8 @@ impl Grid {
                 continue;
             }
             if let Some(shared) = intersection(area, box_of(other)) {
-                xs.extend([shared.x, shared.x + shared.width]);
-                ys.extend([shared.y, shared.y + shared.height]);
+                xs.extend([shared.x, shared.right()]);
+                ys.extend([shared.y, shared.bottom()]);
             }
         }
         if shear != Shear::NONE {
@@ -437,13 +437,11 @@ impl Grid {
         let area_corners = [
             self.shear.to_screen(Vec2::new(self.area.x, self.area.y)),
             self.shear
-                .to_screen(Vec2::new(self.area.x + self.area.width, self.area.y)),
-            self.shear.to_screen(Vec2::new(
-                self.area.x + self.area.width,
-                self.area.y + self.area.height,
-            )),
+                .to_screen(Vec2::new(self.area.right(), self.area.y)),
             self.shear
-                .to_screen(Vec2::new(self.area.x, self.area.y + self.area.height)),
+                .to_screen(Vec2::new(self.area.right(), self.area.bottom())),
+            self.shear
+                .to_screen(Vec2::new(self.area.x, self.area.bottom())),
         ];
         self.pick_table
             .specialize_for_target(index, area_corners, has_descendants_or_shown);

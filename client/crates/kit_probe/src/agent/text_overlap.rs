@@ -105,9 +105,9 @@ fn hidden(
     };
     let corners = [
         Vec2::new(under.x, under.y),
-        Vec2::new(under.x + under.width, under.y),
-        Vec2::new(under.x, under.y + under.height),
-        Vec2::new(under.x + under.width, under.y + under.height),
+        Vec2::new(under.right(), under.y),
+        Vec2::new(under.x, under.bottom()),
+        Vec2::new(under.right(), under.bottom()),
     ];
     frame
         .paint_order()

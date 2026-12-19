@@ -141,8 +141,8 @@ impl ScreenColumn {
             .overflow(Overflow::Scroll);
         content.style.padding = [
             bounds.y - safe.top,
-            window.size.width - safe.right - (bounds.x + bounds.width),
-            window.size.height - safe.bottom - (bounds.y + bounds.height),
+            window.size.width - safe.right - bounds.right(),
+            window.size.height - safe.bottom - bounds.bottom(),
             bounds.x - safe.left,
         ];
         let mut screen = column()
@@ -169,7 +169,7 @@ impl ScreenColumn {
             .width(dock.width)
             .children(buttons.into_iter().map(|button| self.action(button)));
         actions.anchor = Some(Anchor::Point(
-            Vec2::new(dock.x + dock.width / 2.0, dock.y + dock.height),
+            Vec2::new(dock.x + dock.width / 2.0, dock.bottom()),
             Vec2::new(0.5, 1.0),
         ));
         actions

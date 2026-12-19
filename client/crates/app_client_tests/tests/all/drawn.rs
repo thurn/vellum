@@ -177,8 +177,8 @@ fn the_discard_prompt_wraps_beside_a_crowded_hand() {
     let title = page.find(&format!("text \"{asks}\""));
     let submit = page.find("button \"Submit 0\"");
     let card = page.find("card \"Fractured Identity\"").rect();
-    assert!(title.rect().x > card.x + card.width);
-    assert!(title.rect().y + title.rect().height < submit.rect().y);
+    assert!(title.rect().x > card.right());
+    assert!(title.rect().bottom() < submit.rect().y);
     assert!((title.rect().width - submit.rect().width).abs() < 0.01);
     assert!(submit.state.has(StateBits::DISABLED));
 

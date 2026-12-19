@@ -133,16 +133,16 @@ fn the_required_rectangle_lies_inside_the_battlefield_at_every_compact_size() {
             for corner in camera.required_corners() {
                 assert!(
                     corner.x >= field.x - 0.01
-                        && corner.x <= field.x + field.width + 0.01
+                        && corner.x <= field.right() + 0.01
                         && corner.y >= field.y - 0.01
-                        && corner.y <= field.y + field.height + 0.01,
+                        && corner.y <= field.bottom() + 0.01,
                     "{window:?}: {corner} lies outside {field:?}"
                 );
             }
             let inset = window.safe_area;
             assert!(field.x >= inset.left && field.y >= inset.top);
-            assert!(field.x + field.width <= width - inset.right);
-            assert!(field.y + field.height <= height - inset.bottom);
+            assert!(field.right() <= width - inset.right);
+            assert!(field.bottom() <= height - inset.bottom);
         }
     }
 }
@@ -158,7 +158,7 @@ fn the_camera_uses_the_battlefield_between_the_player_strips() {
             "{window:?}: the battlefield begins below the opponent's strip"
         );
         assert!(
-            (camera.area.y + camera.area.height - bands.your_strip.top).abs() < 0.01,
+            (camera.area.bottom() - bands.your_strip.top).abs() < 0.01,
             "{window:?}: the battlefield ends above the viewer's strip"
         );
         assert!(camera.required_fits(), "{window:?}");

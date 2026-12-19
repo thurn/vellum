@@ -94,7 +94,7 @@ impl Region {
     pub fn screen_edges(&self, camera: &super::Camera) -> (f32, f32) {
         let y = self.area.y + self.area.height / 2.0;
         let at = |x: f32| camera.to_screen(glam::Vec3::new(x, y, 0.0)).x;
-        (at(self.area.x), at(self.area.x + self.area.width))
+        (at(self.area.x), at(self.area.right()))
     }
 
     /// Whether the region faces the viewer across the table.

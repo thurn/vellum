@@ -114,7 +114,7 @@ fn band_rect(camera: &Camera, plane: LiftedPlane, band: Range<f32>) -> Rect {
     } = plane
     {
         let bounds = Bounds::of(camera.card_box(&source).0);
-        let limit = room.x + room.width;
+        let limit = room.right();
         let to_left = bounds.min.x.clamp(room.x, limit) - room.x;
         let right_edge = bounds.max.x.clamp(room.x, limit);
         let to_right = limit - right_edge;

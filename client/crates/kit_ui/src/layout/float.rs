@@ -467,9 +467,9 @@ fn text_meets(node: &Node, rect: Rect, shift: Vec2) -> bool {
     let text = node.block.is_some()
         && node.content.width > 0.0
         && node.content.height > 0.0
-        && x < rect.x + rect.width
+        && x < rect.right()
         && rect.x < x + node.content.width
-        && y < rect.y + rect.height
+        && y < rect.bottom()
         && rect.y < y + node.content.height;
     text || (node.children.iter()).any(|child| text_meets(child, rect, shift))
 }

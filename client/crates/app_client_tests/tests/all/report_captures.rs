@@ -48,9 +48,9 @@ fn the_pick_centres_its_cards_in_the_safe_area() {
     let mut page = captured("telling-time-phone-pick");
     let first = page.find("card \"Memory Lapse\" #54").rect;
     let last = page.find("card \"Crystal Spray\" #52").rect;
-    let centre_x = f32::midpoint(first.x, last.x + last.width);
+    let centre_x = f32::midpoint(first.x, last.right());
     let top = first.y.min(last.y);
-    let bottom = (first.y + first.height).max(last.y + last.height);
+    let bottom = first.bottom().max(last.bottom());
     let centre_y = f32::midpoint(top, bottom);
     // The reported 393×852 window has a 59-point top inset and a 34-point bottom inset. The
     // pick is a fan whose end cards are turned, and a turned card's box reaches past its

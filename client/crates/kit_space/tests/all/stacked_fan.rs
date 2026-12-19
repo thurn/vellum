@@ -43,9 +43,9 @@ fn a_long_search_stacks_its_ends_inside_the_viewport() {
             view.scroll_to(offset);
             let shown: Vec<_> = (0..count).map(|i| view.shown(i).expect("shown")).collect();
             for (index, item) in shown.iter().enumerate() {
-                let right = item.rect.x + item.rect.width;
+                let right = item.rect.right();
                 assert!(
-                    item.rect.x >= region.x && right <= region.x + region.width,
+                    item.rect.x >= region.x && right <= region.right(),
                     "{count} cards at {offset}: card {index} spans {}..{right}, outside the view",
                     item.rect.x
                 );
@@ -79,7 +79,7 @@ fn a_short_search_is_one_fan() {
     assert!(view.limit() <= 0.0, "a short search does not scroll");
     let first = view.shown(0).expect("shown");
     let last = view.shown(2).expect("shown");
-    let middle = (first.rect.x + last.rect.x + last.rect.width) / 2.0;
+    let middle = f32::midpoint(first.rect.x, last.rect.right());
     assert!(
         (middle - (region.x + region.width / 2.0)).abs() < 1.0,
         "centred"

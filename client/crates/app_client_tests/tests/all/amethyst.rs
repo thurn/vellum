@@ -246,7 +246,7 @@ fn short_pages_reveal_each_target_and_preserve_group_and_scroll_on_a_return() {
         let body = page.find("region \"menu body\"").rect();
         // The scroll fade occupies the last four points at either end.
         assert!(focus.rect.y >= body.y + 4.0);
-        assert!(focus.rect.y + focus.rect.height <= body.y + body.height - 4.0);
+        assert!(focus.rect.bottom() <= body.bottom() - 4.0);
         if before == focus.id {
             break;
         }
@@ -427,7 +427,7 @@ fn a_compact_deck_list_reveals_every_row_and_returns_to_the_scrolled_field() {
         }
         seen.push(focused.id);
         assert!(focused.rect.y >= body.y - 1.0);
-        assert!(focused.rect.y + focused.rect.height <= body.y + body.height + 1.0);
+        assert!(focused.rect.bottom() <= body.bottom() + 1.0);
         page.nav(Nav::Down);
         page.still();
     }
@@ -473,7 +473,7 @@ fn a_vertical_swipe_on_effort_scrolls_without_changing_the_level() {
     let slider = page.find("slider \"AI effort\"").rect();
     assert!(slider.y < start.y - 30.0);
     let start = slider.centre();
-    let end = Vec2::new(slider.x + slider.width, start.y + 2.0);
+    let end = Vec2::new(slider.right(), start.y + 2.0);
     for (phase, at) in [
         (PointerPhase::Down, start),
         (PointerPhase::Move, end),
@@ -494,8 +494,8 @@ fn dragging_the_scrollbar_exposes_start_without_activating_a_control() {
     constructed(&mut page);
     rotate(&mut page);
     let body = page.find("region \"menu body\"").rect();
-    let start = Vec2::new(body.x + body.width - 8.0, body.y + 11.0);
-    let bottom = Vec2::new(start.x, body.y + body.height - 8.0);
+    let start = Vec2::new(body.right() - 8.0, body.y + 11.0);
+    let bottom = Vec2::new(start.x, body.bottom() - 8.0);
     for (phase, point) in [
         (PointerPhase::Down, start),
         (PointerPhase::Move, bottom),
@@ -505,7 +505,7 @@ fn dragging_the_scrollbar_exposes_start_without_activating_a_control() {
     }
     page.still();
     let button = page.find("button \"Start\"").rect();
-    assert!(button.y >= body.y && button.y + button.height <= body.y + body.height + 1.0);
+    assert!(button.y >= body.y && button.bottom() <= body.bottom() + 1.0);
     assert_eq!(page.client_mut().handoff()["start"]["fair"], true);
 }
 
@@ -745,7 +745,7 @@ fn the_exit_belongs_to_its_own_group_and_quits_once_on_release() {
         assert!((below.y - above.y - above.height - gap).abs() <= 1.0);
     }
     for action in &actions {
-        assert!(action.y >= menu.y && action.y + action.height <= menu.y + menu.height);
+        assert!(action.y >= menu.y && action.bottom() <= menu.bottom());
     }
     page.nav_to(Nav::Down, "About");
     page.key(KeyCode::Tab);

@@ -56,7 +56,7 @@ fn a_share_control_stands_over_each_recipient() {
         let control = page.find(&format!("region \"share {slot}\"")).rect;
         let card = page.find(&format!("card #{slot}")).rect;
         assert!(
-            control.x >= card.x && control.x + control.width <= card.x + card.width,
+            control.x >= card.x && control.right() <= card.right(),
             "the share over #{slot} stays within the card's width: {control:?}, {card:?}"
         );
         assert!((centre(control).1 - centre(card).1).abs() < 1.0);

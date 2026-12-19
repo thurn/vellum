@@ -66,7 +66,7 @@ pub(super) fn bar_column(profile: Profile) -> Element {
         let window = profile.window();
         let scale = (window.size.height / size::SHORT_WINDOW_HEIGHT).min(1.0);
         if scale < 1.0 {
-            let corner_x = bounds.x + bounds.width + DOCK_RIGHT * (1.0 - scale);
+            let corner_x = bounds.right() + DOCK_RIGHT * (1.0 - scale);
             let width = if let Some(stops_right) = stops_right(profile) {
                 let available = (corner_x - stops_right - space::M) / scale;
                 bounds.width.min(available.max(size::BUTTON_WIDTH))
@@ -77,15 +77,15 @@ pub(super) fn bar_column(profile: Profile) -> Element {
         }
         let root_right = window.size.width - window.safe_area.right - DOCK_RIGHT;
         let root_bottom = window.size.height - window.safe_area.bottom - DOCK_BOTTOM;
-        let left = bounds.x + bounds.width - root_right;
-        let top = bounds.y + bounds.height - root_bottom;
+        let left = bounds.right() - root_right;
+        let top = bounds.bottom() - root_bottom;
         // Keep the column in the root's flex layout so its title wraps with the buttons.
         // The desktop's phase stops stay beside the life total even when a smaller window
         // brings them close to the action dock. Wrap the dock before it reaches those stops.
         let width = if let Some(stops_right) = stops_right(profile) {
             bounds
                 .width
-                .min((bounds.x + bounds.width - stops_right - space::M).max(size::BUTTON_WIDTH))
+                .min((bounds.right() - stops_right - space::M).max(size::BUTTON_WIDTH))
         } else {
             bounds.width
         };
@@ -127,8 +127,7 @@ pub(super) fn scale_short_dock_clear(
         let t = ((size::SHORT_WINDOW_HEIGHT - window.size.height)
             / (size::SHORT_WINDOW_HEIGHT - size::MIN_WINDOW_HEIGHT))
             .clamp(0.0, 1.0);
-        bounds.y + bounds.height + DOCK_BOTTOM
-            - (DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN)
+        bounds.bottom() + DOCK_BOTTOM - (DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN)
     } else {
         window.size.height - window.safe_area.bottom - DOCK_BOTTOM
     };
@@ -156,9 +155,7 @@ pub(super) fn scale_short_dock_clear(
         .flatten()
         .any(|view| view.stack_with_resolving().next().is_some());
     let lift = match profile.layout().stack_reservation(&camera) {
-        Some((low, high))
-            if stacked && bounds.x + bounds.width > low.x && foot - height < high.y =>
-        {
+        Some((low, high)) if stacked && bounds.right() > low.x && foot - height < high.y => {
             lift.min((foot - height - (high.y + space::S)).max(0.0))
         }
         _ => lift,
@@ -186,8 +183,8 @@ fn scale_short_dock_above(mut dock: Element, profile: Profile, lift: f32) -> Ele
         .clamp(0.0, 1.0);
     let bottom_inset = DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN;
     let corner = Vec2::new(
-        bounds.x + bounds.width + DOCK_RIGHT * (1.0 - scale),
-        bounds.y + bounds.height + DOCK_BOTTOM - bottom_inset - lift,
+        bounds.right() + DOCK_RIGHT * (1.0 - scale),
+        bounds.bottom() + DOCK_BOTTOM - bottom_inset - lift,
     );
     // Because the scaled dock is anchored, Taffy lays it out under `MaxContent` width; give
     // unconstrained text children the dock's `max_width` so long titles wrap during measurement

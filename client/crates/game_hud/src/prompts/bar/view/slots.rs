@@ -70,9 +70,7 @@ impl<'a> PromptSlots<'a> {
                 let band = clear_of_shared_piles(profile, phase.rect, shared);
                 (view, phase_box(band, shared))
             });
-        let phase = phase_icon.map_or((bar.x, bar.x), |(_, bounds)| {
-            (bounds.x, bounds.x + bounds.width)
-        });
+        let phase = phase_icon.map_or((bar.x, bar.x), |(_, bounds)| (bounds.x, bounds.right()));
         let opening = input.view.is_some_and(crate::screens::opening::in_opening)
             && !input
                 .prompt
@@ -84,7 +82,7 @@ impl<'a> PromptSlots<'a> {
                 profile.slot(SlotName::Opening),
             )
         {
-            dock.y = room.rect.y + room.rect.height - wrapped.dock_bottom - dock.height;
+            dock.y = room.rect.bottom() - wrapped.dock_bottom - dock.height;
         }
         Some(Self {
             bar,
@@ -112,10 +110,10 @@ impl<'a> PromptSlots<'a> {
     pub(super) fn phase_icon(&self, pill: Option<Rect>) -> Option<Element> {
         let (view, bounds) = self.phase_icon.filter(|_| !self.held)?;
         let covered = pill.is_some_and(|pill| {
-            pill.x < bounds.x + bounds.width
-                && bounds.x < pill.x + pill.width
-                && pill.y < bounds.y + bounds.height
-                && bounds.y < pill.y + pill.height
+            pill.x < bounds.right()
+                && bounds.x < pill.right()
+                && pill.y < bounds.bottom()
+                && bounds.y < pill.bottom()
         });
         (!covered).then(|| crate::hud::phase::icon(view, bounds))
     }
@@ -125,7 +123,7 @@ impl<'a> PromptSlots<'a> {
     /// ends.
     pub(super) fn middle_room(&self) -> (f32, f32) {
         let (phase_left, phase_right) = self.phase;
-        let (start, end) = (self.middle.x, self.middle.x + self.middle.width);
+        let (start, end) = (self.middle.x, self.middle.right());
         if phase_right <= phase_left {
             (start, end)
         } else if phase_left + phase_right > start + end {
@@ -144,11 +142,11 @@ impl<'a> PromptSlots<'a> {
     }
 
     pub(super) fn strip_top(&self) -> f32 {
-        self.clearance.y + self.clearance.height
+        self.clearance.bottom()
     }
 
     pub(super) fn dock_bottom(&self) -> f32 {
-        let bottom = self.dock.y + self.dock.height;
+        let bottom = self.dock.bottom();
         if self.opening {
             return bottom;
         }
@@ -168,16 +166,11 @@ impl<'a> PromptSlots<'a> {
     ) -> (Rect, usize) {
         let bottom = self.dock_bottom();
         let height = self.dock.height;
-        let strip = rect(
-            (self.dock.x + self.dock.width) - width,
-            bottom - height,
-            width,
-            height,
-        );
+        let strip = rect(self.dock.right() - width, bottom - height, width, height);
         let raised = bottom < self.dock.y + height;
         let middle = |width| {
             raised
-                .then(|| self.middle((self.dock.x + self.dock.width) - width, width, height))
+                .then(|| self.middle(self.dock.right() - width, width, height))
                 .flatten()
         };
         if raised && let Some(scene) = self.scene {
@@ -270,17 +263,17 @@ impl<'a> PromptSlots<'a> {
     ) -> Option<Rect> {
         let left = left.min(self.middle_end() - width);
         let mut top = if up {
-            self.middle.y + self.middle.height - height
+            self.middle.bottom() - height
         } else {
             self.middle.y
         };
         // A box that reaches the phase button's column starts below the button.
         if let Some(button) = self.phase_corner
-            && left < button.x + button.width
+            && left < button.right()
             && button.x < left + width
-            && top < button.y + button.height
+            && top < button.bottom()
         {
-            top = top.max(button.y + button.height + self.metrics.gap);
+            top = top.max(button.bottom() + self.metrics.gap);
         }
         (!self.held
             && left >= self.middle_start()

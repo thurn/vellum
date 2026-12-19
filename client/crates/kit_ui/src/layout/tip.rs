@@ -327,10 +327,10 @@ fn any_node(node: &super::Node, test: &impl Fn(&super::Node) -> bool) -> bool {
 
 /// Whether two boxes share some area, not just an edge.
 fn overlaps(a: Rect, b: Rect) -> bool {
-    a.x < b.x + b.width && b.x < a.x + a.width && a.y < bottom(b) && b.y < bottom(a)
+    a.x < b.right() && b.x < a.right() && a.y < bottom(b) && b.y < bottom(a)
 }
 
 /// The `y` of a box's bottom edge.
 fn bottom(rect: Rect) -> f32 {
-    rect.y + rect.height
+    rect.bottom()
 }

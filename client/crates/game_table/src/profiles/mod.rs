@@ -452,7 +452,7 @@ impl<'a> Profile<'a> {
             return bounds;
         };
         let x = bounds.x.max(left);
-        let end = (bounds.x + bounds.width).min(right).max(x);
+        let end = bounds.right().min(right).max(x);
         Rect {
             x,
             width: end - x,
@@ -581,7 +581,7 @@ impl<'a> Profile<'a> {
                 centred(self.in_region(bounds, side), self.player_centre(side))
             }
             Region::BelowPlayerOpponent => {
-                let bottom = bounds.y + bounds.height;
+                let bottom = bounds.bottom();
                 let top = self.player_centre(opponent).y.clamp(bounds.y, bottom);
                 self.in_region(
                     Rect {
@@ -661,8 +661,8 @@ impl<'a> Profile<'a> {
             .card_corners(pose.transform())
             .into_iter()
             .map(|corner| corner.y)
-            .fold(bounds.y + bounds.height, f32::min);
-        let bottom = top.clamp(bounds.y, bounds.y + bounds.height);
+            .fold(bounds.bottom(), f32::min);
+        let bottom = top.clamp(bounds.y, bounds.bottom());
         Rect {
             height: bottom - bounds.y,
             ..bounds

@@ -24,8 +24,8 @@ fn clamp_to_area(corner: Vec2, size: Option<Vec2>, area: Rect) -> Vec2 {
     let Some(size) = size else {
         return corner;
     };
-    let max_x = (area.x + area.width - size.x).max(area.x);
-    let max_y = (area.y + area.height - size.y).max(area.y);
+    let max_x = (area.right() - size.x).max(area.x);
+    let max_y = (area.bottom() - size.y).max(area.y);
     Vec2::new(corner.x.clamp(area.x, max_x), corner.y.clamp(area.y, max_y))
 }
 
@@ -43,19 +43,16 @@ fn clear_of_toggle(
         return corner;
     };
     let overlaps = |c: &Rect, top: f32| {
-        c.x < corner.x + size.x
-            && c.x + c.width > corner.x
-            && c.y < top + size.y
-            && c.y + c.height > top
+        c.x < corner.x + size.x && c.right() > corner.x && c.y < top + size.y && c.bottom() > top
     };
     let toggle_hit = toggle.filter(|toggle| overlaps(toggle, corner.y));
     let control_bottom = controls
         .iter()
         .filter(|c| overlaps(c, corner.y) && c.y < corner.y)
-        .map(|c| c.y + c.height)
+        .map(|r| r.bottom())
         .reduce(f32::max);
     let Some(first_bottom) = toggle_hit
-        .map(|t| t.y + t.height)
+        .map(Rect::bottom)
         .into_iter()
         .chain(control_bottom)
         .reduce(f32::max)
@@ -65,23 +62,23 @@ fn clear_of_toggle(
     let margin = space::S;
     let below = first_bottom + margin;
     let mut y = below;
-    while y + size.y <= area.y + area.height {
+    while y + size.y <= area.bottom() {
         let Some(bottom) = controls
             .iter()
             .filter(|c| overlaps(c, y))
-            .map(|c| c.y + c.height)
+            .map(|r| r.bottom())
             .reduce(f32::max)
         else {
             return Vec2::new(corner.x, y);
         };
         y = bottom + margin;
     }
-    if below + size.y <= area.y + area.height {
+    if below + size.y <= area.bottom() {
         return Vec2::new(corner.x, below);
     }
     if let Some(toggle) = toggle_hit {
-        let right = toggle.x + toggle.width + margin;
-        if right + size.x <= area.x + area.width {
+        let right = toggle.right() + margin;
+        if right + size.x <= area.right() {
             return Vec2::new(right, corner.y);
         }
     }
@@ -96,10 +93,7 @@ fn avoid_controls(corner: Vec2, size: Option<Vec2>, area: Rect, controls: &[Rect
         return corner;
     };
     let overlaps = |c: &Rect, top: f32| {
-        c.x < corner.x + size.x
-            && c.x + c.width > corner.x
-            && c.y < top + size.y
-            && c.y + c.height > top
+        c.x < corner.x + size.x && c.right() > corner.x && c.y < top + size.y && c.bottom() > top
     };
     let margin = space::S;
     let mut y = corner.y;
@@ -135,10 +129,7 @@ fn avoid_controls_horizontally(
         return corner;
     };
     let hits = |c: &Rect, left: f32| {
-        c.x < left + size.x
-            && c.x + c.width > left
-            && c.y < corner.y + size.y
-            && c.y + c.height > corner.y
+        c.x < left + size.x && c.right() > left && c.y < corner.y + size.y && c.bottom() > corner.y
     };
     if !controls.iter().any(|c| hits(c, corner.x)) {
         return corner;
@@ -148,7 +139,7 @@ fn avoid_controls_horizontally(
         !controls.iter().any(|c| hits(c, left)) && !toggle.is_some_and(|t| hits(&t, left))
     };
     let mut x = corner.x;
-    while x + size.x <= area.x + area.width {
+    while x + size.x <= area.right() {
         if clear(x) {
             return Vec2::new(x, corner.y);
         }
@@ -156,7 +147,7 @@ fn avoid_controls_horizontally(
             .iter()
             .chain(toggle.iter())
             .filter(|c| hits(c, x))
-            .map(|c| c.x + c.width)
+            .map(|r| r.right())
             .reduce(f32::max)
         else {
             break;

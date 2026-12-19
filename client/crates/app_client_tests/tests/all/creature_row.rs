@@ -34,7 +34,7 @@ fn row_centre_x(frame: &Frame, place: &str) -> f32 {
         if element.role == Role::Card && element.place.label() == place {
             let rect = bounds(element);
             left = left.min(rect.x);
-            right = right.max(rect.x + rect.width);
+            right = right.max(rect.right());
             found = true;
         }
     }

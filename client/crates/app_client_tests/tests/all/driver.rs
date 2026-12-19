@@ -238,10 +238,7 @@ fn a_press_lands_inside_the_uncovered_part_of_its_element() {
         panic!("one press: {presses:?}");
     };
     assert!(
-        point.x > rect.x
-            && point.x < rect.x + rect.width
-            && point.y > rect.y
-            && point.y < rect.y + rect.height,
+        point.x > rect.x && point.x < rect.right() && point.y > rect.y && point.y < rect.bottom(),
         "{point} outside {rect:?}"
     );
     assert_eq!(kit_scene::hit::hit(&frame, *point), Some(element.index));

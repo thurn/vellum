@@ -100,17 +100,13 @@ impl Table {
             let x = if pile == 0 {
                 region.x + 1.0
             } else {
-                region.x + region.width - 1.0
+                region.right() - 1.0
             };
             return (region.width > 2.0).then(|| Vec2::new(x, region.y + region.height / 2.0));
         }
         let region = self.tray.arrangement.grids.get(pile)?.view.region();
-        (region.width > 1.0 && region.height > 0.0).then(|| {
-            Vec2::new(
-                region.x + region.width - 1.0,
-                region.y + region.height / 2.0,
-            )
-        })
+        (region.width > 1.0 && region.height > 0.0)
+            .then(|| Vec2::new(region.right() - 1.0, region.y + region.height / 2.0))
     }
 
     /// The nearest slot in the order tray, measured from its resting positions.
@@ -161,8 +157,8 @@ impl Table {
     pub fn tray_grid_at(&self, point: Vec2) -> Option<usize> {
         (self.tray.arrangement.grids.iter()).position(|grid| {
             grid.view.clip().is_some_and(|clip| {
-                (clip.x..=clip.x + clip.width).contains(&point.x)
-                    && (clip.y..=clip.y + clip.height).contains(&point.y)
+                (clip.x..=clip.right()).contains(&point.x)
+                    && (clip.y..=clip.bottom()).contains(&point.y)
             })
         })
     }

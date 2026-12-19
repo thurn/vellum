@@ -180,12 +180,12 @@ fn a_surveil_keeps_both_drop_targets_in_a_tall_window() {
                     "a box a press target across at {at}: {area:?}"
                 );
                 assert!(
-                    area.x >= 0.0 && area.x + area.width <= width,
+                    area.x >= 0.0 && area.right() <= width,
                     "a box on screen at {at}: {area:?}"
                 );
             }
             assert!(
-                grave.x + grave.width <= deck.x,
+                grave.right() <= deck.x,
                 "the graveyard left of the library, apart, at {at}: {boxes:?}"
             );
             let poses = table.tray_poses(&held);

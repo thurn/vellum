@@ -77,8 +77,7 @@ fn every_named_slot_fits_in_each_test_window() {
                 assert!(slot.width > 0.0 && slot.height > 0.0, "{name}: {slot:?}");
                 assert!(slot.x >= bounds.x && slot.y >= bounds.y, "{name}: {slot:?}");
                 assert!(
-                    slot.x + slot.width <= bounds.x + bounds.width
-                        && slot.y + slot.height <= bounds.y + bounds.height,
+                    slot.right() <= bounds.right() && slot.bottom() <= bounds.bottom(),
                     "{name}: {slot:?} outside {bounds:?}"
                 );
             }
@@ -241,7 +240,7 @@ fn a_two_player_table_is_two_regions_at_the_profiles_positions() {
         assert_eq!(you.orientation, Orientation::Upright, "{name}");
         assert_eq!(theirs.orientation, Orientation::Turned, "{name}");
         let [low, high] = layout.camera.required;
-        assert_eq!((you.area.y, you.area.y + you.area.height), (low.y, 0.0));
+        assert_eq!((you.area.y, you.area.bottom()), (low.y, 0.0));
         assert_eq!((theirs.area.y, theirs.area.height), (0.0, high.y));
         for row in [layout.creatures, layout.lands, layout.others] {
             assert_eq!(you.row_y(row.y).to_bits(), row.y.to_bits(), "{name}");

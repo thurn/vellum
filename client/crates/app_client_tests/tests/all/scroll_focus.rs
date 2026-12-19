@@ -250,8 +250,7 @@ fn rows(frame: &Frame) -> Vec<(usize, bool)> {
         .filter(|(_, element)| element.parent as usize == list && element.role == Role::Button)
         .map(|(index, element)| {
             let rect = bounds(element);
-            let inside =
-                rect.y >= area.y - 0.5 && rect.y + rect.height <= area.y + area.height + 0.5;
+            let inside = rect.y >= area.y - 0.5 && rect.bottom() <= area.bottom() + 0.5;
             (index, inside, rect.y)
         })
         .collect();

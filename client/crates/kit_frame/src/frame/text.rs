@@ -44,10 +44,10 @@ impl BlockLook<'_> {
         }
         let clip = builder.frame.clips[usize::from(self.clip)];
         let pixels = self.camera.pixel_rect(rect);
-        pixels.x + pixels.width >= clip.x - 1.0
-            && pixels.x <= clip.x + clip.width + 1.0
-            && pixels.y + pixels.height >= clip.y - 1.0
-            && pixels.y <= clip.y + clip.height + 1.0
+        pixels.right() >= clip.x - 1.0
+            && pixels.x <= clip.right() + 1.0
+            && pixels.bottom() >= clip.y - 1.0
+            && pixels.y <= clip.bottom() + 1.0
     }
 }
 

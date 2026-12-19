@@ -27,7 +27,7 @@ impl Node {
         let Some(line) = block.lines.last() else {
             return;
         };
-        let mut x = label.content.x + line.rect.x + line.rect.width;
+        let mut x = label.content.x + line.rect.right();
         // Leave the middle of a toggle available to a pointer aimed at the row. The button
         // moves right past it, never left, where it would stand over the words.
         if self.element.role == Role::Toggle {
@@ -38,7 +38,7 @@ impl Node {
         }
         let baseline = label.content.y + text_top(label, block.height) + line.rect.y;
         let y = (baseline + (line.rect.height - info.rect.height) / 2.0)
-            .min(self.rect.y + self.rect.height - info.rect.height)
+            .min(self.rect.bottom() - info.rect.height)
             .max(self.rect.y);
         info.content.x += x - info.rect.x;
         info.content.y += y - info.rect.y;

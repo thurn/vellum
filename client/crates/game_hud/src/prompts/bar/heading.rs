@@ -236,7 +236,7 @@ fn dock_corner(input: &HudIn) -> Vec2 {
                 input.window.size.height - input.window.safe_area.bottom - DOCK_BOTTOM,
             )
         },
-        |s| Vec2::new(s.rect.x + s.rect.width, s.rect.y + s.rect.height),
+        |s| Vec2::new(s.rect.right(), s.rect.bottom()),
     )
 }
 
@@ -264,14 +264,13 @@ fn line(
     };
     let band_y = top + heading.line * height;
     let half = (heading.band * height / 2.0).max(style.size * style.line_height) + space::S;
-    let meets_band = |panel: kit_base::geometry::Rect| {
-        panel.y < band_y + half && panel.y + panel.height > band_y - half
-    };
+    let meets_band =
+        |panel: kit_base::geometry::Rect| panel.y < band_y + half && panel.bottom() > band_y - half;
     let log_right = input.log_open.then(|| {
         let shared = input.view.is_some_and(|view| view.shared.is_some());
         match crate::hud::log::Layout::for_table(input.profile, input.window, true, shared) {
             Some(crate::hud::log::Layout::Column { panel, .. }) => {
-                meets_band(panel).then_some(panel.x + panel.width + space::M)
+                meets_band(panel).then_some(panel.right() + space::M)
             }
             _ => None,
         }
@@ -279,7 +278,7 @@ fn line(
     let inspector_left = input
         .inspector_panel
         .filter(|panel| panel.x < safe_left + width / 2.0 && meets_band(*panel))
-        .map(|panel| panel.x + panel.width + space::M);
+        .map(|r| r.right() + space::M);
     let inspector_right = input
         .inspector_panel
         .filter(|panel| panel.x >= safe_left + width / 2.0 && meets_band(*panel))

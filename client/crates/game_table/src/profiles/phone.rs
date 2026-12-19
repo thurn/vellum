@@ -149,7 +149,7 @@ pub(crate) fn bands_with(
         on_screen(creatures - half),
         on_screen(half - creatures),
         on_screen(-between),
-        field.y + field.height,
+        field.bottom(),
     ];
     let hand = hand_height(window, sizes, camera.data.card);
     let (left, right) = column(window, sizes);

@@ -394,7 +394,7 @@ fn place_in(
                 ))
             }
             Some(Anchor::Submenu) => panel.map(|panel| {
-                let right = panel.x + panel.width;
+                let right = panel.right();
                 let x = if right + size.x + edge <= window.size.width {
                     right
                 } else {
@@ -453,9 +453,9 @@ impl Node {
     fn place_popup(&mut self, field: Rect, origin: Vec2, body: Rect) -> Vec2 {
         let top = origin.y + field.y;
         let below = top + field.height + size::AMETHYST_POPUP_GAP;
-        let bottom = body.y + body.height;
+        let bottom = body.bottom();
         let left = (origin.x + field.x)
-            .min(body.x + body.width - self.rect.width)
+            .min(body.right() - self.rect.width)
             .max(body.x);
         let Some(heading) = self.children.first() else {
             return Vec2::new(left, body.y);
@@ -465,7 +465,7 @@ impl Node {
             .children
             .iter()
             .rfind(|child| child.element.role == Role::MenuItem)
-            .map_or(0.0, |row| row.rect.y + row.rect.height + heading.rect.y);
+            .map_or(0.0, |row| row.rect.bottom() + heading.rect.y);
         let choices = (height - skip).max(0.0);
         let above = top - size::AMETHYST_POPUP_GAP - choices;
         // Rotation can move the field outside the viewport while its list
@@ -509,10 +509,10 @@ impl Node {
         let top = origin.y + field.y;
         let below = top + field.height + size::AMETHYST_POPUP_GAP;
         let above = top - size::AMETHYST_POPUP_GAP - height;
-        let bottom = body.y + body.height;
+        let bottom = body.bottom();
         let left = holder
             .unwrap_or(origin.x + field.x)
-            .min(body.x + body.width - self.rect.width)
+            .min(body.right() - self.rect.width)
             .max(body.x);
         let y = if below + height > bottom && above >= body.y {
             above

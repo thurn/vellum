@@ -788,8 +788,8 @@ fn a_graveyard_viewer_enlarges_cards_on_hover_and_right_click() {
     assert!(
         inspector_rect.x >= 0.0
             && inspector_rect.y >= 0.0
-            && inspector_rect.x + inspector_rect.width <= WINDOW.width
-            && inspector_rect.y + inspector_rect.height <= WINDOW.height,
+            && inspector_rect.right() <= WINDOW.width
+            && inspector_rect.bottom() <= WINDOW.height,
         "inspector out of bounds: {inspector_rect:?}"
     );
     let mid = inspector_rect.centre();

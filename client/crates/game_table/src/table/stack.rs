@@ -304,7 +304,7 @@ fn portrait_width(
         }
         // Smaller cards can clear an obstacle either horizontally or vertically.
         // A hit-test cell fits between their edges.
-        let across = card_left_limit - (obstacle.x + obstacle.width) - CELL;
+        let across = card_left_limit - obstacle.right() - CELL;
         let above_or_below = (obstacle.y - middle).max(middle - obstacle.y - obstacle.height);
         let vertical = 2.0 * ratio * (above_or_below - CELL);
         width.min(across.max(vertical))

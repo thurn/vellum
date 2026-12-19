@@ -346,7 +346,7 @@ fn tools(words: &Words, whole: Option<Rect>, layout: Layout, window: Rect) -> El
     let safe = layout.safe_area;
     let inset = slot.map_or(
         [TOOLS_INSET[0] + safe.top, TOOLS_INSET[1] + safe.right],
-        |slot| [slot.y, window.width - (slot.x + slot.width)],
+        |slot| [slot.y, window.width - slot.right()],
     );
     let tool = |icon, name: &str, press| {
         icon_button(icon, name)
@@ -384,8 +384,8 @@ fn tools(words: &Words, whole: Option<Rect>, layout: Layout, window: Rect) -> El
 /// `region` outlined in the glow colour (`.bug-region`), with the rest of `window` shaded by `shade` in
 /// four bands around it, as the web's wide box shadow shades it.
 fn framed(region: Rect, window: Rect, shade: [u8; 4]) -> Vec<Element> {
-    let right = region.x + region.width;
-    let bottom = region.y + region.height;
+    let right = region.right();
+    let bottom = region.bottom();
     let bands = [
         ("shade above", 0.0, 0.0, window.width, region.y),
         (

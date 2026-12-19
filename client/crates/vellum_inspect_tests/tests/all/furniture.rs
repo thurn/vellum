@@ -91,13 +91,6 @@ fn panels(frame: &Frame) -> Vec<Panel> {
         .collect()
 }
 
-fn contains(rect: Rect, point: Vec2) -> bool {
-    point.x >= rect.x
-        && point.x <= rect.x + rect.width
-        && point.y >= rect.y
-        && point.y <= rect.y + rect.height
-}
-
 fn same_rect(a: Rect, b: Rect) -> bool {
     (a.x - b.x).abs() < 0.5
         && (a.y - b.y).abs() < 0.5
@@ -122,7 +115,7 @@ fn shown_at(frame: &Frame, point: Vec2, own: &Panel) -> ([u8; 3], Vec<Panel>) {
     let mut color = [0.0_f32; 3];
     let mut over = Vec::new();
     for panel in panels(frame) {
-        if !contains(panel.rect, point) {
+        if !panel.rect.contains(point) {
             continue;
         }
         let inner = Rect {
@@ -131,7 +124,7 @@ fn shown_at(frame: &Frame, point: Vec2, own: &Panel) -> ([u8; 3], Vec<Panel>) {
             width: panel.rect.width - 2.0 * panel.border,
             height: panel.rect.height - 2.0 * panel.border,
         };
-        let fill = if contains(inner, point) {
+        let fill = if inner.contains(point) {
             panel.tint
         } else {
             panel.edge
@@ -158,7 +151,7 @@ fn glyph_tints(frame: &Frame, rect: Rect) -> Vec<[u8; 4]> {
         .filter(|draw| draw.material == Material::Glyph as u8)
         .filter(|draw| {
             let r = drawn_rect(frame, draw);
-            contains(rect, r.centre())
+            rect.contains(r.centre())
         })
         .map(|draw| draw.tint)
         .collect()

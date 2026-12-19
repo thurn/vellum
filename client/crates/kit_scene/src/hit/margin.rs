@@ -111,8 +111,8 @@ pub fn press_area(frame: &Frame, overlaps: &Overlaps, index: u32) -> Option<Size
             continue;
         }
         let them = bounds(near);
-        let across = them.y < rect.y + rect.height && them.y + them.height > rect.y;
-        let along = them.x < rect.x + rect.width && them.x + them.width > rect.x;
+        let across = them.y < rect.bottom() && them.bottom() > rect.y;
+        let along = them.x < rect.right() && them.right() > rect.x;
         if intersection(rect, them).is_some() {
             // A copy under the top card of a pile shares the pile's input target with it, so a
             // press on the copy reaches the same permanent.
@@ -129,9 +129,9 @@ pub fn press_area(frame: &Frame, overlaps: &Overlaps, index: u32) -> Option<Size
             // A copy stacked straight up a pile shares the card's sides to within rounding.
             let past = [
                 them.x < rect.x - EDGE,
-                them.x + them.width > rect.x + rect.width + EDGE,
+                them.right() > rect.right() + EDGE,
                 them.y < rect.y - EDGE,
-                them.y + them.height > rect.y + rect.height + EDGE,
+                them.bottom() > rect.bottom() + EDGE,
             ];
             for (margin, past) in margins.iter_mut().zip(past) {
                 if past {
@@ -142,10 +142,10 @@ pub fn press_area(frame: &Frame, overlaps: &Overlaps, index: u32) -> Option<Size
         }
         let share = if near.role == Role::Card { 0.5 } else { 1.0 };
         let gaps = [
-            (across, rect.x - (them.x + them.width)),
-            (across, them.x - (rect.x + rect.width)),
-            (along, rect.y - (them.y + them.height)),
-            (along, them.y - (rect.y + rect.height)),
+            (across, rect.x - them.right()),
+            (across, them.x - rect.right()),
+            (along, rect.y - them.bottom()),
+            (along, them.y - rect.bottom()),
         ];
         for (margin, (facing, gap)) in margins.iter_mut().zip(gaps) {
             if facing && gap >= 0.0 {

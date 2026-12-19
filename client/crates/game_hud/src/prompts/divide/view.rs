@@ -150,14 +150,14 @@ fn player_share_bounds(
     let x = orb.x + (orb.width - width) / 2.0;
     let y = orb.y + (orb.height - height) / 2.0;
     let above = rect(x, orb.y - height - space::S, width, height);
-    let below = rect(x, orb.y + orb.height + space::S, width, height);
+    let below = rect(x, orb.bottom() + space::S, width, height);
     let inward = if player == Side::YOU { above } else { below };
     let outward = if player == Side::YOU { below } else { above };
     let candidates = [
         inward,
         outward,
         rect(orb.x - width - space::S, y, width, height),
-        rect(orb.x + orb.width + space::S, y, width, height),
+        rect(orb.right() + space::S, y, width, height),
     ];
     let stage = crate::prompts::stage_rect(input);
     let Some(layout) = input.placement_scene else {
@@ -173,11 +173,11 @@ fn player_share_bounds(
         let y = if player == Side::YOU {
             stepper.y
         } else {
-            stepper.y + stepper.height - height
+            stepper.bottom() - height
         };
         [
             rect(stepper.x - width - space::S, y, width, height),
-            rect(stepper.x + stepper.width + space::S, y, width, height),
+            rect(stepper.right() + space::S, y, width, height),
         ]
     });
     let past_controls = layout
@@ -189,7 +189,7 @@ fn player_share_bounds(
             let y = if player == Side::YOU {
                 control.y - height - space::S
             } else {
-                control.y + control.height + space::S
+                control.bottom() + space::S
             };
             let row = rect(stage.x, y, stage.width, height);
             let before_stack = layout.stack_left_in(row).map_or(x, |left| left - width);
@@ -197,7 +197,7 @@ fn player_share_bounds(
                 x,
                 before_stack,
                 stage.x + space::S,
-                stage.x + stage.width - width - space::S,
+                stage.right() - width - space::S,
             ]
             .map(|x| rect(x, y, width, height))
         });
@@ -369,7 +369,7 @@ fn edge_stepper(
     let (width, height) = (control_size.x, control_size.y);
     let x = card.x + (card.width - width) / 2.0;
     let above = rect(x, card.y - height - gap, width, height);
-    let below = rect(x, card.y + card.height + gap, width, height);
+    let below = rect(x, card.bottom() + gap, width, height);
     let vertical = if theirs {
         [above, below]
     } else {
@@ -378,9 +378,9 @@ fn edge_stepper(
     let side_top = if theirs {
         card.y
     } else {
-        card.y + card.height - height
+        card.bottom() - height
     };
-    let beside = [card.x + card.width + space::S, card.x - width - space::S]
+    let beside = [card.right() + space::S, card.x - width - space::S]
         .map(|x| rect(x, side_top, width, height));
 
     let candidates: Vec<_> = vertical
@@ -425,8 +425,8 @@ fn beside(
     let card = layout.bounds(ElementId(u32::from(object.0)))?;
     let width = 2.0 * (target + space::S) + label;
     let centre = card.y + (card.height - target) / 2.0;
-    let tops = [centre, card.y, card.y + card.height - target];
-    let candidates = [card.x + card.width + space::S, card.x - width - space::S]
+    let tops = [centre, card.y, card.bottom() - target];
+    let candidates = [card.right() + space::S, card.x - width - space::S]
         .into_iter()
         .flat_map(|x| tops.map(|top| rect(x, top, width, target)))
         .filter(|&bounds| {

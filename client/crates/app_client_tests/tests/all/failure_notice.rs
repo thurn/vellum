@@ -168,7 +168,7 @@ fn the_card_keeps_its_selection_while_a_failure_takes_precedence_over_an_update(
     page.give_input(Input::Updating(true));
     page.still();
     let update = page.find("region \"update notice\"").rect();
-    assert!(update.y + update.height <= menu.y + menu.height);
+    assert!(update.bottom() <= menu.bottom());
     assert_eq!(page.focused_name(), selection);
     page.give_input(Input::Failure(Failure::SaveNotRestored));
     page.still();

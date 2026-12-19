@@ -35,8 +35,8 @@ fn inside(frame: &Frame, line: &TextLine) -> bool {
     let rect = line.rect;
     rect.x >= min.x - 0.01
         && rect.y >= min.y - 0.01
-        && rect.x + rect.width <= max.x + 0.01
-        && rect.y + rect.height <= max.y + 0.01
+        && rect.right() <= max.x + 0.01
+        && rect.bottom() <= max.y + 0.01
 }
 
 fn shown(words: Element) -> Frame {

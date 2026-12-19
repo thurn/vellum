@@ -124,12 +124,9 @@ impl Camera {
     #[must_use]
     pub fn required_fits(&self) -> bool {
         let area = self.area;
-        self.required_corners().into_iter().all(|p| {
-            p.x >= area.x
-                && p.x <= area.x + area.width
-                && p.y >= area.y
-                && p.y <= area.y + area.height
-        })
+        self.required_corners()
+            .into_iter()
+            .all(|corner| area.contains(corner))
     }
 
     /// The corners of the required rectangle on the window, in logical points.

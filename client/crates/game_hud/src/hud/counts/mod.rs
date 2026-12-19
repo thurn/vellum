@@ -324,9 +324,9 @@ impl CountFloats {
             // same column, and a change that appears while it is up would be drawn through its
             // words. The change starts below the pill while it shows.
             if let Some(pill) = layer.float_rect(floats::SCRY_PILL[at]) {
-                total_offset.y = total_offset.y.max(
-                    align.y * change_size.y - table.life_centre(side).y + pill.y + pill.height,
-                );
+                total_offset.y = total_offset
+                    .y
+                    .max(align.y * change_size.y - table.life_centre(side).y + pill.bottom());
             }
         }
         // The opponent's counter badges (poison, energy) stand under the right of their total,

@@ -44,7 +44,7 @@ pub(super) fn place(input: &HudIn<'_>) -> Option<(Rect, f32, f32)> {
     let mut y = slot.y;
     if input.profile.data().hud.floating_prompt.is_none() {
         let (tray, _) = input.profile.tray().on_window(input.window.size);
-        if slot.x < tray.x + tray.width + space::S && y + height > tray.y {
+        if slot.x < tray.right() + space::S && y + height > tray.y {
             y = (tray.y - height - space::S).max(input.window.safe_area.top + space::S);
         }
     }

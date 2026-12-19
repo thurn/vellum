@@ -135,7 +135,7 @@ fn overlapping(targets: &[Target], from: &Target, direction: Direction) -> Optio
 
 /// Whether two rectangles share some area.
 fn overlap(a: Rect, b: Rect) -> bool {
-    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    a.x < b.right() && b.x < a.right() && a.y < b.bottom() && b.y < a.bottom()
 }
 
 /// The index of the target that the next group key (or, if not `forward`, the previous one)
@@ -223,7 +223,7 @@ fn same(a: &Target, b: &Target) -> bool {
 
 /// Whether the two targets' boxes overlap horizontally, so one lies partly above the other.
 fn shares_column(a: &Target, b: &Target) -> bool {
-    a.rect.x < b.rect.x + b.rect.width && b.rect.x < a.rect.x + a.rect.width
+    a.rect.x < b.rect.right() && b.rect.x < a.rect.right()
 }
 
 fn centre(target: &Target) -> Vec2 {

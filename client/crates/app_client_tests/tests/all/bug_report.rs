@@ -118,7 +118,7 @@ fn the_report_shades_both_life_totals_without_hiding_them() {
 
     let [local, _] = before;
     let start = Vec2::new(local.x - 12.0, local.y - 12.0);
-    let end = Vec2::new(local.x + local.width + 12.0, local.y + local.height + 12.0);
+    let end = Vec2::new(local.right() + 12.0, local.bottom() + 12.0);
     mouse(&mut page, PointerPhase::Down, start);
     mouse(&mut page, PointerPhase::Move, end);
     mouse(&mut page, PointerPhase::Up, end);
@@ -870,13 +870,13 @@ fn report_description_stays_above_keyboard() {
             }));
             let field = page.find(FIELD).rect();
             assert!(
-                field.y >= 0.0 && field.y + field.height <= size.height - bottom,
+                field.y >= 0.0 && field.bottom() <= size.height - bottom,
                 "field {field:?}, inset {bottom}"
             );
             assert_eq!(page.field("description").text, "keyboard report");
             let submit = page.find(SUBMIT).rect();
             assert!(
-                submit.y + submit.height <= size.height - bottom,
+                submit.bottom() <= size.height - bottom,
                 "submit {submit:?}, inset {bottom}"
             );
             if cropped && index == 0 {

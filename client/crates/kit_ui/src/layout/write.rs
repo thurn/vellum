@@ -735,8 +735,8 @@ impl Layer {
 /// The part of the window that both `a` and `b` cover, if any.
 pub(super) fn intersection(a: Rect, b: Rect) -> Option<Rect> {
     let (left, top) = (a.x.max(b.x), a.y.max(b.y));
-    let right = (a.x + a.width).min(b.x + b.width);
-    let bottom = (a.y + a.height).min(b.y + b.height);
+    let right = a.right().min(b.right());
+    let bottom = a.bottom().min(b.bottom());
     (right > left && bottom > top).then_some(Rect {
         x: left,
         y: top,

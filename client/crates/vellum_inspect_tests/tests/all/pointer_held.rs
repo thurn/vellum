@@ -623,8 +623,7 @@ fn playing_a_card_that_opens_choose_one_moves_it_to_the_right() {
             let card = page.find("card \"Remote Isle\" #5");
             let centre = card.rect.centre();
             assert!(
-                centre.x > width * 0.6
-                    && card.rect.y + card.rect.height < rest.y + rest.height / 2.0,
+                centre.x > width * 0.6 && card.rect.bottom() < rest.y + rest.height / 2.0,
                 "{width}x{height}, {gesture}: Remote Isle should wait at the right of the screen \
                  while Choose One is open, but is at {:?} (its hand slot is {:?})",
                 card.rect,

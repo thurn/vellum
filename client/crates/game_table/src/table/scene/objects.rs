@@ -38,7 +38,7 @@ impl Objects {
                 let rect = card_bounds(camera, object.pose);
                 (
                     Vec2::new(rect.x, rect.y),
-                    Vec2::new(rect.x + rect.width, rect.y + rect.height),
+                    Vec2::new(rect.right(), rect.bottom()),
                 )
             });
         let first = bounds.next()?;

@@ -141,10 +141,7 @@ fn scissor(frame: &Frame, clip: u8, (width, height): (u32, u32), scale: Vec2) ->
     }
     let rect = frame.clips[usize::from(clip)];
     let (left, top) = (rect.x * scale.x, rect.y * scale.y);
-    let (far_right, far_bottom) = (
-        (rect.x + rect.width) * scale.x,
-        (rect.y + rect.height) * scale.y,
-    );
+    let (far_right, far_bottom) = (rect.right() * scale.x, rect.bottom() * scale.y);
     let x = (left.max(0.0) as u32).min(width);
     let y = (top.max(0.0) as u32).min(height);
     let right = (far_right.max(0.0).ceil() as u32).clamp(x, width);

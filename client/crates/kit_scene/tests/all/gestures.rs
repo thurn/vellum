@@ -41,9 +41,9 @@ impl Scene {
                     pose: None,
                     corners: [
                         Vec2::new(rect.x, rect.y),
-                        Vec2::new(rect.x + rect.width, rect.y),
-                        Vec2::new(rect.x + rect.width, rect.y + rect.height),
-                        Vec2::new(rect.x, rect.y + rect.height),
+                        Vec2::new(rect.right(), rect.y),
+                        Vec2::new(rect.right(), rect.bottom()),
+                        Vec2::new(rect.x, rect.bottom()),
                     ],
                     depth: 0.0,
                     opacity: 1.0,

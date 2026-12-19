@@ -70,7 +70,7 @@ fn inspector(page: &mut Page) -> Option<Rect> {
 }
 
 fn overlaps(a: Rect, b: Rect) -> bool {
-    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    a.x < b.right() && b.x < a.right() && a.y < b.bottom() && b.y < a.bottom()
 }
 
 /// The boxes of both players' life orbs.
@@ -131,13 +131,10 @@ fn with_the_stack_holding_the_right_it_fits_between_the_orbs_and_the_stack() {
     let shown = inspector(&mut page).expect("the Island is inspected");
     assert!(shown.width >= 230.0, "{shown:?}");
     for orb in &orbs {
-        assert!(
-            shown.x >= orb.x + orb.width,
-            "{shown:?} right of the orb {orb:?}"
-        );
+        assert!(shown.x >= orb.right(), "{shown:?} right of the orb {orb:?}");
     }
     assert!(
-        shown.x + shown.width <= stack.x,
+        shown.right() <= stack.x,
         "{shown:?} left of the stack {stack:?}"
     );
 }
@@ -300,7 +297,7 @@ fn the_revealed_pill_stands_over_the_revealed_pile_and_its_cross_puts_it_away() 
         .expect("the face lies in the Revealed Cards pile");
     let pill = page.find("button \"Revealed Cards\"").rect();
     assert!(
-        pill.y + pill.height <= faces.y && (pill.x - faces.x).abs() < 20.0,
+        pill.bottom() <= faces.y && (pill.x - faces.x).abs() < 20.0,
         "the pill {pill:?} stands over the pile {faces:?}"
     );
     page.press("button \"Revealed Cards\"");
@@ -425,7 +422,7 @@ fn a_card_with_long_rules_text_keeps_its_inspector_inside_the_window() {
     hover(&mut page, "card \"Mystic Sanctuary\"");
     let shown = inspector(&mut page).expect("Mystic Sanctuary is inspected");
     assert!(
-        shown.y >= 0.0 && shown.y + shown.height <= size.height,
+        shown.y >= 0.0 && shown.bottom() <= size.height,
         "inspector {shown:?} reaches outside 1440x900"
     );
     page.check();

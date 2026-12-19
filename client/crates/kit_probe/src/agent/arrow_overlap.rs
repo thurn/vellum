@@ -113,10 +113,7 @@ fn sheet_under(
 
 /// Whether `point` lies inside `rect`.
 fn inside(rect: Rect, point: Vec2) -> bool {
-    point.x > rect.x
-        && point.x < rect.x + rect.width
-        && point.y > rect.y
-        && point.y < rect.y + rect.height
+    point.x > rect.x && point.x < rect.right() && point.y > rect.y && point.y < rect.bottom()
 }
 
 /// The point `t` of the way along the cubic curve whose control points are `points`.

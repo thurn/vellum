@@ -26,7 +26,7 @@ fn focused(page: &mut Page, name: &str) {
     page.assert_focus(name);
     let body = page.find("region \"menu body\"").rect();
     let row = page.focus().0.unwrap().rect;
-    assert!(row.y >= body.y && row.y + row.height <= body.y + body.height);
+    assert!(row.y >= body.y && row.bottom() <= body.bottom());
 }
 
 fn saved(page: &mut Page) -> Option<Settings> {
@@ -97,7 +97,7 @@ fn a_reporting_row_s_info_button_starts_where_its_caption_ends() {
             let caption = find(frame, Role::Text, row);
             let end = (frame.lines.iter())
                 .filter(|line| line.element as usize == caption)
-                .map(|line| line.rect.x + line.rect.width)
+                .map(|line| line.rect.right())
                 .next_back()
                 .unwrap_or_else(|| panic!("{row}'s caption is drawn at {width}x{height}"));
             let (left, ..) = edges(frame, find(frame, Role::Button, &format!("{row} info")));

@@ -153,10 +153,7 @@ fn the_step_banner_reads_blockers_declared_and_is_gone_two_and_a_half_seconds_la
     let shown = page.now();
     let title = page.find("text \"Combat\"").rect();
     let words = page.find(detail).rect();
-    assert!(
-        title.y + title.height <= words.y,
-        "{title:?} is not over {words:?}"
-    );
+    assert!(title.bottom() <= words.y, "{title:?} is not over {words:?}");
     page.step(Duration::from_millis(2500 - 20));
     assert!(
         page.try_find(detail).is_ok(),

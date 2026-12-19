@@ -666,7 +666,7 @@ impl Client {
             {
                 profile
                     .slot(SlotName::Gear)
-                    .map(|slot| Vec2::new(slot.rect.x + slot.rect.width, slot.rect.y))
+                    .map(|slot| Vec2::new(slot.rect.right(), slot.rect.y))
             }
             _ => None,
         }

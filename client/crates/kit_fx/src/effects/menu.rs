@@ -274,8 +274,8 @@ impl Motion {
             if !last.contains(&face.id) {
                 let rect = face.rect;
                 let over = |p: &Vec2| {
-                    (rect.x..=rect.x + rect.width).contains(&p.x)
-                        && (rect.y..=rect.y + rect.height).contains(&p.y)
+                    (rect.x..=rect.right()).contains(&p.x)
+                        && (rect.y..=rect.bottom()).contains(&p.y)
                 };
                 let center = rect.centre();
                 let origin = pointer.filter(over).unwrap_or(center);
@@ -468,8 +468,8 @@ fn mote(
 }
 
 fn near(a: Rect, b: Rect) -> bool {
-    a.x < b.x + b.width + 4.0
-        && b.x < a.x + a.width + 4.0
-        && a.y < b.y + b.height + 4.0
-        && b.y < a.y + a.height + 4.0
+    a.x < b.right() + 4.0
+        && b.x < a.right() + 4.0
+        && a.y < b.bottom() + 4.0
+        && b.y < a.bottom() + 4.0
 }

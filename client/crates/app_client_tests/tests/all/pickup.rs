@@ -189,7 +189,7 @@ fn dragged_to_top(slot: ObjectId) -> Vec<Click> {
         .expect("the Top box is drawn");
     let rect = bounds(card(frame, slot));
     let start = rect.centre();
-    let end = Vec2::new(top.x + top.width - 4.0, top.y + top.height / 2.0);
+    let end = Vec2::new(top.right() - 4.0, top.y + top.height / 2.0);
     for (phase, position) in [
         (PointerPhase::Down, start),
         (PointerPhase::Move, start + Vec2::new(30.0, 2.0)),

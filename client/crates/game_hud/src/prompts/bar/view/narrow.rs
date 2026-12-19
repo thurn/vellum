@@ -33,7 +33,7 @@ pub(super) fn number_in_dock(
     let min_width = width - amount.style.width? + size::ICON_BUTTON;
     let gap = slots.metrics.gap;
     let bottom = slots.dock_bottom();
-    let right = slots.dock.x + slots.dock.width;
+    let right = slots.dock.right();
     let dock_height = slots.dock.height;
     let over = (bottom - dock_height - gap).min(slots.strip_top());
     intersection(rect(right - width, over - height, width, height), orb)?;
@@ -77,9 +77,9 @@ fn right_of(bounds: Rect, obstacles: impl IntoIterator<Item = Rect>, gap: f32) -
     let x = obstacles
         .into_iter()
         .filter(|obstacle| intersection(bounds, *obstacle).is_some())
-        .map(|obstacle| obstacle.x + obstacle.width + gap)
+        .map(|r| r.right() + gap)
         .fold(bounds.x, f32::max);
-    rect(x, bounds.y, bounds.x + bounds.width - x, bounds.height)
+    rect(x, bounds.y, bounds.right() - x, bounds.height)
 }
 
 fn fit_payment_label(slots: &PromptSlots, mut button: Element, width: f32) -> Element {
@@ -108,7 +108,7 @@ pub(super) fn place_number(
         scene.register_prompt_stack(bounds);
     }
     element.anchor = Some(Anchor::Point(
-        Vec2::new(bounds.x + bounds.width, bounds.y + bounds.height),
+        Vec2::new(bounds.right(), bounds.bottom()),
         Vec2::ONE,
     ));
     element
@@ -149,17 +149,10 @@ pub(super) fn number_below_stack(
     let stack = scene.group(Group::Stack);
     let front = stack
         .iter()
-        .max_by(|a, b| (a.x + a.width).total_cmp(&(b.x + b.width)))?;
+        .max_by(|a, b| a.right().total_cmp(&b.right()))?;
     let gap = slots.metrics.gap;
-    let top = stack
-        .iter()
-        .map(|card| card.y + card.height)
-        .fold(0.0, f32::max)
-        + gap;
-    if top + height > bottom
-        || top < slots.middle.y + slots.middle.height
-        || width > slots.bar.width
-    {
+    let top = stack.iter().map(|r| r.bottom()).fold(0.0, f32::max) + gap;
+    if top + height > bottom || top < slots.middle.bottom() || width > slots.bar.width {
         return None;
     }
     // When the row fits exactly, rounding the bar's right edge before subtracting the
@@ -196,8 +189,8 @@ pub(super) fn right_middle(
                 .into_iter()
                 .flat_map(|group| scene.group(group))
         })
-        .filter(|card| card.y < top + height - overlap && card.y + card.height > top + overlap)
-        .map(|card| card.x + card.width)
+        .filter(|card| card.y < top + height - overlap && card.bottom() > top + overlap)
+        .map(Rect::right)
         .fold(slots.middle_start(), f32::max);
     let room = slots.middle_end() - occupied - slots.metrics.gap;
     (least..width)
@@ -223,7 +216,7 @@ pub(super) fn left_middle(
                 .into_iter()
                 .flat_map(|group| scene.group(group))
         })
-        .filter(|card| card.y < top + height - overlap && card.y + card.height > top + overlap)
+        .filter(|card| card.y < top + height - overlap && card.bottom() > top + overlap)
         .map(|card| card.x)
         .fold(slots.middle_end(), f32::min);
     let room = occupied - start - slots.metrics.gap;
@@ -272,12 +265,12 @@ pub(super) fn fit(
 /// where the stack holds controls other than buttons, which keep their size.
 fn clear_of_orb(slots: &PromptSlots, placed: Rect, buttons_only: bool) -> Option<Rect> {
     let orb = slots.scene?.viewer_controls_bounds()?;
-    let orb_right = orb.x + orb.width;
-    let crosses = placed.y < orb.y + orb.height
-        && orb.y < placed.y + placed.height
+    let orb_right = orb.right();
+    let crosses = placed.y < orb.bottom()
+        && orb.y < placed.bottom()
         && placed.x < orb_right
-        && orb.x < placed.x + placed.width;
-    let right = placed.x + placed.width;
+        && orb.x < placed.right();
+    let right = placed.right();
     let width = right - orb_right - slots.metrics.gap;
     (buttons_only && crosses && width >= slots.metrics.button_min_width).then_some(Rect {
         x: right - width,
@@ -313,18 +306,18 @@ pub(super) fn fit_dock(
         return placed;
     };
     let overlap = slots.metrics.overlap;
-    let right = placed.x + placed.width;
+    let right = placed.right();
     let obstacle_right = scene
         .group(Group::Piles)
         .into_iter()
         .chain(scene.viewer_controls_bounds())
         .filter(|rect| {
-            placed.y + overlap < rect.y + rect.height
-                && rect.y + overlap < placed.y + placed.height
-                && placed.x + overlap < rect.x + rect.width
+            placed.y + overlap < rect.bottom()
+                && rect.y + overlap < placed.bottom()
+                && placed.x + overlap < rect.right()
                 && rect.x + overlap < right
         })
-        .map(|rect| rect.x + rect.width)
+        .map(Rect::right)
         .fold(f32::NEG_INFINITY, f32::max);
     if !obstacle_right.is_finite() {
         return placed;

@@ -83,7 +83,7 @@ fn inside_battlefield(
     };
     let [near, far] = across(field.x);
     let left = near.max(far) + layout.gap;
-    let [near, far] = across(field.x + field.width);
+    let [near, far] = across(field.right());
     let right = near.min(far) - layout.gap;
     if right - left < camera.data.card.height {
         return area;
@@ -109,7 +109,7 @@ fn right_of_shared_piles(
     }
     let card = camera.data.card;
     let column = layout.shared_piles_bounds(camera);
-    let (right, top, bottom) = (column.x + column.width, column.y, column.y + column.height);
+    let (right, top, bottom) = (column.right(), column.y, column.bottom());
     // The band a tapped card of the row lies across or an untapped one stands across, the
     // taller of the two.
     let reach = card.height.max(card.width) / 2.0;

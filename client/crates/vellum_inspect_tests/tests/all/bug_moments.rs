@@ -308,14 +308,14 @@ fn doomsdays_order_holds_up_its_five_cards_between_bottom_and_top() {
         page.find("text \"Bottom\"").rect(),
         page.find("text \"Top\"").rect(),
     );
-    assert!(bottom.x + bottom.width < top.x, "{tree}");
-    assert!(bottom.y >= row.y + row.height, "{tree}");
+    assert!(bottom.right() < top.x, "{tree}");
+    assert!(bottom.y >= row.bottom(), "{tree}");
     let frame = page.frame();
     let mut held: Vec<(f32, String)> = (frame.resolved.iter())
         .filter_map(|card| {
             let centre = (card.corners[0] + card.corners[3]) / 2.0;
-            let inside = (row.x..=row.x + row.width).contains(&centre.x)
-                && (row.y..=row.y + row.height).contains(&centre.y);
+            let inside = (row.x..=row.right()).contains(&centre.x)
+                && (row.y..=row.bottom()).contains(&centre.y);
             (card.role == Role::Card && card.place.label() == "library.yours" && inside)
                 .then(|| (centre.x, frame.name(card.name).to_owned()))
         })

@@ -144,7 +144,7 @@ impl Client {
                 && look.point.y + notice.y > steps.y
                 && let Some(orb) = profile.slot(SlotName::PlayerOpponent)
             {
-                look.point.y = orb.rect.y + orb.rect.height + space::S;
+                look.point.y = orb.rect.bottom() + space::S;
             }
         }
         self.layer.set_float_look(floats::FAILURE, look);

@@ -386,8 +386,7 @@ impl Client {
                 let target = focus_search::nearest(targets, focused, direction)?;
                 let current = focused?.rect;
                 let next = targets[target].rect;
-                (next.y < current.y + current.height && current.y < next.y + next.height)
-                    .then_some(target)
+                (next.y < current.bottom() && current.y < next.bottom()).then_some(target)
             });
             return;
         }
@@ -437,7 +436,7 @@ fn group_start(stops: &[FocusStop], index: usize, forward: bool) -> &FocusStop {
     }
 }
 fn same_row(a: &FocusStop, b: &FocusStop) -> bool {
-    a.rect.y < b.rect.y + b.rect.height && b.rect.y < a.rect.y + a.rect.height
+    a.rect.y < b.rect.bottom() && b.rect.y < a.rect.bottom()
 }
 
 fn step(index: usize, count: usize, forward: bool) -> usize {

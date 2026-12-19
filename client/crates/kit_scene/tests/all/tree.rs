@@ -184,7 +184,7 @@ fn anchored_rectangles_follow_their_targets_and_leave_with_them() {
         assert_eq!(
             tree.nodes()[detail as usize].space.screen_bounds(),
             Rect {
-                y: label_box.y + label_box.height,
+                y: label_box.bottom(),
                 ..label_box
             },
         );

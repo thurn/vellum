@@ -360,11 +360,11 @@ fn orb_pill(layer: &Layer, table: &Table, id: FloatId, player: Side, slide: Vec2
             let half = layer.float_size(id).unwrap_or_default().x / 2.0;
             let natural = centre.y + top;
             if change.x < centre.x + half
-                && change.x + change.width > centre.x - half
+                && change.right() > centre.x - half
                 && change.y < natural
-                && change.y + change.height + space::S > natural
+                && change.bottom() + space::S > natural
             {
-                top = change.y + change.height + space::S - centre.y;
+                top = change.bottom() + space::S - centre.y;
             }
         }
         return life.at(Vec2::ZERO, Vec2::new(0.5, 0.0), Vec2::Y * top);
@@ -373,7 +373,7 @@ fn orb_pill(layer: &Layer, table: &Table, id: FloatId, player: Side, slide: Vec2
     if let Some(change) = life_change_rect(layer, table, player) {
         let centre = table.life_centre(player);
         let half = layer.float_size(id).unwrap_or_default().x / 2.0;
-        if change.x < centre.x + half && change.x + change.width > centre.x - half {
+        if change.x < centre.x + half && change.right() > centre.x - half {
             bottom = bottom.min(change.y - centre.y - space::S);
         }
     }

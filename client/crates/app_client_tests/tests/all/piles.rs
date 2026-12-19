@@ -360,7 +360,7 @@ fn a_card_let_go_in_a_box_lands_before_the_first_card_whose_middle_is_past_it() 
             &held,
             space,
             size,
-            Vec2::new(second.x + second.width - 2.0, y),
+            Vec2::new(second.right() - 2.0, y),
             ObjectId(1)
         ),
         Some((1, 2)),
@@ -730,10 +730,7 @@ fn a_split_with_a_closed_empty_first_pile_shows_one_box_and_drops_into_the_open_
         .expect("Island card drawn in tray");
     let island_rect = bounds(island_el);
     let start = island_rect.centre();
-    let end = Vec2::new(
-        top_box.x + top_box.width - 4.0,
-        top_box.y + top_box.height / 2.0,
-    );
+    let end = Vec2::new(top_box.right() - 4.0, top_box.y + top_box.height / 2.0);
     for (phase, position) in [
         (PointerPhase::Down, start),
         (PointerPhase::Move, start + Vec2::new(30.0, 2.0)),

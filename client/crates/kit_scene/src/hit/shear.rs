@@ -64,9 +64,9 @@ impl Shear {
     pub(super) fn screen_bounds(self, rect: Rect) -> Rect {
         let mut element_box = [
             Vec2::new(rect.x, rect.y),
-            Vec2::new(rect.x + rect.width, rect.y),
-            Vec2::new(rect.x + rect.width, rect.y + rect.height),
-            Vec2::new(rect.x, rect.y + rect.height),
+            Vec2::new(rect.right(), rect.y),
+            Vec2::new(rect.right(), rect.bottom()),
+            Vec2::new(rect.x, rect.bottom()),
         ];
         for corner in &mut element_box {
             *corner = self.to_screen(*corner);

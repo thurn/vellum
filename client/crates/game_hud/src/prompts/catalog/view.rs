@@ -68,9 +68,9 @@ fn catalog_space(input: &HudIn, bottom: Option<f32>) -> Rect {
     // lies in, so the panel keeps left of it, as the prompt tray does.
     if let Some(phase) = input.profile.slot(SlotName::PhaseIcon) {
         let button = phase.rect;
-        let overlaps_rows = button.y < space.y + space.height && space.y < button.y + button.height;
+        let overlaps_rows = button.y < space.bottom() && space.y < button.bottom();
         let limit = button.x - space::S;
-        if overlaps_rows && button.x > space.x && space.x + space.width > limit {
+        if overlaps_rows && button.x > space.x && space.right() > limit {
             space.width = limit - space.x;
         }
     }

@@ -28,17 +28,17 @@ fn options(frame: &Frame) -> Vec<(String, bool)> {
         .filter(|element| {
             let at = bounds(element);
             at.x >= modes.x
-                && at.x + at.width <= modes.x + modes.width + 0.5
+                && at.right() <= modes.right() + 0.5
                 && at.y >= modes.y
-                && at.y + at.height <= modes.y + modes.height + 0.5
+                && at.bottom() <= modes.bottom() + 0.5
         })
         .map(|element| {
             let at = bounds(element);
             let shows_face = faces.iter().any(|face| {
                 face.x >= at.x - 0.5
-                    && face.x + face.width <= at.x + at.width + 0.5
+                    && face.right() <= at.right() + 0.5
                     && face.y >= at.y - 0.5
-                    && face.y + face.height <= at.y + at.height + 0.5
+                    && face.bottom() <= at.bottom() + 0.5
             });
             (frame.name(element.name).to_owned(), shows_face)
         })

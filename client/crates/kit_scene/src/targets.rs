@@ -211,10 +211,10 @@ impl Listing {
         }
         let area = grid_area(frame, index);
         let near = |rect: &Rect| {
-            rect.x <= area.x + area.width + UNREAD
-                && area.x <= rect.x + rect.width + UNREAD
-                && rect.y <= area.y + area.height + UNREAD
-                && area.y <= rect.y + rect.height + UNREAD
+            rect.x <= area.right() + UNREAD
+                && area.x <= rect.right() + UNREAD
+                && rect.y <= area.bottom() + UNREAD
+                && area.y <= rect.bottom() + UNREAD
         };
         (!changed.iter().any(|(_, rect)| near(rect))).then_some(measured)
     }
@@ -470,7 +470,7 @@ fn union(a: Rect, b: Rect) -> Rect {
     Rect {
         x,
         y,
-        width: (a.x + a.width).max(b.x + b.width) - x,
-        height: (a.y + a.height).max(b.y + b.height) - y,
+        width: a.right().max(b.right()) - x,
+        height: a.bottom().max(b.bottom()) - y,
     }
 }

@@ -32,7 +32,7 @@ struct Spec {
 }
 
 fn element(role: Role, name: &'static str, id: u32, place: Place, rect: Rect) -> Spec {
-    let (x, y, right, bottom) = (rect.x, rect.y, rect.x + rect.width, rect.y + rect.height);
+    let (x, y, right, bottom) = (rect.x, rect.y, rect.right(), rect.bottom());
     Spec {
         name,
         element: Resolved {

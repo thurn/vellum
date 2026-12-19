@@ -454,7 +454,7 @@ fn a_clipped_menu_button_keeps_one_stationary_target_during_a_press() {
     );
     assert!(
         layer
-            .press_at(Vec2::new(clip.x + 1.0, clip.y + clip.height + 1.0), true)
+            .press_at(Vec2::new(clip.x + 1.0, clip.bottom() + 1.0), true)
             .is_none()
     );
 }

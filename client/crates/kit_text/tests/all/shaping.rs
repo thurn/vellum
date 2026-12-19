@@ -90,14 +90,14 @@ fn icons_are_inline_boxes_an_em_wide_that_wrap_whole() {
     let first = wrapped.symbols[0].rect;
     assert!(first.x.abs() < 0.01, "{first:?} starts a line");
     let top = wrapped.lines[0].rect;
-    assert!(first.y >= top.y + top.height - 0.01);
+    assert!(first.y >= top.bottom() - 0.01);
     for symbol in &wrapped.symbols {
         let rect = symbol.rect;
-        assert!(rect.x + rect.width <= narrow + 0.01, "{rect:?}");
+        assert!(rect.right() <= narrow + 0.01, "{rect:?}");
         let middle = rect.y + rect.height / 2.0;
         assert!(
             (wrapped.lines.iter())
-                .any(|line| middle >= line.rect.y && middle <= line.rect.y + line.rect.height),
+                .any(|line| middle >= line.rect.y && middle <= line.rect.bottom()),
             "{rect:?} in {:?}",
             wrapped.lines
         );
@@ -113,7 +113,7 @@ fn icons_are_inline_boxes_an_em_wide_that_wrap_whole() {
     assert_eq!(joined, words);
     assert_eq!(wrapped.lines[0].words(&words).trim_end(), "Mix");
     for line in &wrapped.lines {
-        assert!(line.baseline > line.rect.y && line.baseline < line.rect.y + line.rect.height);
+        assert!(line.baseline > line.rect.y && line.baseline < line.rect.bottom());
     }
 }
 
@@ -222,8 +222,8 @@ fn a_hybrid_symbol_is_two_discs_inside_its_box() {
         assert!(
             disc.x >= outer.x - 1e-3
                 && disc.y >= outer.y - 1e-3
-                && disc.x + disc.width <= outer.x + outer.width + 1e-3
-                && disc.y + disc.height <= outer.y + outer.height + 1e-3,
+                && disc.right() <= outer.right() + 1e-3
+                && disc.bottom() <= outer.bottom() + 1e-3,
             "{disc:?} inside {outer:?}"
         );
     }

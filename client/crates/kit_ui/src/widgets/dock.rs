@@ -33,8 +33,8 @@ pub fn fit_dock_to_stage(mut dock: Element, stage: Option<(Rect, f32)>) -> Eleme
     dock.layer_depth = LayerDepth::AboveCards;
     if let Some((stage, scale)) = stage {
         let corner = Vec2::new(
-            stage.x + stage.width - DOCK_RIGHT * scale,
-            stage.y + stage.height - DOCK_BOTTOM * scale,
+            stage.right() - DOCK_RIGHT * scale,
+            stage.bottom() - DOCK_BOTTOM * scale,
         );
         dock.anchor = Some(Anchor::Point(corner, Vec2::ONE));
         dock.style.inset = [None; 4];

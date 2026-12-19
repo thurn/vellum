@@ -47,9 +47,9 @@ const AWAY: Rect = Rect {
 fn face(builder: &mut FrameBuilder, id: u32, role: Role, material: MenuSurface, rect: Rect) {
     let corners = [
         Vec2::new(rect.x, rect.y),
-        Vec2::new(rect.x + rect.width, rect.y),
-        Vec2::new(rect.x + rect.width, rect.y + rect.height),
-        Vec2::new(rect.x, rect.y + rect.height),
+        Vec2::new(rect.right(), rect.y),
+        Vec2::new(rect.right(), rect.bottom()),
+        Vec2::new(rect.x, rect.bottom()),
     ];
     builder.resolved(
         "",

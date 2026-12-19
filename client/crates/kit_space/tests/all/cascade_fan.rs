@@ -69,7 +69,7 @@ fn a_stacked_pile_leaves_its_heading_uncovered() {
         );
         let foot = paired.slots[paired.slots.len() - 1];
         assert!(
-            foot.y + foot.height <= band.y + band.height + 0.01,
+            foot.bottom() <= band.bottom() + 0.01,
             "the pile stays in its band"
         );
     }

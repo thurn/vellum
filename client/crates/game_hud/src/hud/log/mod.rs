@@ -81,7 +81,7 @@ impl Layout {
             let table = profile.layout();
             let camera = table.fit(window);
             let column = table.shared_piles_bounds(&camera);
-            panel.x = panel.x.max(column.x + column.width + space::M);
+            panel.x = panel.x.max(column.right() + space::M);
         }
         Some(layout)
     }

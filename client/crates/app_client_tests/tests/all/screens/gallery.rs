@@ -78,8 +78,8 @@ fn both_compact_profiles_keep_the_gallery_list_and_preview_inside_the_card() {
         let preview = page.find("region \"Story preview\"").rect();
         let card = page.find("region \"gallery\"").rect();
         assert!(preview.width > 0.0 && preview.height > 0.0);
-        assert!(preview.x >= card.x && preview.x + preview.width <= card.x + card.width);
-        assert!(preview.y >= card.y && preview.y + preview.height <= card.y + card.height);
+        assert!(preview.x >= card.x && preview.right() <= card.right());
+        assert!(preview.y >= card.y && preview.bottom() <= card.bottom());
     }
 }
 

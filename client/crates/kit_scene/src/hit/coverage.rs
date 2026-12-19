@@ -111,9 +111,9 @@ fn fast_coverage(
     }
     let area_corners = [
         Vec2::new(area.x, area.y),
-        Vec2::new(area.x + area.width, area.y),
-        Vec2::new(area.x + area.width, area.y + area.height),
-        Vec2::new(area.x, area.y + area.height),
+        Vec2::new(area.right(), area.y),
+        Vec2::new(area.right(), area.bottom()),
+        Vec2::new(area.x, area.bottom()),
     ];
     if pick_table.single_blocker_covers(element.corners)
         || pick_table.single_blocker_covers(area_corners)
@@ -127,10 +127,7 @@ fn fast_coverage(
     // discrete cell-centre sampling at the boundary from ever disagreeing with the fast path.
     let unclipped = element.clip.is_none_or(|clip| {
         let b = super::bounds(element);
-        clip.x <= b.x
-            && clip.y <= b.y
-            && clip.x + clip.width >= b.x + b.width
-            && clip.y + clip.height >= b.y + b.height
+        clip.x <= b.x && clip.y <= b.y && clip.right() >= b.right() && clip.bottom() >= b.bottom()
     });
     if !unclipped || !pick_table.can_fast_path() {
         return None;

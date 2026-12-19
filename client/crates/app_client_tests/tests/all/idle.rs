@@ -257,7 +257,7 @@ fn the_settings_viewport_limits_paint_and_preserves_targets_across_tiers() {
         for item in &frame.resolved {
             let Some(clip) = item.clip else { continue };
             if item.corners.iter().all(|p| p.y <= clip.y)
-                || item.corners.iter().all(|p| p.y >= clip.y + clip.height)
+                || item.corners.iter().all(|p| p.y >= clip.bottom())
             {
                 outside += 1;
                 assert!(

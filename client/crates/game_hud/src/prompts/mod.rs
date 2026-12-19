@@ -252,12 +252,12 @@ pub fn bar_buttons(prompt: &PromptView) -> impl Iterator<Item = &PromptButton> {
 /// vertically, shrinking its width to keep the same right edge.
 pub(super) fn clear_of_log(mut area: Rect, log_panel: Option<Rect>) -> Rect {
     if let Some(panel) = log_panel
-        && panel.y < area.y + area.height
-        && area.y < panel.y + panel.height
+        && panel.y < area.bottom()
+        && area.y < panel.bottom()
     {
-        let clear_left = panel.x + panel.width + space::M;
+        let clear_left = panel.right() + space::M;
         if clear_left > area.x {
-            let right = area.x + area.width;
+            let right = area.right();
             area.x = clear_left;
             area.width = (right - clear_left).max(0.0);
         }
@@ -279,15 +279,15 @@ pub(super) fn clear_of_badges(mut area: Rect, input: &HudIn) -> Rect {
     if game_play::hud::counts::incoming(view, Side::OPPONENT).is_some() {
         let (top, bottom) = crate::hud::players::incoming_span(Side::OPPONENT, profile, measure);
         let clear = bottom + space::S;
-        if area.y < clear && area.y + area.height > top {
-            area.height = (area.y + area.height - clear).max(0.0);
+        if area.y < clear && area.bottom() > top {
+            area.height = (area.bottom() - clear).max(0.0);
             area.y = clear;
         }
     }
     if game_play::hud::counts::incoming(view, Side::YOU).is_some() {
         let (top, _) = crate::hud::players::incoming_span(Side::YOU, profile, measure);
         let clear = top - space::S;
-        if area.y + area.height > clear {
+        if area.bottom() > clear {
             area.height = (clear - area.y).max(0.0);
         }
     }

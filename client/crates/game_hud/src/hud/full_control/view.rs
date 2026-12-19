@@ -35,7 +35,7 @@ pub(super) fn dock(dock: Rect, pass_on: bool, words: &Words) -> Element {
     // `.full-control`'s `top: 775px` against the turn button's top at 765 in a 900-point stage:
     // the sign is centred on the turn button.
     let top = dock.y + (dock.height - side) / 2.0;
-    let corner = Vec2::new(dock.x + dock.width - moved, top);
+    let corner = Vec2::new(dock.right() - moved, top);
     mark.anchor = Some(Anchor::Point(corner, Vec2::new(1.0, 0.0)));
     mark
 }
@@ -60,7 +60,7 @@ pub(super) fn middle_band(slot: Rect, shared: bool, words: &Words) -> Element {
     mark.anchor = Some(if shared {
         Anchor::Point(Vec2::new(slot.x, line), Vec2::new(0.0, 0.5))
     } else {
-        Anchor::Point(Vec2::new(slot.x + slot.width, line), Vec2::new(1.0, 0.5))
+        Anchor::Point(Vec2::new(slot.right(), line), Vec2::new(1.0, 0.5))
     });
     mark
 }

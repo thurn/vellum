@@ -1,6 +1,7 @@
 //! The disabled "Opponent's Turn" button shown while the opponent acts with no prompt open.
 
 use glam::Vec2;
+use kit_base::geometry::Rect;
 use kit_ui::element::{Anchor, Element, holder};
 use kit_ui::widgets::button;
 use vellum_messages::Msg;
@@ -69,11 +70,11 @@ fn dock(input: &HudIn, words: &str, cancel: bool) -> Element {
         .scene
         .into_iter()
         .flat_map(|scene| scene.group(Group::Stack))
-        .filter(|item| item.y < line + half && item.y + item.height > line - half)
-        .map(|item| item.x + item.width)
+        .filter(|item| item.y < line + half && item.bottom() > line - half)
+        .map(Rect::right)
         .fold(slots.middle_start(), f32::max);
     // In the middle band, the label stays within the room beside the phase icon.
-    let right = (slots.dock.x + slots.dock.width).min(slots.middle_end());
+    let right = slots.dock.right().min(slots.middle_end());
     let room = right - occupied_right - slots.metrics.gap;
     let narrow = (slots.metrics.button_min_width..wide)
         .contains(&room)
@@ -85,7 +86,7 @@ fn dock(input: &HudIn, words: &str, cancel: bool) -> Element {
     let mut label = slots.sized(label);
     label.style.width = narrow.filter(|_| slot == 2);
     label.anchor = Some(Anchor::Point(
-        Vec2::new(placed.x + placed.width, placed.y + placed.height / 2.0),
+        Vec2::new(placed.right(), placed.y + placed.height / 2.0),
         Vec2::new(1.0, 0.5),
     ));
     // "Cancel" stands over the label, as far above it as the bar's stacked buttons are.
@@ -93,7 +94,7 @@ fn dock(input: &HudIn, words: &str, cancel: bool) -> Element {
         let mut over = slots.sized(cancel_button());
         over.style.width = label.style.width;
         over.anchor = Some(Anchor::Point(
-            Vec2::new(placed.x + placed.width, placed.y - slots.metrics.gap),
+            Vec2::new(placed.right(), placed.y - slots.metrics.gap),
             Vec2::new(1.0, 1.0),
         ));
         over

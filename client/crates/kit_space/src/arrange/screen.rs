@@ -237,7 +237,7 @@ impl ScreenView {
         // end, where at most `stacked` items show an edge, and turned, still inside the view.
         let low = |at: usize| view.x + reach + peek * at.min(stacked) as f32;
         let high = |at: usize| {
-            let room = view.x + view.width - reach - items[at].rect.width;
+            let room = view.right() - reach - items[at].rect.width;
             (room - peek * (count - 1 - at).min(stacked) as f32).max(low(at))
         };
         let at_x = |at: usize| (items[at].rect.x - shift).clamp(low(at), high(at));

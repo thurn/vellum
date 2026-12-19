@@ -324,8 +324,8 @@ fn the_prompt_bar_draws_text_rasterized_on_another_thread() {
         "an icon was rasterized on the drawing thread"
     );
     // The button is dark with a pale blue-grey rim; only its label's ink is near white.
-    let inked = (button.y as u32..(button.y + button.height) as u32)
-        .flat_map(|y| (button.x as u32..(button.x + button.width) as u32).map(move |x| (x, y)))
+    let inked = (button.y as u32..button.bottom() as u32)
+        .flat_map(|y| (button.x as u32..button.right() as u32).map(move |x| (x, y)))
         .filter(|&(x, y)| {
             let at = ((y * WINDOW.width as u32 + x) * 4) as usize;
             pixels[at..at + 3].iter().all(|&channel| channel > 200)
@@ -358,8 +358,8 @@ fn an_element_drawn_alone_leaves_the_rest_of_the_window_black() {
         let (x, y) = (x as f32, y as f32);
         x + slack >= rect.x
             && y + slack >= rect.y
-            && x <= rect.x + rect.width + slack
-            && y <= rect.y + rect.height + slack
+            && x <= rect.right() + slack
+            && y <= rect.bottom() + slack
     };
     let (mut lit_inside, mut lit_outside) = (0, 0);
     for y in 0..WINDOW.height as u32 {
@@ -437,8 +437,8 @@ fn a_picture_at_scale_2_draws_what_its_clips_hold() {
     let width = head.size().0;
     let (left, top) = ((list.x * scale) as u32, (list.y * scale) as u32);
     let (right, bottom) = (
-        ((list.x + list.width) * scale) as u32,
-        ((list.y + list.height) * scale) as u32,
+        (list.right() * scale) as u32,
+        (list.bottom() * scale) as u32,
     );
     let mut counts: HashMap<[u8; 3], u32> = HashMap::new();
     for y in top..bottom {
@@ -509,8 +509,8 @@ fn a_tapped_creature_shows_every_digit_of_its_plaque() {
         let width = head.size().0;
         let (left, top) = ((card.x * scale) as u32, (card.y * scale) as u32);
         let (right, bottom) = (
-            ((card.x + card.width) * scale) as u32,
-            ((card.y + card.height) * scale) as u32,
+            (card.right() * scale) as u32,
+            (card.bottom() * scale) as u32,
         );
         (top..bottom)
             .flat_map(|y| (left..right).map(move |x| (x, y)))

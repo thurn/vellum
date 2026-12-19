@@ -511,7 +511,7 @@ fn surveil(
     let grid = &mut laid.grids[1];
     let area = grid.viewport;
     let width = area.height * space.card.width / space.card.height;
-    let right = area.x + area.width - width;
+    let right = area.right() - width;
     let offset = width * 0.2; // scene-literals: 0.2 relative offset for the back behind a card.
     let back = grid.items.first().map_or_else(
         || f32::midpoint(area.x, right),
@@ -622,8 +622,8 @@ impl TrayArrangement {
         self.boxes.iter().position(|area| {
             area.width > 0.0
                 && area.height > 0.0
-                && (area.x..=area.x + area.width).contains(&point.x)
-                && (area.y..=area.y + area.height).contains(&point.y)
+                && (area.x..=area.right()).contains(&point.x)
+                && (area.y..=area.bottom()).contains(&point.y)
         })
     }
 

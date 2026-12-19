@@ -19,19 +19,19 @@ pub(super) fn split_gap(input: &crate::hud::HudIn, bar: Rect, gap: f32) -> Optio
     let [first, second] = boxes.as_slice() else {
         return None;
     };
-    let top = first.y + first.height;
+    let top = first.bottom();
     if second.y <= top {
         return None;
     }
-    let (mut left, mut right) = (bar.x, bar.x + bar.width);
+    let (mut left, mut right) = (bar.x, bar.right());
     for card in input
         .placement_scene
         .into_iter()
         .flat_map(|scene| scene.group(Group::Stack))
     {
-        if card.y < second.y && card.y + card.height > top {
+        if card.y < second.y && card.bottom() > top {
             let before = card.x - gap;
-            let after = card.x + card.width + gap;
+            let after = card.right() + gap;
             if before - left >= right - after {
                 right = right.min(before);
             } else {
@@ -139,7 +139,7 @@ fn pill(
     height = between.map_or(height, |(_, tall, _)| tall);
     let one_line = between.is_some_and(|(_, _, fit)| fit);
     let between = between.map(|(gap, _, _)| gap);
-    let (x, end) = between.map_or((x, end), |gap| (gap.x, gap.x + gap.width));
+    let (x, end) = between.map_or((x, end), |gap| (gap.x, gap.right()));
     let width = end - x;
     let centred = slots.middle.y + (slots.middle.height - height) / 2.0;
     let top = match place {
@@ -204,9 +204,7 @@ fn pill(
             Vec2::new(bounds.x, gap.y + gap.height / 2.0),
             Vec2::new(0.0, 0.5),
         ),
-        (None, PillPlace::Over(_)) => {
-            Anchor::Point(Vec2::new(bounds.x, bounds.y + bounds.height), Vec2::Y)
-        }
+        (None, PillPlace::Over(_)) => Anchor::Point(Vec2::new(bounds.x, bounds.bottom()), Vec2::Y),
         (None, _) => Anchor::Point(Vec2::new(bounds.x, bounds.y), Vec2::ZERO),
     });
     (pill, bounds)
@@ -232,7 +230,7 @@ fn pill_span(asks: &str, place: PillPlace, slots: &PromptSlots<'_>) -> (f32, f32
         slots.bar
     };
     if matches!(place, PillPlace::Over(_)) {
-        return (area.x + left, area.x + area.width - right);
+        return (area.x + left, area.right() - right);
     }
     // On the middle band's line, the pill stands beside the phase icon and between the
     // shared piles, if the game has them. Its rounded end may run under the icon by its
@@ -240,15 +238,12 @@ fn pill_span(asks: &str, place: PillPlace, slots: &PromptSlots<'_>) -> (f32, f32
     let padding = slots.metrics.pill_padding;
     let (phase_left, phase_right) = slots.phase;
     let (start, end) = slots.middle_room();
-    let band_end = slots.middle.x + slots.middle.width;
+    let band_end = slots.middle.right();
     let (start, end) = (
         start.min(phase_right - padding).max(slots.middle.x),
         end.max(phase_left + padding).min(band_end),
     );
-    let beside = (
-        (area.x + left).max(start),
-        (area.x + area.width - right).min(end),
-    );
+    let beside = ((area.x + left).max(start), (area.right() - right).min(end));
     // Where that is too narrow for the longest word, the pill takes the icon's room, and
     // the bar leaves the icon out (`PromptSlots::phase_icon`).
     if beside.1 - beside.0 - 2.0 * padding >= slots.word_width(asks) {
@@ -256,7 +251,7 @@ fn pill_span(asks: &str, place: PillPlace, slots: &PromptSlots<'_>) -> (f32, f32
     } else {
         (
             (area.x + left).max(slots.middle.x),
-            (area.x + area.width - right).min(band_end),
+            (area.right() - right).min(band_end),
         )
     }
 }
@@ -342,7 +337,7 @@ fn over_slot(
     // provided that space is wide enough for the pill's longest word.
     let (left, right) = slots.middle_room();
     let beside = slots.keep_clear.and_then(|words| {
-        [(left, words.x - gap), (words.x + words.width + gap, right)]
+        [(left, words.x - gap), (words.right() + gap, right)]
             .into_iter()
             .find(|(from, to)| to - from >= slots.metrics.button_min_width.max(min_width))
     });
@@ -371,10 +366,10 @@ fn over_slot(
     let above = slots
         .keep_clear
         .filter(|words| {
-            above.y < words.y + words.height
-                && words.y < above.y + above.height
-                && above.x < words.x + words.width
-                && words.x < above.x + above.width
+            above.y < words.bottom()
+                && words.y < above.bottom()
+                && above.x < words.right()
+                && words.x < above.right()
         })
         .map_or(above, |words| Rect {
             y: (words.y - gap - above.height).max(0.0),
@@ -399,7 +394,7 @@ fn over_slot(
     let beside_orb = ways_width.into_iter().flat_map(|needed| {
         [
             (slots.bar.x, orb.x - gap),
-            (orb.x + orb.width + gap, preferred.x + preferred.width),
+            (orb.right() + gap, preferred.right()),
         ]
         .into_iter()
         .filter_map(move |(left, right)| {
@@ -460,18 +455,18 @@ fn pill_slot(
     // Just above and below the middle band, a pill clears whatever stands on the band's line.
     let mut tops = vec![preferred.y];
     tops.extend(
-        [band.y - gap - height, band.y + band.height + gap]
+        [band.y - gap - height, band.bottom() + gap]
             .into_iter()
             .chain(
                 cards
                     .iter()
-                    .flat_map(|card| [card.y + card.height + gap, card.y - gap - height]),
+                    .flat_map(|card| [card.bottom() + gap, card.y - gap - height]),
             )
             .filter(|&top| top >= slots.clearance.y && top + height <= slots.strip_top()),
     );
     tops.sort_by(|a, b| (a - preferred.y).abs().total_cmp(&(b - preferred.y).abs()));
     let full_width = tops.into_iter().filter_map(|y| {
-        let in_band = y < band.y + band.height && y + height > band.y;
+        let in_band = y < band.bottom() && y + height > band.y;
         if in_band && preferred.width - 2.0 * padding < word_width {
             return None;
         }
@@ -487,14 +482,12 @@ fn pill_slot(
         })
     });
 
-    let end = preferred.x + preferred.width;
+    let end = preferred.right();
     let (left, right) = cards
         .iter()
-        .filter(|card| {
-            card.y < preferred.y + tall + gap && card.y + card.height > preferred.y - gap
-        })
+        .filter(|card| card.y < preferred.y + tall + gap && card.bottom() > preferred.y - gap)
         .fold((end, preferred.x), |(left, right), card| {
-            (left.min(card.x), right.max(card.x + card.width))
+            (left.min(card.x), right.max(card.right()))
         });
     let start = preferred.x;
     let room = [((right + gap).max(start), end), (start, left - gap)];
@@ -575,10 +568,7 @@ fn clear_life_orb(
     let Some((_, orb)) = scene.viewer_orb() else {
         return bounds;
     };
-    if bounds.x >= orb.x + orb.width
-        || orb.x >= bounds.x + bounds.width
-        || bounds.y >= orb.y + orb.height
-    {
+    if bounds.x >= orb.right() || orb.x >= bounds.right() || bounds.y >= orb.bottom() {
         return bounds;
     }
 

@@ -24,6 +24,27 @@ impl Rect {
     pub fn centre(self) -> Vec2 {
         Vec2::new(self.x + self.width / 2.0, self.y + self.height / 2.0)
     }
+
+    /// The x of the right edge.
+    #[must_use]
+    pub fn right(self) -> f32 {
+        self.x + self.width
+    }
+
+    /// The y of the bottom edge.
+    #[must_use]
+    pub fn bottom(self) -> f32 {
+        self.y + self.height
+    }
+
+    /// Whether `point` lies inside the rectangle or on its edge.
+    #[must_use]
+    pub fn contains(self, point: Vec2) -> bool {
+        point.x >= self.x
+            && point.x <= self.right()
+            && point.y >= self.y
+            && point.y <= self.bottom()
+    }
 }
 
 /// A size in logical points.

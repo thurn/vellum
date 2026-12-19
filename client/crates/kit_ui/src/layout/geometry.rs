@@ -125,7 +125,7 @@ impl Node {
 /// A box's corners as a resolved element holds them: bottom left, bottom right, top right and
 /// top left, on screen.
 pub(super) fn corners(rect: Rect, turn: f32) -> [Vec2; 4] {
-    let (right, bottom) = (rect.x + rect.width, rect.y + rect.height);
+    let (right, bottom) = (rect.right(), rect.bottom());
     let corners = [
         Vec2::new(rect.x, bottom),
         Vec2::new(right, bottom),

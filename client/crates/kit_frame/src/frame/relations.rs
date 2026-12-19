@@ -60,8 +60,8 @@ impl Anchor {
             + self.offset
             - self.align * size;
         if let Some(bounds) = self.clamp {
-            let max_x = (bounds.x + bounds.width - size.x).max(bounds.x);
-            let max_y = (bounds.y + bounds.height - size.y).max(bounds.y);
+            let max_x = (bounds.right() - size.x).max(bounds.x);
+            let max_y = (bounds.bottom() - size.y).max(bounds.y);
             corner.x = corner.x.clamp(bounds.x, max_x);
             corner.y = corner.y.clamp(bounds.y, max_y);
         }

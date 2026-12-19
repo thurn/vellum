@@ -38,8 +38,7 @@ fn at_prompt(name: &str, view: usize) -> Page {
 /// Whether `inner`'s centre lies inside `outer`.
 fn inside(inner: Rect, outer: Rect) -> bool {
     let centre = inner.centre();
-    (outer.x..=outer.x + outer.width).contains(&centre.x)
-        && (outer.y..=outer.y + outer.height).contains(&centre.y)
+    (outer.x..=outer.right()).contains(&centre.x) && (outer.y..=outer.bottom()).contains(&centre.y)
 }
 
 /// Carries the card `card` to the point `along` of the way across the box `pile`, halfway
@@ -71,12 +70,12 @@ fn a_scry_holds_its_cards_in_one_row_between_the_names_of_its_ends() {
     let bottom = page.find("text \"BOTTOM\"").rect();
     let top = page.find("text \"TOP\"").rect();
     assert!(
-        bottom.x + bottom.width <= top.x,
+        bottom.right() <= top.x,
         "BOTTOM is written left of TOP: {bottom:?} and {top:?}"
     );
     for end in [bottom, top] {
         assert!(
-            end.y >= row.y + row.height,
+            end.y >= row.bottom(),
             "under the box: {end:?} under {row:?}"
         );
     }
@@ -175,7 +174,7 @@ fn a_look_that_takes_cards_out_of_the_library_holds_them_in_one_fan_with_no_boxe
     for pair in by_x.windows(2) {
         let ((left, a), (right, b)) = (&pair[0], &pair[1]);
         assert!(
-            right.x < left.x + left.width,
+            right.x < left.right(),
             "{b} overlaps {a}, its neighbor in the fan: {left:?} and {right:?}"
         );
         assert!(
@@ -288,7 +287,7 @@ fn a_card_put_back_from_the_hand_is_dropped_on_the_librarys_top_place() {
     let library = page.find("region \"Top\"").rect();
     let hand = page.find("region \"Hand\"").rect();
     assert!(
-        library.x + library.width <= hand.x + 1.0,
+        library.right() <= hand.x + 1.0,
         "the library lies left of the hand: {library:?} and {hand:?}"
     );
     // As the player did: a click on the first Counterspell puts it on the library.

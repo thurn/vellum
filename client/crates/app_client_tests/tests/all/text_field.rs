@@ -267,10 +267,7 @@ fn typed_glyphs(page: &mut Page) -> usize {
             ));
             let x = f32::midpoint(clip.x, 1.0) * REPORTED_WINDOW.width;
             let y = (1.0 - clip.y) / 2.0 * REPORTED_WINDOW.height;
-            x >= field.x
-                && x <= field.x + field.width
-                && y >= field.y
-                && y <= field.y + field.height
+            x >= field.x && x <= field.right() && y >= field.y && y <= field.bottom()
         })
         .count()
 }

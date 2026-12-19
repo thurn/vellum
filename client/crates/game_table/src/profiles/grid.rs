@@ -103,7 +103,7 @@ pub(super) fn regions(layout: &Layout, grid: Grid, camera: &Camera, seats: usize
                 if x < 0.0 {
                     area.x + (x - low.x)
                 } else {
-                    area.x + area.width - (high.x - x)
+                    area.right() - (high.x - x)
                 }
             })
         };

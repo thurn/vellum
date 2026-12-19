@@ -49,7 +49,7 @@ pub(super) fn group(keys: &mut [u64], faces: &mut Vec<MenuFace>, batch: bool) {
 
 fn overlaps(a: &MenuFace, b: &MenuFace) -> bool {
     let (a, b) = (a.rect, b.rect);
-    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    a.x < b.right() && b.x < a.right() && a.y < b.bottom() && b.y < a.bottom()
 }
 
 /// Inspection can keep a subset of the painted records. Remap the sorted

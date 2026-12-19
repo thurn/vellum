@@ -154,12 +154,7 @@ impl Inputs {
         let panel = (open && !on_table)
             .then(|| input.profile.slot(SlotName::PhaseIcon))
             .flatten()
-            .map(|slot| {
-                Vec2::new(
-                    slot.rect.x + slot.rect.width,
-                    slot.rect.y + slot.rect.height + space::S,
-                )
-            });
+            .map(|slot| Vec2::new(slot.rect.right(), slot.rect.bottom() + space::S));
         let centres = if enabled && panel.is_none() {
             [Side::YOU, Side::OPPONENT]
                 .map(|side| super::players::stops_centre(side, input.profile))

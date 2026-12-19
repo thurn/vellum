@@ -169,8 +169,8 @@ impl Frame {
             if let Some(clip) = element.clip {
                 min_x = min_x.max(clip.x);
                 min_y = min_y.max(clip.y);
-                max_x = max_x.min(clip.x + clip.width);
-                max_y = max_y.min(clip.y + clip.height);
+                max_x = max_x.min(clip.right());
+                max_y = max_y.min(clip.bottom());
                 if min_x > max_x || min_y > max_y {
                     continue;
                 }
@@ -354,7 +354,7 @@ impl PickTable {
             return f32::INFINITY;
         }
         let (ax0, ay0) = (area.x, area.y);
-        let (ax1, ay1) = (area.x + area.width, area.y + area.height);
+        let (ax1, ay1) = (area.right(), area.bottom());
         let mut total = 0.0;
         for entry in &self.entries {
             if entry.relation == Relation::Target {
@@ -380,7 +380,7 @@ impl PickTable {
             return 0.0;
         }
         let (ax0, ay0) = (area.x, area.y);
-        let (ax1, ay1) = (area.x + area.width, area.y + area.height);
+        let (ax1, ay1) = (area.right(), area.bottom());
         let mut best = 0.0_f32;
         for entry in &self.entries {
             if entry.relation != Relation::BlocksTarget {
@@ -395,8 +395,8 @@ impl PickTable {
             if let Some(clip) = entry.clip {
                 bx0 = bx0.max(clip.x);
                 by0 = by0.max(clip.y);
-                bx1 = bx1.min(clip.x + clip.width);
-                by1 = by1.min(clip.y + clip.height);
+                bx1 = bx1.min(clip.right());
+                by1 = by1.min(clip.bottom());
             }
             let x0 = ax0.max(bx0);
             let y0 = ay0.max(by0);
@@ -715,7 +715,7 @@ fn join(a: Rect, b: Rect) -> Rect {
     Rect {
         x,
         y,
-        width: (a.x + a.width).max(b.x + b.width) - x,
-        height: (a.y + a.height).max(b.y + b.height) - y,
+        width: a.right().max(b.right()) - x,
+        height: a.bottom().max(b.bottom()) - y,
     }
 }

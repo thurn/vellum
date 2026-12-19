@@ -76,12 +76,8 @@ pub(super) fn view(mana: &ManaSelection, decline: Option<&PromptButton>, input: 
     let lift = input
         .placement_scene
         .and_then(PlacementScene::viewer_pool_bounds)
-        .filter(|pool| {
-            pool.y > slot.y && pool.x < slot.x + slot.width && slot.x < pool.x + pool.width
-        })
-        .map_or(0.0, |pool| {
-            (slot.y + slot.height + space::S - pool.y).max(0.0)
-        });
+        .filter(|pool| pool.y > slot.y && pool.x < slot.right() && slot.x < pool.right())
+        .map_or(0.0, |pool| (slot.bottom() + space::S - pool.y).max(0.0));
     panel.anchor = Some(Anchor::Point(
         slot.centre() - Vec2::new(0.0, lift),
         Vec2::splat(0.5),

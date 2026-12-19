@@ -54,5 +54,5 @@ fn four_players_sit_in_a_grid_clockwise_from_the_viewer() {
     }
     // The regions side by side do not overlap.
     let [bottom_left, bottom_right] = [regions[Side::YOU], regions[Side::new(3)]];
-    assert!(bottom_left.area.x + bottom_left.area.width < bottom_right.area.x);
+    assert!(bottom_left.area.right() < bottom_right.area.x);
 }

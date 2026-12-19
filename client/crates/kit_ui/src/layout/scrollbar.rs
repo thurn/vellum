@@ -82,7 +82,7 @@ impl Layer {
         if !view.has_bar()
             || bar.travel <= 0.0
             || bar.limit <= 0.0
-            || at.x < rect.x + rect.width - bar.lane
+            || at.x < rect.right() - bar.lane
         {
             return None;
         }
@@ -118,7 +118,7 @@ impl Node {
             return;
         };
         let top = self.rect.y + self.scroll.y;
-        let center = self.rect.x + self.rect.width - bar.lane / 2.0;
+        let center = self.rect.right() - bar.lane / 2.0;
         thumb.rect = Rect {
             x: center - size::AMETHYST_RULE / 2.0,
             y: top + bar.top,

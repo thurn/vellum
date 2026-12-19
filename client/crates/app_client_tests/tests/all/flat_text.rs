@@ -160,7 +160,7 @@ fn a_prompt_title_moves_out_of_a_band_outside_the_safe_area() {
     }));
     let frame = client.frame(1);
     let moved = title(frame);
-    assert!(moved.y + moved.height <= 900.0 - band.bottom, "{moved:?}");
+    assert!(moved.bottom() <= 900.0 - band.bottom, "{moved:?}");
     let faults = text_fits(frame, &context);
     assert!(
         !faults.iter().any(|fault| fault.message.contains("Surveil")),

@@ -198,9 +198,9 @@ fn crowded_table(blocker_x: f32, lift: bool) -> Frame {
             pose: None,
             corners: [
                 glam::Vec2::new(panel.x, panel.y),
-                glam::Vec2::new(panel.x + panel.width, panel.y),
-                glam::Vec2::new(panel.x + panel.width, panel.y + panel.height),
-                glam::Vec2::new(panel.x, panel.y + panel.height),
+                glam::Vec2::new(panel.right(), panel.y),
+                glam::Vec2::new(panel.right(), panel.bottom()),
+                glam::Vec2::new(panel.x, panel.bottom()),
             ],
             depth: 0.0,
             opacity: 1.0,

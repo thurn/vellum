@@ -54,7 +54,7 @@ fn face(head: &mut Headless, locator: &str) -> [u8; 3] {
     mean(
         head,
         (rect.x + 8.0, rect.x + rect.width / 4.0),
-        (rect.y + 12.0, rect.y + rect.height - 12.0),
+        (rect.y + 12.0, rect.bottom() - 12.0),
     )
 }
 

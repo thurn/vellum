@@ -288,7 +288,7 @@ fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
         .profile
         .slot(SlotName::PlayerOpponent)
         .map_or(area.y, |opponent| {
-            let strip = opponent.rect.y + opponent.rect.height;
+            let strip = opponent.rect.bottom();
             let orb = crate::hud::players::face_centre(Side::OPPONENT, input.profile).y
                 + kit_ui::widgets::card_chooser::line_height(
                     input.profile.data().play.life.text.style(),
@@ -298,20 +298,20 @@ fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
     let top = if enlarged {
         area.y.max(opponent_bottom)
     } else {
-        phase.map_or(area.y, |phase| area.y.max(phase.rect.y + phase.rect.height))
+        phase.map_or(area.y, |phase| area.y.max(phase.rect.bottom()))
     } + gap;
     let bottom = slots
         .scene
         .and_then(PlacementScene::viewer_controls_bounds)
-        .map_or(area.y + area.height, |orb| orb.y.min(area.y + area.height))
+        .map_or(area.bottom(), |orb| orb.y.min(area.bottom()))
         - gap;
     let (start, end) = if landscape {
         slots.middle_room()
     } else {
-        (area.x, area.x + area.width)
+        (area.x, area.right())
     };
     let left = start.max(area.x + gap);
-    let mut right = end.min(area.x + area.width - gap);
+    let mut right = end.min(area.right() - gap);
     if enlarged && let Some(phase) = phase {
         right = right.min(phase.rect.x - gap);
     }

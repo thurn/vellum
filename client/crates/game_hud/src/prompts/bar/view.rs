@@ -348,11 +348,7 @@ fn place_floating_more(
     beside_left: &mut f32,
     beside_right: &mut f32,
 ) -> Element {
-    let (gap, left, right) = (
-        slots.metrics.gap,
-        slots.bar.x,
-        slots.dock.x + slots.dock.width,
-    );
+    let (gap, left, right) = (slots.metrics.gap, slots.bar.x, slots.dock.right());
     more.style.height = matches!(prompt.body, ShapeBody::Catalog { .. }).then_some(tall);
     let beside = if *beside_right > 0.0 {
         *beside_right + gap
@@ -381,12 +377,12 @@ fn place_floating_more(
     );
     match slot {
         1 | 3 | 4 | 7 | 8 => *beside_right = right - placed.x,
-        2 | 5 | 6 | 9 | 10 => *beside_left = placed.x + placed.width - left,
+        2 | 5 | 6 | 9 | 10 => *beside_left = placed.right() - left,
         _ => {}
     }
     placed = narrow::fit(slots, slot, placed, &mut more, (buttons_only, width));
     more.anchor = Some(Anchor::Point(
-        Vec2::new(placed.x + placed.width, placed.y + placed.height),
+        Vec2::new(placed.right(), placed.bottom()),
         Vec2::ONE,
     ));
     more
@@ -404,11 +400,7 @@ fn place_floating_dock(
     if forward.is_none() && forward_candidate.is_none() && pass_on.is_none() {
         return None;
     }
-    let (gap, height, right) = (
-        slots.metrics.gap,
-        slots.dock.height,
-        slots.dock.x + slots.dock.width,
-    );
+    let (gap, height, right) = (slots.metrics.gap, slots.dock.height, slots.dock.right());
     let mut dock = if let Some(b) = forward_candidate {
         row()
             .name(super::DOCK)
@@ -428,10 +420,10 @@ fn place_floating_dock(
     if slot != 0 {
         *beside_right = right - placed.x;
     } else {
-        *dock_bottom = placed.y + placed.height;
+        *dock_bottom = placed.bottom();
     }
     dock.anchor = Some(Anchor::Point(
-        Vec2::new(placed.x + placed.width, placed.y + height / 2.0),
+        Vec2::new(placed.right(), placed.y + height / 2.0),
         Vec2::new(1.0, 0.5),
     ));
     Some(dock)

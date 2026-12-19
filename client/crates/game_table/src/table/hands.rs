@@ -82,7 +82,7 @@ pub(super) fn command_fan(
     }
     let badges = pager.badges.as_slice().iter().filter(|b| b.width > 0.0);
     let (top, after) = badges.fold((f32::INFINITY, f32::NEG_INFINITY), |(top, after), b| {
-        (top.min(b.y), after.max(b.x + b.width))
+        (top.min(b.y), after.max(b.right()))
     });
     let left = after + pager.gap.max(margin);
     let window = camera.window.size;

@@ -158,7 +158,7 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
     let [width, height] = display.map(|pixels| pixels as f32 / face.scale);
     let rect = face.rect;
     let clip = face.clip.map_or([0.0, 0.0, width, height], |clip| {
-        [clip.x, clip.y, clip.x + clip.width, clip.y + clip.height]
+        [clip.x, clip.y, clip.right(), clip.bottom()]
     });
     let disabled = face.state.has(StateBits::DISABLED);
     let focused = face.focus_visible && !disabled;

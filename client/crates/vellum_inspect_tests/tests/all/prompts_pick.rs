@@ -124,7 +124,7 @@ fn a_search_holds_its_cards_up_and_lets_them_go_after_the_answer() {
             "held up large in the tray: {card:?}"
         );
         assert!(
-            card.y + card.height < SIZE.height * 0.7,
+            card.bottom() < SIZE.height * 0.7,
             "over the table: {card:?}"
         );
     }

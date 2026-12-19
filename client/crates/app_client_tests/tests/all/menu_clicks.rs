@@ -104,7 +104,7 @@ fn a_click_on_constructed_opens_it_when_the_pointer_has_moved_on() {
     ] {
         let mut page = single_player();
         let button = page.find(CONSTRUCTED).rect;
-        assert!(button.y <= at.1 && at.1 <= button.y + button.height);
+        assert!(button.y <= at.1 && at.1 <= button.bottom());
         click(&mut page, at, held, &[moved]);
         assert!(
             page.try_find(CONSTRUCTED).is_err(),

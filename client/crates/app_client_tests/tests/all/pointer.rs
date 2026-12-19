@@ -86,7 +86,7 @@ fn a_hovered_hand_card_rises_and_falls_back() {
     page.step(ms(100));
     let up = page.find(card).rect();
     assert!(
-        up.y + up.height < rest.y + rest.height - 10.0 && up.height > rest.height * 1.2,
+        up.bottom() < rest.bottom() - 10.0 && up.height > rest.height * 1.2,
         "raised to {up:?} from {rest:?}"
     );
     // Off the table's cards, above the battlefield.
@@ -211,7 +211,7 @@ fn sweeping_a_hand_hovers_each_card_once_in_order() {
     let steps = 120;
     for step in 0..=steps {
         let share = step as f32 / steps as f32;
-        let x = (first.x - 10.0) + (last.x + last.width + 10.0 - first.x + 10.0) * share;
+        let x = (first.x - 10.0) + (last.right() + 10.0 - first.x + 10.0) * share;
         page.move_to(Vec2::new(x, y));
         page.step(ms(16));
         for name in hovered(page.frame()) {

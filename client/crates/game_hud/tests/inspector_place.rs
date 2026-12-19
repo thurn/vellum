@@ -174,8 +174,7 @@ fn fallback_when_all_sides_overlap_still_minimizes_covered_area() {
     );
     let total_width = 2.0 * placed.panel_width + kit_base::tokens::space::S;
     assert!(
-        placed.offset.x + total_width <= phase_stop.x
-            || placed.offset.x >= phase_stop.x + phase_stop.width,
+        placed.offset.x + total_width <= phase_stop.x || placed.offset.x >= phase_stop.right(),
         "fallback inspector {placed:?} overlaps phase stop {phase_stop:?}"
     );
 }
@@ -243,7 +242,7 @@ fn tall_inspector_moves_off_bottom_button_and_stays_in_window() {
         "tall inspector should move left to clear Submit 0: {placed:?}"
     );
     assert!(
-        placed.offset.y >= log_toggle.y + log_toggle.height - 1e-3,
+        placed.offset.y >= log_toggle.bottom() - 1e-3,
         "tall inspector should stay below the log toggle: {placed:?}"
     );
     assert!(
@@ -285,8 +284,7 @@ fn tall_inspector_keeps_off_log_toggle_among_hand_and_buttons() {
         284.3999,
     );
     assert!(
-        placed.offset.y >= toggle.y + toggle.height - 1e-3
-            || placed.offset.x >= toggle.x + toggle.width,
+        placed.offset.y >= toggle.bottom() - 1e-3 || placed.offset.x >= toggle.right(),
         "the inspector must not cover the log toggle: {placed:?}"
     );
 }

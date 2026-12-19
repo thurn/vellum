@@ -313,10 +313,10 @@ impl<'a> CardInputs<'a> {
 
     pub(super) fn overlaps_clear(&self, rect: Rect, controls: &[Rect]) -> bool {
         let hits = |other: &Rect| {
-            rect.x < other.x + other.width
-                && other.x < rect.x + rect.width
-                && rect.y < other.y + other.height
-                && other.y < rect.y + rect.height
+            rect.x < other.right()
+                && other.x < rect.right()
+                && rect.y < other.bottom()
+                && other.y < rect.bottom()
         };
         self.inspected.targets.iter().any(hits)
             || controls.iter().any(hits)
@@ -324,7 +324,7 @@ impl<'a> CardInputs<'a> {
     }
 
     pub(super) fn overflows_area(&self, rect: Rect) -> bool {
-        rect.y < self.area.y || rect.y + rect.height > self.area.y + self.area.height
+        rect.y < self.area.y || rect.bottom() > self.area.bottom()
     }
 
     /// Re-runs placement when the laid-out inspector is taller than the face-only estimate

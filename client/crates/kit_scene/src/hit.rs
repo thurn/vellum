@@ -478,7 +478,7 @@ impl Overlaps {
         let (mut min, mut max) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
         for rect in &self.boxes {
             min = min.min(Vec2::new(rect.x, rect.y));
-            max = max.max(Vec2::new(rect.x + rect.width, rect.y + rect.height));
+            max = max.max(Vec2::new(rect.right(), rect.bottom()));
         }
         if self.boxes.is_empty() {
             (min, max) = (Vec2::ZERO, Vec2::ONE);
@@ -540,8 +540,8 @@ impl Overlaps {
         (
             cell(rect.x, self.origin.x, self.columns),
             cell(rect.y, self.origin.y, self.rows),
-            cell(rect.x + rect.width, self.origin.x, self.columns),
-            cell(rect.y + rect.height, self.origin.y, self.rows),
+            cell(rect.right(), self.origin.x, self.columns),
+            cell(rect.bottom(), self.origin.y, self.rows),
         )
     }
 
@@ -664,8 +664,8 @@ pub fn contains(outer: Rect, inner: Rect) -> bool {
     const SLACK: f32 = 0.01;
     inner.x >= outer.x - SLACK
         && inner.y >= outer.y - SLACK
-        && inner.x + inner.width <= outer.x + outer.width + SLACK
-        && inner.y + inner.height <= outer.y + outer.height + SLACK
+        && inner.right() <= outer.right() + SLACK
+        && inner.bottom() <= outer.bottom() + SLACK
 }
 
 /// The area two rectangles share, as a rectangle, or `None` when they only touch or are apart.
@@ -673,8 +673,8 @@ pub fn contains(outer: Rect, inner: Rect) -> bool {
 pub fn intersection(a: Rect, b: Rect) -> Option<Rect> {
     let x = a.x.max(b.x);
     let y = a.y.max(b.y);
-    let right = (a.x + a.width).min(b.x + b.width);
-    let bottom = (a.y + a.height).min(b.y + b.height);
+    let right = a.right().min(b.right());
+    let bottom = a.bottom().min(b.bottom());
     (right > x && bottom > y).then_some(Rect {
         x,
         y,

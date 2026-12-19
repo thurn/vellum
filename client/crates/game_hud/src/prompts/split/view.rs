@@ -79,7 +79,7 @@ pub(crate) fn ends_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
     let inset = space.heading * 0.7 / per_point; // scene-literals: 0.7 heading at SN9QFe2kM4Y 29:18.5.
     Some(Rect {
         x: area.x + inset,
-        y: area.y + area.height + space.gap / per_point,
+        y: area.bottom() + space.gap / per_point,
         width: (area.width - 2.0 * inset).max(0.0),
         height: ends_label(input).size,
     })

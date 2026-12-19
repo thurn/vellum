@@ -207,20 +207,15 @@ impl Area {
         Rect {
             x,
             y,
-            width: (rect.x + rect.width).min(clip.x + clip.width) - x,
-            height: (rect.y + rect.height).min(clip.y + clip.height) - y,
+            width: rect.right().min(clip.right()) - x,
+            height: rect.bottom().min(clip.bottom()) - y,
         }
     }
 }
 
 #[inline]
 pub(crate) fn contains(rect: Rect, point: Vec2) -> bool {
-    rect.width > 0.0
-        && rect.height > 0.0
-        && point.x >= rect.x
-        && point.y >= rect.y
-        && point.x <= rect.x + rect.width
-        && point.y <= rect.y + rect.height
+    rect.width > 0.0 && rect.height > 0.0 && rect.contains(point)
 }
 
 /// Tests a convex quadrilateral in either winding: the point is inside when every edge it is
