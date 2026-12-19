@@ -2,6 +2,7 @@
 
 use std::cell::Cell;
 
+use vellum_engine::Number as _;
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CastingOption, Castings, CostPart, Effect, Face, FaceIx,
     Keywords, ObjectAbility, Objects, Players, TriggerEvent, Types,
@@ -15,6 +16,7 @@ use vellum_engine::{
 };
 
 use super::{Candidate, LIBRARY_LOW, Pick, PolicyWeights, Rules};
+use crate::bounded;
 use crate::values::{CardInfo, CardValues};
 
 mod combat;
@@ -64,8 +66,14 @@ impl<L: Layout> Policy<'_, L> {
 
     /// What an object is worth: its card's value, plus a creature's power and a
     /// planeswalker's loyalty as they stand on the battlefield, where a land is worth at most
-    /// `PolicyWeights::land_max`. An unknown card is worth 0.
+    /// `PolicyWeights::land_max`. An unknown card is worth 0. It is never more than
+    /// [`bounded::WORTH`] either way, so callers may add to it and sum it in plain arithmetic.
     pub(crate) fn value(&self, slot: L::Slot) -> i32 {
+        bounded::worth(self.unbounded_value(slot))
+    }
+
+    /// [`Self::value`] before its bound.
+    fn unbounded_value(&self, slot: L::Slot) -> i32 {
         let Some(info) = self.info(slot) else {
             return 0;
         };
@@ -83,17 +91,18 @@ impl<L: Layout> Policy<'_, L> {
                 v = v.min(self.weights.land_max);
             }
             if d.types.intersects(Types::CREATURE) {
-                v = v.saturating_add(self.weights.power.saturating_mul(
-                    vellum_engine::SignedNumber::to_i32_saturating(d.power).max(0),
-                ));
+                v = v.saturating_add(
+                    self.weights
+                        .power
+                        .saturating_mul(bounded::quantity(d.power.to_i64()).max(0)),
+                );
             }
             if d.types.intersects(Types::PLANESWALKER) {
-                // A planeswalker's loyalty can be any count, so the product saturates.
+                // The weights may be tuned to any size, so the products saturate.
                 v = v.saturating_add(
-                    self.weights.loyalty.saturating_mul(
-                        i32::try_from(vellum_engine::Number::to_i64(o.counters().loyalty))
-                            .unwrap_or(i32::MAX),
-                    ),
+                    self.weights
+                        .loyalty
+                        .saturating_mul(bounded::quantity(o.counters().loyalty.to_i64())),
                 );
             }
         }
@@ -727,7 +736,7 @@ impl<L: Layout> Policy<'_, L> {
         } else if lethal > 0 && dealt == lethal {
             200 + self.value(slot)
         } else if lethal > 0 && dealt > lethal {
-            100 + self.value(slot) - i32::try_from(dealt - lethal).unwrap_or(i32::MAX)
+            100 + self.value(slot) - bounded::quantity(dealt - lethal)
         } else if amount == 0 {
             50
         } else {

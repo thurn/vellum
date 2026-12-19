@@ -354,7 +354,7 @@ impl<L: Layout> Policy<'_, L> {
         }
         let (kill, die) = (self.kills(blocker, attacker), self.kills(attacker, blocker));
         let (va, vb) = (self.value(attacker), self.value(blocker));
-        let power = i32::try_from(self.assigns(attacker)).unwrap_or(i32::MAX);
+        let power = crate::bounded::quantity(self.assigns(attacker));
         match (kill, die) {
             (true, false) => Some(300 + va),
             (true, true) if va >= vb => Some(200 + va - vb),

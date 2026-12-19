@@ -8,6 +8,7 @@
 // Cargo requires the workspace lint settings to be inherited as a unit, so this one is here.
 #![deny(clippy::disallowed_methods)]
 
+mod bounded;
 pub mod calibrate;
 mod combat;
 pub mod decking;

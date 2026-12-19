@@ -263,8 +263,7 @@ pub(crate) fn appraise<L: Layout>(p: &Policy<'_, L>, slot: L::Slot, base: i32) -
     if name(slot) == Some(names::JACE_WIELDER_OF_MYSTERIES) && wins_by_decking(p, controller) {
         return Some(
             JACE_WINS
-                + 6 * i32::try_from(vellum_engine::Number::to_i64(o.counters().loyalty))
-                    .unwrap_or(i32::MAX),
+                + 6 * crate::bounded::quantity(vellum_engine::Number::to_i64(o.counters().loyalty)),
         );
     }
     if obs.derived(slot).types.intersects(Types::PLANESWALKER) {
@@ -310,8 +309,10 @@ pub(crate) fn appraise<L: Layout>(p: &Policy<'_, L>, slot: L::Slot, base: i32) -
     ) {
         return Some(
             base / 2
-                + 3 * vellum_engine::SignedNumber::to_i32_saturating(obs.derived(slot).power)
-                    .max(0),
+                + 3 * crate::bounded::quantity(vellum_engine::Number::to_i64(
+                    obs.derived(slot).power,
+                ))
+                .max(0),
         );
     }
     // Jace, Vryn's Prodigy loots every turn and becomes a planeswalker.
@@ -503,7 +504,7 @@ impl<L: Layout> Expert<'_, L> {
                 per.saturating_mul(mult)
             })
             .fold(0i64, i64::saturating_add);
-        i32::try_from(pool.saturating_add(sources)).unwrap_or(i32::MAX)
+        crate::bounded::quantity(pool.saturating_add(sources))
     }
 
     /// Whether the opponent could counter a spell now: the colors for Mana Drain or No More
@@ -2575,8 +2576,7 @@ impl<L: Layout> Expert<'_, L> {
     fn castable(&self) -> i32 {
         let me = self.me();
         let pool = self.obs().player(me).mana();
-        let mana_i32 =
-            |m: L::Mana| i32::try_from(vellum_engine::Number::to_i64(m)).unwrap_or(i32::MAX);
+        let mana_i32 = |m: L::Mana| crate::bounded::quantity(vellum_engine::Number::to_i64(m));
         // White only, blue only, either, and colorless sources.
         let (mut w, mut u, mut both, mut c) = (
             mana_i32(pool[ManaColor::White]),
@@ -2643,11 +2643,9 @@ impl<L: Layout> Expert<'_, L> {
             && let Some(card) = self.obs().card(slot)
         {
             let f = self.p.t.def(card).face(self.obs().object(slot).face());
-            let gained = i32::try_from(vellum_engine::Number::to_i64(
+            let gained = crate::bounded::quantity(vellum_engine::Number::to_i64(
                 self.obs().object(slot).counters().loyalty,
-            ))
-            .unwrap_or(i32::MAX)
-                - i32::from(f.loyalty.unwrap_or(0));
+            )) - i32::from(f.loyalty.unwrap_or(0));
             return 6 * gained.max(0) + 4 * i32::from(f.cost.mana_value());
         }
         match self.name(slot) {
@@ -2685,8 +2683,10 @@ impl<L: Layout> Expert<'_, L> {
             || self.life() <= 6
             || (self.life() <= 10 && 2 * self.threat_past(None) >= self.life());
         if pressed && self.has_type(slot, Types::CREATURE) {
-            20 * vellum_engine::SignedNumber::to_i32_saturating(self.obs().derived(slot).power)
-                .max(0)
+            20 * crate::bounded::quantity(vellum_engine::Number::to_i64(
+                self.obs().derived(slot).power,
+            ))
+            .max(0)
         } else {
             0
         }
@@ -2923,7 +2923,7 @@ impl<L: Layout> Expert<'_, L> {
             .map(stack_power)
             .fold(0i64, i64::saturating_add);
         if damage >= self.life() {
-            let bonus = i32::try_from(stack_power(slot).saturating_mul(1000)).unwrap_or(i32::MAX);
+            let bonus = 1000 * crate::bounded::quantity(stack_power(slot));
             return 100_000i32.saturating_add(bonus).saturating_add(v);
         }
         if 2i64.saturating_mul(damage) >= self.life()
@@ -2984,9 +2984,9 @@ impl<L: Layout> Expert<'_, L> {
                 -self.value(slot)
             } else if o.zone() == Zone::Battlefield && self.has_type(slot, Types::CREATURE) {
                 self.value(slot)
-                    + 40 * vellum_engine::SignedNumber::to_i32_saturating(
+                    + 40 * crate::bounded::quantity(vellum_engine::Number::to_i64(
                         self.obs().derived(slot).power,
-                    )
+                    ))
                     .max(0)
             } else {
                 self.value(slot)

@@ -4922,10 +4922,16 @@ fixed in the same session. Newest first.
   panics in a debug build. The power term had the same form. Both products and
   their sums now saturate. Prevention: the test
   `memory_commander_with_two_agents` in
-  `client/crates/vellum_client/tests/all/multiplayer.rs` plays that game. No
-  lint stops the class: the workspace does not enable
-  `clippy::arithmetic_side_effects`, and turning it on would flag every sum in
-  the rules engine.
+  `client/crates/vellum_client/tests/all/multiplayer.rs` plays that game. For
+  the class, the AI's scores read every game quantity through `vellum_search`'s
+  `bounded::quantity`, which clamps it to 2^20, and `Policy::value` keeps an
+  object's worth within `bounded::WORTH` (2^23), so the plain sums and products
+  built on them fit in an `i32`. Saturating at `i32::MAX`, as before, still let
+  `1 + value` overflow. The `huge_numbers` tests in
+  `engine/crates/vellum_search/tests/all/huge_numbers.rs` play games whose
+  creatures and planeswalkers start with 2^40 counters; before the bound they
+  panicked adding 1 to a value in `Policy::attack_score` and in the rollout's
+  score for a lethal share of divided combat damage.
 
 - **A Commander game panicked when a zone set asked about the command zone.** In
   the Commander game of the `multiplayer` client tests, the engine's thread died
@@ -4937,9 +4943,8 @@ fixed in the same session. Newest first.
   and a compile-time assertion checks that the list fits the byte.
   `a_set_of_the_command_zone_contains_it_and_no_other_zone` in
   `engine/crates/vellum_card/tests/zone_set.rs` and the Commander multiplayer
-  tests also cover it. `engine/crates/vellum_card/tests/zone_set.rs`, and the
-  Commander multiplayer tests. For the class, the masks that grow as cards are
-  added (`EventKind`, `ReplacementKind`, `TurnFlag` and `Act`) are declared with
+  tests also cover it. For the class, the masks that grow as cards are added
+  (`EventKind`, `ReplacementKind`, `TurnFlag` and `Act`) are declared with
   `bit_kinds!` (`engine/crates/vellum_card/src/bit_kinds.rs`), which fails to
   compile once an enum has more variants than its mask has bits. `ZoneSet` keeps
   its own bits, because the command zone shares `Merged`'s.

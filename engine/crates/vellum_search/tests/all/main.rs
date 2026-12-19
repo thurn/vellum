@@ -29,6 +29,7 @@ mod game_structure;
 mod games;
 mod greedy;
 mod hold;
+mod huge_numbers;
 mod identical_triggers;
 mod jeskai_control;
 mod keep_tapped;
