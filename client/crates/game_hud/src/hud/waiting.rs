@@ -152,9 +152,15 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
     let words = input.words;
     let label = tip_label(words.format(&Msg::hud_waiting_for(waiting.name)))
         .name(LABELS[waiting.side.index()]);
-    // With a button beside it the label is as tall as the button, its text centred, so the two
-    // read as one group rather than a small tag hanging next to a taller button.
-    let label = if hosts {
+    let band = input
+        .pager
+        .zip(input.view)
+        .and_then(|(_, view)| super::phase::middle_band(input.profile, view));
+    let phone = band.is_some();
+    // With buttons beside it the label is as tall as a button, its text centred, so they read
+    // as one group rather than a small tag hanging next to taller buttons. On the phone pager
+    // the buttons stand under the label, which keeps its own height.
+    let label = if hosts && !phone {
         label
             .height(size::BUTTON_HEIGHT)
             .align_items(Align::Center)
@@ -162,11 +168,6 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
     } else {
         label
     };
-    let band = input
-        .pager
-        .zip(input.view)
-        .and_then(|(_, view)| super::phase::middle_band(input.profile, view));
-    let phone = band.is_some();
     let buttons = hosts.then(|| {
         [
             narrow(button(&words.format(&Msg::hud_let_ai_play())), phone)
