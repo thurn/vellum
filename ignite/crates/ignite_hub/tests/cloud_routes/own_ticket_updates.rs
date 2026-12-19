@@ -176,7 +176,11 @@ fn a_cloud_maintenance_round_reads_its_context_and_keeps_a_sibling_rounds_theme(
         b"",
     );
     assert_eq!(get.status, 405, "{}", get.text());
-    let sibling = private_post(&hubs, "/maintenance/context", &json!({"round": fleet_round}));
+    let sibling = private_post(
+        &hubs,
+        "/maintenance/context",
+        &json!({"round": fleet_round}),
+    );
     assert_eq!(sibling.status, 200, "{}", sibling.text());
     assert_eq!(sibling.json()["theme"], 2);
     hubs.batch(&json!([{"op": "update", "id": fleet_round, "set": {"notes":
