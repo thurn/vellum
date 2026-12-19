@@ -136,6 +136,15 @@ const LABELS: [&str; 6] = [
     "waiting for Opponent 5",
 ];
 
+/// On the phone pager the two buttons side by side must fit the window at a large font scale,
+/// so they are as wide as their labels instead of the usual 8 ems at least.
+fn narrow(mut button: Element, phone: bool) -> Element {
+    if phone {
+        button.style.min_width = None;
+    }
+    button
+}
+
 /// One player's waiting line: the label, and the host's button beside it, in a row that stands
 /// against the rim of their orb's core toward the middle of the window (below an orb in the window's top
 /// half, above one in its bottom half), or across the middle band on the phone pager.
@@ -157,20 +166,39 @@ fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
         .pager
         .zip(input.view)
         .and_then(|(_, view)| super::phase::middle_band(input.profile, view));
-    // On the phone pager's middle band the label and two buttons stack, since at a large font
-    // scale the buttons side by side are wider than the window.
-    let mut element = if band.is_some() { column() } else { row() }
-        .name(LINES[waiting.side.index()])
-        .align_items(Align::Center)
-        .gap(space::S)
-        .child(label)
-        .children(hosts.then(|| {
-            button(&words.format(&Msg::hud_let_ai_play()))
-                .on_press(Message::LetAgentPlay(waiting.seat))
-        }))
-        .children(hosts.then(|| {
-            button(&words.format(&Msg::hud_open_seat())).on_press(Message::OpenSeat(waiting.seat))
-        }));
+    let phone = band.is_some();
+    let buttons = hosts.then(|| {
+        [
+            narrow(button(&words.format(&Msg::hud_let_ai_play())), phone)
+                .on_press(Message::LetAgentPlay(waiting.seat)),
+            narrow(button(&words.format(&Msg::hud_open_seat())), phone)
+                .on_press(Message::OpenSeat(waiting.seat)),
+        ]
+    });
+    let mut element = if phone {
+        // The label and two buttons side by side are wider than a phone, so the buttons stand
+        // in a row under the label.
+        column()
+            .name(LINES[waiting.side.index()])
+            .align_items(Align::Center)
+            .gap(space::S)
+            .child(label)
+            .children(buttons.map(|buttons| {
+                // At a large font scale two buttons side by side are wider than the window.
+                let stacked = input.font_scale > 1.25;
+                (if stacked { column() } else { row() })
+                    .align_items(Align::Center)
+                    .gap(space::S)
+                    .children(buttons)
+            }))
+    } else {
+        row()
+            .name(LINES[waiting.side.index()])
+            .align_items(Align::Center)
+            .gap(space::S)
+            .child(label)
+            .children(buttons.into_iter().flatten())
+    };
     // On the phone pager the opponent's board lies under the badges' strip, so the line stands
     // in the middle band between the two boards instead.
     element.anchor = Some(if let Some(band) = band {

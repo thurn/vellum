@@ -1,3 +1,7 @@
 {
-  "tests": {}
+  "tests": {
+    "client:story/game_hud/waiting-for-guest-phone/you/375x647/@150": {
+      "reachable": 6
+    }
+  }
 }
