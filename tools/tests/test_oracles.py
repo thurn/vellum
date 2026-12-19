@@ -9,7 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import deps, oracle_exports, oracle_runner, oracles, xmage_java
+from vellum_tools import (
+    deps,
+    oracle_exports,
+    oracle_pack,
+    oracle_runner,
+    oracles,
+    xmage_java,
+)
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -97,7 +104,8 @@ def test_card_classpath_miss_uses_cloud_maven_egress(
     def resolve(
         argv: list[str], *, env: dict[str, str], **kwargs: object
     ) -> subprocess.CompletedProcess[str]:
-        assert argv[0] == "mvn" and "dependency:build-classpath" in argv
+        assert argv[0] == "mvn"
+        assert f"{oracle_pack.DEPENDENCY_PLUGIN}:build-classpath" in argv
         assert kwargs["cwd"] == tmp_path
         path = Path(argv[argv.index("--settings") + 1])
         seen_settings.append(path)

@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 from collections.abc import Callable
@@ -5,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import oracle_pack
+from vellum_tools import oracle_pack, oracle_runner
 
 
 def make_repo(root: Path, pin: str, build: str, harness: str) -> Path:
@@ -68,6 +69,8 @@ def test_a_linux_machine_unpacks_the_archive_for_its_key(
         check=True,
     )
     cache = tmp_path / "cache"
+    # The fake archive has no Forge and no Maven, so its probe is stood in for.
+    monkeypatch.setattr(oracle_pack, "probe", lambda _cache, _repo: None)
     monkeypatch.setattr(sys, "platform", "darwin")
     assert not oracle_pack.fetch_prebuilt(cache, repo, f"file://{served}")
     monkeypatch.setattr(sys, "platform", "linux")
@@ -137,3 +140,109 @@ def test_publish_builds_and_uploads_only_a_missing_archive(tmp_path: Path) -> No
     assert "vellum_tools.oracle_pack" in commands[-1]
     # The archive is gone once uploaded or failed.
     assert not (repo.parent / name).exists()
+
+
+def fake_oracles(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
+    """A repository and an unpacked archive whose `probe` can pass: stamps at the pins, a
+    Forge jar, a JDK with `javac`, and an `mvn` that behaves as Maven 3.9 does offline. It
+    writes the classpath only for the plugin named with its version, run with every offline
+    option, and only while the archive's repository holds the file `m2/ok`."""
+    repo = make_repo(tmp_path / "repo", "a", '"install"', "class H {}")
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    for name in ("xmage", "forge"):
+        (archive / f"{name}.built").write_text(f"{'a' * 40} install\n")
+    jar = archive / "forge/forge-gui-desktop/target"
+    jar.mkdir(parents=True)
+    (jar / "forge-gui-desktop-1-jar-with-dependencies.jar").write_text("")
+    (archive / "xmage").mkdir()
+    (archive / "m2").mkdir()
+    (archive / "m2/ok").write_text("")
+    jdk = tmp_path / "jdk"
+    (jdk / "bin").mkdir(parents=True)
+    (jdk / "bin/javac").write_text("")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    required = " ".join(
+        [*oracle_pack.OFFLINE, f"{oracle_pack.DEPENDENCY_PLUGIN}:build-classpath"]
+    )
+    mvn = bin_dir / "mvn"
+    mvn.write_text(
+        "#!/bin/sh\n"
+        'out=; repo=; args=" $* "\n'
+        'for a in "$@"; do case "$a" in -Dmdep.outputFile=*) out=${a#*=} ;; '
+        "-Dmaven.repo.local=*) repo=${a#*=} ;; esac; done\n"
+        f'for want in {required}; do case "$args" in *" $want "*) ;; '
+        "*) echo \"[ERROR] No plugin found for prefix 'dependency'\"; exit 1 ;; esac; done\n"
+        '[ -f "$repo/ok" ] || { echo "[ERROR] missing artifact"; exit 1; }\n'
+        'echo "/m2/dep.jar" > "$out"\n'
+    )
+    mvn.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
+    monkeypatch.setenv("JAVA_HOME", str(jdk))
+    return repo, archive
+
+
+def pack(archive: Path, out: Path) -> Path:
+    command = ["tar", "--use-compress-program", "zstd", "-cf", str(out)]
+    subprocess.run([*command, "-C", str(archive), "."], check=True)
+    return out
+
+
+def test_the_probe_and_every_oracle_run_name_the_plugins_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Maven 3.9 cannot choose `maven-dependency-plugin`'s version offline, so a bare
+    `dependency:` goal failed in containers: the probe and the runner pass the same goal.
+    """
+    repo, archive = fake_oracles(tmp_path, monkeypatch)
+    assert oracle_pack.probe(archive, repo) is None
+    (archive / f".oracles-{oracle_pack.key()}").touch()
+    log = tmp_path / "run.log"
+    cp = oracle_runner.xmage_classpath(
+        archive / "xmage",
+        "stamp",
+        archive,
+        lambda *a: ["mvn", *oracle_pack.maven_options(archive), *a],
+        tmp_path / "jdk",
+        log,
+    )
+    assert cp.endswith("/m2/dep.jar"), log.read_text()
+    (archive / "m2/ok").unlink()
+    why = oracle_pack.probe(archive, repo)
+    assert why is not None and "missing artifact" in why
+
+
+def test_an_install_keeps_its_marker_only_when_its_probe_passes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo, archive = fake_oracles(tmp_path, monkeypatch)
+    cache = tmp_path / "cache"
+    marker = cache / f".oracles-{oracle_pack.key(repo)}"
+    # A partial install from a run cut off part way, with a marker left by an older setup.
+    (cache / "xmage").mkdir(parents=True)
+    (cache / "xmage/stale").write_text("")
+    marker.touch()
+    (archive / "m2/ok").unlink()
+    broken = pack(archive, tmp_path / "broken.tar.zst")
+    why = oracle_pack.install(broken, cache, repo)
+    assert why is not None and "missing artifact" in why
+    assert not marker.exists() and (cache / "xmage/stale").exists()
+    assert not (cache / ".unpack").exists()
+    (archive / "m2/ok").write_text("")
+    assert (
+        oracle_pack.install(pack(archive, tmp_path / "good.tar.zst"), cache, repo)
+        is None
+    )
+    assert marker.is_file() and not (cache / "xmage/stale").exists()
+    assert oracle_pack.checked(cache, repo) is None
+    # A cache that breaks later loses its marker, so the next setup installs again and no
+    # oracle run trusts it offline.
+    (cache / "m2/ok").unlink()
+    assert oracle_pack.checked(cache, repo) is not None
+    assert not marker.exists()
+    assert oracle_pack.checked(cache, repo) is not None
+
+
+def test_the_archive_leaves_out_failed_download_records() -> None:
+    assert "*.lastUpdated" in oracle_pack.PACK_EXCLUDES

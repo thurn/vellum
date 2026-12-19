@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import cast
 from urllib.parse import unquote, urlsplit
 
-from . import paths, xmage_java
+from . import oracle_pack, paths, xmage_java
 
 _FORGE_HARNESS_SRC: Path = paths.TOOLS / "oracles" / "VellumForgeHarness.java"
 
@@ -382,14 +382,9 @@ def xmage_classpath(
             return cached
 
     raw_cp = root / "xmage-test.cp.raw"
-    cmd = mvn_argv(
-        "-pl",
-        "Mage.Tests",
-        "dependency:build-classpath",
-        "-DincludeScope=test",
-        f"-Dmdep.outputFile={raw_cp}",
-        "-q",
-    )
+    # The goal names the plugin's version, as `oracle_pack.probe` does, so that an unpacked
+    # archive resolves it offline whichever Maven the machine has.
+    cmd = mvn_argv(*oracle_pack.classpath_goal(raw_cp), "-q")
     with maven_egress(cmd, xmage) as (cmd, env), log.open("a", encoding="utf-8") as f:
         f.write(f"$ {' '.join(cmd)}\n")
         f.flush()

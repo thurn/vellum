@@ -249,47 +249,54 @@ fetch_mirrored() {
 # mirror has it, in parts downloaded in parallel; otherwise from the hub's public address, which
 # is a single stream through Tailscale Funnel.
 #
-# Then `oracle_pack.py probe` checks that the oracles can run here: the builds at their pins, a
-# JDK with `javac`, `mvn`, and Maven resolving XMage's test classpath offline from the archive,
-# as every oracle run does. Until 2026-12-19 this step returned success when the key, the
-# archive or the download was missing, and checked nothing after unpacking. The archive then on
-# the hub lacked the Maven plugin that resolving the classpath needs, which a container could
-# not download, so every oracle run in a container ended without a verdict and nothing said so
-# until a worker read `oracle:could not run` in its own results. Now each of those fails the
-# step with its reason. The record keeps it, and `tools/cloud/session_start.sh` runs setup
+# Then `oracle_pack.py install` unpacks it beside the cache and probes it there: the builds at
+# their pins, a JDK with `javac`, `mvn`, and Maven resolving XMage's test classpath offline from
+# the archive, as every oracle run does. Only a passing probe moves it into the cache and writes
+# the marker `.oracles-<key>`. A later run trusts a marker only while `oracle_pack.py check`
+# still passes, and that check removes a failing one, so the archive is installed again.
+#
+# Until 2026-12-19 this step returned success when the key, the archive or the download was
+# missing, and checked nothing after unpacking. Later that day it probed, but wrote the marker
+# before the probe and kept it when the probe failed, and the probe ran a bare `dependency:`
+# goal, which Maven 3.9 cannot resolve offline (see `oracle_pack.py`). Each failure now fails
+# the step with its reason. The record keeps it, and `tools/cloud/session_start.sh` runs setup
 # again and puts the reason in the line that the worker reads before its first command.
+#
+# The step needs about 45 s: on cygnus the 1 GiB download took 26 s, the install 5 s and the
+# probe 2 s, and a container's 4 cores are slower (a whole step took 43 s on 2026-12-19). Started
+# with less left, it could only fail part way, so it is skipped, and the first oracle check
+# fetches the archive itself (`oracle_pack.fetch_missing`).
 fetch_oracles() {
-  local url key cache why
+  local url key cache why pack="$REPO/tools/src/vellum_tools/oracle_pack.py"
   url=$(artifacts_url)
-  if ! key=$(python3 -I "$REPO/tools/src/vellum_tools/oracle_pack.py" key); then
+  if ! key=$(python3 -I "$pack" key); then
     log "oracles: cannot compute the archive's key; the oracles cannot run in this container"
     return 1
   fi
   # The default is Linux's, from `default_cache` in tools/src/vellum_tools/paths.py.
   cache=${VELLUM_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/vellum}/oracles
   mkdir -p "$cache" || return 1
-  # The marker says the archive for this key was unpacked here, by this or an earlier run.
-  local marker="$cache/.oracles-$key"
-  if [ ! -f "$marker" ]; then
-    local archive="$cache/oracles-$key.tar.zst"
-    if ! fetch_mirrored "oracles-$key.tar.zst" "$archive"; then
-      rm -f "$archive"
-      if [ -z "$url" ] || ! bounded 600 curl -fsSL -o "$archive" "$url/oracles-$key.tar.zst"; then
-        rm -f "$archive"
-        log "oracles: no oracles-$key archive on the mirror or the hub; the oracles cannot" \
-          "run in this container until a fleet machine runs \`vl oracle-pack\` and" \
-          "\`ignite artifact put\`"
-        return 1
-      fi
-    fi
-    bounded 120 tar --use-compress-program zstd -xf "$archive" -C "$cache"
-    local status=$?
-    rm -f "$archive"
-    [ "$status" -eq 0 ] || { log "oracles: oracles-$key did not unpack"; return 1; }
-    touch "$marker"
+  if [ -f "$cache/.oracles-$key" ]; then
+    why=$(bounded 120 python3 -I "$pack" check "$cache" 2>&1) && return 0
+    log "oracles: the installed oracles-$key fails its probe, so it is installed again:" \
+      "${why:-the probe timed out}"
   fi
-  if ! why=$(bounded 120 python3 -I "$REPO/tools/src/vellum_tools/oracle_pack.py" probe "$cache" 2>&1); then
-    log "oracles: the oracles cannot run in this container: ${why:-the probe timed out}"
+  local archive="$cache/oracles-$key.tar.zst"
+  if ! fetch_mirrored "oracles-$key.tar.zst" "$archive"; then
+    rm -f "$archive"
+    if [ -z "$url" ] || ! bounded 600 curl -fsSL -o "$archive" "$url/oracles-$key.tar.zst"; then
+      rm -f "$archive"
+      log "oracles: no oracles-$key archive on the mirror or the hub; the oracles cannot" \
+        "run in this container until a fleet machine runs \`vl oracle-pack\` and" \
+        "\`ignite artifact put\`"
+      return 1
+    fi
+  fi
+  why=$(bounded 300 python3 -I "$pack" install "$archive" "$cache" 2>&1)
+  local status=$?
+  rm -f "$archive"
+  if [ "$status" -ne 0 ]; then
+    log "oracles: the oracles cannot run in this container: ${why:-the install timed out}"
     return 1
   fi
 }
@@ -429,7 +436,7 @@ step "uv" 10 install_uv
 step "cargo-nextest" 10 install_nextest
 step "ignite" 60 build_ignite
 step "system packages" 30 install_packages
-step "oracles" 30 fetch_oracles
+step "oracles" 45 fetch_oracles
 step "gungraun-runner" 10 install_gungraun
 step "fonts" 15 fetch_fonts
 step "cargo fetch" 15 fetch_cargo

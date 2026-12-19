@@ -135,16 +135,19 @@ Each of these checks explains itself when it fails.
   an oracle check on Linux that finds the oracles missing downloads it then,
   since setup's time budget can run out first. A container may have no route to
   Maven Central, so Maven runs `--offline` in an unpacked archive, and the
-  archive holds every Maven artifact an oracle run needs; `vl oracle-pack`
-  proves that by running `oracle_pack.py probe` on a copy unpacked from it, and
-  setup runs the same probe and fails its `oracles` step with the reason. The
-  archive is keyed by each oracle's pin and build arguments in `oracles.py` and
-  by `PACK_FORMAT` in `oracle_pack.py`, not by the Java harnesses, which every
-  oracle run compiles. Raise `PACK_FORMAT` when the archive must hold something
-  new. After a change to the key, the fleet's cloud pack producer
-  (`cloud_pack.py`) builds and uploads the new archive on its next round;
-  `vl oracle-pack` and `ignite artifact put` of the file it prints do the same
-  by hand.
+  archive holds every Maven artifact an oracle run needs. Every Maven command
+  names `maven-dependency-plugin` with its version (`DEPENDENCY_PLUGIN` in
+  `oracle_pack.py`), because Maven 3.9 cannot choose the version offline.
+  `vl oracle-pack` proves the archive runs by installing a copy of it, and setup
+  installs it the same way: unpacked beside the cache and probed there, with the
+  marker that turns on `--offline` written only when the probe passes. Setup
+  fails its `oracles` step with the probe's reason. The archive is keyed by each
+  oracle's pin and build arguments in `oracles.py` and by `PACK_FORMAT` in
+  `oracle_pack.py`, not by the Java harnesses, which every oracle run compiles.
+  Raise `PACK_FORMAT` when the archive must hold something new. After a change
+  to the key, the fleet's cloud pack producer (`cloud_pack.py`) builds and
+  uploads the new archive on its next round; `vl oracle-pack` and
+  `ignite artifact put` of the file it prints do the same by hand.
 - Rules engine code cites the Comprehensive Rules by linking to
   https://yawgatog.com/resources/magic-rules/ and quoting the relevant text from
   the rules release pinned in `data/rules-version.json`. In a doc comment, cite

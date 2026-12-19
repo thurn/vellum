@@ -1036,6 +1036,7 @@ class Container:
         self.requests.write_text("")
         self.cargo_calls: Path = root / "cargo-calls"
         self.cargo_calls.write_text("")
+        self.extra_env: dict[str, str] = {}
         self.fake("timeout", 'shift\nexec "$@"')
         self.fake("zstd", "cat")
         for tool in ("just", "uv", "cargo-nextest"):
@@ -1095,7 +1096,7 @@ class Container:
         }
         if session:
             env["SETUP_SESSION_START"] = "1"
-        return env
+        return env | self.extra_env
 
     def run_setup(self) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -1218,3 +1219,70 @@ def test_an_archive_whose_ignite_does_not_run_is_discarded(
     container.run_setup()
     assert not container.installed()
     assert not (container.home / ".ignite/bin" / container.commits[0]).exists()
+
+
+def serve_oracles(container: Container) -> Path:
+    """Copies the oracle tools into the container's checkout and mirrors an archive of fake
+    oracles for their key, with a JDK and an `mvn` that resolves the classpath while the
+    repository holds `m2/ok`. Returns the oracles' cache."""
+    source = container.checkout / "tools/src/vellum_tools"
+    source.mkdir(parents=True)
+    shutil.copy(REPO / "tools/src/vellum_tools/oracle_pack.py", source)
+    (source / "oracles.py").write_text(
+        f'X = Oracle(commit="{"a" * 40}", build=("install"))\n'
+    )
+    stage = container.root / "oracles"
+    jar = stage / "forge/forge-gui-desktop/target"
+    jar.mkdir(parents=True)
+    (jar / "forge-gui-desktop-1-jar-with-dependencies.jar").write_text("")
+    (stage / "xmage").mkdir()
+    (stage / "m2").mkdir()
+    (stage / "m2/ok").write_text("")
+    for name in ("xmage", "forge"):
+        (stage / f"{name}.built").write_text(f"{'a' * 40} install\n")
+    key = subprocess.run(
+        ["python3", "-I", str(source / "oracle_pack.py"), "key"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    mirror = container.root / "mirror"
+    subprocess.run(
+        ["tar", "-cf", str(mirror / "o.part"), "-C", str(stage), "."], check=True
+    )
+    (mirror / f"oracles-{key}.tar.zst.parts").write_text("o.part 0\n")
+    jdk = container.root / "jdk"
+    (jdk / "bin").mkdir(parents=True)
+    (jdk / "bin/javac").write_text("")
+    container.extra_env["JAVA_HOME"] = str(jdk)
+    container.fake(
+        "mvn",
+        'out=; repo=\nfor a in "$@"; do case "$a" in -Dmdep.outputFile=*) out=${a#*=} ;; '
+        "-Dmaven.repo.local=*) repo=${a#*=} ;; esac; done\n"
+        '[ -f "$repo/ok" ] || { echo "[ERROR] missing artifact"; exit 1; }\n'
+        'echo cp > "$out"',
+    )
+    return container.home / ".cache/vellum/oracles"
+
+
+def oracle_outcome(container: Container) -> str:
+    steps = json.loads(container.record.read_text())["steps"]
+    return next(s["outcome"] for s in steps if s["name"] == "oracles")
+
+
+def test_setup_installs_the_oracles_and_drops_a_marker_whose_probe_fails(
+    container: Container,
+) -> None:
+    cache = serve_oracles(container)
+    done = container.run_setup()
+    assert oracle_outcome(container) == "ok", done.stdout
+    (marker,) = cache.glob(".oracles-*")
+    assert not list(cache.glob("*.tar.zst")) and not (cache / ".unpack").exists()
+    # A cache that breaks, with the archive gone from the mirror: the step fails with the
+    # probe's reason and the marker goes, so no oracle run trusts the cache offline.
+    (cache / "m2/ok").unlink()
+    for part in (container.root / "mirror").glob("oracles-*"):
+        part.unlink()
+    done = container.run_setup()
+    assert oracle_outcome(container) == "failed"
+    assert "missing artifact" in done.stdout and not marker.exists()

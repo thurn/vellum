@@ -20,6 +20,17 @@ oracle run ended without a report, and `just card ingest` filed each card under
 until `probe` passes on a copy unpacked from it. `PACK_FORMAT` is in the key, so that a change to
 what the archive must hold gets a new name, and containers holding the old one fetch the new.
 
+That archive still failed in Claude cloud containers with "No plugin found for prefix
+'dependency'", although it holds `maven-dependency-plugin` 2.8. A bare `dependency:` goal makes
+Maven pick the plugin's version itself: Maven 3.8.7 (Debian and Ubuntu's, which built the
+archive) has 2.8 among its own defaults, but Maven 3.9 does not and looks the version up in
+repository metadata, which no archive holds and an offline Maven cannot fetch. So every Maven
+command here names the plugin and its version (`DEPENDENCY_PLUGIN`), and offline Maven also
+ignores which repository each artifact came from (`OFFLINE`), so that a container whose Maven
+settings name a mirror still finds them. An archive is installed (`install`) by unpacking it
+beside the cache and probing it there, and only a passing probe moves it in and writes the
+marker, so a broken or partial install never keeps one.
+
 On macOS the archive is built inside the Lima VM (`just client vm`), so that anything native in
 the build matches the container's Linux; on Linux it is built in place. Run as a script (`python3 oracle_pack.py key`), this
 module needs only the standard library, which is how `setup.sh` computes the key.
@@ -44,6 +55,22 @@ KEY_LENGTH: int = 12
 # What the archive holds beyond the pinned builds. Raise it whenever that changes, so that the
 # archive gets a new name. 2: the Maven plugins that resolving XMage's classpath needs offline.
 PACK_FORMAT: int = 2
+# The plugin that resolves XMage's test classpath, named in full so that Maven does not have to
+# choose its version (see the module's comment). 2.8 is the version the archive holds: Maven
+# 3.8.7, which builds it, chooses 2.8 for a bare `dependency:` goal.
+DEPENDENCY_PLUGIN: str = "org.apache.maven.plugins:maven-dependency-plugin:2.8"
+# Maven's options in an unpacked archive. Maven records beside each downloaded artifact the
+# repository it came from (`_remote.repositories`), and by default uses it only in a build that
+# can reach a repository of that id. The archive's artifacts name `central`, so a container
+# whose `settings.xml` sets a mirror of every repository found none of them offline. Pointing
+# the record at a file that does not exist makes Maven treat each as installed locally.
+OFFLINE: tuple[str, ...] = (
+    "--offline",
+    "-Daether.enhancedLocalRepository.trackingFilename=.vellum-untracked",
+)
+# Maven's records of failed downloads, which the archive leaves out: they hold nothing an
+# offline run uses.
+PACK_EXCLUDES: tuple[str, ...] = ("*.lastUpdated", "resolver-status.properties")
 # The archive's members, relative to the oracles' cache: the two builds, their stamps and the
 # Maven repository. The caches an oracle run makes beside them (compiled harnesses, the XMage
 # classpath, class-data archives) name this machine's absolute paths, so each machine makes its
@@ -75,8 +102,8 @@ def key(repo: Path = REPO) -> str:
 
 
 def offline(cache: Path, repo: Path = REPO) -> bool:
-    """Whether `cache` holds this key's archive, unpacked by `tools/cloud/setup.sh` or
-    `fetch_prebuilt`, which leave the marker `.oracles-<key>`. Maven then runs offline: the
+    """Whether `cache` holds this key's archive, installed by `install`, which writes the
+    marker `.oracles-<key>` only once the unpacked archive passes `probe`. Maven then runs offline: the
     archive holds every artifact an oracle run needs, and a container may have no route to
     Maven Central (Maven does not read `HTTPS_PROXY`). A pin change makes a new key, whose
     marker is absent, so `just oracle-setup` builds online."""
@@ -87,7 +114,19 @@ def maven_options(cache: Path) -> list[str]:
     """The options of every oracle Maven command: batch mode, no transfer progress, the
     cache's own repository, and offline in an unpacked archive (`offline`)."""
     flags = ["-B", "--no-transfer-progress", f"-Dmaven.repo.local={cache / 'm2'}"]
-    return flags + (["--offline"] if offline(cache) else [])
+    return flags + (list(OFFLINE) if offline(cache) else [])
+
+
+def classpath_goal(out: Path) -> list[str]:
+    """The arguments that write XMage's test classpath to `out`, from XMage's checkout: what
+    each oracle run (`oracle_runner.xmage_classpath`) and `probe` run."""
+    return [
+        "-pl",
+        "Mage.Tests",
+        f"{DEPENDENCY_PLUGIN}:build-classpath",
+        "-DincludeScope=test",
+        f"-Dmdep.outputFile={out}",
+    ]
 
 
 def java_home() -> Path | None:
@@ -126,10 +165,8 @@ def probe(cache: Path, repo: Path = REPO) -> str | None:
     if maven is None:
         return "no mvn on PATH: apt install maven"
     out = cache / ".probe-classpath"
-    command = [maven, "-q", "-B", "--offline", f"-Dmaven.repo.local={cache / 'm2'}"]
-    command += ["-pl", "Mage.Tests"]
-    command += ["dependency:build-classpath", "-DincludeScope=test"]
-    command += [f"-Dmdep.outputFile={out}"]
+    command = [maven, "-q", "-B", *OFFLINE, f"-Dmaven.repo.local={cache / 'm2'}"]
+    command += classpath_goal(out)
     try:
         done = subprocess.run(
             command,
@@ -199,33 +236,66 @@ def fetch_prebuilt(dest: Path, repo: Path = REPO, url: str | None = None) -> boo
         if got.returncode != 0:
             print(f"oracles: the hub has no {name}", file=sys.stderr)
             return False
-        unpacked = subprocess.run(
-            [
-                "tar",
-                "--use-compress-program",
-                "zstd -d",
-                "-xf",
-                str(part),
-                "-C",
-                str(dest),
-            ],
-            check=False,
-            timeout=600,
-        )
-        if unpacked.returncode != 0:
-            return False
+        why = install(part, dest, repo)
     except (OSError, subprocess.TimeoutExpired) as e:
-        print(f"oracles: fetching {name} failed: {e}", file=sys.stderr)
-        return False
+        why = f"fetching {name} failed: {e}"
     finally:
         part.unlink(missing_ok=True)
-    # The marker `setup.sh` checks, so that a later setup run skips the download.
-    (dest / f".oracles-{key(repo)}").touch()
+    if why is not None:
+        print(f"oracles: {why}", file=sys.stderr)
+        return False
     print(
         f"oracles: unpacked {name} in {time.monotonic() - started:.0f} s",
         file=sys.stderr,
     )
     return True
+
+
+def install(archive: Path, cache: Path, repo: Path = REPO) -> str | None:
+    """Installs `archive` in `cache`: unpacks it into a folder beside the cache, runs `probe`
+    there, and only when that passes moves its members into the cache and writes the marker
+    `.oracles-<key>`. Returns why it did not, or None.
+
+    A run cut off part way (a timeout, a full disk) leaves the cache as it was and no marker,
+    so the next run installs again instead of trusting a partial copy. The caller holds the
+    cache's `fetch.lock`."""
+    marker = cache / f".oracles-{key(repo)}"
+    marker.unlink(missing_ok=True)
+    staging = cache / ".unpack"
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True)
+    try:
+        unpack = ["tar", "--use-compress-program", "zstd -d", "-xf", str(archive)]
+        done = subprocess.run([*unpack, "-C", str(staging)], check=False, timeout=600)
+        if done.returncode != 0:
+            return f"{archive.name} does not unpack"
+        why = probe(staging, repo)
+        if why is not None:
+            return why
+        for entry in staging.iterdir():
+            old = cache / entry.name
+            if old.is_dir() and not old.is_symlink():
+                shutil.rmtree(old)
+            else:
+                old.unlink(missing_ok=True)
+            entry.rename(old)
+        marker.touch()
+        return None
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
+def checked(cache: Path, repo: Path = REPO) -> str | None:
+    """Whether the archive installed in `cache` still runs: None when its marker is there and
+    `probe` passes; otherwise why not, after removing the marker so that nothing runs Maven
+    offline in a cache that cannot, and the next setup installs the archive again."""
+    marker = cache / f".oracles-{key(repo)}"
+    if not marker.is_file():
+        return f"no {marker.name} in {cache}"
+    why = probe(cache, repo)
+    if why is not None:
+        marker.unlink(missing_ok=True)
+    return why
 
 
 def fetch_missing(dest: Path, ready: Callable[[], bool]) -> None:
@@ -271,6 +341,7 @@ def pack_here(out: Path) -> int:
         print(f"oracle-pack: {e}", file=sys.stderr)
         return 1
     command = ["tar", "--use-compress-program", "zstd -T0 -10", "-cf", str(out)]
+    command += [f"--exclude={pattern}" for pattern in PACK_EXCLUDES]
     code = subprocess.run([*command, "-C", str(root), *MEMBERS], check=False).returncode
     if code != 0:
         return code
@@ -330,16 +401,11 @@ def publish_missing(
 
 
 def probe_archive(archive: Path) -> str | None:
-    """`probe` on a copy of `archive` unpacked into a scratch folder beside it."""
+    """`install` of `archive` into a scratch folder beside it, as a container installs it."""
     import tempfile
 
     with tempfile.TemporaryDirectory(prefix="oracle-pack-", dir=archive.parent) as tmp:
-        cache = Path(tmp)
-        unpack = ["tar", "--use-compress-program", "zstd -d", "-xf", str(archive)]
-        if subprocess.run([*unpack, "-C", str(cache)], check=False).returncode != 0:
-            return "the archive does not unpack"
-        (cache / f".oracles-{key()}").touch()
-        return probe(cache)
+        return install(archive, Path(tmp))
 
 
 def build_and_pack(out: Path) -> int:
@@ -410,14 +476,28 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
 
 
 if __name__ == "__main__":
-    # `key` prints the archive's name's key and `probe <cache>` checks an unpacked archive (both
-    # for tools/cloud/setup.sh); `build <file>` builds the oracles here and packs them (what the
-    # VM runs).
+    # For tools/cloud/setup.sh: `key` prints the archive's name's key, `check <cache>` probes an
+    # installed archive (`checked`), and `install <archive> <cache>` installs one under the
+    # cache's `fetch.lock`, the lock `fetch_missing` holds. `probe <cache>` probes a cache as
+    # it is. `build <file>` builds the oracles here and packs them (what the VM runs).
     if sys.argv[1:2] == ["key"]:
         print(key())
     elif sys.argv[1:2] == ["probe"] and len(sys.argv) == 3:
         sys.exit(probe(Path(sys.argv[2])))
+    elif sys.argv[1:2] == ["check"] and len(sys.argv) == 3:
+        sys.exit(checked(Path(sys.argv[2])))
+    elif sys.argv[1:2] == ["install"] and len(sys.argv) == 4:
+        import fcntl
+
+        target = Path(sys.argv[3])
+        target.mkdir(parents=True, exist_ok=True)
+        with open(target / "fetch.lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            sys.exit(install(Path(sys.argv[2]), target))
     elif sys.argv[1:2] == ["build"]:
         sys.exit(build_and_pack(Path(sys.argv[2])))
     else:
-        sys.exit("usage: oracle_pack.py key | probe <cache> | build <file>")
+        sys.exit(
+            "usage: oracle_pack.py key | probe <cache> | check <cache>"
+            " | install <archive> <cache> | build <file>"
+        )
