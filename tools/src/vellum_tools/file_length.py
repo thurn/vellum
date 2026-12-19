@@ -2,8 +2,8 @@
 
 A file over the limit is on `data/file-length-allowlist.json` with its length, the burn-down
 list of splits: a listed file may not grow, and the check fails when one is shorter than its
-entry (lower the number) or under the limit (remove the entry). Tests, generated and frozen
-code and the expert system are exempt.
+entry (lower the number) or under the limit (remove the entry). Tests, generated code and
+frozen code are exempt.
 """
 
 from __future__ import annotations
@@ -25,10 +25,7 @@ SCOPE = (
 )
 SUFFIXES = {".rs", ".py"}
 # Paths from the repository root: a directory (its whole subtree) or a file.
-EXEMPT = (
-    "engine/crates/vellum_search_frozen/src",
-    "engine/crates/vellum_search/src/expert",
-)
+EXEMPT = ("engine/crates/vellum_search_frozen/src",)
 # Tests live in `tests` directories (Rust's `tests/` and `src/tests`, tools/tests) or in
 # files named tests.rs.
 SKIPPED_DIRECTORIES = {"tests", "target"}

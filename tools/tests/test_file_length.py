@@ -16,11 +16,11 @@ def test_the_check_over_a_tree(tmp_path: Path) -> None:
     allowlist = tmp_path / "allowlist.json"
     allowlist.write_text(json.dumps({"engine/crates/vellum_rules/src/cast.rs": long}))
     assert file_length.check(tmp_path, allowlist) == []
-    # A file crossing the limit fails, with exemptions for tests and expert search.
+    # A file crossing the limit fails, with exemptions for tests and frozen search.
     write(tmp_path, "client/crates/game_table/src/board.rs", long)
     write(tmp_path, "engine/crates/vellum_rules/src/tests/big.rs", long)
     write(tmp_path, "engine/crates/vellum_rules/src/tests.rs", long)
-    write(tmp_path, "engine/crates/vellum_search/src/expert/a.rs", long)
+    write(tmp_path, "engine/crates/vellum_search_frozen/src/a.rs", long)
     write(tmp_path, "tools/tests/test_big.py", long)
     [added] = file_length.check(tmp_path, allowlist)
     assert "board.rs" in added and "not on the allowlist" in added
