@@ -294,7 +294,7 @@ const OUTLETS: [&str; 5] = [
     "Outlet Gatehouse",
     "Outlet Artificer",
 ];
-const OTHERS: [&str; 12] = [
+const OTHERS: [&str; 13] = [
     "Test Land",
     "Test Island",
     "Outlet Rock",
@@ -307,6 +307,7 @@ const OTHERS: [&str; 12] = [
     "Outlet Scarecrow",
     "Outlet Prism",
     "Outlet Reflection",
+    "Outlet Rite",
 ];
 const SPELLS: [&str; 4] = [
     "Outlet Spell 3",
@@ -474,6 +475,7 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
     let mut reflected = 0;
     let mut charged = 0;
     let mut gatehouses = 0;
+    let mut rites = 0;
     for board in 0..200 {
         let mut s = State::new(&t, board + 1, Profile::EXACT).unwrap();
         super::begin(&t, &mut s);
@@ -495,6 +497,7 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
                 .any(|n| n.starts_with("Outlet Prism (1") || n.starts_with("Outlet Prism (2")),
         );
         gatehouses += usize::from(placed.iter().any(|n| n.starts_with(SELF_TAP.name)));
+        rites += usize::from(placed.iter().any(|n| n.starts_with(RITE.name)));
         let spell = SPELLS[rng.below(SPELLS.len() as u64) as usize];
         place(&t, &mut s, p, spell, Zone::Hand);
         let mut pool = ManaPool::default();
@@ -593,6 +596,10 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
     assert!(
         gatehouses > 10,
         "too few boards had a Gatehouse, which can't tap itself twice: {gatehouses}"
+    );
+    assert!(
+        rites > 5,
+        "too few boards had a Cryptolith Rite-shaped grant: {rites}"
     );
 }
 
@@ -1252,6 +1259,79 @@ fn a_payment_by_itself_never_untaps_a_permanent_for_mana() {
         );
         let mut leaves = usize::MAX;
         let ctx = format!("{payment:?}, Altar, Scarecrow, Rite, Elf");
+        every_sequence_casts(&t, &s, card, &ctx, &mut leaves);
+    }
+}
+
+/// An Eldrazi Spawn under Cryptolith Rite taps for one mana of any color and then sacrifices
+/// itself without tapping for `{C}`, paying two mana total. Every payment mode casts a `{2}{U}`
+/// spell using Spawn, Rite and an Island, and in manual mode sacrificing the Spawn before
+/// tapping it is not offered.
+#[test]
+fn a_creature_under_rite_taps_and_sacrifices_itself_for_two_mana() {
+    let t = table();
+    let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+    super::begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    for name in [RITE.name, SPAWN.name] {
+        place(&t, &mut s, p, name, Zone::Battlefield).unwrap();
+    }
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    let funds = mana::Funds::of(&s, &t, p).unwrap();
+    for (cost, expected) in [
+        ("{1}", true),
+        ("{2}", true),
+        ("{1}{G}", true),
+        ("{W}{C}", true),
+        ("{G}{G}", false),
+        ("{3}", false),
+    ] {
+        let mana: ManaCost = vellum_card::mana(cost);
+        assert_eq!(
+            crate::facade::reference::reference_outlets(&s, &t, p, mana, mana::Paying::NOTHING),
+            Some(expected),
+            "reference {cost}"
+        );
+        assert_eq!(
+            mana::payable(&s, &t, p, mana, Bitboard::EMPTY, mana::Paying::NOTHING).unwrap(),
+            expected,
+            "payable {cost}"
+        );
+        assert_eq!(
+            funds.pays_for(&s, &t, mana, Bitboard::EMPTY, mana::Paying::NOTHING),
+            expected,
+            "funds {cost}"
+        );
+    }
+    for payment in [Payment::KeepMostPayable, Payment::Greedy, Payment::Manual] {
+        let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+        super::begin(&t, &mut s);
+        let p = s.turn().starting_player();
+        for name in [RITE.name, SPAWN.name, "Test Island"] {
+            place(&t, &mut s, p, name, Zone::Battlefield).unwrap();
+        }
+        let card = place(&t, &mut s, p, "Outlet Spell 2U", Zone::Hand).unwrap();
+        crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+        s.set_profile(Profile {
+            payment,
+            ..Profile::EXACT
+        });
+        let d = super::decide(&t, &mut s);
+        let cast = (0..d.len())
+            .find(|&i| {
+                matches!(d.candidates.option(Choice(i as u16)),
+                    Some(Opt::Cast { slot, .. }) if slot == card)
+            })
+            .expect("the spell is offered");
+        crate::facade::apply(
+            &mut s,
+            &t,
+            &mut Scratch::new(),
+            &mut Replay,
+            Choice(cast as u16),
+        );
+        let mut leaves = usize::MAX;
+        let ctx = format!("{payment:?}, Rite, Spawn, Island");
         every_sequence_casts(&t, &s, card, &ctx, &mut leaves);
     }
 }

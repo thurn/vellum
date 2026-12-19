@@ -205,12 +205,12 @@ impl<L: Layout> Funds<L> {
                 })
             {
                 slots.insert(slot);
-                // A source that may also sacrifice itself for mana: its twin class too.
+                // A source that may also sacrifice itself for mana: its consumed class too.
                 let alternative = (!consumed)
                     .then(|| sacrifice_alternative(s, t, player, slot, alternatives))
                     .flatten();
-                if let Some((kinds, amount)) = alternative {
-                    classes.push((kinds, amount, true, Some(s.definition(slot).key())))?;
+                if let Some(alt) = alternative {
+                    classes.push((alt.kinds, alt.amount, true, Some(s.definition(slot).key())))?;
                 } else if other
                     && amount == 1
                     && may_make_two_amounts(t, s.definition(slot).facts(t))
@@ -220,14 +220,19 @@ impl<L: Layout> Funds<L> {
                     classes.push((kinds, amount, true, None))?;
                     amounts = true;
                 }
-                let (most, n) = capacity(kinds, amount, alternative);
-                let total = if s.has_stacks() {
-                    stack_units::<L>(n, s.multiplicity(slot))
+                if let Some(alt) = alternative.filter(|alt| !alt.taps) {
+                    // A sacrifice ability without {T} adds its mana independently of tapping
+                    // the permanent, so both contributions enter `units` (not `shares`, which
+                    // records one contribution per slot).
+                    units.add(kinds, slot_units(s, slot, amount));
+                    units.add(alt.kinds, slot_units(s, slot, alt.amount));
                 } else {
-                    n.into()
-                };
-                units.add(most, total);
-                shares.record(slot, most, total);
+                    let (most, n) =
+                        capacity(kinds, amount, alternative.map(|a| (a.kinds, a.amount)));
+                    let total = slot_units(s, slot, n);
+                    units.add(most, total);
+                    shares.record(slot, most, total);
+                }
                 // Sources a plan consumes are a class per card.
                 let card = consumed.then(|| s.definition(slot).key());
                 let class = (kinds, amount, other, card);
@@ -307,21 +312,45 @@ impl<L: Layout> Funds<L> {
         let mut rest = excluded;
         while let Some(slot) = rest.min(|slot| slot) {
             rest.remove(slot);
-            let (kinds, total) = self.shares.of(slot).unwrap_or_else(|| {
-                let (kinds, amount) = self.source_capacity(s, t, slot, alternatives);
-                let total = if s.has_stacks() {
-                    stack_units::<L>(amount, s.multiplicity(slot))
-                } else {
-                    amount.into()
-                };
-                (kinds, total)
-            });
-            units.take(kinds, total);
+            if let Some((kinds, total)) = self.shares.of(slot) {
+                units.take(kinds, total);
+            } else {
+                self.take_source(s, t, slot, alternatives, &mut units);
+            }
         }
         units
     }
 
-    /// The contribution lost if `slot` is excluded from a payment using plain sources.
+    /// Removes every contribution `slot` added to `units` in [`Funds::of`].
+    fn take_source(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        alternatives: bool,
+        units: &mut Supply<L>,
+    ) {
+        if t.can(Capability::HandMana)
+            && let Some(made) = super::hand::makes(s, t, self.player, slot)
+        {
+            units.take(made.colors, slot_units(s, slot, made.amount));
+            return;
+        }
+        let (kinds, amount, _, consumed) =
+            source(s, t, self.player, slot, s.derived(slot)).expect("a source");
+        let alternative = (!consumed)
+            .then(|| sacrifice_alternative(s, t, self.player, slot, alternatives))
+            .flatten();
+        if let Some(alt) = alternative.filter(|alt| !alt.taps) {
+            units.take(kinds, slot_units(s, slot, amount));
+            units.take(alt.kinds, slot_units(s, slot, alt.amount));
+        } else {
+            let (most, n) = capacity(kinds, amount, alternative.map(|a| (a.kinds, a.amount)));
+            units.take(most, slot_units(s, slot, n));
+        }
+    }
+
+    /// The contribution lost if `slot` is tapped for something other than its plain mana.
     pub(crate) fn plain_source_capacity(
         &self,
         s: &State<L>,
@@ -350,7 +379,9 @@ impl<L: Layout> Funds<L> {
             source(s, t, self.player, slot, s.derived(slot)).expect("a source");
         let alternative = (!consumed)
             .then(|| sacrifice_alternative(s, t, self.player, slot, alternatives))
-            .flatten();
+            .flatten()
+            .filter(|alt| alt.taps)
+            .map(|alt| (alt.kinds, alt.amount));
         capacity(kinds, amount, alternative)
     }
 
@@ -737,6 +768,16 @@ const BOTH_WAYS: usize = 10;
 pub(crate) enum Outlets {
     Count,
     Skip,
+}
+
+/// The mana `slot` makes for one activation of `amount` per object in its stack.
+#[inline]
+fn slot_units<L: Layout>(s: &State<L>, slot: L::Slot, amount: u8) -> L::ManaSupply {
+    if s.has_stacks() {
+        stack_units::<L>(amount, s.multiplicity(slot))
+    } else {
+        amount.into()
+    }
 }
 
 /// The mana a stack of `stack` tokens makes, `amount` each, in one count of units. Only a

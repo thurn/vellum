@@ -12,14 +12,26 @@ use vellum_kernel::abilities::Abilities;
 
 use super::{allowed, can_tap, source};
 
+/// A permanent's self-sacrificing mana ability beside its `{T}` mana ability.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::mana) struct SacrificeAlternative {
+    pub(in crate::mana) kinds: u8,
+    pub(in crate::mana) amount: u8,
+    /// Whether the sacrifice ability also requires `{T}`. When true, tapping and sacrificing
+    /// are mutually exclusive (twins); when false, a payment may tap the source first and
+    /// sacrifice it afterwards.
+    pub(in crate::mana) taps: bool,
+}
+
 /// The second way a source `player` controls makes mana, the permanent in `slot`,
 /// which [`source`] found makes mana for {T} alone: its mana ability that sacrifices it
 /// ([`is_sacrificed`]), as "{T}, Sacrifice this land: Add {U}{U}." beside
-/// "{T}: Add {U}.". The kinds of mana it makes and how much. Each is a mana ability of its own,
-/// and its controller chooses which to activate (see
-/// [CR 605.3a](https://yawgatog.com/resources/magic-rules/#R6053a)): "A player may activate an
-/// activated mana ability whenever they have priority". `alternatives` is whether the game's cards have such a face
-/// ([`Capability::SacrificeAlternative`]): in a game with none, nothing more is read.
+/// "{T}: Add {U}." or "Sacrifice this creature: Add {C}." beside a granted "{T}: Add one mana
+/// of any color.". Each is a mana ability of its own, and its controller chooses which to
+/// activate (see [CR 605.3a](https://yawgatog.com/resources/magic-rules/#R6053a)): "A player
+/// may activate an activated mana ability whenever they have priority". `alternatives` is
+/// whether the game's cards have such a face ([`Capability::SacrificeAlternative`]): in a game
+/// with none, nothing more is read.
 #[inline]
 pub(in crate::mana) fn sacrifice_alternative<L: Layout>(
     s: &State<L>,
@@ -27,7 +39,7 @@ pub(in crate::mana) fn sacrifice_alternative<L: Layout>(
     player: Seat,
     slot: L::Slot,
     alternatives: bool,
-) -> Option<(u8, u8)> {
+) -> Option<SacrificeAlternative> {
     if !alternatives {
         return None;
     }
@@ -42,8 +54,12 @@ fn read_alternative<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-) -> Option<(u8, u8)> {
-    find_alternative(s, t, player, slot).map(|(_, made)| (made.colors, made.amount))
+) -> Option<SacrificeAlternative> {
+    find_alternative(s, t, player, slot).map(|(_, made, taps)| SacrificeAlternative {
+        kinds: made.colors,
+        amount: made.amount,
+        taps,
+    })
 }
 
 /// The ability of the permanent in `slot` that [`sacrifice_alternative`] activates.
@@ -52,24 +68,24 @@ pub(in crate::mana) fn alternative_ability<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Option<ObjectAbility> {
-    find_alternative(s, t, s.controller(slot), slot).map(|(ability, _)| ability)
+    find_alternative(s, t, s.controller(slot), slot).map(|(ability, ..)| ability)
 }
 
 /// The first mana ability that sacrifices the permanent in `slot` and that `player` may
-/// activate now, and the mana it makes.
+/// activate now, the mana it makes, and whether its cost also taps the permanent.
 fn find_alternative<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-) -> Option<(ObjectAbility, crate::card::ManaSet)> {
+) -> Option<(ObjectAbility, crate::card::ManaSet, bool)> {
     may_sacrifice_for_mana(s, t, slot)
         .find(|&(ability, a)| {
             is_sacrificed(a)
                 && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
                 && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
         })
-        .map(|(ability, a)| (ability, a.produces()))
+        .map(|(ability, a)| (ability, a.produces(), a.cost().does(CostAction::Tap)))
 }
 
 /// The abilities of the permanent in `slot` ([`State::abilities`]) that may include a mana

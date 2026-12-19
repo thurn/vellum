@@ -90,8 +90,14 @@ const CLASS_SPLIT: u8 = 32;
 /// Growth taps for {G} or for {C}{C}. Its twin ([`Class::twin`]) is the class of the smaller
 /// amount, and a plan taps the source for one or the other.
 const CLASS_ALTERNATIVE: u8 = 64;
+/// A consumed class whose mana ability also requires `{T}`, as Svyelunite Temple's
+/// "{T}, Sacrifice this land: Add {U}{U}.": its twin is the class of the source's `{T}` mana,
+/// and a plan taps the source for one or the other. A consumed class whose mana ability does
+/// not tap, as an Eldrazi Spawn under Cryptolith Rite, lacks this flag and is not a twin, so
+/// a plan may tap the source first and sacrifice it afterwards.
+const CLASS_SHARED_TAP: u8 = 128;
 /// The flags of a class whose taps count against its twin's ([`Class::is_twin`]).
-const TWIN_FLAGS: u8 = CLASS_RESTRICTED | CLASS_CONSUMED | CLASS_ALTERNATIVE;
+const TWIN_FLAGS: u8 = CLASS_RESTRICTED | CLASS_SHARED_TAP | CLASS_ALTERNATIVE;
 
 /// [`Class::twin`] of a class with none.
 pub(super) const NO_TWIN: u8 = u8::MAX;
@@ -436,34 +442,37 @@ impl<L: Layout> Sources<L> {
                 continue;
             }
             // A source that may also sacrifice itself for mana has a consumed class of its
-            // own beside its other class, its twin: a plan taps it for one or the other.
+            // own beside its `{T}` class. When the sacrifice also requires `{T}`, the two are
+            // twins (a plan activates one or the other); when it does not, a plan may tap the
+            // source first (lower rank) and sacrifice it afterwards (`CONSUMED_RANK`).
             let alternative_mana = sacrifice_alternative(s, t, player, slot, alternatives);
-            let alternative = alternative_mana.is_some();
-            if let Some((kinds, amount)) = alternative_mana {
+            let twin_alternative = alternative_mana.is_some_and(|alt| alt.taps);
+            if let Some(alt) = alternative_mana {
                 debug_assert!(
-                    other,
+                    !alt.taps || other,
                     "a source with a second mana ability is a class of its own"
                 );
                 out.has_consumed = true;
-                if amount > 1 {
+                if alt.amount > 1 {
                     out.has_several = true;
                 }
-                classes.push(Class {
-                    kinds,
-                    amount,
+                let class = Class::<L> {
+                    kinds: alt.kinds,
+                    amount: alt.amount,
                     rank: CONSUMED_RANK,
-                    count: twin_count(stack),
+                    count: 0,
                     members: Bitboard::single(slot),
                     least: s.definition(slot).key(),
-                    flags: CLASS_CONSUMED,
+                    flags: CLASS_CONSUMED | if alt.taps { CLASS_SHARED_TAP } else { 0 },
                     twin: NO_TWIN,
-                })?;
-                twins = true;
+                };
+                push_stack(classes, class, stack, !alt.taps)?;
+                twins |= alt.taps;
             }
             // Read only of a source with another ability, which a costly one is, and which one
             // whose mana abilities make two amounts is.
             let facts = other.then(|| s.definition(slot).facts(t));
-            if !alternative
+            if !twin_alternative
                 && amount == 1
                 && facts.is_some_and(|f| may_make_two_amounts(t, f))
                 && let Some(amounts) = amount_alternatives(s, t, player, slot)
@@ -505,9 +514,10 @@ impl<L: Layout> Sources<L> {
                     flags: if costly { CLASS_COSTLY } else { 0 },
                     twin: NO_TWIN,
                 };
-                // A source with a sacrifice alternative is one class beside its twin, which
-                // counts its taps against this one's ([`Class::twin`]), so it is never split.
-                push_stack(classes, class, stack, !alternative)?;
+                // A source with a tapping sacrifice alternative is one class beside its twin,
+                // which counts its taps against this one's ([`Class::twin`]), so it is never
+                // split.
+                push_stack(classes, class, stack, !twin_alternative)?;
                 any_costly |= costly;
             }
         }

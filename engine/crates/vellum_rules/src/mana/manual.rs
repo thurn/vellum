@@ -100,45 +100,28 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     let rich =
         t.can_either(Capability::PricedMana, Capability::ManaChanges) && !sources.extras.is_empty();
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for kind in 0..KINDS {
-        if !helps(remaining, kind) {
-            continue;
-        }
-        let mut rest = remaining;
-        pay_unit(&mut rest, kind);
-        let mut after = pool;
-        let mut spent = 0;
-        if !pool[kind].is_zero() {
-            after[kind] -= L::Mana::ONE;
-        } else if let Some(i) =
-            (sources.remembered().iter()).position(|&(_, k, _)| usize::from(k) == kind)
-        {
-            spent = 1 << i;
-        } else {
-            continue;
-        }
-        let ok = !filtered
-            || sources
-                .units_left(after, &Table::filled(0), spent)
-                .pays(rest)
-            || (rich
-                && super::rich::pays_from_state(
-                    after,
-                    &sources,
-                    &Table::filled(0),
-                    spent,
-                    &Table::filled(0),
-                    rest,
-                )?);
-        if ok {
-            out.push(Opt::Pool(ManaColor::ALL[kind]))?;
-        }
-    }
+    list_pool_options(remaining, pool, &sources, rich, filtered, &mut out)?;
     for (i, c) in sources.classes().iter().enumerate() {
         // A class's manual option keeps its existing representative for recorded choices.
         let slot = c.members.min(|slot| slot).expect("a class has a member");
+        // A consumed class whose permanent also has a {T} class: sacrificing it now removes it
+        // before it can be tapped, and its option names that sacrifice ability.
+        let shared_tap = c
+            .is_consumed()
+            .then(|| {
+                sources
+                    .classes()
+                    .iter()
+                    .position(|o| !o.is_consumed() && o.members.contains(slot))
+            })
+            .flatten();
         let mut taps: Taps<L> = Table::filled(0);
         taps[i] = 1;
+        if !c.is_twin()
+            && let Some(tap_class) = shared_tap
+        {
+            taps[tap_class] = 1;
+        }
         for kind in (0..KINDS).filter(|&k| c.kinds & (1 << k) != 0) {
             // A source with a restricted class names it by its kind: [`activate`] taps for
             // the unrestricted ability if it makes the kind.
@@ -175,9 +158,10 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
             // A source that may also sacrifice itself for mana names that ability: its
             // option for the kind is its other mana ability's.
             let named = named(s, slot, c.members & prefer);
-            if c.is_twin() && c.is_consumed() {
+            if shared_tap.is_some() {
                 for slot in named {
-                    let ability = alternative_ability(s, t, slot).expect("a twin's ability");
+                    let ability =
+                        alternative_ability(s, t, slot).expect("a sacrifice alternative's ability");
                     out.push(Opt::Activate { slot, ability })?;
                 }
                 break;
@@ -194,6 +178,53 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
         super::rich::manual_extra_options(remaining, pool, &sources, filtered, &mut out)?;
     }
     Ok(out)
+}
+
+/// Pushes each `Opt::Pool` option that pays toward `remaining` and (when `filtered`) keeps
+/// the rest payable.
+fn list_pool_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    remaining: ManaCost<N, S>,
+    pool: [L::Mana; KINDS],
+    sources: &Sources<L>,
+    rich: bool,
+    filtered: bool,
+    out: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<(), Full> {
+    for kind in 0..KINDS {
+        if !helps(remaining, kind) {
+            continue;
+        }
+        let mut rest = remaining;
+        pay_unit(&mut rest, kind);
+        let mut after = pool;
+        let mut spent = 0;
+        if !pool[kind].is_zero() {
+            after[kind] -= L::Mana::ONE;
+        } else if let Some(i) =
+            (sources.remembered().iter()).position(|&(_, k, _)| usize::from(k) == kind)
+        {
+            spent = 1 << i;
+        } else {
+            continue;
+        }
+        let ok = !filtered
+            || sources
+                .units_left(after, &Table::filled(0), spent)
+                .pays(rest)
+            || (rich
+                && super::rich::pays_from_state(
+                    after,
+                    sources,
+                    &Table::filled(0),
+                    spent,
+                    &Table::filled(0),
+                    rest,
+                )?);
+        if ok {
+            out.push(Opt::Pool(ManaColor::ALL[kind]))?;
+        }
+    }
+    Ok(())
 }
 
 /// The members of a class its options name: `first`, then each of `preferred`, one for each

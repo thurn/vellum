@@ -6,6 +6,25 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A permanent with both a `{T}` mana ability and a non-tapping self-sacrifice
+  mana ability could only use one of them.** With Cryptolith Rite ("Creatures
+  you control have '{T}: Add one mana of any color.'") and an Eldrazi Spawn
+  ("Sacrifice this creature: Add {C}."), a 2-mana spell was not offered even
+  though the player can tap the Spawn for a colored mana and then sacrifice it
+  for `{C}`. `Sources::of` in `mana/sources.rs` and `Funds::of` in
+  `mana/pool.rs` treated every self-sacrificing mana ability beside a `{T}` mana
+  ability as a mutually exclusive twin, which is right when the sacrifice also
+  requires `{T}` (as Svyelunite Temple does) but wrong when it does not.
+  `sacrifice_alternative` now records whether the sacrifice ability requires
+  `{T}` (`SacrificeAlternative::taps`): only tapping sacrifice abilities carry
+  `CLASS_SHARED_TAP` and form twins, while non-tapping ones add an independent
+  `CLASS_CONSUMED` class (at `CONSUMED_RANK`, so payment taps first and
+  sacrifices second) and `manual::list` counts the `{T}` class as used when
+  checking whether sacrificing first keeps the rest payable. Guards:
+  `a_creature_under_rite_taps_and_sacrifices_itself_for_two_mana` and
+  `"Outlet Rite"` in `OTHERS` on the 200 seeded boards of
+  `vellum_rules_tests/tests/all/outlet_payment.rs`.
+
 - **A payment by itself tapped and untapped a permanent without end.** With
   Cryptolith Rite, a creature with "{2}, {Q}: Add one mana of any color" (as
   Pili-Pala), another creature and a sacrifice outlet such as Ashnod's Altar,

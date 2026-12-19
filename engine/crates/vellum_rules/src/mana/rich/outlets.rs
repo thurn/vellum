@@ -448,11 +448,12 @@ impl<L: Layout> Search<'_, L> {
                     kinds: c.kinds,
                     consumed: c.is_consumed(),
                 },
-                Some(o) => OwnMana {
+                Some(o) if c.twin().is_some() => OwnMana {
                     amount: o.amount.max(c.amount),
                     kinds: o.kinds | c.kinds,
                     consumed: o.consumed && c.is_consumed(),
                 },
+                Some(_) => return None,
             });
         }
         own
@@ -489,12 +490,12 @@ impl<L: Layout> Search<'_, L> {
         groups.into_iter().map(|(_, group)| group).collect()
     }
 
-    /// The permanents [`Search::tapped_mana`] lists: those an outlet could tap, as fodder or
-    /// by its own {T}, that have a mana ability that sacrifices them and has no {T} in its cost.
-    /// The other sources leave out every permanent the search has tapped, as tapped, so this
-    /// is the mana such a permanent still makes. Empty where no outlet taps.
+    /// The permanents [`Search::tapped_mana`] lists: those an outlet or [`tap_for_price`] could
+    /// tap, as fodder or by its own {T}, that have a mana ability that sacrifices them and has
+    /// no {T} in its cost. The other sources leave out every permanent the search has tapped,
+    /// as tapped, so this is the mana such a permanent still makes.
     fn tapped_mana(&self) -> Vec<(L::Slot, ManaSet)> {
-        let tappable = (self.outlets.iter()).fold(Bitboard::EMPTY, |mut all, o| {
+        let mut tappable = (self.outlets.iter()).fold(Bitboard::EMPTY, |mut all, o| {
             if o.action == CostAction::Tap {
                 all |= o.fodder;
             }
@@ -503,6 +504,13 @@ impl<L: Layout> Search<'_, L> {
             }
             all
         });
+        if self.t.can(Capability::SacrificeAlternative) {
+            for c in self.sources.classes() {
+                if !c.is_consumed() {
+                    tappable |= c.members;
+                }
+            }
+        }
         (tappable.sorted(|slot| slot).into_iter())
             .filter_map(|slot| {
                 sacrifice_without_tap(self.s, self.t, self.player, slot)
