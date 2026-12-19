@@ -43,6 +43,12 @@ use neighbours::mutants;
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Mindslaver",
+        "ability 0",
+        "Players::EachPlayer",
+        "controlling each player during their next turn adds only control of Mindslaver's activator by that same player, which changes nothing: a player already makes every choice of their own turn",
+    ),
+    (
         "Bolt Bend",
         "ability 0, rule",
         "rule players Players::EachPlayer",
@@ -398,13 +404,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
 /// check too. The list may only shrink: a scenario or snapshot fact the oracles compare removes
 /// an entry, and its card's check ([`crate::card_check`]) fails for one no longer needed.
 pub const ORACLE_BLIND: &[(&str, &str, &str)] = &[
-    (
-        "Jace, the Mind Sculptor",
-        "ability 1, cost: drop part 0",
-        "without its loyalty cost of 0 the ability is no longer a loyalty ability, which changes \
-         only when and how often it may be activated, and the generated runs activate it once, \
-         in a main phase",
-    ),
     (
         "Strip Mine",
         "ability 1, cost: drop part 0",

@@ -185,7 +185,11 @@ fn record(effect: &Effect, found: usize) {
         } => noted("Condition", condition, 1),
         _ => {}
     }
-    if let Some(kind) = effect.placed_counter() {
-        operands::counters(kind);
+    // `local` asks for the neighbours of the kind an `Effect::AddCounters` places, which
+    // records its site.
+    if let Some(kind) = effect.placed_counter()
+        && !matches!(effect, Effect::AddCounters { .. })
+    {
+        operands::fixed_counter(kind);
     }
 }

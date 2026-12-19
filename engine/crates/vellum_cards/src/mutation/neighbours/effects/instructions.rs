@@ -4,7 +4,7 @@ use vellum_card::{Condition, Effect, Regeneration};
 
 use super::super::continuous::rules;
 use super::super::operands::{
-    amounts, chooser, objects, objects_of, player_count, players, preparation, zones,
+    amounts, chooser, counters, objects, objects_of, player_count, players, preparation, zones,
 };
 use super::super::{Kind, LINKED, Neighbours, leak, leak_slice};
 
@@ -491,27 +491,19 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             kind,
             count,
         } => {
+            let build = |objects, kind, count| Effect::AddCounters {
+                objects,
+                kind,
+                count,
+            };
             for (name, which) in objects(which) {
-                add(
-                    Kind::EffectObjects,
-                    name,
-                    Effect::AddCounters {
-                        objects: which,
-                        kind,
-                        count,
-                    },
-                );
+                add(Kind::EffectObjects, name, build(which, kind, count));
             }
             for (name, count) in amounts(count) {
-                add(
-                    Kind::Amount,
-                    name,
-                    Effect::AddCounters {
-                        objects: which,
-                        kind,
-                        count,
-                    },
-                );
+                add(Kind::Amount, name, build(which, kind, count));
+            }
+            for (name, kind) in counters(kind) {
+                add(Kind::PlacedCounter, name, build(which, kind, count));
             }
         }
         Effect::RemoveCounters {

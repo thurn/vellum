@@ -1,7 +1,8 @@
 //! Neighbouring values shared by definitions and effects.
 use super::{Kind, Neighbours, here, leak, noted};
 use vellum_card::{
-    Amount, Condition, CounterKind, Effect, Filter, Objects, Players, Span, Stat, Tally, Zone,
+    Amount, Condition, CounterKind, Effect, Filter, Objects, Players, Span, SpecIx, Stat, Tally,
+    Zone,
 };
 
 /// The other players a card could have named: "you", "each opponent" and "each player" for
@@ -25,10 +26,13 @@ fn other_players(player: Players) -> Neighbours<Players> {
             .collect(),
         Players::ControllerOf(o) => vec![("Players::OwnerOf".to_owned(), Players::OwnerOf(o))],
         Players::OwnerOf(o) => vec![("Players::ControllerOf".to_owned(), Players::ControllerOf(o))],
+        // "Each player" for "target player": in a two-player game the other player acts too,
+        // whichever one a scenario targets. "Each opponent" is the only player "target
+        // opponent" can choose, and "you" is no other player where the scenario targets you.
+        Players::Target(_) => vec![("Players::EachPlayer".to_owned(), Players::EachPlayer)],
         // In a two-player game each opponent is the defending player, so that neighbour
         // would be a mutant no scenario could tell from the card.
-        Players::Target(_)
-        | Players::ThatPlayer
+        Players::ThatPlayer
         | Players::EachOther(_)
         | Players::Enchanted
         | Players::DefendingPlayer
@@ -159,8 +163,9 @@ fn other_amounts(amount: Amount) -> Neighbours<Amount> {
     }
 }
 
-/// The objects a card could have named instead: the same zone with any filter, and the
-/// cards of the other players named as [`players`] names them.
+/// The objects a card could have named instead: the same zone with any filter, the cards of
+/// the other players named as [`players`] names them, "this" and another target for a target,
+/// and "enchanted" and a target for "this".
 pub(super) fn objects(which: Objects) -> Neighbours<Objects> {
     here("Objects", &which, other_objects(which))
 }
@@ -233,14 +238,47 @@ pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
                 )
             })
             .collect(),
+        // "This creature" for "target creature", and another of the ability's targets.
+        Objects::Target(spec) => {
+            let mut out = vec![("Objects::This".to_owned(), Objects::This)];
+            out.extend(other_targets(Some(spec)));
+            out
+        }
+        // "Enchanted creature" for "this creature", and a target of the ability.
+        Objects::This => {
+            let mut out = vec![("Objects::AttachedTo".to_owned(), Objects::AttachedTo)];
+            out.extend(other_targets(None));
+            out
+        }
         _ => Vec::new(),
     }
 }
 
-/// The other counter kinds a card could have placed: none yet, so the site of a placed
-/// counter kind is one [`super::unmutated`] reports.
+/// Each target of the ability whose neighbours are being made but `but`.
+fn other_targets(but: Option<SpecIx>) -> Neighbours<Objects> {
+    (0..super::targets::targets().len())
+        .filter_map(|i| u8::try_from(i).ok())
+        .map(SpecIx::new)
+        .filter(|&spec| Some(spec) != but)
+        .map(|spec| (format!("Objects::Target({spec})"), Objects::Target(spec)))
+        .collect()
+}
+
+/// The other counter kinds a card could have placed: -1/-1 for +1/+1 and the reverse. A counter
+/// of another kind has no neighbour yet, so its site is one [`super::unmutated`] reports.
 pub(super) fn counters(kind: CounterKind) -> Neighbours<CounterKind> {
-    here("CounterKind", &kind, Vec::new())
+    let found = match kind {
+        CounterKind::PlusOne => vec![("CounterKind::MinusOne".to_owned(), CounterKind::MinusOne)],
+        CounterKind::MinusOne => vec![("CounterKind::PlusOne".to_owned(), CounterKind::PlusOne)],
+        _ => Vec::new(),
+    };
+    here("CounterKind", &kind, found)
+}
+
+/// Records the site of a counter kind that an instruction places but no card names, such as
+/// adapt's +1/+1 counters: it has no neighbour, as the instruction fixes it.
+pub(super) fn fixed_counter(kind: CounterKind) {
+    here::<CounterKind, _>("CounterKind", &kind, Vec::new());
 }
 
 /// The other zones a card could have put a card into.

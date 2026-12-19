@@ -18,6 +18,18 @@ pub(super) fn ability_neighbours(
     face: Option<&Face>,
     at: &str,
 ) -> Vec<(String, Kind, String, Ability)> {
+    super::targets::targeting(ability.targets(), || {
+        own_neighbours(ability, siblings, face, at)
+    })
+}
+
+/// [`ability_neighbours`], with the ability's targets known to the code that names them.
+fn own_neighbours(
+    ability: &Ability,
+    siblings: &[Ability],
+    face: Option<&Face>,
+    at: &str,
+) -> Vec<(String, Kind, String, Ability)> {
     let mut out = Vec::new();
     let at_ability = at;
     let mut add = |field: &str, kind, name, changed| {
@@ -117,19 +129,21 @@ pub(super) fn ability_neighbours(
     out
 }
 
-/// Neighbours of an ability's targets: a combat role in a target's filter swapped for
-/// another, and an optional target made required or the reverse.
+/// Neighbours of an ability's targets: a wider or narrower filter ([`super::targets::filters`]),
+/// a combat role in a target's filter swapped for another, and an optional target made required
+/// or the reverse.
 fn target_neighbours(ability: &Ability, at: &str) -> Vec<(String, Kind, String, Ability)> {
     let mut out = Vec::new();
     let mut add = |field: &str, kind, name, changed| {
         out.push((field.to_owned(), kind, name, changed));
     };
     for (j, spec) in ability.targets().iter().enumerate() {
-        let flips = super::targets::only_flips(spec.filter);
+        let node = format!("{at}, target {j}");
+        let mut flips = super::targets::only_flips(spec.filter);
+        flips.extend(super::targets::filters(spec, &node));
         let swaps = super::modified::target_swaps(ability, j);
         let roles = super::roles::target_role_swaps(ability, j);
         let filters = flips.len() + swaps.len() + roles.len();
-        let node = format!("{at}, target {j}");
         super::record(&node, || super::what("Filter", &spec.filter), filters);
         let optional = usize::from(spec.minimum == 0);
         super::record(

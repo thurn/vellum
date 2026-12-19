@@ -40,6 +40,21 @@ pub mod scenarios {
                 ME.has(Zone::Exile, Prop::Flier, 1),
                 ME.counters(COLLECTOR, CounterKind::PlusOne, 1),
             ]),
+        // The counter goes on the creature chosen as the target, which need not be Sample
+        // Collector.
+        Scenario::new("Sample Collector puts the counter on another creature")
+            .battlefield(P0, &[COLLECTOR, Prop::Vanilla])
+            .graveyard(P0, &[Prop::Flier])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(COLLECTOR),
+                ME.done_attacking(),
+                ME.picks_up_to(Prop::Flier),
+                ME.targets(Prop::Vanilla),
+                ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
+                ME.counters(COLLECTOR, CounterKind::PlusOne, 0),
+            ]),
         // The end of the first pick declines: nothing is exiled, and "when you do" doesn't
         // trigger.
         Scenario::new("Sample Collector's controller declines to collect evidence")

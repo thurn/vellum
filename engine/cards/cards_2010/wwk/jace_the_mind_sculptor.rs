@@ -31,3 +31,42 @@ pub static CARD: CardDef = Printed::JaceTheMindSculptor
             ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const JACE: &str = Card::JaceTheMindSculptor;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The -12 exiles the target's library and shuffles its hand into it. Its controller's
+        // own hand stays, and their library is not shuffled.
+        Scenario::new("Jace's -12 empties only the target's library")
+            .permanents(
+                P0,
+                &[Permanent::new(JACE).counters(CounterKind::Loyalty, 12)],
+            )
+            .hand(P0, &[Prop::Instant])
+            .library(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P1, &[Prop::Artifact])
+            .library(P1, &[Card::Plains, Card::Plains])
+            .actions(&[
+                ME.activates(JACE, 3),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.has(Zone::Exile, Card::Plains, 2),
+                THEM.has(Zone::Library, Prop::Artifact, 1),
+                ME.has(Zone::Hand, Prop::Instant, 1),
+                ME.library_top(&[Card::Island]),
+            ]),
+    ];
+}
