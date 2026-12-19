@@ -53,3 +53,23 @@ fn a_plain_attacks_alone_trigger_says_so() {
         "Whenever a creature you control attacks alone, you gain 1 life."
     );
 }
+
+/// Guardians of Oboro's "Modified creatures you control can attack as though they didn't have
+/// defender": a plural group, so the verb clause says "they", not "each ... it".
+#[test]
+fn modified_creatures_attack_as_though_they_had_no_defender() {
+    use crate::phrases::attack_despite_defender;
+    use crate::{Filter, Objects, Zone};
+    static RULE: crate::RuleChange = attack_despite_defender(Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+            Filter::Modified,
+        ]),
+    });
+    assert_eq!(
+        render_ability(&Ability::rule_change(&RULE)),
+        "Modified creatures you control can attack as though they didn't have defender."
+    );
+}

@@ -417,10 +417,17 @@ impl Ctx {
     pub(super) fn attack_despite_defender(&mut self, objects: Objects, when: &str) -> String {
         let (subject, pronoun) = if let Objects::All { zone, filter } = objects {
             let kind = super::filters::Kind::of_zone(zone);
-            (
-                format!("each {}", self.noun(filter, kind).singular(kind)),
-                "it",
-            )
+            // "Modified creatures you control can attack as though they didn't have
+            // defender": a creature quality in front of the noun is worded as a plural
+            // group, while "each creature you control" has none.
+            if matches!(filter, Filter::All(parts) if parts.contains(&Filter::Modified)) {
+                (self.noun(filter, kind).plural(kind), "they")
+            } else {
+                (
+                    format!("each {}", self.noun(filter, kind).singular(kind)),
+                    "it",
+                )
+            }
         } else {
             let pronoun = if self.is_plural(objects) {
                 "they"
