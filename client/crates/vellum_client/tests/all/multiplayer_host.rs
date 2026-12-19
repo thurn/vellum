@@ -3,7 +3,7 @@
 //! that holds no seat after the start are refused, a guest that drops reconnects by its key,
 //! a guest's command acts only for its own seat, a bad frame closes only that guest's link,
 //! links over the cap of those not yet past `Hello` are closed at once, and `room.json`
-//! reopens a hosted game for its guest.
+//! reopens a hosted game or lobby for its guest through the main menu's Continue.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use app_client::Input;
+use app_screens::screens::start::Continuable;
 use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
 use vellum_client::multiplayer::guest::PINGS;
 use vellum_client::multiplayer::host::{PENDING_LINKS, Timing};
@@ -109,6 +110,21 @@ impl Host {
             SeatPlayer::Host { name: "Ada".into() }
         );
         assert_eq!(room.invite, INVITE.link());
+    }
+
+    /// Launches the app: what the main menu's Continue goes back to and whether the
+    /// Multiplayer page offers Resume, read from the inputs up to the agents, which come last.
+    fn launch(&mut self) -> (Option<Continuable>, bool) {
+        self.live.begin();
+        let (mut continuable, mut resumable) = (None, false);
+        loop {
+            match self.inputs.recv_timeout(WAIT).expect("the launch's inputs") {
+                Input::SavedGame(offered) => continuable = Some(offered),
+                Input::Multiplayer { resumable: r, .. } => resumable = r,
+                Input::Agents(_) => return (continuable, resumable),
+                _ => {}
+            }
+        }
     }
 
     /// A guest's link from the endpoint key `key`, before its `Hello`.
@@ -451,15 +467,9 @@ fn room_json_reopens_a_hosted_game_for_its_guest() {
     let dirs = Dirs::new(data.path(), data.path().join("logs"), &Profile::default());
     std::fs::write(dirs.quit_marker(), "").unwrap();
     let mut again = self::host(data.path(), None);
-    again.live.begin();
-    let offered = loop {
-        if let Input::Multiplayer { resumable, .. } =
-            again.inputs.recv_timeout(WAIT).expect("the page's offers")
-        {
-            break resumable;
-        }
-    };
-    assert!(offered, "the hosted game is offered to resume");
+    let (continuable, resumable) = again.launch();
+    assert!(resumable, "the hosted game is offered to resume");
+    assert_eq!(continuable, Some(Continuable::Hosted));
     assert_eq!(
         again.live.run(SessionCommand::ResumeRoom),
         Reply::Done(Ok(()))
@@ -472,5 +482,76 @@ fn room_json_reopens_a_hosted_game_for_its_guest() {
     assert!(matches!(next(&back), Message::Update(_)));
     let stranger = again.dial(2, "Cy");
     assert_eq!(next(&stranger), Message::Refused(Refusal::Started));
+    again.live.end();
+}
+
+/// `room.json` in `data` as JSON.
+fn room_json(data: &Path) -> (PathBuf, serde_json::Value) {
+    let path = data.join("multiplayer").join("room.json");
+    let json = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    (path, json)
+}
+
+#[test]
+fn continue_reopens_a_hosted_lobby_with_the_same_invite_until_the_room_is_over() {
+    let data = tempfile::tempdir().unwrap();
+    let mut host = host(data.path(), None);
+    host.open(2);
+    let guest = host.dial(1, "Bo");
+    assert_eq!(welcomed(&guest).0, 1);
+    drop(guest);
+    host.live.end();
+    let keys = host.keys.lock().unwrap().clone();
+    // An app from before `updated` was kept wrote no time.
+    let (path, mut json) = room_json(data.path());
+    let object = json.as_object_mut().unwrap();
+    assert!(object.remove("updated").is_some(), "room.json keeps its time");
+    std::fs::write(&path, json.to_string()).unwrap();
+
+    let mut again = self::host(data.path(), None);
+    assert_eq!(again.launch(), (Some(Continuable::Hosted), true));
+    assert_eq!(
+        again.live.run(SessionCommand::ResumeRoom),
+        Reply::Done(Ok(()))
+    );
+    let room = again.room(|room| room.state == RoomState::Gathering);
+    assert_eq!(room.invite, INVITE.link());
+    assert_eq!(room.seats[1].player, SeatPlayer::Guest { name: "Bo".into() });
+    assert_eq!(*again.keys.lock().unwrap(), keys);
+    let back = again.dial(1, "Bo");
+    assert_eq!(welcomed(&back).0, 1);
+    drop(back);
+    again.live.end();
+
+    let (path, mut json) = room_json(data.path());
+    json["over"] = true.into();
+    std::fs::write(&path, json.to_string()).unwrap();
+    let mut over = self::host(data.path(), None);
+    assert_eq!(over.launch(), (None, false));
+    over.live.end();
+}
+
+#[test]
+fn a_single_player_game_saved_after_the_hosted_game_is_the_one_continued() {
+    let data = tempfile::tempdir().unwrap();
+    let (mut host, guest) = started(data.path());
+    host.deciding(&guest);
+    drop(guest);
+    host.live.end();
+    let dirs = Dirs::new(data.path(), data.path().join("logs"), &Profile::default());
+    std::fs::write(dirs.quit_marker(), "").unwrap();
+    // A single-player game started later, whose save is written after `room.json`: a copy of
+    // the hosted game's save under a later start time.
+    let (_, json) = room_json(data.path());
+    let save = json["save"].as_str().expect("the room names its save");
+    let replays = data.path().join("replays");
+    std::thread::sleep(Duration::from_millis(20));
+    std::fs::copy(
+        replays.join(format!("{save}.json")),
+        replays.join("4000000000-1.json"),
+    )
+    .unwrap();
+    let mut again = self::host(data.path(), None);
+    assert_eq!(again.launch(), (Some(Continuable::Solo), true));
     again.live.end();
 }

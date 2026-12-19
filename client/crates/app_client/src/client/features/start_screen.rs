@@ -91,7 +91,7 @@ impl Mounted for StartScreen {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
         let has_recordings = inputs.start?;
         let in_progress = start::in_progress(inputs.view);
-        let saved_game = features.saved_game && !in_progress;
+        let saved_game = features.saved_game.clone().filter(|_| !in_progress);
         let page = features.menu.as_ref()?.page;
         let build = start::menu::Build {
             version: features.update_notice.version,
@@ -104,7 +104,7 @@ impl Mounted for StartScreen {
             window: inputs.window,
             column: inputs.profile.screen_column(),
             in_progress,
-            saved_game,
+            saved_game: saved_game.as_ref(),
             session: inputs.session.filter(|_| in_progress),
             has_recordings,
             fields: inputs.fields,
@@ -113,12 +113,22 @@ impl Mounted for StartScreen {
     }
 
     fn command(client: &mut Client, command: Self::Command) {
+        // Any game the player goes to replaces what Continue offered, which the session
+        // offers again once it is worth going back to.
+        if matches!(
+            command,
+            start::Command::Continue
+                | start::Command::Join { .. }
+                | start::Command::OpenRoom { .. }
+                | start::Command::Rejoin { .. }
+                | start::Command::ResumeHosted
+                | start::Command::Start(_)
+        ) {
+            client.features.saved_game = None;
+        }
         let command = match command {
             start::Command::Concede(session) => SessionCommand::Concede(session),
-            start::Command::Continue => {
-                client.features.saved_game = false;
-                SessionCommand::Resume
-            }
+            start::Command::Continue => SessionCommand::Resume,
             start::Command::Join { invite, name } => SessionCommand::Join { invite, name },
             start::Command::OpenRoom {
                 format,
@@ -136,7 +146,6 @@ impl Mounted for StartScreen {
             start::Command::ResumeHosted => SessionCommand::ResumeRoom,
             start::Command::Room(command) => room_command(command),
             start::Command::Start(request) => {
-                client.features.saved_game = false;
                 client.update_analytics(AnalyticsMessage::MatchChosen(true));
                 SessionCommand::Start(request)
             }

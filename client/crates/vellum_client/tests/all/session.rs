@@ -8,6 +8,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 use app_client::Input;
+use app_screens::screens::start::Continuable;
 use app_client::command::{Reply, SessionCommand};
 use app_client::{Client, Config};
 use kit_frame::frame::Frame;
@@ -692,7 +693,10 @@ fn after_a_quit_launch_offers_continue_which_enter_resumes() {
             .recv()
             .expect("the live session sends its launch inputs");
         match &input {
-            Input::SavedGame => offered = true,
+            Input::SavedGame(continuable) => {
+                assert_eq!(*continuable, Continuable::Solo);
+                offered = true;
+            }
             Input::GameStarted { .. } => panic!("a launch after a quit resumes nothing"),
             _ => {}
         }

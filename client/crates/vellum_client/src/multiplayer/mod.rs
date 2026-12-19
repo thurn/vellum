@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use app_client::Input;
+use app_screens::screens::start::Continuable;
 use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
 use vellum_host::Inbox;
 use vellum_protocol::GameUpdate;
@@ -170,18 +171,66 @@ impl Hosts {
     }
 }
 
-/// Whether `room.json` in `data` names an unfinished game that is the newest save, so that
-/// resuming it is what the player last left.
-fn resumable(data: &Path) -> bool {
-    let Some(room) = Room::read(data) else {
-        return false;
+/// The room `room.json` in `data` keeps, if the host can go back to it: a room in its lobby,
+/// or one whose game is unfinished and whose save still replays.
+fn resumable_room(data: &Path) -> Option<Room> {
+    let room = Room::read(data).filter(|room| !room.over)?;
+    let Some(save) = &room.save else {
+        return Some(room);
     };
-    let newest = vellum_session::newest_save(&data.join("replays"));
-    let stem = newest
-        .as_deref()
-        .and_then(Path::file_stem)
-        .and_then(|s| s.to_str());
-    !room.over && room.save.is_some() && room.save.as_deref() == stem
+    let path = data.join("replays").join(format!("{save}.json"));
+    let replays = path.exists() && vellum_session::check_resume(&vellum_cards::CARDS, &path).is_ok();
+    replays.then_some(room)
+}
+
+/// Whether the host can go back to the room `room.json` in `data` keeps.
+fn resumable(data: &Path) -> bool {
+    resumable_room(data).is_some()
+}
+
+/// When `path` was last modified, in UTC RFC 3339 like `Room::updated` and `Last::updated`, or
+/// an empty string, which is older than any time, when it cannot be read.
+pub(crate) fn modified(path: &Path) -> String {
+    std::fs::metadata(path)
+        .and_then(|meta| meta.modified())
+        .map(vellum_session::journal::utc)
+        .unwrap_or_default()
+}
+
+/// When the newest save in `data`'s replay folder was last written, if it is a single-player
+/// game: the hosted room's game is saved in the same folder, and Continue offers it as
+/// `Hosted`, never as a single-player game. The caller has found that the newest save is
+/// unfinished (`Sessions::find_latest`).
+pub(crate) fn solo_save(data: &Path) -> Option<String> {
+    let newest = vellum_session::newest_save(&data.join("replays"))?;
+    let stem = newest.file_stem().and_then(|stem| stem.to_str());
+    let hosted = Room::read(data).and_then(|room| room.save);
+    (stem.is_some() && stem != hosted.as_deref()).then(|| modified(&newest))
+}
+
+/// What the main menu's Continue goes back to: whichever the player left last of the newest
+/// unfinished single-player save (written at `solo`, if there is one), the room this app hosts
+/// if it can be resumed, and the game it last joined if that is not over. Times compare as
+/// strings, because all three are UTC RFC 3339 of the same form.
+pub(crate) fn continuable(data: Option<&Path>, solo: Option<String>) -> Option<Continuable> {
+    let mut choices: Vec<(String, Continuable)> = Vec::new();
+    if let Some(at) = solo {
+        choices.push((at, Continuable::Solo));
+    }
+    if let Some(data) = data {
+        if let Some(room) = resumable_room(data) {
+            choices.push((room.updated, Continuable::Hosted));
+        }
+        if let Some(last) = Last::read(data).filter(|last| !last.over) {
+            choices.push((last.updated, Continuable::Joined { host: last.host }));
+        }
+    }
+    // The first of equal times wins: the order above.
+    choices
+        .into_iter()
+        .rev()
+        .max_by(|a, b| a.0.cmp(&b.0))
+        .map(|(_, continuable)| continuable)
 }
 
 impl Live {
@@ -258,15 +307,19 @@ impl Live {
         self.host_room(room, &data)
     }
 
-    /// Opens the room kept in `room.json` with its own key, and resumes its game.
+    /// Opens the room kept in `room.json` with its own key, so that its invite still works,
+    /// and resumes its game. A room whose game had not started reopens in its lobby with the
+    /// same seats, and the host's client shows its Room page.
     fn resume_room(&mut self) -> Result<(), SessionError> {
         let data = self.data()?;
-        let room = Room::read(&data)
+        let mut room = Room::read(&data)
             .filter(|room| !room.over)
             .ok_or(SessionError::Ended)?;
-        let save = room.save.clone().ok_or(SessionError::Ended)?;
+        let Some(save) = room.save.clone() else {
+            room.starting = false;
+            return self.host_room(room, &data);
+        };
         // A guest that reconnects before the game resumes may not change the seats.
-        let mut room = room;
         room.starting = true;
         self.host_room(room, &data)?;
         self.forget_quit();

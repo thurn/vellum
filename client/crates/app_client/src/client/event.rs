@@ -52,9 +52,11 @@ pub enum Input {
         brand: String,
         cores: u32,
     },
-    /// The newest unfinished saved game was not resumed at launch, because the player quit the
-    /// desktop app on purpose, and the main menu offers to continue it (`SessionCommand::Resume`).
-    SavedGame,
+    /// The main menu offers Continue, which goes back to this: the newest unfinished saved game
+    /// the host did not resume at launch because the player quit the desktop app on purpose
+    /// (`SessionCommand::Resume`), the hosted room (`SessionCommand::ResumeRoom`) or the joined
+    /// game (`SessionCommand::Rejoin`), whichever the player left last.
+    SavedGame(app_screens::screens::start::Continuable),
     /// What the Multiplayer page offers besides hosting and joining: the host the last joined game
     /// had, which Rejoin names, and whether a hosted game was left unfinished, which Resume resumes.
     Multiplayer {

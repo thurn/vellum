@@ -587,13 +587,15 @@ impl Session for Live {
 
     /// Starts the game `played_by` asked for, or resumes the replay file `resuming` named.
     /// Otherwise, after the player quit on purpose (`Dirs::quit_marker`), it only looks for the
-    /// newest unfinished game and tells the client it can be continued (`Input::SavedGame`);
-    /// after any other end of the app, such as a crash or a phone's app being stopped, it
-    /// resumes that game. Then it sends the agents a person may play, which put the client on
+    /// newest unfinished game; after any other end of the app, such as a crash or a phone's app
+    /// being stopped, it resumes that game. It tells the client what Continue goes back to
+    /// (`Input::SavedGame`): the newest of that unfinished single-player game, the hosted room
+    /// and the joined game (`multiplayer::continuable`). Then it sends the agents a person may play, which put the client on
     /// the start screen when no game has sent a view.
     fn begin(&mut self) {
         let mut moved_aside = false;
         let mut resumed = false;
+        let mut solo = None;
         if self.recovery_mode {
             // Even find_latest replays the save and may move it aside. Leave it untouched
             // until the player asks the console to inspect or resume it.
@@ -617,7 +619,10 @@ impl Session for Live {
             let found = self.sessions.find_latest();
             moved_aside = found.moved_aside > 0;
             if found.unfinished {
-                self.inbox.send(Input::SavedGame);
+                solo = self.data_dir.as_deref().map_or_else(
+                    || Some(String::new()),
+                    crate::multiplayer::solo_save,
+                );
             }
         } else {
             let restored = vellum_shell::resume_latest(&self.sessions);
@@ -625,6 +630,10 @@ impl Session for Live {
             resumed = restored.session.is_some();
         }
         self.give_cards();
+        if let Some(continuable) = crate::multiplayer::continuable(self.data_dir.as_deref(), solo)
+        {
+            self.inbox.send(Input::SavedGame(continuable));
+        }
         crate::multiplayer::Hosts::offer(&self.inbox, self.data_dir.as_deref());
         let mut agents = self.offered.clone();
         agents.extend(vellum_session::agents());

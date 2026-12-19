@@ -92,6 +92,11 @@ pub(crate) struct Room {
     /// Whether the room's game ended, so that there is nothing to resume.
     #[serde(default)]
     pub over: bool,
+    /// When `room.json` was last written, in UTC RFC 3339 (`vellum_session::journal::utc`),
+    /// which Continue compares with the other games the player left. A file from before it was
+    /// kept reads as the file's modification time.
+    #[serde(default)]
+    pub updated: String,
     #[serde(skip)]
     pub session: Option<SessionId>,
     /// Whether the game is being started or resumed: `Hosting::start` or a resumed room has
@@ -164,6 +169,7 @@ impl Room {
             key_file,
             save: None,
             over: false,
+            updated: String::new(),
             session: None,
             starting: false,
             converted: Vec::new(),
@@ -180,6 +186,9 @@ impl Room {
     pub fn read(data: &Path) -> Option<Self> {
         let text = std::fs::read(Self::path(data)).ok()?;
         let mut room: Self = serde_json::from_slice(&text).ok()?;
+        if room.updated.is_empty() {
+            room.updated = super::super::modified(&Self::path(data));
+        }
         for place in &mut room.seats {
             place.connected = matches!(place.player, Player::Host { .. } | Player::Agent);
             place.ready = matches!(place.player, Player::Host { .. });
@@ -187,15 +196,19 @@ impl Room {
         Some(room)
     }
 
-    /// Writes the room to `room.json` in `data`, through a partial file so that a crash
-    /// leaves the previous one.
+    /// Writes the room to `room.json` in `data`, stamped with the time now (`updated`),
+    /// through a partial file so that a crash leaves the previous one.
     pub fn write(&self, data: &Path) -> std::io::Result<()> {
         let path = Self::path(data);
         if let Some(folder) = path.parent() {
             std::fs::create_dir_all(folder)?;
         }
         let partial = path.with_extension("json.partial");
-        std::fs::write(&partial, serde_json::to_vec_pretty(self)?)?;
+        let kept = Self {
+            updated: vellum_session::journal::utc(std::time::SystemTime::now()),
+            ..self.clone()
+        };
+        std::fs::write(&partial, serde_json::to_vec_pretty(&kept)?)?;
         std::fs::rename(partial, path)
     }
 

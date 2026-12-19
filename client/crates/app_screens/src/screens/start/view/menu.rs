@@ -45,10 +45,10 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
             let settings = card
                 .action(&words.format(&Msg::screen_settings()))
                 .on_press(SettingsMessage::Open);
-            let home = if input.saved_game {
+            let home = if let Some(continuable) = input.saved_game {
                 let resume = card
                     .action(&words.format(&Msg::screen_continue()))
-                    .on_press(Message::Continue);
+                    .on_press(Message::Continue(continuable.clone()));
                 card.home(
                     &title,
                     [
