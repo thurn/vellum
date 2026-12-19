@@ -349,7 +349,12 @@ PLAY_THOSE: re.Pattern[str] = re.compile(
 )
 # Words of a play permission that `CastTerms::PLAIN.played()` does not say.
 PLAY_OTHER: re.Pattern[str] = re.compile(
-    r"without paying|any type|any color|\bspend\b|\bnext turn\b|\binstead\b", re.I
+    r"without paying|any type|any color|\bspend\b|\bnext\b|\binstead\b", re.I
+)
+# The end the permission must name, since Phase writes `UntilEndOfTurn` for longer ones too
+# ("until your next end step").
+PLAY_THIS_TURN: re.Pattern[str] = re.compile(
+    r"\buntil (?:the )?end of (?:the )?turn\b|\bthis turn\b", re.I
 )
 
 
@@ -385,7 +390,11 @@ def grant_casting_permission(code: Node, build: Build) -> str:
             "ability.duration: GrantCastingPermission",
             "GrantCastingPermission.duration",
         )
-    if not PLAY_THOSE.search(build.description) or PLAY_OTHER.search(build.description):
+    if (
+        not PLAY_THOSE.search(build.description)
+        or not PLAY_THIS_TURN.search(build.description)
+        or PLAY_OTHER.search(build.description)
+    ):
         raise Unsupported(
             "effect: the sentence is not a plain permission to play the exiled cards",
             "GrantCastingPermission.wording",

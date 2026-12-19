@@ -279,3 +279,14 @@ def test_rejects_a_permission_that_lasts_longer_than_the_turn() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         phase_draft.triggered(value)
     assert raised.value.node_kind == "GrantCastingPermission.duration"
+
+
+def test_rejects_a_permission_whose_text_ends_later_than_the_turn() -> None:
+    value = node("exile_then_grant_play")
+    value["description"] = (
+        "When this creature enters, exile the top card of your library. "
+        "You may play that card until your next end step."
+    )
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.triggered(value)
+    assert raised.value.node_kind == "GrantCastingPermission.wording"
