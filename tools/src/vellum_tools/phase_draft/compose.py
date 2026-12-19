@@ -242,6 +242,8 @@ def ability(
                         "restriction.OnlyOnceEachTurn@Mana",
                     )
                 mana = restrictions(restricted, mana, build)
+            if build.in_graveyard:
+                mana = build.graveyard_zone(mana, kind, trigger)
             return Ability(gated(condition, build, mana))
         builder = f"Ability::activated({payment})"
         if sorcery_speed is True:
@@ -280,12 +282,20 @@ def ability(
     if not parent:
         timed = delayed.dropped(raw, body, duration, child, trigger, build, effect)
         if timed is not None:
-            return Ability(builder, (timed,), tuple(build.targets))
+            return Ability(
+                build.graveyard_zone(builder, kind, trigger),
+                (timed,),
+                tuple(build.targets),
+            )
     if body.fields.get("type") == "TargetOnly" and not parent:
         drafted = target_head(
             body, build, child, duration, up_to, optional or optional_targeting, test
         )
-        drafted = Ability(builder, drafted.effects, drafted.targets)
+        drafted = Ability(
+            build.graveyard_zone(builder, kind, trigger),
+            drafted.effects,
+            drafted.targets,
+        )
         if follows is not None:
             drafted = follow(follows, original, drafted, build, outer)
         named_targets(drafted, description)
@@ -308,7 +318,11 @@ def ability(
                 "ability.else_ability: an Otherwise after a folded chain",
                 "ability.else_ability",
             )
-        drafted = Ability(builder, (folded_expression,), tuple(build.targets))
+        drafted = Ability(
+            build.graveyard_zone(builder, kind, trigger),
+            (folded_expression,),
+            tuple(build.targets),
+        )
     else:
         build.optional, build.chose_itself = optional, False
         expression = effect(
@@ -353,6 +367,8 @@ def ability(
         if child is not None:
             following = ability(child, build, parent=True)
             effects += following.effects
+        if not parent:
+            builder = build.graveyard_zone(builder, kind, trigger)
         drafted = Ability(builder, effects, tuple(build.targets))
     if follows is not None:
         drafted = follow(follows, original, drafted, build, outer)

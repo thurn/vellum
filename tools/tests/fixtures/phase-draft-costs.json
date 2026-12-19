@@ -1850,5 +1850,83 @@
   },
   "card": "Apothecary White",
   "oracle": "Vigilance\nWhenever you attack, you create a Food token for each player being attacked. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\n{W}, {T}, Tap X untapped Foods you control: Create X 1/1 white Human creature tokens."
+ },
+ "aurora_eidolon": {
+  "card": "Aurora Eidolon",
+  "oracle": "{W}, Sacrifice this creature: Prevent the next 3 damage that would be dealt to any target this turn.\nWhenever you cast a multicolored spell, you may return this card from your graveyard to your hand.",
+  "trigger": {
+   "batched": false,
+   "condition": null,
+   "constraint": null,
+   "damage_kind": "Any",
+   "description": "Whenever you cast a multicolored spell, you may return this card from your graveyard to your hand.",
+   "destination": null,
+   "execute": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "destination": null,
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "Bounce"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": true,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   "mode": "SpellCast",
+   "optional": true,
+   "origin": null,
+   "phase": null,
+   "secondary": false,
+   "trigger_zones": [
+    "Battlefield"
+   ],
+   "valid_card": null,
+   "valid_source": null,
+   "valid_target": {
+    "type": "Controller"
+   }
+  }
+ },
+ "sanitarium_skeleton": {
+  "ability": {
+   "condition": null,
+   "cost": {
+    "cost": {
+     "generic": 2,
+     "shards": [
+      "Black"
+     ],
+     "type": "Cost"
+    },
+    "type": "Mana"
+   },
+   "description": "{2}{B}: Return this card from your graveyard to your hand.",
+   "duration": null,
+   "effect": {
+    "destination": null,
+    "target": {
+     "type": "SelfRef"
+    },
+    "type": "Bounce"
+   },
+   "forward_result": false,
+   "kind": "Activated",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "card": "Sanitarium Skeleton",
+  "oracle": "{2}{B}: Return this card from your graveyard to your hand."
  }
 }

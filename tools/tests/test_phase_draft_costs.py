@@ -261,3 +261,37 @@ def test_either_sacrifice_needs_its_oracle_words() -> None:
 def test_either_sacrifice_of_colours_is_rejected() -> None:
     # "Sacrifice a black or artifact creature" is an `Or` of colour and type, not of types.
     assert rejected("sac_colors").node_kind == "cost_target.type_filters"
+
+
+def test_exiles_itself_from_graveyard_carries_zone_to_ability() -> None:
+    assert phase_draft.ability(
+        ability("exile_self"), build("exile_self")
+    ).expression() == (
+        'Ability::activated(Cost::of(mana("{1}{U}"), &[CostPart::This(CostAction::Exile)]))'
+        ".in_graveyard().effect(&draw(you(), 1))"
+    )
+
+
+def test_return_from_graveyard_carries_zone_to_ability() -> None:
+    assert phase_draft.ability(
+        ability("sanitarium_skeleton"), build("sanitarium_skeleton")
+    ).expression() == (
+        'Ability::activated(Cost::mana(mana("{2}{B}")))'
+        ".in_graveyard().effect(&return_to_hand(this()))"
+    )
+
+
+def test_graveyard_zone_rejects_conflicting_trigger_or_cost() -> None:
+    with pytest.raises(Unsupported) as raised:
+        phase_draft.triggered(
+            CARDS["aurora_eidolon"]["trigger"], build("aurora_eidolon")
+        )
+    assert raised.value.node_kind == "ability.zone@graveyard"
+
+    tap_and_return = {
+        **ability("sanitarium_skeleton"),
+        "cost": {"type": "Tap"},
+    }
+    with pytest.raises(Unsupported) as raised_cost:
+        phase_draft.ability(tap_and_return, build("sanitarium_skeleton"))
+    assert raised_cost.value.node_kind == "ability.zone@graveyard"

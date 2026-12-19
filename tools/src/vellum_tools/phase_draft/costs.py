@@ -97,6 +97,7 @@ def mana_part(node: Node, build: Build) -> tuple[str, list[str]]:
 
 
 def tap(node: Node, build: Build) -> tuple[str, list[str]]:
+    build.non_graveyard_cost = True
     return "ManaCost::NONE", ["CostPart::TAP"]
 
 
@@ -105,6 +106,7 @@ def sacrifice(node: Node, build: Build) -> tuple[str, list[str]]:
         self_ref(node, "target")
         if count_of(node) != 1:
             raise Unsupported("cost: sacrifice of itself twice", "cost.count")
+        build.non_graveyard_cost = True
         return NONE, ["CostPart::SACRIFICE"]
     if tag(node.fields.get("target")) == "Or":
         return sacrifice_either(node, build)
@@ -307,6 +309,7 @@ def discard(node: Node, build: Build) -> tuple[str, list[str]]:
     node.expect("random", False)
     node.expect("filter", None)
     if node.take("self_ref") is True:
+        build.non_graveyard_cost = True
         return NONE, ["CostPart::DISCARD"]
     found = phrases(build, "Discard")
     if not found or any(phrase.lower() != "a card" for phrase in found):
@@ -325,6 +328,10 @@ def exile(node: Node, build: Build) -> tuple[str, list[str]]:
     if tag(filter_node) == "SelfRef":
         if count != 1 or zone not in (None, "Graveyard", "Hand"):
             raise Unsupported("cost: exile of itself", "Exile.zone")
+        if zone == "Graveyard":
+            build.in_graveyard = True
+        else:
+            build.non_graveyard_cost = True
         return NONE, ["CostPart::This(CostAction::Exile)"]
     if zone not in (None, "Graveyard", "Hand"):
         raise Unsupported(f"cost.zone: unsupported {zone!r}", f"Exile.zone:{zone}")
@@ -387,6 +394,7 @@ def energy(node: Node, build: Build) -> tuple[str, list[str]]:
 
 def loyalty(node: Node, build: Build) -> tuple[str, list[str]]:
     """A loyalty ability's cost. A -X cost, which Phase gives as no number, is rejected."""
+    build.non_graveyard_cost = True
     return NONE, [f"CostPart::Loyalty({amount_of(node, 'amount', -127, 127)})"]
 
 

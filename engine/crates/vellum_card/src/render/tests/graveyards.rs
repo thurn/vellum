@@ -69,3 +69,44 @@ fn granted_retrace_during_your_turn_renders_as_its_oracle_sentence() {
         "During your turn, nonland permanent cards in your graveyard have retrace."
     );
 }
+
+/// Sanitarium Skeleton's "{2}{B}: Return this card from your graveyard to your hand." and a
+/// normal battlefield bounce that still returns the permanent to its owner's hand.
+#[test]
+fn returning_this_card_from_graveyard_renders_graveyard_and_your_hand() {
+    use crate::prelude::{Cost, mana, return_to_hand, this};
+
+    static RETURN: Effect = return_to_hand(this());
+    let graveyard = Ability::activated(Cost::mana(mana("{2}{B}")))
+        .in_graveyard()
+        .effect(&RETURN);
+    assert_eq!(
+        render_ability(&graveyard),
+        "{2}{B}: Return this card from your graveyard to your hand."
+    );
+
+    let battlefield = Ability::activated(Cost::mana(mana("{3}"))).effect(&RETURN);
+    assert_eq!(
+        render_ability(&battlefield),
+        "{3}: Return this permanent to its owner's hand."
+    );
+}
+
+/// Ghoulcaller's Accomplice's "{3}{B}, Exile this card from your graveyard: ..." cost.
+#[test]
+fn exiling_this_card_from_graveyard_renders_its_graveyard_zone() {
+    use crate::cost::{Cost, CostAction, CostPart};
+    use crate::prelude::{draw, mana, you};
+
+    static DRAW: Effect = draw(you(), 1);
+    let graveyard = Ability::activated(Cost::of(
+        mana("{1}{U}"),
+        &[CostPart::This(CostAction::Exile)],
+    ))
+    .in_graveyard()
+    .effect(&DRAW);
+    assert_eq!(
+        render_ability(&graveyard),
+        "{1}{U}, Exile this card from your graveyard: Draw a card."
+    );
+}

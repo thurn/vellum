@@ -185,6 +185,15 @@ impl Ctx {
 
     /// "Return target creature to its owner's hand".
     pub(super) fn return_to_hand(&mut self, objects: Objects) -> Vec<String> {
+        // "Return this card from your graveyard to your hand": a card goes to its
+        // owner's graveyard (CR 404.1), so "your" names the card's owner.
+        if objects == Objects::This && self.in_graveyard {
+            return vec![self.acts(
+                ("return", "returns"),
+                objects,
+                " from your graveyard to your hand",
+            )];
+        }
         // "Return target land card from your graveyard to your hand": the cards a target in
         // its controller's own graveyard names are theirs.
         if self.own_graveyard_target(objects) {

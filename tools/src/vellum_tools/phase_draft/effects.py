@@ -133,6 +133,7 @@ def player_count(kind: str) -> Reader:
 
 def object_effect(kind: str) -> Reader:
     def read(code: Node, build: Build) -> str:
+        is_self_ref = code.fields.get("target") == {"type": "SelfRef"}
         subject = affected(code, build, kind)
         if not subject.objects:
             raise unsupported(kind)
@@ -154,6 +155,13 @@ def object_effect(kind: str) -> Reader:
                 )
         if kind == "Bounce":
             code.expect("destination", None)
+            if (
+                is_self_ref
+                and not build.scope.all_players
+                and "return this card from your graveyard to your hand"
+                in build.description.lower()
+            ):
+                build.in_graveyard = True
         if kind in ("Destroy", "Bounce", "Counter") and subject.spec:
             # The object has left the battlefield (or the stack), so a later link that
             # names it reads its last known information (CR 608.2h).

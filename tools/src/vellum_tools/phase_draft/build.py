@@ -258,6 +258,11 @@ class Build:
     # The `type` of each cost of the activated ability being built, and whether its cost has {X}.
     cost_types: list[str] = field(default_factory=list)
     cost_has_x: bool = False
+    # Whether the ability being built works in a graveyard (a Graveyard SelfRef exile
+    # cost or a "return this card from your graveyard to your hand" bounce), and whether
+    # its cost acts on itself in a non-graveyard zone.
+    in_graveyard: bool = False
+    non_graveyard_cost: bool = False
     # What the effect being read acts on, so that an amount it reads can find its target.
     subject: Target | None = None
 
@@ -281,7 +286,36 @@ class Build:
         self.consumer = ""
         self.cost_types = []
         self.cost_has_x = False
+        self.in_graveyard = False
+        self.non_graveyard_cost = False
         self.subject = None
+
+    def graveyard_zone(self, builder: str, kind: object, trigger: str) -> str:
+        """Attach `.in_graveyard()` to a confirmed graveyard ability, or reject conflicts."""
+        if (
+            "return this card from your graveyard to your hand"
+            in self.description.lower()
+            and not self.in_graveyard
+        ):
+            raise Unsupported(
+                "ability: graveyard return wording without Bounce of SelfRef",
+                "ability.zone@graveyard",
+            )
+        if not self.in_graveyard:
+            return builder
+        if kind == "Activated" and not trigger:
+            if self.non_graveyard_cost:
+                raise Unsupported(
+                    "ability: graveyard zone conflicts with cost",
+                    "ability.zone@graveyard",
+                )
+            return f"{builder}.in_graveyard()"
+        if trigger and ".in_graveyard()" in trigger:
+            return builder
+        raise Unsupported(
+            "ability: graveyard zone conflicts with ability zone",
+            "ability.zone@graveyard",
+        )
 
     def next_index(self) -> int:
         """The index the next ability will have among the face's abilities, counting
