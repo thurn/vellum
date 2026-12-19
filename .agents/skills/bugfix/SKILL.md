@@ -172,13 +172,68 @@ change to `ignite.toml`, the `cifix` or `rush` skills, `tools/cloud/**` or
 Ignite's own source needs `fleet` by itself, and a ticket that needs `person`
 goes to no machine. Do not add a pin to any other report.
 
+## File a postmortem for a serious failure
+
+A lead's own fix adds a regression guard for its case. A postmortem asks the
+broader question: why did the existing checks let this kind of bug reach a
+player, and what would stop the whole category? File one or two per `/bugfix`
+run, and none when no report qualifies. A report qualifies when all of these
+are true:
+
+- **It is serious.** A player could not play or could not see the game: a
+  screen of placeholders, lost or frozen state, a game that cannot continue,
+  a crash, or a whole feature that does nothing. A misaligned label, a wording
+  complaint or a design request does not qualify.
+- **It is in the client or the session layer around it**, such as hosting,
+  saves and sync, where checks exist but missed the bug. Reports about how the
+  AI played never qualify.
+- **An automated check could plausibly have caught it.** Examples: an
+  invariant the generic UI checks could assert on every frame, a type that
+  makes the broken state impossible to build, a differential test between two
+  paths that should agree, a property test over generated games, or a test
+  fixture that covers the configuration the bug hid in. Taking the example of
+  a multiplayer guest that drew every card as a card back: the invariant would
+  be that every card the view names is drawn with its face. A check that
+  enforces it on every story, fixture and paired game would have caught the
+  bug, and would also catch the same fault in any future path that feeds views
+  to the client.
+
+Pick the reports where the missing check would cover the most other bugs. Pass
+over a report whose only guard would be a test of its exact case.
+
+File the postmortem as a root ticket in the release batch (not a `B` report,
+and with no parent), with a dependency on the lead so that its worker starts
+from the landed fix. Title it `Postmortem: <the category of bug>`. Give it
+`tier:high` and about 120 minutes. Its body has these sections:
+
+- **Failure**: the lead's ID, what the player saw, and the cause as far as
+  triage found it.
+- **Question**: why the existing checks did not catch it. Name the checks that
+  should have covered this area (the generic UI checks, the `client-*`
+  families, the multiplayer tests, the corpus and its fixtures), and what each
+  check lacked: a missing assertion, a configuration it never runs, or a path
+  that bypasses it.
+- **Scope**: the category of bugs, not this bug. The lead's worker already
+  writes the test for this case, so the postmortem must not repeat it. Its
+  remedy has to catch other bugs of the same kind in code that does not exist
+  yet.
+- **Acceptance**: the worker states the gap and the category in the close
+  reason. Then the worker either lands the remedy (a check, an invariant, a
+  type, a lint), or, for a remedy over about half a day, files it as a sized
+  ticket with the design settled. Before the remedy is landed or filed, the
+  worker shows that it catches the original bug: either it fails on the commit
+  before the lead's fix, or the worker argues concretely that it would have
+  failed. For a rules engine bug, the postmortem also updates the bug's
+  `docs/bugs.md` entry with the guard.
+
 ## Release the prepared work
 
 1. Use a version-checked `ignite ticket batch` to update the plan. Put
    `{"id":"<ticket>","version":123}` entries in the batch's `if` array for
    tickets whose state the edits depend on. Re-read and reconcile a conflict.
    Write the rewritten titles, bodies, tiers and estimates, add each
-   follower's dependency on its lead, and close the duplicates. Keep the
+   follower's dependency on its lead, and close the duplicates. Create any
+   postmortem tickets here as well, each depending on its lead. Keep the
    reports `pending_approval` during this update.
 2. Check the plan: every lead to be opened has a tier and an estimate that
    includes its followers' verification, every follower depends on a lead that
