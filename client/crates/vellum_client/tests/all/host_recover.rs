@@ -24,9 +24,7 @@ use vellum_protocol::{SessionId, StartRequest};
 use vellum_shell::{Dirs, Profile};
 use vellum_update::RecoveryReason;
 
-use super::multiplayer_host::{
-    Host, INVITE, STEP, WAIT, host, next, started, until, welcomed,
-};
+use super::multiplayer_host::{Host, INVITE, STEP, WAIT, host, next, started, until, welcomed};
 
 fn choose(decision: DecisionId) -> ChooseRequest {
     ChooseRequest {
@@ -78,10 +76,7 @@ fn guest_plays_on(host: &mut Host, guest: &Connection<Message>, old: SessionId) 
             }
             Ok(Some(Message::Reply {
                 n: replied,
-                reply:
-                    SeatReply::DecisionAction {
-                        result: Ok(()), ..
-                    },
+                reply: SeatReply::DecisionAction { result: Ok(()), .. },
             })) if Some(replied) == sent => {
                 return session.expect("the guest answered a view of the new game");
             }
@@ -130,7 +125,9 @@ fn recovery_mode_resumes_the_hosted_game_with_its_room_open() {
     let (console, inputs) = console(&again.live, data.path());
     let reply = console.run(suggested[0]);
     assert!(reply.ok, "{}", reply.to_plain_text());
-    let asked = inputs.recv_timeout(WAIT).expect("the console asks the client");
+    let asked = inputs
+        .recv_timeout(WAIT)
+        .expect("the console asks the client");
     assert_eq!(asked, Input::ResumeRoom);
 
     // The client sends the session the command that reopens the room.
@@ -188,11 +185,12 @@ fn a_panic_in_the_hosted_game_keeps_its_guest_until_the_host_resumes() {
     until(&guest, |m| matches!(m, Message::Reply { n: 1, .. }));
 
     // The client's Resume resumes the room's game in the room still open.
+    assert_eq!(host.live.run(SessionCommand::Resume), Reply::Done(Ok(())));
     assert_eq!(
-        host.live.run(SessionCommand::Resume),
-        Reply::Done(Ok(()))
+        host.keys.lock().unwrap().len(),
+        1,
+        "the room was not reopened"
     );
-    assert_eq!(host.keys.lock().unwrap().len(), 1, "the room was not reopened");
     let resumed = guest_plays_on(&mut host, &guest, old);
     assert_ne!(resumed, old);
     host.room(|room| room.state == RoomState::Playing { session: resumed });

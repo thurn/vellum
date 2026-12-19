@@ -32,9 +32,9 @@ mod setup;
 mod shared;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use app_client::command::{Reply, SessionCommand, SessionError};
