@@ -4,6 +4,7 @@ import argparse
 import gzip
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -177,7 +178,7 @@ def test_command_reports_and_appends_only_missing_entries(
     sources, _, _ = inputs
     original = entry(FIRST, scenario=["ordinary scenario"])
     sources.ledger.write_text(json.dumps({CARD: [original]}), encoding="utf-8")
-    args = argparse.Namespace(name="tundra", add=False)
+    args = argparse.Namespace(name="tundra", add=False, groups=False)
     assert card.run_rulings(args, sources) == 0
     shown = capsys.readouterr().out
     assert "A first ruling. [scenario: ordinary scenario]" in shown
@@ -201,3 +202,84 @@ def test_step_logs_missing_cache(
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path))
     assert rulings.step() == 0
     assert "rulings: skipped:" in capsys.readouterr().out
+
+
+def test_groups_key_ignores_the_cards_name_and_respects_coverage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools.card_ingest import marker
+
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    store = tmp_path / "cards.tsv"
+    records: list[card_store.Json] = []
+    for n in ("Alpha", "Beta", "Gamma"):
+        records.append(
+            {
+                "name": n,
+                "oracle_id": n.lower(),
+                "first_set": "lea",
+                "faces": [{"name": n}],
+            }
+        )
+    card_store.write(
+        store, [card_store.line("card", str(r["name"]), r) for r in records]
+    )
+    bulk = tmp_path / "rulings.jsonl"
+    shared = "{} can't be countered."
+    rows: list[card_store.Json] = [
+        {
+            "oracle_id": "alpha",
+            "published_at": "2024-01-01",
+            "comment": shared.format("Alpha"),
+        },
+        {
+            "oracle_id": "beta",
+            "published_at": "2024-02-02",
+            "comment": shared.format("Beta"),
+        },
+        {
+            "oracle_id": "gamma",
+            "published_at": "2024-03-03",
+            "comment": "Only Gamma has this.",
+        },
+    ]
+    bulk.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    monkeypatch.setattr(
+        marker,
+        "drafts",
+        lambda *_: {n: tmp_path / n for n in ("Alpha", "Beta", "Gamma")},
+    )
+    ledger = tmp_path / "ledger.json"
+    result = rulings.groups(bulk, ledger, tmp_path / "groups.json", store)
+    assert (result["rulings"], result["groups"], result["covered_rulings"]) == (3, 2, 0)
+    assert result["single_card_rulings"] == 1
+    first = cast(list[card_store.Json], result["uncovered"])[0]
+    assert (first["count"], first["text"]) == (2, "~ can't be countered.")
+    assert first["key"] == rulings.group_key(rows[0], ["Alpha"])
+    assert first["key"] == rulings.group_key(rows[1], ["Beta"])
+
+    (tmp_path / "groups.json").write_text(
+        json.dumps({first["key"]: {"text": first["text"], "untestable": "why"}}),
+        encoding="utf-8",
+    )
+    covered = rulings.groups(bulk, ledger, tmp_path / "groups.json", store)
+    assert covered["covered_rulings"] == 2
+    assert [g["count"] for g in cast(list[card_store.Json], covered["uncovered"])] == [
+        1
+    ]
+
+
+def test_group_entries_are_checked() -> None:
+    bad: dict[str, card_store.Json] = {
+        "abc": {"text": "x", "untestable": "y"},
+        "0123456789ab": {"text": "x", "covered": "no such scenario"},
+        "ba9876543210": {"text": "x"},
+    }
+    found = rulings.group_problems(bad, set())
+    assert len(found) == 3
+    assert (
+        rulings.group_problems(
+            {"0123456789ab": {"text": "x", "covered": "known"}}, {"known"}
+        )
+        == []
+    )

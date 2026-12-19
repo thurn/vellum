@@ -315,7 +315,32 @@ def ruling_lines(
     )
 
 
+def run_groups(sources: Sources = Sources()) -> int:
+    """Group the rulings of every marked card file and write them to the phase cache."""
+    try:
+        result = rulings_ledger.groups(
+            scryfall.bulk_file("rulings"),
+            sources.ledger,
+            store_path=sources.store,
+            cards=sources.cards,
+        )
+        out = paths.cache_root() / "phase" / "rulings-groups.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    except (ValueError, OSError, LookupError) as error:
+        print(f"card rulings: {error}", file=sys.stderr)
+        return 1
+    print(rulings_ledger.report_groups(result))
+    print(f"written to {out}")
+    return 0
+
+
 def run_rulings(args: argparse.Namespace, sources: Sources = Sources()) -> int:
+    if args.groups:
+        return run_groups(sources)
+    if not args.name:
+        print("card rulings: give a card's name, or --groups", file=sys.stderr)
+        return 1
     with card_store.Store(sources.store) as store:
         found = find(args.name, store)
     if isinstance(found, str):
@@ -376,7 +401,12 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     b.add_argument("name", help="the card's name or slug, e.g. 'Lightning Bolt'")
     b.set_defaults(func=run_brief)
     r = commands.add_parser("rulings", help="show the rulings and their ledger entries")
-    r.add_argument("name", help="the card's name or slug")
+    r.add_argument("name", nargs="?", help="the card's name or slug")
+    r.add_argument(
+        "--groups",
+        action="store_true",
+        help="group the rulings of every marked card file instead",
+    )
     r.add_argument(
         "--add", action="store_true", help="add unfinished entries for new rulings"
     )

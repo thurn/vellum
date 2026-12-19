@@ -268,7 +268,10 @@ def rulings_check(root: Path) -> list[str]:
     library = root / "engine" / "crates" / "vellum_cards" / "src" / "library"
     try:
         return rulings.audit(
-            root / "data" / "rulings-ledger.json", bulk, library=library
+            root / "data" / "rulings-ledger.json",
+            bulk,
+            library=library,
+            groups_path=root / "data" / "rulings-groups.json",
         )
     except (ValueError, OSError) as error:
         return [str(error)]
@@ -510,6 +513,7 @@ CHECKS: tuple[Check, ...] = (
         rulings_check,
         (
             "data/rulings-ledger.json",
+            "data/rulings-groups.json",
             "data/card-store.tsv",
             "engine/cards/**",
             "engine/crates/vellum_cards/src/library/**",
