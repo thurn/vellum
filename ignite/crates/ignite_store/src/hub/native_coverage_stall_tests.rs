@@ -137,3 +137,42 @@ fn a_repair_sweep_keeps_its_place_while_each_attempt_passes_more_checks() {
     at += TURN_S;
     assert_ne!(take(&mut conn, &machine, at).schedule.family, REPAIR);
 }
+
+#[test]
+fn a_repair_sweep_that_finds_no_spare_tree_keeps_its_place() {
+    let (mut conn, machine) = host();
+    lapse(&mut conn, &machine);
+    let mut at = REPAIR_AFTER_S;
+    let mut job = take(&mut conn, &machine, at);
+    apply(&mut conn, &machine, &report(&job, 1, 3), now(at + 1.)).unwrap();
+    at += TURN_S;
+    job = take(&mut conn, &machine, at);
+    assert_eq!(job.schedule.family, REPAIR);
+    // The daemon found no spare tree, so it reports a stopped attempt with no listing.
+    let Request::Report {
+        family,
+        platform,
+        target,
+        attempt,
+        ..
+    } = report(&job, 0, 0)
+    else {
+        unreachable!()
+    };
+    let no_tree = Request::Report {
+        family,
+        platform,
+        target,
+        attempt,
+        passed: 0,
+        total: 0,
+        failed: None,
+        failures: Vec::new(),
+        incomplete: Some("no spare tree for platform checks".into()),
+        missing_manifest: false,
+        stopped: true,
+    };
+    apply(&mut conn, &machine, &no_tree, now(at + 1.)).unwrap();
+    at += TURN_S;
+    assert_eq!(take(&mut conn, &machine, at).schedule.family, REPAIR);
+}

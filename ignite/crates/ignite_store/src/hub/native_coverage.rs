@@ -301,9 +301,7 @@ fn accept(
     }
     row.attempt = 0;
     let complete = *total > 0 && passed == total && failed.is_none() && incomplete.is_none();
-    // A verdict or more passed checks on this assignment is progress. A repair sweep that
-    // reports neither loses its place ahead of the host's other due sweeps.
-    row.stalled = !(complete || failed.is_some() || (*total > 0 && *passed > row.passed));
+    row.stalled = stalled(&row, request, complete);
     // A report without a listing never started its checks (no tree was free), and a stopped
     // one ended with its turn. Neither shows that the pin cannot finish.
     row.set_stuck(row.stalled && *total > 0 && !stopped && !missing_manifest);
@@ -360,6 +358,29 @@ fn accept(
         }
     }
     save(conn, &row)
+}
+
+/// Whether the reported attempt made no progress. A verdict or more passed checks on this
+/// assignment is progress, and a repair sweep that reports neither loses its place ahead of the
+/// host's other due sweeps. A stopped report without a listing found no spare tree: the sweep
+/// was kept from running, so its standing stays. In December 2026 a day-overdue sweep on one
+/// host that had passed 32 of 44 checks found no tree once, and four other sweeps went ahead of
+/// it while tip verification held master back on it.
+fn stalled(row: &Coverage, request: &Request, complete: bool) -> bool {
+    let Request::Report {
+        passed,
+        total,
+        failed,
+        stopped,
+        ..
+    } = request
+    else {
+        return row.stalled;
+    };
+    if *stopped && *total == 0 {
+        return row.stalled;
+    }
+    !(complete || failed.is_some() || *passed > row.passed)
 }
 
 /// Lease the next due sweep of `owned`, never the `yielding` family that is still running.
