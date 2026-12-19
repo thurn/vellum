@@ -85,6 +85,12 @@ pub trait Feed {
     fn timing_started(&mut self, _epoch: Instant) {}
     fn timing(&mut self, _event: &Timing) {}
 
+    /// Whether a command the client sent is still waiting for its reply, for a test that waits
+    /// until every press has been handled before it reads the frame.
+    fn awaiting_reply(&self) -> bool {
+        false
+    }
+
     /// Whether the feed has nothing more to show, as when the game it plays is over: the host
     /// then ends the run.
     fn ended(&self) -> bool {

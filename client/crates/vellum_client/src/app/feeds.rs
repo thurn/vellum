@@ -13,6 +13,7 @@ use crate::bugs::Bugs;
 use crate::console::ConsoleService;
 use crate::fixture::Fixture;
 use crate::frame_log::Run;
+use crate::multiplayer::connect::installed_connector;
 use crate::places::{checkout, now_ms};
 use crate::session;
 use crate::settings::Saver;
@@ -238,11 +239,14 @@ pub(crate) fn surface_live_feed(
         }),
     };
     let recovery_reason = recovery.map(|marker| marker.reason.as_str().to_owned());
+    let connect = installed_connector();
     let commands = session::spawn(
         vellum_host::Class::Default,
         {
             let inbox = inbox.clone();
-            move || setup.build(inbox.clone())
+            // Over iroh, unless a test on this thread chose otherwise
+            // (`connect_this_thread_with`).
+            move || setup.build_connected(inbox.clone(), &connect)
         },
         inbox,
     );

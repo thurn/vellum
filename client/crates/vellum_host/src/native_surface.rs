@@ -483,6 +483,14 @@ impl NativeSurface {
         }
     }
 
+    /// Whether the feed waits for the reply to a command (`Feed::awaiting_reply`).
+    pub fn awaiting_reply(&mut self) -> bool {
+        match &mut self.state {
+            State::Running(running) => running.frames.feed().awaiting_reply(),
+            State::Waiting(_) | State::Moving => false,
+        }
+    }
+
     /// What the text field named `name` holds, with its caret and selection, for a test that
     /// edits it through the host's text calls.
     #[must_use]

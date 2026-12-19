@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use vellum_protocol::multiplayer::{Refusal, RoomState, RoomView, SeatPlayer, SeatView};
-use vellum_protocol::{COMMANDER_FORMAT, DECKS, SessionId};
+use vellum_protocol::{COMMANDER_FORMAT, DECKS, DeckChoice, RANDOM_DECK, SessionId};
 use vellum_session::{Format, Seat, StartGame};
 
 /// `RoomView::format` of a game of constructed decklists.
@@ -107,7 +107,8 @@ pub(crate) struct Room {
 
 impl Room {
     /// A room of `seats` seats for `format` (a `StartRequest::format`) and the host's `deck`,
-    /// whose key is in `key_file`.
+    /// whose key is in `key_file`. The deck may be `RANDOM_DECK`, the Start screen's default,
+    /// which `start` turns into one of the format's decks from the game's seed.
     ///
     /// # Errors
     ///
@@ -119,10 +120,15 @@ impl Room {
         name: &str,
         key_file: String,
     ) -> Result<Self, String> {
-        let choice = (DECKS.iter())
-            .find(|choice| choice.key == deck)
-            .ok_or_else(|| format!("no deck is called {deck:?}"))?;
-        let format = match (format, choice.shared) {
+        let shared = if deck == RANDOM_DECK {
+            false
+        } else {
+            (DECKS.iter())
+                .find(|choice| choice.key == deck)
+                .ok_or_else(|| format!("no deck is called {deck:?}"))?
+                .shared
+        };
+        let format = match (format, shared) {
             (Some(COMMANDER_FORMAT), _) => COMMANDER_FORMAT,
             (None, true) => DANDAN,
             (None, false) => CONSTRUCTED,
@@ -359,7 +365,7 @@ impl Room {
         let count = u8::try_from(self.seats.len()).expect("a room has at most six seats");
         let agents = StartGame::others(count, &humans, vellum_search::CHAMPION);
         let host_deck = self.seats[0].deck.clone().unwrap_or_default();
-        let Some((decks, sideboards)) = self.decklists(&host_deck) else {
+        let Some((decks, sideboards)) = self.decklists(&host_deck, seed) else {
             self.unstart();
             return None;
         };
@@ -376,8 +382,9 @@ impl Room {
 
     /// Each seat's decklist and sideboard. A seat with no deck plays the host's, or in
     /// Commander the next Commander deck after the host's, so that no two commanders repeat
-    /// while there are others.
-    fn decklists(&self, host: &str) -> Option<(Lists, Lists)> {
+    /// while there are others. A seat whose deck is `RANDOM_DECK` plays one picked from `seed`.
+    fn decklists(&self, host: &str, seed: u64) -> Option<(Lists, Lists)> {
+        let host = dealt(&self.format, host, seed);
         let owned = |list: &[(u8, &str)]| -> Vec<(u8, String)> {
             list.iter()
                 .map(|&(count, name)| (count, name.to_owned()))
@@ -401,9 +408,9 @@ impl Room {
             .skip_while(|&&key| key != host)
             .skip(1);
         let (mut decks, mut sideboards) = (Vec::new(), Vec::new());
-        for place in &self.seats {
+        for (at, place) in self.seats.iter().enumerate() {
             let key = match (&place.deck, self.format.as_str()) {
-                (Some(key), _) => key.as_str(),
+                (Some(key), _) => dealt(&self.format, key, seat_seed(seed, at)),
                 (None, COMMANDER_FORMAT) => spare.next().copied().unwrap_or(host),
                 (None, _) => host,
             };
@@ -477,16 +484,50 @@ fn engine_format(format: &str) -> Format {
     }
 }
 
-/// Whether `deck` is a deck of `DECKS` that plays in `format`.
+/// Whether `deck` is a deck of `DECKS` that plays in `format`, or `RANDOM_DECK` in a format
+/// with a choice of decks.
 fn deck_suits(format: &str, deck: &str) -> bool {
-    (DECKS.iter()).any(|choice| {
-        choice.key == deck
-            && match format {
-                COMMANDER_FORMAT => choice.format == Some(COMMANDER_FORMAT),
-                DANDAN => choice.shared,
-                _ => !choice.shared && choice.format.is_none(),
-            }
-    })
+    (deck == RANDOM_DECK && format != DANDAN)
+        || (DECKS.iter()).any(|choice| choice.key == deck && plays_in(format, choice))
+}
+
+/// Whether the deck `choice` plays in `format`.
+fn plays_in(format: &str, choice: &DeckChoice) -> bool {
+    match format {
+        COMMANDER_FORMAT => choice.format == Some(COMMANDER_FORMAT),
+        DANDAN => choice.shared,
+        _ => !choice.shared && choice.format.is_none(),
+    }
+}
+
+/// The deck `key` names in a game of `format` dealt from `seed`: `key` itself, or for
+/// `RANDOM_DECK` one of the format's decks, picked from `seed`.
+fn dealt<'a>(format: &str, key: &'a str, seed: u64) -> &'a str {
+    if key != RANDOM_DECK {
+        return key;
+    }
+    let choices: Vec<&'static str> = (DECKS.iter())
+        .filter(|choice| plays_in(format, choice))
+        .map(|choice| choice.key)
+        .collect();
+    // A SplitMix64 step, so that neighbouring seeds pick unrelated decks.
+    let mut mixed = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    mixed ^= mixed >> 31;
+    let len = u64::try_from(choices.len()).unwrap_or(u64::MAX).max(1);
+    let at = usize::try_from(mixed % len).unwrap_or_default();
+    choices.get(at).copied().unwrap_or(key)
+}
+
+/// The seed that picks seat `at`'s random deck, so that two seats that both chose a random
+/// deck need not get the same one.
+fn seat_seed(seed: u64, at: usize) -> u64 {
+    seed.wrapping_add(
+        u64::try_from(at)
+            .unwrap_or_default()
+            .wrapping_mul(0xD1B5_4A32_D192_ED03),
+    )
 }
 
 #[cfg(test)]

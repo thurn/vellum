@@ -154,7 +154,7 @@ fn seat_row(
     let deck = match (&seat.player, &seat.deck) {
         (SeatPlayer::Open | SeatPlayer::Agent, _) => None,
         _ if room.format == DANDAN => None,
-        (_, Some(key)) => Some(deck_title(key)),
+        (_, Some(key)) => Some(deck_title(words, key)),
         (_, None) => Some(words.format(&Msg::screen_no_deck())),
     };
     let gathering = room.state == RoomState::Gathering;
@@ -226,10 +226,10 @@ fn deck_picker(
             row
         })
         .collect();
-    let chosen = you
-        .deck
-        .as_deref()
-        .map_or_else(|| words.format(&Msg::screen_choose_deck()), deck_title);
+    let chosen = you.deck.as_deref().map_or_else(
+        || words.format(&Msg::screen_choose_deck()),
+        |key| deck_title(words, key),
+    );
     let legend = words.format(&Msg::screen_deck_legend());
     card.row(
         &legend,
@@ -243,7 +243,10 @@ fn deck_picker(
 }
 
 /// The title of the deck `key` names, or the key itself for a deck this version lacks.
-fn deck_title(key: &str) -> String {
+fn deck_title(words: &game_table::words::Words, key: &str) -> String {
+    if key == vellum_protocol::RANDOM_DECK {
+        return words.format(&Msg::screen_random_deck());
+    }
     DECKS
         .iter()
         .find(|deck| deck.key == key)

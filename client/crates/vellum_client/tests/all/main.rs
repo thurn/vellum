@@ -43,6 +43,7 @@ mod playground;
 mod rejoin;
 mod session;
 mod settings;
+mod start_actions;
 #[cfg(any(all(target_os = "macos", target_arch = "aarch64"), windows))]
 mod surface_window;
 mod swap;

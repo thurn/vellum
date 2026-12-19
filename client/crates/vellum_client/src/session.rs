@@ -31,7 +31,7 @@ mod searched;
 mod setup;
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -137,6 +137,8 @@ pub struct Commands {
     thread: Option<Handle<()>>,
     sessions: SharedSessions,
     startup_sent: bool,
+    /// The commands sent whose replies are not yet in the inbox.
+    awaiting: Arc<AtomicUsize>,
 }
 
 impl Commands {
@@ -150,8 +152,15 @@ impl Commands {
         // The thread ends only when this handle is dropped, so a failed send means it
         // panicked, and the panic has already been printed.
         if let Some(sender) = &self.sender {
+            self.awaiting.fetch_add(1, Ordering::SeqCst);
             let _ = sender.send(Work::Command(command));
         }
+    }
+
+    /// Whether a command sent has not yet had its reply sent to the inbox.
+    #[must_use]
+    pub fn awaiting_reply(&self) -> bool {
+        self.awaiting.load(Ordering::SeqCst) > 0
     }
 
     /// Tells the session once that the start screen is ready.
@@ -238,15 +247,18 @@ pub fn spawn<S: Session>(
     let (sender, commands) = channel::<Work>();
     let sessions = SharedSessions::default();
     let shared = sessions.clone();
+    let awaiting = Arc::new(AtomicUsize::new(0));
+    let taken = Arc::clone(&awaiting);
     let thread = spawn_named(THREAD, move || {
         vellum_host::set_class(class);
-        guard::run(make, commands, &inbox, &shared);
+        guard::run(make, commands, &inbox, &shared, &taken);
     });
     Commands {
         sender: Some(sender),
         thread: Some(thread),
         sessions,
         startup_sent: false,
+        awaiting,
     }
 }
 

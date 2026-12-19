@@ -41,3 +41,27 @@ fn a_failed_start_opens_the_seats_it_gave_to_the_ai() {
     assert_eq!(room, before);
     assert!(room.vacate(1));
 }
+
+#[test]
+fn a_room_opened_with_a_random_deck_starts_with_a_deck_of_its_format() {
+    let mut room = Room::open(None, 2, RANDOM_DECK, "Ada", "host.key".into()).unwrap();
+    assert_eq!(room.format, CONSTRUCTED);
+    let game = room.start(7).expect("a room with only the AI starts");
+    let constructed: Vec<Vec<(u8, String)>> = (DECKS.iter())
+        .filter(|choice| !choice.shared && choice.format.is_none())
+        .filter_map(|choice| vellum_cards::decks::named(choice.key))
+        .map(|deck| {
+            deck.list
+                .iter()
+                .map(|&(n, card)| (n, card.to_owned()))
+                .collect()
+        })
+        .collect();
+    for list in &game.decks {
+        assert!(
+            constructed.contains(list),
+            "every seat plays a constructed deck"
+        );
+    }
+    assert!(Room::open(Some(COMMANDER_FORMAT), 4, RANDOM_DECK, "Ada", "k".into()).is_ok());
+}

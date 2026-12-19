@@ -9,6 +9,7 @@
 use std::any::Any;
 use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
 
 use app_client::{Failure, Input};
@@ -20,12 +21,14 @@ use vellum_update::{RecoveryMarker, RecoveryReason};
 use super::{Session, SharedSessions, Work};
 
 /// Runs the session loop on the session thread, rebuilding the session with `make` after any
-/// panic in `begin`, `run` or `save_bug`.
+/// panic in `begin`, `run` or `save_bug`. Each command handled takes one from `awaiting` once
+/// its reply is in the inbox (`Commands::awaiting_reply`).
 pub(super) fn run<S: Session>(
     mut make: impl FnMut() -> S,
     commands: Receiver<Work>,
     inbox: &Inbox,
     shared: &SharedSessions,
+    awaiting: &AtomicUsize,
 ) {
     let mut seen_panics: HashSet<(String, usize)> = HashSet::new();
     let mut session = Some(make());
@@ -48,6 +51,7 @@ pub(super) fn run<S: Session>(
         return;
     }
     for work in commands {
+        let command = matches!(work, Work::Command(_));
         let step = match &work {
             Work::Command(_) => "run",
             Work::Bug(_) => "save_bug",
@@ -84,6 +88,9 @@ pub(super) fn run<S: Session>(
                     break;
                 }
             }
+        }
+        if command {
+            awaiting.fetch_sub(1, Ordering::SeqCst);
         }
     }
     shared.set(None);

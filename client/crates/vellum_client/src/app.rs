@@ -754,6 +754,10 @@ impl Feed for AppFeed {
         sweep::join();
     }
 
+    fn awaiting_reply(&self) -> bool {
+        matches!(&self.source, Some(Source::Live(commands)) if commands.awaiting_reply())
+    }
+
     fn ended(&self) -> bool {
         #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
         if self

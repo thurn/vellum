@@ -32,6 +32,40 @@ pub fn connect_iroh(live: Live, data: Option<PathBuf>) -> Live {
     connect(live, data, open_endpoint, guest)
 }
 
+/// What connects a `Live` to multiplayer in place of iroh, as a test sets it.
+#[cfg(feature = "tools")]
+pub type Connector = std::sync::Arc<dyn Fn(Live, Option<PathBuf>) -> Live + Send + Sync>;
+
+#[cfg(feature = "tools")]
+thread_local! {
+    /// The connector that apps started on this thread use in place of iroh, if a test set one.
+    static CONNECTOR: std::cell::RefCell<Option<Connector>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Makes the apps that `app/feeds.rs` starts on this thread from now on connect through
+/// `connector` instead of iroh, so that a test of the installed app's construction can host and
+/// join over `MemoryLink` without a network. Only the calling thread is affected: other tests in
+/// the same process keep iroh.
+#[cfg(feature = "tools")]
+pub fn connect_this_thread_with(connector: Connector) {
+    CONNECTOR.with(|slot| *slot.borrow_mut() = Some(connector));
+}
+
+/// How the installed app (`app/feeds.rs`) connects a `Live`: over iroh, unless a test on the
+/// thread that starts the app chose otherwise with `connect_this_thread_with`. Read on the
+/// starting thread, since the session thread that builds the `Live` is a new one.
+pub(crate) fn installed_connector() -> impl Fn(Live, Option<PathBuf>) -> Live + Send + 'static {
+    #[cfg(feature = "tools")]
+    let chosen = CONNECTOR.with(|slot| slot.borrow().clone());
+    move |live, data| {
+        #[cfg(feature = "tools")]
+        if let Some(connector) = &chosen {
+            return connector(live, data);
+        }
+        connect_iroh(live, data)
+    }
+}
+
 /// Opens the endpoint a hosted room's guests reach, with the key kept in the file at `key`
 /// (`Identity::open` makes the key if the file is new).
 pub fn open_endpoint(key: &Path) -> Result<Endpoint, LinkError> {

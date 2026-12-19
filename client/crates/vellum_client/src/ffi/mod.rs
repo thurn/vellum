@@ -372,6 +372,55 @@ pub unsafe fn shows(app: *mut VellumClient, name: &str) -> bool {
     }
 }
 
+/// A copy of the last frame the client of `app` drew, for a test that reads what a player can
+/// press (`kit_probe::agent::pressable`) and presses it through the C functions. `None` when
+/// `app` is NULL or has failed.
+///
+/// # Safety
+///
+/// `app` must be NULL or come from `vellum_client_new`, not yet closed.
+#[cfg(feature = "tools")]
+#[allow(unsafe_code)]
+pub unsafe fn last_frame(app: *mut VellumClient) -> Option<kit_frame::frame::Frame> {
+    // SAFETY: the caller's promise, passed on.
+    unsafe {
+        with_client(app, None, |client| {
+            Some(client.surface_host.client().last_frame().clone())
+        })
+    }
+}
+
+/// The screen the client of `app` shows, for a test that walks one screen's pages and stops
+/// where a press leaves it. `None` when `app` is NULL or has failed.
+///
+/// # Safety
+///
+/// `app` must be NULL or come from `vellum_client_new`, not yet closed.
+#[cfg(feature = "tools")]
+#[allow(unsafe_code)]
+pub unsafe fn screen(app: *mut VellumClient) -> Option<app_screens::screens::Screen> {
+    // SAFETY: the caller's promise, passed on.
+    unsafe {
+        with_client(app, None, |client| {
+            Some(client.surface_host.client().screen())
+        })
+    }
+}
+
+/// Whether a command the client of `app` sent to its session is still waiting for its reply,
+/// for a test that waits until a press has been handled. `false` when `app` is NULL or has
+/// failed.
+///
+/// # Safety
+///
+/// `app` must be NULL or come from `vellum_client_new`, not yet closed.
+#[cfg(feature = "tools")]
+#[allow(unsafe_code)]
+pub unsafe fn awaiting_reply(app: *mut VellumClient) -> bool {
+    // SAFETY: the caller's promise, passed on.
+    unsafe { with_client(app, false, |client| client.surface_host.awaiting_reply()) }
+}
+
 /// Whether the last frame follows reduced motion, for tests of host inputs.
 ///
 /// # Safety
