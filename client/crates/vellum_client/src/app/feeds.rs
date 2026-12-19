@@ -225,14 +225,11 @@ pub(crate) fn surface_live_feed(
         {
             let inbox = inbox.clone();
             move || {
-                // Hosting and joining are connected for every game, including a stand-in
-                // game and recovery mode, because they cost nothing until a player uses them.
-                let live = connect_iroh(
-                    Live::new(Some(dirs.clone()), inbox.clone())
-                        .uploading(replays.clone())
-                        .with_recovery_mode(in_recovery),
-                    Some(dirs.data.clone()),
-                );
+                // Connected in every mode: hosting and joining cost nothing until used.
+                let live = Live::new(Some(dirs.clone()), inbox.clone())
+                    .uploading(replays.clone())
+                    .with_recovery_mode(in_recovery);
+                let live = connect_iroh(live, Some(dirs.data.clone()));
                 match &resolved {
                     Some((agent, deck, opponent, seed)) => live
                         .with_stand_in(agent, Some(deck), Some(opponent), Some(*seed))
