@@ -10,8 +10,8 @@ use super::LAND;
 use super::cast::ISLAND;
 use crate::facade::bitboard::Bitboard;
 use crate::facade::card::{
-    Ability, CardDef, Chosen, Cost, CostAction, CostPart, Face, ManaColor, ManaCost, ManaSet,
-    Measure, Types,
+    Ability, CardDef, Chosen, Cost, CostAction, CostPart, Face, LayerSpec, ManaColor, ManaCost,
+    ManaSet, Measure, Modification, Types,
 };
 use crate::facade::replacement::event::Sink;
 use crate::facade::rng::SplitMix64;
@@ -21,6 +21,7 @@ use crate::facade::{
 };
 use crate::facade::{GameTable, mana};
 use vellum_card::Filter;
+use vellum_card::prelude::{creature_you_control, permanents};
 
 /// "Sacrifice an artifact: Add {C}{C}."
 static SAC_ARTIFACT: CardDef = CardDef {
@@ -279,6 +280,7 @@ static CARDS: CardTable = CardTable::new(&[
     &TAP_ARTIFACT,
     &PRISM,
     &REFLECTION,
+    &RITE,
     &SPELL_3,
     &SPELL_5,
     &SPELL_2U,
@@ -332,6 +334,7 @@ fn table() -> GameTable {
         (2, "Outlet Artificer"),
         (3, "Outlet Prism"),
         (2, "Outlet Reflection"),
+        (2, "Outlet Rite"),
         (3, "Outlet Spell 3"),
         (3, "Outlet Spell 5"),
         (3, "Outlet Spell 2U"),
@@ -839,6 +842,29 @@ static REFLECTION: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Creatures you control have [the face's first grant]."
+static YOUR_CREATURES_HAVE: [Ability; 1] = [Ability::static_ability(&LayerSpec {
+    affected: permanents(creature_you_control()),
+    condition: None,
+    modifications: &[Modification::grant(0)],
+})];
+
+/// "Creatures you control have '{T}: Add one mana of any color.'" (as Cryptolith Rite): a mana
+/// ability each creature has only through a layer effect, which an outlet may also tap or
+/// sacrifice that creature to pay for.
+static RITE: CardDef = CardDef {
+    name: "Outlet Rite",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &YOUR_CREATURES_HAVE,
+        grants: &[Ability::tap_for_mana(ManaSet::any_color(1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 /// "{T}: Add {B}."
 static SWAMP: CardDef = CardDef {
     name: "Outlet Swamp",
@@ -1142,5 +1168,90 @@ fn tap_outlet_applies_mana_changes() {
             expected,
             "funds {cost}"
         );
+    }
+}
+
+/// Outlet Ironworks, two Outlet Petals and Outlet Reflection pay {2}{U} by hand, every sequence
+/// of answers ending with the spell cast. A Petal is offered as one `Opt::Activate` because
+/// Reflection changes its mana, and it is offered when some color it makes keeps the rest
+/// payable. With {1}{U} left and Ironworks gone, the last Petal once added the first color that
+/// paid toward the cost, white, which then floated, and the payment had no option left.
+#[test]
+fn a_manual_activation_adds_the_color_that_keeps_the_rest_payable() {
+    let t = table();
+    let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+    super::begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    for name in [SAC_ARTIFACT.name, PETAL.name, REFLECTION.name, PETAL.name] {
+        place(&t, &mut s, p, name, Zone::Battlefield).unwrap();
+    }
+    let card = place(&t, &mut s, p, "Outlet Spell 2U", Zone::Hand).unwrap();
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    s.set_profile(Profile {
+        payment: Payment::Manual,
+        ..Profile::EXACT
+    });
+    let d = super::decide(&t, &mut s);
+    let cast = (0..d.len())
+        .find(|&i| {
+            matches!(d.candidates.option(Choice(i as u16)),
+                Some(Opt::Cast { slot, .. }) if slot == card)
+        })
+        .expect("the spell is offered");
+    crate::facade::apply(
+        &mut s,
+        &t,
+        &mut Scratch::new(),
+        &mut Replay,
+        Choice(cast as u16),
+    );
+    let mut leaves = usize::MAX;
+    every_sequence_casts(
+        &t,
+        &s,
+        card,
+        "Ironworks, two Petals, Reflection",
+        &mut leaves,
+    );
+}
+
+/// Outlet Altar, Outlet Scarecrow, Outlet Rite and Outlet Elf pay {3} under each payment mode.
+/// The Rite lets the Scarecrow tap for one mana, and the Scarecrow's "{2}, {Q}: Add one mana of
+/// any color." untaps it for one more: the two together neither gain nor lose mana. Under
+/// Greedy, which takes the first option that keeps the rest payable, the payment once tapped
+/// and untapped the Scarecrow without end, never reaching the Altar, until the stack overflowed.
+#[test]
+fn a_payment_by_itself_never_untaps_a_permanent_for_mana() {
+    let t = table();
+    for payment in [Payment::KeepMostPayable, Payment::Greedy, Payment::Manual] {
+        let mut s = State::new(&t, 82, Profile::EXACT).unwrap();
+        super::begin(&t, &mut s);
+        let p = s.turn().starting_player();
+        for name in [SAC_CREATURE.name, UNTAP_CREATURE.name, RITE.name, ELF.name] {
+            place(&t, &mut s, p, name, Zone::Battlefield).unwrap();
+        }
+        let card = place(&t, &mut s, p, "Outlet Spell 3", Zone::Hand).unwrap();
+        crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+        s.set_profile(Profile {
+            payment,
+            ..Profile::EXACT
+        });
+        let d = super::decide(&t, &mut s);
+        let cast = (0..d.len())
+            .find(|&i| {
+                matches!(d.candidates.option(Choice(i as u16)),
+                    Some(Opt::Cast { slot, .. }) if slot == card)
+            })
+            .expect("the spell is offered");
+        crate::facade::apply(
+            &mut s,
+            &t,
+            &mut Scratch::new(),
+            &mut Replay,
+            Choice(cast as u16),
+        );
+        let mut leaves = usize::MAX;
+        let ctx = format!("{payment:?}, Altar, Scarecrow, Rite, Elf");
+        every_sequence_casts(&t, &s, card, &ctx, &mut leaves);
     }
 }

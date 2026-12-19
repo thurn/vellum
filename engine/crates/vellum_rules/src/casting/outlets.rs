@@ -331,7 +331,7 @@ fn color_of<L: Layout>(option: Option<Opt<L>>) -> ManaColor {
 
 /// Pays the mana of a spell or ability being cast by plan, where its payer controls an outlet
 /// ([`super::steps::pay_mana`]): the first plan under [`Payment::Greedy`] if there is one, else
-/// the one option there is, else the question of [`CastStep::Plan`].
+/// the option [`mana_payment::taken_alone`] takes, else the question of [`CastStep::Plan`].
 pub(super) fn pay_mana<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -351,11 +351,11 @@ pub(super) fn pay_mana<L: Layout>(
         return after_mana(s, t, sink, c);
     }
     let options = plan_options(s, t, sink, &c, cost)?;
-    // A spell or ability offered is payable, so its payment has an option. A question with
-    // none could not be answered, so the game stops here rather than ask it.
+    // An offered spell is payable: a question with no option could not be answered.
     assert!(!options.is_empty(), "a spell offered is payable");
-    if greedy || (options.len() == 1 && !crate::turn::stops::asks_payment(s, c.player)) {
-        return take(s, t, sink, c, options.as_slice()[0], greedy);
+    let alone = greedy || options.len() == 1 && !crate::turn::stops::asks_payment(s, c.player);
+    if let Some(option) = mana_payment::taken_alone(s, t, &options, alone) {
+        return take(s, t, sink, c, option, greedy);
     }
     ask_plan(s, c);
     Ok(())
@@ -730,8 +730,8 @@ pub(super) fn pay_resolving<L: Layout>(
                     Found::All(&mut options),
                 )?;
             }
-            if greedy {
-                options.as_slice()[0]
+            if let Some(option) = mana_payment::taken_alone(game.state, t, &options, greedy) {
+                option
             } else {
                 let step = Prompt::new(Purpose::Mana)
                     .cost(cost.prompt_cost())

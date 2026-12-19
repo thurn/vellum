@@ -366,3 +366,32 @@ pub(super) fn options<L: Layout>(
     }
     Ok(allowed)
 }
+
+/// The option a payment where the payer controls an outlet takes without asking, if `alone`
+/// (under `Payment::Greedy`, or with one option and no stop that asks): the first option that
+/// does not untap a permanent. Each other option taps a permanent, sacrifices one or removes a
+/// counter, so a run of options taken without asking ends. A {Q} ability undoes a tap, and so
+/// needs a tapped permanent (see [CR 107.6]): "A permanent that's already untapped can't be
+/// untapped again to pay the cost."
+/// Under Greedy, Outlet Scarecrow, "{2}, {Q}: Add one mana of any color.", which Cryptolith Rite
+/// lets tap for one mana, was tapped and untapped as the first option without end beside an
+/// outlet that could pay, and the stack overflowed. With only such options, `None`: the payer
+/// is asked.
+///
+/// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
+pub(super) fn taken_alone<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    options: &L::Queue<Opt<L>, OPTIONS>,
+    alone: bool,
+) -> Option<Opt<L>> {
+    let untaps = |option: Opt<L>| {
+        let Opt::Activate { slot, ability } = option else {
+            return false;
+        };
+        (s.abilities(t, slot)).any(|(id, a)| id == ability && a.cost().untaps())
+    };
+    (options.as_slice().iter().copied())
+        .filter(|_| alone)
+        .find(|&option| !untaps(option))
+}

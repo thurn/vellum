@@ -6,6 +6,45 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A payment by itself tapped and untapped a permanent without end.** With
+  Cryptolith Rite, a creature with "{2}, {Q}: Add one mana of any color" (as
+  Pili-Pala), another creature and a sacrifice outlet such as Ashnod's Altar,
+  casting a 3-mana spell under the Greedy payment profile overflowed the stack.
+  No plan pays a cost that needs an outlet, so the payment takes step options,
+  each of which keeps the rest payable, and Greedy takes the first. The Rite
+  lets the Pili-Pala tap for one mana and its own ability untaps it for one more
+  at a price of two, so tap, untap, tap was always first, the same position came
+  round again, and the outlet was never reached. A lone option taken without a
+  stop could loop the same way, and so could a payment while a spell resolves.
+  Every such step now goes through `mana_payment::taken_alone`, which never
+  takes a {Q} ability: each other step taps a permanent, sacrifices one or
+  removes a counter, so a run of steps taken without asking must end, and where
+  only {Q} steps are left the payer is asked. Guard: `taken_alone` is the one
+  place both payments pick an option by themselves, and
+  `a_payment_by_itself_never_untaps_a_permanent_for_mana` in
+  `vellum_rules_tests/tests/all/outlet_payment.rs`.
+
+- **A manual payment picked a color the payment could not use, then had no
+  option.** With Krark-Clan Ironworks ("Sacrifice an artifact: Add {C}{C}"), two
+  Lotus Petals and Mana Reflection, paying {2}{U} by hand could end at a
+  decision with no options (`debug_assert!(!d.is_empty())` in `engine.rs`).
+  Reflection changes a Petal's mana, so the Petal is offered as one
+  `Opt::Activate` rather than one option per color, and it is offered when some
+  color it makes keeps the rest payable. `manual_step` in `mana/manual.rs` then
+  added the first color that paid toward the cost, so with {1}{U} left it made
+  white for the generic part. The doubled white floated unspent and nothing was
+  left to make blue. It now picks, through `activated_kind`, the first color
+  after which the rest stays payable, tried on a copy of the state, which is the
+  test the option was offered under. Guard:
+  `a_manual_activation_adds_the_color_that_keeps_the_rest_payable` in
+  `outlet_payment.rs`. Both bugs were found by adding a Cryptolith Rite-shaped
+  card to the seeded outlet boards, which also found a third that is not fixed
+  yet: a permanent that taps for a granted mana ability and has its own
+  "Sacrifice this: Add {C}" (Eldrazi Spawn under Cryptolith Rite) is one source
+  the solver uses for one ability or the other (a twin class in
+  `mana/sources.rs`), so a 2-mana spell it and the Rite could pay is not
+  offered.
+
 - **A self-sacrificing source could not pay the price of a permanent an outlet
   had tapped.** With Springleaf Drum, an untapped creature with "{2}, {Q}: Add
   one mana of any color" (as Pili-Pala), a tapped Eldrazi Spawn and {C} in the

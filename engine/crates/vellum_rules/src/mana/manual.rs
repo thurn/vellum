@@ -321,8 +321,8 @@ pub(crate) fn each_kind<L: Layout>(
 }
 
 /// The kinds of mana, a bit each, that `option` picks among by itself when it activates a mana
-/// ability of several kinds: an `Opt::Activate` that [`manual_pay`] answers with the first kind
-/// its `remaining` needs. A step that floats mana for later passes no cost, and the first kind
+/// ability of several kinds: an `Opt::Activate` that [`manual_pay`] answers with a kind it picks
+/// itself ([`activated_kind`]). A step that floats mana for later passes no cost, and the first kind
 /// is then white, so such a step offers `Opt::Mana` for each kind in its place
 /// ([`each_kind`]). Zero for any other option, which names what it makes.
 fn picked_kinds<L: Layout>(s: &State<L>, t: &GameTable, option: Opt<L>) -> Result<u8, Full> {
@@ -393,9 +393,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
                 );
             }
             let kinds = a.produces().colors;
-            let kind = (0..KINDS)
-                .find(|&k| kinds & (1 << k) != 0 && helps(remaining, k))
-                .unwrap_or_else(|| lowest_kind(kinds));
+            let kind = activated_kind(s, t, player, remaining, slot, kinds, exclude, paying)?;
             let color = ManaColor::ALL[kind];
             sink.together();
             let activated = activate_consuming(s, t, sink, tapped_source(s, slot), color, true);
@@ -453,6 +451,52 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
     }
     pay_unit(&mut remaining, color.index());
     Ok((remaining, Some(color)))
+}
+
+/// The kind of mana an `Opt::Activate` of a mana ability of the permanent in `slot` that makes
+/// one of `kinds` adds in [`manual_step`]: the first kind that pays toward `remaining` and,
+/// added and spent, leaves the rest of it payable, tried on a copy of the state. Else the
+/// first kind that pays toward it, else the lowest kind.
+///
+/// Each option that names such an ability (a consumed twin in [`list`], an extra in
+/// [`super::rich::manual_extra_options`], a candidate in `casting::outlets`) is offered when
+/// some kind it makes keeps the rest payable, and that need not be the first kind that helps.
+/// Taking the first one once added white, doubled by Mana Reflection, from a Petal that could
+/// make blue for the {U} of {1}{U}: the white floated, and the payment had no option left.
+#[allow(clippy::too_many_arguments)]
+fn activated_kind<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    remaining: ManaCost<N, S>,
+    slot: L::Slot,
+    kinds: u8,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+) -> Result<usize, Full> {
+    let helping = (0..KINDS).filter(|&k| kinds & (1 << k) != 0 && helps(remaining, k));
+    let Some(first) = helping.clone().next() else {
+        return Ok(lowest_kind(kinds));
+    };
+    if helping.clone().nth(1).is_none() {
+        return Ok(first);
+    }
+    for kind in helping {
+        let color = ManaColor::ALL[kind];
+        let mut after = s.clone();
+        let keeps = crate::coverage::without_recording(|| {
+            let mut sink = Sink::off();
+            let source = tapped_source(&after, slot);
+            activate_consuming(&mut after, t, &mut sink, source, color, true)?;
+            super::rich::manual_can_spend_after(
+                &after, t, player, remaining, color, exclude, paying,
+            )
+        })?;
+        if keeps {
+            return Ok(kind);
+        }
+    }
+    Ok(first)
 }
 
 /// Whether the class with the same member as the restricted class `c` makes `kind`: then that
