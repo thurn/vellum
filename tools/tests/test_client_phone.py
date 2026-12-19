@@ -3,11 +3,13 @@ when the log holds its summary, and fails at once when the app writes an error o
 """
 
 import json
+import subprocess
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from vellum_tools.client import phone, phone_log
+from vellum_tools.client import phone, phone_build, phone_log
 
 RUN: str = json.dumps({"run": {"adapter": "a GPU (Vulkan)"}})
 SUMMARY: str = json.dumps({"summary": {"frames": 3, "first_shown_ms": 0.0}})
@@ -206,3 +208,20 @@ def test_a_touch_log_names_each_missing_event() -> None:
     assert (
         "the app was not suspended after a frame" in phone_log.ios_touch_faults([])[0]
     )
+
+
+def test_a_device_build_carries_head_only_from_a_tree_without_edits(
+    tmp_path: Path,
+) -> None:
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=tmp_path, capture_output=True, text=True, check=True
+        ).stdout.strip()
+
+    git("init", "-q")
+    (tmp_path / "file").write_text("a")
+    git("add", "file")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "a")
+    assert phone_build.device_commit(tmp_path) == git("rev-parse", "HEAD")
+    (tmp_path / "file").write_text("b")
+    assert phone_build.device_commit(tmp_path) is None

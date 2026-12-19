@@ -150,6 +150,32 @@ def android_bundle() -> Path:
     )
 
 
+def device_commit(root: Path) -> str | None:
+    """The commit to stamp an app installed on a device with: `root`'s `HEAD`, when no tracked
+    file differs from it, else `None`.
+
+    Without a stamp, `client/.cargo/config.toml` gives every build the all-zero development
+    commit, and the client uploads no bug report from such a build: on the desktop the
+    installed app shares its reports folder and uploads them. A phone has no other app that
+    can read its reports folder, so a report filed on a device build without a stamp is never
+    uploaded. A tree with edits keeps the development stamp, so that a report never claims a
+    commit its build was not made from."""
+
+    def git(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", *args], cwd=root, capture_output=True, text=True, check=False
+        )
+
+    status = git("status", "--porcelain", "--untracked-files=no")
+    if status.returncode != 0 or status.stdout.strip():
+        return None
+    head = git("rev-parse", "HEAD")
+    commit = head.stdout.strip()
+    if head.returncode != 0 or len(commit) != 40:
+        return None
+    return commit
+
+
 def ios_app(
     sdk: str,
     release: bool,
@@ -157,10 +183,12 @@ def ios_app(
     tests: bool = False,
     *,
     library_config: tuple[str, ...] = (),
+    commit: str | None = None,
 ) -> Path:
     """Builds the library and the Swift host for `sdk` (iphonesimulator or iphoneos), and
     returns the app. With `tests`, also builds the UI test bundle, and the `.xctestrun` file
-    that runs it is in the app's products folder's parent."""
+    that runs it is in the app's products folder's parent. With `commit`, the library is
+    stamped with it in `VELLUM_COMMIT` (see `device_commit`)."""
     cache_prune.require_free_space()
     root = build_dir("ios")
     with system.file_lock(root / "build.lock"):
@@ -168,6 +196,8 @@ def ios_app(
             "aarch64-apple-ios-sim" if sdk == IOS_SIMULATOR else "aarch64-apple-ios"
         )
         env = {**os.environ, "IPHONEOS_DEPLOYMENT_TARGET": "15.0"}
+        if commit is not None:
+            env["VELLUM_COMMIT"] = commit
         built = library(target, "staticlib", release, env, config=library_config)
         lib = root / sdk / "lib"
         lib.mkdir(parents=True, exist_ok=True)

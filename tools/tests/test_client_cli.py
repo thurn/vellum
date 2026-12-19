@@ -107,7 +107,7 @@ def test_native_iphone_build_only_does_not_contact_a_paired_device(
     monkeypatch.setattr(phone, "devicectl", unexpected)
     builds: list[tuple[str, bool, bool]] = []
 
-    def build(sdk: str, release: bool, sign: bool) -> Path:
+    def build(sdk: str, release: bool, sign: bool, commit: str | None) -> Path:
         builds.append((sdk, release, sign))
         return tmp_path / "Vellum.app"
 

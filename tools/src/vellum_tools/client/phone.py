@@ -169,9 +169,20 @@ def devicectl(*args: str) -> subprocess.CompletedProcess[str]:
         ) from None
 
 
+def device_stamp() -> str | None:
+    """`phone_build.device_commit` for the checkout, saying when there is none."""
+    commit = phone_build.device_commit(repo_paths.REPO)
+    if commit is None:
+        print(
+            "ios-device: the checkout has uncommitted edits, so this build carries the"
+            " development stamp and uploads no bug report"
+        )
+    return commit
+
+
 def run_ios_device(args: argparse.Namespace) -> int:
     if args.ota:
-        bundle = ios_app("iphoneos", release=True, sign=True)
+        bundle = ios_app("iphoneos", release=True, sign=True, commit=device_stamp())
         return phone_ota.serve(bundle, out_dir("ota"))
     install = not (args.no_install or args.no_sign)
     if install and repo_paths.is_agent() and not args.user_asked:
@@ -189,7 +200,9 @@ def run_ios_device(args: argparse.Namespace) -> int:
         print(f"ios-device: no {named} is paired with this Mac, so none is reachable")
         return 1
     try:
-        bundle = ios_app("iphoneos", release=True, sign=not args.no_sign)
+        bundle = ios_app(
+            "iphoneos", release=True, sign=not args.no_sign, commit=device_stamp()
+        )
     except subprocess.TimeoutExpired:
         print(f"ios-device: the build waited {phone_build.XCODE_LIMIT_S} s")
         return 1
