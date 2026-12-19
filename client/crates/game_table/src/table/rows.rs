@@ -4,7 +4,7 @@ use std::f32::consts::FRAC_1_SQRT_2;
 
 use glam::{Quat, Vec2, Vec3};
 use kit_space::arrange::row::{Group, Member, Placed, Tuck};
-use vellum_protocol::protocol::{CardType, Facing, ObjectId, ObjectView, Side, ZoneName};
+use vellum_protocol::protocol::{CardType, Combat, Facing, ObjectId, ObjectView, Side, ZoneName};
 
 use super::Layout;
 use super::place::host_slot;
@@ -359,13 +359,22 @@ fn piles<'a, 'b>(
 }
 
 /// Whether a permanent may share a pile: nothing on it or about it that a pile would hide.
+///
+/// An unblocked attacker may share one, with attackers of the same player or permanent
+/// (`same_pile_face`): MTG Arena advances identical attacking tokens as one pile
+/// (`I3Te0m1bBFw` 37:12 to 37:20, a pile of three Soldier tokens beside a pile of two). A
+/// blocked attacker and a blocker each stand alone, since a blocker stands across from the
+/// attacker it blocks.
 pub(super) fn plain(object: &ObjectView) -> bool {
     face_up(object)
         && !object.doesnt_untap
         && object.named_counters.is_empty()
         && object.counters.is_empty()
         && object.damage == 0
-        && object.combat.is_none()
+        && matches!(
+            object.combat,
+            None | Some(Combat::Attacking { blocked: false, .. })
+        )
         && object.attached_to.is_none()
         && !object.phased_out
         && object.really.as_deref().is_none_or(str::is_empty)
@@ -388,9 +397,14 @@ fn same_pile_face(a: &ObjectView, b: &ObjectView) -> bool {
         && a.controller == b.controller
         && a.token == b.token
         && a.tapped == b.tapped
+        // Attackers pile only with attackers of the same player or permanent.
+        && a.combat == b.combat
         && a.summoning_sick == b.summoning_sick
         && a.types == b.types
         && a.pt == b.pt
         && a.saga_chapters == b.saga_chapters
         && a.class_level() == b.class_level()
 }
+
+#[cfg(test)]
+mod tests;
