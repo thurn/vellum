@@ -323,8 +323,12 @@ def test_registers_bridge_readers() -> None:
 def test_graveyard_size_names_only_your_graveyard(cards: dict[str, Json]) -> None:
     """`qty:GraveyardSize` has no player field, so a description that does not say "your
     graveyard" is rejected: the draft could not tell whose graveyard Phase counted."""
-    value, build = at(cards["fear of death"], "static_abilities.0.modifications.0.value.inner")
-    build.description = "Enchanted creature gets -X/-0, where X is the number of cards in a graveyard."
+    value, build = at(
+        cards["fear of death"], "static_abilities.0.modifications.0.value.inner"
+    )
+    build.description = (
+        "Enchanted creature gets -X/-0, where X is the number of cards in a graveyard."
+    )
     with pytest.raises(Unsupported) as raised:
         amount(value, build)
     assert raised.value.node_kind == "qty:GraveyardSize"
