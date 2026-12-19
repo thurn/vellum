@@ -90,8 +90,8 @@ struct Listener<'a> {
 impl<'a> Listener<'a> {
     fn new(cloud: &'a CloudSessionFile, cwd: &Path) -> std::result::Result<Self, Reply> {
         let failed = |text: String| Reply::text(Exit::Usage, format!("failed   {text}"));
-        let (file, text) =
-            crate::ticket::http::find_config(cwd).map_err(crate::ticket::http::Failure::into_reply)?;
+        let (file, text) = crate::ticket::http::find_config(cwd)
+            .map_err(crate::ticket::http::Failure::into_reply)?;
         let config = ignite_core::config::Config::parse(&file.display().to_string(), &text)
             .map_err(|error| failed(error.to_string()))?;
         let tree = ignite_git::tracked::toplevel(cwd).map_err(|error| failed(error.to_string()))?;
@@ -114,7 +114,13 @@ impl<'a> Listener<'a> {
 impl RunHub for Listener<'_> {
     fn save_head(&self) -> std::result::Result<Commit, String> {
         use ignite_daemon::cloud_save::{HeadSaved, save_head};
-        match save_head(&self.hub, &self.tree, &self.branch, &self.base, &self.scratch)? {
+        match save_head(
+            &self.hub,
+            &self.tree,
+            &self.branch,
+            &self.base,
+            &self.scratch,
+        )? {
             HeadSaved::Already(commit) | HeadSaved::Sent { commit, .. } => Ok(commit),
         }
     }

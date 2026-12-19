@@ -93,7 +93,11 @@ pub fn start(
                  or remove the uncommitted changes first ({}{})",
                 CONTAINER_COMMAND_LIMIT_S / 3600,
                 shown.join(", "),
-                if paths.len() > shown.len() { ", ..." } else { "" }
+                if paths.len() > shown.len() {
+                    ", ..."
+                } else {
+                    ""
+                }
             ));
         }
         Ok(_) => {}
@@ -156,7 +160,10 @@ pub fn wait(
             Ok(Poll::Done(body)) => return finish(&body, tree),
             Ok(Poll::Pending(pending)) => pending,
             Err(error) => {
-                return Reply::text(exit_of(&error), format!("failed   {HANDLE_PREFIX}{id}: {error}"));
+                return Reply::text(
+                    exit_of(&error),
+                    format!("failed   {HANDLE_PREFIX}{id}: {error}"),
+                );
             }
         };
         if pending.machine != last.machine || pending.progress != last.progress {

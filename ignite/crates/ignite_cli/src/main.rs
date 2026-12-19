@@ -267,7 +267,9 @@ fn to_daemon(cli: &Cli, raw: &[String], verb: &str) -> Reply {
         Ok(Some(session)) if verb == "run" && fleet_run::goes_to_fleet(&request.args) => {
             return fleet_run::start(&session, &request.args, &request.cwd);
         }
-        Ok(Some(session)) if verb == "wait" && request.args.iter().any(|a| fleet_run::is_handle(a)) => {
+        Ok(Some(session))
+            if verb == "wait" && request.args.iter().any(|a| fleet_run::is_handle(a)) =>
+        {
             let handle = request.args.iter().find(|a| fleet_run::is_handle(a));
             return fleet_run::wait(&session, handle.map_or("", String::as_str), &request.cwd);
         }

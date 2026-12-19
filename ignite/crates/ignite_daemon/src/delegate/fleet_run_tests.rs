@@ -22,7 +22,12 @@ fn the_command_runs_under_ignite_run_with_the_sessions_class_and_limit_and_relay
         session: CloudSessionId::new("cse_aaaaaaaaaaaaaaaaaaaa").unwrap(),
         run: Some(run.clone()),
     };
-    let command = command_for(&job, &run, Path::new("/bin/ignite"), Path::new("/s/d1-1.progress"));
+    let command = command_for(
+        &job,
+        &run,
+        Path::new("/bin/ignite"),
+        Path::new("/s/d1-1.progress"),
+    );
     let expected = "/bin/ignite run --class batch --ticket T1.2 --hang-limit 21600 -- \
                     /bin/ignite internal relay-progress /s/d1-1.progress -- sh -c";
     assert_eq!(command[..command.len() - 1].join(" "), expected);
@@ -52,7 +57,10 @@ fn only_changes_under_the_kept_paths_go_back() {
     assert_eq!(deleted, ["cards/a/gone.rs"]);
     assert_eq!(note, None);
     let (files, _, deleted, _) = kept(&root, &fleet_run(&[]), 0);
-    assert!(files.is_empty() && deleted.is_empty(), "a run that keeps nothing sends nothing");
+    assert!(
+        files.is_empty() && deleted.is_empty(),
+        "a run that keeps nothing sends nothing"
+    );
 }
 
 fn git_in(root: &Path, args: &[&str]) {

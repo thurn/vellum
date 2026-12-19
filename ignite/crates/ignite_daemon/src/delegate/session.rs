@@ -101,10 +101,7 @@ pub fn submit(session: &CloudSessionFile, request: &DelegationRequest) -> Result
 pub fn read(session: &CloudSessionFile, id: &str) -> Result<Poll> {
     let agent = crate::cloud::agent(&session.listener, Some(REQUEST_TIMEOUT));
     let bearer = format!("Bearer {}", session.tokens.work_token);
-    let url = format!(
-        "{}/{id}?wait={MAX_WAIT_S}",
-        session.url(DELEGATIONS_ROUTE)
-    );
+    let url = format!("{}/{id}?wait={MAX_WAIT_S}", session.url(DELEGATIONS_ROUTE));
     let mut response = agent
         .get(&url)
         .header("Authorization", &bearer)

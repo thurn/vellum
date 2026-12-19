@@ -126,8 +126,14 @@ fn a_run_longer_than_the_container_holds_runs_on_the_fleet_and_its_files_come_ba
     );
     assert!(!root.join("cards/gone.rs").exists());
     assert!(reply.text.contains("saved 1 files and deleted 1"));
-    assert!(said.iter().any(|line| line.contains("on jarvis: batch 9 of 9")));
-    assert!(*fleet.beats.borrow() >= 1, "the session tells the hub it is alive");
+    assert!(
+        said.iter()
+            .any(|line| line.contains("on jarvis: batch 9 of 9"))
+    );
+    assert!(
+        *fleet.beats.borrow() >= 1,
+        "the session tells the hub it is alive"
+    );
 }
 
 #[test]
@@ -159,7 +165,11 @@ fn a_wait_stops_before_the_container_limit_and_names_the_handle() {
     )
     .unwrap();
     assert_eq!(reply.exit, Exit::Running);
-    assert!(reply.text.contains("ignite wait fleet-d1-1"), "{}", reply.text);
+    assert!(
+        reply.text.contains("ignite wait fleet-d1-1"),
+        "{}",
+        reply.text
+    );
     let waited = *fleet.reads.borrow() as f64 * fleet.step;
     assert!(waited < CONTAINER_COMMAND_LIMIT_S as f64 && waited >= SESSION_WAIT_S as f64);
 }

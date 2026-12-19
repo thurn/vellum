@@ -250,7 +250,10 @@ fn a_fleet_run_lives_on_its_progress_and_its_result_is_kept_for_hours() {
     let id = hub
         .submit(&ticket(), &a, &fleet_run(6 * 3600), &[], at(1.0))
         .expect("a long command is a fleet run, with arguments longer than a delegate's");
-    assert!(hub.take(&names(&[RUN_DELEGATE]), "mac", at(400.0)).is_some());
+    assert!(
+        hub.take(&names(&[RUN_DELEGATE]), "mac", at(400.0))
+            .is_some()
+    );
     assert_eq!(
         hub.progress(&id, "mac2", "game 1", at(500.0)),
         Err(NotTaken::Unknown)

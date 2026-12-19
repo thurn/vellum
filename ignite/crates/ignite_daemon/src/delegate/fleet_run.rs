@@ -97,7 +97,10 @@ impl FleetRunner {
 
     fn run(&self, job: &DelegationJob, hub: &dyn FleetRunHub) -> (DelegationResult, Vec<Vec<u8>>) {
         let Some(run) = job.run.as_ref().filter(|_| job.name == RUN_DELEGATE) else {
-            return (DelegationResult::failed("the job is not a fleet run"), Vec::new());
+            return (
+                DelegationResult::failed("the job is not a fleet run"),
+                Vec::new(),
+            );
         };
         if let Err(why) = run.check(&job.args) {
             return (DelegationResult::failed(why), Vec::new());
@@ -163,7 +166,12 @@ impl FleetRunner {
 
 /// The command that runs `job` under this machine's own `ignite run`, its progress relayed to
 /// `relay`.
-pub fn command_for(job: &DelegationJob, run: &FleetRun, ignite: &Path, relay: &Path) -> Vec<String> {
+pub fn command_for(
+    job: &DelegationJob,
+    run: &FleetRun,
+    ignite: &Path,
+    relay: &Path,
+) -> Vec<String> {
     let ignite = ignite.display().to_string();
     let mut command = vec![
         ignite.clone(),
@@ -265,7 +273,12 @@ pub fn kept(
     tree: &Path,
     run: &FleetRun,
     used: usize,
-) -> (Vec<DelegationFile>, Vec<Vec<u8>>, Vec<String>, Option<String>) {
+) -> (
+    Vec<DelegationFile>,
+    Vec<Vec<u8>>,
+    Vec<String>,
+    Option<String>,
+) {
     let changes = match ignite_git::changed::uncommitted_under(tree, &run.keep) {
         Ok(changes) => changes,
         Err(error) => {

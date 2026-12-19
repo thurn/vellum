@@ -303,10 +303,16 @@ pub fn uncommitted_under(root: &Path, paths: &[String]) -> Result<WorktreeChange
         });
     }
     let pathspecs = || paths.iter().map(|path| format!(":(literal){path}"));
-    let mut diff = cmd::git(root, ["diff", "--name-status", "-z", "--no-renames", "HEAD", "--"]);
+    let mut diff = cmd::git(
+        root,
+        ["diff", "--name-status", "-z", "--no-renames", "HEAD", "--"],
+    );
     diff.args(pathspecs());
     let diff = cmd::checked(&mut diff)?;
-    let mut untracked = cmd::git(root, ["ls-files", "-z", "--others", "--exclude-standard", "--"]);
+    let mut untracked = cmd::git(
+        root,
+        ["ls-files", "-z", "--others", "--exclude-standard", "--"],
+    );
     untracked.args(pathspecs());
     let untracked = cmd::checked(&mut untracked)?;
     let mut changed: BTreeSet<String> = untracked
@@ -378,7 +384,12 @@ mod tests {
         git(&["init", "--quiet", "-b", "integration"]);
         git(&["config", "user.name", "Test"]);
         git(&["config", "user.email", "test@example.com"]);
-        for path in ["cards/a/kept.rs", "cards/a/gone.rs", "cards/ab.rs", "other.rs"] {
+        for path in [
+            "cards/a/kept.rs",
+            "cards/a/gone.rs",
+            "cards/ab.rs",
+            "other.rs",
+        ] {
             std::fs::write(root.join(path), path).unwrap();
         }
         git(&["add", "."]);

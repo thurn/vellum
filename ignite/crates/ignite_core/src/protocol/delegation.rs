@@ -112,7 +112,11 @@ impl FleetRun {
                  {MAX_RUN_HANG_LIMIT_S} seconds"
             ));
         }
-        if !self.class.chars().all(|c| c.is_ascii_lowercase() || c == '-') || self.class.is_empty()
+        if !self
+            .class
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c == '-')
+            || self.class.is_empty()
         {
             return Err(format!("`{}` is not a class", self.class));
         }

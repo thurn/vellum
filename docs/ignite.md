@@ -7328,32 +7328,33 @@ capability `[pool.cloud.runs]` names (`fleet`):
 3. A fleet machine's `ignite-fleet-runs` loop takes one run at a time from
    `POST /delegations/next`. It fetches the commit, checks it out in a detached
    worktree under its Ignite home (`fleet-runs/<id>`), and runs the command
-   there under its own `ignite run --class <class> --ticket <ticket>
-   --hang-limit <limit>`. So the command gets cores from the scheduler, is
-   recorded, and builds from scratch in that worktree. The command is wrapped in
-   `ignite internal relay-progress`, which copies what it writes to
-   `IGNITE_PROGRESS_FILE` to a file the loop reads. Every minute the loop sends
-   the latest line to `PUT /delegations/<id>/progress`.
+   there under its own
+   `ignite run --class <class> --ticket <ticket> --hang-limit <limit>`. So the
+   command gets cores from the scheduler, is recorded, and builds from scratch
+   in that worktree. The command is wrapped in `ignite internal relay-progress`,
+   which copies what it writes to `IGNITE_PROGRESS_FILE` to a file the loop
+   reads. Every minute the loop sends the latest line to
+   `PUT /delegations/<id>/progress`.
 4. When the command ends, the machine sends back what `ignite run` printed, its
    exit code, and the files under the `--keep` paths that differ from the
    commit: those changed or added, with their contents, and those deleted (at
    most 8192 files and 24 MiB). It then removes the worktree.
-5. The session prints each new progress line, writes the files into its
-   checkout and deletes the deleted ones, so the checkout looks as if the command
-   had run there. Nothing is committed for it. It exits as `ignite run` would:
-   0, or 2 when the command failed.
+5. The session prints each new progress line, writes the files into its checkout
+   and deletes the deleted ones, so the checkout looks as if the command had run
+   there. Nothing is committed for it. It exits as `ignite run` would: 0, or 2
+   when the command failed.
 
 One wait lasts at most 105 minutes, under the container's limit. A run still
-going then ends the wait with exit 5 and the handle `fleet-<id>`, and `ignite
-wait fleet-<id>` in the session waits again. Each wait also reports the session's
-progress to the hub, so the launcher does not count it as stalled. The hub keeps a
-fleet run in memory: it waits up to 10 minutes for a free machine, fails when its
-machine sends no progress for 10 minutes, and keeps the result 4 hours. A
-restarted hub loses the run, and the session's next read says so. A machine
-running a fleet run counts as serving the `run` delegate, so a second session's
-run waits for it instead of being refused as unserved. For example,
-`ignite run --class batch --hang-limit 6h --keep engine/cards -- just card
-ingest ...` in a cloud session brings back the card files the ingest wrote.
+going then ends the wait with exit 5 and the handle `fleet-<id>`, and
+`ignite wait fleet-<id>` in the session waits again. Each wait also reports the
+session's progress to the hub, so the launcher does not count it as stalled. The
+hub keeps a fleet run in memory: it waits up to 10 minutes for a free machine,
+fails when its machine sends no progress for 10 minutes, and keeps the result 4
+hours. A restarted hub loses the run, and the session's next read says so. A
+machine running a fleet run counts as serving the `run` delegate, so a second
+session's run waits for it instead of being refused as unserved. For example,
+`ignite run --class batch --hang-limit 6h --keep engine/cards -- just card ingest ...`
+in a cloud session brings back the card files the ingest wrote.
 
 **Claiming, landing and releasing.** Inside the container, \`ignite start
 <ticket> --cloud-code <code> --cloud-hub
