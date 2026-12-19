@@ -36,6 +36,12 @@ const EXEMPT: &[(&str, &str)] = &[
         "mutation/neighbours.rs",
         "thread_local!",
     ),
+    (
+        // The mutation tester uses the current ability's targets to generate alternative
+        // target references. Only the tester reads them, and no game runs the tester.
+        "vellum_cards/src/mutation/neighbours/targets.rs",
+        "thread_local!",
+    ),
 ];
 
 /// The engine crates' sources, without this file, which has to name what it bans.
