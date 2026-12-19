@@ -166,13 +166,11 @@ fn a_panic_in_the_hosted_game_keeps_its_guest_until_the_host_resumes() {
     let deadline = Instant::now() + WAIT;
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
-        match host.inputs.recv_timeout(left) {
-            Ok(Input::GameStopped(stopped)) => {
-                assert_eq!(stopped, old);
-                break;
-            }
-            Ok(_) => {}
-            Err(_) => panic!("the host is not told that its game stopped"),
+        let input =
+            (host.inputs.recv_timeout(left)).expect("the host is told that its game stopped");
+        if let Input::GameStopped(stopped) = input {
+            assert_eq!(stopped, old);
+            break;
         }
     }
 
