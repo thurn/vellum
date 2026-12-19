@@ -43,6 +43,10 @@ pub enum Message {
     },
     /// Guest to host: whether the guest is ready to start.
     Ready(bool),
+    /// Guest to host, before the start: the name the guest's seat shows from now on.
+    Rename {
+        name: String,
+    },
     /// Guest to host: the guest leaves the room.
     Leave,
     /// Guest to host: a command for the guest's seat, numbered so the reply can name it.

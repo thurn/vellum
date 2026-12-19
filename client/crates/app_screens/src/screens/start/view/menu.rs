@@ -15,7 +15,7 @@ use vellum_messages::Msg;
 
 use super::super::menu::{MenuAction, Page};
 use super::{Chosen, FormatPick, Inputs, Message, Screen, SettingsMessage, State};
-use crate::screens::start::{INVITE, NAME, SEATS};
+use crate::screens::start::INVITE;
 
 pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     let words = input.words;
@@ -81,7 +81,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
         Page::Format(_) => setup(card, state, input),
         Page::Draft => draft(card, input),
         Page::Multiplayer => multiplayer(card, state, input),
-        Page::HostGame => host_setup(card, state, input),
+        Page::HostGame => host_formats(card, input),
         Page::Room => room::view(card, state, input),
         Page::About => about::view(card, input),
         Page::DeveloperTools | Page::Tool(_) => about::tools(card, input),
@@ -322,8 +322,9 @@ fn caption(words: &str) -> Element {
         .margin([space::S, 0.0, 0.0, 0.0])
 }
 
-/// The Multiplayer page: Host game, Rejoin and Resume when there is a game to go back to, the
-/// Join game field with Paste and Join, and the player's name.
+/// The Multiplayer page: Host game, Rejoin and Resume when there is a game to go back to, and
+/// the Join game field with Paste and Join. Every button is a main action of one size. The
+/// player's name is in their seat of the room.
 fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
     let words = input.words;
     let rejoin = state.multiplayer.rejoin.as_ref().map(|host| {
@@ -337,25 +338,16 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
     let host = card
         .action(&words.format(&Page::HostGame.title()))
         .on_press(Message::Menu(MenuAction::Visit(Page::HostGame)));
-    let join = card
-        .button(&words.format(&Msg::screen_join()))
+    let half = |button: Element| button.grow(1.0).basis(0.0).min_width(0.0);
+    let join = half(card.action(&words.format(&Msg::screen_join())))
         .enabled(!state.multiplayer.invite.trim().is_empty())
-        .grow(1.0)
-        .basis(0.0)
-        .min_width(0.0)
         .on_press(Message::Join);
-    let paste = card
-        .button(&words.format(&Msg::screen_paste()))
-        .grow(1.0)
-        .basis(0.0)
-        .min_width(0.0)
-        .on_press(Message::Paste);
+    let paste = half(card.action(&words.format(&Msg::screen_paste()))).on_press(Message::Paste);
     let invite = field(
         input,
         INVITE,
         words.format(&Msg::screen_invite_placeholder()),
     );
-    let name = field(input, NAME, words.format(&Msg::screen_player_name()));
     card.body()
         .child(host)
         .children(rejoin)
@@ -371,55 +363,18 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
                 .child(paste)
                 .child(join),
         )
-        .child(preferences::rule())
-        .child(caption(&words.format(&Msg::screen_your_name())))
-        .child(name)
 }
 
-/// The host setup: the format, the seats where the format allows a choice, and the host's own
-/// deck, with Create at the foot of the card.
-fn host_setup(card: Card, state: &State, input: &Inputs) -> Element {
-    let words = input.words;
-    let body = card.body().gap(0.0);
-    let width = card.width - 2.0 * (body.style.padding[1] + size::AMETHYST_HAIRLINE);
-    let format = state.multiplayer.format;
+/// Host game's format picker, laid out as Single player's: one button for each format, each
+/// opening a room of that format at once.
+fn host_formats(card: Card, input: &Inputs) -> Element {
     let picks = FormatPick::ALL.map(|pick| {
-        option(card, &words.format(&pick.title()), pick == format)
-            .on_press(Message::HostFormat(pick))
+        card.action(&input.words.format(&pick.title()))
+            .on_press(Message::Host(pick))
     });
-    // Three format names side by side need room to stay readable, so a narrow card stacks them.
-    let formats = if width >= FormatPick::ALL.len() as f32 * size::AMETHYST_FORMAT_WIDTH {
-        row().shrink(0.0).gap(space::S).children(picks)
-    } else {
-        column().shrink(0.0).gap(space::S).children(picks)
-    };
-    let formats = column()
-        .shrink(0.0)
-        .gap(space::S)
-        .margin([space::S, 0.0, space::M, 0.0])
-        .child(caption(&words.format(&Msg::screen_format())))
-        .child(formats);
-    // A shared deck is for two players, and Dandân's players share one deck.
-    let seats = (format != FormatPick::Dandan).then(|| {
-        let line = count_row(
-            card,
-            &words.format(&Msg::screen_seats()),
-            (SEATS, state.multiplayer.seats, Message::Seats),
-            width,
-        );
-        [line]
-    });
-    let deck = super::host_deck(words, state, card);
-    let create = card
-        .action(&words.format(&Msg::screen_create()))
-        .on_press(Message::Create);
-    body.child(formats)
-        .child(preferences::rule())
-        .children(seats.into_iter().flatten())
-        .children(
-            deck.into_iter()
-                .flat_map(|deck| [deck, preferences::rule()]),
-        )
-        .child(row().grow(1.0).min_height(space::L))
-        .child(create)
+    card.body()
+        .gap(space::M)
+        .child(column().grow(1.0))
+        .children(picks)
+        .child(column().grow(1.0))
 }

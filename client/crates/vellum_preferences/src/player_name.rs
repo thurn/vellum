@@ -1,5 +1,5 @@
-//! The name the operating system knows the player by, which fills the Your name field until the
-//! player saves one.
+//! The name the operating system knows the player by, which fills the name field of the
+//! player's own seat in a room until the player saves one.
 
 /// The player's name from the system: their first name when the full name has several words, else
 /// the whole name. `None` when the platform has no API wired here or reports nothing.

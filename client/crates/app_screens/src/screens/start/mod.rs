@@ -30,7 +30,7 @@ use vellum_protocol::{
 
 use super::Screen;
 
-/// The name of the Multiplayer page's field holding the player's name.
+/// The name of the field in the player's own seat of a room, which holds the player's name.
 pub const NAME: &str = "your name";
 
 /// The name of the Multiplayer page's field holding the invite link or code to join.
@@ -274,9 +274,10 @@ pub enum Message {
     FairDeal,
     /// Set the seed the next game is dealt from, as text (`State::seed`).
     Seed(String),
-    /// The player's name as the settings hold it, which fills the Your name field.
+    /// The player's name as the settings hold it, which fills the name field of their seat.
     SavedName(Option<String>),
-    /// The Your name field changed. The name is saved.
+    /// The name field of the player's own seat changed. The name is saved, and the room shows
+    /// it.
     Name(String),
     /// The Join game field changed.
     Invite(String),
@@ -284,12 +285,8 @@ pub enum Message {
     Paste,
     /// Join the game the Join game field names.
     Join,
-    /// Choose the format of the hosted game.
-    HostFormat(FormatPick),
-    /// Choose how many seats the hosted game has, from `SEATS`.
-    Seats(u8),
-    /// Open the room the host setup describes.
-    Create,
+    /// Open a room for a hosted game of this format.
+    Host(FormatPick),
     /// Go back to the game of this host, which the app joined last.
     Rejoin,
     /// Resume the hosted game that was left unfinished.

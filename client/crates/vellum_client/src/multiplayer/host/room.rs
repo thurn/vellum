@@ -88,6 +88,14 @@ pub(crate) struct Place {
     pub handed: bool,
 }
 
+/// What [`Room::remove_seat`] did: the key of the guest it removed, if one sat there, and
+/// whether the seat is gone or only open again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Removal {
+    pub guest: Option<Key>,
+    pub gone: bool,
+}
+
 /// The room, and what `room.json` keeps of it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Room {
@@ -309,15 +317,18 @@ impl Room {
         Ok(u8::try_from(at).expect("a room has at most six seats"))
     }
 
-    /// The guest in `seat` picks `deck`. False when the deck does not suit the room's format,
+    /// The player in `seat` (the host or a guest) picks `deck`. False when the deck does not suit the room's format,
     /// the game has started or the room has no deck choice (Dandân), and nothing changes.
     pub fn pick_deck(&mut self, seat: u8, deck: &str) -> bool {
         if !self.gathering() || self.format == DANDAN || !deck_suits(&self.format, deck) {
             return false;
         }
-        let place = &mut self.seats[usize::from(seat)];
+        let Some(place) = self.seats.get_mut(usize::from(seat)) else {
+            return false;
+        };
         place.deck = Some(deck.to_owned());
-        place.ready = false;
+        // A guest says again that it is ready with its new deck. The host is always ready.
+        place.ready = matches!(place.player, Player::Host { .. });
         true
     }
 
@@ -393,6 +404,82 @@ impl Room {
         place.connected = agent;
         place.deck = None;
         true
+    }
+
+    /// The fewest and most seats the room's format seats.
+    fn seat_range(&self) -> std::ops::RangeInclusive<usize> {
+        let range = engine_format(&self.format).seats();
+        usize::from(range.min)..=usize::from(range.max)
+    }
+
+    /// Before the start, the host adds a seat: an open one, or one the AI plays (`agent`).
+    /// Adding the AI fills the first open seat instead when there is one, so that a room at
+    /// its most seats can still have the AI play its open seat. False when the room may not
+    /// grow and, for the AI, has no open seat.
+    pub fn add_seat(&mut self, agent: bool) -> bool {
+        if !self.gathering() {
+            return false;
+        }
+        if agent
+            && let Some(open) = (self.seats.iter()).position(|place| place.player == Player::Open)
+        {
+            let seat = u8::try_from(open).expect("a room has at most six seats");
+            return self.set_agent(seat, true);
+        }
+        if self.seats.len() >= *self.seat_range().end() {
+            return false;
+        }
+        self.seats.push(Place {
+            player: if agent { Player::Agent } else { Player::Open },
+            deck: None,
+            ready: false,
+            connected: agent,
+            handed: false,
+        });
+        true
+    }
+
+    /// Before the start, the host removes the seat `seat`, and the seats after it move up one.
+    /// A room at its fewest seats keeps the seat, open again, and an open seat there stays.
+    /// Returns what happened to the seat, or `None` when nothing changed.
+    pub fn remove_seat(&mut self, seat: u8) -> Option<Removal> {
+        let at = usize::from(seat);
+        let place = self.seats.get(at)?;
+        if !self.gathering() || matches!(place.player, Player::Host { .. }) {
+            return None;
+        }
+        let guest = match &place.player {
+            Player::Guest { key, .. } => Some(*key),
+            // A reserved seat exists only during a game, when no seat is removed.
+            Player::Host { .. } | Player::Open | Player::Agent | Player::Reserved { .. } => None,
+        };
+        if self.seats.len() > *self.seat_range().start() {
+            self.seats.remove(at);
+            return Some(Removal { guest, gone: true });
+        }
+        let cleared = match place.player {
+            Player::Guest { .. } => self.vacate(seat),
+            Player::Agent => self.set_agent(seat, false),
+            Player::Host { .. } | Player::Open | Player::Reserved { .. } => false,
+        };
+        cleared.then_some(Removal { guest, gone: false })
+    }
+
+    /// Before the start, the player in `seat` (the host or a guest) is called `name` from now
+    /// on, cut to the longest name a seat shows. False for an open or AI seat.
+    pub fn rename(&mut self, seat: u8, name: &str) -> bool {
+        let gathering = self.gathering();
+        let Some(place) = self.seats.get_mut(usize::from(seat)) else {
+            return false;
+        };
+        let cut: String = name.trim().chars().take(NAME_CHARS).collect();
+        match &mut place.player {
+            Player::Host { name } | Player::Guest { name, .. } if gathering => {
+                *name = cut;
+                true
+            }
+            _ => false,
+        }
     }
 
     /// The game to start: every guest is ready, open seats become the AI's, which play the

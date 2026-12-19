@@ -561,7 +561,7 @@ pub unsafe extern "C" fn vellum_client_language(app: *mut VellumClient, tag: *co
 }
 
 /// The name the operating system knows the player by, UTF-8: their first name where it is
-/// clearly separable from the full name. It fills the Your name field while no name is saved.
+/// clearly separable from the full name. It fills the name field of the player's own seat in a room while no name is saved.
 /// May be called before or after the first surface; NULL is ignored.
 ///
 /// # Safety

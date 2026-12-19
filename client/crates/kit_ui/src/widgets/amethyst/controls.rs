@@ -85,8 +85,10 @@ pub(super) fn mark() -> Element {
 /// The mark of a checkbox that is `checked`. Its two strokes appear one after the other, short
 /// end first, as if drawn with a pen, and disappear in the reverse order. The row keeps its
 /// size without strokes so the strokes do not move while they come and go. With Reduce Motion
-/// on, the layer ignores the timings and the strokes change at once.
-pub(super) fn tick_mark(checked: bool) -> Element {
+/// on, the layer ignores the timings and the strokes change at once. A list can show it alone
+/// as a yes that is not a control, such as a player being ready.
+#[must_use]
+pub fn tick_mark(checked: bool) -> Element {
     let short = size::AMETHYST_CHECK * ratio::QUARTER;
     let first = ratio::AMETHYST_TICK_MS * ratio::QUARTER;
     let rest = ratio::AMETHYST_TICK_MS - first;

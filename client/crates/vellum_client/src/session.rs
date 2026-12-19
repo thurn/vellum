@@ -724,16 +724,19 @@ impl Session for Live {
             SessionCommand::OpenRoom(_)
             | SessionCommand::ResumeRoom
             | SessionCommand::SeatAgent { .. }
-            | SessionCommand::RemoveGuest(_)
+            | SessionCommand::AddSeat { .. }
+            | SessionCommand::RemoveSeat(_)
             | SessionCommand::StartRoom
             | SessionCommand::PlayAgain
             | SessionCommand::LetAgentPlay(_)
             | SessionCommand::ReopenSeat(_) => unreachable!("hosting answers it"),
-            // Only a guest picks a deck, says it is ready or leaves, and `joining` answered
-            // these while this app was joined to a game.
-            SessionCommand::PickDeck(_) | SessionCommand::Ready(_) | SessionCommand::LeaveRoom => {
-                Reply::Done(Err(SessionError::Disconnected))
-            }
+            // A guest picks a deck, renames itself, says it is ready or leaves, and `joining`
+            // answered these while this app was joined to a game. A host with a room picks
+            // its deck or renames itself, and `host` answered those.
+            SessionCommand::PickDeck(_)
+            | SessionCommand::Rename(_)
+            | SessionCommand::Ready(_)
+            | SessionCommand::LeaveRoom => Reply::Done(Err(SessionError::Disconnected)),
         }
     }
 

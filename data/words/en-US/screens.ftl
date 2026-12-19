@@ -277,9 +277,6 @@ screen-return-to-game = Return to Game
 # Composed.
 screen-fair-deal = Fair deal
 
-# Composed: the label of the format choice.
-screen-format = Format
-
 # Composed: the format of fixed decklists between two players.
 screen-constructed = Constructed
 
@@ -459,9 +456,6 @@ screen-paste = Paste
 # Composed: the button that joins the game the join field names.
 screen-join = Join
 
-# Composed: the label of the field holding the player's name, shown to the other players.
-screen-your-name = Your name
-
 # Composed: what other players see when the player's name is empty.
 screen-player-name = Player
 
@@ -471,18 +465,8 @@ screen-rejoin = Rejoin { $host }
 # Composed: the button that resumes a hosted game that was left unfinished.
 screen-resume = Resume
 
-# Composed: the host setup's button that opens the room.
-screen-create = Create
-
-# Composed: the label of the host setup's number of seats.
-screen-seats = Seats
-
 # Composed: the title of the room's card, where the host and the guests gather before a game.
 screen-room = Room
-
-# Composed: the line over the room's seats; $format is the format's name and $seats how many
-# seats the room has.
-screen-room-format = { $format } · { $seats } seats
 
 # Composed: the name of a seat of the room that no player has taken yet.
 screen-open-seat = Open seat
@@ -490,26 +474,17 @@ screen-open-seat = Open seat
 # Composed: the name of a seat of the room that the AI plays.
 screen-ai-seat = AI
 
-# Composed: the player's own seat in the room; $name is the player's name.
-screen-seat-you = { $name } (you)
-
 # Composed: a guest's mark in the room when it is ready to start, and the guest's toggle for it.
 screen-ready = Ready
-
-# Composed: a guest's mark in the room until it is ready to start.
-screen-not-ready = Not ready
-
-# Composed: the mark of a seat whose player lost the connection.
-screen-disconnected = Disconnected
-
-# Composed: under a player's name in the room, before the player picks a deck.
-screen-no-deck = No deck yet
 
 # Composed: the guest's deck dropdown before the guest picks a deck.
 screen-choose-deck = Choose a deck
 
 # Composed: the room's button that copies the invite link to the clipboard.
 screen-copy-invite = Copy invite link
+
+# Composed: the label of Copy invite link once it has copied the link, until the next press in the room.
+screen-copied = Copied
 
 # Composed: on a phone, the room's button that offers the invite link to the share sheet.
 screen-share = Share
@@ -518,14 +493,14 @@ screen-share = Share
 # is an invite to copy or share.
 screen-connecting = Connecting…
 
-# Composed: the host's button that has the AI play an open seat.
+# Composed: the host's button under the room's seats that adds an open seat.
+screen-add-seat = Add seat
+
+# Composed: the host's button under the room's seats that has the AI play an open seat, or adds a seat the AI plays.
 screen-add-ai = Add AI
 
-# Composed: the host's button that opens the AI's seat again.
-screen-remove-ai = Remove AI
-
-# Composed: the host's button that removes a guest from the room.
-screen-remove = Remove
+# Composed: the name of the host's X button that removes a seat from the room, or its player.
+screen-remove-seat = Remove seat
 
 # Composed: after a hosted game, the host's button that gathers the room again.
 screen-play-again = Play again
