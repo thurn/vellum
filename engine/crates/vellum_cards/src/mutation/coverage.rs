@@ -41,11 +41,10 @@ fn witness(kind: Kind) -> Witness {
         Kind::EffectPlayers => Generated("Timetwister"),
         Kind::FreeCast => Scripted("Malcolm, Alluring Scoundrel", fixtures::MALCOLM),
         Kind::Keyword | Kind::TriggerFrequency => Generated("Worldgorger Dragon"),
-        Kind::ModifyModification => Generated("Coordinated Assault"),
-        Kind::ModifyDuration => {
-            let card = crate::names::COORDINATED_ASSAULT;
-            Scripted(card, &crate::written_scenarios_for(card)[0])
-        }
+        // A -5/-5 meets a creature large enough to survive each neighbour.
+        Kind::ModifyModification => Generated("Dismember"),
+        // A copy of each opening plays on past the cleanup step.
+        Kind::ModifyDuration => Generated("Giant Growth"),
         Kind::May => Generated("Trinket Mage"),
         Kind::SearchFilter => Generated("Liliana's Shade"),
         Kind::SearchCast => {
@@ -60,7 +59,8 @@ fn witness(kind: Kind) -> Witness {
         | Kind::TargetOptional
         | Kind::TriggerCondition
         | Kind::TriggerSubject => Generated("Animate Dead"),
-        Kind::Regeneration => Generated("Strip Mine"),
+        // A shielded artifact of the opponent's.
+        Kind::Regeneration => Generated("Shatter"),
         Kind::ReplacementBody | Kind::ReplacementEvent | Kind::ReplacementRewrite => {
             Generated("Chains of Mephistopheles")
         }
@@ -68,7 +68,8 @@ fn witness(kind: Kind) -> Witness {
         Kind::RuleGoverned | Kind::RulePlayers | Kind::RuleWhen | Kind::TriggerEvent => {
             Generated("Dandân")
         }
-        Kind::StaticAffected => Generated("Glorious Anthem"),
+        // Blitz's haste, seen before the end step's sacrifice.
+        Kind::StaticAffected => Generated("Tenacious Underdog"),
         Kind::StaticCondition => Generated("Wild Nacatl"),
         Kind::StaticModification => Generated("Lord of Atlantis"),
         Kind::TargetFilter => Generated("Smite"),

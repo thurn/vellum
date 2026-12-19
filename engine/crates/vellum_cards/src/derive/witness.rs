@@ -36,8 +36,10 @@ mod evidence;
 mod keyed;
 mod keywords;
 mod library;
+mod modification;
 mod modified;
 mod own;
+mod regeneration;
 
 use combat::FIGHT_PAIR;
 use keywords::{
@@ -45,6 +47,7 @@ use keywords::{
     TWO_CREATURE_TOKENS,
 };
 use own::{affects_own_creatures, sacrifices_a_creature_to_cast};
+use regeneration::REGENERATION_SHIELDS;
 
 /// A fragment of a starting position, played before an opening.
 pub(super) struct Witness {
@@ -66,30 +69,16 @@ pub(super) struct Witness {
     pub(super) prelude: &'static [Action],
 }
 
-/// `Effect::Destroy`'s `regeneration`: a creature that is also a land, with a regeneration
-/// shield from Death Ward, so that "can't be regenerated" is tested on a destroy effect that
-/// takes creatures and on one that takes lands. With `Regeneration::Allowed` the shield
-/// applies and the permanent stays; with `Forbidden` it is destroyed ([CR 701.19c]): "they
-/// cause regeneration shields to not be applied."
-///
-/// [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
-const REGENERATION_SHIELD: Witness = Witness {
-    words: "with a regeneration shield",
-    mine: &[
-        Permanent::new(names::PLAINS),
-        Permanent::new(names::DRYAD_ARBOR),
-    ],
-    theirs: &[],
-    hand: &[props::REGENERATION.card],
-    theirs_graveyard: &[],
-    mine_graveyard: &[],
-    mine_library: &[],
-    prelude: &[
-        ME.casts(props::REGENERATION.card),
-        ME.targets(names::DRYAD_ARBOR),
-        Resolve,
-    ],
-};
+impl Witness {
+    /// Every card the witness adds, wherever it puts it: the cards the scenario names.
+    pub(super) fn cards(&self) -> impl Iterator<Item = &'static str> {
+        let permanents = self.mine.iter().chain(self.theirs).map(|p| p.card);
+        let cards = (self.hand.iter().chain(self.theirs_graveyard))
+            .chain(self.mine_graveyard)
+            .chain(self.mine_library);
+        permanents.chain(cards.copied())
+    }
+}
 
 /// `Effect::Destroy` and `Effect::DealDamage`: a creature of player 1's with a shield counter
 /// ([CR 122.1c]), "If this permanent would be destroyed as the result of an effect, instead
@@ -595,7 +584,7 @@ fn paid_life(effect: &Effect) -> Option<u8> {
 fn of(effect: &Effect) -> Vec<&'static Witness> {
     let mut out = Vec::new();
     match effect {
-        Effect::Destroy { .. } => out.extend([&REGENERATION_SHIELD, &SHIELD_COUNTER]),
+        Effect::Destroy { .. } => out.extend([&REGENERATION_SHIELDS, &SHIELD_COUNTER]),
         Effect::DealDamage { .. } => out.push(&SHIELD_COUNTER),
         Effect::KeepByTypeSacrificeRest { .. } => out.push(&KEEP_CHOICES),
         Effect::ExchangeControl(..) => out.push(&OWN_ARTIFACT),
@@ -724,6 +713,7 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
         .borrow_mut()
         .extend(aggregates::aggregate_witnesses(def));
     found.borrow_mut().extend(modified::modified_witnesses(def));
+    (found.borrow_mut()).extend(modification::modification_witnesses(def));
     let targets_abilities =
         |a: &Ability| (a.targets().iter()).any(|t| t.kind.abilities().is_some());
     if abilities.clone().any(targets_abilities) {

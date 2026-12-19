@@ -377,9 +377,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
     } else {
         (TURN, P0, TurnStep::PrecombatMain)
     };
-    let witness_cards = witness
-        .iter()
-        .flat_map(|witness| witness.hand.iter().copied());
+    let witness_cards = witness.iter().flat_map(|w| w.cards());
     let cost_partners = battlefield[before..].iter().map(|p| p.card);
     let interactions = interaction_cards(witness_cards.chain(cost_partners));
     let mut scenario = Scenario::new(PREFIX)

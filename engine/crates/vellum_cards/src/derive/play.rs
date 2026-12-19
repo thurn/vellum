@@ -18,7 +18,7 @@ use crate::props;
 mod activations;
 mod openings;
 
-use openings::{battlefield_openings, face_up_openings};
+use openings::{battlefield_openings, face_up_openings, with_extra_stops};
 
 /// The most actions one run takes before it is cut off, a bound no card reaches today.
 const MOST_ACTIONS: usize = 80;
@@ -53,6 +53,8 @@ pub(super) enum Stimulus {
     PassPriorityTo(Seat),
     /// Stop here, whatever is on the stack.
     Hold,
+    /// Resolve the stack, then stop, without following a delayed trigger to its step.
+    Quiet,
     /// Keep this run even if the source acted through a rule or replacement.
     Keep,
 }
@@ -249,6 +251,9 @@ pub(super) fn openings(
                 .map(|(label, stimuli)| (label, with(&stimuli))),
         );
     }
+    if !matches!(place, Place::Mana(..)) {
+        with_extra_stops(def, &mut out);
+    }
     out
 }
 
@@ -395,7 +400,7 @@ pub(super) fn walk(
             continue;
         }
         let probe = match (s.stack().is_empty(), pending) {
-            (_, Some(Stimulus::Hold)) => break,
+            (_, Some(Stimulus::Hold)) | (true, Some(Stimulus::Quiet)) => break,
             // Done, unless what was done triggered something not yet on the stack.
             (
                 true,
@@ -486,6 +491,7 @@ pub(super) fn walk(
                 Some(
                     Stimulus::Respond(_)
                     | Stimulus::Hold
+                    | Stimulus::Quiet
                     | Stimulus::Keep
                     | Stimulus::Aim(_)
                     | Stimulus::Try(_)

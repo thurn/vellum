@@ -1,7 +1,8 @@
 //! The openings that depend on what the card is: cast face down and turned up, and the events
 //! its triggered abilities wait for on the battlefield.
 
-use vellum_engine::card::{Ability, CardDef, FaceIx, TriggerEvent, Types};
+use vellum_card::{Condition, Duration};
+use vellum_engine::card::{Ability, Behavior, CardDef, Effect, FaceIx, TriggerEvent, Types};
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0};
 
@@ -114,4 +115,85 @@ pub(super) fn awaited(def: &'static CardDef, f: FaceIx) -> Vec<(String, Vec<Stim
         }
     }
     out
+}
+
+/// Where a copy of each opening stops, with the words its label gains. The oracles compare
+/// only a scenario's final position, so a mutant (`crate::mutation`) whose difference is gone
+/// by the time a run ends survives. Two kinds of copy end elsewhere:
+///
+/// - For a resolving `Effect::Modify` whose duration ends within the turn, which the mutation
+///   check replaces with a longer one (`modify_neighbours`), the copy plays on past where the
+///   card's own duration ends. For "until end of turn", that is the opponent's upkeep, past the
+///   cleanup step ([CR 514.2]) and before "until your next turn" ends ([CR 611.2b]). For
+///   "until end of combat", it is the second main phase.
+/// - For a static ability that applies only as its permanent was cast a certain way
+///   (`Condition::Paid`), as blitz's haste does, the copy stops once the stack is empty,
+///   without following the delayed trigger that removes the permanent at the next end step
+///   ([CR 702.152a]). Otherwise the static ability is gone from every final position.
+///
+/// The opening itself still ends where it did, so a change to what the effect does is still
+/// seen there.
+///
+/// [CR 514.2]: https://yawgatog.com/resources/magic-rules/#R5142
+/// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+/// [CR 702.152a]: https://yawgatog.com/resources/magic-rules/#R702152a
+fn extra_stops(def: &CardDef) -> Vec<(&'static str, Stimulus)> {
+    let stops = std::cell::RefCell::new(Vec::new());
+    let add = |stop: (&'static str, Stimulus)| {
+        let mut stops = stops.borrow_mut();
+        if !stops.iter().any(|&(words, _)| words == stop.0) {
+            stops.push(stop);
+        }
+    };
+    let abilities = def
+        .faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants));
+    if abilities.clone().any(|a| {
+        a.layer()
+            .is_some_and(|layer| matches!(layer.condition, Some(Condition::Paid(_))))
+    }) {
+        add(("and stop with the stack empty", Stimulus::Quiet));
+    }
+    for ability in abilities {
+        let Behavior::Data(effect) = ability.body() else {
+            continue;
+        };
+        effect.any(&|e| {
+            if let Effect::Modify { duration, .. } = e {
+                match duration {
+                    Duration::EndOfTurn => add((
+                        "and on to the next upkeep",
+                        Stimulus::PassUntil(LAST_TURN, TurnStep::Upkeep),
+                    )),
+                    Duration::EndOfCombat => add((
+                        "and on past combat",
+                        Stimulus::PassUntil(TURN, TurnStep::PostcombatMain),
+                    )),
+                    _ => {}
+                }
+            }
+            false
+        });
+    }
+    stops.into_inner()
+}
+
+/// `openings` with a copy of each that ends at each of [`extra_stops`], unless it already plays
+/// as far.
+pub(super) fn with_extra_stops(def: &CardDef, openings: &mut Vec<(String, Vec<Stimulus>)>) {
+    let stops = extra_stops(def);
+    for (label, stimuli) in openings.clone() {
+        for &(words, stop) in &stops {
+            let reaches = match stop {
+                Stimulus::PassUntil(turn, step) => stimuli
+                    .iter()
+                    .any(|s| matches!(*s, Stimulus::PassUntil(t, s) if (t, s) >= (turn, step))),
+                _ => false,
+            };
+            if !reaches {
+                openings.push((format!("{label} {words}"), [&stimuli[..], &[stop]].concat()));
+            }
+        }
+    }
 }
