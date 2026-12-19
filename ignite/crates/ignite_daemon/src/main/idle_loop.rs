@@ -2,7 +2,12 @@
 //! preemptible core even when ordinary work is using the rest of the pool.
 
 use super::{Arc, IDLE_EVERY, IDLE_STALLS_AFTER, Parts, Result, Server, thread};
+use ignite_core::ids::Commit;
+use ignite_core::protocol::tickets::TicketQuery;
+use ignite_core::traits::Hub;
+
 use crate::idle::ServerJobs;
+use crate::trees::Trees;
 
 impl Parts {
     /// While Ignite holds no cores, outside work leaves at least half the machine free and
@@ -21,6 +26,10 @@ impl Parts {
         );
         self.start_loop("ignite-idle", IDLE_STALLS_AFTER, move |ticker| {
             let mut prebuild: Option<thread::JoinHandle<Result<()>>> = None;
+            // The tip and products of the last idle prebuild started. A prebuild of only some
+            // products records no built commit, so this keeps the loop from resetting a free
+            // tree to the same tip and building the same products again every round.
+            let mut last: Option<(Commit, Vec<String>)> = None;
             loop {
                 thread::sleep(IDLE_EVERY);
                 ticker.round(|| {
@@ -73,7 +82,14 @@ impl Parts {
                         ctx.git
                             .tip(&ctx.config.repository.staging)
                             .map_or(Ok(()), |tip| {
-                                prebuild = trees.start_idle_prebuild(&tip)?;
+                                let products = ready_products(ctx.hub.as_ref(), &trees);
+                                let chosen = (tip, products);
+                                if last.as_ref() != Some(&chosen) {
+                                    prebuild = trees.start_idle_prebuild(&chosen.0, &chosen.1)?;
+                                    if prebuild.is_some() {
+                                        last = Some(chosen);
+                                    }
+                                }
                                 Ok(())
                             })
                     };
@@ -95,3 +111,36 @@ impl Parts {
         });
     }
 }
+
+/// The products a free tree's idle prebuild builds: what a lease would prebuild for any ticket
+/// that is ready now ([`crate::trees::TreeConfig::idle_prebuild_products`]). Nothing when no
+/// ticket is ready or the hub does not answer.
+fn ready_products(hub: &dyn Hub, trees: &Trees) -> Vec<String> {
+    let query = TicketQuery {
+        ready: true,
+        limit: Some(READY_LIMIT),
+        ..TicketQuery::default()
+    };
+    let tickets = match hub.tickets(&query) {
+        Ok(tickets) => tickets,
+        Err(error) => {
+            eprintln!("ignite: no idle prebuild, the ready tickets are unknown: {error}");
+            return Vec::new();
+        }
+    };
+    let ready: Vec<_> = tickets
+        .iter()
+        .map(|ticket| {
+            let families = ignite_hub::routes::dispatch::explicit_check_families(ticket);
+            (
+                crate::claim::brief::named_files(ticket),
+                families.into_iter().collect(),
+            )
+        })
+        .collect();
+    trees.config().idle_prebuild_products(&ready)
+}
+
+/// How many ready tickets choose the idle prebuild. The ready list is usually a handful of
+/// tickets, because the worker pool claims them within minutes.
+const READY_LIMIT: u32 = 50;

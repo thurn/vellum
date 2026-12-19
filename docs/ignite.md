@@ -1370,6 +1370,13 @@ Rules for trees:
   prebuild compiles is recorded as a `build` record with the build reason
   `prebuild`, under the lease's ticket and session (`agent`) or, for a free
   tree, under `idle`.
+- When the daemon is idle it keeps a free tree reset to the tip and prebuilds
+  the products that a lease would prebuild for any ticket that is ready now (the
+  rules above, applied to each ready ticket). With no ready ticket that needs a
+  product, it neither resets nor builds anything. The idle prebuild used to
+  build every product: in the week to 2026-12-18 it cost 84.8 core-hours, and no
+  later command in the tree used 73% of that CPU before the tree was reset
+  again.
 - When several products are prebuilt, those that write a directory beside the
   ticket's files come first, then the rest, each group in name order. In name
   order alone, a ticket that changed only Ignite had its tree build three of

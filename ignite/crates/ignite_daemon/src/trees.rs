@@ -702,10 +702,14 @@ impl Trees {
         locked.waiters.len() != before
     }
 
-    /// Starts a prebuild of the free ticket tree nearest `tip` if none is already built there.
-    /// A build can wait for disk space or cores, so the idle loop polls the thread without waiting.
-    pub fn start_idle_prebuild(&self, tip: &Commit) -> Result<Option<JoinHandle<Result<()>>>> {
-        if self.inner.config.prebuild.get().is_empty() {
+    /// Prebuilds `products` in the free ticket tree nearest `tip`, unless there are none or a free
+    /// tree is built there. The idle loop polls the thread, which can wait for disk or cores.
+    pub fn start_idle_prebuild(
+        &self,
+        tip: &Commit,
+        products: &[String],
+    ) -> Result<Option<JoinHandle<Result<()>>>> {
+        if products.is_empty() {
             return Ok(None);
         }
         let tree = {
@@ -747,10 +751,11 @@ impl Trees {
             }
             TreeId::new(id).map_err(|e| Error::Invalid(e.to_string()))?
         };
-        let (trees, target, tip) = (self.clone(), tree.clone(), tip.clone());
+        let (trees, target, tip, products) =
+            (self.clone(), tree.clone(), tip.clone(), products.to_vec());
         let started = thread::Builder::new()
             .name("ignite-idle-prebuild".to_owned())
-            .spawn(move || trees.prebuild(&target, &tip));
+            .spawn(move || trees.prebuild(&target, &tip, &products));
         match started {
             Ok(build) => Ok(Some(build)),
             Err(error) => {
@@ -760,7 +765,7 @@ impl Trees {
         }
     }
 
-    fn prebuild(&self, tree: &TreeId, tip: &Commit) -> Result<()> {
+    fn prebuild(&self, tree: &TreeId, tip: &Commit, products: &[String]) -> Result<()> {
         let path = PathBuf::from(self.row(tree)?.path);
         let activity = self.inner.steps.begin(
             crate::steps::Kind::Loop("ignite-idle-prebuild".to_owned()),
@@ -780,8 +785,7 @@ impl Trees {
             &self.inner.config.keep.get(),
         );
         if reset.is_ok() {
-            let products = self.inner.config.prebuild_order(&[]);
-            self.build(tree, tip, &products, Class::Idle);
+            self.build(tree, tip, products, Class::Idle);
         }
         store::release(&self.lock().db, tree.as_str(), None, &self.now())
             .map_err(|e| store_error(&e))?;

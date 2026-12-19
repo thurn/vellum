@@ -4,15 +4,67 @@ use super::*;
 #[test]
 fn one_free_tree_is_kept_built_at_the_tip() {
     let f = Fixture::new(2, 2);
-    let prebuild = f.trees.start_idle_prebuild(&f.tip()).unwrap().unwrap();
+    let prebuild = f
+        .trees
+        .start_idle_prebuild(&f.tip(), &["bin".to_owned()])
+        .unwrap()
+        .unwrap();
     prebuild.join().unwrap().unwrap();
     assert_eq!(f.builds.requests().len(), 1);
     assert_eq!(f.builds.requests()[0].1, "bin");
     assert_eq!(f.state("tree-01"), "free");
     // Already built at the tip: nothing more to do.
-    assert!(f.trees.start_idle_prebuild(&f.tip()).unwrap().is_none());
+    assert!(
+        f.trees
+            .start_idle_prebuild(&f.tip(), &["bin".to_owned()])
+            .unwrap()
+            .is_none()
+    );
     // And the next compiling ticket gets that tree.
     assert_eq!(f.lease("T.1", true).tree.as_str(), "tree-01");
+}
+
+/// A free tree is prebuilt only for the tickets that are ready: when no ready ticket names files
+/// or check families that need a product, the idle prebuild neither resets nor builds anything,
+/// and a ready ticket that repairs a check gets what that check's family needs.
+#[test]
+fn a_free_tree_with_no_matching_ready_ticket_prebuilds_nothing() {
+    let f = Fixture::new(2, 2);
+    f.trees
+        .config()
+        .family_prebuilds
+        .set(std::collections::BTreeMap::from([(
+            "unit".to_owned(),
+            vec!["bin".to_owned()],
+        )]));
+    let maintenance = (Vec::new(), Vec::new());
+    for ready in [&[][..], std::slice::from_ref(&maintenance)] {
+        let products = f.trees.config().idle_prebuild_products(ready);
+        assert!(products.is_empty());
+        assert!(
+            f.trees
+                .start_idle_prebuild(&f.tip(), &products)
+                .unwrap()
+                .is_none()
+        );
+    }
+    assert!(f.builds.requests().is_empty());
+    assert_eq!(f.state("tree-01"), "free");
+
+    let repair = (Vec::new(), vec!["unit".to_owned()]);
+    let products = f
+        .trees
+        .config()
+        .idle_prebuild_products(&[maintenance, repair]);
+    assert_eq!(products, ["bin"]);
+    let prebuild = f
+        .trees
+        .start_idle_prebuild(&f.tip(), &products)
+        .unwrap()
+        .unwrap();
+    prebuild.join().unwrap().unwrap();
+    assert_eq!(f.builds.requests().len(), 1);
+    assert_eq!(f.builds.requests()[0].1, "bin");
 }
 
 #[test]
@@ -43,7 +95,11 @@ fn an_idle_prebuild_can_wait_for_disk_space_after_its_caller_returns() {
         disk_room: Mutex::new(disk_room),
     });
 
-    let prebuild = f.trees.start_idle_prebuild(&f.tip()).unwrap().unwrap();
+    let prebuild = f
+        .trees
+        .start_idle_prebuild(&f.tip(), &["bin".to_owned()])
+        .unwrap()
+        .unwrap();
     assert_eq!(started.recv().unwrap(), Class::Idle);
     assert_eq!(f.state("tree-01"), "prebuilding");
     assert!(!prebuild.is_finished());
@@ -51,7 +107,12 @@ fn an_idle_prebuild_can_wait_for_disk_space_after_its_caller_returns() {
     give_room.send(()).unwrap();
     prebuild.join().unwrap().unwrap();
     assert_eq!(f.state("tree-01"), "free");
-    assert!(f.trees.start_idle_prebuild(&f.tip()).unwrap().is_none());
+    assert!(
+        f.trees
+            .start_idle_prebuild(&f.tip(), &["bin".to_owned()])
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[test]

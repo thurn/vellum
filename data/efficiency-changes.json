@@ -2565,5 +2565,10 @@
     "label": "A machine with six or more build slots reserves two of them for landing trees instead of one. With one, a busy machine's two landing trees cleared each other's build directories for a slot before every build: from Dec 15 to Dec 18, 2026, 85 such clears were followed by 207 builds that compiled from nothing, 41.6 core-hours (about 97 a week).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The idle prebuild of a free tree builds only what the ready tickets' leases would prebuild, and nothing when no ready ticket needs a product, instead of every product: in the week to Dec 18, 2026, no later command used 73% of the idle prebuilds' 84.8 core-hours, and at the rate of Dec 16 to Dec 18 (about 150 core-hours a week) that share is about 110 core-hours a week.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

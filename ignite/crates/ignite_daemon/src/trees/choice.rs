@@ -177,6 +177,26 @@ impl TreeConfig {
         }
     }
 
+    /// The products the idle prebuild of a free tree builds: those that a lease would prebuild
+    /// ([`TreeConfig::lease_prebuild_products`]) for any of the `ready` tickets, each given as
+    /// the files it names and the check families it repairs, in [`TreeConfig::prebuild_order`].
+    /// With no ready ticket that needs a product, nothing.
+    ///
+    /// The idle prebuild used to build every product. In the week to 2026-12-18, 1,147 such
+    /// builds cost 84.8 core-hours, and no later command in the tree used 73% of that CPU
+    /// before the tree was reset again. A free tree is next leased to a ticket that is ready
+    /// now, so what that ticket's lease would prebuild is the best guess at what it will use.
+    pub fn idle_prebuild_products(&self, ready: &[(Vec<String>, Vec<String>)]) -> Vec<String> {
+        let wanted: BTreeSet<String> = ready
+            .iter()
+            .flat_map(|(files, families)| self.lease_prebuild_products(files, families))
+            .collect();
+        self.prebuild_order(&[])
+            .into_iter()
+            .filter(|product| wanted.contains(product))
+            .collect()
+    }
+
     fn prebuild_ranks(&self, files: &[String]) -> BTreeMap<String, u8> {
         let keep = self.keep.get();
         let wanted = wanted(&keep, files);
@@ -530,6 +550,17 @@ inputs = ["**"]
                 .is_empty()
         );
         assert!(config.lease_prebuild_products(&[], &[]).is_empty());
+        // An idle prebuild builds what the ready tickets' leases would, together, in name order.
+        let ready = [
+            (Vec::new(), families(&["screens"])),
+            (engine.to_vec(), Vec::new()),
+            (Vec::new(), families(&["lint"])),
+        ];
+        assert_eq!(
+            config.idle_prebuild_products(&ready),
+            ["engine-tests", "headless"]
+        );
+        assert!(config.idle_prebuild_products(&ready[2..]).is_empty());
         assert_eq!(
             config.lease_prebuild_products(&engine, &[]),
             ["engine-tests"]

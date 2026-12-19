@@ -23,7 +23,7 @@
 
 mod activity;
 pub(crate) mod base;
-mod brief;
+pub(crate) mod brief;
 mod finish;
 pub use finish::{CloseVerb, HeldInfo, ReleaseVerb};
 pub(crate) mod off_checks;

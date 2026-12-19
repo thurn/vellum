@@ -725,7 +725,11 @@ fn no_directory_outside_the_configured_trees_is_created() {
     let b = f.lease("T.2", false);
     f.trees.release(&a.tree, &f.tip(), None).unwrap();
     f.trees.release(&b.tree, &f.tip(), None).unwrap();
-    if let Some(prebuild) = f.trees.start_idle_prebuild(&f.tip()).unwrap() {
+    if let Some(prebuild) = f
+        .trees
+        .start_idle_prebuild(&f.tip(), &["bin".to_owned()])
+        .unwrap()
+    {
         prebuild.join().unwrap().unwrap();
     }
     let landing = f

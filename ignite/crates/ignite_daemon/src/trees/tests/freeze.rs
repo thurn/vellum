@@ -157,7 +157,11 @@ fn a_ticket_the_freeze_lets_land_stops_an_idle_prebuild_for_its_slot() {
     });
     built_lease(&f, "T.1", "2026-11-18T00:00:01.000Z", false);
     built_lease(&f, "T.2", "2026-11-18T00:00:02.000Z", false);
-    let prebuild = f.trees.start_idle_prebuild(&f.tip()).unwrap().unwrap();
+    let prebuild = f
+        .trees
+        .start_idle_prebuild(&f.tip(), &["bin".to_owned()])
+        .unwrap()
+        .unwrap();
     build_started.recv().unwrap();
     let fix = f.lease("FIX", false);
     freeze(&f);
@@ -187,7 +191,11 @@ fn stopping_an_idle_prebuild_waits_only_until_it_ends() {
         trees_dir: f.repo.join(".worktrees"),
         started: Mutex::new(started),
     });
-    let prebuild = f.trees.start_idle_prebuild(&f.tip()).unwrap().unwrap();
+    let prebuild = f
+        .trees
+        .start_idle_prebuild(&f.tip(), &["bin".to_owned()])
+        .unwrap()
+        .unwrap();
     build_started.recv().unwrap();
     let tree = id("tree-01");
     f.trees.stop_work(&tree).unwrap();
