@@ -64,9 +64,9 @@ phone window matrices. Use a test name prefix for one scene or `--phone-only`
 for only the phone windows. `just client record` builds the corpus pack from the
 fixtures in `data/client/fixtures.json` and card spec moments.
 `just client corpus --sweep` checks card spec moments for signatures the corpus
-lacks. `corpus.txt` names no `// Phase draft` card's recording; the nightly sweep
-covers one such draft in eight. `ignite test client-completion --all` finishes
-each card spec moment's first decision.
+lacks. `corpus.txt` names no `// Phase draft` card's recording (the nightly
+sweep samples one in eight). `ignite test client-completion --all` plays each
+moment.
 
 ## Language and test locales
 
