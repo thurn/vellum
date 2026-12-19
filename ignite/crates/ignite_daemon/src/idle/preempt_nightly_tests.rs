@@ -451,6 +451,11 @@ impl Launcher for Recorded {
 /// On 2026-12-17 every nightly `exhaust` command spent its 450-second share of the batch
 /// compiling the cards test binary, which the build manager had counted as current, so no check
 /// reported. The product's own build command now runs first, without that share.
+///
+/// On 2026-12-18 that build ran in the product's `engine` directory and looked for the pack's
+/// `CARGO_HOME` beside it, found none, and built under another `CARGO_HOME` than the checks
+/// use, so each check compiled every registry crate again and none reported. The build runs in
+/// its product's directory with the same `CARGO_HOME` as the checks.
 #[test]
 fn a_nightly_batch_builds_its_products_before_its_checks_without_the_command_share() {
     let f = Fixture::new();
@@ -458,7 +463,7 @@ fn a_nightly_batch_builds_its_products_before_its_checks_without_the_command_sha
     let (verb, lease, pin) = nightly(&f, &trees);
     let text = super::super::EXPLORE.replace(
         "inputs = [\"src/**\"]",
-        "inputs = [\"src/**\"]\nneeds = [\"seed-build\"]\n\n[product.seed-build]\nbuild = \"seeds build\"\ninputs = [\"src/**\"]\noutputs = [\"target\"]",
+        "inputs = [\"src/**\"]\nneeds = [\"seed-build\"]\n\n[product.seed-build]\nbuild = \"seeds build\"\ndir = \"engine\"\ninputs = [\"src/**\"]\noutputs = [\"target\"]",
     );
     let manifest =
         ignite_core::manifest::Manifest::from_files(&[(PathBuf::from("checks/seeds.toml"), text)])
@@ -468,6 +473,9 @@ fn a_nightly_batch_builds_its_products_before_its_checks_without_the_command_sha
     let verb = AuditVerb {
         idle: Arc::new(idle),
     };
+    let home = f.dir.join("pack-cargo-home");
+    std::fs::create_dir_all(&home).unwrap();
+    crate::trees::record_pack_cargo_home(&lease.path, &home);
     script_nightly_jobs(&f.hub, &pin, f.clock.now(), 1..=1);
     *f.seeds.next.lock().unwrap() =
         vec![r#"{"check": "seeds:s1", "inputs": ["src/**"]}"#.to_owned()];
@@ -487,6 +495,16 @@ fn a_nightly_batch_builds_its_products_before_its_checks_without_the_command_sha
     let (build, run) = (&specs[0], &specs[2]);
     assert!(build.hang_limit_s.is_none_or(|s| s > 1800), "{build:?}");
     assert!(run.hang_limit_s.is_some_and(|s| s <= 1800), "{run:?}");
+    assert_eq!(build.cwd, run.cwd.join("engine"));
+    let cargo_home = |spec: &CommandSpec| {
+        spec.env
+            .iter()
+            .find(|(k, _)| k == "CARGO_HOME")
+            .map(|(_, v)| v.clone())
+    };
+    let home = Some(home.display().to_string());
+    assert_eq!(cargo_home(build), home, "{build:?}");
+    assert_eq!(cargo_home(run), home, "{run:?}");
     assert_restored(&lease);
 }
 

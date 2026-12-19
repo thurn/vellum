@@ -223,21 +223,23 @@ impl Idle {
             .collect())
     }
 
-    /// A command of an exploration family, run in the checkout `cwd`.
+    /// A command of an exploration family, run at the root of `checkout`. A caller that runs it
+    /// in a directory below the root sets the spec's `cwd` afterwards, and still passes the
+    /// root here: the pack's `CARGO_HOME` is recorded beside the root and found from it alone.
     pub(super) fn command(
         &self,
         args: Vec<String>,
-        cwd: &Path,
+        checkout: &Path,
         mut env: Vec<(String, String)>,
         tree: &TreeId,
         family: &Family,
     ) -> CommandSpec {
         // The family's commands run Cargo on the products Ignite built, so they need the
         // build's `CARGO_HOME`, or they compile everything again.
-        env.extend(crate::trees::pack_cargo_env(cwd));
+        env.extend(crate::trees::pack_cargo_env(checkout));
         CommandSpec {
             args,
-            cwd: cwd.to_path_buf(),
+            cwd: checkout.to_path_buf(),
             env,
             class: Class::Idle,
             cores: self.settings.cores,

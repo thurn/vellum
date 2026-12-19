@@ -44,17 +44,22 @@ impl Idle {
             else {
                 continue;
             };
-            let cwd = product
-                .dir
-                .as_deref()
-                .map_or_else(|| path.to_path_buf(), |dir| path.join(dir));
-            let spec = self.command(
+            // The environment comes from the checkout's root and only the directory from the
+            // product. On 2026-12-18 this build looked for the pack's `CARGO_HOME` beside
+            // `engine/` instead of beside the checkout, found none, and compiled every registry
+            // crate under the container's own `CARGO_HOME`. Each check command, which has the
+            // pack's, then saw those crates at other paths and compiled them all again until its
+            // 450-second share ended it, so no fuzz or exhaust batch of the night reported.
+            let mut spec = self.command(
                 adapters::words(&product.build),
-                &cwd,
+                path,
                 Vec::new(),
                 tree,
                 family,
             );
+            if let Some(dir) = product.dir.as_deref() {
+                spec.cwd = path.join(dir);
+            }
             let run = meter.build(&spec);
             if run.exit != Some(0) {
                 return Ok(Some(format!(
