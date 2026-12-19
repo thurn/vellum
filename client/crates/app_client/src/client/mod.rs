@@ -266,6 +266,10 @@ impl Client {
             Input::ConsoleSaves(saves) => self.take_console_saves(saves),
             Input::ConsoleSuggestion(suggestion) => self.take_console_suggestion(suggestion),
             Input::LeaveRecovery => self.leave_recovery(),
+            Input::ResumeRoom => {
+                self.leave_recovery();
+                self.commands.push_back(SessionCommand::ResumeRoom);
+            }
             Input::SafeMode(enabled) => self.set_safe_mode(enabled),
             Input::ChooseTableScene(scene) => self.choose_table_scene(scene),
             Input::ResetSettings => self.reset_all_settings(),

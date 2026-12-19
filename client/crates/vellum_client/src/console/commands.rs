@@ -391,10 +391,21 @@ fn resume(
     let Some(sessions) = ctx.sessions() else {
         return Reply::err("no session is attached");
     };
+    if ctx.joined() {
+        return Reply::err(super::game_host::JOINED);
+    }
     let named = match cmd.args.first() {
         Some(ParsedArg::Save(name) | ParsedArg::Text(name)) => Some(name.as_str()),
         _ => None,
     };
+    // The newest game is a hosted room's: it resumes with its room open, so that its guests
+    // can reconnect, and never as a single-player game. Only the session thread opens a
+    // room, so the client is asked to send it `SessionCommand::ResumeRoom`.
+    if named.is_none() && ctx.data_dir().is_some_and(crate::multiplayer::newest_is_hosted) {
+        ctx.clear_recovery();
+        ctx.send_input(app_client::Input::ResumeRoom);
+        return Reply::ok_text("resuming the hosted game with its room open");
+    }
     if let Some(save) = named {
         match sessions.resume_save(save) {
             Ok(resumed) => {

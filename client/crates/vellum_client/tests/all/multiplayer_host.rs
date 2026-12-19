@@ -27,27 +27,27 @@ use vellum_protocol::multiplayer::{
 use vellum_protocol::protocol::{CandidateIndex, DecisionId, Status};
 use vellum_shell::{Dirs, Profile};
 
-const WAIT: Duration = Duration::from_secs(30);
+pub(super) const WAIT: Duration = Duration::from_secs(30);
 /// How long a wait on one side lasts before the other side is looked at.
-const STEP: Duration = Duration::from_millis(20);
+pub(super) const STEP: Duration = Duration::from_millis(20);
 /// Long enough that no heartbeat is due while a test runs.
 const PING: Duration = Duration::from_secs(600);
-const INVITE: Invite = Invite {
+pub(super) const INVITE: Invite = Invite {
     relay: 0,
     key: [9; 32],
 };
-const DECK: &str = "dimir-hogaak";
+pub(super) const DECK: &str = "dimir-hogaak";
 
 /// The host's app: its session, the inputs its client is sent, and the guests' way in.
-struct Host {
-    live: Live,
-    inputs: Receiver<Input>,
-    links: Sender<Box<dyn Link>>,
+pub(super) struct Host {
+    pub(super) live: Live,
+    pub(super) inputs: Receiver<Input>,
+    pub(super) links: Sender<Box<dyn Link>>,
     /// The key files the endpoint was opened with.
-    keys: Arc<Mutex<Vec<PathBuf>>>,
+    pub(super) keys: Arc<Mutex<Vec<PathBuf>>>,
 }
 
-fn host(data: &Path, version: Option<&str>) -> Host {
+pub(super) fn host(data: &Path, version: Option<&str>) -> Host {
     let (sender, inputs) = channel();
     let (links, accepted) = channel::<Box<dyn Link>>();
     let accepted = Arc::new(Mutex::new(accepted));
@@ -97,7 +97,7 @@ fn host(data: &Path, version: Option<&str>) -> Host {
 }
 
 impl Host {
-    fn open(&mut self, seats: u8) {
+    pub(super) fn open(&mut self, seats: u8) {
         let reply = self.live.run(SessionCommand::OpenRoom(OpenRoom {
             format: None,
             seats,
@@ -139,14 +139,14 @@ impl Host {
     }
 
     /// A guest from the key `key` that says hello as `name`.
-    fn dial(&self, key: u8, name: &str) -> Connection<Message> {
+    pub(super) fn dial(&self, key: u8, name: &str) -> Connection<Message> {
         let (connection, _) = self.link(key);
         hello(&connection, name, vellum_protocol::WIRE_HASH);
         connection
     }
 
     /// The next room the host's client is shown that `wanted` accepts.
-    fn room(&self, wanted: impl Fn(&RoomView) -> bool) -> RoomView {
+    pub(super) fn room(&self, wanted: impl Fn(&RoomView) -> bool) -> RoomView {
         let deadline = Instant::now() + WAIT;
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -163,7 +163,7 @@ impl Host {
 
     /// The host's first open decision, the guest answering each of its own with its first
     /// candidate meanwhile: the seed is the clock's, so either seat may decide first.
-    fn deciding(&self, guest: &Connection<Message>) -> DecisionId {
+    pub(super) fn deciding(&self, guest: &Connection<Message>) -> DecisionId {
         let deadline = Instant::now() + WAIT;
         let mut n = 1000;
         while Instant::now() < deadline {
@@ -203,7 +203,7 @@ fn hello(connection: &Connection<Message>, name: &str, wire: &str) {
 }
 
 /// The next message the guest receives.
-fn next(connection: &Connection<Message>) -> Message {
+pub(super) fn next(connection: &Connection<Message>) -> Message {
     connection
         .receive_timeout(WAIT)
         .expect("the link is open")
@@ -211,7 +211,7 @@ fn next(connection: &Connection<Message>) -> Message {
 }
 
 /// The next message the guest receives that `wanted` accepts.
-fn until(connection: &Connection<Message>, wanted: impl Fn(&Message) -> bool) -> Message {
+pub(super) fn until(connection: &Connection<Message>, wanted: impl Fn(&Message) -> bool) -> Message {
     loop {
         let message = next(connection);
         if wanted(&message) {
@@ -220,7 +220,7 @@ fn until(connection: &Connection<Message>, wanted: impl Fn(&Message) -> bool) ->
     }
 }
 
-fn welcomed(connection: &Connection<Message>) -> (u8, RoomView) {
+pub(super) fn welcomed(connection: &Connection<Message>) -> (u8, RoomView) {
     match next(connection) {
         Message::Welcome { seat, room } => (seat, room),
         other => panic!("the guest was not welcomed: {other:?}"),
@@ -239,7 +239,7 @@ fn closed(connection: &Connection<Message>) -> bool {
 }
 
 /// A room of two whose guest (key 1) is ready, and the game started.
-fn started(data: &Path) -> (Host, Connection<Message>) {
+pub(super) fn started(data: &Path) -> (Host, Connection<Message>) {
     let mut host = host(data, None);
     host.open(2);
     let guest = host.dial(1, "Bo");

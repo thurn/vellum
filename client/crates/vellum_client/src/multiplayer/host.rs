@@ -268,14 +268,13 @@ impl Hosting {
 
     /// The room's game started (or resumed) as `session`, saving to the replay `save`.
     pub(crate) fn started(&self, session: SessionId, save: Option<String>) {
-        let mut state = self.shared.lock();
-        state.room.session = Some(session);
-        state.room.begun();
-        state.room.over = false;
-        if save.is_some() {
-            state.room.save = save;
-        }
-        state.broadcast(&self.shared, None);
+        self.shared.lock().started(&self.shared, session, save);
+    }
+
+    /// Whether the room is open on the unfinished game saved as `save`.
+    pub(crate) fn hosts_game(&self, save: &str) -> bool {
+        let state = self.shared.lock();
+        !state.room.over && state.room.save.as_deref() == Some(save)
     }
 
     /// The game did not start or resume: the room gathers again, and the seats `start` gave to
@@ -472,9 +471,31 @@ impl Shared {
     pub(crate) fn host_view(&self, update: &GameUpdate) {
         self.lock().finish_on(self, update);
     }
+
+    /// A game started as `session`, saving to the replay whose stem is `save`. When that is
+    /// the room's unfinished game, the game took the place of the room's earlier session: the
+    /// console rewound it, or the host resumed it after its engine panicked. The room plays it
+    /// from now on, and its guests, who stayed connected, are sent its views as it plays.
+    pub(crate) fn game_started(&self, session: SessionId, save: Option<&str>) {
+        let mut state = self.lock();
+        if save.is_some() && !state.room.over && state.room.save.as_deref() == save {
+            state.started(self, session, None);
+        }
+    }
 }
 
 impl State {
+    /// The room's game started (or resumed) as `session`, saving to the replay `save`.
+    fn started(&mut self, shared: &Shared, session: SessionId, save: Option<String>) {
+        self.room.session = Some(session);
+        self.room.begun();
+        self.room.over = false;
+        if save.is_some() {
+            self.room.save = save;
+        }
+        self.broadcast(shared, None);
+    }
+
     /// Ends the room when `update` shows its game over.
     fn finish_on(&mut self, shared: &Shared, update: &GameUpdate) {
         let over = matches!(update.view.status, Status::Over { .. });

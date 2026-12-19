@@ -172,6 +172,9 @@ impl ConsoleGameHost for ConsoleContext {
     }
 
     fn rewind(&mut self, rewind: &Rewind) -> Reply {
+        if self.joined() {
+            return Reply::err(JOINED);
+        }
         if let Some(sessions) = self.sessions() {
             let status = sessions.status();
             if status.session.is_some() {
@@ -224,6 +227,9 @@ impl ConsoleGameHost for ConsoleContext {
         rewind_offline_save(&path, rewind)
     }
 }
+
+/// The refusal of a guest's `rewind` or `resume`: only the host's app runs the game.
+pub(super) const JOINED: &str = "a guest cannot rewind or resume: the host's app runs the game";
 
 fn open_decision_view(ctx: &mut ConsoleContext) -> Result<(PlayerView, DecisionView), Reply> {
     let view = ctx.current_view()?;

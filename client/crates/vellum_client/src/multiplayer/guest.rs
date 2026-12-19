@@ -181,6 +181,29 @@ pub struct Remote {
     joined: Option<Joined>,
     /// The number of the next command sent to the host.
     next: u64,
+    /// Shows the console whether this session is joined.
+    watch: JoinedWatch,
+}
+
+/// Whether a guest session is joined to a game another player's app hosts, read by threads
+/// that have no access to the session, such as the console's: a guest's console refuses to
+/// rewind or resume, because only the host's app runs the game.
+#[derive(Clone, Default)]
+pub struct JoinedWatch(Arc<Mutex<Option<Arc<AtomicBool>>>>);
+
+impl JoinedWatch {
+    /// Whether the session is joined, connected or reconnecting.
+    #[must_use]
+    pub fn is_joined(&self) -> bool {
+        lock(&self.0)
+            .as_ref()
+            .is_some_and(|over| !over.load(Ordering::SeqCst))
+    }
+
+    /// Records the joined game whose end `over` marks, or with `None` that none is joined.
+    fn set(&self, over: Option<Arc<AtomicBool>>) {
+        *lock(&self.0) = over;
+    }
 }
 
 /// A game this guest has joined, and the thread that reads the host's messages.
@@ -195,10 +218,12 @@ struct Joined {
     /// Sending `Event::Stop` (or dropping it) tells the reading thread to stop dialing.
     stop: Option<Sender<Event>>,
     thread: Option<Handle<()>>,
+    watch: JoinedWatch,
 }
 
 impl Drop for Joined {
     fn drop(&mut self) {
+        self.watch.set(None);
         // A dial may still be running on its own thread, so send the stop explicitly: the
         // reading thread hears it at once and drops the connection that dial hands back.
         if let Some(stop) = self.stop.take() {
@@ -224,7 +249,15 @@ impl Remote {
             invite: None,
             joined: None,
             next: 0,
+            watch: JoinedWatch::default(),
         }
+    }
+
+    /// The same session, which shows whether it is joined through `watch`.
+    #[must_use]
+    pub fn watched(mut self, watch: JoinedWatch) -> Self {
+        self.watch = watch;
+        self
     }
 
     /// The same session, which joins the game `invite` names on `begin`.
@@ -266,12 +299,14 @@ impl Remote {
             room: None,
         };
         let thread = spawn_named("multiplayer-guest", move || reader.run(connection));
+        self.watch.set(Some(Arc::clone(&over)));
         self.joined = Some(Joined {
             outbox,
             answers,
             over,
             stop: Some(stop),
             thread: Some(thread),
+            watch: self.watch.clone(),
         });
         Ok(())
     }

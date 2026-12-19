@@ -29,11 +29,12 @@ mod guard;
 mod no_playground;
 mod searched;
 mod setup;
+mod shared;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use app_client::command::{Reply, SessionCommand, SessionError};
@@ -46,6 +47,7 @@ use vellum_shell::Dirs;
 
 use crate::bugs::Job;
 use crate::cards::CardFeed;
+use crate::multiplayer::JoinedWatch;
 #[cfg(feature = "tools")]
 use crate::playground;
 pub use decklist::decklist_records;
@@ -53,32 +55,7 @@ pub use decklist::decklist_records;
 use no_playground as playground;
 pub use searched::{Searched, search_report};
 pub use setup::{Calibration, PlayedBy, Setup};
-
-/// Handle to the session thread's current [`Sessions`], updated whenever the session thread
-/// builds or rebuilds its [`Live`] session.
-#[derive(Clone, Default)]
-pub struct SharedSessions(Arc<Mutex<Option<Arc<Sessions>>>>);
-
-impl SharedSessions {
-    /// Creates a handle pre-populated with `sessions`.
-    #[must_use]
-    pub fn new(sessions: Arc<Sessions>) -> Self {
-        Self(Arc::new(Mutex::new(Some(sessions))))
-    }
-
-    /// Returns a clone of the current [`Sessions`] handle, if any.
-    #[must_use]
-    pub fn get(&self) -> Option<Arc<Sessions>> {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
-    }
-
-    pub(crate) fn set(&self, sessions: Option<Arc<Sessions>>) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = sessions;
-    }
-}
+pub use shared::SharedSessions;
 
 /// What answers the frame thread's commands: `Sessions`, or a test's stand-in.
 pub trait Session {
@@ -87,6 +64,12 @@ pub trait Session {
 
     /// The underlying [`Sessions`], if this session wraps one (for the console service).
     fn sessions(&self) -> Option<Arc<Sessions>> {
+        None
+    }
+
+    /// Shows whether this session is joined to another player's game (for the console
+    /// service), if it can join one.
+    fn joined(&self) -> Option<JoinedWatch> {
         None
     }
 
@@ -323,6 +306,7 @@ impl Live {
         let view_cards = cards.clone();
         let hosting = crate::multiplayer::Hosts::default();
         let watch = hosting.watch();
+        let room = hosting.watch();
         let emit = move |update: GameUpdate| {
             watch.host_view(&update);
             let Some(update) = shown(update) else {
@@ -365,6 +349,7 @@ impl Live {
         // Telemetry uses the replay's file stem as the game id and skips `match_started` for
         // resumed games.
         .with_started(move |session, replay, resumed| {
+            room.game_started(session, replay);
             if let Some(dir) = &started_dir {
                 let _ = vellum_update::RecoveryMarker::delete(dir);
                 vellum_update::set_game_in_progress(dir, true);
@@ -576,6 +561,10 @@ impl Session for Live {
         self.data_dir.as_deref()
     }
 
+    fn joined(&self) -> Option<JoinedWatch> {
+        Some(self.joining.watch())
+    }
+
     /// Starts the game `played_by` asked for, or resumes the replay file `resuming` named.
     /// Otherwise, after the player quit on purpose (`Dirs::quit_marker`), it only looks for the
     /// newest unfinished game; after any other end of the app, such as a crash or a phone's app
@@ -614,6 +603,13 @@ impl Session for Live {
                     .data_dir
                     .as_deref()
                     .map_or_else(|| Some(String::new()), crate::multiplayer::solo_save);
+            }
+        } else if self.resumes_room() {
+            // The newest game is the hosted room's: it resumes with its room open, never as a
+            // single-player game.
+            match self.resume_room() {
+                Ok(()) => resumed = true,
+                Err(error) => eprintln!("vellum: the hosted game does not resume: {error:?}"),
             }
         } else {
             let restored = vellum_shell::resume_latest(&self.sessions);
@@ -657,6 +653,9 @@ impl Session for Live {
             return reply;
         }
         self.cancel_calibration_for(&command);
+        if command == SessionCommand::Resume && self.resumes_room() {
+            return Reply::Done(self.resume_room());
+        }
         if matches!(
             command,
             SessionCommand::Start(_)
