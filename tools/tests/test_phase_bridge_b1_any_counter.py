@@ -96,3 +96,33 @@ def test_a_counter_from_a_creature_you_control_is_rejected() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         cost("Bolrac-Clan Crusher", 0)
     assert raised.value.node_kind == "RemoveCounter.target"
+
+
+def falconer_filter(description: str, count: int = 1) -> str:
+    affected = dict(CARDS["Abzan Falconer"]["static_abilities"][0]["affected"])  # type: ignore[index]
+    affected["properties"] = [
+        {**affected["properties"][0], "count": {"type": "Fixed", "value": count}}
+    ]
+    build = phase_draft.Build(description=description)
+    return f"permanents({targets.filter_of(Node(affected, 'target'), build)})"
+
+
+def test_a_creature_with_a_plus_one_counter_on_it() -> None:
+    text = "Each creature you control with a +1/+1 counter on it has flying."
+    assert falconer_filter(text) == (
+        "permanents(Filter::All(&[Filter::Types(Types::CREATURE), "
+        "Filter::Whose(&Players::You), with_counter(CounterKind::PlusOne)]))"
+    )
+
+
+def test_a_plus_one_counter_needs_its_oracle_wording() -> None:
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        falconer_filter("Each creature you control has flying.")
+    assert raised.value.node_kind == "properties:CountersGE@P1P1"
+
+
+def test_two_plus_one_counters_are_rejected() -> None:
+    text = "Each creature you control with a +1/+1 counter on it has flying."
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        falconer_filter(text, 2)
+    assert raised.value.node_kind == "properties:CountersGE@count"

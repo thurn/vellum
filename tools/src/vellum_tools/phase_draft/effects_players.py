@@ -332,6 +332,17 @@ def destroy_all(code: Node, build: Build) -> str:
     return f"{builder}({objects})"
 
 
+def untap_all(code: Node, build: Build) -> str:
+    """ "Untap all creatures you control": `Effect::Untap` of every permanent the filter
+    matches. Phase's `UntapAll` has no target to choose."""
+    if build.scope.duration is not None:
+        raise unsupported("UntapAll")
+    spec, objects = permanents_of(code, build, "UntapAll")
+    if spec:
+        raise reject("UntapAll", "target", "a targeted object")
+    return f"Effect::Untap({objects})"
+
+
 def put_counter_all(code: Node, build: Build) -> str:
     """ "Put a +1/+1 counter on each creature you control": `add_counters` over every
     permanent the filter matches. Phase's `PutCounterAll` has no target to choose."""
@@ -464,6 +475,7 @@ for _kind, _reader in (
     ("DamageEachPlayer", damage_each_player),
     ("PumpAll", pump_all),
     ("DestroyAll", destroy_all),
+    ("UntapAll", untap_all),
     ("PutCounterAll", put_counter_all),
     ("ChangeZoneAll", change_zone_all),
     ("GainControl", gain_control),

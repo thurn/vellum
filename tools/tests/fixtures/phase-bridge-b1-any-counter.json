@@ -1,4 +1,42 @@
 {
+ "Abzan Falconer": {
+  "name": "Abzan Falconer",
+  "oracle_text": "Outlast {W} ({W}, {T}: Put a +1/+1 counter on this creature. Outlast only as a sorcery.)\nEach creature you control with a +1/+1 counter on it has flying.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [
+      {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "counter_type": "P1P1",
+       "type": "CountersGE"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Each creature you control with a +1/+1 counter on it has flying.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "keyword": "Flying",
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ]
+ },
  "Academy Elite": {
   "abilities": [
    {
@@ -226,7 +264,7 @@
    ]
   },
   "name": "Heartless Act",
-  "oracle_text": "Choose one \u2014\n\u2022 Destroy target creature with no counters on it.\n\u2022 Remove up to three counters from target creature."
+  "oracle_text": "Choose one —\n• Destroy target creature with no counters on it.\n• Remove up to three counters from target creature."
  },
  "Loch Mare": {
   "abilities": [

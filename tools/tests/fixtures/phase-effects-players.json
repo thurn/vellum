@@ -468,6 +468,72 @@
     "oracle_text": "({R/P} can be paid with either {R} or 2 life.)\nGain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.",
     "triggers": []
   },
+  "aggravated assault": {
+    "abilities": [
+      {
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          }
+        ],
+        "condition": null,
+        "cost": {
+          "cost": {
+            "generic": 3,
+            "shards": [
+              "Red",
+              "Red"
+            ],
+            "type": "Cost"
+          },
+          "type": "Mana"
+        },
+        "description": "{3}{R}{R}: Untap all creatures you control. After this main phase, there is an additional combat phase followed by an additional main phase. Activate only as a sorcery.",
+        "duration": null,
+        "effect": {
+          "target": {
+            "controller": "You",
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "UntapAll"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": true,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "target": {
+              "type": "Controller"
+            },
+            "type": "AdditionalCombatPhase",
+            "with_main_phase": true
+          },
+          "forward_result": false,
+          "kind": "Activated",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "name": "Aggravated Assault",
+    "oracle_text": "{3}{R}{R}: Untap all creatures you control. After this main phase, there is an additional combat phase followed by an additional main phase. Activate only as a sorcery.",
+    "static_abilities": [],
+    "triggers": []
+  },
   "akroan phalanx": {
     "abilities": [
       {
@@ -728,6 +794,57 @@
     ],
     "name": "Arms of Hadar",
     "oracle_text": "Creatures target player controls get -2/-2 until end of turn.",
+    "triggers": []
+  },
+  "atomize": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Destroy target nonland permanent. Proliferate.",
+        "duration": null,
+        "effect": {
+          "cant_regenerate": false,
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Permanent",
+              {
+                "Non": "Land"
+              }
+            ]
+          },
+          "type": "Destroy"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "type": "Proliferate"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "name": "Atomize",
+    "oracle_text": "Destroy target nonland permanent. Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+    "static_abilities": [],
     "triggers": []
   },
   "blasphemous act": {
@@ -1680,6 +1797,41 @@
     "oracle_text": "Delayed Blast Fireball deals 2 damage to each opponent and each creature they control. If this spell was cast from exile, it deals 5 damage to each opponent and each creature they control instead.\nForetell {4}{R}{R} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
     "triggers": []
   },
+  "dramatic reversal": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Untap all nonland permanents you control.",
+        "duration": null,
+        "effect": {
+          "target": {
+            "controller": "You",
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Permanent",
+              {
+                "Non": "Land"
+              }
+            ]
+          },
+          "type": "UntapAll"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "name": "Dramatic Reversal",
+    "oracle_text": "Untap all nonland permanents you control.",
+    "static_abilities": [],
+    "triggers": []
+  },
   "drill too deep": {
     "abilities": [
       {
@@ -1736,7 +1888,7 @@
       }
     ],
     "name": "Drill Too Deep",
-    "oracle_text": "Choose one \u2014\n\u2022 Put five charge counters on target Spacecraft or Planet you control.\n\u2022 Destroy target artifact.",
+    "oracle_text": "Choose one —\n• Put five charge counters on target Spacecraft or Planet you control.\n• Destroy target artifact.",
     "triggers": []
   },
   "emrakul, the aeons torn": {

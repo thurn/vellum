@@ -253,3 +253,50 @@ def test_prevent_damage_rejects_every_other_shape(
     name: str, index: int, kind: str
 ) -> None:
     assert f"effect:PreventDamage@{kind}" in rejected(name, index)
+
+
+def test_proliferate_has_no_fields() -> None:
+    ability = cast(list[Json], CARDS["atomize"]["abilities"])[0]
+    raw = cast(Json, ability["sub_ability"])["effect"]
+    assert effect(Node(raw, "effect"), Build(), None) == "Effect::Proliferate"
+
+
+def test_proliferate_with_an_extra_field_is_rejected() -> None:
+    with pytest.raises(Unsupported):
+        effect(Node({"type": "Proliferate", "target": None}, "effect"), Build(), None)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        (
+            "aggravated assault",
+            f"Effect::Untap(permanents(Filter::All(&[{CREATURES}, Filter::Whose(&Players::You)])))",
+        ),
+        (
+            "dramatic reversal",
+            "Effect::Untap(permanents(Filter::All(&[Filter::Not(&Filter::Types(Types::LAND)), "
+            "Filter::Whose(&Players::You)])))",
+        ),
+    ],
+)
+def test_untap_all_untaps_every_permanent_the_filter_matches(
+    name: str, expected: str
+) -> None:
+    result, build = read(name)
+    assert result == expected
+    assert build.targets == []
+
+
+def test_untap_all_with_no_type_is_rejected() -> None:
+    raw = {
+        "type": "UntapAll",
+        "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": "You",
+            "properties": [],
+        },
+    }
+    with pytest.raises(Unsupported):
+        effect(Node(raw, "effect"), Build(), None)

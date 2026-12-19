@@ -99,6 +99,13 @@ def monstrosity(code: Node, build: Build) -> str:
     return f"monstrosity({fixed(code.take('count'))})"
 
 
+def proliferate(code: Node, build: Build) -> str:
+    # Phase's `Proliferate` has no fields: the controller chooses what to proliferate.
+    if build.scope.duration is not None or build.scope.all_players:
+        raise Unsupported("effect.type: unsupported Proliferate with this scope")
+    return "Effect::Proliferate"
+
+
 def player_count(kind: str) -> Reader:
     builder: str = PLAYER_COUNTS[kind][0]
     field: str = PLAYER_COUNTS[kind][1]
@@ -329,6 +336,7 @@ for _kind, _reader in (
     ("PutCounter", put_counter),
     ("ChangeZone", change_zone),
     ("Monstrosity", monstrosity),
+    ("Proliferate", proliferate),
 ):
     EFFECTS.register(_kind, _reader)
 DURATIONS.register("UntilEndOfTurn", end_of_turn)

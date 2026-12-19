@@ -145,16 +145,27 @@ def remove_cost(node: Node, build: Build) -> tuple[str, list[str]]:
     return "ManaCost::NONE", [part]
 
 
+# The counters that "with a <word> counter on it" names, and their `CounterKind` variants.
+COUNTER_WORDS: dict[str, str] = {"P1P1": "+1/+1", "M1M1": "-1/-1"}
+COUNTER_KINDS: dict[str, str] = KINDS
+
+
 def counters_at_least(node: Node, build: Build) -> str:
     """`CountersGE` of one counter of any kind, or of none."""
     kind = node.take("counter_type")
-    if fixed(node.take("count"), 1, 1) != 1:
-        raise Unsupported("CountersGE: more than one", "properties:CountersGE@count")
+    try:
+        fixed(node.take("count"), 1, 1)
+    except Unsupported:
+        raise Unsupported(
+            "CountersGE: more than one", "properties:CountersGE@count"
+        ) from None
     text = build.description
     if kind == "no" and "with no counters on it" in text:
         return "Filter::Not(&with_any_counter())"
     if kind == "" and "with a counter on it" in text:
         return "with_any_counter()"
+    if kind in COUNTER_WORDS and f"with a {COUNTER_WORDS[kind]} counter on it" in text:
+        return f"with_counter(CounterKind::{COUNTER_KINDS[kind]})"
     raise Unsupported(
         f"CountersGE: counter_type {kind!r}", f"properties:CountersGE@{kind or 'any'}"
     )
