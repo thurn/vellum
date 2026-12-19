@@ -707,9 +707,10 @@ fn admit(
         RoomState::Playing { session } => Some(session),
         RoomState::Gathering | RoomState::Over => None,
     };
-    if playing.is_some()
-        && let Some(view) = &state.latest[at]
-    {
+    // After the game, until Play again clears it, the latest view shows the game's end, which
+    // a guest that reconnects then is shown again as it was before it dropped.
+    let shown = playing.is_some() || state.room.state() == RoomState::Over;
+    if shown && let Some(view) = &state.latest[at] {
         let _ = outbox.send(&Message::Update(view.clone()));
     }
     let handed = std::mem::take(&mut state.room.seats[at].handed);

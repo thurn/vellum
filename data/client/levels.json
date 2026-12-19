@@ -70,7 +70,7 @@
     }
   },
   "guide_allowances": {
-    "client/AGENTS.md": 165,
+    "client/AGENTS.md": 167,
     "client/crates/kit_base_tests/AGENTS.md": null,
     "client/crates/kit_probe_tests/AGENTS.md": null
   }

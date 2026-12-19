@@ -588,10 +588,16 @@ impl Room {
         self.starting = false;
     }
 
-    /// The game started: the room's seats are settled.
+    /// The game started or resumed: the room's seats are settled. A resumed game replays the
+    /// host's Let AI play from its save, which `handed` is not kept in, so a guest away at the
+    /// resume may find its seat the AI's: it takes the seat back when it reconnects, which
+    /// changes nothing where the AI never had it.
     pub fn begun(&mut self) {
         self.starting = false;
         self.converted.clear();
+        for place in &mut self.seats {
+            place.handed |= matches!(place.player, Player::Guest { .. }) && !place.connected;
+        }
     }
 
     /// The room's game ended: the room is over until the host plays again.

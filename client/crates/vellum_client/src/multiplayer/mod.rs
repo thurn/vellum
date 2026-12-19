@@ -105,6 +105,9 @@ pub(crate) struct Hosts {
     timing: host::Timing,
     /// The release commit a guest's must match, when both name one.
     version: Option<String>,
+    /// The seed every game the room starts is dealt from, or `None` for the clock's, so that a
+    /// test plays the same game each run.
+    seed: Option<u64>,
 }
 
 impl Default for Hosts {
@@ -116,6 +119,7 @@ impl Default for Hosts {
             watch: Watch::default(),
             timing: host::Timing::default(),
             version: option_env!("VELLUM_COMMIT").map(str::to_owned),
+            seed: None,
         }
     }
 }
@@ -304,6 +308,13 @@ impl Live {
         self
     }
 
+    /// The same session, whose rooms deal every game from `seed` in place of the clock's.
+    #[must_use]
+    pub fn room_seed(mut self, seed: u64) -> Self {
+        self.hosting.seed = Some(seed);
+        self
+    }
+
     /// The reply to `command` when it is one of the host's room commands, or `None`.
     pub(crate) fn host(&mut self, command: &SessionCommand) -> Option<Reply> {
         let done = |result: Result<(), SessionError>| Some(Reply::Done(result));
@@ -448,10 +459,8 @@ impl Live {
 
     /// Starts the hosted room's game once every guest is ready.
     fn start_room(&mut self) -> Result<(), SessionError> {
-        let start = self
-            .hosting
-            .hosting()?
-            .start(crate::session::clock_seed())?;
+        let seed = (self.hosting.seed).unwrap_or_else(crate::session::clock_seed);
+        let start = self.hosting.hosting()?.start(seed)?;
         self.forget_quit();
         let sessions = self.sessions();
         let session = match sessions.start_game(&start, None) {

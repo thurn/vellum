@@ -117,17 +117,19 @@ them.
 ## Multiplayer
 
 The host's app runs the only engine; guests' apps show their seat's views and
-send commands (`docs/engine-architecture.md` §19.2).
+send commands. `docs/engine-architecture.md` §19.2 gives the recovery paths.
 
 - Link: `engine/crates/vellum_link/` (frames, `Connection`, `Invite`,
   `MemoryLink`), `vellum_link_iroh/` (iroh), messages in
   `vellum_protocol/src/multiplayer.rs`.
 - App: `crates/vellum_client/src/multiplayer/` (`host.rs` and `host/room.rs`;
   `guest.rs`, `Remote`), page in `app_screens/src/screens/start/multiplayer.rs`.
+- Recovery: the host keeps `multiplayer/room.json` and a guest `last.json`;
+  Continue sends `ResumeRoom` or `Rejoin`, and a dropped guest redials forever.
 - `just mp-pair` plays a whole host and guest game over iroh on loopback
   (`--seed N`, `--commander`, `--dandan`), the game of `tests/all/pair.rs`.
-- Tests: `multiplayer*.rs` and `rejoin.rs` in `vellum_client/tests/all/`, and
-  the `iroh` family for `vellum_link_iroh`. None touches the internet.
+- Tests: `multiplayer*.rs`, `rejoin.rs` and `recovery.rs` (a crash at each
+  stage) in `vellum_client/tests/all/`, and the `iroh` family, all offline.
 
 ## Sizes on a phone
 

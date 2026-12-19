@@ -2802,9 +2802,40 @@ sends closes that guest's link with a journal line, and never panics the host. A
 guest's identity is the endpoint key its transport authenticates. While the
 players gather, the host keeps a room of seats (`Open`, `Host`, `Guest` or
 `Agent`), in which each guest picks a deck and says it is ready. Once the game
-starts, a guest whose link drops has its seat handed to the agent, and the game
-takes it back when the same key connects again; any other key is refused with
-`Refusal::Started`.
+starts, the host may hand the seat of a guest whose link dropped to the agent
+(Let AI play), and the guest takes it back when the same key connects again; any
+other key is refused with `Refusal::Started`.
+
+**Recovering a hosted game.** A hosted game survives a quit or a crash of any
+app, both apps included. The host keeps `<data>/multiplayer/room.json` (`Room`:
+the seats, the guests' keys, the endpoint's key file, the game's save, `over`
+and `updated`), rewritten on every change of the room. A guest keeps
+`<data>/multiplayer/last.json` (`Last`: the invite, the host's name, `over` and
+`updated`). The main menu's Continue (`Continuable`) goes back to whichever the
+player left last: the newest unfinished single-player save, the hosted room
+while it can be resumed (in its lobby, or with an unfinished save that still
+replays), or the joined game while it is not over. For the room it sends
+`ResumeRoom`, which reopens the room on the same key, so the old invite still
+works, and resumes its save; for the joined game it sends `Rejoin`, which dials
+the invite in `last.json`. A host launched after a crash whose newest save is
+the room's resumes the room by itself. A guest whose link drops redials every
+`Timing::retry` for `Timing::window`, then shows that the host is lost and
+redials every `Timing::slow` until the player leaves the game. Every path that
+replaces the host's session (the console's `rewind`, a resume after the engine
+panicked, recovery mode's `resume`) hands the new session to the room
+(`Hosting::started`), which sends each guest its seat's latest view again; a
+guest's console refuses to rewind or resume. The save records Let AI play, so a
+resumed game keeps a guest's seat with the agent until that guest reconnects and
+takes it back. A guest whose install lost its key (a new device) takes a seat
+the host reopened (`ReopenSeat`, the waiting prompt's Open seat): the next key
+the room does not know takes it under the old name, with its latest view. Once
+the game is over Continue offers neither side's game. Until Play again, a guest
+that reconnects through the Multiplayer page's Rejoin is shown the game's end
+again, but a crash of the host's app ends the room. The test
+`vellum_client/tests/all/recovery.rs` crashes the host's app, the guest's and
+both at each stage of a game (the lobby, the mulligan, a spell on the stack, a
+seat with the agent, between games, after a rewind) and checks that each seat
+sees what it saw before.
 
 The human plays under the smart stops of §15 by default. A setting switches to
 the exact profile, which offers every priority. Milestone 1 offers a game

@@ -42,6 +42,7 @@ mod nav_game;
 mod offline_services;
 mod pair;
 mod playground;
+mod recovery;
 mod rejoin;
 mod session;
 mod settings;
