@@ -1,9 +1,9 @@
 //! Scheduled platform checks run on a pinned master. An overdue sweep runs as an
 //! internal verb so a landing or tip round can stop it and reclaim the last tree.
-//! A sweep past its repair deadline holds a spare tree that nothing stops, and a one-check
-//! sweep that late keeps it past its turn.
+//! A sweep past its repair deadline holds a spare tree that nothing stops, or else the last
+//! tree ahead of idle work, and a one-check sweep that late keeps it past its turn.
 use super::{Arc, Checks, Context, Duration, Error, MachineTrees, Parts, Result, Server, thread};
-use crate::idle::{AUDIT_HOLDER, LANDING_HOLDER, REPAIR_HOLDER, ServerJobs};
+use crate::idle::{AUDIT_HOLDER, LANDING_HOLDER, OVERDUE_HOLDER, REPAIR_HOLDER, ServerJobs};
 use crate::land::env::LandTrees;
 use crate::server::{Verb, error_reply};
 use ignite_core::protocol::Class;
@@ -164,16 +164,18 @@ impl NativeSweep {
         let tracked = crate::steps::current().and_then(|a| a.handle()).is_some();
         let lease = if reserve && tracked {
             // A sweep past its repair deadline first takes a spare tree that no landing
-            // may stop, stopping an idle audit for it if need be, and only then the last
-            // free tree, which a landing can take back.
-            let spare = if job.repair(ctx.clock.now()) {
-                self.trees.lease_landing_keeping(REPAIR_HOLDER, target, 1)
+            // may stop, stopping an idle audit for it if need be. Without one it takes the
+            // last free tree, which a landing can take back, again stopping an idle audit
+            // for it: a sweep that waited for a spare tree behind a tip round, a landing
+            // and an idle job never ran. A sweep not yet that late takes the last free tree
+            // only when no idle job holds it.
+            if job.repair(ctx.clock.now()) {
+                match self.trees.lease_landing_keeping(REPAIR_HOLDER, target, 1) {
+                    Ok(None) => self.trees.lease_landing(OVERDUE_HOLDER, target),
+                    leased => leased,
+                }
             } else {
-                Ok(None)
-            };
-            match spare {
-                Ok(None) => self.trees.lease_landing(AUDIT_HOLDER, target),
-                leased => leased,
+                self.trees.lease_landing(AUDIT_HOLDER, target)
             }
         } else {
             self.trees.lease_landing_keeping(LANDING_HOLDER, target, 1)

@@ -124,7 +124,7 @@ fn ordinary_limit(total: u32) -> u32 {
 /// Only idle jobs that can be stopped through their owner may borrow the reserved slots.
 /// Otherwise a full set of ticket caches can keep every warm tree out of reach of audits.
 pub(super) fn idle_needs_ordinary_slot(holder: Option<&str>, owned: bool) -> bool {
-    crate::idle::is_idle_holder(holder) && !(owned && holder == Some(crate::idle::AUDIT_HOLDER))
+    crate::idle::is_idle_holder(holder) && !(owned && crate::idle::is_stoppable_holder(holder))
 }
 
 fn uses_ordinary_slot(row: &rows::Tree) -> bool {

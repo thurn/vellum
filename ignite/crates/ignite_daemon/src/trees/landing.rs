@@ -361,6 +361,10 @@ impl Trees {
     /// trees, an idle audit held one, so the day-overdue sweep found no spare tree, took
     /// the last one as stoppable work, and lost it to the next landing. It stops the audit
     /// only when the audit's tree would leave more than `keep_free` trees free.
+    ///
+    /// Such a sweep that finds no spare tree asks again for the last one under
+    /// [`crate::idle::OVERDUE_HOLDER`], and may stop an audit for it: an overdue check comes
+    /// before idle work, while a landing or tip round can still stop the sweep in turn.
     fn take_from_idle(
         &self,
         holder: &str,
@@ -402,17 +406,27 @@ impl Trees {
         self.take_free_landing(holder, owner, tip, keep_free, products)
     }
 
-    /// Ask one audit to give back its tree or build slot. The caller must release
-    /// the tree lock before waiting for the job to finish.
+    /// Ask one audit, or an overdue sweep on the last tree, to give back its tree or build
+    /// slot. A native sweep stops only an audit, never another sweep's lease. The caller must
+    /// release the tree lock before waiting for the job to finish.
     pub(super) fn stop_audit_for<'a>(
         &self,
         holder: &str,
         rows: impl Iterator<Item = &'a ignite_store::local::rows::Tree>,
     ) -> Option<std::sync::Arc<crate::steps::Activity>> {
+        let sweep = matches!(
+            holder,
+            crate::idle::REPAIR_HOLDER | crate::idle::OVERDUE_HOLDER
+        );
         rows.filter(|row| {
+            let victim = row.ticket.as_deref();
             row.kind == Kind::Landing.as_str()
                 && row.state == store::State::Landing.as_str()
-                && row.ticket.as_deref() == Some(crate::idle::AUDIT_HOLDER)
+                && if sweep {
+                    victim == Some(crate::idle::AUDIT_HOLDER)
+                } else {
+                    crate::idle::is_stoppable_holder(victim)
+                }
         })
         .find_map(|row| {
             let job = Handle::new(row.owner.clone()?).ok()?;

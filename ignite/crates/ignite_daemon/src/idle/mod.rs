@@ -70,6 +70,19 @@ pub(crate) const AUDIT_HOLDER: &str = "idle audit";
 /// the sweep kept a long matrix from ever finishing.
 pub(crate) const REPAIR_HOLDER: &str = "overdue native sweep";
 
+/// A native sweep a day overdue that found no spare tree takes the last free one under this
+/// holder, stopping an idle audit for it if need be. A landing or tip round can stop it as it
+/// stops an audit. On jarvis, with a tip round and a landing each in a tree and an idle job in
+/// the third, day-overdue `client-gate` and `client-frame-trend` sweeps found no spare tree and
+/// no free one for four hours: the last-tree lease ran as idle work, which stops no other.
+pub(crate) const OVERDUE_HOLDER: &str = "overdue native sweep on the last tree";
+
+/// Whether a landing or tip round that finds no free tree may stop the verb holding a tree
+/// under `holder` and take the tree.
+pub(crate) fn is_stoppable_holder(holder: Option<&str>) -> bool {
+    matches!(holder, Some(AUDIT_HOLDER | OVERDUE_HOLDER))
+}
+
 /// The holder of a landing tree leased by a manual scoped rebuild (`ignite rebuild <name>
 /// --count-crates ... --at <sha>`). Not an idle holder: it is a foreground ticket command, so
 /// it may take the last free landing tree and is not preempted mid-measurement.
