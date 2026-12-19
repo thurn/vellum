@@ -13,6 +13,12 @@ impl Ctx {
                 let kind = Kind::of_zone(zone);
                 self.noun(filter, kind).singular_counted(kind)
             }
+            // "For each other creature you control": `objects` would say "each other
+            // creature", and "for each each other creature" repeats the word.
+            Objects::Other(&Objects::All { zone, filter }) => {
+                let kind = Kind::of_zone(zone);
+                format!("other {}", self.noun(filter, kind).singular_counted(kind))
+            }
             Objects::InZoneOf {
                 zone,
                 players,

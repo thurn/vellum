@@ -1,4 +1,7 @@
-use crate::prelude::{Ability, Amount, Condition, Effect, Players, gain_life, if_then, you};
+use crate::prelude::{
+    Ability, Amount, Condition, Effect, Filter, Objects, Players, Types, gain_life, if_then,
+    permanents, you,
+};
 use crate::render::render_ability;
 
 /// The second sentence of Kaito, Bane of Nightmares's "0: Surveil 2. Then draw a card for each
@@ -148,5 +151,22 @@ fn hand_size_uses_the_affected_players_possessive() {
     assert_eq!(
         render_ability(&Ability::rule_change(&FOUR)),
         "Each opponent's maximum hand size is four."
+    );
+}
+
+/// Speakeasy Server's "you gain 1 life for each other creature you control": the count says
+/// "other creature", not "each other creature", after "for each".
+#[test]
+fn a_count_of_other_creatures_renders_without_a_second_each() {
+    static GAIN: Effect = Effect::GainLife {
+        player: you(),
+        amount: Amount::Count(&Objects::Other(&permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ])))),
+    };
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&GAIN)),
+        "You gain 1 life for each other creature you control."
     );
 }
