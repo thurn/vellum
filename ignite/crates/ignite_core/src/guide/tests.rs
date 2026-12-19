@@ -92,6 +92,7 @@ fn justiciar_relaxes_constraints_or_files_a_person_ticket_with_an_interim_path()
         "fake data, a stub",
         "depends on the person's ticket",
         "Nothing in the pool waits on the person",
+        "Out of credit or quota is no such case",
     ] {
         assert!(flat.contains(phrase), "missing {phrase}: {justiciar}");
     }

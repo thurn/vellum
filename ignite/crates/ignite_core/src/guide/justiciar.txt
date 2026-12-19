@@ -29,10 +29,10 @@ Back up first. Pause the fleet with ignite emergency declare or adopt
 
 One ticket that cannot be completed as written is yours (hard work goes back
 to its worker): relax the self-imposed constraint, record why, release it.
-Only the person can unblock it: file a ticket --needs person with the need,
-and rewrite the work to go on now with fake data, a stub or a fixture; the
-swap-in is a ticket that depends on the person's ticket. Nothing in the pool
-waits on the person.
+Only the person can unblock it: file a --needs person ticket, and rewrite the
+work to go on now with fake data, a stub or a fixture; the swap-in depends on
+the person's ticket. Nothing in the pool waits on the person. Out of credit or
+quota is no such case: the person knows, and the probe resumes the provider.
 A ticket that waits (a clock, logs, a machine) never holds other work: do
 now what can be done now; label machine-only work machine:<machine>.
 A deadlock: trace the blocking edges (an unowned, closed or cancelled
