@@ -78,8 +78,8 @@ fn modified_creatures_attack_as_though_they_had_no_defender() {
 /// keyword is "without flying", not "that isn't a permanent with flying".
 #[test]
 fn a_target_without_a_keyword_renders_as_without() {
-    use crate::{Duration, Filter, Keywords, Modification, TargetKind, TargetSpec};
     use crate::effect::build::{modify, target};
+    use crate::{Duration, Filter, Keywords, Modification, TargetKind, TargetSpec};
     static EFFECT: crate::Effect = modify(
         target(),
         &[Modification::AddKeywords(Keywords::FLYING)],
@@ -93,9 +93,7 @@ fn a_target_without_a_keyword_renders_as_without() {
             Filter::Not(&Filter::Keywords(Keywords::FLYING)),
         ]),
     );
-    let ability = Ability::spell()
-        .target(&SPEC)
-        .effect(&EFFECT);
+    let ability = Ability::spell().target(&SPEC).effect(&EFFECT);
     assert_eq!(
         render_ability(&ability),
         "Target attacking creature without flying gains flying until end of turn."
