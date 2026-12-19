@@ -25,6 +25,7 @@ from vellum_tools import (
     xmage_guards,
     xmage_java,
     xmage_payment,
+    xmage_trample,
 )
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "scenarios-xmage.json"
@@ -2337,3 +2338,20 @@ def test_a_payment_xmage_chooses_is_unsupported_with_a_source_that_asks_a_color(
         payments.pay(
             "playerA", "1, PhaseStep.PRECOMBAT_MAIN", False, ["Gemstone Mine"], [], None
         )
+
+
+def test_a_trampler_with_no_power_queues_no_damage_division() -> None:
+    # CR 510.1a: a creature with no power assigns no combat damage, and XMage asks nothing of it.
+    faces = xmage_java.Faces.load(
+        card_store.STORE, ["Colossal Dreadmaw", "Snapcaster Mage"]
+    )
+    combatants: list[card_facts.Json] = [
+        {"card": "Colossal Dreadmaw", "trample": True, "power": 0, "lethal": 6},
+        {"card": "Snapcaster Mage", "trample": False, "power": 2, "lethal": 1},
+    ]
+    assert (
+        xmage_trample.trample_amount(
+            faces, "Colossal Dreadmaw", "Snapcaster Mage", combatants
+        )
+        is None
+    )

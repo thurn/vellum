@@ -35,6 +35,10 @@ def trample_amount(
     granted = any(c.get("card") == attacker and c.get("trample") for c in facts)
     if not printed and not granted:
         return None
+    # CR 510.1a: "Each attacking creature and each blocking creature assigns combat damage
+    # equal to its power." A trampler with no power has nothing to divide, so XMage asks nothing.
+    if any(c.get("card") == attacker and c.get("power", 1) <= 0 for c in facts):
+        return None
     lethal = {cast(int, c["lethal"]) for c in facts if c.get("card") == blocker}
     if len(lethal) > 1:
         raise Unsupported(

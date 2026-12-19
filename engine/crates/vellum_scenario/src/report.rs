@@ -171,7 +171,8 @@ pub struct Position {
     /// At a choice of blockers, each creature on the battlefield: whether it has trample now,
     /// which another permanent may grant, and the damage that is lethal to it now, its
     /// toughness less the damage marked on it. An oracle that asks how a blocked trampler
-    /// divides its damage gets the blocker lethal damage from here.
+    /// divides its damage gets the blocker lethal damage from here. A creature with no power
+    /// assigns no combat damage (CR 510.1a), so an oracle asks nothing of it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub combatants: Vec<Combatant>,
 }
@@ -181,6 +182,7 @@ pub struct Position {
 pub struct Combatant {
     pub card: &'static str,
     pub trample: bool,
+    pub power: i64,
     pub lethal: i64,
 }
 

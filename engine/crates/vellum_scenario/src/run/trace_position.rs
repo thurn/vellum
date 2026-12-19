@@ -229,6 +229,7 @@ impl<L: Layout> Runner<L> {
             .map(|&slot| Combatant {
                 card: self.name(slot),
                 trample: self.s.keywords(&self.t, slot).matches(Keywords::TRAMPLE),
+                power: vellum_engine::Number::to_i64(self.s.power(&self.t, slot)),
                 lethal: vellum_engine::Number::to_i64(self.s.toughness(&self.t, slot))
                     - i64::try_from(vellum_engine::UnsignedNumber::to_u64(
                         self.s.object(slot).damage(),
