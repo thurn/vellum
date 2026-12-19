@@ -289,6 +289,8 @@ pub struct Scratch {
     near: Vec<u32>,
     overlapping: Vec<(u32, bool)>,
     free: Vec<bool>,
+    /// Which columns of `grid` `Grid::first_free_rect` has tested.
+    tested: Vec<bool>,
     open: Vec<bool>,
     cells: Vec<(Vec2, f32)>,
     pub(crate) last_free_rect: Option<Rect>,
@@ -405,13 +407,7 @@ pub fn has_free_rect_in(
     if scratch.grid.clear_square(frame, index, min) {
         return true;
     }
-    scratch
-        .grid
-        .free_cells_prepared(frame, index, true, &mut scratch.free);
-    if scratch
-        .grid
-        .search(&scratch.free, min, true, &mut scratch.open)
-        .is_some()
+    if first_free_rect(frame, index, min, scratch).is_some()
         || scratch.grid.fits_between_edges(frame, index, min)
     {
         return true;
@@ -435,13 +431,19 @@ pub fn has_free_rect_in(
     scratch
         .grid
         .build_cells_from_pick_table(frame, index, shear_area, shear);
-    scratch
-        .grid
-        .free_cells_prepared(frame, index, true, &mut scratch.free);
-    scratch
-        .grid
-        .search(&scratch.free, min, true, &mut scratch.open)
-        .is_some()
+    first_free_rect(frame, index, min, scratch).is_some()
+}
+
+/// `Grid::first_free_rect` on `scratch.grid`, in `scratch`'s buffers.
+fn first_free_rect(frame: &Frame, index: u32, min: Size, scratch: &mut Scratch) -> Option<Rect> {
+    let Scratch {
+        grid,
+        free,
+        tested,
+        open,
+        ..
+    } = scratch;
+    grid.first_free_rect(frame, index, min, free, tested, open)
 }
 
 /// The elements of a frame filed by the squares of the screen their boxes touch, so that finding

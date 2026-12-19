@@ -7,12 +7,12 @@
 //! such as a card covered 90 percent or more, so everything left in it that is interactive must
 //! be reached.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
 use kit_frame::frame::{ElementId, Frame, Place, Role};
-use kit_scene::focus_search::{Direction, jump_group, nearest, next_group};
+use kit_scene::focus_search::{jump_group, nearest_each, next_group};
 use kit_scene::hit::{Overlaps, bounds, hit, hit_with_overlaps, is_within};
 use kit_scene::targets::{Group, Target};
 use kit_ui::input::Rect;
@@ -137,31 +137,26 @@ pub fn navigable_with_overlaps(
 
 /// The targets reached by navigation starting with no focus.
 fn reached_targets(frame: &Frame, targets: &[Target], initial: Option<usize>) -> Vec<bool> {
-    let numbers: BTreeSet<u8> = targets
-        .iter()
-        .filter_map(|target| match target.group {
-            Group::Table(number) => Some(number),
-            Group::Edge | Group::Sheet => None,
-        })
-        .collect();
+    // Each table group's targets with their places in `targets`, so that the key for one
+    // group looks only at that group's targets. In the same order, they give `jump_group` the
+    // same answer.
+    let mut groups = BTreeMap::<u8, (Vec<Target>, Vec<usize>)>::new();
+    for (index, target) in targets.iter().enumerate() {
+        if let Group::Table(number) = target.group {
+            let (members, places) = groups.entry(number).or_default();
+            members.push(*target);
+            places.push(index);
+        }
+    }
     let keys = |from: Option<&Target>, out: &mut Vec<usize>| {
-        if from.is_some() {
-            for direction in [
-                Direction::Up,
-                Direction::Down,
-                Direction::Left,
-                Direction::Right,
-            ] {
-                out.extend(nearest(targets, from, direction));
-            }
+        if let Some(from) = from {
+            out.extend(nearest_each(targets, from).into_iter().flatten());
         }
         out.extend(next_group(targets, from, true));
         out.extend(next_group(targets, from, false));
-        out.extend(
-            numbers
-                .iter()
-                .filter_map(|&number| jump_group(targets, from, number)),
-        );
+        out.extend(groups.iter().filter_map(|(&number, (members, places))| {
+            jump_group(members, from, number).map(|at| places[at])
+        }));
     };
     let mut reached = vec![false; targets.len()];
     let lists: Vec<_> = targets
@@ -176,18 +171,33 @@ fn reached_targets(frame: &Frame, targets: &[Target], initial: Option<usize>) ->
             rows.entry(*list).or_default().push(index);
         }
     }
+    // A target is marked reached when a key first lands on it, and the keys from it are worked
+    // out when it leaves `queue`. Once every target is marked, the keys from those still queued
+    // can reach nothing new, so the search stops there. Each frame judged asks this of every
+    // target, and every key looks at every target.
+    let mut landed = Vec::new();
+    landed.extend(initial);
+    keys(None, &mut landed);
     let mut queue = Vec::new();
-    queue.extend(initial);
-    keys(None, &mut queue);
-    while let Some(index) = queue.pop() {
-        if std::mem::replace(&mut reached[index], true) {
-            continue;
+    let mut unreached = targets.len();
+    loop {
+        for index in landed.drain(..) {
+            if !std::mem::replace(&mut reached[index], true) {
+                unreached -= 1;
+                queue.push(index);
+            }
         }
-        keys(Some(&targets[index]), &mut queue);
+        if unreached == 0 {
+            break;
+        }
+        let Some(index) = queue.pop() else {
+            break;
+        };
+        keys(Some(&targets[index]), &mut landed);
         // Up and Down wrap through a list's rows, scrolling where needed. Once any row or
         // the list itself is reached, all the listed rows are reachable. Expand the list once.
         if let Some(rows) = lists[index].and_then(|list| rows.remove(&list)) {
-            queue.extend(rows);
+            landed.extend(rows);
         }
     }
     reached

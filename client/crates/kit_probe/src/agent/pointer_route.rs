@@ -15,15 +15,18 @@ use kit_scene::hit::{bounds, hit, is_within, visible_bounds};
 /// Reachable, by the pointer's route: for every interactive flat-layer element that a hit test of
 /// `frame` at the centre of its visible part reaches, `route` at that centre (the element the
 /// live pointer would hover and press there, or `None` when it reaches no screen-layer element)
-/// gives that element or one inside it. Cards are judged by the frame's own hit test alone, since
+/// gives that element or one inside it. `route` is asked once, for every such centre in turn,
+/// and answers each in the same order. Cards are judged by the frame's own hit test alone, since
 /// the client routes them through the table.
 #[must_use]
 pub fn pointer_route(
     frame: &Frame,
     context: &Context,
-    route: impl Fn(Vec2) -> Option<ElementId>,
+    route: impl FnOnce(&[Vec2]) -> Vec<Option<ElementId>>,
 ) -> Vec<Fault> {
     let mut faults = Vec::new();
+    let mut judged = Vec::new();
+    let mut centres = Vec::new();
     for index in pressable(frame) {
         let element = &frame.resolved[index as usize];
         if element.role == Role::Card || element.place != Place::Layer {
@@ -35,7 +38,14 @@ pub fn pointer_route(
         if !hit(frame, center).is_some_and(|at| is_within(frame, at, index)) {
             continue;
         }
-        let routed = route(center);
+        judged.push(index);
+        centres.push(center);
+    }
+    if judged.is_empty() {
+        return faults;
+    }
+    let routes = route(&centres);
+    for (index, routed) in judged.into_iter().zip(routes) {
         let records = |id: ElementId| {
             (0..frame.resolved.len() as u32).filter(move |&other| {
                 let record = &frame.resolved[other as usize];

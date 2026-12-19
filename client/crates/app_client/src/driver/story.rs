@@ -18,7 +18,7 @@ impl Page {
         faults.extend(kit_probe::agent::pointer_route::pointer_route(
             frame,
             context,
-            |at| self.client.pointer_control(at),
+            |points| self.client.pointer_controls(points),
         ));
     }
 

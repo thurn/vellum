@@ -2605,5 +2605,10 @@
     "label": "The `client-interface` check pass draws a recording only at its check times, once each, instead of at every tick between them and twice at each animating instant. This relies on the client's frame being a function of its clock and inputs: the replay driver now draws again at one time while `Client::settling` says a draw changed what an earlier part of the frame read (the step row, prompt and revealed cards' pill read the table before it ended a script or opened a span), and a script compiled over frames compiles its steps by its clock rather than by frames drawn. On 2,953 checks (every 70th listed), interleaved runs on Dec 19, 2026 took 141.0 to 141.4 user-seconds before and 120.8 to 120.9 after (-14.5%), with the same verdicts. The family spent about 120 core-hours a week, so expected saving: about 17 core-hours a week.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The client-interface frame checks skip work that cannot change their answer: the free-rectangle search prunes closed rows and rectangles that cannot beat the best, the first-fit search for \"reachable\" tests grid columns only as it reaches them, \"navigable\" stops once every target is reached and finds all four arrow moves in one pass, the pointer route asks the screen layer for every control in one walk, and the main action button is found in one walk. On every 70th listed check (2,953 checks), Callgrind on every tenth of them counted 171.5 billion instructions before and 157.8 billion after (8.0%), and paired single-thread runs took 196.0 and 177.8 user CPU seconds on average (9.3%), with identical JSON output apart from timings.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

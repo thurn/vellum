@@ -23,8 +23,12 @@ impl Rect {
     /// meet: a hundredth of a logical point.
     pub const ROUNDING: f32 = 0.01;
 
+    // Each method is `#[inline]`: hit testing and focus search call them millions of times in
+    // one batch of interface checks, and without it another crate cannot inline them.
+
     /// Whether `inner` lies wholly inside the rectangle, letting each edge of `inner` stick out
     /// by up to `slack` (`Rect::ROUNDING` for rounding alone, `0.0` for none).
+    #[inline]
     #[must_use]
     pub fn encloses(self, inner: Self, slack: f32) -> bool {
         inner.x >= self.x - slack
@@ -34,24 +38,28 @@ impl Rect {
     }
 
     /// The point halfway across and halfway down the rectangle.
+    #[inline]
     #[must_use]
     pub fn centre(self) -> Vec2 {
         Vec2::new(self.x + self.width / 2.0, self.y + self.height / 2.0)
     }
 
     /// The x of the right edge.
+    #[inline]
     #[must_use]
     pub fn right(self) -> f32 {
         self.x + self.width
     }
 
     /// The y of the bottom edge.
+    #[inline]
     #[must_use]
     pub fn bottom(self) -> f32 {
         self.y + self.height
     }
 
     /// Whether `point` lies inside the rectangle or on its edge.
+    #[inline]
     #[must_use]
     pub fn contains(self, point: Vec2) -> bool {
         point.x >= self.x

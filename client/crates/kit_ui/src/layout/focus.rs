@@ -5,6 +5,8 @@
 //! holds the focus is shown (`Element::holds_focus`, or a context menu), Tab moves only among
 //! the elements inside it, as a modal dialog keeps the browser's focus.
 
+use std::collections::BTreeSet;
+
 use glam::Vec2;
 
 use super::{Layer, Node};
@@ -256,6 +258,33 @@ impl Layer {
     #[must_use]
     pub fn press_of(&self, id: ElementId) -> Option<&Action> {
         self.find(id)?.element.press.as_ref()
+    }
+
+    /// Every id whose press, as `press_of` gives it, `wanted` accepts, in tree order. It walks
+    /// the screen once, for a caller that would otherwise ask `press_of` of many ids, each of
+    /// which walks the screen up to its node.
+    #[must_use]
+    pub fn ids_pressing(&self, wanted: impl Fn(&Action) -> bool) -> Vec<ElementId> {
+        // `press_of` reads the first node with the id in tree order, so a later node with the
+        // same id is passed over.
+        fn walk(
+            node: &Node,
+            wanted: &dyn Fn(&Action) -> bool,
+            seen: &mut BTreeSet<ElementId>,
+            out: &mut Vec<ElementId>,
+        ) {
+            if seen.insert(node.id) && node.element.press.as_ref().is_some_and(wanted) {
+                out.push(node.id);
+            }
+            for child in &node.children {
+                walk(child, wanted, seen, out);
+            }
+        }
+        let mut out = Vec::new();
+        if let Some(screen) = &self.screen {
+            walk(screen, &wanted, &mut BTreeSet::new(), &mut out);
+        }
+        out
     }
 
     /// The screen's node `id`.

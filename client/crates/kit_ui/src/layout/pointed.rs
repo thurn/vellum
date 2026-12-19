@@ -10,7 +10,7 @@ use crate::element::{Action, Anchor};
 use crate::input::Rect;
 use crate::scroll::Viewport;
 use kit_base::geometry::plane::Zoom;
-use kit_frame::frame::picking::{Area, hit_test};
+use kit_frame::frame::picking::Area;
 use kit_frame::frame::{ElementId, Role, ScreenClip};
 
 /// A live screen node and the input affordances of its containing branch.
@@ -34,24 +34,28 @@ struct Branch {
     control: bool,
 }
 
-struct Pick<'a, 'test, T> {
+/// A child-first walk of the live input nodes in reverse paint order, offering each to `offer`
+/// with the area a press must land in and its branch. `offer` says when it has every answer it
+/// needs, which ends the walk.
+struct Pick<'a, 'offer> {
     layer: &'a Layer,
     open: bool,
     wheel: Option<(Vec2, f32)>,
-    test: &'test dyn Fn(Area, (&'a Node, Rect, Branch)) -> Option<T>,
+    offer: &'offer mut dyn FnMut(Area, (&'a Node, Rect, Branch)) -> bool,
 }
 
-impl<'a, T> Pick<'a, '_, T> {
+impl<'a> Pick<'a, '_> {
+    /// Offers the nodes under `node` and then `node` itself. Returns whether the walk is done.
     fn visit(
-        &self,
+        &mut self,
         node: &'a Node,
         (origin, zoom): (Vec2, Zoom),
         clip: Option<ScreenClip>,
         branch: Branch,
         children: impl Iterator<Item = &'a Node>,
-    ) -> Option<T> {
+    ) -> bool {
         if !node.accepts_input(self.open) {
-            return None;
+            return false;
         }
         let geometry = self
             .layer
@@ -78,41 +82,45 @@ impl<'a, T> Pick<'a, '_, T> {
                 ),
             passes: branch.passes || node.element.style.passes,
         };
-        let mut children = children;
-        (children.find_map(|child| match child.element.anchor {
-            Some(_) => self.node(
-                child,
-                (child.corner()?, zoom),
-                None,
+        for child in children {
+            let done = match child.element.anchor {
+                Some(_) => child.corner().is_some_and(|corner| {
+                    self.node(
+                        child,
+                        (corner, zoom),
+                        None,
+                        Branch {
+                            scroller: None,
+                            ..branch
+                        },
+                    )
+                }),
+                None => self.node(child, (inside, zoom), inside_clip, branch),
+            };
+            if done {
+                return true;
+            }
+        }
+        (self.offer)(
+            Area::Rect(rect, masked.or(clip).map(|clip| clip.bounds)),
+            (
+                node,
+                rect,
                 Branch {
-                    scroller: None,
+                    control: ancestor_control,
                     ..branch
                 },
             ),
-            None => self.node(child, (inside, zoom), inside_clip, branch),
-        }))
-        .or_else(|| {
-            (self.test)(
-                Area::Rect(rect, masked.or(clip).map(|clip| clip.bounds)),
-                (
-                    node,
-                    rect,
-                    Branch {
-                        control: ancestor_control,
-                        ..branch
-                    },
-                ),
-            )
-        })
+        )
     }
 
     fn node(
-        &self,
+        &mut self,
         node: &'a Node,
         space: (Vec2, Zoom),
         clip: Option<ScreenClip>,
         branch: Branch,
-    ) -> Option<T> {
+    ) -> bool {
         self.visit(node, space, clip, branch, node.children.iter().rev())
     }
 }
@@ -162,43 +170,93 @@ impl Layer {
         open: bool,
         wheel: Option<(Vec2, f32)>,
     ) -> Option<PointerTarget> {
-        // Context menus and dropdown lists own presses within their bounds, including over HUD
-        // floats and over the rows after their field. The pick asks the last row first, so
-        // without this the row under an open list's lower items would take them. Inside a modal,
-        // such as the Settings sheet over a game, a list in the modal owns them in the same way.
-        let menu_only = open && self.menu_open_in_input(open);
+        let menu_only = self.menu_only(open);
         self.pick(point, open, wheel, |node, rect, branch| {
-            if menu_only && !branch.menu {
-                return None;
+            self.pointer_target_of(menu_only, node, rect, branch)
+        })
+    }
+
+    /// The id of `pointer_target` without a wheel at each of `points`, from one walk of the
+    /// nodes instead of one per point. Which node takes a point never depends on the other
+    /// points, and a node is offered to every point still without one. The pointer-route
+    /// interface check asks this of the centre of every control in each frame it judges.
+    #[must_use]
+    pub fn pointer_target_ids(&self, points: &[Vec2], open: bool) -> Vec<Option<ElementId>> {
+        let menu_only = self.menu_only(open);
+        let mut found = vec![None; points.len()];
+        let mut left = points.len();
+        if left == 0 {
+            return found;
+        }
+        self.walk(open, None, &mut |area, (node, rect, branch)| {
+            // What the node gives a press does not depend on where in it the press lands.
+            let mut target: Option<Option<ElementId>> = None;
+            for (&point, slot) in points.iter().zip(&mut found) {
+                if slot.is_some() || !area.contains(point) {
+                    continue;
+                }
+                let id = *target.get_or_insert_with(|| {
+                    self.pointer_target_of(menu_only, node, rect, branch)
+                        .map(|target| target.id)
+                });
+                if id.is_some() {
+                    *slot = id;
+                    left -= 1;
+                }
             }
-            let element = &node.element;
-            let tooltip = self.tooltip_of(&element.name, element.role);
-            let menu = matches!(
-                element.anchor,
-                Some(Anchor::Menu(_) | Anchor::Submenu | Anchor::Dropdown)
-            );
-            let takes_input = element.press.is_some() || element.focus || tooltip.is_some();
-            let scrolls = branch.scroller.is_some_and(|(id, _)| id == node.id);
-            let shown = element.show.map(kit_frame::frame::Show::object_id);
-            let panel = !branch.passes
-                && !branch.control
-                && (element.role == Role::Player
-                    || element.style.background.is_some_and(|color| color[3] > 0)
-                    || !element.style.backdrop_filter.is_empty());
-            if !(takes_input || scrolls || menu || panel || shown.is_some()) {
-                return None;
-            }
-            Some(PointerTarget {
-                id: node.id,
-                role: element.role,
-                press: element.press.clone().map(|press| (press, element.enabled)),
-                shown,
-                focus: element.focus,
-                slider: (element.enabled && element.role == Role::Slider).then_some(rect),
-                scroller: branch.scroller,
-                menu: branch.menu,
-                tooltip,
-            })
+            left == 0
+        });
+        found
+    }
+
+    /// Whether context menus and dropdown lists own presses within their bounds, including
+    /// over HUD floats and over the rows after their field. The pick asks the last row first,
+    /// so without this the row under an open list's lower items would take them. Inside a
+    /// modal, such as the Settings sheet over a game, a list in the modal owns them in the
+    /// same way.
+    fn menu_only(&self, open: bool) -> bool {
+        open && self.menu_open_in_input(open)
+    }
+
+    /// What `node`, painted at `rect` in `branch`, gives a press that lands on it, or `None`
+    /// when the press goes on to the nodes painted under it.
+    fn pointer_target_of(
+        &self,
+        menu_only: bool,
+        node: &Node,
+        rect: Rect,
+        branch: Branch,
+    ) -> Option<PointerTarget> {
+        if menu_only && !branch.menu {
+            return None;
+        }
+        let element = &node.element;
+        let tooltip = self.tooltip_of(&element.name, element.role);
+        let menu = matches!(
+            element.anchor,
+            Some(Anchor::Menu(_) | Anchor::Submenu | Anchor::Dropdown)
+        );
+        let takes_input = element.press.is_some() || element.focus || tooltip.is_some();
+        let scrolls = branch.scroller.is_some_and(|(id, _)| id == node.id);
+        let shown = element.show.map(kit_frame::frame::Show::object_id);
+        let panel = !branch.passes
+            && !branch.control
+            && (element.role == Role::Player
+                || element.style.background.is_some_and(|color| color[3] > 0)
+                || !element.style.backdrop_filter.is_empty());
+        if !(takes_input || scrolls || menu || panel || shown.is_some()) {
+            return None;
+        }
+        Some(PointerTarget {
+            id: node.id,
+            role: element.role,
+            press: element.press.clone().map(|press| (press, element.enabled)),
+            shown,
+            focus: element.focus,
+            slider: (element.enabled && element.role == Role::Slider).then_some(rect),
+            scroller: branch.scroller,
+            menu: branch.menu,
+            tooltip,
         })
     }
 
@@ -208,6 +266,8 @@ impl Layer {
         self.input_modal(open).is_some()
     }
 
+    /// The first value `want` gives for a node whose area holds `point`, in the order `walk`
+    /// offers them.
     fn pick<T>(
         &self,
         point: Vec2,
@@ -215,65 +275,88 @@ impl Layer {
         wheel: Option<(Vec2, f32)>,
         want: impl Fn(&Node, Rect, Branch) -> Option<T>,
     ) -> Option<T> {
-        hit_test(
-            point,
-            |test| {
-                let pick = Pick {
-                    layer: self,
-                    open,
-                    wheel,
-                    test,
-                };
-                let branch = Branch::default();
-                if let Some(modal) = self.input_modal(open) {
-                    let point = match modal.element.anchor {
-                        Some(_) => modal.corner()?,
-                        None => Vec2::ZERO,
-                    };
-                    return pick.node(modal, (point, Zoom::IDENTITY), None, branch);
-                }
-                let floats = |under: bool| {
-                    (self.floats.iter().rev())
-                        .filter(move |float| float.id.under_screen() == under)
-                        .find_map(|float| {
-                            let corner = float.corner()?;
-                            let rect = float.node.rect;
-                            let pivot = corner + Vec2::new(rect.width, rect.height) / 2.0;
-                            let zoom = Zoom::around(pivot, float.look.scale);
-                            pick.node(&float.node, (corner, zoom), None, branch)
-                        })
-                };
-                let over_floats = self
-                    .screen
-                    .iter()
-                    .flat_map(|node| node.children.iter().rev())
-                    .filter(|child| super::write::above_floats(child))
-                    .find_map(|child| {
-                        let corner = match child.element.anchor {
-                            Some(_) => child.corner()?,
-                            None => Vec2::ZERO,
-                        };
-                        pick.node(child, (corner, Zoom::IDENTITY), None, branch)
-                    });
-                over_floats
-                    .or_else(|| floats(false))
-                    .or_else(|| {
-                        let node = self.screen.as_ref()?;
-                        let corner = match node.element.anchor {
-                            Some(_) => node.corner()?,
-                            None => Vec2::ZERO,
-                        };
-                        let children = node
-                            .children
-                            .iter()
-                            .rev()
-                            .filter(|child| !super::write::above_floats(child));
-                        pick.visit(node, (corner, Zoom::IDENTITY), None, branch, children)
+        let mut found = None;
+        self.walk(open, wheel, &mut |area, (node, rect, branch)| {
+            if area.contains(point) {
+                found = want(node, rect, branch);
+            }
+            found.is_some()
+        });
+        found
+    }
+
+    /// Offers the live input nodes to `offer` in the order a press finds them (`hit`): the
+    /// modal overlay's alone when one owns the input; otherwise the screen's children drawn
+    /// above the floats, the floats drawn over the screen, the rest of the screen, and the
+    /// floats drawn under it. Stops once `offer` returns true.
+    fn walk<'a>(
+        &'a self,
+        open: bool,
+        wheel: Option<(Vec2, f32)>,
+        offer: &mut dyn FnMut(Area, (&'a Node, Rect, Branch)) -> bool,
+    ) {
+        let mut pick = Pick {
+            layer: self,
+            open,
+            wheel,
+            offer,
+        };
+        let branch = Branch::default();
+        if let Some(modal) = self.input_modal(open) {
+            let point = match modal.element.anchor {
+                Some(_) => modal.corner(),
+                None => Some(Vec2::ZERO),
+            };
+            if let Some(point) = point {
+                pick.node(modal, (point, Zoom::IDENTITY), None, branch);
+            }
+            return;
+        }
+        let floats = |pick: &mut Pick<'a, '_>, under: bool| {
+            (self.floats.iter().rev())
+                .filter(|float| float.id.under_screen() == under)
+                .any(|float| {
+                    float.corner().is_some_and(|corner| {
+                        let rect = float.node.rect;
+                        let pivot = corner + Vec2::new(rect.width, rect.height) / 2.0;
+                        let zoom = Zoom::around(pivot, float.look.scale);
+                        pick.node(&float.node, (corner, zoom), None, branch)
                     })
-                    .or_else(|| floats(true))
-            },
-            |(node, rect, branch)| want(node, rect, branch),
-        )
+                })
+        };
+        let over_floats = self
+            .screen
+            .iter()
+            .flat_map(|node| node.children.iter().rev())
+            .filter(|child| super::write::above_floats(child))
+            .any(|child| {
+                let corner = match child.element.anchor {
+                    Some(_) => child.corner(),
+                    None => Some(Vec2::ZERO),
+                };
+                corner
+                    .is_some_and(|corner| pick.node(child, (corner, Zoom::IDENTITY), None, branch))
+            });
+        if over_floats || floats(&mut pick, false) {
+            return;
+        }
+        let screen = self.screen.as_ref().is_some_and(|node| {
+            let corner = match node.element.anchor {
+                Some(_) => node.corner(),
+                None => Some(Vec2::ZERO),
+            };
+            corner.is_some_and(|corner| {
+                let children = node
+                    .children
+                    .iter()
+                    .rev()
+                    .filter(|child| !super::write::above_floats(child));
+                pick.visit(node, (corner, Zoom::IDENTITY), None, branch, children)
+            })
+        });
+        if !screen {
+            floats(&mut pick, true);
+        }
     }
 
     /// The enabled slider at `point`, leaving out what waits for the table unless the layer is `open`: its id, its press and its box
