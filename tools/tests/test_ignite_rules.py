@@ -335,7 +335,7 @@ def test_every_family_lists_its_checks_with_their_own_inputs(
     # The always set of docs/ignite.md.
     wanted = {
         "commit-subject", "conflict-markers", "file-length", "markdown-conflict-markers",
-        "justfile-format", "conventions", "card-names", "two-player",
+        "justfile-format", "conventions", "banned", "card-names", "two-player",
         "board-door", "discarded-push", "plan-references", "citations", "rulings",
         "rule-ownership", "divergences",
     }  # fmt: skip
@@ -395,8 +395,19 @@ def test_a_documentation_change_reruns_only_the_markdown_checks() -> None:
     }
     # And a change to rules code reads the rules checks, not the Markdown ones.
     code = reading("engine/crates/vellum_rules/src/combat/mod.rs")
-    assert {"two-player", "board-door", "file-length", "rule-ownership"} <= code
+    assert {
+        "banned",
+        "two-player",
+        "board-door",
+        "file-length",
+        "rule-ownership",
+    } <= code
     assert not code & {"markdown-conflict-markers", "citations-docs"}
+    # A change in vellum_cards triggers `banned`, while an unrelated crate does not.
+    assert "banned" in reading(
+        "engine/crates/vellum_cards/src/mutation/neighbours/targets.rs"
+    )
+    assert "banned" not in reading("engine/crates/vellum_kernel/src/state.rs")
 
 
 FORBIDDEN = {
@@ -546,3 +557,51 @@ def test_phase_drafts_has_no_verdict_without_the_phase_data(
     result = outcome("phase-drafts", root)
     assert result["outcome"] == "incomplete", result
     assert "offline" in str(result["message"])
+
+
+def test_banned_engine_types_are_rejected_except_in_allowed_files(
+    tmp_path: Path,
+) -> None:
+    root = repository(tmp_path)
+    write(
+        root,
+        "data/engine-banned.json",
+        (REPO / "data/engine-banned.json").read_text(encoding="utf-8"),
+    )
+
+    # A new clean file passes; a new file with a banned type fails.
+    write(root, f"{RULES}/new_clean.rs", "pub fn ok() {}\n")
+    assert passes("banned", root)
+    write(
+        root,
+        "engine/crates/vellum_cards/src/new_bad.rs",
+        "use std::collections::HashMap;\n",
+    )
+    fails_at("banned", root, "engine/crates/vellum_cards/src/new_bad.rs:1")
+    (root / "engine/crates/vellum_cards/src/new_bad.rs").unlink()
+
+    # A changed file introducing a banned clock fails, then passes once fixed.
+    write(root, f"{RULES}/new_clean.rs", "pub fn now() { let _ = Instant::now(); }\n")
+    fails_at("banned", root, f"{RULES}/new_clean.rs:1")
+    write(root, f"{RULES}/new_clean.rs", "pub fn ok() {}\n")
+    assert passes("banned", root)
+
+    # An allowed use in its scoped exception file passes.
+    targets = "engine/crates/vellum_cards/src/mutation/neighbours/targets.rs"
+    write(root, targets, "thread_local! { static TARGETS: () = (); }\n")
+    assert passes("banned", root)
+
+    # The same use outside its allowed file fails (including path-suffix lookalikes).
+    operands = "engine/crates/vellum_cards/src/mutation/neighbours/operands.rs"
+    write(root, operands, "thread_local! { static OPERANDS: () = (); }\n")
+    fails_at("banned", root, f"{operands}:1")
+    (root / operands).unlink()
+
+    lookalike = f"{RULES}/not_coverage.rs"
+    write(root, lookalike, "thread_local! { static X: () = (); }\n")
+    fails_at("banned", root, f"{lookalike}:1")
+    (root / lookalike).unlink()
+
+    # A different banned name in the scoped exception file still fails.
+    write(root, targets, "use std::collections::HashSet;\n")
+    fails_at("banned", root, f"{targets}:1")

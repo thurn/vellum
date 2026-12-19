@@ -1,0 +1,38 @@
+{
+  "directories": [
+    "engine/crates/vellum_rules/src",
+    "engine/crates/vellum_cards/src"
+  ],
+  "banned": [
+    "HashMap",
+    "HashSet",
+    "RandomState",
+    "std::time",
+    "Instant::",
+    "SystemTime",
+    "thread_local!",
+    "static mut"
+  ],
+  "exempt": [
+    {
+      "path": "coverage.rs",
+      "name": "thread_local!",
+      "reason": "The `coverage` feature's record of the abilities a game exercised, which only tests enable and the engine only writes, so no game depends on it."
+    },
+    {
+      "path": "approximate.rs",
+      "name": "thread_local!",
+      "reason": "A one-bit note that a payability answer was assumed. `engine/questions.rs` clears it before it computes the legal decisions and reads it right after, in the same call, so no value survives from one call or game to the next and no result depends on history."
+    },
+    {
+      "path": "mutation/neighbours.rs",
+      "name": "thread_local!",
+      "reason": "The mutation tester's record of the nodes it asked neighbours for, which only the `unmutated` report switches on and reads. No game runs the mutation code, so no game's result can depend on it."
+    },
+    {
+      "path": "vellum_cards/src/mutation/neighbours/targets.rs",
+      "name": "thread_local!",
+      "reason": "The mutation tester uses the current ability's targets to generate alternative target references. Only the tester reads them, and no game runs the tester."
+    }
+  ]
+}

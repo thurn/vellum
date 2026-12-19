@@ -38,6 +38,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import (
+    banned,
     board_door,
     bounded_quantity,
     card_diverge,
@@ -299,6 +300,10 @@ def phase_drafts_check(root: Path) -> list[str]:
         raise Incomplete(f"machine fault, not the change's: {reason}") from reason
 
 
+def banned_check(root: Path) -> list[str]:
+    return banned.check(root)
+
+
 def card_names_check(root: Path) -> list[str]:
     allowlist = root / "data" / "card-names-allowlist.json"
     return card_names.check(root, allowlist, card_names.current_index())
@@ -419,6 +424,16 @@ CHECKS: tuple[Check, ...] = (
             "docs/sample-decks/**",
             "docs/incidents/**",
             module("check_inputs"),
+        ),
+    ),
+    Check(
+        "banned",
+        "source",
+        banned_check,
+        (
+            *tree(banned.DIRECTORIES),
+            banned.POLICY,
+            module("banned"),
         ),
     ),
     Check(

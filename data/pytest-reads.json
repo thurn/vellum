@@ -14,6 +14,9 @@
       "data/audio/loops.json",
       "data/audio/manifest.json"
     ],
+    "tools/src/vellum_tools/banned.py": [
+      "data/engine-banned.json"
+    ],
     "tools/src/vellum_tools/bench.py": [
       "rust-toolchain.toml"
     ],
@@ -342,6 +345,7 @@
       "ignite/checks"
     ],
     "tools/tests/test_ignite_rules.py": [
+      "data/engine-banned.json",
       "ignite/checks/rules.toml"
     ],
     "tools/tests/test_ignite_rust.py": [
