@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 
 use app_client::Input;
 use app_client::command::{OpenRoom, Reply, SessionCommand};
+use game_art::faces::FaceList;
 use vellum_client::multiplayer::{Dial, Endpoint, Guest, Open, Remote, Timing};
 use vellum_client::session::{Live, Session};
 use vellum_host::Inbox;
@@ -137,9 +138,10 @@ struct Player {
     answered: Option<DecisionId>,
     decisions: usize,
     views: usize,
-    /// For the guest: every name its views showed, and every name the client was given a record of.
-    shown: HashSet<String>,
-    faces: HashSet<String>,
+    /// The face list the seat's client was last given (`Input::Cards`), and the first card a view
+    /// named that it had no face for, which that client would draw as the card back.
+    faces: FaceList,
+    faceless: Option<String>,
     last: Option<PlayerView>,
     over: Option<OutcomeView>,
 }
@@ -162,8 +164,8 @@ impl Player {
             answered: None,
             decisions: 0,
             views: 0,
-            shown: HashSet::new(),
-            faces: HashSet::new(),
+            faces: FaceList::default(),
+            faceless: None,
             last: None,
             over: None,
         }
@@ -526,13 +528,11 @@ impl Apps {
                 player.views += 1;
                 let session = update.session;
                 let view = update.view;
+                if player.faceless.is_none() {
+                    player.faceless = player.faces.faceless(&view).next().map(str::to_owned);
+                }
                 match who {
-                    Who::Guest | Who::Agent => {
-                        player.suspects.extend(hidden_names(&view));
-                        player
-                            .shown
-                            .extend(view.objects.iter().filter_map(|o| o.name.clone()));
-                    }
+                    Who::Guest | Who::Agent => player.suspects.extend(hidden_names(&view)),
                     Who::Host => player.named.extend(
                         (view.objects.iter())
                             .filter(|object| object.name.is_some())
@@ -573,9 +573,7 @@ impl Apps {
                 }
                 player.last = Some(view);
             }
-            Input::Cards(records) => player
-                .faces
-                .extend(records.cards.keys().chain(records.tokens.keys()).cloned()),
+            Input::Cards(records) => player.faces = FaceList::from_records(&records),
             Input::Failure(failure) => return Err(format!("{who:?} was told {failure:?}")),
             _ => {}
         }
@@ -625,13 +623,14 @@ impl Apps {
                 ));
             }
         }
-        // A guest knows no decklists, so a card it was never given a record of draws as the card
-        // back.
-        let guest = &self.guest_player;
-        if let Some(name) = guest.shown.iter().find(|name| !guest.faces.contains(*name)) {
-            return Err(format!(
-                "the guest was shown {name:?} but given no record of it"
-            ));
+        // Each seat's session owed its client the records of every card a view named, before the
+        // view: a guest knows no decklists and feeds by name, and the host by its decklists.
+        for (who, player) in [("host", &self.host_player), ("guest", &self.guest_player)] {
+            if let Some(name) = &player.faceless {
+                return Err(format!(
+                    "the {who} was shown {name:?} but given no record of it"
+                ));
+            }
         }
         same_game(host_view, guest_view)?;
         Ok(Played {

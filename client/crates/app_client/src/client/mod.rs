@@ -11,6 +11,7 @@ mod editing;
 mod effort;
 mod event;
 mod explain;
+pub(super) mod faceless;
 mod failure;
 pub(crate) use crate::command::{Reply, Request, SessionCommand};
 pub use event::Input;
@@ -252,6 +253,7 @@ impl Client {
             Input::Cards(records) => {
                 let list = FaceList::from_records(&records);
                 self.show.faces_mut().replace(list);
+                self.features.faceless.replaced();
             }
             Input::GameStarted { game, resumed, .. } => {
                 self.draw_table_scene(game.as_deref());
@@ -414,6 +416,7 @@ impl Client {
         }
         self.views += 1;
         self.show.faces_mut().sync_view(&update.view);
+        (self.features.faceless).note(self.show.faces().list(), &update.view);
         // The update keeps the session it came from, which stop and concede commands name.
         self.session = Some(update.session);
         if self.features.screen == Screen::Game && self.features.sheet.is_none() {

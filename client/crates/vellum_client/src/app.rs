@@ -498,6 +498,15 @@ impl Feed for AppFeed {
             .set_overlay(telemetry::overlay_shown(client.last_frame()));
         self.measures.frame(ticked);
         self.bugs.after(client);
+        // Whatever path fed the view (a local game, a prepared game, a replay or a guest's
+        // game) owed the client the records of its cards first.
+        for card in client.take_faceless() {
+            vellum_session::journal::error(
+                "faces",
+                "a view named a card the client has no record of, so it is drawn as the card back",
+                serde_json::json!({ "card": card }),
+            );
+        }
         if let Some(swap) = &mut self.swap {
             swap.after(client, ticked.clock);
             self.telemetry

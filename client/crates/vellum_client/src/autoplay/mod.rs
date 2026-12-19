@@ -616,6 +616,13 @@ fn give_inputs(
         if cards {
             fill_faces(client);
         }
+        // The app journals these (`App::after`); here they fail the run, because the table
+        // drew each one as the card back.
+        if let Some(card) = client.take_faceless().first() {
+            return Err(Why::Illegal(format!(
+                "a view named {card:?} before the client was given its record"
+            )));
+        }
     }
     Ok(())
 }

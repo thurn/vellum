@@ -7,6 +7,7 @@
 mod adventure;
 mod cost;
 mod dynamic;
+mod faceless;
 mod held;
 mod in_view;
 mod plates;

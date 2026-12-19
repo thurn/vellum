@@ -256,6 +256,28 @@ fn a_face_arriving_gives_its_cards_that_layer() {
     );
 }
 
+/// A view that reaches the client before the records of its cards draws them as the card back,
+/// with no shimmer, so the client reports each such name once for the host to journal. With the
+/// records, it reports none.
+#[test]
+fn a_view_without_its_records_reports_each_faceless_name_once() {
+    let (builder, records) = sample();
+    let mut bare = Client::new(crate::test_data::data(), Config::LARGEST);
+    bare.handle(Input::Update(Box::new(builder.update())));
+    bare.handle(Input::Update(Box::new(builder.update())));
+    let mut reported = bare.take_faceless();
+    let named = reported.len();
+    reported.sort();
+    reported.dedup();
+    assert!(named > 0, "the sample names cards");
+    assert_eq!(reported.len(), named, "each name is reported once");
+    assert!(bare.take_faceless().is_empty(), "a name is taken once");
+    let mut given = Client::new(crate::test_data::data(), Config::LARGEST);
+    given.handle(Input::Cards(Box::new(records)));
+    given.handle(Input::Update(Box::new(builder.update())));
+    assert_eq!(given.take_faceless(), Vec::<String>::new());
+}
+
 #[test]
 fn no_card_is_blank_once_every_face_has_arrived() {
     let mut client = client(|list| list.all_ready().collect());

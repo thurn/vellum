@@ -7563,6 +7563,7 @@ dependencies = [
  "cc",
  "client_workspace_hack",
  "flate2",
+ "game_art",
  "game_hud",
  "game_play",
  "game_probe",

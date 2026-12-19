@@ -509,8 +509,7 @@ impl Reader {
                 }
                 Message::Update(update) => {
                     // Without the records, every card of the view draws as the card back.
-                    self.cards.view(&update.view);
-                    self.inbox.send(Input::Update(update));
+                    self.cards.give(*update);
                 }
                 Message::Reply { n, reply } => {
                     let _ = self.answers.send(Answer::Reply(n, reply));

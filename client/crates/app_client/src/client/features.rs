@@ -210,6 +210,8 @@ pub(super) struct Features {
     /// unfinished game for the player to go back to (`Input::SavedGame`), and no game has
     /// started, resumed or been joined since.
     pub saved_game: Option<app_screens::screens::start::Continuable>,
+    /// The card names views named without a record (`Client::take_faceless`).
+    pub faceless: super::faceless::Faceless,
     /// The room of a game played with other people's apps, as the host last sent it
     /// (`Input::Room`), which says whom the game waits for.
     pub room: game_hud::hud::waiting::Room,
@@ -282,6 +284,7 @@ impl Default for Features {
             shown_plates: PerSide::filled(2, game_hud::hud::badges::Plates::default()),
             companion_inspected: None,
             saved_game: None,
+            faceless: super::faceless::Faceless::default(),
             room: game_hud::hud::waiting::Room::default(),
             screen_cards: super::viewing::ScreenCards::default(),
             screen: Screen::Game,

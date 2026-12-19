@@ -57,6 +57,9 @@ app_client.workspace = true
 app_screens.workspace = true
 # Which split prompt is a row to order on the library (`prompts::ordered_cards`), which the
 # completer's reorder drags in. It replaces nothing: app_client already depends on it.
+# The face list, which `CardFeed` asks which cards of a view the client could not draw, exactly
+# as the client asks it. It replaces nothing: the client already links it through app_client.
+game_art.workspace = true
 game_hud.workspace = true
 game_play.workspace = true
 kit_base.workspace = true

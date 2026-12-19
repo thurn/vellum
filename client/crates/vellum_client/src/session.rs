@@ -31,7 +31,7 @@ mod searched;
 mod setup;
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -291,12 +291,9 @@ pub struct Live {
     /// The agents `--offer` puts before the session's own on the start screen, whose games are
     /// played against the first agent offered.
     offered: Vec<AgentView>,
-    /// The card records last given to the client, which a playground example's views add to.
+    /// The card records last given to the client, which hands it every view after the records
+    /// of the cards the view names.
     cards: CardFeed,
-    /// Whether the game in progress is a card's playground example, whose views give the
-    /// client the records of the cards they show: a prepared game has no decklist to give them
-    /// from.
-    by_view: Arc<AtomicBool>,
     /// The playground example played now and the session it was started in, which a bug
     /// report saved during its game names.
     playground: Option<(SessionId, PlaygroundExample)>,
@@ -322,10 +319,8 @@ impl Live {
         shown: impl Fn(GameUpdate) -> Option<GameUpdate> + Send + Sync + 'static,
     ) -> Self {
         let calibration = dirs.is_some().then(calibration::Startup::default);
-        let views = inbox.clone();
         let cards = CardFeed::new(inbox.clone());
-        let by_view = Arc::new(AtomicBool::new(false));
-        let (view_cards, named) = (cards.clone(), Arc::clone(&by_view));
+        let view_cards = cards.clone();
         let hosting = crate::multiplayer::Hosts::default();
         let watch = hosting.watch();
         let emit = move |update: GameUpdate| {
@@ -333,10 +328,7 @@ impl Live {
             let Some(update) = shown(update) else {
                 return;
             };
-            if named.load(Ordering::Relaxed) {
-                view_cards.view(&update.view);
-            }
-            views.send(Input::Update(Box::new(update)));
+            view_cards.give(update);
         };
         let (stops, moves, started) = (inbox.clone(), inbox.clone(), inbox.clone());
         let quit_marker = dirs.as_ref().map(Dirs::quit_marker);
@@ -399,7 +391,6 @@ impl Live {
             recovery_mode: false,
             offered: Vec::new(),
             cards,
-            by_view,
             playground: None,
             joining: crate::multiplayer::Joining::default(),
             hosting,
@@ -541,10 +532,9 @@ pub(crate) fn clock_seed() -> u64 {
 
 impl Live {
     /// Gives the client the card records of the game in progress when its decklists differ
-    /// from those it was last given records for. The game's first views may reach the client
-    /// before the records do; its cards then show their faces once the host has prepared them.
+    /// from those it was last given records for. A view that reaches the client before them
+    /// brings the records of its own cards (`CardFeed::give`).
     pub(crate) fn give_cards(&mut self) {
-        self.by_view.store(false, Ordering::Relaxed);
         self.playground = None;
         let Some(replay) = self.sessions.current_replay() else {
             return;
@@ -571,7 +561,8 @@ impl Live {
     /// Starts `prepared` in place of the game in progress, its views giving the client the
     /// records of the cards they show: a prepared game has no decklist to give them from.
     pub(crate) fn start_prepared(&mut self, prepared: Prepared) -> Result<SessionId, String> {
-        self.by_view.store(true, Ordering::Relaxed);
+        // The game's face list starts again from its views, not from the last decklists.
+        self.cards.forget();
         (self.sessions.start_prepared(prepared)).map_err(|error| error.to_string())
     }
 }
