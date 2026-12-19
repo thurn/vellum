@@ -59,14 +59,8 @@ fn in_room(room: RoomView) -> Page {
         .into_iter()
         // The session's answers to the room's commands, by the names a recording gives them.
         .chain(
-            [
-                "add_seat",
-                "start_room",
-                "pick_deck",
-                "ready",
-                "leave_room",
-            ]
-            .map(|command| FixtureMessage::response(command, &())),
+            ["add_seat", "start_room", "pick_deck", "ready", "leave_room"]
+                .map(|command| FixtureMessage::response(command, &())),
         )
         .collect(),
     );
