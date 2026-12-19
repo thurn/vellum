@@ -69,7 +69,7 @@ pub(super) fn client_in(update: GameUpdate, size: Size, safe_area: Insets) -> Cl
 }
 
 /// The sample table, with the viewer paying a cost that may use the Counterspell in hand.
-fn paying() -> Client {
+pub(super) fn paying() -> Client {
     paying_in(WINDOW, Insets::default())
 }
 
@@ -116,7 +116,7 @@ pub(super) fn tap(client: &mut Client, id: u8, at: Vec2) {
 }
 
 /// The clicks the client queued since the last call, in order.
-fn clicks(client: &mut Client) -> Vec<Click> {
+pub(super) fn clicks(client: &mut Client) -> Vec<Click> {
     std::iter::from_fn(|| client.next_command())
         .filter_map(|command| match command {
             SessionCommand::Click(ClickRequest { click, .. }) => Some(click),
@@ -127,7 +127,7 @@ fn clicks(client: &mut Client) -> Vec<Click> {
 
 /// How many times the bug report was opened since the last call: each opening first freezes
 /// the frame.
-fn reports(client: &mut Client) -> usize {
+pub(super) fn reports(client: &mut Client) -> usize {
     std::iter::from_fn(|| client.next_request())
         .filter(|request| *request == Request::FreezeFrame)
         .count()
@@ -154,14 +154,14 @@ fn card(frame: &Frame, name: &str) -> (u32, usize) {
 }
 
 /// A point where a touch reaches the card named `name`: the middle of its uncovered part.
-fn on(frame: &Frame, name: &str) -> Vec2 {
+pub(super) fn on(frame: &Frame, name: &str) -> Vec2 {
     let (index, _) = card(frame, name);
     let rect = uncovered(frame, index).expect("part of the card is uncovered");
     rect.centre()
 }
 
 /// A point of bare felt in `frame`: one where nothing is drawn, nearest the window's middle row.
-fn felt(frame: &Frame) -> Vec2 {
+pub(super) fn felt(frame: &Frame) -> Vec2 {
     let steps = (0..40).flat_map(|row| (0..20).map(move |column| (row, column)));
     steps
         .map(|(row, column)| {
@@ -510,12 +510,12 @@ fn a_second_finger_cancels_the_first_only_when_it_lands_with_it() {
     let (_, counterspell) = card(&frame, "Counterspell");
     let at = on(&frame, "Counterspell");
     let elsewhere = felt(&frame);
-    // A thumb landing 100 ms later is ignored, and the first finger's tap goes on.
+    // A thumb landing 200 ms later is ignored, and the first finger's tap goes on.
     client.handle(finger(1, PointerPhase::Down, at));
-    client.frame(116 * MS);
+    client.frame(216 * MS);
     tap(&mut client, 2, elsewhere);
     client.handle(finger(1, PointerPhase::Up, at));
-    client.frame(132 * MS);
+    client.frame(232 * MS);
     assert_eq!(
         clicks(&mut client),
         vec![Click::On {

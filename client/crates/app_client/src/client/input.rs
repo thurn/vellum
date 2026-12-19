@@ -117,7 +117,9 @@ impl PointerScene<'_> {
             && target.is_none()
             && super::inspect::protected_orb_at(self.view, self.table, at).is_some();
         TouchPolicy {
-            double_tap: game && !self.sheet && target.is_none() && !protected_orb,
+            // A one-finger double tap opens the bug report where a tap does nothing, on any
+            // screen; a two-finger one opens it anywhere (`kit_scene::touch`).
+            double_tap: !self.sheet && target.is_none() && !protected_orb,
             hold: if pinned {
                 TouchHold::None
             } else if game_card || protected_orb {

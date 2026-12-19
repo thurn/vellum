@@ -102,8 +102,12 @@ pub struct ScrollTuning {
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TouchTuning {
+    /// How soon after the first finger a second must land to make a multi-finger tap, which
+    /// cancels the first finger's press. Fingers meant to land together can land 100 ms apart.
     pub together_ms: u64,
+    /// The longest a tap may last, from its first finger landing to its last lifting.
     pub tap_ms: u64,
+    /// The longest gap between the two taps of a double tap.
     pub double_ms: u64,
     #[serde(deserialize_with = "positive")]
     pub slop_points: f32,

@@ -38,9 +38,8 @@ pub(super) struct Touch {
     active: Option<Active>,
     /// The touch under way, from its first finger landing to its last lifting.
     tap: Option<Tap>,
-    /// The tap before, waiting for a second one: when its last finger lifted and where its
-    /// first landed.
-    last: Option<(u64, Vec2)>,
+    /// The tap before, waiting for a second one.
+    last: Option<Last>,
 }
 
 /// The finger the game hears.
@@ -59,7 +58,18 @@ struct Active {
     since: Option<u64>,
 }
 
-/// The touch under way, as `ReportTaps` keeps it.
+/// A finished tap that a second one can make a double tap.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Last {
+    /// When its last finger lifted.
+    end: u64,
+    /// Where its first finger landed.
+    at: Vec2,
+    /// Whether two or more fingers made it.
+    multi: bool,
+}
+
+/// The touch under way, from its first finger landing to its last lifting.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Tap {
     /// When and where its first finger landed, and whether on bare felt.
@@ -201,12 +211,20 @@ impl Touch {
             self.last = None;
             return (active, false);
         }
-        let double = self.last.take().is_some_and(|(end, at)| {
-            tap.start.saturating_sub(end) <= nanoseconds(tuning.touch.double_ms)
-                && at.distance(tap.at) <= tuning.touch.slop_points
+        // Two multi-finger taps make a double tap wherever their fingers land: the fingers are
+        // spread apart, and either may land first, so where the first one landed says little.
+        // Two one-finger taps on bare felt must land at about the same place.
+        let double = self.last.take().is_some_and(|last| {
+            tap.start.saturating_sub(last.end) <= nanoseconds(tuning.touch.double_ms)
+                && last.multi == tap.multi
+                && (tap.multi || last.at.distance(tap.at) <= tuning.touch.slop_points)
         });
         if !double {
-            self.last = Some((now, tap.at));
+            self.last = Some(Last {
+                end: now,
+                at: tap.at,
+                multi: tap.multi,
+            });
         }
         (active, double)
     }
