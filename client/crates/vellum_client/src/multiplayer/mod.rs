@@ -196,6 +196,10 @@ impl Hosts {
         }
     }
 
+    pub(crate) fn current(&self) -> Option<&Hosting> {
+        self.current.as_ref()
+    }
+
     fn hosting(&self) -> Result<&Hosting, SessionError> {
         self.current.as_ref().ok_or(SessionError::NotHost)
     }

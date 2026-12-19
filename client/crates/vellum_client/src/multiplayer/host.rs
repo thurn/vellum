@@ -217,6 +217,20 @@ impl Hosting {
         Arc::clone(&self.shared)
     }
 
+    /// Whether `invite` reaches this room: its endpoint key is the room's. The relay part
+    /// can differ between links to one room, so only the key is compared.
+    pub(crate) fn owns(&self, invite: &Invite) -> bool {
+        Invite::parse(&self.shared.invite).is_ok_and(|own| own.key == invite.key)
+    }
+
+    /// Shows the host the room again, as when it opens.
+    pub(crate) fn show(&self) {
+        let state = self.shared.lock();
+        self.shared
+            .inbox
+            .send(Input::Room(state.view(&self.shared, 0)));
+    }
+
     /// Before the start, switches the open seat `seat` to the AI (`agent`) or back.
     pub(crate) fn set_agent(&self, seat: u8, agent: bool) -> Result<(), SessionError> {
         self.change(|room| room.set_agent(seat, agent))
