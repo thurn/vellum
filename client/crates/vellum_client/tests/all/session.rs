@@ -8,9 +8,9 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 use app_client::Input;
-use app_screens::screens::start::Continuable;
 use app_client::command::{Reply, SessionCommand};
 use app_client::{Client, Config};
+use app_screens::screens::start::Continuable;
 use kit_frame::frame::Frame;
 use kit_ui::input::Lifecycle;
 use vellum_client::session::{self, Session};

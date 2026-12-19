@@ -619,10 +619,10 @@ impl Session for Live {
             let found = self.sessions.find_latest();
             moved_aside = found.moved_aside > 0;
             if found.unfinished {
-                solo = self.data_dir.as_deref().map_or_else(
-                    || Some(String::new()),
-                    crate::multiplayer::solo_save,
-                );
+                solo = self
+                    .data_dir
+                    .as_deref()
+                    .map_or_else(|| Some(String::new()), crate::multiplayer::solo_save);
             }
         } else {
             let restored = vellum_shell::resume_latest(&self.sessions);
@@ -630,8 +630,7 @@ impl Session for Live {
             resumed = restored.session.is_some();
         }
         self.give_cards();
-        if let Some(continuable) = crate::multiplayer::continuable(self.data_dir.as_deref(), solo)
-        {
+        if let Some(continuable) = crate::multiplayer::continuable(self.data_dir.as_deref(), solo) {
             self.inbox.send(Input::SavedGame(continuable));
         }
         crate::multiplayer::Hosts::offer(&self.inbox, self.data_dir.as_deref());

@@ -9,8 +9,8 @@
 use crate::client;
 use app_screens::screens::bug_report;
 use app_screens::screens::settings::Message as SettingsMessage;
-use app_screens::screens::testing::playground::Card;
 use app_screens::screens::start::Continuable;
+use app_screens::screens::testing::playground::Card;
 use client::{Failure, Reply, SessionCommand};
 use kit_ui::element::Action;
 use std::collections::{BTreeMap, VecDeque};
