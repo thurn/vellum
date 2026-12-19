@@ -60,3 +60,15 @@ fn a_limit_of_one_draw_each_turn_renders_as_its_oracle_sentence() {
         "Each player can't draw more than one card each turn."
     );
 }
+
+/// Echo Inspector's "When this creature enters, it connives.": the trigger has named the
+/// creature, so the keyword action says "it".
+#[test]
+fn a_self_enters_trigger_says_it_connives() {
+    static CONNIVE: Effect = crate::prelude::connives(Objects::This);
+    assert_eq!(
+        render_ability(&crate::prelude::when_enters(&CONNIVE)),
+        "When this permanent enters, it connives. (Draw a card, then discard a card. If you \
+         discarded a nonland card, put a +1/+1 counter on this creature.)"
+    );
+}

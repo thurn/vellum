@@ -237,3 +237,24 @@ impl Ctx {
         })
     }
 }
+
+/// Whether a body starts with this object conniving, which a trigger about this object has
+/// already named, so Oracle text says "When this creature enters, it connives."
+pub(super) fn connives_itself(body: &crate::ability::Behavior) -> bool {
+    use crate::ability::Behavior;
+    use crate::effect::Effect;
+    let connive = |effect: &Effect| {
+        matches!(
+            effect,
+            Effect::Keyword(KeywordEffect::Connive {
+                objects: Objects::This,
+                ..
+            })
+        )
+    };
+    match body {
+        Behavior::Data(Effect::Sequence([first, ..])) => connive(first),
+        Behavior::Data(effect) => connive(effect),
+        Behavior::Custom(_) => false,
+    }
+}

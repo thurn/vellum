@@ -290,6 +290,8 @@ impl Ctx {
                             | Effect::Sequence([Effect::DealDamage { .. }, ..])
                     )
                 ))
+            // "When this creature enters, it connives."
+            || (matches!(trigger.subject, Subject::This) && super::keyword_effects::connives_itself(&ability.body()))
             // A self enters trigger has already named the permanent receiving X counters.
             || (matches!(trigger.subject, Subject::This)
                 && trigger.event == TriggerEvent::Enters
