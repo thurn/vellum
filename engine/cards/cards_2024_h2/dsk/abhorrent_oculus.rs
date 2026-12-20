@@ -200,5 +200,97 @@ pub mod scenarios {
                 // On to combat: the tests read the copy here.
                 THEM.passes(),
             ]),
+        Scenario::new("Urza waives the mana cost but Oculus still exiles six cards")
+            .interaction(&[Card::UrzaLordHighArtificer])
+            .battlefield(
+                P0,
+                &[
+                    Card::UrzaLordHighArtificer,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .library(P0, &[OCULUS])
+            .graveyard(P0, SEVEN.split_at(6).0)
+            .actions(&[
+                ME.activates(Card::UrzaLordHighArtificer, 2),
+                Resolve,
+                ME.casts(OCULUS),
+                ME.has_cards(Zone::Graveyard, 0),
+                ME.has_cards(Zone::Exile, 6),
+                Resolve,
+                ME.controls(OCULUS, 1),
+            ]),
+        Scenario::new("A manifested Delver turns front face up in response to Unsummon")
+            .interaction(&[Card::DelverOfSecrets, Card::Unsummon])
+            .at(1, P0, TurnStep::PostcombatMain)
+            .battlefield(P0, &[OCULUS, Card::Island])
+            .library(P0, &[Card::DelverOfSecrets, Card::Plains])
+            .battlefield(P1, &[Card::Island, Card::Island])
+            .hand(P1, &[Card::Unsummon, Card::Unsummon])
+            .actions(&[
+                TO_THEIR_UPKEEP,
+                Resolve,
+                ME.picks(Card::DelverOfSecrets),
+                ME.face_down(Card::DelverOfSecrets, 1),
+                THEM.casts(Card::Unsummon),
+                THEM.targets(Card::DelverOfSecrets),
+                THEM.passes(),
+                Action::TurnFaceUp {
+                    player: P0,
+                    card: Card::DelverOfSecrets,
+                },
+                ME.pt(Card::DelverOfSecrets, 1, 1),
+                stack(1),
+                Resolve,
+                ME.has(Zone::Hand, Card::DelverOfSecrets, 1),
+            ]),
+        Scenario::new("A manifested Exalted Angel can turn face up for four mana")
+            .interaction(&[Card::ExaltedAngel])
+            .at(1, P0, TurnStep::PostcombatMain)
+            .battlefield(
+                P0,
+                &[
+                    OCULUS,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .library(P0, &[Card::ExaltedAngel])
+            .actions(&[
+                TO_THEIR_UPKEEP,
+                Resolve,
+                THEM.passes(),
+                Action::TurnFaceUp {
+                    player: P0,
+                    card: Card::ExaltedAngel,
+                },
+                ME.deciding(DecisionKind::PaymentPlan, 2),
+                ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 1 }),
+                ME.tapped(Card::Plains, 4),
+                ME.pt(Card::ExaltedAngel, 4, 5),
+            ]),
+        Scenario::new(
+            "A tapped manifested creature turns face up under Dress Down and stays tapped",
+        )
+        .interaction(&[Card::DressDown])
+        .permanents(P0, &[Permanent::new(Prop::Vanilla).manifested().tapped()])
+        .battlefield(P0, &[Card::DressDown, Card::Island, Card::Island])
+        .actions(&[
+            Action::TurnFaceUp {
+                player: P0,
+                card: Prop::Vanilla,
+            },
+            ME.tapped(Prop::Vanilla, 1),
+            ME.pt(Prop::Vanilla, 2, 1),
+            ME.tapped(Card::Island, 2),
+        ]),
     ];
 }

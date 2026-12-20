@@ -143,5 +143,35 @@ pub mod scenarios {
                 ME.has_cards(Zone::Library, 1),
                 ME.has_loyalty(JACE, 1),
             ]),
+        Scenario::new("Veil of Summer stops both the mill and the draw from Jace's +1")
+            .interaction(&[Card::VeilOfSummer])
+            .battlefield(P0, &[JACE])
+            .hand(P0, &[Card::Plains])
+            .battlefield(P1, &[Card::Forest])
+            .hand(P1, &[Card::VeilOfSummer])
+            .library(P1, &[Card::Mountain, Card::Island])
+            .actions(&[
+                ME.activates(JACE, 1),
+                ME.targets_player(THEM),
+                THEM.casts(Card::VeilOfSummer),
+                Resolve,
+                ME.has_loyalty(JACE, 5),
+                ME.library_top(&[Card::Island]),
+                THEM.has_cards(Zone::Library, 2),
+            ]),
+        Scenario::new("Platinum Angel prevents Jace's win but the empty draw stays replaced")
+            .interaction(&[Card::PlatinumAngel])
+            .battlefield(P0, &[JACE])
+            .battlefield(P1, &[Card::PlatinumAngel])
+            .hand(P0, &[Card::Plains])
+            .library(P0, &[Card::Forest, Card::Mountain])
+            .actions(&[
+                ME.activates(JACE, 1),
+                ME.targets_player(ME),
+                Resolve,
+                ME.has_cards(Zone::Graveyard, 2),
+                ME.has_cards(Zone::Library, 0),
+                ME.plays(Card::Plains),
+            ]),
     ];
 }

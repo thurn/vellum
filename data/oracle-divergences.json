@@ -740,5 +740,33 @@
     "scenario": "generated 10: cast and on to the next upkeep from hand with every permanent an enchantment",
     "cr": "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some effects set an object's card type. In most such cases, the new card type(s) replaces any existing card types. However, an object with either the instant or sorcery card type retains that type. Counters, stickers, effects, and damage marked on the object remain with it, even if they are meaningless to the new card type. Similarly, when an effect sets one or more of an object's subtypes, the new subtype(s) replaces any existing subtypes from the appropriate set (creature types, land types, artifact types, enchantment types, planeswalker types, or spell types). If an object's card type is removed, the subtypes correlated with that card type will remain if they are also the subtypes of a card type the object currently has; otherwise, they are also removed for the entire time the object's card type is removed. Removing an object's subtype doesn't affect its card types at all.\"",
     "reason": "XMage keeps the old creature subtype when Swift Reconfiguration makes the permanent a Vehicle artifact and removes Creature. A later effect making the Vehicle a creature does not restore that subtype."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang's Iceberg",
+    "scenario": "An exiled Aura stays in exile when its only creature is gone",
+    "cr": "CR 303.4g (https://yawgatog.com/resources/magic-rules/#R3034g): \"If an Aura is entering the battlefield and there is no legal object or player for it to enchant, the Aura remains in its current zone, unless that zone is the stack. In that case, the Aura is put into its owner's graveyard instead of entering the battlefield. If the Aura is a token, it isn't created.\"",
+    "reason": "XMage reports no Holy Strength in exile after the Iceberg leaves. Unsummon has removed the only creature, so the Aura must stay in exile."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang's Iceberg",
+    "scenario": "Mana Crypt cannot both produce two mana and tap for waterbend",
+    "cr": "CR 601.2g (https://yawgatog.com/resources/magic-rules/#R6012g): \"If the total cost includes a mana payment, the player then has a chance to activate mana abilities (see rule 605, 'Mana Abilities'). Mana abilities must be activated before costs are paid.\"",
+    "reason": "XMage offers the activation with only Mana Crypt available. Producing two mana taps it before payment, leaving no untapped artifact for the third mana."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aang's Iceberg",
+    "scenario": "A creature that just entered can pay for waterbend",
+    "cr": "CR 701.67a (https://yawgatog.com/resources/magic-rules/#R70167a): \"'Waterbend [cost]' means 'Pay [cost]. For each generic mana in that cost, you may tap an untapped artifact or creature you control rather than pay that mana.'\"",
+    "reason": "Forge refuses to activate the Iceberg with two Plains and a creature that just entered. Waterbend can tap that untapped creature because the cost belongs to the Iceberg."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang's Iceberg",
+    "scenario": "Power Artifact reduces waterbend to one tap on an artifact Iceberg",
+    "cr": "CR 601.2f (https://yawgatog.com/resources/magic-rules/#R6012f): \"The player determines the total cost of the spell. Usually this is just the mana cost. Some spells have additional or alternative costs. Some effects may increase or reduce the cost to pay, or may provide other alternative costs. Costs may include paying mana, tapping permanents, sacrificing permanents, discarding cards, and so on. The total cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs and cost increases, and minus all cost reductions. If multiple cost reductions apply, the player may apply them in any order. If the mana component of the total cost is reduced to nothing by cost reduction effects, it is considered to be {0}. It can't be reduced to less than {0}. Once the total cost is determined, any effects that directly affect the total cost are applied. Then the resulting total cost becomes 'locked in.' If effects would change the total cost after this time, they have no effect.\"",
+    "reason": "XMage asks for another choice during waterbend after the one creature was chosen. Power Artifact reduces the activation cost from three generic mana to one, so tapping that creature pays the full cost."
   }
 ]

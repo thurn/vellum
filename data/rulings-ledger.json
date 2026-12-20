@@ -34,6 +34,202 @@
       "covered": "CastingOption::Casualty"
     }
   ],
+  "Aang's Iceberg": [
+    {
+      "published_at": "2025-10-02",
+      "hash": "bb029ff2f801",
+      "scenario": [
+        "waterbend taps a creature and an artifact; scry reorders the top"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "7692caa17aa1",
+      "scenario": [
+        "Destroying the Iceberg in response to waterbend prevents the scry"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "50a8012ecdb5",
+      "scenario": [
+        "Power Artifact reduces waterbend to one tap on an artifact Iceberg",
+        "waterbend taps a creature and an artifact; scry reorders the top"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "5e706e4c73b5",
+      "scenario": [
+        "A creature that just entered can pay for waterbend"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "2ec875c94e3b",
+      "scenario": [
+        "An exiled creature leaves its Aura in the graveyard and Equipment in play",
+        "exiles a permanent until it leaves; waterbend taps a creature to pay"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "a62187c07126",
+      "scenario": [
+        "The returning Aura can enchant an opposing creature with hexproof",
+        "An exiled Aura stays in exile when its only creature is gone"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "d0a6c70d9904",
+      "scenario": [
+        "Power Artifact reduces waterbend to one tap on an artifact Iceberg"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "544f7599f405",
+      "scenario": [
+        "Mana Crypt cannot both produce two mana and tap for waterbend",
+        "waterbend uses mana sources without sacrificing them"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "67e496d52803",
+      "scenario": [
+        "Sacrificing the Iceberg before its enters trigger resolves prevents exile"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "c6fed29ffa80",
+      "scenario": [
+        "A Treasure exiled by the Iceberg cannot return"
+      ]
+    }
+  ],
+  "Abhorrent Oculus": [
+    {
+      "published_at": "2024-09-20",
+      "hash": "0f854529071b",
+      "scenario": [
+        "A manifested Delver turns front face up in response to Unsummon"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "2341bf1c3af0",
+      "waiting": [
+        "Paranormal Analyst"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "2dc1a92bb733",
+      "scenario": [
+        "A tapped manifested creature turns face up under Dress Down and stays tapped"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "98548842886e",
+      "waiting": [
+        "Break Open"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "676fcffb043a",
+      "scenario": [
+        "Manifest dread with one card in the library manifests it",
+        "Manifest dread with an empty library does nothing"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "e0245c806b2b",
+      "untestable": "Keeping physical face-down cards in order is a tabletop procedure. Each object in a scenario already has a distinct identity."
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "b403bc840b37",
+      "waiting": [
+        "Echoing Truth"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "c37674aeb5f4",
+      "scenario": [
+        "A face-down permanent leaving the battlefield is revealed"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "022baa08c20a",
+      "scenario": [
+        "A manifested creature turns face up for its mana cost, entering no more",
+        "A manifested Delver turns front face up in response to Unsummon"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "138d05b5d1c0",
+      "scenario": [
+        "Urza waives the mana cost but Oculus still exiles six cards"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "ff639fefba1b",
+      "scenario": [
+        "A manifested creature turns face up for its mana cost, entering no more"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "32438cc2f3a5",
+      "scenario": [
+        "Abhorrent Oculus manifests dread on each opponent's upkeep only",
+        "Fractured Identity copies a face-down permanent as a 2/2"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "26b1622e7957",
+      "scenario": [
+        "A manifested Exalted Angel can turn face up for four mana"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "bfb32079a8a1",
+      "failing": "Vellum offers the four-mana morph cost of a manifested Exalted Angel under Dress Down, but only its six-mana manifest option should remain."
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "c4203de8e125",
+      "scenario": [
+        "A tapped manifested creature turns face up under Dress Down and stays tapped"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "7db57e19b0a1",
+      "scenario": [
+        "A face-down permanent leaving the battlefield is revealed"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "9f77343a15bf",
+      "scenario": [
+        "A manifested Delver turns front face up in response to Unsummon"
+      ]
+    }
+  ],
   "Abomination": [
     {
       "published_at": "2004-10-04",
@@ -7433,6 +7629,41 @@
       ]
     }
   ],
+  "Jace, Wielder of Mysteries": [
+    {
+      "published_at": "2019-05-03",
+      "hash": "67077f9c6260",
+      "scenario": [
+        "Veil of Summer stops both the mill and the draw from Jace's +1"
+      ]
+    },
+    {
+      "published_at": "2019-05-03",
+      "hash": "13c6c8623766",
+      "scenario": [
+        "Platinum Angel prevents Jace's win but the empty draw stays replaced"
+      ]
+    },
+    {
+      "published_at": "2019-05-03",
+      "hash": "9aa707aa170b",
+      "failing": "Vellum lets the nonactive player draw seven cards from Timetwister after the active player wins with Jace, but the game must end immediately."
+    },
+    {
+      "published_at": "2019-05-03",
+      "hash": "dfa4d62b2c62",
+      "scenario": [
+        "+1 milling his controller empty wins on the draw"
+      ]
+    },
+    {
+      "published_at": "2019-05-03",
+      "hash": "b4cb0edf535b",
+      "scenario": [
+        "−8 draws the library empty and wins"
+      ]
+    }
+  ],
   "Jace, the Mind Sculptor": [
     {
       "published_at": "2020-08-07",
@@ -14001,6 +14232,23 @@
       "untestable": "The Skydiver scenario covers a continuing change of control. A temporary theft spell such as Act of Treason needs a mandatory untap effect. The part about a player leaving needs a multiplayer scenario."
     }
   ],
+  "Teferi, Time Raveler": [
+    {
+      "published_at": "2024-01-12",
+      "hash": "bb3a0446b191",
+      "scenario": [
+        "An opposing Teferi restricts sorceries even after the +1 resolves"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "adafe1c0d61e",
+      "scenario": [
+        "Teferi draws a card with no target for the −3",
+        "Teferi draws nothing when the only target of the −3 leaves"
+      ]
+    }
+  ],
   "Telling Time": [
     {
       "published_at": "2005-10-01",
@@ -14558,6 +14806,71 @@
       "published_at": "2017-04-18",
       "hash": "6e3a8ede97c0",
       "untestable": "No implemented card checks which player put counters on a permanent."
+    }
+  ],
+  "Thundertrap Trainer": [
+    {
+      "published_at": "2024-07-26",
+      "hash": "a70200c0b265",
+      "scenario": [
+        "The offspring copy ignores Giant Growth on the Trainer"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "e0672bae2c61",
+      "scenario": [
+        "Countering the Trainer stops offspring"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "0ba77f9606e8",
+      "scenario": [
+        "Crystal Rod triggers for the Trainer spell but not its offspring"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "5b4299d1803a",
+      "scenario": [
+        "Returning the Trainer to hand leaves offspring on the stack"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "d5332f7c6169",
+      "scenario": [
+        "Offspring copies what the Trainer became before the trigger resolved"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "98480cebb268",
+      "scenario": [
+        "Crystal Rod triggers for the Trainer spell but not its offspring"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "670e298ea8c4",
+      "scenario": [
+        "Thundertrap Trainer with offspring"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "e8cd18243aa4",
+      "scenario": [
+        "Dress Down stops offspring and the Trainer's own enters trigger"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "f1e3117fdea1",
+      "scenario": [
+        "Thundertrap Trainer with offspring"
+      ]
     }
   ],
   "Time Spiral": [

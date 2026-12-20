@@ -125,5 +125,189 @@ pub mod scenarios {
                 ME.tapped(TREASURE_TOKEN, 1),
                 ME.tapped(Card::ManaCrypt, 1),
             ]),
+        Scenario::new("Power Artifact reduces waterbend to one tap on an artifact Iceberg")
+            .interaction(&[Card::LiquimetalCoating, Card::PowerArtifact])
+            .battlefield(
+                P0,
+                &[
+                    ICEBERG,
+                    Card::LiquimetalCoating,
+                    Card::Island,
+                    Card::Island,
+                    Prop::Flier,
+                    Prop::Vanilla,
+                ],
+            )
+            .hand(P0, &[Card::PowerArtifact])
+            .library(P0, &[Card::Island, Card::Forest])
+            .actions(&[
+                ME.activates(Card::LiquimetalCoating, 0),
+                ME.targets(ICEBERG),
+                Resolve,
+                ME.casts(Card::PowerArtifact),
+                ME.targets(ICEBERG),
+                Resolve,
+                ME.activates(ICEBERG, 1),
+                ME.chooses(DecisionKind::ManaPayment, Prop::Flier),
+                ME.tapped(Prop::Flier, 1),
+                ME.tapped(Prop::Vanilla, 0),
+                ME.tapped(ICEBERG, 0),
+                Resolve,
+                ME.picks_up_to(Card::Island),
+                ME.done_picking(),
+                ME.has(Zone::Graveyard, ICEBERG, 1),
+            ]),
+        Scenario::new("The returning Aura can enchant an opposing creature with hexproof")
+            .interaction(&[Card::HolyStrength, Card::SlipperyBogle])
+            .hand(P0, &[Card::HolyStrength, ICEBERG])
+            .battlefield(P0, &[Card::Plains; 7])
+            .permanents(P0, &[Permanent::new(Prop::Vanilla)])
+            .battlefield(P1, &[Card::SlipperyBogle])
+            .library(P0, &[Card::Island, Card::Forest])
+            .actions(&[
+                ME.casts(Card::HolyStrength),
+                Resolve,
+                ME.casts(ICEBERG),
+                Resolve,
+                ME.target_count(1),
+                ME.targets(Card::HolyStrength),
+                Resolve,
+                ME.has(Zone::Exile, Card::HolyStrength, 1),
+                ME.activates(ICEBERG, 1),
+                ME.chooses(DecisionKind::ManaPayment, Prop::Vanilla),
+                ME.picks(Card::SlipperyBogle),
+                ME.picks_up_to(Card::Island),
+                ME.done_picking(),
+                THEM.pt(Card::SlipperyBogle, 2, 3),
+                ME.pt(Prop::Vanilla, 2, 1),
+            ]),
+        Scenario::new("Destroying the Iceberg in response to waterbend prevents the scry")
+            .interaction(&[Card::Naturalize])
+            .battlefield(P0, &[ICEBERG, Card::Plains, Card::Plains, Card::Plains])
+            .battlefield(P1, &[Card::Forest, Card::Forest])
+            .hand(P1, &[Card::Naturalize])
+            .library(P0, &[Card::Forest, Card::Island])
+            .actions(&[
+                ME.activates(ICEBERG, 1),
+                ME.controls(ICEBERG, 1),
+                THEM.casts(Card::Naturalize),
+                Resolve,
+                stack(0),
+                ME.library_top(&[Card::Forest, Card::Island]),
+            ]),
+        Scenario::new("Sacrificing the Iceberg before its enters trigger resolves prevents exile")
+            .battlefield(P0, &[Card::Plains; 6])
+            .hand(P0, &[ICEBERG])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P0, &[Card::Island, Card::Forest])
+            .actions(&[
+                ME.casts(ICEBERG),
+                Resolve,
+                ME.target_count(1),
+                ME.activates(ICEBERG, 1),
+                Resolve,
+                ME.picks_up_to(Card::Island),
+                ME.done_picking(),
+                ME.has(Zone::Graveyard, ICEBERG, 1),
+                Resolve,
+                THEM.controls(Prop::Vanilla, 1),
+                THEM.has_cards(Zone::Exile, 0),
+            ]),
+        Scenario::new("A creature that just entered can pay for waterbend")
+            .battlefield(P0, &[ICEBERG, Card::Plains, Card::Plains])
+            .permanents(P0, &[Permanent::new(Prop::Vanilla).sick()])
+            .library(P0, &[Card::Island, Card::Forest])
+            .actions(&[
+                ME.activates(ICEBERG, 1),
+                ME.tapped(Prop::Vanilla, 1),
+                ME.picks_up_to(Card::Island),
+                ME.done_picking(),
+                ME.library_top(&[Card::Forest, Card::Island]),
+            ]),
+        Scenario::new("Mana Crypt cannot both produce two mana and tap for waterbend")
+            .interaction(&[Card::ManaCrypt])
+            .battlefield(P0, &[ICEBERG, Card::ManaCrypt])
+            .hand(P0, &[Card::Plains])
+            .actions(&[
+                ME.can_activate(ICEBERG, false),
+                ME.plays(Card::Plains),
+                ME.can_activate(ICEBERG, true),
+            ]),
+        Scenario::new("A Treasure exiled by the Iceberg cannot return")
+            .interaction(&[Card::CurrencyConverter])
+            .hand(P0, &[ICEBERG])
+            .battlefield(P0, &[Card::Plains; 6])
+            .hand(P1, &[Card::CurrencyConverter])
+            .permanents(P1, &[Permanent::token(TREASURE_TOKEN)])
+            .library(P0, &[Card::Island, Card::Forest])
+            .actions(&[
+                ME.casts(ICEBERG),
+                Resolve,
+                ME.target_count(1),
+                Resolve,
+                THEM.has_cards(Zone::Exile, 0),
+                THEM.controls(TREASURE_TOKEN, 0),
+                ME.activates(ICEBERG, 1),
+                ME.picks_up_to(Card::Island),
+                ME.done_picking(),
+                ME.has(Zone::Graveyard, ICEBERG, 1),
+                THEM.controls(TREASURE_TOKEN, 0),
+            ]),
+        Scenario::new("An exiled creature leaves its Aura in the graveyard and Equipment in play")
+            .interaction(&[Card::HolyStrength])
+            .hand(P0, &[ICEBERG, Card::HolyStrength])
+            .battlefield(P0, &[Card::Plains; 8])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, 1),
+                    Permanent::new(Prop::Equipment),
+                ],
+            )
+            .library(P0, &[Card::Island, Card::Forest])
+            .actions(&[
+                ME.activates(Prop::Equipment, 1),
+                Resolve,
+                ME.casts(Card::HolyStrength),
+                Resolve,
+                ME.pt(Prop::Vanilla, 5, 5),
+                ME.casts(ICEBERG),
+                Resolve,
+                ME.target_count(1),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                ME.has(Zone::Graveyard, Card::HolyStrength, 1),
+                ME.activates(ICEBERG, 1),
+                ME.chooses(DecisionKind::ManaPayment, Prop::Equipment),
+                ME.picks_up_to(Card::Island),
+                ME.done_picking(),
+                ME.controls(Prop::Equipment, 1),
+                ME.pt(Prop::Vanilla, 2, 1),
+            ]),
+        Scenario::new("An exiled Aura stays in exile when its only creature is gone")
+            .interaction(&[Card::HolyStrength, Card::Unsummon])
+            .hand(P0, &[Card::HolyStrength, ICEBERG])
+            .battlefield(P0, &[Card::Plains; 7])
+            .battlefield(P1, &[Prop::Vanilla, Card::Island])
+            .hand(P1, &[Card::Unsummon])
+            .library(P0, &[Card::Island, Card::Forest])
+            .actions(&[
+                ME.casts(Card::HolyStrength),
+                Resolve,
+                ME.casts(ICEBERG),
+                Resolve,
+                ME.target_count(1),
+                ME.targets(Card::HolyStrength),
+                Resolve,
+                ME.activates(ICEBERG, 1),
+                THEM.casts(Card::Unsummon),
+                Resolve,
+                Resolve,
+                ME.picks_up_to(Card::Island),
+                ME.done_picking(),
+                ME.has(Zone::Graveyard, ICEBERG, 1),
+                ME.has(Zone::Exile, Card::HolyStrength, 1),
+            ]),
     ];
 }

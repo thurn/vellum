@@ -36,6 +36,13 @@ pub mod scenarios {
     /// Eight lands: no card among the top four qualifies, so nothing is asked.
     const LANDS: &[&str] = &[Card::Plains; 8];
 
+    const WITH_OFFSPRING: Action = Action::Cast {
+        player: P0,
+        card: TRAINER,
+        face: FaceIx::FRONT,
+        costs: Castings::only(0),
+    };
+
     pub const SCENARIOS: &[Scenario] = &[
         // Counterspell and Oust qualify among the top four; the Trainer takes Oust. Portable
         // Hole, fifth, would qualify too, but the Trainer looks at four.
@@ -73,12 +80,7 @@ pub mod scenarios {
             .battlefield(P0, &[Card::Island; 6])
             .library(P0, LANDS)
             .actions(&[
-                Action::Cast {
-                    player: P0,
-                    card: TRAINER,
-                    face: FaceIx::FRONT,
-                    costs: Castings::only(0),
-                },
+                WITH_OFFSPRING,
                 Resolve,
                 ME.chooses(DecisionKind::TriggerOrder, TRAINER),
                 stack(2),
@@ -92,6 +94,125 @@ pub mod scenarios {
                 ME.has_cards(Zone::Library, 8),
                 ME.has_cards(Zone::Hand, 0),
                 advance_to(1, TurnStep::End),
+            ]),
+        Scenario::new("Offspring copies what the Trainer became before the trigger resolved")
+            .interaction(&[Card::WingsOfVelisVel, Card::Shapesharer])
+            .hand(P0, &[TRAINER])
+            .battlefield(P0, &[Card::Island; 6])
+            .library(P0, LANDS)
+            .hand(P1, &[Card::WingsOfVelisVel])
+            .battlefield(P1, &[Card::Island; 8])
+            .permanents(
+                P1,
+                &[
+                    Permanent::new(Card::Shapesharer),
+                    Permanent::new(Prop::Flier),
+                ],
+            )
+            .actions(&[
+                WITH_OFFSPRING,
+                Resolve,
+                ME.chooses(DecisionKind::TriggerOrder, TRAINER),
+                THEM.casts(Card::WingsOfVelisVel),
+                THEM.targets(TRAINER),
+                Resolve,
+                ME.has_subtype(TRAINER, Subtype::Shapeshifter, true),
+                ME.passes(),
+                THEM.activates(Card::Shapesharer, 0),
+                THEM.targets(TRAINER),
+                THEM.targets(Prop::Flier),
+                Resolve,
+                Resolve,
+                Resolve,
+                // Wings sets the original's base stats. The token copies the flier as a 1/1.
+                ME.pt(Prop::Flier, 4, 4),
+                ME.token_pt(Prop::Flier, 1, 1),
+                stack(0),
+            ]),
+        Scenario::new("Countering the Trainer stops offspring")
+            .hand(P0, &[TRAINER])
+            .battlefield(P0, &[Card::Island; 6])
+            .hand(P1, &[Prop::Instant])
+            .battlefield(P1, &[Card::Island; 2])
+            .actions(&[
+                WITH_OFFSPRING,
+                THEM.casts(Prop::Instant),
+                stack(0),
+                ME.has(Zone::Graveyard, TRAINER, 1),
+                ME.controls(TRAINER, 0),
+            ]),
+        Scenario::new("Dress Down stops offspring and the Trainer's own enters trigger")
+            .interaction(&[Card::DressDown])
+            .hand(P0, &[TRAINER])
+            .battlefield(P0, &[Card::Island; 6])
+            .battlefield(P1, &[Card::DressDown])
+            .actions(&[
+                WITH_OFFSPRING,
+                Resolve,
+                stack(0),
+                ME.controls(TRAINER, 1),
+                ME.tapped(Card::Island, 6),
+            ]),
+        Scenario::new("Returning the Trainer to hand leaves offspring on the stack")
+            .interaction(&[Card::Unsummon])
+            .hand(P0, &[TRAINER, Card::Unsummon])
+            .battlefield(P0, &[Card::Island; 7])
+            .library(P0, LANDS)
+            .actions(&[
+                WITH_OFFSPRING,
+                Resolve,
+                ME.chooses(DecisionKind::TriggerOrder, TRAINER),
+                ME.casts(Card::Unsummon),
+                Resolve,
+                ME.has(Zone::Hand, TRAINER, 1),
+                stack(2),
+                Resolve,
+                Resolve,
+                Resolve,
+                ME.token_pt(TRAINER, 1, 1),
+                stack(0),
+            ]),
+        Scenario::new("The offspring copy ignores Giant Growth on the Trainer")
+            .interaction(&[Card::GiantGrowth])
+            .hand(P0, &[TRAINER])
+            .battlefield(P0, &[Card::Island; 6])
+            .hand(P1, &[Card::GiantGrowth, Card::GiantGrowth])
+            .battlefield(P1, &[Card::Forest, Card::Forest])
+            .library(P0, LANDS)
+            .actions(&[
+                WITH_OFFSPRING,
+                Resolve,
+                ME.chooses(DecisionKind::TriggerOrder, TRAINER),
+                THEM.casts(Card::GiantGrowth),
+                Resolve,
+                Resolve,
+                Resolve,
+                Resolve,
+                ME.pt(TRAINER, 4, 5),
+                ME.token_pt(TRAINER, 1, 1),
+            ]),
+        Scenario::new("Crystal Rod triggers for the Trainer spell but not its offspring")
+            .interaction(&[Card::CrystalRod])
+            .hand(P0, &[TRAINER])
+            .battlefield(P0, &[Card::Island; 10])
+            .battlefield(P1, &[Card::CrystalRod, Card::Island, Card::Island])
+            .library(P0, LANDS)
+            .actions(&[
+                // Enough mana for two offspring payments, but only the plain and paid casts.
+                ME.deciding(DecisionKind::Priority, 3),
+                WITH_OFFSPRING,
+                stack(2),
+                Resolve,
+                THEM.yes(),
+                THEM.life(21),
+                Resolve,
+                ME.chooses(DecisionKind::TriggerOrder, TRAINER),
+                Resolve,
+                Resolve,
+                Resolve,
+                stack(0),
+                ME.controls(TRAINER, 2),
+                ME.tapped(Card::Island, 6),
             ]),
     ];
 }

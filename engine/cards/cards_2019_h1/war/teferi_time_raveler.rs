@@ -148,5 +148,41 @@ pub mod scenarios {
                 advance_to(3, TurnStep::Upkeep),
                 ME.deciding(DecisionKind::Priority, 1),
             ]),
+        Scenario::new("An opposing Teferi restricts sorceries even after the +1 resolves")
+            .battlefield(P0, &[TEFERI, Card::Plains])
+            .battlefield(P1, &[TEFERI, Prop::Flier])
+            .hand(P0, &[Prop::Sorcery])
+            .actions(&[
+                ME.activates(TEFERI, 1),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.deciding(DecisionKind::Priority, 1),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.casts(Prop::Sorcery),
+                Resolve,
+                THEM.life(23),
+            ]),
+        Scenario::new("Teferi draws a card with no target for the −3")
+            .battlefield(P0, &[TEFERI, Prop::Vanilla])
+            .actions(&[
+                ME.activates(TEFERI, 2),
+                ME.target_count(0),
+                ME.has(Zone::Hand, Card::Island, 1),
+                ME.controls(Prop::Vanilla, 1),
+            ]),
+        Scenario::new("Teferi draws nothing when the only target of the −3 leaves")
+            .interaction(&[Card::Unsummon])
+            .battlefield(P0, &[TEFERI, Card::Island, Prop::Vanilla])
+            .hand(P0, &[Card::Unsummon, Card::Plains])
+            .actions(&[
+                ME.activates(TEFERI, 2),
+                ME.target_count(1),
+                ME.casts(Card::Unsummon),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Hand, Prop::Vanilla, 1),
+                ME.library_top(&[Card::Island]),
+                ME.has_loyalty(TEFERI, 1),
+            ]),
     ];
 }

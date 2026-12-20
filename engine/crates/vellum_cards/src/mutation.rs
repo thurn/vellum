@@ -43,6 +43,12 @@ use neighbours::mutants;
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Wings of Velis Vel",
+        "keyword",
+        "drop CHANGELING",
+        "The card build gives this kindred instant every creature type from its Oracle text. Dropping the display keyword leaves those subtypes intact, so Dragonlord's Servant still reduces its cost.",
+    ),
+    (
         "Mindslaver",
         "ability 0",
         "Players::EachPlayer",
