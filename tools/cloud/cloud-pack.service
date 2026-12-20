@@ -1,16 +1,16 @@
 # Builds the `staging` tip's engine and Ignite target folders and uploads them as
 # cloud-target-<commit>.tar.zst for cloud workers (tools/src/vellum_tools/cloud_pack.py).
-# `vl cloud-pack install` copies this to ~/.config/systemd/user/. It runs cloud_pack.py from the
-# pack's own clone, which each run leaves at the `staging` tip it built, so it never depends on
-# the main checkout or `master`. That clone holds the previous `staging` tip's script when the
-# run starts, so the script re-executes itself once after it checks out a new `staging` tip that
-# changes it. It returns at once when the hub already has the pack.
+# `vl cloud-pack install` copies this to ~/.config/systemd/user/.
 [Unit]
 Description=Vellum cloud worker build pack
 
 [Service]
 Type=oneshot
 WorkingDirectory=%h/cloud-pack/vellum
+# Refresh the script and ignite.toml before Python starts. An older script fetched a removed
+# ref, and Ignite rejected the old configuration when the script tried to report that failure.
+# If the refresh fails, let the build retry the fetch and report a persistent failure.
+ExecStartPre=-/bin/sh -c '/usr/bin/git fetch --quiet origin refs/heads/staging && exec /usr/bin/git checkout --quiet --force --detach FETCH_HEAD'
 ExecStart=/usr/bin/python3 tools/src/vellum_tools/cloud_pack.py build
 # The PATH of the ignite-daemon user unit, so `cargo`, `ignite` and `uv` resolve as they do
 # for the daemon's builds.

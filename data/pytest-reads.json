@@ -83,7 +83,9 @@
       "engine/cards",
       "engine/crates",
       "ignite.toml",
-      "ignite/checks"
+      "ignite/checks",
+      "tools/cloud/cloud-pack.service",
+      "tools/cloud/cloud-pack.timer"
     ],
     "tools/src/vellum_tools/conventions.py": [
       "data/arena-motion.json",

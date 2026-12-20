@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -840,14 +841,73 @@ def test_the_count_gate_build_is_the_one_a_landing_runs() -> None:
         assert bench_name in command
 
 
+@pytest.mark.skipif(not ON_LINUX, reason="The pack producer runs on Linux systemd")
+def test_service_refreshes_an_obsolete_script_and_ignite_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    origin = tmp_path / "origin"
+    script = origin / "tools/src/vellum_tools/cloud_pack.py"
+    script.parent.mkdir(parents=True)
+    config = origin / "ignite.toml"
+    git(origin, "init", "-q", "-b", "staging")
+    git(origin, "config", "user.email", "a@b.c")
+    git(origin, "config", "user.name", "x")
+    script.write_text(
+        "import subprocess\n"
+        'subprocess.run(["git", "fetch", "origin", "refs/ignite/green"], check=True)\n'
+    )
+    config.write_text('[repository]\ngreen = "refs/ignite/green"\n')
+    git(origin, "add", ".")
+    git(origin, "commit", "-qm", "old pack producer")
+    clone = tmp_path / "clone"
+    git(tmp_path, "clone", "-q", str(origin), str(clone))
+
+    config.write_text('[repository]\nstaging = "staging"\n')
+    script.write_text(
+        "from pathlib import Path\n"
+        'assert "green" not in Path("ignite.toml").read_text()\n'
+        'print("refreshed producer")\n'
+    )
+    git(origin, "commit", "-qam", "remove green ref")
+
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setattr(cloud_pack, "CLONE", clone)
+
+    def systemctl(
+        command: list[str], **kwargs: Any
+    ) -> subprocess.CompletedProcess[str]:
+        assert Path(command[0]).name == "systemctl"
+        return subprocess.CompletedProcess(command, 0)
+
+    with monkeypatch.context() as installing:
+        installing.setattr(subprocess, "run", systemctl)
+        assert cloud_pack.install(argparse.Namespace()) == 0
+    assert "refs/ignite/green" in (clone / "ignite.toml").read_text()
+
+    unit = (home / ".config/systemd/user/cloud-pack.service").read_text()
+    for directive in ("ExecStartPre", "ExecStart"):
+        command = next(
+            line.split("=", 1)[1]
+            for line in unit.splitlines()
+            if line.startswith(f"{directive}=")
+        )
+        done = subprocess.run(
+            shlex.split(command.removeprefix("-")),
+            cwd=clone,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        if directive == "ExecStart":
+            assert done.stdout.strip() == "refreshed producer"
+
+
 def test_a_new_staging_commit_that_changes_the_script_runs_the_new_script(
     tmp_path: Path,
 ) -> None:
-    """The pack's clone holds the previous `staging` commit when the service starts the script. A
-    run that fetches a `staging` commit changing the script must run that commit's version for the
-    build, not the old one. Runs the real script from a clone at an old commit, against an
-    origin whose `staging` commit changes it, with a fake `ignite` whose hub lacks the pack on
-    its first two listings (the pack's and the release `ignite`'s) and has both afterwards.
+    """A direct build from an older checkout re-executes the script from the fetched tip.
+    The fake hub lacks both packs on the first listings and has both after re-execution.
     """
     source = Path(cloud_pack.__file__).read_text()
     changed = source.replace(
@@ -985,6 +1045,20 @@ def test_hub_has_retries_an_unreachable_hub_and_reports_its_error(
     with pytest.raises(cloud_pack.Failed) as failure:
         cloud_pack.hub_has("a")
     assert failure.value.output == ["hub unreachable"]
+
+
+def test_failure_reporting_logs_the_ignite_error(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def reject_ticket_list(command: list[str], **kwargs: Any) -> None:
+        assert command[:3] == ["ignite", "ticket", "list"]
+        raise subprocess.CalledProcessError(
+            1, command, output='{"error":"repository.green was removed"}\n'
+        )
+
+    monkeypatch.setattr(subprocess, "run", reject_ticket_list)
+    cloud_pack.report("The pack build failed.", file_if_none=True)
+    assert "repository.green was removed" in capsys.readouterr().err
 
 
 SETUP_STEPS: list[str] = re.findall(

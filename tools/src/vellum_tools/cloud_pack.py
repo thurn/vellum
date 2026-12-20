@@ -13,8 +13,8 @@ with, and the modification time of every tracked file and directory, which unpac
 `build` keeps its own clone at `$HOME/cloud-pack/vellum`, which fetches the `staging` tip from
 the public repository, and returns at once when the hub already has that commit's pack, so the
 systemd timer that `install` sets up (`tools/cloud/cloud-pack.timer`) runs it one minute
-after the last run ends. The timer runs this file from that clone, never from a working
-checkout. It needs only the standard library.
+after the last run ends. The service refreshes the clone before running this file. It needs
+only the standard library.
 
 The pack also holds the count gate's build (`count-gate/`), so that a container's landing runs
 the `counts` checks without compiling the benchmarks, which took 7 minutes on cygnus on
@@ -206,13 +206,9 @@ def staging_commit() -> str:
 
 
 def reexec_if_changed(commit: str) -> None:
-    """Replaces this process with the checked-out `cloud_pack.py` when it or a file it imports
-    ([`SCRIPTS`]) differs from the code that is running. The service starts this file from the pack's clone before
-    `staging_commit` moves the clone to the new `staging` tip, so without this a change to the file took effect
-    one run late: on 2026-12-04 a build failed with "`ignite run` is still running"
-    because the fix that waits for it was already on `staging` but not in the running code. The
-    new process starts over with the same arguments and finds the clone already at `commit`.
-    It does nothing when this process was already re-executed for `commit`."""
+    """Run the checked-out script if it or its imports changed. A manual build can start
+    from another checkout, and `staging` can advance between the service's refresh and
+    the build's fetch. Re-execute at most once per commit."""
     checked_out = CLONE / "tools/src/vellum_tools/cloud_pack.py"
     if os.environ.get(REEXEC_VAR) == commit or not checked_out.exists():
         return
@@ -731,6 +727,10 @@ def report(text: str, file_if_none: bool) -> None:
             body.unlink(missing_ok=True)
     except (subprocess.CalledProcessError, OSError, ValueError) as e:
         print(f"cloud-pack: could not report to the hub: {e}", file=sys.stderr)
+        if isinstance(e, subprocess.CalledProcessError):
+            for output in (e.stdout, e.stderr):
+                if output:
+                    print(output.rstrip(), file=sys.stderr)
 
 
 def failure_text(failed: Failed) -> str:
@@ -757,11 +757,10 @@ def build(_args: argparse.Namespace) -> int:
 
 
 def install(_args: argparse.Namespace) -> int:
-    """Makes the pack's clone at the `staging` tip, copies the service and timer to
-    `~/.config/systemd/user/` and enables the timer. The service runs this file from the
-    clone, and re-executes itself when the `staging` tip it checks out changes the file.
-    """
-    git("checkout", "--quiet", "--force", "--detach", staging_commit())
+    """Prepare the pack's clone if needed and install and enable the systemd timer."""
+    # An existing service may be building from this clone. Its next run will refresh it.
+    if not (CLONE / ".git").is_dir() or has_missing_alternates(CLONE):
+        git("checkout", "--quiet", "--force", "--detach", staging_commit())
     units = Path.home() / ".config/systemd/user"
     units.mkdir(parents=True, exist_ok=True)
     for unit in UNITS:
