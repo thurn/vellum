@@ -156,7 +156,7 @@ fn four_seat_commander_combat_with_propaganda_checks_references() {
     let bystanders: &Decklist = &[(40, names::PLAINS)];
     let lists: [&Decklist; SEATS] = [attackers, propagator, bystanders, bystanders];
     let leaders: Vec<_> = COMMANDERS.iter().map(|&c| [(1u8, c)]).collect();
-    let leader_slices: Vec<&Decklist> = leaders.iter().map(|l| l.as_slice()).collect();
+    let leader_slices: Vec<&Decklist> = leaders.iter().map(<[(u8, &str); 1]>::as_slice).collect();
     let t = GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leader_slices, &[])
         .expect("propaganda commander table");
 
