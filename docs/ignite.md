@@ -2634,11 +2634,13 @@ one global view save work:
   failed them. Many of those runs were piped through `grep` or `head` to find
   output that the reply had not named.
 - A failure from another machine is not trusted to block. The check runs once
-  here first. If it passes here, the failure belongs to that machine's own
-  state, such as a stale cache or a broken tool: the pass is stored, and the
-  hub, seeing it replace that machine's failure, files a P1 ticket for that
-  machine. Each daemon's copy of the cache records which machine produced each
-  entry.
+  here first. A pass replaces the failure in the cache. If both machines
+  report the same operating system, the hub pins a P1 ticket to the machine
+  where the check failed. The worker investigates local causes such as a
+  stale cache or a broken tool. A portable check can fail because of a bug
+  specific to one operating system, so a pass on another says little about
+  the failing machine. Each daemon's copy of the cache records which machine
+  produced each entry.
 - A check is run a second time at once when it fails. Passing the second time
   makes it flaky, not failed. See [Flaky checks](#flaky-checks).
 - An exploration check that was played on the same inputs is never played again.

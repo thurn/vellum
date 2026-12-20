@@ -4,7 +4,7 @@
 //! `/finds` and `/tips/waiting`. `/tips/failures` records and reads failures observed at
 //! the selected candidate while its required checks are still running. The landing regression
 //! routes record a confirmed baseline and let its machine update it after attribution.
-//! `/results/store` also files a ticket when a pass replaces another machine's failure.
+//! `/results/store` reports failures that another machine passed to [`machines::disagreement`].
 //!
 //! The tickets a report files are written by `crate::upkeep`, which also matches them against
 //! earlier tickets.
@@ -330,8 +330,8 @@ pub(crate) fn lookup(
 
 /// Stores the results, then counts each new pass or failure as a run in the request's areas and
 /// adds its cost. A result already stored from the same record (a batch sent twice) counts once.
-/// A pass that replaces another machine's failure files a ticket for that machine (see
-/// `upkeep::machines`); failing to file it never changes what was stored.
+/// A pass replaces another machine's failure even when [`machines::disagreement`] skips
+/// filing a ticket or fails to file it.
 fn store(
     conn: &mut Connection,
     http: &Request,

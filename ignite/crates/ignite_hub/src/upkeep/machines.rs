@@ -1,9 +1,7 @@
 //! Faults of one machine, and tickets that no machine can take.
 //!
-//! - A failure that one machine stored and another machine then passed on the same inputs
-//!   belongs to the first machine's own state, such as a stale cache or a broken tool. The pass
-//!   replaces the failure in the result cache, and the first machine gets a P1 ticket pinned to it
-//!   ([`disagreement`]).
+//! - When a pass replaces another machine's failure on the same operating system,
+//!   [`disagreement`] files a P1 ticket pinned to the machine that failed.
 //! - [`unassignable`] reports live tickets pinned to an unregistered machine or unknown provider.
 //!   A pin to [`CLOUD_MACHINE`], the pseudo-machine that cloud sessions serve, is known while the
 //!   fleet settings let any cloud session start.
@@ -46,32 +44,41 @@ pub struct Disagreement<'a> {
     pub passed_on: &'a str,
 }
 
-/// Files the P1 ticket for the machine whose failure another machine passed. Repeats on the
-/// same machine comment on its open ticket.
+/// A portable check shares a cache key across operating systems. A pass on macOS can
+/// replace a Linux failure even when the source is missing Linux build settings. Only
+/// investigate the failing machine when both machines report the same operating system.
+/// Repeats on the same machine comment on its open ticket.
 pub fn disagreement(
     conn: &mut Connection,
     author: Author,
     seen: &Disagreement,
     now: Timestamp,
-) -> Result<Filed> {
-    let failed = name(conn, seen.failed_on)?;
-    let passed = name(conn, seen.passed_on)?;
+) -> Result<Option<Filed>> {
+    let Some((failed, failed_os)) = fleet::name_and_os_of(conn, seen.failed_on)? else {
+        return Ok(None);
+    };
+    let Some((passed, passed_os)) = fleet::name_and_os_of(conn, seen.passed_on)? else {
+        return Ok(None);
+    };
+    if failed_os != passed_os {
+        return Ok(None);
+    }
     let check = seen.key.check.as_str();
     let output = seen.failed_output.map_or(String::new(), |path| {
         format!(" Its output was saved at {path} on {failed}.")
     });
     let body = format!(
         "{check} failed on {failed} ({}) and then passed on {passed} ({}) on the same inputs \
-         (input hash {}). The failure belongs to {failed}'s own state, such as a stale cache or \
-         a broken tool, so the pass replaced it in the result cache.{output} Find what on \
-         {failed} makes the check fail and fix it there.",
+         (input hash {}). Both machines run {failed_os}. The pass replaced the failure in \
+         the result cache.{output} Check whether the failure still occurs on {failed} and \
+         investigate local causes such as low disk space, a stale cache or a broken tool.",
         seen.failed_on, seen.passed_on, seen.key.hash
     );
     let filing = Filing {
         signature: Signature::of_subject(seen.failed_on, "disagreement"),
         evidence: format!("{check}@{}", seen.key.hash),
         fields: TicketFields {
-            title: Some(format!("Checks fail only on {failed}")),
+            title: Some(format!("Investigate check failures on {failed}")),
             body: Some(body),
             ticket_type: Some(TicketType::Bug),
             priority: Some(1),
@@ -83,7 +90,7 @@ pub fn disagreement(
         person: false,
         any_machine: false,
     };
-    filing::file(conn, author, &filing, now)
+    filing::file(conn, author, &filing, now).map(Some)
 }
 
 /// Every live ticket with an unknown machine or provider pin, ordered by ticket.

@@ -545,7 +545,7 @@ fn store(conn: &mut Connection, machine: &str, outcome: Outcome, now: Timestamp)
 }
 
 #[test]
-fn a_pass_that_replaces_another_machines_failure_files_one_p1_for_that_machine() {
+fn a_pass_on_another_os_replaces_the_failure_without_blaming_the_machine() {
     let clock = start();
     let mut conn = hub::open_in_memory().unwrap();
     register(&conn, "m-1", "cygnus", Os::Windows, clock.now());
@@ -568,6 +568,33 @@ fn a_pass_that_replaces_another_machines_failure_files_one_p1_for_that_machine()
         (cached.outcome, cached.machine.as_str()),
         (Outcome::Pass, "m-2")
     );
+    assert!(all_tickets(&conn, clock.now()).is_empty());
+}
+
+#[test]
+fn a_pass_without_both_machine_registrations_files_no_ticket() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    register(&conn, "m-1", "cygnus", Os::Windows, clock.now());
+    list_check(&mut conn, "rust:x");
+
+    for (failed, passed) in [("m-1", "m-2"), ("m-2", "m-1")] {
+        assert_eq!(store(&mut conn, failed, Outcome::Fail, clock.now()), 200);
+        assert_eq!(store(&mut conn, passed, Outcome::Pass, clock.now()), 200);
+        assert!(all_tickets(&conn, clock.now()).is_empty());
+    }
+}
+
+#[test]
+fn a_pass_on_another_machine_with_the_same_os_files_one_p1_for_the_failing_machine() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    register(&conn, "m-1", "cygnus", Os::Macos, clock.now());
+    register(&conn, "m-2", "jarvis", Os::Macos, clock.now());
+    list_check(&mut conn, "rust:x");
+
+    assert_eq!(store(&mut conn, "m-1", Outcome::Fail, clock.now()), 200);
+    assert_eq!(store(&mut conn, "m-2", Outcome::Pass, clock.now()), 200);
     let filed = all_tickets(&conn, clock.now());
     assert_eq!(filed.len(), 1);
     assert_eq!(filed[0].priority, 1);

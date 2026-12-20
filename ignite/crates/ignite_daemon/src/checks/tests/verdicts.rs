@@ -128,8 +128,6 @@ fn a_cached_failure_from_another_machine_runs_here_and_a_pass_replaces_it() {
     assert!(run.passed());
     assert_eq!((run.ran, run.from_cache), (1, 0));
     assert_eq!(cached(&world, "unit:a"), Some(Outcome::Pass));
-    // The hub now holds this machine's pass; storing it is how the hub learns of the
-    // disagreement and files a ticket for the machine that failed.
     let at_hub = world.hub.lookup(&[key_of(&world, "unit:a")]).unwrap();
     let at_hub = at_hub[0].as_ref().unwrap();
     assert_eq!(

@@ -32,7 +32,7 @@
 //!   may have been cut in the middle of a check's steps: the check of its last line is run
 //!   again alone instead of counting as a pass.
 //! - A cached failure from another machine is not trusted: the check runs here, and a pass is
-//!   stored, which replaces the failure and makes the hub file a ticket for that machine.
+//!   stored in place of the failure. The hub files a ticket if both machines report the same OS.
 //! - The output of a failed, flaky or incomplete run is kept for 14 days, other output for a
 //!   day ([`crate::supervise::keep`]).
 //! - Every command leaves a record with its cost, and a family answered wholly from the cache
