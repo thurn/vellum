@@ -1,6 +1,7 @@
 //! The first decision the viewer faces in each card spec moment, which the `client-completion`
 //! check family groups its checks by (`vellum --completion-list`).
 
+use serde::Deserialize;
 use vellum_inspect::{recordings, stress};
 use vellum_protocol::ipc::{FixtureMessage, GAME_UPDATE};
 use vellum_protocol::prompt::shape_name;
@@ -24,7 +25,7 @@ pub fn print() -> Result<(), String> {
         {
             continue;
         }
-        let Some((shape, purpose, candidates)) = first_decision(&recordings::find(&name, seat)?)
+        let Some((shape, purpose, candidates)) = first_decision(&recordings::decode(&name, seat)?)
         else {
             continue;
         };
@@ -53,7 +54,14 @@ fn first_decision(messages: &[FixtureMessage]) -> Option<(&'static str, &'static
         if event != GAME_UPDATE {
             return None;
         }
-        let update = serde_json::from_value::<GameUpdate>(payload.clone()).ok()?;
+        // A waiting viewer can see many updates before deciding. Skip those boards, but
+        // validate the whole update before counting a decision, even if its prompt looks valid.
+        if let Some(kind) = payload.pointer("/view/status/kind")
+            && kind != "deciding"
+        {
+            return None;
+        }
+        let update = GameUpdate::deserialize(payload).ok()?;
         let Status::Deciding { decision } = update.view.status else {
             return None;
         };

@@ -2680,5 +2680,10 @@
     "label": "`Page::played` and `Page::check_all_owned` in `client/crates/app_client/src/driver/check.rs` now advance the first interface-check replay through `Page::play_to_end` instead of `Page::play_through`, keeping every tick, arrival, browser acknowledgement, script record and frame identical without materializing the named moment list, inspecting prompt status or walking step spans. On 1,100 warm single-thread `client-interface` checks (every 200th listed check plus `story/game_play/undo-mid-flight`, `pay-default` and `stress-verbs`), three interleaved pairs on Dec 20, 2026 dropped mean user CPU from 28.09 s to 27.47 s (-2.2%; two interleaved pairs on 2,196 checks dropped mean user CPU from 54.96 s to 54.08 s, -1.6%) with identical ordered untimed JSON results, faults, frames and judged tallies. On `client-interface`'s 120 core-hour weekly baseline, expected saving: about 1.9 to 2.6 core-hours a week.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Listing `client-completion` checks copied game updates and cached recordings that the scan read only once. The scan now skips views marked as non-deciding, validates possible decisions from borrowed payloads and drops each recording after reading it. On the same warm pack, `vellum --completion-list` used 42.78 CPU seconds, down from 83.47 (48.7% less), with byte-identical output for all 13,725 rows across both seats.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -5,7 +5,7 @@
 //! with a message that starts with [`MISSING`].
 //!
 //! The pack is read into memory whole on that first call, and each recording's messages are
-//! parsed once, on the first request for them.
+//! decoded on demand. Replays share recent recordings through [`find`].
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -97,13 +97,11 @@ impl ParsedCache {
     }
 }
 
-/// [`messages`], or why it cannot be had. The decoded recording is shared with every page that
-/// plays it, so that opening one copies none of its messages.
+/// Shares the decoded recording with every page that plays it.
 ///
 /// # Errors
 ///
-/// When the pack cannot be built or read, when no recording is named `name` for `seat`, or
-/// when it could not be recorded.
+/// When the pack cannot be read, the requested recording is absent or recording failed.
 pub fn find(name: &str, seat: Seat) -> Result<Arc<Recording>, String> {
     let opened = opened()?;
     let entries = &opened.entries;
@@ -123,8 +121,12 @@ pub fn find(name: &str, seat: Seat) -> Result<Arc<Recording>, String> {
     Ok(parsed().insert(at, messages))
 }
 
-/// Reads a recording whose decoded messages can be dropped when its page closes.
-pub(crate) fn decode(name: &str, seat: Seat) -> Result<Recording, String> {
+/// Reads one recording without keeping its decoded messages in the replay cache.
+///
+/// # Errors
+///
+/// Returns the same pack, lookup and recording errors as [`find`].
+pub fn decode(name: &str, seat: Seat) -> Result<Recording, String> {
     let entries = entries()?;
     let at = entry_index(entries, name, seat).ok_or_else(|| missing(entries, name, seat))?;
     pack::messages(&entries[at]).map(Recording)

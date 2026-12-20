@@ -507,3 +507,81 @@ fn a_scenario_run_finishes_its_first_decision_with_the_completer() {
         finished.actions
     );
 }
+
+fn completion_list(recordings: Vec<vellum_inspect::pack::Recorded>) -> std::process::Output {
+    let dir = tempfile::tempdir().expect("a temporary folder");
+    let path = dir.path().join("recordings.bin");
+    vellum_inspect::pack::write(&path, recordings).expect("write the test pack");
+    std::process::Command::new(env!("CARGO_BIN_EXE_vellum"))
+        .arg("--completion-list")
+        .env(vellum_inspect::recordings::PACK_ENV, path)
+        .output()
+        .expect("list the first decisions")
+}
+
+#[test]
+fn completion_list_reports_the_first_valid_decision_for_each_seat_in_order() {
+    use serde_json::json;
+    use vellum_inspect::pack::Recorded;
+    use vellum_protocol::ipc::{FixtureMessage, GAME_UPDATE};
+
+    let session = SyncSession::scenario("ponder", "notion-thief-replaces-ponders-draw-0", Seat::P0)
+        .expect("the scenario starts");
+    let mut update = session.sessions().current().expect("a view");
+    let first = FixtureMessage::game_update(&update);
+    let Status::Deciding { decision } = &mut update.view.status else {
+        panic!("the viewer must arrange the cards");
+    };
+    let count = decision.candidates.len();
+    assert!(count > 0);
+    decision.candidates.clear();
+    let second = FixtureMessage::game_update(&update);
+    // A plausible decision in a broken update must not hide the next valid one.
+    let mut broken = serde_json::to_value(&update).unwrap();
+    broken["session"] = json!(null);
+    let malformed = FixtureMessage::Event {
+        event: GAME_UPDATE.to_owned(),
+        payload: broken,
+    };
+    update.view.status = Status::Thinking;
+    let waiting = FixtureMessage::game_update(&update);
+    let record = |name: &str, seat, messages| Recorded {
+        name: name.to_owned(),
+        seat,
+        messages: Ok(messages),
+    };
+    let output = completion_list(vec![
+        record("screen/story", Seat::P0, vec![first.clone()]),
+        record("fixture", Seat::P0, vec![first.clone()]),
+        record("card/wait", Seat::P0, vec![waiting.clone()]),
+        record("card/pick", Seat::P1, vec![second.clone(), first.clone()]),
+        record(
+            "card/pick",
+            Seat::P0,
+            vec![waiting, malformed, first, second],
+        ),
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let rows: Vec<serde_json::Value> = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    let expected = |seat: u8, candidates: usize| {
+        json!({"name": "card/pick", "seat": seat, "shape": "split",
+               "purpose": "arrange", "candidates": candidates})
+    };
+    assert_eq!(rows, [expected(0, count), expected(1, 0)]);
+}
+
+#[test]
+fn completion_list_reports_a_recording_error_even_when_there_are_no_views() {
+    let output = completion_list(vec![vellum_inspect::pack::Recorded {
+        name: "card/broken".to_owned(),
+        seat: Seat::P1,
+        messages: Err("could not record the moment".to_owned()),
+    }]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("could not record the moment"));
+}

@@ -94,10 +94,12 @@ def test_prints_a_line_to_the_log_as_each_game_ends(
 
 
 def test_order_and_arrange_groups_get_a_reorder_check() -> None:
-    def row(name: str, shape: str, purpose: str, n: int) -> dict[str, object]:
+    def row(
+        name: str, shape: str, purpose: str, n: int, seat: int = 0
+    ) -> dict[str, object]:
         return {
             "name": name,
-            "seat": 0,
+            "seat": seat,
             "shape": shape,
             "purpose": purpose,
             "candidates": n,
@@ -105,7 +107,9 @@ def test_order_and_arrange_groups_get_a_reorder_check() -> None:
 
     checks = autoplay.completion_checks(
         [
+            row("doomsday/order", "split", "arrange", 5, seat=1),
             row("doomsday/order", "split", "arrange", 5),
+            row("brainstorm/put-back", "split", "arrange", 3, seat=1),
             row("brainstorm/put-back", "split", "arrange", 5),
             row("deck/triggers", "order", "trigger-order", 2),
             row("shock/target", "pick", "target", 2),
@@ -118,6 +122,10 @@ def test_order_and_arrange_groups_get_a_reorder_check() -> None:
         f"{prefix}/pick/target/0/3": ("shock/target", 0, False),
         f"{prefix}/split/arrange/0/7": ("brainstorm/put-back", 0, False),
         f"{prefix}/split/arrange/0/7/reorder": ("brainstorm/put-back", 0, True),
+        f"{prefix}/split/arrange/1/3": ("brainstorm/put-back", 1, False),
+        f"{prefix}/split/arrange/1/3/reorder": ("brainstorm/put-back", 1, True),
+        f"{prefix}/split/arrange/1/7": ("doomsday/order", 1, False),
+        f"{prefix}/split/arrange/1/7/reorder": ("doomsday/order", 1, True),
     }
 
 
