@@ -20,6 +20,14 @@ fixed in the same session. Newest first.
   morph and six still pay for manifest. The face-down rules tests also
   check that a land keeps morph, a creature loses disguise and paying for
   manifest gives no counter for a lost megamorph ability.
+- **Dress Down let a manifested Exalted Angel turn face up for four mana.** The
+  engine offered the printed morph cost even when the creature would lose morph
+  face up. It now applies continuous effects to the face-up permanent in a copy
+  of the game state when abilities could be lost. Two Abhorrent Oculus scenarios
+  check that four Plains cannot pay for morph and six still pay for manifest.
+  The face-down rules tests also check that a land keeps morph, a creature loses
+  disguise and paying for manifest gives no counter for a lost megamorph
+  ability.
   [Fix](https://github.com/thurn/vellum/commit/d494225d06f8d6509289cf8aacabd8088b2bc6c7).
 
 - **A permanent with both a `{T}` mana ability and a non-tapping self-sacrifice
