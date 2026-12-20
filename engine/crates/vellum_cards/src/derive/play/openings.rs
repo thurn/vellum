@@ -2,7 +2,9 @@
 //! its triggered abilities wait for on the battlefield.
 
 use vellum_card::{Condition, Duration};
-use vellum_engine::card::{Ability, Behavior, CardDef, Effect, FaceIx, TriggerEvent, Types};
+use vellum_engine::card::{
+    Ability, AbilityKind, Behavior, CardDef, Effect, FaceIx, TriggerEvent, Types,
+};
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0};
 
@@ -138,6 +140,11 @@ pub(super) fn awaited(def: &'static CardDef, f: FaceIx) -> Vec<(String, Vec<Stim
 /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
 /// [CR 702.152a]: https://yawgatog.com/resources/magic-rules/#R702152a
 fn extra_stops(def: &CardDef) -> Vec<(&'static str, Stimulus)> {
+    stops_of(def, |_| true)
+}
+
+/// The stops of [`extra_stops`] that come from the abilities of `def` that `of` accepts.
+fn stops_of(def: &CardDef, of: impl Fn(&Ability) -> bool) -> Vec<(&'static str, Stimulus)> {
     let stops = std::cell::RefCell::new(Vec::new());
     let add = |stop: (&'static str, Stimulus)| {
         let mut stops = stops.borrow_mut();
@@ -155,7 +162,7 @@ fn extra_stops(def: &CardDef) -> Vec<(&'static str, Stimulus)> {
     }) {
         add(("and stop with the stack empty", Stimulus::Quiet));
     }
-    for ability in abilities {
+    for ability in abilities.filter(|&a| of(a)) {
         let Behavior::Data(effect) = ability.body() else {
             continue;
         };
@@ -204,16 +211,38 @@ fn extra_stops(def: &CardDef) -> Vec<(&'static str, Stimulus)> {
 pub(super) fn with_extra_stops(def: &CardDef, openings: &mut Vec<(String, Vec<Stimulus>)>) {
     let stops = extra_stops(def);
     for (label, stimuli) in openings.clone() {
-        for &(words, stop) in &stops {
-            let reaches = match stop {
-                Stimulus::PassUntil(turn, step) => stimuli
-                    .iter()
-                    .any(|s| matches!(*s, Stimulus::PassUntil(t, s) if (t, s) >= (turn, step))),
-                _ => false,
-            };
-            if !reaches {
-                openings.push((format!("{label} {words}"), [&stimuli[..], &[stop]].concat()));
-            }
-        }
+        openings.extend(
+            extended(&stops, &stimuli).map(|(words, longer)| (format!("{label} {words}"), longer)),
+        );
     }
+}
+
+/// `stimuli` once more for each of `stops` it does not already play as far as, with the words
+/// its label gains.
+fn extended<'a>(
+    stops: &'a [(&'static str, Stimulus)],
+    stimuli: &'a [Stimulus],
+) -> impl Iterator<Item = (&'static str, Vec<Stimulus>)> + 'a {
+    stops.iter().filter_map(move |&(words, stop)| {
+        let reaches = match stop {
+            Stimulus::PassUntil(turn, step) => stimuli
+                .iter()
+                .any(|s| matches!(*s, Stimulus::PassUntil(t, s) if (t, s) >= (turn, step))),
+            _ => false,
+        };
+        (!reaches).then(|| (words, [stimuli, &[stop]].concat()))
+    })
+}
+
+/// The stimuli of an opening built for an event, such as another artifact entering, played on
+/// past where a temporary modification that a triggered ability of `def` makes ends, as
+/// [`extra_stops`] plays the ordinary openings. The ordinary openings never make the event
+/// happen, so without these a mutant whose effect lasts longer than the card's survives every
+/// final position.
+pub(in crate::derive) fn past_triggered_modifications(
+    def: &CardDef,
+    stimuli: &[Stimulus],
+) -> Vec<(&'static str, Vec<Stimulus>)> {
+    let stops = stops_of(def, |a| a.kind() == AbilityKind::Triggered);
+    extended(&stops, stimuli).collect()
 }

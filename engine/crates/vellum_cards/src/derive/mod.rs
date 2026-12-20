@@ -282,6 +282,7 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
         generator.play_recipe(&opening);
     }
     generator.followed_positions();
+    generator.late_openings();
     generated
 }
 
@@ -412,6 +413,29 @@ impl Generator<'_> {
                     self.opening(place, &start, witness.prelude, &label, &stimuli, &mut seen);
                 }
                 self.generated.failures.truncate(failures);
+            }
+        }
+    }
+
+    /// Play the openings added after the scenarios whose numbers the exporter gaps name: a
+    /// rule's openings that no ordinary position tells apart from its neighbours
+    /// (`recipe::rule_openings`), and the openings built for an event played on past where a
+    /// temporary modification that a triggered ability makes ends.
+    fn late_openings(&mut self) {
+        let def = self.def;
+        for opening in recipe::rule_openings(def) {
+            self.play_recipe(&opening);
+        }
+        for opening in recipe::openings(def)
+            .into_iter()
+            .chain(witness::trigger_openings(def))
+        {
+            for (words, stimuli) in play::past_triggered_modifications(def, &opening.stimuli) {
+                self.play_recipe(&recipe::Opening {
+                    label: format!("{} {words}", opening.label),
+                    stimuli,
+                    ..opening
+                });
             }
         }
     }

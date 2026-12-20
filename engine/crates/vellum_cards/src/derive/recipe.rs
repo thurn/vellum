@@ -27,6 +27,7 @@ mod opening;
 mod permanents;
 mod permits;
 mod replacement;
+mod rules;
 mod spells;
 mod stack;
 
@@ -42,6 +43,7 @@ pub(super) use opening::{
 pub(super) use permanents::add as add_permanent_openings;
 use permits::casting_permission;
 use replacement::replacement;
+pub(super) use rules::rule_openings;
 pub(super) use stack::openings as stack_openings;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

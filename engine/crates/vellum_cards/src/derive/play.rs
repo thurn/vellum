@@ -18,6 +18,7 @@ use crate::props;
 mod activations;
 mod openings;
 
+pub(super) use openings::past_triggered_modifications;
 use openings::{battlefield_openings, face_up_openings, with_extra_stops};
 
 /// The most actions one run takes before it is cut off, a bound no card reaches today.

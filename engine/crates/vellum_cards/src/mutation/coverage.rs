@@ -177,7 +177,13 @@ fn trigger_event_subject_and_frequency_regressions() {
         ("Experiment One", Kind::TriggerSubject),
         ("Experiment One", Kind::TriggerFrequency),
     ];
-    for (card, kind) in cases {
+    assert_no_generated_survivors(&cases);
+}
+
+/// Asserts that the generated scenarios of each card, counting only what the oracles see, kill
+/// every mutant of its kind.
+fn assert_no_generated_survivors(cases: &[(&str, Kind)]) {
+    for &(card, kind) in cases {
         let def = CARDS.get(card).expect("regression card has a definition");
         let expected = expected(generated_for(card).collect());
         let survivors: Vec<_> = mutants(def)
@@ -236,6 +242,24 @@ fn generated_scenarios_use_regeneration_shields() {
             "{card}: {neighbour} should die only in scenarios {position}: {killers:?}"
         );
     }
+}
+
+#[test]
+fn rule_and_modification_regressions() {
+    assert_no_generated_survivors(&[
+        // "Can attack as though it didn't have defender as long as you control a creature with
+        // power 4 or greater": an attack from a position with one such creature added, which a
+        // mutant that keeps the defender refuses.
+        ("Drowsing Tyrannodon", Kind::RuleGoverned),
+        // "Colorless spells you cast with mana value 7 or greater cost {1} less": a matching
+        // spell cast by each player and a nonmatching one, each tapping a different number of
+        // lands under a mutant that changes the players, the amount or the spells.
+        ("It That Heralds the End", Kind::RulePlayers),
+        ("It That Heralds the End", Kind::RuleGoverned),
+        // A triggered "+N/+N until end of turn": the trigger's event, played on into the
+        // opponent's upkeep, where a mutant whose bonus lasts longer still has it.
+        ("Junkblade Bruiser", Kind::ModifyDuration),
+    ]);
 }
 
 /// Counts actual kills, excluding hand-written scenarios and equivalences from the score.
