@@ -22,6 +22,8 @@ pub struct TestTrees {
     /// The landing trees leased, by holder: a holder asking again gets its tree back, as a
     /// landing's handle does from the machine's trees.
     pub held: Mutex<Vec<(String, GateTree)>>,
+    /// Live replays waiting for the next free landing tree.
+    pub landing_waiters: Mutex<Vec<String>>,
     /// Every landing tree taken from the free list, in order.
     pub leased: Mutex<Vec<TreeId>>,
     pub released: Mutex<Vec<TreeId>>,
@@ -152,8 +154,10 @@ impl LandTrees for TestTrees {
             .find(|(h, _)| h == holder)
             .map(|(_, t)| t.clone());
         let tree = kept.or_else(|| {
+            let pending = self.landing_waiters.lock().unwrap().len();
+            let effective_keep = keep_free.max(pending);
             let mut free = self.landing.lock().unwrap();
-            if free.len() <= keep_free {
+            if free.len() <= effective_keep {
                 return None;
             }
             let tree = free.pop();
@@ -185,6 +189,54 @@ impl LandTrees for TestTrees {
     ) -> Result<Option<GateTree>> {
         self.products.lock().unwrap().push(products.to_vec());
         self.lease_landing_keeping(holder, at, keep_free)
+    }
+    fn lease_landing_for_replay(
+        &self,
+        holder: &str,
+        at: &Commit,
+        products: &[String],
+    ) -> Result<Option<GateTree>> {
+        if !products.is_empty() {
+            self.products.lock().unwrap().push(products.to_vec());
+        }
+        let mut held = self.held.lock().unwrap();
+        let kept = held
+            .iter()
+            .find(|(h, _)| h == holder)
+            .map(|(_, t)| t.clone());
+        let tree = kept.or_else(|| {
+            let mut free = self.landing.lock().unwrap();
+            let tree = free.pop();
+            if let Some(tree) = &tree {
+                held.push((holder.to_owned(), tree.clone()));
+                self.leased.lock().unwrap().push(tree.tree.clone());
+            }
+            tree
+        });
+        let mut waiters = self.landing_waiters.lock().unwrap();
+        if let Some(tree) = &tree {
+            waiters.retain(|w| w != holder);
+            drop(waiters);
+            self.git.check_out(&tree.path, at);
+        } else if !waiters.iter().any(|w| w == holder) {
+            waiters.push(holder.to_owned());
+        }
+        Ok(tree)
+    }
+    fn cancel_landing_wait(&self, holder: &str) -> Result<()> {
+        self.landing_waiters.lock().unwrap().retain(|w| w != holder);
+        Ok(())
+    }
+    fn landing_holders(&self) -> Result<Vec<String>> {
+        let mut holders: Vec<String> = self
+            .held
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(holder, tree)| format!("{}: {holder}", tree.tree))
+            .collect();
+        holders.sort();
+        Ok(holders)
     }
     fn seed_for_gate(&self, tree: &TreeId, built: &Commit, at: &Commit) -> Option<String> {
         let mut seeds = self.seeds.lock().unwrap();

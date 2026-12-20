@@ -1,5 +1,10 @@
 [
   {
+    "label": "Waiting replay checks register with the landing-tree allocator so the next released tree goes to a live replay ahead of fresh background work, clearing on grant, stop, timeout or death and reporting blocking holders on timeout.",
+    "metric": "ignite.land-other-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Ignite reuses client processes across autoplay games so each worker loads the embedded data once.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

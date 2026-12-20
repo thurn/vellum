@@ -34,6 +34,7 @@ pub mod head;
 mod kind;
 mod landing;
 pub use kind::Kind;
+pub use landing::{owner_alive, owner_alive_in};
 mod main_checkout;
 mod pressure;
 pub(crate) use pressure::LargestTree;
@@ -59,13 +60,13 @@ use std::time::Duration;
 use crate::manifests::Live;
 use ignite_core::capacity::Derived;
 use ignite_core::config::Config;
-use ignite_core::ids::{Commit, Handle, SessionId, TicketId, TreeId};
+use ignite_core::ids::{Commit, SessionId, TicketId, TreeId};
 use ignite_core::manifest::Manifest;
 use ignite_core::protocol::Class;
 use ignite_core::traits::{BuildResult, Builds, Clock, Error, Result};
 use ignite_git::save::{self, Saved};
 use ignite_git::{refs, worktree};
-use ignite_store::local::{handles as handle_store, rows, trees as store};
+use ignite_store::local::{rows, trees as store};
 use rusqlite::Connection;
 use serde::Serialize;
 
@@ -273,6 +274,8 @@ struct Inner {
 struct Locked {
     db: Connection,
     waiters: VecDeque<Arc<Slot>>,
+    /// Live replays waiting for the next free landing tree.
+    landing_waiters: Vec<landing::LandingWaiter>,
     /// Leased trees being checked out or swept. Neither operation may overlap the other or
     /// let the tree become free while it still accesses the checkout.
     ticket_tree_work: BTreeSet<TreeId>,
@@ -293,44 +296,6 @@ impl std::fmt::Debug for Trees {
 
 fn store_error(error: &ignite_store::StoreError) -> Error {
     Error::Io(format!("local store: {error}"))
-}
-
-/// Whether the verb that leased a landing tree under the handle `owner` will still use it: its
-/// handle is `running` in the local database, and, for a verb that runs in a verb process (see
-/// `server/process.rs`), the process still holds `verbs/<handle>/lock` in the Ignite home or the
-/// daemon runs the verb again once it finds the process dead. At start that is a verb process
-/// that outlived the previous daemon, or a verb the previous daemon ran (or whose process died)
-/// that this one runs again under the same handle (see `server/resume.rs`); while the daemon
-/// runs, a verb that has not finished.
-///
-/// This is the only place that decides it. A handle the restarted daemon finds running but
-/// cannot run again is ended `incomplete` just after start; its tree is freed by the next
-/// landing lease ([`Trees::lease_landing`]).
-///
-/// A verb process that still holds its lock is alive whatever its handle's row says: a daemon
-/// that took a hung process for dead and ended its handle must not give its trees to the next
-/// verb while the process, and the commands it runs, still work in them.
-pub fn owner_alive(db: &Connection, owner: &str) -> bool {
-    owner_alive_in(db, owner, &crate::update::Home::from_env().root)
-}
-
-/// [`owner_alive`], with the verb processes' locks in the Ignite home `home`.
-pub fn owner_alive_in(db: &Connection, owner: &str, home: &Path) -> bool {
-    let handle = Handle::new(owner).ok();
-    if handle
-        .as_ref()
-        .is_some_and(|handle| crate::verbproc::alive(home, handle))
-    {
-        return true;
-    }
-    let Ok(Some(row)) = handle_store::get(db, owner) else {
-        return false;
-    };
-    if row.state != "running" {
-        return false;
-    }
-    // A verb run by the daemon itself names no process.
-    row.pid.is_none() || crate::server::RUN_AGAIN_AFTER_DEATH.contains(&row.verb.as_str())
 }
 
 /// Whether a restarted daemon resets `row`'s tree: it was being prebuilt or reset, or it is a
@@ -394,6 +359,7 @@ impl Trees {
                 locked: Mutex::new(Locked {
                     db,
                     waiters: VecDeque::new(),
+                    landing_waiters: Vec::new(),
                     ticket_tree_work: BTreeSet::new(),
                     build_space: slots::BuildSpace::default(),
                     vanished: BTreeSet::new(),

@@ -161,6 +161,12 @@ pub struct LeaseLanding {
     /// predates the field ignores it and leases the tree built nearest `commit`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub products: Option<Vec<String>>,
+    /// Replay wait priority: `Some(true)` registers the caller as a live waiting replay when
+    /// busy and claims the next free tree ahead of fresh background work; `Some(false)` cancels
+    /// a pending wait without leasing. `None` is an ordinary lease request. A daemon that
+    /// predates the field ignores it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub priority: Option<bool>,
 }
 
 /// The answer to `host-lease-landing`.

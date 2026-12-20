@@ -133,6 +133,28 @@ pub trait LandingTrees: Send + Sync {
     ) -> Result<Option<TreeLease>> {
         self.lease(holder, owner, at, keep_free)
     }
+    /// Leases a landing tree at `at` to `owner` under `holder` for a waiting replay, preferring
+    /// `products` nearest `at`. Registers a live replay waiter when every tree is busy so fresh
+    /// background work yields the next released tree.
+    fn lease_for_replay(
+        &self,
+        holder: &str,
+        owner: &Handle,
+        at: &Commit,
+        products: &[String],
+    ) -> Result<Option<TreeLease>> {
+        if products.is_empty() {
+            self.lease(holder, owner, at, 0)
+        } else {
+            self.lease_for_products(holder, owner, at, products, 0)
+        }
+    }
+    /// Withdraws a pending replay wait for `owner` under `holder`.
+    fn cancel_wait(&self, _holder: &str, _owner: &Handle) -> Result<()> {
+        Ok(())
+    }
+    /// Clears any pending replay waits owned by `owner`, such as when its verb finishes or dies.
+    fn clear_waiters(&self, _owner: &Handle) {}
     /// Frees `tree` if `owner` still holds it; a tree already freed is left alone.
     fn release(&self, owner: &Handle, tree: &TreeId, built: Option<&Commit>) -> Result<()>;
     /// Restores a temporarily detached cloud checkout after its verb process exits.
@@ -279,6 +301,7 @@ impl Host {
 
     pub(crate) fn abandon_cloud_gate(&self, handle: &Handle) {
         self.return_all_cores(handle);
+        self.landing.clear_waiters(handle);
         crate::handles::lock(&self.remotes).remove(handle);
         if let Err(error) = self.landing.abandon(handle) {
             eprintln!("ignite: cannot restore the checkout after {handle}: {error}");
@@ -315,6 +338,7 @@ impl Host {
             remote.activity.finish();
         }
         self.return_all_cores(handle);
+        self.landing.clear_waiters(handle);
         if let Err(error) = ignite_store::local::handle_stops::set(
             &crate::handles::lock(&self.db),
             &ignite_store::local::rows::HandleStop {

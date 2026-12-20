@@ -699,6 +699,7 @@ fn a_repeated_build_answers_once_and_leases_are_kept_by_their_owner() {
         commit: commit.clone(),
         keep_free: 0,
         products: None,
+        priority: None,
     };
     let leased = send(&daemon.registry, &lease).unwrap();
     assert!(matches!(leased, LeaseLandingReply::Leased { .. }));

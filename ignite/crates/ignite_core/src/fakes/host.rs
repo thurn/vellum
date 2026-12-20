@@ -539,6 +539,7 @@ mod tests {
             commit: commit.clone(),
             keep_free: 0,
             products: None,
+            priority: None,
         };
         let first = host.lease_landing(&lease).unwrap();
         assert_eq!(host.lease_landing(&lease).unwrap(), first);

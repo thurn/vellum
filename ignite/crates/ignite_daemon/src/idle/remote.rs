@@ -29,6 +29,7 @@ impl RemoteIdleHost {
             commit: commit.clone(),
             keep_free,
             products: None,
+            priority: None,
         };
         Ok(match self.remote.link.lease_landing(&call)? {
             LeaseLandingReply::Leased { tree, path, .. } => Some((tree, path)),

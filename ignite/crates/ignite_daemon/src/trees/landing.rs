@@ -6,12 +6,64 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use ignite_core::ids::{Commit, Handle, TicketId, TreeId};
+use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Result};
 use ignite_git::{changed, worktree};
-use ignite_store::local::builds;
-use ignite_store::local::trees as store;
+use ignite_store::local::{builds, handle_stops, handles as handle_store, trees as store};
+use rusqlite::Connection;
 
-use super::{Kind, Locked, TreeLease, Trees, choice, head, owner_alive, park_branch, store_error};
+use super::{Kind, Locked, TreeLease, Trees, choice, head, park_branch, store_error};
+
+/// How long a replay waiter keeps its claim without polling again before the allocator considers
+/// it gone. Replays poll every 15 seconds, so four intervals cover transient daemon pauses
+/// without letting a wedged caller block verification indefinitely.
+pub(crate) const LANDING_WAITER_TTL_S: f64 = 60.0;
+
+/// A live replay waiting for the next free landing tree.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct LandingWaiter {
+    holder: String,
+    owner: Option<Handle>,
+    last_seen: Timestamp,
+}
+
+/// Whether the verb that leased a landing tree under the handle `owner` will still use it: its
+/// handle is `running` in the local database, and, for a verb that runs in a verb process (see
+/// `server/process.rs`), the process still holds `verbs/<handle>/lock` in the Ignite home or the
+/// daemon runs the verb again once it finds the process dead. At start that is a verb process
+/// that outlived the previous daemon, or a verb the previous daemon ran (or whose process died)
+/// that this one runs again under the same handle (see `server/resume.rs`); while the daemon
+/// runs, a verb that has not finished.
+///
+/// This is the only place that decides it. A handle the restarted daemon finds running but
+/// cannot run again is ended `incomplete` just after start; its tree is freed by the next
+/// landing lease ([`Trees::lease_landing`]).
+///
+/// A verb process that still holds its lock is alive whatever its handle's row says: a daemon
+/// that took a hung process for dead and ended its handle must not give its trees to the next
+/// verb while the process, and the commands it runs, still work in them.
+pub fn owner_alive(db: &Connection, owner: &str) -> bool {
+    owner_alive_in(db, owner, &crate::update::Home::from_env().root)
+}
+
+/// [`owner_alive`], with the verb processes' locks in the Ignite home `home`.
+pub fn owner_alive_in(db: &Connection, owner: &str, home: &Path) -> bool {
+    let handle = Handle::new(owner).ok();
+    if handle
+        .as_ref()
+        .is_some_and(|handle| crate::verbproc::alive(home, handle))
+    {
+        return true;
+    }
+    let Ok(Some(row)) = handle_store::get(db, owner) else {
+        return false;
+    };
+    if row.state != "running" {
+        return false;
+    }
+    // A verb run by the daemon itself names no process.
+    row.pid.is_none() || crate::server::RUN_AGAIN_AFTER_DEATH.contains(&row.verb.as_str())
+}
 
 impl Trees {
     /// Leases a free landing tree at `tip` to a holder without a handle, such as tip
@@ -58,7 +110,69 @@ impl Trees {
         products: &[String],
         keep_free: usize,
     ) -> Result<Option<TreeLease>> {
-        self.lease_landing_preferring(holder, owner, tip, keep_free, products)
+        self.lease_landing_preferring(holder, owner, tip, keep_free, products, false)
+    }
+
+    /// Leases a landing tree at `tip` for a waiting replay, preferring `products` nearest `tip`.
+    /// When every landing tree is busy, records `(holder, owner)` as a live waiting replay so
+    /// fresh background work yields the next released tree.
+    pub fn lease_landing_for_replay(
+        &self,
+        holder: &str,
+        owner: Option<&Handle>,
+        tip: &Commit,
+        products: &[String],
+    ) -> Result<Option<TreeLease>> {
+        self.lease_landing_preferring(holder, owner, tip, 0, products, true)
+    }
+
+    /// Withdraws a pending replay wait for `(holder, owner)` on stop, timeout or cancellation.
+    pub fn cancel_landing_wait(&self, holder: &str, owner: Option<&Handle>) {
+        let mut locked = self.lock();
+        Self::remove_landing_waiter(&mut locked, holder, owner);
+    }
+
+    /// Clears all pending replay waits owned by `owner`, such as when its verb finishes or dies.
+    pub fn clear_landing_waiters_for_owner(&self, owner: &Handle) {
+        let mut locked = self.lock();
+        locked
+            .landing_waiters
+            .retain(|waiter| waiter.owner.as_ref() != Some(owner));
+    }
+
+    /// The landing trees that are currently busy and who holds them, for diagnostics when a
+    /// waiting replay gives up.
+    pub fn landing_holders(&self) -> Result<Vec<String>> {
+        let locked = self.lock();
+        let root = self.root_in(&locked.db);
+        let rows = store::all(&locked.db).map_err(|e| store_error(&e))?;
+        let mut holders = Vec::new();
+        for row in rows
+            .iter()
+            .filter(|row| row.kind == Kind::Landing.as_str() && self.inner.config.uses(&root, row))
+        {
+            if row.state != store::State::Free.as_str() {
+                let who = match (row.ticket.as_deref(), row.owner.as_deref()) {
+                    (Some(holder), Some(owner)) => format!("{holder} ({owner})"),
+                    (Some(holder), None) => holder.to_owned(),
+                    (None, Some(owner)) => format!("{} ({owner})", row.state),
+                    (None, None) => row.state.clone(),
+                };
+                holders.push(format!("{}: {who}", row.id));
+                continue;
+            }
+            let id = super::disk::id_of(row)?;
+            let path = Path::new(&row.path);
+            if Self::has_build_slot(&locked, &id) {
+                holders.push(format!("{}: active build", row.id));
+            } else if super::Seeding::involves(path) {
+                holders.push(format!("{}: seeding", row.id));
+            } else if Self::legacy_command_in(&locked, path) {
+                holders.push(format!("{}: active command", row.id));
+            }
+        }
+        holders.sort();
+        Ok(holders)
     }
 
     /// How many commits apart a build at `built` and `tip` are, counting the commits each has
@@ -84,7 +198,7 @@ impl Trees {
         tip: &Commit,
         keep_free: usize,
     ) -> Result<Option<TreeLease>> {
-        self.lease_landing_preferring(holder, owner, tip, keep_free, &[])
+        self.lease_landing_preferring(holder, owner, tip, keep_free, &[], false)
     }
 
     /// [`Trees::lease_landing_keeping`], preferring among free trees the one that holds the most
@@ -96,21 +210,27 @@ impl Trees {
         tip: &Commit,
         keep_free: usize,
         products: &[String],
+        priority: bool,
     ) -> Result<Option<TreeLease>> {
         let kept = {
-            let locked = self.lock();
+            let mut locked = self.lock();
             self.free_dead_owners(&locked)?;
-            match owner {
+            self.prune_landing_waiters(&mut locked);
+            let kept = match owner {
                 Some(owner) => Self::owned(&locked, owner, holder)?,
                 None => None,
+            };
+            if kept.is_some() && priority {
+                Self::remove_landing_waiter(&mut locked, holder, owner);
             }
+            kept
         };
         let held = kept.is_some();
         let (tree, _reset_guard) = match kept {
             Some(tree) => (tree, None),
-            None => match self.take_free_landing(holder, owner, tip, keep_free, products)? {
+            None => match self.take_free_landing(holder, owner, tip, keep_free, products, priority)? {
                 Some((tree, guard)) => (tree, Some(guard)),
-                None => match self.take_from_idle(holder, owner, tip, keep_free, products)? {
+                None => match self.take_from_idle(holder, owner, tip, keep_free, products, priority)? {
                     Some((tree, guard)) => (tree, Some(guard)),
                     None => return Ok(None),
                 },
@@ -244,31 +364,83 @@ impl Trees {
             .transpose()
     }
 
-    /// Picks the free landing tree that holds the most of `products`, then the one whose builds
-    /// of them lie nearest `tip`, then the one built nearest `tip`, if more than `keep_free` are
-    /// free, and marks it landing for `holder` and `owner`.
-    fn take_free_landing(
-        &self,
-        holder: &str,
-        owner: Option<&Handle>,
-        tip: &Commit,
-        keep_free: usize,
-        products: &[String],
-    ) -> Result<Option<(TreeId, File)>> {
-        let locked = self.lock();
-        let rows = store::all(&locked.db).map_err(|e| store_error(&e))?;
-        let root = self.root_in(&locked.db);
-        let mut free: Vec<_> = rows
-            .iter()
-            .filter(|row| {
-                row.kind == Kind::Landing.as_str()
-                    && row.state == store::State::Free.as_str()
-                    && self.inner.config.uses(&root, row)
-            })
-            .collect();
-        if free.len() <= keep_free {
-            return Ok(None);
+    fn waiter_alive(&self, locked: &Locked, waiter: &LandingWaiter, now: Timestamp) -> bool {
+        if now.seconds_since(waiter.last_seen) > LANDING_WAITER_TTL_S {
+            return false;
         }
+        let Some(owner) = &waiter.owner else {
+            return true;
+        };
+        if self
+            .inner
+            .steps
+            .by_handle(owner)
+            .is_some_and(|activity| activity.stop_requested())
+        {
+            return false;
+        }
+        if handle_stops::get(&locked.db, owner.as_str())
+            .ok()
+            .flatten()
+            .is_some_and(|stop| stop.asked)
+        {
+            return false;
+        }
+        let Ok(Some(row)) = handle_store::get(&locked.db, owner.as_str()) else {
+            return false;
+        };
+        if row.state != "running" {
+            return false;
+        }
+        if row.pid.is_some()
+            && !crate::verbproc::alive(&crate::update::Home::from_env().root, owner)
+        {
+            return false;
+        }
+        true
+    }
+
+    fn prune_landing_waiters(&self, locked: &mut Locked) {
+        let now = self.inner.clock.now();
+        let waiters = std::mem::take(&mut locked.landing_waiters);
+        locked.landing_waiters = waiters
+            .into_iter()
+            .filter(|waiter| self.waiter_alive(locked, waiter, now))
+            .collect();
+    }
+
+    fn note_landing_waiter(&self, locked: &mut Locked, holder: &str, owner: Option<&Handle>) {
+        let now = self.inner.clock.now();
+        if let Some(existing) = locked
+            .landing_waiters
+            .iter_mut()
+            .find(|w| w.holder == holder && w.owner.as_ref() == owner)
+        {
+            existing.last_seen = now;
+        } else {
+            locked.landing_waiters.push(LandingWaiter {
+                holder: holder.to_owned(),
+                owner: owner.cloned(),
+                last_seen: now,
+            });
+        }
+    }
+
+    fn remove_landing_waiter(locked: &mut Locked, holder: &str, owner: Option<&Handle>) {
+        locked
+            .landing_waiters
+            .retain(|w| !(w.holder == holder && w.owner.as_ref() == owner));
+    }
+
+    /// Orders `free` landing trees by how many of `products` they hold, then how near those
+    /// builds lie to `tip`, then how near the tree itself was built to `tip`.
+    fn sort_free_landings(
+        &self,
+        locked: &Locked,
+        free: &mut [&ignite_store::local::rows::Tree],
+        tip: &Commit,
+        products: &[String],
+    ) -> Result<()> {
         let held = if products.is_empty() {
             Vec::new()
         } else {
@@ -312,6 +484,45 @@ impl Trees {
             }
             (missing, behind, tree)
         });
+        Ok(())
+    }
+
+    /// Picks the free landing tree that holds the most of `products`, then the one whose builds
+    /// of them lie nearest `tip`, then the one built nearest `tip`, if more than `keep_free` are
+    /// free, and marks it landing for `holder` and `owner`.
+    fn take_free_landing(
+        &self,
+        holder: &str,
+        owner: Option<&Handle>,
+        tip: &Commit,
+        keep_free: usize,
+        products: &[String],
+        priority: bool,
+    ) -> Result<Option<(TreeId, File)>> {
+        let mut locked = self.lock();
+        self.prune_landing_waiters(&mut locked);
+        let effective_keep = if priority {
+            keep_free
+        } else {
+            keep_free.max(locked.landing_waiters.len())
+        };
+        let rows = store::all(&locked.db).map_err(|e| store_error(&e))?;
+        let root = self.root_in(&locked.db);
+        let mut free: Vec<_> = rows
+            .iter()
+            .filter(|row| {
+                row.kind == Kind::Landing.as_str()
+                    && row.state == store::State::Free.as_str()
+                    && self.inner.config.uses(&root, row)
+            })
+            .collect();
+        if free.len() <= effective_keep {
+            if priority {
+                self.note_landing_waiter(&mut locked, holder, owner);
+            }
+            return Ok(None);
+        }
+        self.sort_free_landings(&locked, &mut free, tip, products)?;
         let idle_can_take_slot =
             !super::slots::idle_needs_ordinary_slot(Some(holder), owner.is_some())
                 || self.idle_can_take_slot(&locked, &rows);
@@ -323,12 +534,15 @@ impl Trees {
                 if idle_can_take_slot || !self.occupied(&locked, row) {
                     chosen.get_or_insert((row, guard));
                 }
-                if chosen.is_some() && ready > keep_free {
+                if chosen.is_some() && ready > effective_keep {
                     break;
                 }
             }
         }
-        let Some((row, guard)) = chosen.filter(|_| ready > keep_free) else {
+        let Some((row, guard)) = chosen.filter(|_| ready > effective_keep) else {
+            if priority {
+                self.note_landing_waiter(&mut locked, holder, owner);
+            }
             return Ok(None);
         };
         let now = self.now();
@@ -343,11 +557,15 @@ impl Trees {
         )
         .map_err(|e| store_error(&e))?;
         if !leased {
+            if priority {
+                self.note_landing_waiter(&mut locked, holder, owner);
+            }
             return Ok(None);
         }
         if let Some(owner) = owner {
             store::set_owner(&locked.db, &row.id, owner.as_str()).map_err(|e| store_error(&e))?;
         }
+        Self::remove_landing_waiter(&mut locked, holder, owner);
         Ok(Some((super::disk::id_of(row)?, guard)))
     }
 
@@ -372,15 +590,22 @@ impl Trees {
         tip: &Commit,
         keep_free: usize,
         products: &[String],
+        priority: bool,
     ) -> Result<Option<(TreeId, File)>> {
         let stops = keep_free == 0 || holder == crate::idle::REPAIR_HOLDER;
         if !stops || crate::idle::is_idle_holder(Some(holder)) {
             return Ok(None);
         }
-        let (rows, root) = {
-            let locked = self.lock();
+        let (rows, root, effective_keep) = {
+            let mut locked = self.lock();
+            self.prune_landing_waiters(&mut locked);
+            let effective_keep = if priority {
+                keep_free
+            } else {
+                keep_free.max(locked.landing_waiters.len())
+            };
             let rows = store::all(&locked.db).map_err(|e| store_error(&e))?;
-            (rows, self.root_in(&locked.db))
+            (rows, self.root_in(&locked.db), effective_keep)
         };
         let free = rows
             .iter()
@@ -390,7 +615,7 @@ impl Trees {
                     && self.inner.config.uses(&root, row)
             })
             .count();
-        if free < keep_free {
+        if free < effective_keep {
             return Ok(None);
         }
         let local = rows.iter().filter(|row| self.inner.config.uses(&root, row));
@@ -403,7 +628,7 @@ impl Trees {
             self.process_exited(&activity, wait.saturating_sub(since.elapsed()));
         }
         self.free_dead_owners(&self.lock())?;
-        self.take_free_landing(holder, owner, tip, keep_free, products)
+        self.take_free_landing(holder, owner, tip, keep_free, products, priority)
     }
 
     /// Ask one audit, or an overdue sweep on the last tree, to give back its tree or build

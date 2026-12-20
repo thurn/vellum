@@ -280,6 +280,7 @@ impl<T> RemoteLandTrees<T> {
         at: &Commit,
         keep_free: usize,
         products: Option<Vec<String>>,
+        priority: Option<bool>,
     ) -> Result<Option<GateTree>> {
         let call = LeaseLanding {
             handle: self.remote.link.handle().clone(),
@@ -287,6 +288,7 @@ impl<T> RemoteLandTrees<T> {
             commit: at.clone(),
             keep_free: u32::try_from(keep_free).unwrap_or(u32::MAX),
             products,
+            priority,
         };
         Ok(match self.remote.link.lease_landing(&call)? {
             LeaseLandingReply::Leased { tree, path, .. } => Some(GateTree { tree, path }),
@@ -385,7 +387,7 @@ impl<T: LandTrees> LandTrees for RemoteLandTrees<T> {
         at: &Commit,
         keep_free: usize,
     ) -> Result<Option<GateTree>> {
-        self.lease_remote(holder, at, keep_free, None)
+        self.lease_remote(holder, at, keep_free, None, None)
     }
 
     fn lease_landing_for_products(
@@ -394,7 +396,7 @@ impl<T: LandTrees> LandTrees for RemoteLandTrees<T> {
         at: &Commit,
         products: &[String],
     ) -> Result<Option<GateTree>> {
-        self.lease_remote(holder, at, 0, Some(products.to_vec()))
+        self.lease_remote(holder, at, 0, Some(products.to_vec()), None)
     }
 
     fn lease_landing_for_products_keeping(
@@ -404,7 +406,27 @@ impl<T: LandTrees> LandTrees for RemoteLandTrees<T> {
         products: &[String],
         keep_free: usize,
     ) -> Result<Option<GateTree>> {
-        self.lease_remote(holder, at, keep_free, Some(products.to_vec()))
+        self.lease_remote(holder, at, keep_free, Some(products.to_vec()), None)
+    }
+
+    fn lease_landing_for_replay(
+        &self,
+        holder: &str,
+        at: &Commit,
+        products: &[String],
+    ) -> Result<Option<GateTree>> {
+        let products = (!products.is_empty()).then(|| products.to_vec());
+        self.lease_remote(holder, at, 0, products, Some(true))
+    }
+
+    fn cancel_landing_wait(&self, holder: &str) -> Result<()> {
+        let placeholder = Commit::new("0".repeat(40)).expect("40 hex zeros is a commit");
+        let _ = self.lease_remote(holder, &placeholder, usize::MAX, None, Some(false))?;
+        Ok(())
+    }
+
+    fn landing_holders(&self) -> Result<Vec<String>> {
+        self.local.landing_holders()
     }
 
     fn release_landing(&self, tree: &TreeId, built_at: Option<&Commit>) -> Result<()> {

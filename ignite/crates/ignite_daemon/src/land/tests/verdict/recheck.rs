@@ -374,7 +374,150 @@ fn a_landing_tree_that_never_frees_ends_the_wait_with_an_incomplete_recheck() {
         "{}",
         reply.text
     );
+    assert!(
+        reply.text.contains("landing-1: someone-else"),
+        "timeout should name the blocking holder: {}",
+        reply.text
+    );
+    assert!(
+        reply.text.contains("1800s"),
+        "timeout should include elapsed wait seconds: {}",
+        reply.text
+    );
     assert!(world.clock.now().seconds_since(started) >= 30.0 * 60.0);
     assert_eq!(world.git.tip_now(), tip);
     assert!(world.git.pushes().is_empty());
+    // Waiter is cleared on timeout so background verification can lease a freed tree.
+    assert!(world.trees.landing_waiters.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_queued_replay_obtains_a_released_tree_despite_repeated_background_requests() {
+    let mut world = overlapping_replay("unit:a");
+    world.add_landing_tree("landing-2");
+    let tip = world.git.tip_now();
+    let held_a = world
+        .trees
+        .lease_landing("tip-family-a", &tip)
+        .unwrap()
+        .unwrap();
+    let held_b = world
+        .trees
+        .lease_landing("tip-family-b", &tip)
+        .unwrap()
+        .unwrap();
+
+    let trees = world.trees.clone();
+    let clock = world.clock.clone();
+    let waited = std::sync::Mutex::new(0.0);
+    let released = std::sync::atomic::AtomicBool::new(false);
+    let bg_attempts = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let bg_denied = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let bg_attempts_in = bg_attempts.clone();
+    let bg_denied_in = bg_denied.clone();
+    let held_b_tree = held_b.tree.clone();
+    let tip_in = tip.clone();
+    world.landing = std::sync::Arc::new(crate::land::Landing {
+        trees: world.trees.clone(),
+        gate: world.gate.clone(),
+        records: world.landing.records.clone(),
+        express: None,
+        format: None,
+        pause: std::sync::Arc::new(move |seconds| {
+            // Simulate tip verification polling every 5 s (including with keep_free = 0)
+            // while the replay sleeps 15 s between polls.
+            let mut remaining = seconds;
+            while remaining > 0.0 {
+                let step = remaining.min(5.0);
+                clock.advance(step);
+                remaining -= step;
+                let mut total = waited.lock().unwrap();
+                *total += step;
+                if *total >= 20.0 && !released.swap(true, Ordering::SeqCst) {
+                    trees.release_landing(&held_b_tree, Some(&tip_in)).unwrap();
+                }
+                bg_attempts_in.fetch_add(1, Ordering::SeqCst);
+                if trees
+                    .lease_landing_keeping("tip-background", &tip_in, 0)
+                    .unwrap()
+                    .is_none()
+                {
+                    bg_denied_in.fetch_add(1, Ordering::SeqCst);
+                }
+            }
+        }),
+        emergency_db: None,
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("unit:a passed"), "{}", reply.text);
+    assert_eq!(world.gate.judged.lock().unwrap().len(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert!(bg_attempts.load(Ordering::SeqCst) >= 6);
+    assert_eq!(
+        bg_denied.load(Ordering::SeqCst),
+        bg_attempts.load(Ordering::SeqCst),
+        "background requests must not steal the released tree from the queued replay"
+    );
+    // The replay relinquished its tree and cleared its wait, so background work can proceed.
+    assert!(world.trees.landing_waiters.lock().unwrap().is_empty());
+    let after = world
+        .trees
+        .lease_landing_keeping("tip-background", &tip, 0)
+        .unwrap()
+        .expect("background work gets the tree once the replay finishes");
+    assert_eq!(after.tree, held_b.tree);
+    drop(held_a);
+}
+
+#[test]
+fn a_stopped_replay_clears_its_wait_and_does_not_block_background_work() {
+    let mut world = overlapping_replay("unit:a");
+    let tip = world.git.tip_now();
+    let busy = world
+        .trees
+        .lease_landing("someone-else", &tip)
+        .unwrap()
+        .unwrap();
+    let steps = crate::steps::Steps::new(world.clock.clone());
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("land".to_owned()),
+        crate::steps::Work::default(),
+    );
+    let activity_in = activity.clone();
+    let clock = world.clock.clone();
+    world.landing = std::sync::Arc::new(crate::land::Landing {
+        trees: world.trees.clone(),
+        gate: world.gate.clone(),
+        records: world.landing.records.clone(),
+        express: None,
+        format: None,
+        pause: std::sync::Arc::new(move |seconds| {
+            clock.advance(seconds);
+            activity_in.request_stop().unwrap();
+        }),
+        emergency_db: None,
+    });
+
+    let reply = {
+        let _entered = activity.enter();
+        world.land_as("tree-01", "local_a")
+    };
+
+    assert_ne!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        world.trees.landing_waiters.lock().unwrap().is_empty(),
+        "stopped replay must withdraw its waiter"
+    );
+    world.trees.release_landing(&busy.tree, None).unwrap();
+    assert!(
+        world
+            .trees
+            .lease_landing("tip-background", &tip)
+            .unwrap()
+            .is_some(),
+        "background verification proceeds after replay stops"
+    );
 }

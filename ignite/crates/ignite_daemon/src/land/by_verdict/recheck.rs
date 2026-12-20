@@ -12,7 +12,7 @@ use ignite_core::traits::Error;
 use super::super::base::NO_FREE_TREE;
 use super::super::base::{ConfirmError, file_confirmed_failures};
 use super::super::both_sides::Sides;
-use super::super::env::{CheckVerdict, GateTree};
+use super::super::env::{CheckVerdict, GateTree, LandTrees};
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::{Landing, Rebased, Stop, line, short, stopped};
 use crate::checks::verbs::render;
@@ -103,6 +103,22 @@ struct ReplayRegressions {
 const TREE_WAIT_S: f64 = 30.0 * 60.0;
 const TREE_POLL_S: f64 = 15.0;
 
+/// Cancels a pending replay wait when [`Landing::wait_for_tree`] exits without a lease, whether
+/// from a stop, a timeout, an error or a panic.
+struct WaitGuard<'a> {
+    trees: &'a dyn LandTrees,
+    holder: &'a str,
+    active: bool,
+}
+
+impl Drop for WaitGuard<'_> {
+    fn drop(&mut self) {
+        if self.active {
+            let _ = self.trees.cancel_landing_wait(self.holder);
+        }
+    }
+}
+
 impl Landing {
     fn replay_verdicts(
         &self,
@@ -141,28 +157,59 @@ impl Landing {
     /// landing was stopped.
     fn wait_for_tree(
         &self,
+        ctx: &Context,
         holder: &str,
         commit: &Commit,
         families: &[String],
     ) -> Result<GateTree, Error> {
-        let mut waited = 0.0;
+        let products = self.gate.family_products(families);
+        let started = ctx.clock.now();
         let mut waiting = None;
+        let mut guard = WaitGuard {
+            trees: self.trees.as_ref(),
+            holder,
+            active: true,
+        };
         loop {
-            if let Some(tree) = self.lease_tree_for(holder, commit, families)? {
+            if steps::stop_requested() {
+                return Err(Error::Conflict("the landing was stopped".to_owned()));
+            }
+            if let Some(tree) = self
+                .trees
+                .lease_landing_for_replay(holder, commit, &products)?
+            {
+                guard.active = false;
                 return Ok(tree);
             }
             if steps::stop_requested() {
                 return Err(Error::Conflict("the landing was stopped".to_owned()));
             }
-            if waited >= TREE_WAIT_S {
-                return Err(Error::Conflict(format!(
-                    "{NO_FREE_TREE} after waiting {} minutes",
-                    (TREE_WAIT_S / 60.0).round()
-                )));
+            let elapsed = ctx.clock.now().seconds_since(started);
+            if elapsed >= TREE_WAIT_S {
+                return Err(Error::Conflict(self.tree_wait_timeout(elapsed)));
             }
             waiting.get_or_insert_with(|| steps::waiting("a free landing tree"));
             (self.pause)(TREE_POLL_S);
-            waited += TREE_POLL_S;
+        }
+    }
+
+    fn tree_wait_timeout(&self, elapsed: f64) -> String {
+        let waited_s = elapsed.max(0.0).round() as u64;
+        let minutes = waited_s / 60;
+        let rem_s = waited_s % 60;
+        let duration = if rem_s == 0 {
+            format!("{minutes} minutes ({waited_s}s)")
+        } else {
+            format!("{minutes} minutes {rem_s} seconds ({waited_s}s)")
+        };
+        let holders = self.trees.landing_holders().unwrap_or_default();
+        if holders.is_empty() {
+            format!("{NO_FREE_TREE} after waiting {duration}")
+        } else {
+            format!(
+                "{NO_FREE_TREE} after waiting {duration}; held by {}",
+                holders.join(", ")
+            )
         }
     }
 
@@ -178,7 +225,7 @@ impl Landing {
         both: Option<&Sides>,
         options: &RunOptions,
     ) -> Result<Vec<CheckVerdict>, Error> {
-        let tree = self.wait_for_tree(holder, commit, families)?;
+        let tree = self.wait_for_tree(ctx, holder, commit, families)?;
         Ok(self.run_in_landing_tree(ctx, &tree, commit, checks, families, both, options))
     }
 

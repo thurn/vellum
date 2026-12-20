@@ -194,6 +194,97 @@ fn a_tip_round_takes_its_reserved_tree_after_waiting() {
     assert!(waited.unwrap().is_some());
 }
 
+#[test]
+fn a_tip_round_yields_a_released_tree_to_a_waiting_replay_even_after_reserve_wait() {
+    let (ctx, round) = tip_work(2);
+    let tip = ctx.git.tip("staging").unwrap();
+    let held_a = round.trees.lease_landing("other-a", &tip).unwrap().unwrap();
+    let held_b = round.trees.lease_landing("other-b", &tip).unwrap().unwrap();
+
+    // A replay queues while all landing trees are occupied.
+    assert!(
+        round
+            .trees
+            .lease_landing_for_replay("local:T1:replay", &tip, &[])
+            .unwrap()
+            .is_none()
+    );
+
+    // Tip waits past RESERVE_WAIT_S on fake time, dipping keep_free to 0.
+    let clock = FakeClock::new(Timestamp::from_millis(0));
+    let released = Cell::new(false);
+    let replay_done = Cell::new(false);
+    let got = wait_for_tree(
+        &clock,
+        |waited| round.lease_after("tip unit", &tip, &[], waited),
+        || {
+            clock.advance(5.0);
+            let elapsed = clock.now().seconds_since(Timestamp::from_millis(0));
+            if elapsed >= RESERVE_WAIT_S && !released.get() {
+                released.set(true);
+                round
+                    .trees
+                    .release_landing(&held_b.tree, Some(&tip))
+                    .unwrap();
+            } else if elapsed >= RESERVE_WAIT_S + 15.0 && !replay_done.get() {
+                // On its next 15 s poll the replay takes the released tree, runs, and frees it.
+                replay_done.set(true);
+                let replay = round
+                    .trees
+                    .lease_landing_for_replay("local:T1:replay", &tip, &[])
+                    .unwrap()
+                    .expect("waiting replay receives the released tree ahead of tip");
+                assert_eq!(replay.tree, held_b.tree);
+                round
+                    .trees
+                    .release_landing(&replay.tree, Some(&tip))
+                    .unwrap();
+            }
+        },
+    )
+    .unwrap();
+
+    assert!(replay_done.get(), "tip must not take the tree before the replay");
+    assert_eq!(got.tree, held_b.tree);
+    assert!(
+        clock.now().seconds_since(Timestamp::from_millis(0)) >= RESERVE_WAIT_S + 15.0
+    );
+    drop(held_a);
+}
+
+#[test]
+fn a_cancelled_replay_waiter_lets_tip_verification_proceed() {
+    let (ctx, round) = tip_work(2);
+    let tip = ctx.git.tip("staging").unwrap();
+    let _held = round.trees.lease_landing("other", &tip).unwrap().unwrap();
+    let second = round.trees.lease_landing("other-2", &tip).unwrap().unwrap();
+
+    assert!(
+        round
+            .trees
+            .lease_landing_for_replay("local:T2:replay", &tip, &[])
+            .unwrap()
+            .is_none()
+    );
+    round
+        .trees
+        .release_landing(&second.tree, Some(&tip))
+        .unwrap();
+    assert!(
+        round
+            .lease_after("tip unit", &tip, &[], RESERVE_WAIT_S)
+            .unwrap()
+            .is_none()
+    );
+
+    round.trees.cancel_landing_wait("local:T2:replay").unwrap();
+    let got = round
+        .lease_after("tip unit", &tip, &[], RESERVE_WAIT_S)
+        .unwrap()
+        .expect("tip proceeds once the replay wait is cancelled");
+    assert_eq!(got.tree, second.tree);
+}
+
 /// A check that runs after `master` moves is recorded under the `tipafter` stage, which is
 /// what puts `tipafter` rows in the hub's `check_run_days`, and takes no cores from the tip
 /// reserve. A check that runs before the move is recorded as `tipbefore` and may use it.

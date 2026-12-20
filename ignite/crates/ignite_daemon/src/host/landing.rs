@@ -24,19 +24,32 @@ impl Host {
         ctx: &Context,
         call: &LeaseLanding,
     ) -> Result<LeaseLandingReply> {
+        if call.priority == Some(false) {
+            self.landing.cancel_wait(&call.holder, &call.handle)?;
+            return Ok(LeaseLandingReply::Busy);
+        }
         self.running(ctx, &call.handle)?;
-        let keep_free = usize::try_from(call.keep_free).unwrap_or(usize::MAX);
-        let lease = match &call.products {
-            Some(products) => self.landing.lease_for_products(
+        let lease = if call.priority == Some(true) {
+            self.landing.lease_for_replay(
                 &call.holder,
                 &call.handle,
                 &call.commit,
-                products,
-                keep_free,
-            )?,
-            _ => self
-                .landing
-                .lease(&call.holder, &call.handle, &call.commit, keep_free)?,
+                call.products.as_deref().unwrap_or(&[]),
+            )?
+        } else {
+            let keep_free = usize::try_from(call.keep_free).unwrap_or(usize::MAX);
+            match &call.products {
+                Some(products) => self.landing.lease_for_products(
+                    &call.holder,
+                    &call.handle,
+                    &call.commit,
+                    products,
+                    keep_free,
+                )?,
+                _ => self
+                    .landing
+                    .lease(&call.holder, &call.handle, &call.commit, keep_free)?,
+            }
         };
         Ok(match lease {
             Some(lease) => LeaseLandingReply::Leased {
@@ -84,6 +97,26 @@ impl LandingTrees for TreesLanding {
     ) -> Result<Option<TreeLease>> {
         self.trees
             .lease_landing_for_products(holder, Some(owner), at, products, keep_free)
+    }
+
+    fn lease_for_replay(
+        &self,
+        holder: &str,
+        owner: &Handle,
+        at: &Commit,
+        products: &[String],
+    ) -> Result<Option<TreeLease>> {
+        self.trees
+            .lease_landing_for_replay(holder, Some(owner), at, products)
+    }
+
+    fn cancel_wait(&self, holder: &str, owner: &Handle) -> Result<()> {
+        self.trees.cancel_landing_wait(holder, Some(owner));
+        Ok(())
+    }
+
+    fn clear_waiters(&self, owner: &Handle) {
+        self.trees.clear_landing_waiters_for_owner(owner);
     }
 
     fn release(&self, owner: &Handle, tree: &TreeId, built: Option<&Commit>) -> Result<()> {

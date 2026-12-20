@@ -205,6 +205,7 @@ impl Host {
     /// Hands the reply in a finished handle's row to whoever waits on it, and ends its activity.
     fn settle(&self, handle: &Handle, row: &rows::Handle) {
         self.return_all_cores(handle);
+        self.landing.clear_waiters(handle);
         // Held while the reply is handed on, so that once `hand_back` has returned no reply of
         // the ended process reaches the handle's waiters.
         let handed_back = lock(&self.handed_back);

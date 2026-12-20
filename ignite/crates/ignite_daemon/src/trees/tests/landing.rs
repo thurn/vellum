@@ -1,5 +1,7 @@
 //! Whether a landing gates in its ticket tree or in a landing tree.
 
+use ignite_core::ids::Handle;
+
 use super::*;
 
 /// tree-01 holds a build at the tip, the change's rebased commit; landing-1, the only landing
@@ -122,4 +124,161 @@ fn affinity_prefers_a_complete_product_only_at_the_requested_commit() {
         };
         assert_eq!(lease.tree, id(chosen));
     }
+}
+
+#[test]
+fn a_queued_replay_gets_a_released_tree_ahead_of_background_requests() {
+    let f = Fixture::with_landing(0, 2, 2);
+    let tip = f.tip();
+    let first = f.trees.lease_landing("tip round", &tip).unwrap().unwrap();
+    let second = f.trees.lease_landing("other land", &tip).unwrap().unwrap();
+
+    // All trees are busy, so the replay queues as a live waiter.
+    let replay_handle = Handle::new("L-10").unwrap();
+    f.record_handle("L-10", "running");
+    assert!(
+        f.trees
+            .lease_landing_for_replay("local:T1:replay", Some(&replay_handle), &tip, &[])
+            .unwrap()
+            .is_none()
+    );
+
+    // One tree frees: fresh background requests (even with keep_free = 0) yield it.
+    f.trees.release_landing(&second.tree, Some(&tip)).unwrap();
+    assert!(f.trees.lease_landing("tip round 2", &tip).unwrap().is_none());
+    assert!(
+        f.trees
+            .lease_landing_for_products("tip round 2", None, &tip, &["deps".to_owned()], 0)
+            .unwrap()
+            .is_none()
+    );
+
+    // The waiting replay claims the released tree and clears its waiter on grant.
+    let replay = f
+        .trees
+        .lease_landing_for_replay("local:T1:replay", Some(&replay_handle), &tip, &[])
+        .unwrap()
+        .expect("waiting replay receives the released tree");
+    assert_eq!(replay.tree, second.tree);
+
+    // After the replay relinquishes the tree, background verification can lease it again.
+    f.trees.release_landing(&replay.tree, Some(&tip)).unwrap();
+    let bg = f
+        .trees
+        .lease_landing("tip round 2", &tip)
+        .unwrap()
+        .expect("background request proceeds once the replay finishes");
+    assert_eq!(bg.tree, second.tree);
+    drop(first);
+}
+
+#[test]
+fn a_stopped_dead_or_stale_replay_waiter_does_not_block_verification() {
+    let f = Fixture::with_landing(0, 2, 2);
+    let tip = f.tip();
+    let _first = f.trees.lease_landing("tip round", &tip).unwrap().unwrap();
+    let second = f.trees.lease_landing("other", &tip).unwrap().unwrap();
+
+    // 1. Explicit cancellation clears the waiter immediately.
+    assert!(
+        f.trees
+            .lease_landing_for_replay("local:T1:replay", None, &tip, &[])
+            .unwrap()
+            .is_none()
+    );
+    f.trees.release_landing(&second.tree, Some(&tip)).unwrap();
+    assert!(f.trees.lease_landing("tip 2", &tip).unwrap().is_none());
+    f.trees.cancel_landing_wait("local:T1:replay", None);
+    let bg = f.trees.lease_landing("tip 2", &tip).unwrap().unwrap();
+
+    // 2. A stopped handle is pruned on the next background lease.
+    let stopped = Handle::new("L-20").unwrap();
+    f.record_handle("L-20", "running");
+    assert!(
+        f.trees
+            .lease_landing_for_replay("local:T2:replay", Some(&stopped), &tip, &[])
+            .unwrap()
+            .is_none()
+    );
+    f.trees.release_landing(&bg.tree, Some(&tip)).unwrap();
+    assert!(f.trees.lease_landing("tip 3", &tip).unwrap().is_none());
+    ignite_store::local::handle_stops::set(
+        &f.trees.lock().db,
+        &ignite_store::local::rows::HandleStop {
+            handle: stopped.to_string(),
+            asked: true,
+            refused: None,
+            at: f.clock.now().to_string(),
+        },
+    )
+    .unwrap();
+    let bg = f
+        .trees
+        .lease_landing("tip 3", &tip)
+        .unwrap()
+        .expect("stopped replay waiter is pruned");
+
+    // 3. A dead/finished handle is pruned on the next background lease.
+    let dead = Handle::new("L-21").unwrap();
+    f.record_handle("L-21", "running");
+    assert!(
+        f.trees
+            .lease_landing_for_replay("local:T3:replay", Some(&dead), &tip, &[])
+            .unwrap()
+            .is_none()
+    );
+    f.trees.release_landing(&bg.tree, Some(&tip)).unwrap();
+    assert!(f.trees.lease_landing("tip 4", &tip).unwrap().is_none());
+    f.record_handle("L-21", "incomplete");
+    let bg = f
+        .trees
+        .lease_landing("tip 4", &tip)
+        .unwrap()
+        .expect("dead replay waiter is pruned");
+
+    // 4. A waiter that stops polling past the TTL is pruned using fake time.
+    assert!(
+        f.trees
+            .lease_landing_for_replay("local:T4:replay", None, &tip, &[])
+            .unwrap()
+            .is_none()
+    );
+    f.trees.release_landing(&bg.tree, Some(&tip)).unwrap();
+    assert!(f.trees.lease_landing("tip 5", &tip).unwrap().is_none());
+    f.clock
+        .advance(crate::trees::landing::LANDING_WAITER_TTL_S + 1.0);
+    assert!(
+        f.trees
+            .lease_landing("tip 5", &tip)
+            .unwrap()
+            .is_some(),
+        "stale replay waiter expires on fake clock"
+    );
+}
+
+#[test]
+fn landing_holders_reports_busy_trees_and_owners() {
+    let f = Fixture::with_landing(0, 2, 2);
+    let tip = f.tip();
+    let owner = Handle::new("T-1").unwrap();
+    f.record_handle("T-1", "running");
+    let _first = f
+        .trees
+        .lease_landing_for("tip round", &owner, &tip)
+        .unwrap()
+        .unwrap();
+    let _second = f
+        .trees
+        .lease_landing("someone-else", &tip)
+        .unwrap()
+        .unwrap();
+
+    let holders = f.trees.landing_holders().unwrap();
+    assert_eq!(
+        holders,
+        vec![
+            "landing-1: tip round (T-1)".to_owned(),
+            "landing-2: someone-else".to_owned(),
+        ]
+    );
 }

@@ -15,9 +15,12 @@ use ignite_core::traits::{Error, Result};
 use ignite_git::{push, refs, save};
 
 use super::both_sides::Sides;
-use crate::checks::{Carried, CheckRun, Checks, Excused, Failure, GateRun, RunOptions, Stopwatch};
+use crate::checks::{Carried, CheckRun, Checks, Excused, GateRun, RunOptions, Stopwatch};
 use crate::server::Context;
 use crate::trees::{self, Trees};
+
+mod output;
+use output::{build_failure_text, failure_text, family_fault, unfinished};
 
 /// A ticket tree and who holds it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -127,6 +130,29 @@ pub trait LandTrees: Send + Sync {
         keep_free: usize,
     ) -> Result<Option<GateTree>> {
         self.lease_landing_keeping(holder, at, keep_free)
+    }
+    /// Leases a free landing tree checked out at `at` for a waiting replay, preferring the tree
+    /// that built the most of `products` nearest `at`. When every tree is busy, registers a live
+    /// waiter so fresh background work yields the next released tree.
+    fn lease_landing_for_replay(
+        &self,
+        holder: &str,
+        at: &Commit,
+        products: &[String],
+    ) -> Result<Option<GateTree>> {
+        if products.is_empty() {
+            self.lease_landing(holder, at)
+        } else {
+            self.lease_landing_for_products(holder, at, products)
+        }
+    }
+    /// Withdraws a pending replay wait registered by [`LandTrees::lease_landing_for_replay`].
+    fn cancel_landing_wait(&self, _holder: &str) -> Result<()> {
+        Ok(())
+    }
+    /// Non-free landing trees and their current holders, for timeout diagnostics.
+    fn landing_holders(&self) -> Result<Vec<String>> {
+        Ok(Vec::new())
     }
     /// Copies into the ticket tree `tree`, checked out at `at` for a gate, another tree's build
     /// when it leaves strictly less to compile at `at` than the tree's own, which matches
@@ -449,6 +475,32 @@ impl LandTrees for MachineTrees {
         }))
     }
 
+    fn lease_landing_for_replay(
+        &self,
+        holder: &str,
+        at: &Commit,
+        products: &[String],
+    ) -> Result<Option<GateTree>> {
+        let owner = crate::steps::current().and_then(|activity| activity.handle());
+        let lease = self
+            .trees
+            .lease_landing_for_replay(holder, owner.as_ref(), at, products)?;
+        Ok(lease.map(|lease| GateTree {
+            tree: lease.tree,
+            path: lease.path,
+        }))
+    }
+
+    fn cancel_landing_wait(&self, holder: &str) -> Result<()> {
+        let owner = crate::steps::current().and_then(|activity| activity.handle());
+        self.trees.cancel_landing_wait(holder, owner.as_ref());
+        Ok(())
+    }
+
+    fn landing_holders(&self) -> Result<Vec<String>> {
+        self.trees.landing_holders()
+    }
+
     fn release_landing(&self, tree: &TreeId, built_at: Option<&Commit>) -> Result<()> {
         self.trees.release_landing(tree, built_at)
     }
@@ -735,66 +787,3 @@ impl LandGate for ChecksGate {
         run
     }
 }
-
-/// An incomplete verdict for `check` whose output is `reason`.
-fn unfinished(check: &CheckName, reason: String) -> CheckVerdict {
-    CheckVerdict {
-        check: check.clone(),
-        outcome: Outcome::Incomplete,
-        failed_key: None,
-        platform: None,
-        inputs: Vec::new(),
-        output: reason,
-        build_failed: false,
-    }
-}
-
-/// Why `family` gave its checks no verdict in `run`: its listing failed, with the end of the
-/// listing's output, or the build its listing needs failed. `None` when neither happened, as
-/// for a check the tree's manifests no longer declare.
-fn family_fault(run: &CheckRun, family: &str) -> Option<String> {
-    if let Some((_, output)) = run.incomplete_families.iter().find(|(f, _)| f == family) {
-        let mut lines = vec![format!("listing the {family} checks failed")];
-        lines.extend(output_tail(output));
-        return Some(lines.join("\n"));
-    }
-    run.listing_build_failures
-        .iter()
-        .find(|(f, _)| f == family)
-        .map(|(_, product)| {
-            format!("listing the {family} checks needs {product}, whose build failed")
-        })
-}
-
-/// The last [`OUTPUT_LINES`] lines of the file at `path`, or none when it cannot be read.
-fn output_tail(path: impl AsRef<Path>) -> Vec<String> {
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return Vec::new();
-    };
-    let all: Vec<&str> = text.lines().collect();
-    let start = all.len().saturating_sub(OUTPUT_LINES);
-    all[start..].iter().map(|line| (*line).to_owned()).collect()
-}
-
-/// The lines of a regression ticket's output a failure gives: where it failed, its message,
-/// and the end of the file that holds its whole output, when that can be read.
-fn failure_text(failure: &Failure) -> String {
-    let mut lines: Vec<String> = failure.at.iter().chain(&failure.message).cloned().collect();
-    if let Some(path) = &failure.output {
-        lines.extend(output_tail(path));
-    }
-    lines.join("\n")
-}
-
-/// The end of each failed build's output in `run`, under the product's name.
-fn build_failure_text(run: &CheckRun) -> String {
-    let mut lines = Vec::new();
-    for (product, output) in &run.build_failures {
-        lines.push(format!("the build of {product} failed:"));
-        lines.extend(output_tail(output));
-    }
-    lines.join("\n")
-}
-
-/// The lines of a failure's output a regression ticket keeps, as the hub keeps them.
-const OUTPUT_LINES: usize = 40;

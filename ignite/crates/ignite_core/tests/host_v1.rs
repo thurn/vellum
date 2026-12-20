@@ -255,6 +255,7 @@ fn tree_files() -> Vec<String> {
             commit: commit(),
             keep_free: 0,
             products: None,
+            priority: None,
         },
         &[
             (

@@ -93,6 +93,7 @@ impl OneCheck {
             commit: at.clone(),
             keep_free: 0,
             products: None,
+            priority: None,
         };
         let (tree, path) = loop {
             if let LeaseLandingReply::Leased { tree, path, .. } = host.lease_landing(&ask).ok()? {
