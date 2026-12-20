@@ -2701,7 +2701,12 @@ public final class VellumForgeHarness {
                         options.add(Map.entry(mana, forge.card.MagicColor.toShortString(color)));
                     }
                 } else {
-                    options.add(Map.entry(mana, part.getOrigProduced()));
+                    // Forge resolves the source's chosen color through mana(). Special mana
+                    // also uses that method to set a choice, so leave it alone during inspection.
+                    String produced = part.isSpecialMana() ? part.getOrigProduced() : part.mana(mana);
+                    if (!produced.isEmpty()) {
+                        options.add(Map.entry(mana, produced));
+                    }
                 }
             }
             return options;

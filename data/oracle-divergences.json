@@ -789,5 +789,12 @@
     "scenario": "Ad Nauseam counts only the two blue symbols in Braingeyser",
     "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
     "reason": "XMage asks whether to reveal even the first card. It uses the player's yes for Island and the no for Braingeyser, leaving the player at 20 life. The first reveal is mandatory. Only the repeat is optional, so the player gets both cards and loses 2 life."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Venerable Kumo",
+    "scenario": "generated 14: attack on the battlefield with a graveyard target",
+    "cr": "CR 702.46a (https://yawgatog.com/resources/magic-rules/#R70246a): \"Soulshift is a triggered ability. 'Soulshift N' means 'When this permanent is put into a graveyard from the battlefield, you may return target Spirit card with mana value N or less from your graveyard to your hand.'\"",
+    "reason": "XMage returns the targeted Spirit without asking whether to return it, leaving the scripted affirmative answer unused."
   }
 ]
