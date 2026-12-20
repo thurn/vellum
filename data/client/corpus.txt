@@ -3425,6 +3425,7 @@ jace-wielder-of-mysteries/platinum-angel-prevents-jaces-win-but-the-empty-draw-s
 jace-wielder-of-mysteries/the-draw-steps-draw-from-an-empty-library-wins
 jace-wielder-of-mysteries/the-opponents-draw-from-an-empty-library-still-loses
 jace-wielder-of-mysteries/veil-of-summer-stops-both-the-mill-and-the-draw-from-jaces-1
+jace-wielder-of-mysteries/with-two-jaces-the-active-player-wins-during-timetwister
 jacked-rabbit/a-token-copy-of-jacked-rabbit-enters-without-counters-or-a-draw
 jacked-rabbit/already-has-its-counters-when-irreverent-gremlin-checks-its-power
 jacked-rabbit/doubling-the-counters-doesnt-change-jacked-rabbits-ravenous-x
