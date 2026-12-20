@@ -10,12 +10,14 @@ use vellum_card::effect::build::{gain_life, you};
 use vellum_card::{AbilityIx, AlsoPays, ManaCost, ManaRestriction, ObjectAbility};
 
 use super::cast::{Game, cast};
+use super::outlet_payment::PRICED_CREATURE;
 use crate::facade::card::{Ability, CardDef, Cost, Face, FaceIx, ManaColor, ManaSet, Types};
 use crate::facade::decision::DecisionKind;
 use crate::facade::filter::Filter;
 use crate::facade::fixed::Full;
 use crate::facade::ids::Slot;
 use crate::facade::mana::{self, Paying};
+use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
 use crate::facade::{Bitboard, CardTable, Decklist, Opt, Profile};
 
@@ -193,4 +195,37 @@ fn it_pays_a_cost_that_is_no_spells() {
         ),
         Ok(false)
     );
+}
+
+/// A priced ability elsewhere in the deck enables the sequence search. A source whose one tap
+/// adds two restricted mana can cover a cost of two, and cannot cover a cost of three.
+#[test]
+fn a_restricted_source_is_counted_once_in_sequence_payments() {
+    static CARDS: CardTable = CardTable::new(&[&STONE, &PRICED_CREATURE]);
+    let deck: &Decklist = &[(8, STONE.name), (8, PRICED_CREATURE.name)];
+    let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+    g.give(g.me, STONE.name, Zone::Battlefield);
+    g.current();
+
+    let none = Bitboard::EMPTY;
+    let paying = Paying::NOTHING;
+    for (amount, payable) in [(2, true), (3, false)] {
+        let cost = ManaCost::generic(amount);
+        assert_eq!(
+            mana::payable(&g.s, &g.t, g.me, cost, none, paying),
+            Ok(payable)
+        );
+        let plans = mana::plans(
+            &g.s,
+            &g.t,
+            &mut Sink::default(),
+            g.me,
+            cost,
+            none,
+            false,
+            paying,
+        )
+        .unwrap();
+        assert_eq!(!plans.is_empty(), payable);
+    }
 }

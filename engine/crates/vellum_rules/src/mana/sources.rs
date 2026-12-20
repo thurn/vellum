@@ -370,6 +370,29 @@ impl<L: Layout> Sources<L> {
             if exclude.stops(slot, d) {
                 continue;
             }
+            let plain = source_unless_changed(s, t, player, slot, d, |mana| {
+                live_changes
+                    && needs_change_scan(s, t, slot, d, mana)
+                    && change_scan.matches(s, t, slot)
+            });
+            if plain.is_none() && rich_mana && may_have_rich_mana(s, t, slot) {
+                let changes = live_changes.then(|| change_scan.matching(s, t, slot));
+                out.memory |= super::rich::collect_extra(
+                    s,
+                    t,
+                    player,
+                    slot,
+                    d,
+                    paying,
+                    changes,
+                    &mut out.extras,
+                    &mut rich_activations,
+                )?;
+                // The sequence already includes any eligible restricted ability of this
+                // permanent (see [CR 107.5](https://yawgatog.com/resources/magic-rules/#R1075)):
+                // "A permanent that's already tapped can't be tapped again to pay the cost."
+                continue;
+            }
             if reads_restrictions
                 && s.definition(slot).facts(t).has_restricted_mana
                 && can_tap(s, player, slot, d)
@@ -377,26 +400,7 @@ impl<L: Layout> Sources<L> {
             {
                 restricted_slots.push(slot)?;
             }
-            let plain = source_unless_changed(s, t, player, slot, d, |mana| {
-                live_changes
-                    && needs_change_scan(s, t, slot, d, mana)
-                    && change_scan.matches(s, t, slot)
-            });
             let Some((kinds, amount, other, consumed)) = plain else {
-                if rich_mana && may_have_rich_mana(s, t, slot) {
-                    let changes = live_changes.then(|| change_scan.matching(s, t, slot));
-                    out.memory |= super::rich::collect_extra(
-                        s,
-                        t,
-                        player,
-                        slot,
-                        d,
-                        paying,
-                        changes,
-                        &mut out.extras,
-                        &mut rich_activations,
-                    )?;
-                }
                 continue;
             };
             if amount > 1 {
