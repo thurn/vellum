@@ -79,9 +79,27 @@ pub(super) fn properties(
 
 /// The "Needs" property: each capability the ticket needs and where the need comes from (its
 /// own label, an ancestor's, or a file it names), as dispatch works them out.
-pub(super) fn needs(conn: &Connection, id: &str) -> Result<(String, String)> {
+pub(super) fn needs(
+    conn: &Connection,
+    id: &str,
+    now: ignite_core::time::Timestamp,
+) -> Result<(String, String)> {
     let needs = match id.parse() {
-        Ok(id) => crate::routes::dispatch::ticket_needs(conn, &id)?,
+        Ok(id) => crate::routes::dispatch::ticket_needs_with(conn, &id, || {
+            super::memo::kept(
+                conn,
+                "landed files",
+                now,
+                super::memo::Lifetime {
+                    fresh_s: 15.0,
+                    stale_s: 60.0,
+                },
+                |conn, _| {
+                    crate::routes::dispatch::landed_files(conn)
+                        .map(std::sync::Arc::<[String]>::from)
+                },
+            )
+        })?,
         Err(_) => Vec::new(),
     };
     let view = if needs.is_empty() {

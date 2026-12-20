@@ -131,30 +131,43 @@ pub fn held(
     settings: &FleetSettings,
     now: Timestamp,
 ) -> Result<BTreeMap<String, Vec<Hold>>> {
-    let mut holds = BTreeMap::<String, Vec<Hold>>::new();
-    let mut samples = latest(conn)?;
-    samples.extend(monthly(conn, settings, now)?);
-    for sample in samples {
-        let setting = settings.provider(&sample.provider);
-        // Continuing past the threshold leaves a plan's own limit to stop the provider. Nothing
-        // stops a dollar budget but this hold, so the switch does not apply to it.
-        let budget = sample.label.as_deref().is_some_and(is_monthly);
-        if setting.ignore_usage_threshold && sample.status != "limit" && !budget {
-            continue;
+    Ok(Usage::read(conn, settings, now)?.holds)
+}
+
+/// One reading for views that need both the samples and the decisions they imply.
+/// In particular, total the month's spending just once per provider.
+pub struct Usage {
+    pub samples: Vec<ProviderSample>,
+    pub holds: BTreeMap<String, Vec<Hold>>,
+}
+
+impl Usage {
+    pub fn read(conn: &Connection, settings: &FleetSettings, now: Timestamp) -> Result<Self> {
+        let mut holds = BTreeMap::<String, Vec<Hold>>::new();
+        let mut samples = latest(conn)?;
+        samples.extend(monthly(conn, settings, now)?);
+        for sample in &samples {
+            let setting = settings.provider(&sample.provider);
+            // Continuing past the threshold leaves a plan's own limit to stop the provider. Nothing
+            // stops a dollar budget but this hold, so the switch does not apply to it.
+            let budget = sample.label.as_deref().is_some_and(is_monthly);
+            if setting.ignore_usage_threshold && sample.status != "limit" && !budget {
+                continue;
+            }
+            if let Some(label) = sample.label.as_deref()
+                && let Some(held) = hold(
+                    label,
+                    sample.percent_used,
+                    sample.resets_at.as_deref(),
+                    setting.stop_percent_for(label),
+                    now,
+                )
+            {
+                holds.entry(sample.provider.clone()).or_default().push(held);
+            }
         }
-        if let Some(label) = sample.label.as_deref()
-            && let Some(held) = hold(
-                label,
-                sample.percent_used,
-                sample.resets_at.as_deref(),
-                setting.stop_percent_for(label),
-                now,
-            )
-        {
-            holds.entry(sample.provider).or_default().push(held);
-        }
+        Ok(Self { samples, holds })
     }
-    Ok(holds)
 }
 
 /// The providers that can start a worker on an unpinned ticket now: switched on, with a positive
@@ -167,18 +180,24 @@ pub fn taking_work(
     settings: &FleetSettings,
     now: Timestamp,
 ) -> Result<std::collections::BTreeSet<String>> {
-    let holds = held(conn, settings, now)?;
-    Ok(settings
-        .providers
-        .iter()
-        .filter(|(name, setting)| {
-            setting.takes_ticket(false)
-                && !holds
-                    .get(name.as_str())
-                    .is_some_and(|holds| holds.iter().any(|hold| hold.family.is_none()))
-        })
-        .map(|(name, _)| name.clone())
-        .collect())
+    Ok(Usage::read(conn, settings, now)?.taking_work(settings))
+}
+
+impl Usage {
+    pub fn taking_work(&self, settings: &FleetSettings) -> std::collections::BTreeSet<String> {
+        settings
+            .providers
+            .iter()
+            .filter(|(name, setting)| {
+                setting.takes_ticket(false)
+                    && !self
+                        .holds
+                        .get(name.as_str())
+                        .is_some_and(|holds| holds.iter().any(|hold| hold.family.is_none()))
+            })
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
 }
 
 #[cfg(test)]

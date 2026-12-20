@@ -713,6 +713,14 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "-- Copies the incidents' broken-build fields to their new names (see `build_names`).",
         code: Some(build_names::rename),
     },
+    Migration {
+        version: 125,
+        // Both dashboard forecasts and file resolution used to read every ticket body.
+        sql: "CREATE INDEX tickets_estimated ON tickets(estimate_minutes, type)
+              WHERE estimate_minutes IS NOT NULL AND type NOT IN ('epic', 'milestone', 'meta');
+              CREATE INDEX tickets_landed ON tickets(landed) WHERE landed IS NOT NULL;",
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

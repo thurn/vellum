@@ -7,7 +7,7 @@
 //! every page rendered while it is fresh. Once it is older than that, but not yet too old, the
 //! page still shows it while a thread of its own reads it again on a connection of its own, so
 //! no page waits for the slow read except the first after the hub starts or after a long quiet
-//! spell.
+//! spell. Optional warnings use `background` to skip that first wait too.
 //!
 //! Results are kept per database file and per name. A database in memory, as in tests, keeps
 //! nothing, so each render reads it afresh.
@@ -78,6 +78,46 @@ where
             Ok(value)
         }
     }
+}
+
+/// For an optional warning, even the first page should not wait for a read. Reserve
+/// the missing entry under the same lock so simultaneous visitors start only one read.
+pub(crate) fn background<T, E>(
+    conn: &Connection,
+    name: &'static str,
+    now: Timestamp,
+    lifetime: Lifetime,
+    read: fn(&Connection, Timestamp) -> Result<T, E>,
+) -> Result<T, E>
+where
+    T: Clone + Default + Send + 'static,
+    E: 'static,
+{
+    let Some(path) = conn.path().filter(|path| !path.is_empty()) else {
+        return read(conn, now);
+    };
+    let key = (path.to_owned(), name);
+    let value = {
+        let mut kept = KEPT.lock().unwrap_or_else(PoisonError::into_inner);
+        let entry = kept.entry(key.clone()).or_insert_with(|| Entry {
+            at: now,
+            value: Box::new(()),
+            refreshing: false,
+        });
+        let age = now.seconds_since(entry.at);
+        let current = entry
+            .value
+            .downcast_ref::<T>()
+            .filter(|_| (0.0..lifetime.stale_s).contains(&age));
+        let value = current.cloned().unwrap_or_default();
+        if entry.refreshing || (current.is_some() && age < lifetime.fresh_s) {
+            return Ok(value);
+        }
+        entry.refreshing = true;
+        value
+    };
+    refresh_in_background(key, now, read);
+    Ok(value)
 }
 
 fn lookup<T: Clone + 'static>(key: &Key, now: Timestamp, lifetime: Lifetime) -> Found<T> {
@@ -185,6 +225,14 @@ mod tests {
         let at = |s: f64| Timestamp::from_millis(0).plus_seconds(s);
         assert_eq!(kept(&conn, "test", at(0.0), LIFETIME, read), Ok(0));
         assert_eq!(kept(&conn, "test", at(30.0), LIFETIME, read), Ok(0));
+    }
+
+    #[test]
+    fn optional_warnings_do_not_block_a_cold_page() {
+        let conn = database("warning");
+        let now = Timestamp::from_millis(90_000);
+        // A synchronous read would return 90. The first page has no warning yet.
+        assert_eq!(background(&conn, "warning", now, LIFETIME, read), Ok(0));
     }
 
     #[test]

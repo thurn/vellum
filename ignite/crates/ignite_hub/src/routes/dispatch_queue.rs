@@ -745,7 +745,8 @@ fn expected_cores(ticket: &Ticket, files: &[String], history: &[Worked], now: Ti
 
 #[path = "dispatch_usage_history.rs"]
 mod usage_history;
-pub(super) use usage_history::landed_files;
+pub(crate) use files::ticket_needs_with;
+pub(crate) use usage_history::landed_files;
 use usage_history::{history, last_files};
 
 fn pairs(conn: &Connection, sql: &str) -> Result<Vec<(String, String)>> {

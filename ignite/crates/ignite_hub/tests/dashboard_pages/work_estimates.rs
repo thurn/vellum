@@ -51,3 +51,56 @@ fn epic_percentage_counts_unfiled_work_and_discloses_the_estimate_on_hover() {
     assert!(defaulted.contains("<dt>Work estimate</dt>"));
     assert!(defaulted.contains("≈17m"));
 }
+
+#[test]
+fn unrelated_closed_tickets_do_not_make_home_or_epic_reads_scan_the_archive() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    let hub = super::Hub {
+        conn: ignite_store::hub::open_in_memory().unwrap(),
+    };
+    hub.conn.execute_batch(
+        "INSERT INTO tickets (id, title, type, status, created_at, updated_at, created_by, version)
+         VALUES ('EQ44S', 'Small epic', 'epic', 'open', '2026-11-16T19:30:00.000Z',
+                 '2026-11-16T19:30:00.000Z', 'Sim actor', 1);"
+    ).unwrap();
+    // Count SQLite instructions, so a busy test machine cannot change the verdict.
+    let work = || {
+        ["/", "/EQ44S"].map(|path| {
+            let ticks = Arc::new(AtomicUsize::new(0));
+            let counter = ticks.clone();
+            hub.conn
+                .progress_handler(
+                    100,
+                    Some(move || {
+                        counter.fetch_add(1, Ordering::Relaxed);
+                        false
+                    }),
+                )
+                .unwrap();
+            let page = hub.get(path);
+            hub.conn.progress_handler(0, None::<fn() -> bool>).unwrap();
+            assert_eq!(page.status, 200);
+            assert!(String::from_utf8(page.body).unwrap().contains("Small epic"));
+            ticks.load(Ordering::Relaxed)
+        })
+    };
+    let before = work();
+    hub.conn.execute_batch(
+        "WITH RECURSIVE numbers(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM numbers WHERE n < 5000)
+         INSERT INTO tickets (id, title, status, created_at, updated_at, created_by, version)
+         SELECT printf('T%04d', n), 'Archived', 'closed', '2026-11-16T19:30:00.000Z',
+                '2026-11-16T19:30:00.000Z', 'Sim actor', n+1 FROM numbers;"
+    ).unwrap();
+    let after = work();
+    // Leave room for small changes in query plans, but less than a single archive scan.
+    for (small, large) in before.into_iter().zip(after) {
+        assert!(
+            large <= small + 20,
+            "SQLite ticks for home and epic: {before:?} -> {after:?}"
+        );
+    }
+}

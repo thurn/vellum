@@ -451,9 +451,10 @@ pub(crate) fn options(
 ) -> Result<PageOptions, ReadError> {
     let (mut cards, forecasts) = home_data(conn)?;
     mark_ready(conn, cards.iter_mut().map(|ticket| &mut ticket.card), now)?;
-    let attention_cards = attention::cards(conn, root, now)?;
     let settings = fleet_settings::settings(conn)?;
-    let quota = quota::strip(conn, root, &settings, now)?;
+    let usage = ignite_store::hub::provider_usage::Usage::read(conn, &settings, now)?;
+    let attention_cards = attention::cards(conn, root, now, &settings, &usage)?;
+    let quota = quota::strip(&usage, root, &settings, now);
     Ok(page(
         root,
         &cards,

@@ -263,17 +263,19 @@ fn labels_of(text: &str) -> Vec<String> {
 /// since a ticket can move. Closing a review drops its own effort and leaves its unfiled reserve
 /// until the follow-up work is accounted for.
 fn forecasts(conn: &Connection, ids: &[String]) -> Result<Forecasts, ReadError> {
+    // Keep the requested subtrees on the outside of both joins. Otherwise SQLite can
+    // build a temporary index by reading every archived ticket even for a single leaf.
     let wanted = serde_json::to_string(ids).unwrap_or_default();
     let mut statement = conn.prepare(
         "WITH RECURSIVE descendants(root, id) AS (
            SELECT value, value FROM json_each(?1)
            UNION ALL
-           SELECT d.root, t.id FROM descendants d JOIN tickets t ON t.parent = d.id
+           SELECT d.root, t.id FROM descendants d CROSS JOIN tickets t ON t.parent = d.id
          ), effort AS (
            SELECT d.root, t.estimate_minutes, t.status = 'closed' AS closed,
                   t.type NOT IN ('epic', 'milestone', 'meta') AS actionable,
                   CASE WHEN t.type != 'meta' THEN COALESCE(t.unfiled_minutes, 0) ELSE 0 END AS unfiled
-           FROM descendants d JOIN tickets t ON t.id = d.id
+           FROM descendants d CROSS JOIN tickets t ON t.id = d.id
          )
          SELECT root,
                 SUM(CASE WHEN actionable AND closed THEN COALESCE(estimate_minutes, 0) ELSE 0 END),
@@ -647,6 +649,7 @@ pub fn ticket_data(
         .into_iter()
         .map(|(name, set)| (name, set.members))
         .collect();
+    let subtree = super::spend::subtree(conn, &id)?;
     Ok(TicketData {
         comments,
         history,
@@ -658,8 +661,8 @@ pub fn ticket_data(
         watched: ids.members,
         groups,
         forecasts,
-        spend: super::spend::exists(conn, &super::spend::subtree(conn, &id)?),
-        cloud_tokens: super::spend::cloud_tokens(conn, &super::spend::subtree(conn, &id)?),
+        spend: super::spend::exists(conn, &subtree),
+        cloud_tokens: super::spend::cloud_tokens(conn, &subtree),
         next_copy: next_copy(conn, &ticket)?,
         releases: ignite_store::hub::releases::of(conn, &id)?,
         attachments: ignite_store::hub::attachments::list(conn, &id)?,

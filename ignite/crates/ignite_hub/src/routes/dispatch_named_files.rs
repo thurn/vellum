@@ -251,6 +251,15 @@ mod named_file_tests;
 /// from its labels, its ancestors' labels, and the files and hub commands its body or acceptance
 /// names.
 pub fn ticket_needs(conn: &Connection, id: &TicketId) -> Result<Vec<ignite_core::needs::Need>> {
+    ticket_needs_with(conn, id, || landed_files(conn))
+}
+
+/// Only the dashboard can reuse a recent file list. Dispatch always reads the current one.
+pub(crate) fn ticket_needs_with<F: AsRef<[String]>>(
+    conn: &Connection,
+    id: &TicketId,
+    known: impl FnOnce() -> Result<F>,
+) -> Result<Vec<ignite_core::needs::Need>> {
     let routing = super::super::families::routing::Routing::load(conn)?;
     if routing.capabilities.names.is_empty() {
         return Ok(Vec::new());
@@ -260,9 +269,10 @@ pub fn ticket_needs(conn: &Connection, id: &TicketId) -> Result<Vec<ignite_core:
         [id.as_str()],
         |row| row.get(0),
     ))?;
-    let landed = landed_files(conn)?;
+    let known = known()?;
+    let landed = known.as_ref();
     let text = text.unwrap_or_default();
-    let files = named_implementation_files(&text, &landed);
-    let resolved = resolved_files(&files, &landed);
+    let files = named_implementation_files(&text, landed);
+    let resolved = resolved_files(&files, landed);
     routing.needs(conn, id, &resolved, &text)
 }

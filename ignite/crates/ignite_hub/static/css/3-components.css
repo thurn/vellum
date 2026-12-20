@@ -152,6 +152,10 @@
 
 /* A card that is not itself a link, such as one whose chips open their own cards: its title
    is the link, and the card does not lift under the pointer. */
+.c-card-static {
+  overflow-wrap: anywhere;
+}
+
 .c-card-static:hover,
 .c-card-static:active {
   transform: none;

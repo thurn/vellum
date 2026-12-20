@@ -48,8 +48,8 @@ try {
             const page = await context.newPage();
             await page.goto(`${origin}/${id}`);
             assert.match(await page.locator(".c-eyebrow").innerText(), /Closed/);
-            await page.waitForFunction(() => navigator.serviceWorker.controller);
-            // Put the board viewed before closure back in the service worker's page
+            assert.equal(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), false);
+            // Seed the retired service worker's page
             // cache. The detail's feed starts after closure, so it won't replay it.
             await page.evaluate(async (html) => {
                 const cache = await caches.open("cirrus-pages-v1");
@@ -70,7 +70,7 @@ try {
                 });
                 observer.observe(document.body, {childList: true, subtree: true});
             }, id);
-            // Click without hover or focus prefetch so first navigation reads the seeded cache.
+            // Click without hover or focus prefetch and verify the retired cache stays unused.
             await page.locator('nav a[href="/"]').first().evaluate((link) => link.click());
             await page.waitForFunction(() => typeof window.firstBoardCard === "string");
             const shown = await page.evaluate(() => window.firstBoardCard);

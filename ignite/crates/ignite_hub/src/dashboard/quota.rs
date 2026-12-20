@@ -6,15 +6,12 @@
 
 use std::collections::BTreeSet;
 
-use rusqlite::Connection;
-
 use ignite_core::fleet::{FleetSettings, ProviderSample};
 use ignite_core::plan_usage::{is_five_hour, is_monthly, parse_resets_at};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::provider_usage;
 
 use super::components::{self as c, Tone, esc};
-use super::data::ReadError;
 use super::fleet_providers::usage_row;
 
 /// The share of a window's stop percentage at which its percentage turns amber.
@@ -22,14 +19,13 @@ const WARN_FRACTION: f64 = 0.8;
 
 /// The strip, or nothing when no provider is configured or has reported usage.
 pub(super) fn strip(
-    conn: &Connection,
+    reading: &provider_usage::Usage,
     root: &str,
     settings: &FleetSettings,
     now: Timestamp,
-) -> Result<String, ReadError> {
-    let mut usage = provider_usage::latest(conn)?;
-    usage.extend(provider_usage::monthly(conn, settings, now)?);
-    let holds = provider_usage::held(conn, settings, now)?;
+) -> String {
+    let usage = &reading.samples;
+    let holds = &reading.holds;
     let names: BTreeSet<&str> = settings
         .providers
         .iter()
@@ -38,7 +34,7 @@ pub(super) fn strip(
         .chain(usage.iter().map(|sample| sample.provider.as_str()))
         .collect();
     if names.is_empty() {
-        return Ok(String::new());
+        return String::new();
     }
     let mut templates = String::new();
     let items: String = names
@@ -102,9 +98,9 @@ pub(super) fn strip(
             )
         })
         .collect();
-    Ok(format!(
+    format!(
         "<nav class=\"c-quota-strip\" aria-label=\"Provider plan usage\">{items}</nav>{templates}"
-    ))
+    )
 }
 
 /// Whether a provider's strip figure ignores its 5-hour window so only weekly windows appear in

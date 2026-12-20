@@ -658,6 +658,12 @@ pub(crate) fn options(
     seq: &str,
     now: Timestamp,
 ) -> Result<Option<PageOptions>, ReadError> {
+    // Resolving references in a long history can make thousands of small lookups.
+    // Keep them on one snapshot instead of opening a read transaction for each.
+    let snapshot = conn
+        .is_autocommit()
+        .then(|| conn.unchecked_transaction())
+        .transpose()?;
     let Some(row): Option<TicketRow> = ticket_row(conn, id)? else {
         return Ok(None);
     };
@@ -671,7 +677,8 @@ pub(crate) fn options(
     )?;
     let [machine, provider, tier, effort] =
         pins::properties(conn, id, &data.ticket.labels, site.editable)?;
-    let needs = pins::needs(conn, id)?;
+    let needs = pins::needs(conn, id, now)?;
+    drop(snapshot);
     let pin_properties = [machine, provider, tier, effort, needs];
     Ok(Some(page(root, site, &data, pin_properties, seq)))
 }

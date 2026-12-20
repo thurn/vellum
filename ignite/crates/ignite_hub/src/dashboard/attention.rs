@@ -114,7 +114,7 @@ pub fn seconds_since(now: Timestamp, iso: Option<&str>) -> Option<f64> {
 /// that the recovery holds.
 fn person_cards(conn: &Connection, root: &str) -> Result<Vec<String>, ReadError> {
     let mut person = conn.prepare(
-        "SELECT id, title, notes FROM tickets
+        "SELECT id, title, notes FROM tickets INDEXED BY tickets_live
          WHERE status != 'closed' AND EXISTS
            (SELECT 1 FROM json_each(tickets.labels) WHERE value = 'needs:person')
          ORDER BY id",
@@ -137,7 +137,7 @@ fn person_cards(conn: &Connection, root: &str) -> Result<Vec<String>, ReadError>
              SELECT t.parent, up.depth + 1 FROM tickets t JOIN up ON t.id = up.id
              WHERE up.depth < 10000
          )
-         SELECT EXISTS (SELECT 1 FROM up JOIN tickets t ON t.id = up.id
+         SELECT EXISTS (SELECT 1 FROM up CROSS JOIN tickets t ON t.id = up.id
                         WHERE t.status = 'pending_approval')",
     )?;
     let mut candidates = Vec::new();
@@ -245,19 +245,17 @@ fn machine_items(
 }
 
 /// The provider windows the hub is holding on every machine.
-fn usage_items(conn: &Connection, now: Timestamp) -> Result<Vec<(Tone, String)>, ReadError> {
-    use ignite_store::hub::fleet_settings;
-    let settings = fleet_settings::settings(conn)?;
-    let holds = provider_usage::held(conn, &settings, now)?;
-    Ok(holds
-        .into_iter()
+fn usage_items(usage: &provider_usage::Usage) -> Vec<(Tone, String)> {
+    usage
+        .holds
+        .iter()
         .flat_map(|(provider, holds)| {
-            holds.into_iter().map(move |hold| {
+            holds.iter().map(move |hold| {
                 let text = format!("{provider} is on a usage hold ({})", hold.describe());
                 (Tone::Amber, esc(&text))
             })
         })
-        .collect())
+        .collect()
 }
 
 /// Open regressions when no reporting machine can start a CLI worker: every machine is off,
@@ -265,12 +263,12 @@ fn usage_items(conn: &Connection, now: Timestamp) -> Result<Vec<(Tone, String)>,
 /// [`provider_usage::taking_work`]).
 fn regression_items(
     conn: &Connection,
+    taking: &std::collections::BTreeSet<String>,
     settings: &FleetSettings,
     root: &str,
     now: Timestamp,
 ) -> Result<Vec<(Tone, String)>, ReadError> {
     if !fleet::paused_everywhere(conn, now)? {
-        let taking = provider_usage::taking_work(conn, settings, now)?;
         let mut candidates = conn.prepare(
             "SELECT name, last_seen, cli_apps FROM machines
              WHERE json_array_length(cli_apps) > 0 AND replaced_by IS NULL",
@@ -328,13 +326,14 @@ fn regression_items(
 /// hand-offs are paused across the fleet, or no provider takes unpinned work.
 fn held_items(
     conn: &Connection,
+    taking: &std::collections::BTreeSet<String>,
     settings: &FleetSettings,
     root: &str,
     now: Timestamp,
 ) -> Result<Vec<(Tone, String)>, ReadError> {
     let pause = fleet::fleet_pause(conn, now)?;
     let everywhere = pause == fleet::FleetPause::Everything;
-    let no_provider = provider_usage::taking_work(conn, settings, now)?.is_empty();
+    let no_provider = taking.is_empty();
     let limited = settings
         .machines
         .values()
@@ -344,7 +343,7 @@ fn held_items(
         return Ok(Vec::new());
     }
     let mut holding = conn.prepare(
-        "SELECT id FROM tickets t WHERE status != 'closed'
+        "SELECT id FROM tickets t INDEXED BY tickets_live WHERE status != 'closed'
            AND (id IN (SELECT ticket FROM regressions WHERE state IN ('open', ?1))
                 OR EXISTS (SELECT 1 FROM json_each(t.labels) WHERE value = 'justiciar'))
          ORDER BY id",
@@ -438,7 +437,7 @@ fn idle_machine_items(
     root: &str,
     now: Timestamp,
 ) -> Result<Vec<(Tone, String)>, ReadError> {
-    let idle = super::memo::kept(
+    let idle = super::memo::background(
         conn,
         "idle machines",
         now,
@@ -479,17 +478,19 @@ fn warning_items(
     conn: &Connection,
     root: &str,
     now: Timestamp,
+    settings: &FleetSettings,
+    usage: &provider_usage::Usage,
 ) -> Result<Vec<(Tone, String)>, ReadError> {
-    let settings = fleet_settings::settings(conn)?;
+    let taking = usage.taking_work(settings);
     let mut found: Vec<_> = tip_coverage::get(conn, now)?
         .machine_warnings(now)
         .map(|line| (Tone::Amber, esc(&line)))
         .collect();
     found.extend(native::overdue_items(conn, root, now)?);
-    found.extend(machine_items(conn, &settings, now)?);
-    found.extend(usage_items(conn, now)?);
-    found.extend(regression_items(conn, &settings, root, now)?);
-    found.extend(held_items(conn, &settings, root, now)?);
+    found.extend(machine_items(conn, settings, now)?);
+    found.extend(usage_items(usage));
+    found.extend(regression_items(conn, &taking, settings, root, now)?);
+    found.extend(held_items(conn, &taking, settings, root, now)?);
     found.extend(stranded_items(conn, root)?);
     found.extend(long_held_items(conn, root, now)?);
     found.extend(idle_machine_items(conn, root, now)?);
@@ -501,9 +502,11 @@ pub(super) fn cards(
     conn: &Connection,
     root: &str,
     now: Timestamp,
+    settings: &FleetSettings,
+    usage: &provider_usage::Usage,
 ) -> Result<Vec<String>, ReadError> {
     let mut cards = person_cards(conn, root)?;
-    cards.extend(warning_items(conn, root, now)?.into_iter().map(|(tone, text)| {
+    cards.extend(warning_items(conn, root, now, settings, usage)?.into_iter().map(|(tone, text)| {
         format!(
             "<div class=\"c-card c-card-static\"><div class=\"c-card-top\">{}</div><div>{text}</div></div>",
             c::dot(tone, "", None)
