@@ -110,3 +110,30 @@ fn the_plan_check_tries_a_land_and_its_activation() {
     assert_eq!(stats.adopted, 0);
     assert_eq!(play, Opt::Pass);
 }
+
+/// After losing a land and spending the remaining blue mana on Brainstorm,
+/// the caster needs to untap to win. One Therapy can take both Oracles before
+/// then, even though its caster has never seen the hand.
+#[test]
+fn the_plan_check_rejects_two_oracles_exposed_to_discard() {
+    const POSITION: Scenario = Scenario::new("One draw left after Brainstorm")
+        .at(4, P0, TurnStep::PrecombatMain)
+        .life(P0, 5)
+        .permanents(P0, &[Permanent::new(UNDERGROUND_SEA).tapped()])
+        .hand(P0, &[FLOW_STATE, THASSAS_ORACLE, THASSAS_ORACLE, ISLAND])
+        .library(P0, &[DOOMSDAY])
+        .battlefield(P1, &[SCRUBLAND, GUIDE_OF_SOULS])
+        .library(P1, &[ISLAND; 20]);
+    assert!(adopts_plan(&POSITION.hand(P1, &[ISLAND])));
+    let therapy = POSITION.hand(P1, &[CABAL_THERAPY]);
+    let (_, stats) = first_play(&therapy);
+    assert_eq!(stats.proofs, 1);
+    assert!(stats.worlds >= 8);
+    assert_eq!(stats.adopted, 0);
+
+    // Putting the win on top instead keeps it safe through the discard.
+    let protected = therapy
+        .hand(P0, &[FLOW_STATE, DOOMSDAY, ISLAND])
+        .library(P0, &[THASSAS_ORACLE]);
+    assert!(adopts_plan(&protected));
+}

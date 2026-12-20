@@ -7,12 +7,12 @@
 //!
 //! [`DecisionKind::ChooseObject`]: vellum_engine::DecisionKind::ChooseObject
 
-use vellum_engine::card::{Purpose, Subtypes, TextWord};
+use vellum_engine::card::{Purpose, Quantities, Subtypes, TextWord};
 use vellum_engine::chosen::{ANOTHER, ChosenValue};
 use vellum_engine::{Candidates, Decision, Layout, Opt, PlayerSet, SlotId, Zone, ZoneKey};
 
-use super::Candidate;
 use super::policy::Policy;
+use super::{Candidate, LIBRARY_LOW};
 
 /// What a catalog decision's options are scored by, worked out once for the decision.
 pub(super) enum Catalog {
@@ -46,7 +46,7 @@ impl Catalog {
                 present: presence(p),
             },
             Purpose::CardName => Catalog::CardName(on_page(d, card_name(p))),
-            Purpose::CardNameOfKind => Catalog::CardName(seen_in_hand(p, d)),
+            Purpose::CardNameOfKind => Catalog::CardName(hand_name(p, d)),
             Purpose::ChoosePlayer => Catalog::Opponent(p.obs.shown().opponents_of(d.player)),
             _ => return None,
         })
@@ -176,12 +176,12 @@ fn card_name<L: Layout>(p: &Policy<'_, L>) -> u8 {
     best.1
 }
 
-/// The number of a name the player knows in the hand of the opponent who threatens most, in
-/// slot order. A known name on this page takes precedence. If one is on a later page, choose
-/// the option that opens the next page. Otherwise take the first option.
+/// When the leading opponent is close to winning with an empty library, name
+/// their payoff if it could be in hand. Otherwise prefer a known card on this
+/// page, then a known card on a later page, then the first option.
 #[cold]
 #[inline(never)]
-fn seen_in_hand<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
+fn hand_name<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
     let offered = || {
         d.candidates.options().filter_map(|opt| match opt {
             Opt::Number(n) => Some(vellum_engine::UnsignedNumber::to_u8_saturating(n)),
@@ -189,7 +189,38 @@ fn seen_in_hand<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
         })
     };
     let first = offered().next().unwrap_or(ANOTHER);
-    let hand = p.obs.zone(ZoneKey::Of(p.leader(), Zone::Hand));
+    let opponent = p.leader();
+    let hand = p.obs.zone(ZoneKey::Of(opponent, Zone::Hand));
+    // The deck list and library size are public. A single name can take
+    // every copy before the opponent untaps. Only guess if there is a card
+    // we have not seen or we know the payoff is in hand.
+    if p.rules.goals
+        && p.t.win_goal(opponent).contains(Quantities::OWN_LIBRARY)
+        && p.obs.library(opponent).len() <= LIBRARY_LOW
+    {
+        let deck = || p.t.deck::<L::Card>(opponent);
+        for card in deck().filter(|&card| p.values.get(card).library_win_on_entry) {
+            let name = ChosenValue::<L>::Name(Some(card)).number();
+            if !offered().any(|n| n == name) && !offers_later(d, name) {
+                continue;
+            }
+            if !L::Slot::all().any(|slot| {
+                hand.contains(slot) && p.obs.card(slot).is_none_or(|known| known == card)
+            }) {
+                continue;
+            }
+            let elsewhere = L::Slot::all()
+                .filter(|&slot| {
+                    !hand.contains(slot)
+                        && p.obs.card(slot) == Some(card)
+                        && p.obs.object(slot).owner() == Some(opponent)
+                })
+                .count();
+            if elsewhere < deck().filter(|&c| c == card).count() {
+                return on_page(d, name);
+            }
+        }
+    }
     let known = L::Slot::all()
         .filter(|&slot| hand.contains(slot) && p.obs.knows(slot))
         .filter_map(|slot| p.obs.card(slot))
