@@ -2675,5 +2675,10 @@
     "label": "The calibrated client startup instruction check (`client-startup-counts:startup`) instruments its guest phases (`lock`, `provision`, `sources`, `compile`, `warm`, `count`) and stamps synced sources (`$HOME/client-source.digest`, also written by `client-frame-counts`) and the built `vellum` binary (`$HOME/targets/client-gate/.vellum-startup-stamp`, keyed on the source digest, guest `rustc --version`, and build command). On Dec 20, 2026 in `vellum3d-bench`, a stale-engine run spent 631.68 s (`vm_start=6.94s lock=0.00s provision=0.12s sources=2.43s compile=389.31s warm=10.68s count=222.16s`). On identical inputs, the no-transfer fast path drops `sources` from 1.67–2.43 s (streaming 5,795 files / 122.5 MiB and checksumming 11,590 files via `rsync`) to 0.01 s (0 bytes transferred) and `compile` from 0.31–1.21 s to 0.01 s while keeping shader warm-up, fresh homes, toolchain checks, and Callgrind counting intact with the same passing verdict.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`Page::played` and `Page::check_all_owned` in `client/crates/app_client/src/driver/check.rs` now advance the first interface-check replay through `Page::play_to_end` instead of `Page::play_through`, keeping every tick, arrival, browser acknowledgement, script record and frame identical without materializing the named moment list, inspecting prompt status or walking step spans. On 1,100 warm single-thread `client-interface` checks (every 200th listed check plus `story/game_play/undo-mid-flight`, `pay-default` and `stress-verbs`), three interleaved pairs on Dec 20, 2026 dropped mean user CPU from 28.09 s to 27.47 s (-2.2%; two interleaved pairs on 2,196 checks dropped mean user CPU from 54.96 s to 54.08 s, -1.6%) with identical ordered untimed JSON results, faults, frames and judged tallies. On `client-interface`'s 120 core-hour weekly baseline, expected saving: about 1.9 to 2.6 core-hours a week.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

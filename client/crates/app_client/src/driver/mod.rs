@@ -781,6 +781,12 @@ impl Page {
         }
     }
 
+    /// Whether the page has materialized its named moment list.
+    #[must_use]
+    pub fn has_moments(&self) -> bool {
+        self.moments.is_some()
+    }
+
     pub(super) fn named_moments(&mut self) -> &[(Name, u64)] {
         if self.moments.is_none() {
             let mut playing = self.fresh(true);

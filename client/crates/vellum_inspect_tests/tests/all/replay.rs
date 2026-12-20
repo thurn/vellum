@@ -83,3 +83,192 @@ fn overlapping_flights_keep_their_samples_and_fault_order() {
         assert_eq!(full.judged.of(rule), sparse.judged.of(rule), "{rule:?}");
     }
 }
+
+/// Recordings with overlapping arrivals (`vellum-client-arrive`), prompts and overlapping
+/// scripts play to the same end without building the moment list: the public schedule,
+/// visibility samples, faults and `check_all_owned` match `check_all`, and the full named
+/// replay still produces every view, prompt and step time.
+#[test]
+fn overlapping_arrivals_keep_schedule_samples_faults_and_named_times() {
+    use app_client::driver::Page;
+    use kit_base::data::profiles::SizeClass;
+    use vellum_inspect::pages::Recorded;
+
+    let size = Page::fixture("stress-verbs", Side::YOU, SizeClass::Regular).size();
+    for name in [
+        "story/game_play/undo-mid-flight",
+        "pay-default",
+        "stress-verbs",
+    ] {
+        assert_end_only_matches_full_replay(name, size);
+    }
+}
+
+fn open_replay_page(name: &str, size: kit_ui::input::Size) -> app_client::driver::Page {
+    use app_client::settings::FontScale;
+    use kit_base::data::profiles::SizeClass;
+    use kit_ui::input::Tier;
+    use vellum_inspect::locale::Locale;
+    use vellum_inspect::scene::Scene;
+
+    match Scene::open_with_settings(
+        name,
+        Side::YOU,
+        Some(SizeClass::Regular),
+        size,
+        1.0,
+        Tier::Baseline,
+        Locale::English,
+        FontScale::Normal,
+    )
+    .unwrap_or_else(|why| panic!("{name}: {why}"))
+    {
+        Scene::Recording(page) => *page,
+        Scene::Story(_) => panic!("{name}: expected a recording scene"),
+    }
+}
+
+fn assert_end_only_matches_full_replay(name: &str, size: kit_ui::input::Size) {
+    use app_client::driver::{Mode, OVER_TIME};
+    use app_client::settings::FontScale;
+    use kit_probe::agent::Rule;
+    use vellum_inspect::locale::Locale;
+    use vellum_inspect::runner::Test;
+
+    let mut page = open_replay_page(name, size);
+    assert!(!page.has_moments(), "{name}: fresh page has no moments");
+
+    let times = page.check_times();
+    assert!(!page.has_moments(), "{name}: check_times built moments");
+    let (scheduled_frames, vis_only) = page.scheduled_frame_counts();
+    assert!(
+        !page.has_moments(),
+        "{name}: scheduled_frame_counts built moments"
+    );
+
+    let (sparse, every) = page.check_over_time_both();
+    assert!(
+        !page.has_moments(),
+        "{name}: check_over_time_both built moments"
+    );
+    let full = page.check_all(Mode::AtCheckTimes);
+    assert!(!page.has_moments(), "{name}: check_all built moments");
+
+    let owned_page = if name.starts_with("story/") {
+        open_replay_page(name, size)
+    } else {
+        Test {
+            recording: name.to_owned(),
+            seat: Side::YOU,
+            size,
+            scale: 1.0,
+            profile: None,
+            locale: Locale::English,
+            font_scale: FontScale::Normal,
+        }
+        .page_for_checks()
+        .unwrap_or_else(|why| panic!("{name}: {why}"))
+    };
+    assert!(!owned_page.has_moments(), "{name}: owned page has moments");
+    let owned = owned_page.check_all_owned(Mode::AtCheckTimes);
+
+    assert_eq!(owned.faults, full.faults, "{name}: owned vs full faults");
+    assert_eq!(owned.frames, full.frames, "{name}: owned vs full frames");
+    assert_eq!(
+        owned.visibility_only_frames, full.visibility_only_frames,
+        "{name}: owned vs full visibility_only_frames"
+    );
+    assert_eq!(
+        owned.line_pairs, full.line_pairs,
+        "{name}: owned vs full line_pairs"
+    );
+    assert_eq!(owned.judged, full.judged, "{name}: owned vs full judged");
+    assert_eq!(full.frames, scheduled_frames, "{name}: scheduled frames");
+    assert_eq!(
+        full.visibility_only_frames, vis_only,
+        "{name}: scheduled visibility_only_frames"
+    );
+
+    let mut full_over_time = full.faults.clone();
+    full_over_time.retain(|fault| OVER_TIME.contains(&fault.rule));
+    assert_eq!(full_over_time, sparse.faults, "{name}: over-time faults");
+    assert_eq!(full.frames, sparse.frames, "{name}: over-time frames");
+    assert_eq!(
+        full.visibility_only_frames, sparse.visibility_only_frames,
+        "{name}: over-time visibility_only_frames"
+    );
+    assert_eq!(
+        sparse.judged.of(Rule::StepShown),
+        every.judged.of(Rule::StepShown),
+        "{name}: visibility samples match every tick"
+    );
+    for rule in OVER_TIME {
+        assert_eq!(
+            full.judged.of(rule),
+            sparse.judged.of(rule),
+            "{name} {rule:?}"
+        );
+    }
+
+    assert_named_moments_match_schedule(name, &mut page, &times);
+}
+
+fn assert_named_moments_match_schedule(
+    name: &str,
+    page: &mut app_client::driver::Page,
+    times: &[u64],
+) {
+    use kit_probe::driver::Name;
+
+    let moments = page.moments();
+    assert!(page.has_moments(), "{name}: moments() builds moment list");
+    assert_eq!(
+        moments.first().map(|&(kind, at)| (kind, at.0)),
+        Some((Name::Start, 0)),
+        "{name}: starts at 0"
+    );
+    let Some(&(Name::End, end)) = moments.last() else {
+        panic!("{name}: moments must end with Name::End");
+    };
+    assert!(!times.is_empty(), "{name}: schedule has check times");
+    assert!(
+        times.windows(2).all(|pair| pair[0] < pair[1]),
+        "{name}: check times are strictly ordered"
+    );
+    assert!(
+        times.last().copied().unwrap_or(0) <= end.0,
+        "{name}: check times do not pass Name::End"
+    );
+
+    let named_steps: Vec<(Name, u64)> = moments
+        .iter()
+        .filter_map(|&(kind, at)| matches!(kind, Name::Step(..)).then_some((kind, at.0)))
+        .collect();
+    let listed_steps: Vec<(Name, u64)> = page
+        .steps()
+        .into_iter()
+        .map(|step| (step.name, step.middle))
+        .collect();
+    assert_eq!(
+        named_steps, listed_steps,
+        "{name}: named step moments match Page::steps"
+    );
+
+    if name == "story/game_play/undo-mid-flight" {
+        assert!(
+            moments
+                .iter()
+                .any(|&(kind, _)| matches!(kind, Name::Prompt(_))),
+            "{name}: includes prompt moments"
+        );
+        assert!(!named_steps.is_empty(), "{name}: includes step moments");
+        let views = moments
+            .iter()
+            .filter(|&&(kind, _)| matches!(kind, Name::View(_)))
+            .count();
+        assert!(
+            views >= 2,
+            "{name}: has multiple views across the overlapping arrival"
+        );
+    }
+}

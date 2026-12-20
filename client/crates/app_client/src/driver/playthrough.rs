@@ -51,12 +51,9 @@ pub struct TimelineStep {
 }
 
 impl Page {
-    /// Plays the recording to its end on its own clock, and returns each moment's time. The
-    /// client must keep a record of its scripts (`fresh(true)`), whose spans give the steps'
-    /// times.
-    pub(super) fn play_through(&mut self) -> Vec<(Name, u64)> {
-        let mut moments = vec![(Name::Start, 0)];
-        let mut prompts = 0;
+    /// Plays the recording to its end on its own clock, calling `on_batch` after each settled
+    /// batch (or before an overlapping arrival), and returns the final clock.
+    fn play_through_with(&mut self, mut on_batch: impl FnMut(&Self)) -> u64 {
         loop {
             // A view with a time of its own arrives while the scripts before it may still
             // play, so the views before it are named at that time rather than at rest.
@@ -72,21 +69,40 @@ impl Page {
                 self.advance_to(self.now.max(due));
                 continue;
             }
-            for view in self.batch..self.released {
-                moments.push((Name::View(view as u32 + 1), self.now));
-                if matches!(self.views[view].view.status, Status::Deciding { .. }) {
-                    prompts += 1;
-                    moments.push((Name::Prompt(prompts), self.now));
-                }
-                self.step_moments(view, &mut moments);
-            }
+            on_batch(self);
             if self.released >= self.views.len() {
                 break;
             }
             let due = (self.arrival_due()).unwrap_or(self.now + self.reply_delay().0);
             self.advance_to(due);
         }
-        moments.push((Name::End, self.now));
+        self.now
+    }
+
+    /// Plays the recording to its end on its own clock without materializing moment names,
+    /// inspecting prompt status or walking step spans, and returns the final clock. Keeps every
+    /// tick, arrival, browser acknowledgement and frame identical to [`Self::play_through`].
+    pub(super) fn play_to_end(&mut self) -> u64 {
+        self.play_through_with(|_| {})
+    }
+
+    /// Plays the recording to its end on its own clock, and returns each moment's time. The
+    /// client must keep a record of its scripts (`fresh(true)`), whose spans give the steps'
+    /// times.
+    pub(super) fn play_through(&mut self) -> Vec<(Name, u64)> {
+        let mut moments = vec![(Name::Start, 0)];
+        let mut prompts = 0;
+        let end = self.play_through_with(|page| {
+            for view in page.batch..page.released {
+                moments.push((Name::View(view as u32 + 1), page.now));
+                if matches!(page.views[view].view.status, Status::Deciding { .. }) {
+                    prompts += 1;
+                    moments.push((Name::Prompt(prompts), page.now));
+                }
+                page.step_moments(view, &mut moments);
+            }
+        });
+        moments.push((Name::End, end));
         moments
     }
 

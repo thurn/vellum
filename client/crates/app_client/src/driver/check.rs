@@ -329,7 +329,7 @@ impl Page {
         self.moments = Some(Vec::new());
         self.steps = Some(Vec::new());
         let checked = self.fresh(true);
-        let end = self.play_through().last().map_or(0, |&(_, time)| time);
+        let end = self.play_to_end();
         checked.check_pass(&self, end, mode, Scope::Every, |_| {})
     }
 
@@ -605,8 +605,7 @@ impl Page {
     /// scripts, and the time of its end.
     pub(super) fn played(&self) -> (Page, u64) {
         let mut played = self.fresh(true);
-        let moments = played.play_through();
-        let end = moments.last().map_or(0, |&(_, time)| time);
+        let end = played.play_to_end();
         (played, end)
     }
 }
