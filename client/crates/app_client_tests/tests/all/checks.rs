@@ -587,3 +587,177 @@ fn a_flight_ending_on_its_only_tick_is_judged() {
         assert_eq!((count.elements, count.frames), (3, 11 + 3 + 9));
     }
 }
+
+/// The previous unmerged `schedule::sampled` definition, returning both the exact set of
+/// times and the number of `BTreeSet::insert` operations it performed.
+fn previous_sampled(
+    windows: &[(u64, u64)],
+    tick: u64,
+    end: u64,
+) -> (std::collections::BTreeSet<u64>, usize) {
+    let mut times = std::collections::BTreeSet::new();
+    let mut inserts = 0;
+    for &(from, until) in windows {
+        let mut t = from.div_ceil(tick) * tick;
+        while t < until && t <= end {
+            times.insert(t);
+            inserts += 1;
+            t += tick;
+        }
+        if from <= end && end < until {
+            times.insert(end);
+            inserts += 1;
+        }
+    }
+    (times, inserts)
+}
+
+/// The previous `CheckSchedule::visibility_only_frames` definition over `windows`.
+fn previous_visibility_only_count(
+    windows: &[(u64, u64)],
+    sampled: &std::collections::BTreeSet<u64>,
+    checked: &std::collections::BTreeSet<u64>,
+    naming: &std::collections::BTreeSet<u64>,
+    tick: u64,
+    end: u64,
+) -> usize {
+    let all: std::collections::BTreeSet<u64> = checked
+        .iter()
+        .chain(naming)
+        .chain(sampled)
+        .copied()
+        .collect();
+    let mut sorted = windows.to_vec();
+    sorted.sort_unstable();
+    let mut iter = sorted.into_iter().peekable();
+    let mut until = 0;
+    all.into_iter()
+        .filter(|&time| {
+            while let Some((_, ends)) = iter.next_if(|&(from, _)| from <= time) {
+                until = until.max(ends);
+            }
+            time < until
+                && time <= end
+                && (time.is_multiple_of(tick) || time == end)
+                && sampled.contains(&time)
+                && !checked.contains(&time)
+                && !naming.contains(&time)
+        })
+        .count()
+}
+
+struct ScheduleCase<'a> {
+    name: &'a str,
+    windows: &'a [(u64, u64)],
+    tick: u64,
+    end: u64,
+    checked: &'a [u64],
+    naming: &'a [u64],
+}
+
+#[test]
+fn sampled_and_visibility_only_match_previous_definition() {
+    use game_probe::agent::schedule::sampled;
+    use std::collections::BTreeSet;
+
+    let cases = [
+        ScheduleCase {
+            name: "nested windows with final partial tick",
+            windows: &[(31, 40), (10, 30), (12, 18)],
+            tick: 5,
+            end: 34,
+            checked: &[10],
+            naming: &[15],
+        },
+        ScheduleCase {
+            name: "touching windows ending at partial tick",
+            windows: &[(0, 10), (10, 20), (20, 30)],
+            tick: 5,
+            end: 23,
+            checked: &[0, 10],
+            naming: &[15],
+        },
+        ScheduleCase {
+            name: "touching windows right at on-grid end",
+            windows: &[(10, 20), (20, 30)],
+            tick: 5,
+            end: 20,
+            checked: &[10],
+            naming: &[20],
+        },
+        ScheduleCase {
+            name: "empty and inverted windows",
+            windows: &[(10, 10), (25, 20), (40, 50)],
+            tick: 5,
+            end: 34,
+            checked: &[10],
+            naming: &[],
+        },
+        ScheduleCase {
+            name: "window with no grid tick and partial end inside",
+            windows: &[(11, 14)],
+            tick: 5,
+            end: 13,
+            checked: &[],
+            naming: &[],
+        },
+        ScheduleCase {
+            name: "window with no grid tick and end after",
+            windows: &[(11, 14)],
+            tick: 5,
+            end: 20,
+            checked: &[],
+            naming: &[],
+        },
+        ScheduleCase {
+            name: "overlapping windows with named and checked frames",
+            windows: &[(5, 35), (10, 25), (15, 45), (0, 12)],
+            tick: 5,
+            end: 42,
+            checked: &[5, 15, 30, 42],
+            naming: &[10, 20, 42],
+        },
+        ScheduleCase {
+            name: "disjoint windows",
+            windows: &[(0, 12), (20, 32), (45, 55)],
+            tick: 5,
+            end: 60,
+            checked: &[0, 25],
+            naming: &[50],
+        },
+    ];
+
+    for case in cases {
+        let (expected_times, _) = previous_sampled(case.windows, case.tick, case.end);
+        let actual_times = sampled(case.windows.iter().copied(), case.tick, case.end);
+        assert_eq!(actual_times, expected_times, "{}", case.name);
+
+        let checked: BTreeSet<u64> = case.checked.iter().copied().collect();
+        let naming: BTreeSet<u64> = case.naming.iter().copied().collect();
+        let expected_vis = previous_visibility_only_count(
+            case.windows,
+            &expected_times,
+            &checked,
+            &naming,
+            case.tick,
+            case.end,
+        );
+        let actual_vis = actual_times
+            .iter()
+            .filter(|time| !checked.contains(time) && !naming.contains(time))
+            .count();
+        assert_eq!(actual_vis, expected_vis, "{}", case.name);
+    }
+
+    // Overlapping windows previously reinserted every shared tick once per window.
+    let overlapping: Vec<(u64, u64)> = (0..10).map(|i| (i * 5, 100 - i * 5)).collect();
+    let (overlap_times, prev_overlap_inserts) = previous_sampled(&overlapping, 5, 100);
+    assert_eq!(sampled(overlapping.iter().copied(), 5, 100), overlap_times);
+    assert!(overlap_times.len() < prev_overlap_inserts);
+
+    // Disjoint windows produce identical times and insertion counts.
+    let disjoint: Vec<(u64, u64)> = (0..5).map(|i| (i * 40, i * 40 + 20)).collect();
+    let (disjoint_times, prev_disjoint_inserts) = previous_sampled(&disjoint, 5, 200);
+    assert_eq!(sampled(disjoint.iter().copied(), 5, 200), disjoint_times);
+    assert_eq!(disjoint_times.len(), prev_disjoint_inserts);
+}

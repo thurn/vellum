@@ -84,31 +84,13 @@ pub(super) struct CheckSchedule {
 }
 
 impl CheckSchedule {
-    /// Counts frames in the schedule that are needed only to sample visibility. A sample
-    /// must fall on the replay clock and inside a judged step's visibility window.
-    fn visibility_only_frames(&self, tick: u64, end: u64) -> usize {
-        let mut windows: Vec<_> = self
-            .judged
+    /// Counts frames in the schedule that are needed only to sample visibility.
+    /// `sampled` already contains only on-clock ticks (and `end` when a window spans it)
+    /// inside a judged step's half-open visibility window.
+    fn visibility_only_frames(&self) -> usize {
+        self.sampled
             .iter()
-            .map(|step| (step.from, step.until))
-            .collect();
-        windows.sort_unstable();
-        let mut windows = windows.into_iter().peekable();
-        let mut until = 0;
-        self.all
-            .iter()
-            .copied()
-            .filter(|&time| {
-                while let Some((_, ends)) = windows.next_if(|&(from, _)| from <= time) {
-                    until = until.max(ends);
-                }
-                time < until
-                    && time <= end
-                    && (time.is_multiple_of(tick) || time == end)
-                    && self.sampled.contains(&time)
-                    && !self.checked.contains(&time)
-                    && !self.naming.contains(&time)
-            })
+            .filter(|time| !self.checked.contains(time) && !self.naming.contains(time))
             .count()
     }
 }
@@ -144,10 +126,7 @@ impl Page {
     pub fn scheduled_frame_counts(&self) -> (usize, usize) {
         let (played, end) = self.played();
         let schedule = self.check_schedule(&played, end, Mode::AtCheckTimes);
-        (
-            schedule.all.len(),
-            schedule.visibility_only_frames(self.tick.0, end),
-        )
+        (schedule.all.len(), schedule.visibility_only_frames())
     }
 
     pub(super) fn check_schedule(&self, played: &Page, end: u64, mode: Mode) -> CheckSchedule {
@@ -207,7 +186,7 @@ impl Page {
     pub fn check_over_time_both(&mut self) -> (Checked, Checked) {
         let (played, end) = self.played();
         let sparse = self.check_schedule(&played, end, Mode::AtCheckTimes);
-        let visibility_only_frames = sparse.visibility_only_frames(self.tick.0, end);
+        let visibility_only_frames = sparse.visibility_only_frames();
         let every_checked: BTreeSet<u64> =
             schedule::every_tick(self.tick.0, end).into_iter().collect();
         let CheckSchedule {
@@ -345,7 +324,7 @@ impl Page {
     ) -> Checked {
         let schedule = self.check_schedule(played, end, mode);
         let visibility_only_frames = match mode {
-            Mode::AtCheckTimes => schedule.visibility_only_frames(self.tick.0, end),
+            Mode::AtCheckTimes => schedule.visibility_only_frames(),
             Mode::EveryTick => 0,
         };
         let CheckSchedule {
@@ -752,7 +731,7 @@ fn unique(faults: impl IntoIterator<Item = Fault>) -> Vec<Fault> {
 
 #[doc(hidden)]
 pub mod internal_tests {
-    use super::{BTreeSet, CheckSchedule, Judged};
+    use super::{BTreeSet, CheckSchedule, Judged, schedule};
 
     pub fn only_visibility_samples_on_the_clock_and_in_a_step_discount_audit_frames() {
         let judged = |from, until| Judged {
@@ -766,19 +745,28 @@ pub mod internal_tests {
             evaluated: false,
             under_opening: false,
         };
-        let mut schedule = CheckSchedule {
-            checked: BTreeSet::from([10]),
+        let judged = vec![judged(31, 40), judged(10, 30), judged(12, 18)];
+        let sampled = schedule::sampled(judged.iter().map(|step| (step.from, step.until)), 5, 34);
+        let checked = BTreeSet::from([10]);
+        let naming = BTreeSet::from([15]);
+        let all = checked
+            .iter()
+            .chain(&naming)
+            .chain(&sampled)
+            .copied()
+            .collect();
+        let schedule = CheckSchedule {
+            checked,
             found: Vec::new(),
             face_checks: Vec::new(),
-            judged: vec![judged(31, 40), judged(10, 30), judged(12, 18)],
-            naming: BTreeSet::from([15]),
-            sampled: BTreeSet::from([5, 10, 12, 15, 20, 30, 34, 35, 40]),
-            all: BTreeSet::from([5, 10, 12, 15, 20, 25, 30, 34, 35, 40]),
+            judged,
+            naming,
+            sampled,
+            all,
         };
-        // The ordinary tick at 20 and the final partial tick at 34 are visibility-only.
-        // Idle, off-clock and past-end samples, plus checks and fault names, are charged.
-        assert_eq!(schedule.visibility_only_frames(5, 34), 2);
-        schedule.all.remove(&34);
-        assert_eq!(schedule.visibility_only_frames(5, 34), 1);
+        // `sampled` holds ticks 10, 15, 20, 25 and the final partial tick 34.
+        // Checked (10) and fault-naming (15) frames are excluded, leaving 20, 25 and 34.
+        assert_eq!(schedule.sampled, BTreeSet::from([10, 15, 20, 25, 34]));
+        assert_eq!(schedule.visibility_only_frames(), 3);
     }
 }

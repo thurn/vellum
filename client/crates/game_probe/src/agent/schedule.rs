@@ -81,16 +81,40 @@ pub fn sampled(
     tick: u64,
     end: u64,
 ) -> BTreeSet<u64> {
+    let mut intervals: Vec<(u64, u64)> = windows
+        .into_iter()
+        .filter(|&(from, until)| from < until && from <= end)
+        .collect();
     let mut times = BTreeSet::new();
-    for (from, until) in windows {
+    if intervals.is_empty() {
+        return times;
+    }
+    if intervals.len() > 1 {
+        intervals.sort_unstable();
+    }
+    let (mut cur_from, mut cur_until) = intervals[0];
+    let mut insert_interval = |from: u64, until: u64| {
         let mut t = from.div_ceil(tick) * tick;
         while t < until && t <= end {
             times.insert(t);
             t += tick;
         }
-        if from <= end && end < until {
-            times.insert(end);
+    };
+    for &(from, until) in &intervals[1..] {
+        if from <= cur_until {
+            cur_until = cur_until.max(until);
+        } else {
+            insert_interval(cur_from, cur_until);
+            cur_from = from;
+            cur_until = until;
         }
+    }
+    // Because every interval starts at or before `end` and they are sorted, only the
+    // final merged interval can extend past `end`.
+    let include_end = end < cur_until;
+    insert_interval(cur_from, cur_until);
+    if include_end {
+        times.insert(end);
     }
     times
 }
