@@ -63,6 +63,7 @@ impl Card {
     }
 
     /// Keep the phone's minimum target while fitting desktop controls to one line.
+    /// Leave `height` unset so larger text scales or wrapped labels can grow the control.
     #[must_use]
     pub fn compact_control(self, control: Element) -> Element {
         let height = if self.compact {
@@ -72,14 +73,15 @@ impl Card {
         };
         let mut control = control
             .min_height(height)
-            .height(height)
             .min_width(0.0)
             .align_self(Align::Stretch);
+        control.style.height = None;
         let inset = if control.field.is_some() {
-            (height - control.style.text.size * control.style.text.line_height) / 2.0
-                - size::AMETHYST_HAIRLINE
+            ((height - control.style.text.size * control.style.text.line_height) / 2.0
+                - size::AMETHYST_HAIRLINE)
+                .max(space::S)
         } else {
-            0.0
+            space::S
         };
         control.style.padding = [inset, space::M, inset, space::M];
         control
