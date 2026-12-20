@@ -135,10 +135,10 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
                     Ok(false)
                 }
             };
-            let mut ok = !filtered && (helps(remaining, kind) || !c.is_restricted());
-            if !ok && helps(remaining, kind) {
-                let mut rest = remaining;
-                pay_unit(&mut rest, kind);
+            let mut rest = remaining;
+            let pays = pay_unit(&mut rest, kind);
+            let mut ok = !filtered && (pays || !c.is_restricted());
+            if !ok && pays {
                 let mut after = pool;
                 after[kind] = after[kind]
                     .checked_add((c.amount - 1).into())
@@ -191,11 +191,10 @@ fn list_pool_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     for kind in 0..KINDS {
-        if !helps(remaining, kind) {
+        let mut rest = remaining;
+        if !pay_unit(&mut rest, kind) {
             continue;
         }
-        let mut rest = remaining;
-        pay_unit(&mut rest, kind);
         let mut after = pool;
         let mut spent = 0;
         if !pool[kind].is_zero() {
@@ -480,7 +479,9 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
             .expect("mana of the kind an option names");
         remembered::spend(s, t, player, usize::from(at), paying)?;
     }
-    pay_unit(&mut remaining, color.index());
+    // `activated_kind` falls back to a kind that pays nothing when none does: that unit is
+    // spent on nothing.
+    let _ = pay_unit(&mut remaining, color.index());
     Ok((remaining, Some(color)))
 }
 

@@ -5184,7 +5184,9 @@ fixed in the same session. Newest first.
   asking whether the unit still paid anything, so a plan with more restricted
   mana than the cost left took generic mana from zero. It now skips a unit that
   helps no part of the cost, as it already did for the units of priced steps.
-  Guard: `the_game_that_overpaid_a_cost_replays` in
-  `engine/crates/vellum_session_tests/tests/fuzz.rs`, which fails on the debug
-  assertion. No lint can see that a helper's precondition holds, so the replay
-  is the guard.
+  Guard: `pay_unit` in `engine/crates/vellum_rules/src/mana/units.rs` no longer
+  has a precondition. It returns whether the unit paid anything, leaves the cost
+  unchanged when nothing takes it, and is `#[must_use]`, so every caller has to
+  handle a unit that pays nothing. The separate `helps` check before each call
+  is gone. `the_game_that_overpaid_a_cost_replays` in
+  `engine/crates/vellum_session_tests/tests/fuzz.rs` replays the game.

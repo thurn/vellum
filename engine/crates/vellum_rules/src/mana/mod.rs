@@ -66,7 +66,7 @@ pub(crate) use pay::pay_from_sources;
 pub(crate) use pool::FreeSubstitutes;
 pub use pool::Funds;
 pub use pool::payable;
-pub(crate) use pool::{CastingSources, helps, life_symbols, pay_unit, payable_without_outlets};
+pub(crate) use pool::{CastingSources, life_symbols, pay_unit, payable_without_outlets};
 pub use printed::{FixedPayment, FixedSource, FixedTap, fixed_payment};
 pub use priority::instant_options;
 pub use priority::standalone_options;

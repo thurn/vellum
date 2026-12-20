@@ -394,13 +394,12 @@ impl<L: Layout> ActivationPayment<L> {
         let pool = s.player(self.player).mana().amounts();
         for color in ManaColor::ALL {
             let kind = color.index();
-            if pool[kind].is_zero() || !mana::helps(matched, kind) {
+            let mut rest = matched;
+            if pool[kind].is_zero() || !mana::pay_unit(&mut rest, kind) {
                 continue;
             }
             let mut after = pool;
             after[kind] -= L::Mana::ONE;
-            let mut rest = matched;
-            mana::pay_unit(&mut rest, kind);
             if mana::amounts_pay(after, rest) {
                 out.push(Opt::Pool(color))?;
             }
