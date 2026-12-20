@@ -156,3 +156,32 @@ fn negating_the_condition_on_the_number_of_cards_taken_leaves_its_comparisons_al
         "{missing:?}"
     );
 }
+
+#[test]
+fn a_repeated_reveal_still_moves_the_cards_it_revealed() {
+    use vellum_card::Stop;
+    let def = card("Countryside Crusher");
+    let all = mutants(def);
+    let changes: Vec<_> = all.iter().filter(|m| m.node == "ability 0, then").collect();
+    assert_eq!(changes.len(), 1);
+    assert!(matches!(
+        changes[0].def.front().abilities[0].body(),
+        Behavior::Data(Effect::Repeat {
+            body: Effect::Reveal(Objects::LibraryTop { .. }),
+            stop: Stop::UnlessThen {
+                then: Effect::Exile(Objects::Those),
+                ..
+            },
+            ..
+        })
+    ));
+    let missing = unmutated(def);
+    assert!(
+        missing.contains(&"ability 0, then: Objects::Those".to_owned()),
+        "{missing:?}"
+    );
+    assert!(
+        !missing.contains(&"ability 0, then: Effect::PutIntoGraveyard".to_owned()),
+        "{missing:?}"
+    );
+}

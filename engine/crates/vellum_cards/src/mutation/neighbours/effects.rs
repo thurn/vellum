@@ -146,22 +146,24 @@ pub(super) fn effect_neighbours(
             );
         }
         Effect::Repeat { player, body, stop } => {
-            if let Stop::UnlessThen { condition, then } = stop {
-                child(
-                    then,
-                    format!("{at}, then"),
-                    Rc::new(move |then| Effect::Repeat {
-                        player,
-                        body,
-                        stop: Stop::UnlessThen { condition, then },
-                    }),
-                );
-            }
             child(
                 body,
                 format!("{at}, inside"),
                 Rc::new(move |body| Effect::Repeat { player, body, stop }),
             );
+            if let Stop::UnlessThen { condition, then } = stop {
+                let rebuild: Rebuild = Rc::new(move |then| Effect::Repeat {
+                    player,
+                    body,
+                    stop: Stop::UnlessThen { condition, then },
+                });
+                let at = format!("{at}, then");
+                if body.any(&|e| matches!(e, Effect::Reveal(Objects::LibraryTop { .. }))) {
+                    after_reveal(then, &at, &rebuild, out);
+                } else {
+                    visit_child(then, &at, &rebuild, out);
+                }
+            }
         }
         Effect::RollDie(roll) => roll_die_children(roll, at, out),
         _ => {}
@@ -169,6 +171,38 @@ pub(super) fn effect_neighbours(
 }
 
 type Rebuild = Rc<dyn Fn(&'static Effect) -> Effect>;
+
+/// A reveal leaves the top card in place. Redirecting the following move to
+/// the source would reveal the same card forever. Change only the destination
+/// and leave the reference to the revealed cards uncovered.
+fn after_reveal(
+    action: &'static Effect,
+    at: &str,
+    rebuild: &Rebuild,
+    out: &mut Vec<(String, Kind, String, Effect)>,
+) {
+    let alternative = match action {
+        Effect::PutIntoGraveyard(Objects::Those) => Some(("exile", Effect::Exile(Objects::Those))),
+        Effect::Exile(Objects::Those) => Some((
+            "put into graveyard",
+            Effect::PutIntoGraveyard(Objects::Those),
+        )),
+        _ => None,
+    };
+    let changed = alternative
+        .map(|(name, effect)| (name, rebuild(leak(effect))))
+        .filter(|&(_, effect)| accepted(effect));
+    super::covered(
+        at,
+        |visit| action.walk(visit),
+        || {
+            noted("Effect", action, usize::from(changed.is_some()));
+        },
+    );
+    if let Some((name, effect)) = changed {
+        out.push((at.to_owned(), Kind::Destination, name.to_owned(), effect));
+    }
+}
 
 fn branches(
     condition: vellum_card::Condition,
