@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite requests four cores for the oracle and nightly oracle listings so they can export uncached scenarios in parallel when cores are available.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Four export workers cut cold Python oracle listing from 11.70 to 6.16 seconds (47%) across two replays of the same 4,758 scenarios with identical cache digests, using the local exporter setup without XMage set metadata.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"

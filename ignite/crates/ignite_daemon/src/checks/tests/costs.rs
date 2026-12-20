@@ -269,21 +269,35 @@ fn a_nextest_run_records_its_test_processes_one_by_one() {
     );
 }
 
-/// A landing waited for a full grant of cores before every command, even the `list` command
-/// that only prints a family's checks.
 #[test]
-fn a_list_command_asks_for_one_core_and_a_run_for_the_settings_cores() {
-    let world = jsonl_world();
-    assert!(run(&world, &["unit:a"]).passed());
-    let runs = world.launcher.runs.lock().unwrap().clone();
-    let cores_of = |program: &str| -> Vec<u32> {
-        runs.iter()
-            .filter(|s| s.args[0] == program)
-            .map(|s| s.cores)
-            .collect()
-    };
-    assert_eq!(cores_of("lister"), [1]);
-    assert_eq!(cores_of("runner"), [world.checks.settings.cores]);
+fn list_and_run_commands_request_their_own_cores() {
+    for (options, list_cores, run_cores) in [
+        ("", 1, None),
+        ("list_cores = 4", 4, None),
+        ("list_cores = 3\ncores = 2", 3, Some(2)),
+    ] {
+        let config = MANIFEST.replace(
+            "list = \"lister\"",
+            &format!("{options}\nlist = \"lister\""),
+        );
+        let world = world(&config, &[], FakeHistory::default());
+        *world.launcher.listing.lock().unwrap() =
+            format!("{{\"check\": \"unit:a\"}}\n{NEXTEST_LISTING}\n");
+
+        assert!(run(&world, &["unit:a"]).passed());
+        let runs = world.launcher.runs.lock().unwrap();
+        let cores_of = |program: &str| -> Vec<u32> {
+            runs.iter()
+                .filter(|s| s.args[0] == program)
+                .map(|s| s.cores)
+                .collect()
+        };
+        assert_eq!(cores_of("lister"), [list_cores]);
+        assert_eq!(
+            cores_of("runner"),
+            [run_cores.unwrap_or(world.checks.settings.cores)]
+        );
+    }
 }
 
 #[test]

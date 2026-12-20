@@ -109,6 +109,8 @@ platforms = "any"
 tip_claim_seconds = 300
 needs = ["engine-bins", "python-env"]
 resources = ["oracle"]
+# The listing can export batches of uncached scenarios in parallel.
+list_cores = 4
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle --stage {stage}"
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
@@ -322,6 +324,8 @@ platforms = "any"
 tip_claim_seconds = 300
 needs = ["engine-bins", "python-env"]
 resources = ["oracle"]
+# The nightly listing uses the same parallel export for cache misses.
+list_cores = 4
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle-nightly --stage {stage}"
 listing_ignores_comments = true
 digest_inputs = [

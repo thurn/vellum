@@ -749,7 +749,7 @@ impl Checks {
             cwd: cwd.to_path_buf(),
             env,
             class: options.class,
-            cores: cores_for(command, family.cores.unwrap_or(self.settings.cores)),
+            cores: cores_for(command, family, self.settings.cores),
             resources: if command == LIST && family.list_without_resources {
                 Vec::new()
             } else {

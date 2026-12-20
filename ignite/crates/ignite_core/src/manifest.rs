@@ -204,6 +204,9 @@ pub struct Family {
     /// process only waits for it.
     #[serde(default)]
     pub cores: Option<u32>,
+    /// A `list` command asks for one core unless it can use more to prepare the listing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list_cores: Option<u32>,
     /// Prints the family's checks, each with any inputs of its own.
     pub list: Option<String>,
     /// Runs the checks named in `{checks}`.
