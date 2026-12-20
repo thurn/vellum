@@ -226,10 +226,10 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::PhaseOut(o) => objects_of(o, Effect::PhaseOut, &mut add),
         Effect::Goad(o) => objects_of(o, Effect::Goad, &mut add),
         Effect::SetPrepared { objects, prepared } => preparation(objects, prepared, &mut add),
-        Effect::Exile(o) => objects_of(o, Effect::Exile, &mut add),
+        Effect::Exile(o) => sacrifice::removal(o, Effect::Exile, &mut add),
         Effect::DiscardCards(o) => objects_of(o, Effect::DiscardCards, &mut add),
         Effect::ExileUntilThisLeaves(o) => objects_of(o, Effect::ExileUntilThisLeaves, &mut add),
-        Effect::Sacrifice(o) => objects_of(o, Effect::Sacrifice, &mut add),
+        Effect::Sacrifice(o) => sacrifice::removal(o, Effect::Sacrifice, &mut add),
         Effect::ReturnToHand(o) => objects_of(o, Effect::ReturnToHand, &mut add),
         Effect::PutIntoGraveyard(o) => objects_of(o, Effect::PutIntoGraveyard, &mut add),
         Effect::ReturnToBattlefield(o) => objects_of(o, Effect::ReturnToBattlefield, &mut add),
@@ -281,6 +281,18 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             top_optional,
             rest,
         } => {
+            if let vellum_card::Taken::PutIf { base, condition, instead } = take {
+                add(
+                    Kind::EffectCondition,
+                    "condition negated".to_owned(),
+                    Effect::Dig {
+                        player, look, top, top_optional, rest,
+                        take: vellum_card::Taken::PutIf {
+                            base, condition: flow::negated(condition), instead,
+                        },
+                    },
+                );
+            }
             player_count(
                 player,
                 look,
@@ -630,31 +642,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             };
             objects_of(permanents, untap, &mut add);
         }
-        Effect::Delay {
-            ability,
-            carrying,
-            object,
-        } => {
-            // A delay that carries no number has none to change.
-            for (name, carrying) in carrying.map(amounts).unwrap_or_default() {
-                add(
-                    Kind::Amount,
-                    name,
-                    Effect::Delay {
-                        ability,
-                        carrying: Some(carrying),
-                        object,
-                    },
-                );
-            }
-            if let Some(which) = object {
-                let delay = |which| Effect::Delay {
-                    ability,
-                    carrying,
-                    object: Some(which),
-                };
-                objects_of(which, delay, &mut add);
-            }
+        Effect::Delay { ability, carrying, object } => {
+            flow::delay(ability, carrying, object, &mut add);
         }
         Effect::WinGame(player) => {
             for (name, player) in players(player) {
@@ -744,9 +733,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::Amount, format!("adapt {n}"), Effect::Adapt(n));
             }
         }
-        // Cumulative upkeep's and ward's costs are the ability's, not the instruction's.
+        Effect::OnStack(instruction) => casting::on_stack(instruction, &mut add),
+        // Cumulative upkeep's cost is the ability's.
         Effect::CumulativeUpkeep
-        | Effect::OnStack(_)
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }
         | Effect::ChooseValue { .. }

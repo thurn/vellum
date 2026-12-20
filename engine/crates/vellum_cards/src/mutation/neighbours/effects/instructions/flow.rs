@@ -2,7 +2,46 @@
 
 use vellum_card::{AbilityIx, Amount, Condition, DieResult, Effect, Objects, Players, Stop};
 
+use super::super::super::{here, operands};
+use super::super::accepted;
 use super::{Kind, amounts, chooser, leak, leak_slice, objects, players};
+
+/// Change what the delayed ability receives without changing which ability runs.
+/// When it carries nothing, omit just this scheduling instruction.
+pub(super) fn delay(
+    ability: AbilityIx,
+    carrying: Option<Amount>,
+    object: Option<Objects>,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let delay = |carrying, object| Effect::Delay {
+        ability,
+        carrying,
+        object,
+    };
+    for (name, amount) in carrying.map(amounts).unwrap_or_default() {
+        add(Kind::Amount, name, delay(Some(amount), object));
+    }
+    if let Some(which) = object {
+        let alternatives = operands::valid_objects(which, &|o| delay(carrying, Some(o)));
+        let mut found: Vec<_> = alternatives
+            .into_iter()
+            .map(|(name, o)| (name, delay(carrying, Some(o))))
+            .collect();
+        if accepted(delay(carrying, None)) {
+            found.push(("carry no objects".to_owned(), delay(carrying, None)));
+        }
+        for (name, changed) in here("Objects", &which, found) {
+            add(Kind::EffectObjects, name, changed);
+        }
+    } else if carrying.is_none() {
+        add(
+            Kind::SequenceStep,
+            "omit the delay".to_owned(),
+            Effect::NOTHING,
+        );
+    }
+}
 
 /// An [`Effect::May`]'s neighbours: the effect done without the choice, and another player to
 /// choose.
@@ -14,6 +53,13 @@ pub(super) fn may(
     add(Kind::May, "without the may".to_owned(), *effect);
     for (name, player) in chooser(player) {
         add(Kind::EffectPlayers, name, Effect::May { player, effect });
+    }
+}
+
+pub(super) fn negated(condition: &'static Condition) -> &'static Condition {
+    match *condition {
+        Condition::Not(inner) => inner,
+        _ => leak(Condition::Not(condition)),
     }
 }
 
@@ -29,11 +75,7 @@ pub(super) fn repeat(
     // Negating a repeat-with-action condition can make it hold when an empty library
     // makes both the body and the action impossible.
     if let Stop::Unless(condition) = stop {
-        let negated = match *condition {
-            Condition::Not(inner) => inner,
-            _ => leak(Condition::Not(condition)),
-        };
-        let stop = Stop::Unless(negated);
+        let stop = Stop::Unless(negated(condition));
         add(
             Kind::EffectCondition,
             "condition negated".to_owned(),

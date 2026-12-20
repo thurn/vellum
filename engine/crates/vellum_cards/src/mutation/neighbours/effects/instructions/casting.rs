@@ -1,9 +1,37 @@
-//! Neighbouring values of an offer or a permission to cast a card during a resolution.
+//! Neighbours of stack instructions, cast offers and casting permissions.
 
-use vellum_card::{CastFace, Duration, Effect};
+use vellum_card::{CastFace, Duration, Effect, StackEffect, TargetChange};
 
 use super::super::super::operands::objects_in;
 use super::Kind;
+
+/// Ward reads the cost on the ability. A change of targets can name only a spell
+/// or ability on the stack. When there is no other target, omit the instruction.
+pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let mut found = Vec::new();
+    if let StackEffect::ChangeTargets { of, how } = instruction {
+        let change = |of, how| Effect::OnStack(StackEffect::ChangeTargets { of, how });
+        for (name, other) in objects_in(of, &|o| change(o, how)) {
+            found.push((name, change(other, how)));
+        }
+        if let TargetChange::ChangeOneTo(to) = how {
+            let redirect = |o| change(of, TargetChange::ChangeOneTo(o));
+            for (name, other) in objects_in(to, &redirect) {
+                found.push((name, redirect(other)));
+            }
+        }
+    }
+    if found.is_empty() {
+        add(
+            Kind::SequenceStep,
+            "omit the stack instruction".to_owned(),
+            Effect::NOTHING,
+        );
+    }
+    for (name, effect) in found {
+        add(Kind::EffectObjects, name, effect);
+    }
+}
 
 /// A permission for other cards. One that lasts until the end of the next turn also lasts
 /// until the end of this one instead, which shows in the next turn, or until the next end step,
@@ -26,6 +54,22 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
     };
     for (name, cards) in objects_in(cards, &|cards| permit(cards, duration)) {
         add(Kind::EffectObjects, name, permit(cards, duration));
+    }
+    // Plot and foretell both grant permission on a later turn. Increase the cost of
+    // that cast while keeping the same cards, status and turn restriction.
+    if terms.later_turns
+        && let Some(costs_more) = terms.costs_more.checked_add(1)
+    {
+        add(
+            Kind::FreeCast,
+            format!("costs {costs_more} more"),
+            Effect::PermitCast {
+                player,
+                cards,
+                duration,
+                terms: terms.costing_more(costs_more),
+            },
+        );
     }
     if duration == Duration::EndOfYourNextTurn {
         for other in [Duration::EndOfTurn, Duration::UntilYourNextEndStep] {

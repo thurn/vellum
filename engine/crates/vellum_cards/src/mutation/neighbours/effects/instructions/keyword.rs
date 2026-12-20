@@ -1,6 +1,6 @@
 //! Neighbours of the instructions that keywords define ([`KeywordEffect`]).
 
-use vellum_card::{Effect, KeywordEffect};
+use vellum_card::{Effect, KeywordEffect, Objects};
 
 use super::super::super::operands::{amounts, objects_in, player_count, players};
 use super::super::super::{Kind, leak};
@@ -46,14 +46,13 @@ pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, 
             }
         }
         // Clashing with anyone but an opponent is no card's text, and exploit and echo have no
-        // field to change (echo's cost is its ability's). No card has face-down exile until
-        // it is built. A pair's set is one of the two that soulbond's
-        // builders fix, which no card writes otherwise.
+        // field to change (echo's cost is its ability's). Soulbond's builders fix
+        // which two objects become paired.
         KeywordEffect::Clash { .. }
         | KeywordEffect::Pair { .. }
         | KeywordEffect::Exploit
-        | KeywordEffect::Echo
-        | KeywordEffect::ExileFaceDown(_) => {}
+        | KeywordEffect::Echo => {}
+        KeywordEffect::ExileFaceDown(which) => exile_face_down(which, add),
         KeywordEffect::BecomeRenowned(objects_now) => {
             let renowned = |o| Effect::Keyword(leak(KeywordEffect::BecomeRenowned(o)));
             for (name, changed) in objects_in(objects_now, &renowned) {
@@ -106,5 +105,17 @@ pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, 
                 );
             }
         }
+    }
+}
+
+fn exile_face_down(which: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(
+        Kind::Keyword,
+        "exile face up".to_owned(),
+        Effect::Exile(which),
+    );
+    let down = |o| Effect::Keyword(leak(KeywordEffect::ExileFaceDown(o)));
+    for (name, objects) in objects_in(which, &down) {
+        add(Kind::EffectObjects, name, down(objects));
     }
 }

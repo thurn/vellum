@@ -92,26 +92,7 @@ pub(super) fn effect_neighbours(
             then,
             otherwise,
         } => {
-            child(
-                then,
-                format!("{at}, then"),
-                Rc::new(move |then| Effect::If {
-                    condition,
-                    then,
-                    otherwise,
-                }),
-            );
-            if let Some(otherwise) = otherwise {
-                child(
-                    otherwise,
-                    format!("{at}, otherwise"),
-                    Rc::new(move |otherwise| Effect::If {
-                        condition,
-                        then,
-                        otherwise: Some(otherwise),
-                    }),
-                );
-            }
+            branches(condition, then, otherwise, at, &mut child);
         }
         Effect::May { player, effect } => {
             child(
@@ -149,7 +130,33 @@ pub(super) fn effect_neighbours(
                 Rc::new(move |effect| Effect::ForEachObject { objects, effect }),
             );
         }
+        Effect::ExileUntil {
+            player,
+            matching,
+            when_found,
+        } => {
+            child(
+                when_found,
+                format!("{at}, when found"),
+                Rc::new(move |when_found| Effect::ExileUntil {
+                    player,
+                    matching,
+                    when_found,
+                }),
+            );
+        }
         Effect::Repeat { player, body, stop } => {
+            if let Stop::UnlessThen { condition, then } = stop {
+                child(
+                    then,
+                    format!("{at}, then"),
+                    Rc::new(move |then| Effect::Repeat {
+                        player,
+                        body,
+                        stop: Stop::UnlessThen { condition, then },
+                    }),
+                );
+            }
             child(
                 body,
                 format!("{at}, inside"),
@@ -162,6 +169,35 @@ pub(super) fn effect_neighbours(
 }
 
 type Rebuild = Rc<dyn Fn(&'static Effect) -> Effect>;
+
+fn branches(
+    condition: vellum_card::Condition,
+    then: &'static Effect,
+    otherwise: Option<&'static Effect>,
+    at: &str,
+    child: &mut impl FnMut(&'static Effect, String, Rebuild),
+) {
+    child(
+        then,
+        format!("{at}, then"),
+        Rc::new(move |then| Effect::If {
+            condition,
+            then,
+            otherwise,
+        }),
+    );
+    if let Some(otherwise) = otherwise {
+        child(
+            otherwise,
+            format!("{at}, otherwise"),
+            Rc::new(move |otherwise| Effect::If {
+                condition,
+                then,
+                otherwise: Some(otherwise),
+            }),
+        );
+    }
+}
 
 fn visit_child(
     child: &'static Effect,
@@ -211,8 +247,8 @@ fn recorded(effect: &'static Effect, at: &str) -> Vec<(Kind, String, Effect)> {
     at_node(at, || {
         let since = super::recorded_count();
         let found = local(effect);
-        record(effect, found.len());
         if super::recording() {
+            record(effect, &found);
             super::cover(since, own_nodes(effect));
         }
         found
@@ -246,7 +282,10 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         | Effect::Unless { effect, .. }
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForEachObject { effect, .. }
-        | Effect::Repeat { body: effect, .. } => vec![effect],
+        | Effect::ExileUntil {
+            when_found: effect, ..
+        } => vec![effect],
+        Effect::Repeat { body, stop, .. } => std::iter::once(body).chain(stop.action()).collect(),
         Effect::RollDie(vellum_card::Roll { results, .. }) => {
             results.iter().flat_map(|result| result.effect).collect()
         }
@@ -254,9 +293,11 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
     }
 }
 
-/// Records the sites of the instruction `effect`, which has `found` neighbours of its own: the
-/// instruction, the condition it negates, and the counter kind it places.
-fn record(effect: &Effect, found: usize) {
+/// Records the instruction's own sites, including any condition or counter kind.
+fn record(effect: &Effect, neighbours: &[(Kind, String, Effect)]) {
+    // A replacement that fails in its enclosing ability never reaches a game table.
+    let valid = |(_, _, changed): &(Kind, String, Effect)| accepted(*changed);
+    let found = usize::from(neighbours.iter().any(valid));
     match *effect {
         // An empty sequence ([`Effect::NOTHING`]) is the body of an ability that does nothing
         // as it resolves, such as a static ability's, and no instruction.
@@ -264,18 +305,21 @@ fn record(effect: &Effect, found: usize) {
         Effect::Keyword(keyword) => noted("KeywordEffect", keyword, found),
         _ => noted("Effect", effect, found),
     }
-    // `local` gives each of these conditions one neighbour: the condition negated.
-    match *effect {
+    // A changed amount or player says nothing about the condition of the same instruction.
+    let condition = match effect {
         Effect::If { condition, .. }
         | Effect::Reflexive {
             condition: Some(condition),
             ..
-        } => noted("Condition", &condition, 1),
-        Effect::Repeat {
-            stop: Stop::Unless(condition),
-            ..
-        } => noted("Condition", condition, 1),
-        _ => {}
+        } => Some(condition),
+        Effect::Repeat { stop, .. } => stop.condition(),
+        _ => effect.operands().condition,
+    };
+    if let Some(condition) = condition {
+        let changed = neighbours
+            .iter()
+            .any(|n| n.0 == Kind::EffectCondition && valid(n));
+        noted("Condition", condition, usize::from(changed));
     }
     // Instructions with a `CounterKind` field ask for its neighbours directly in `local`.
     // Remaining instructions fix their counter kind by rule (such as fabricate or adapt).

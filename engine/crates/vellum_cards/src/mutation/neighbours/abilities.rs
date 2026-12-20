@@ -257,11 +257,14 @@ fn mode_neighbours(
     }
 }
 
-/// Records no neighbour for each site recorded since the `since`th but those of objects.
+/// Only changes to objects are kept in a mode. The instruction that names
+/// them counts a change only if the mutant survives the definition check.
 fn objects_only(since: usize) {
     super::SITES.with_borrow_mut(|sites| {
         for site in sites.iter_mut().flatten().skip(since) {
-            if !site.what.starts_with("Objects") {
+            if site.what.starts_with("Effect::") || site.what.starts_with("KeywordEffect::") {
+                site.found = super::roles::Coverage::ModalInstruction;
+            } else if !site.what.starts_with("Objects") {
                 site.found = super::roles::Coverage::Count(0);
             }
         }

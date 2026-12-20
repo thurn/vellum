@@ -48,11 +48,12 @@ pub(super) fn role_swaps(filter: Filter) -> Neighbours<Filter> {
     }
 }
 
-/// Trigger sites are recorded during the ability walk, before the listener and card checks
-/// can reject a candidate. Count only the surviving changes to the named fields of this ability.
+/// Trigger and modal instruction sites are recorded before the listener and card
+/// checks can reject a candidate. Count only the surviving changes to these sites.
 pub(super) enum Coverage {
     Count(usize),
     Trigger(Kind),
+    ModalInstruction,
     UnusedPlayer,
     /// A counter kind fixed by a keyword or rewrite variant that has no `CounterKind` field.
     FixedCounter,
@@ -64,15 +65,18 @@ impl From<usize> for Coverage {
     }
 }
 
-pub(super) fn count_triggers(sites: &mut [Site], valid: &[Mutant]) {
+pub(super) fn count_survivors(sites: &mut [Site], valid: &[Mutant]) {
     for site in sites {
-        if let Coverage::Trigger(kind) = site.found {
-            let count = valid
+        let count = match site.found {
+            Coverage::Trigger(kind) => valid
                 .iter()
                 .filter(|m| m.kind == kind && m.node.starts_with(&site.node))
-                .count();
-            site.found = Coverage::Count(count);
-        }
+                .count(),
+            // A changed child does not change the instruction that contains it.
+            Coverage::ModalInstruction => valid.iter().filter(|m| m.node == site.node).count(),
+            Coverage::Count(_) | Coverage::UnusedPlayer | Coverage::FixedCounter => continue,
+        };
+        site.found = Coverage::Count(count);
     }
 }
 

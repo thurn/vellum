@@ -6,6 +6,8 @@ use super::{lines, mutants, unmutated, unmutated_except};
 use crate::CARDS;
 use crate::mutation::{cards_with_mutant, result};
 
+mod instructions;
+
 fn card(name: &str) -> &'static vellum_card::CardDef {
     CARDS.get(name).expect("the card has a definition")
 }
@@ -36,14 +38,17 @@ fn a_listed_value_is_left_out() {
     );
 }
 
-/// The changed recipient must affect the final position of a generated play that still
+/// The changed instruction must affect the final position of a generated play that still
 /// resolves. An invalid answer or a change to an intermediate position would not prove that.
-fn visible_recipient(name: &str, changed: impl Fn(&Effect) -> bool) {
+fn detected_change(name: &str, at: &str, index: usize, changed: impl Fn(&Effect) -> bool) {
     let def = card(name);
     let mutant = mutants(def)
         .into_iter()
-        .find(|m| matches!(m.def.faces[0].abilities[0].body(), Behavior::Data(e) if changed(e)))
-        .expect("a valid mutant changes the recipient alone");
+        .find(|m| {
+            m.node == at
+                && matches!(m.def.front().abilities[index].body(), Behavior::Data(e) if changed(e))
+        })
+        .unwrap_or_else(|| panic!("{name}: no valid change at {at}"));
     let table = cards_with_mutant(mutant.def);
     assert!(
         crate::derive::of_card(def).iter().any(|scenario| {
@@ -58,7 +63,7 @@ fn visible_recipient(name: &str, changed: impl Fn(&Effect) -> bool) {
 /// Dark Ritual still adds three black mana when the opponent receives it.
 #[test]
 fn fixed_mana_can_go_to_the_other_player() {
-    visible_recipient("Dark Ritual", |e| {
+    detected_change("Dark Ritual", "ability 0", 0, |e| {
         matches!(
             e,
             Effect::AddManaOfKind {
@@ -74,7 +79,7 @@ fn fixed_mana_can_go_to_the_other_player() {
 /// Lightning Bolt can still hit the targeted permanent when both players take damage.
 #[test]
 fn damage_can_change_only_the_player_of_a_mixed_target() {
-    visible_recipient("Lightning Bolt", |e| {
+    detected_change("Lightning Bolt", "ability 0", 0, |e| {
         matches!(
             e,
             Effect::DealDamage {
@@ -565,7 +570,8 @@ fn a_modal_target_has_an_alternative() {
     }
     let found = unmutated(def);
     assert!(
-        !found.iter().any(|line| line.ends_with("Objects::Target")),
+        !found.iter().any(|line| line.ends_with("Objects::Target")
+            || (line.contains(", mode ") && line.contains(": Effect::"))),
         "{found:?}"
     );
 }

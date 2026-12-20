@@ -285,7 +285,7 @@ fn sites(def: &'static CardDef) -> Vec<Site> {
     let stop = Stop;
     let valid = mutants(def);
     let mut sites = SITES.take().unwrap_or_default();
-    roles::count_triggers(&mut sites, &valid);
+    roles::count_survivors(&mut sites, &valid);
     drop(stop);
     sites
 }

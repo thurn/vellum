@@ -1,0 +1,158 @@
+//! Changes to individual instructions and the operands they read.
+
+use vellum_card::{Behavior, Effect, Objects, Players};
+
+use super::{card, detected_change, mutants, unmutated};
+
+#[test]
+fn unearth_can_schedule_the_same_exile_without_carrying_the_creature() {
+    detected_change("Dregscape Zombie", "ability 0, step 3", 0, |effect| {
+        matches!(effect, Effect::Sequence([
+            Effect::ReturnToBattlefield(Objects::This),
+            Effect::Modify { objects: Objects::Those, .. },
+            Effect::ExiledInstead { objects: Objects::Those, .. },
+            Effect::Delay { ability, carrying: None, object: None },
+        ]) if ability.index() == 1)
+    });
+    let missing = unmutated(card("Dregscape Zombie"));
+    assert!(
+        !missing
+            .iter()
+            .any(|line| line.starts_with("ability 0, step 3:")),
+        "{missing:?}"
+    );
+}
+
+#[test]
+fn a_plotted_spell_can_cost_more_without_changing_which_card_was_exiled() {
+    use vellum_card::{CastTerms, Duration};
+    detected_change("Slickshot Show-Off", "ability 1, step 1", 1, |effect| {
+        matches!(effect, Effect::Sequence([
+            Effect::Exile(Objects::This),
+            Effect::PermitCast {
+                player: Players::You,
+                cards: Objects::Those,
+                duration: Duration::Indefinite,
+                terms,
+            },
+        ]) if *terms == CastTerms { costs_more: 1, ..CastTerms::PLOTTED })
+    });
+}
+
+#[test]
+fn a_face_up_exile_does_not_change_the_foretell_permission() {
+    use vellum_card::CastTerms;
+    let def = card("Kaya's Onslaught");
+    assert!(mutants(def).iter().any(|m| {
+        m.node == "ability 1, step 0"
+            && matches!(m.def.front().abilities[1].body(),
+            Behavior::Data(Effect::Sequence([
+                Effect::Exile(Objects::This),
+                Effect::PermitCast { cards: Objects::Those, terms, .. }
+            ])) if *terms == CastTerms::FORETOLD)
+    }));
+    let missing = unmutated(def);
+    assert!(
+        missing.contains(&"ability 1, step 1: Objects::Those".to_owned()),
+        "{missing:?}"
+    );
+    assert!(
+        !missing
+            .iter()
+            .any(|line| line.ends_with("KeywordEffect::ExileFaceDown")),
+        "{missing:?}"
+    );
+}
+
+#[test]
+fn the_offer_for_the_matching_card_is_independent_of_the_exile() {
+    let def = card("Possibility Storm");
+    assert!(mutants(def).iter().any(|m| {
+        m.node == "ability 0, step 0, when found"
+            && matches!(
+                m.def.front().abilities[0].body(),
+                Behavior::Data(Effect::Sequence([
+                    Effect::ExileUntil {
+                        player: Players::ThatPlayer,
+                        when_found: Effect::MayCast {
+                            card: Objects::Those,
+                            free: false,
+                            ..
+                        },
+                        ..
+                    },
+                    Effect::PutIntoLibrary { .. },
+                ]))
+            )
+    }));
+    let missing = unmutated(def);
+    assert!(
+        missing.contains(&"ability 0, step 0: Effect::ExileUntil".to_owned()),
+        "{missing:?}"
+    );
+    assert!(
+        missing.contains(&"ability 0, step 0, when found: Objects::Those".to_owned()),
+        "{missing:?}"
+    );
+}
+
+#[test]
+fn omitting_the_delayed_sacrifice_does_not_cover_the_carried_object() {
+    let token = card("Jadar, Ghoulcaller of Nephalia").tokens[0];
+    let missing = unmutated(token);
+    assert!(
+        missing.contains(&"ability 1: Objects::Carried".to_owned()),
+        "{missing:?}"
+    );
+    assert!(
+        !missing.contains(&"ability 1: Effect::Sacrifice".to_owned()),
+        "{missing:?}"
+    );
+    assert!(mutants(token).iter().any(|m| m.node == "ability 1"
+        && matches!(
+            m.def.front().abilities[1].body(),
+            Behavior::Data(Effect::Sequence([]))
+        )));
+}
+
+#[test]
+fn ward_can_trigger_without_countering_the_spell_or_asking_for_payment() {
+    let def = card("Kappa Cannoneer");
+    let ward = &def.front().abilities[0];
+    assert!(mutants(def).iter().any(|m| {
+        let ability = &m.def.front().abilities[0];
+        m.node == "ability 0"
+            && std::ptr::eq(ability.trigger().unwrap(), ward.trigger().unwrap())
+            && matches!(ability.body(), Behavior::Data(Effect::Sequence([])))
+    }));
+    assert!(!unmutated(def).contains(&"ability 0: Effect::OnStack".to_owned()));
+}
+
+#[test]
+fn negating_the_condition_on_the_number_of_cards_taken_leaves_its_comparisons_alone() {
+    use vellum_card::{Condition, Taken};
+    let def = card("Flow State");
+    assert!(mutants(def).iter().any(|m| {
+        m.node == "ability 0"
+            && matches!(
+                m.def.front().abilities[0].body(),
+                Behavior::Data(Effect::Dig {
+                    take: Taken::PutIf {
+                        base: 1,
+                        condition: Condition::Not(Condition::All(_)),
+                        instead: 2,
+                    },
+                    ..
+                })
+            )
+    }));
+    let missing = unmutated(def);
+    assert!(
+        !missing.contains(&"ability 0: Condition::All".to_owned()),
+        "{missing:?}"
+    );
+    assert!(
+        missing.contains(&"ability 0: Condition::Compare".to_owned()),
+        "{missing:?}"
+    );
+}

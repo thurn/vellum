@@ -359,10 +359,18 @@ fn is_set(which: Objects) -> bool {
 /// instruction, keeping and counting only those the definition check accepts
 /// ([`super::effects::accepted`]).
 pub(super) fn objects_in(which: Objects, build: &dyn Fn(Objects) -> Effect) -> Neighbours<Objects> {
+    here("Objects", &which, valid_objects(which, build))
+}
+
+/// Candidates before recording the site, for instructions that may also omit their operand.
+pub(super) fn valid_objects(
+    which: Objects,
+    build: &dyn Fn(Objects) -> Effect,
+) -> Neighbours<Objects> {
     let mut found = other_objects(which);
     found.extend(references(which));
     found.retain(|&(_, changed)| super::effects::accepted(build(changed)));
-    here("Objects", &which, found)
+    found
 }
 
 /// Each target of the ability whose neighbours are being made but `but`.
