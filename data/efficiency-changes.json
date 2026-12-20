@@ -2720,5 +2720,10 @@
     "label": "`just card ingest` now stops immediately with a nonzero exit, diagnostics, and no kept files when a shared verification check fails or returns incomplete output (failed clean baseline, unattributed build error, missing generated report, oracle exporter loss, incomplete UI script or layout inspection, or missing/incomplete fuzz output), and `card ingest-merge` refuses incomplete reports. This prevents wasted downstream steps and bogus measurement runs after shared infrastructure failures while keeping per-card isolation intact.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Card ingest resumes at the first unverified stage when Ignite changes Cargo's jobserver handle or worker count between runs.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

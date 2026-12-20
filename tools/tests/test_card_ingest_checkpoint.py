@@ -279,6 +279,41 @@ def test_reuse_ends_at_the_first_changed_input(
     assert decisions(run(args, sources))["reused"] == {}
 
 
+@pytest.mark.parametrize(
+    ("name", "initial", "resumed"),
+    [
+        (
+            "CARGO_MAKEFLAGS",
+            "-j --jobserver-auth=fifo:/tmp/first",
+            "-j --jobserver-auth=fifo:/tmp/second",
+        ),
+        ("CARGO_BUILD_JOBS", "2", "4"),
+        ("CARGO_TERM_COLOR", "always", "never"),
+    ],
+)
+def test_resume_reuses_prefix_when_transient_cargo_env_changes(
+    args: argparse.Namespace,
+    sources: card.Sources,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    initial: str,
+    resumed: str,
+) -> None:
+    args.measure = True
+    monkeypatch.setenv(name, initial)
+    first = run(args, sources)
+    (cache() / "fuzz.json").unlink()
+
+    monkeypatch.setenv(name, resumed)
+    result = run(args, sources)
+
+    assert decisions(result)["reused"] == dict.fromkeys(
+        STAGES[:-1], packet(first)["start_commit"]
+    )
+    assert decisions(result)["executed"] == ["fuzz"]
+    assert comparable(result) == comparable(first)
+
+
 def test_corrupt_or_inconsistent_stage_never_skips_a_check(
     sources: card.Sources,
     args: argparse.Namespace,
