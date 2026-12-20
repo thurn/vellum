@@ -23,6 +23,8 @@ use crate::facade::{GameTable, mana};
 use vellum_card::Filter;
 use vellum_card::prelude::{creature_you_control, permanents};
 
+mod manual;
+
 /// "Sacrifice an artifact: Add {C}{C}."
 static SAC_ARTIFACT: CardDef = CardDef {
     name: "Outlet Ironworks",
