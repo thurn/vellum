@@ -68,10 +68,9 @@ impl Senders {
     }
 }
 
-/// The TLS the uploads use: the system's, except on Android (Cargo.toml).
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "linux")))]
 const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::NativeTls;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "linux"))]
 const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::Rustls;
 
 /// The HTTP client every sender shares. Statuses come back as answers, not errors, so that a

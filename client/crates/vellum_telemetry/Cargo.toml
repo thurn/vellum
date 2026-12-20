@@ -40,13 +40,12 @@ zip = { version = "8.6", default-features = false, features = ["deflate-flate2-z
 # gzip framing by hand. The release `vellum_client` already uses.
 flate2 = "1.1.11"
 
-# The uploads use the system's TLS, except on Android, which has none a Rust crate can link:
-# rustls there. The release and features `vellum_art` downloads card images with, in place of a
-# hand-written HTTP client.
-[target.'cfg(not(target_os = "android"))'.dependencies]
+# Share the updater's HTTP client. Linux and Android use Rustls so the game library
+# can load without a system OpenSSL installation.
+[target.'cfg(not(any(target_os = "android", target_os = "linux")))'.dependencies]
 ureq = { version = "3", default-features = false, features = ["native-tls"] }
 
-[target.'cfg(target_os = "android")'.dependencies]
+[target.'cfg(any(target_os = "android", target_os = "linux"))'.dependencies]
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 # Native crashes on the desktop (`minidump`): `crash-handler` catches a fault, an abort or a stack

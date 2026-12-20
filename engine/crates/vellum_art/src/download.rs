@@ -65,10 +65,9 @@ enum Failure {
     Final(String),
 }
 
-/// The TLS the downloads use: the system's, except on Android (Cargo.toml).
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "linux")))]
 const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::NativeTls;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "linux"))]
 const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::Rustls;
 
 /// The HTTP client, bounded by `limits` (`vellum_net::Limits::IMAGES` in a build). An HTTP
