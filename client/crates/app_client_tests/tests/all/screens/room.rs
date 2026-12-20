@@ -7,7 +7,7 @@ use app_client::driver::{OPEN, Page};
 use app_client::{Failure, Input};
 use kit_frame::frame::StateBits;
 use vellum_protocol::ipc::{FixtureMessage, LIST_AGENTS};
-use vellum_protocol::multiplayer::{RoomState, RoomView, SeatPlayer, SeatView};
+use vellum_protocol::multiplayer::{LobbyOffer, RoomState, RoomView, SeatPlayer, SeatView};
 
 const INVITE: &str = "https://playvellum.com/j#AQBkZWFkYmVlZmRlYWRiZWVmZGVhZGJlZWZkZWFkYmVlZg";
 
@@ -74,6 +74,95 @@ fn requests(page: &mut Page) -> Vec<Request> {
     std::iter::from_fn(|| page.next_request()).collect()
 }
 
+fn multiplayer() -> Page {
+    let mut page = page(vec![
+        FixtureMessage::response(LIST_AGENTS, &super::agents()),
+        FixtureMessage::Event {
+            event: OPEN.to_owned(),
+            payload: "start".into(),
+        },
+        FixtureMessage::response("join", &()),
+    ]);
+    page.press("button \"Multiplayer\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![SessionCommand::WatchLobbies(true)]
+    );
+    page
+}
+
+#[test]
+fn discovery_follows_the_multiplayer_page_and_stops_for_host_setup() {
+    let mut page = multiplayer();
+    assert!(page.try_find("text \"Open games\"").is_err());
+    page.press("button \"Host game\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![SessionCommand::WatchLobbies(false)]
+    );
+
+    page.press("button \"close\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![SessionCommand::WatchLobbies(true)]
+    );
+    page.press("button \"close\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![SessionCommand::WatchLobbies(false)]
+    );
+}
+
+#[test]
+fn discovery_updates_the_open_page_and_join_uses_the_selected_lobby() {
+    let mut page = multiplayer();
+    let invite = "commander-invite";
+    let offers = vec![
+        LobbyOffer {
+            invite: "dandan-invite".into(),
+            host: "Sam".into(),
+            format: "dandan".into(),
+            open_seats: 1,
+            seats: 2,
+        },
+        LobbyOffer {
+            invite: invite.into(),
+            host: "Alex".into(),
+            format: "commander".into(),
+            open_seats: 2,
+            seats: 4,
+        },
+    ];
+    page.give_input(Input::Lobbies(offers.clone()));
+    page.find("text \"Open games\"");
+    page.find("text \"Sam · Dandân\"");
+    page.find("text \"Alex · Commander · 2 open\"");
+    assert!(page.take_commands().is_empty());
+
+    page.give_input(Input::Lobbies(Vec::new()));
+    assert!(page.try_find("text \"Open games\"").is_err());
+    page.find("text \"Join game\"");
+
+    page.give_input(Input::Lobbies(offers));
+    page.still();
+    page.press("region \"Open game 2\" > button \"Join\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![
+            SessionCommand::WatchLobbies(false),
+            SessionCommand::Join {
+                invite: invite.into(),
+                name: String::new(),
+            },
+        ]
+    );
+}
+
 #[test]
 fn the_host_seats_the_ai_copies_the_invite_and_starts_once_every_guest_is_ready() {
     let mut page = in_room(room(0, false));
@@ -119,7 +208,13 @@ fn a_guest_picks_a_deck_says_it_is_ready_and_leaves_with_the_close_button() {
     assert_eq!(page.take_commands(), vec![SessionCommand::Ready(true)]);
     page.press("button \"close\"");
     page.still();
-    assert_eq!(page.take_commands(), vec![SessionCommand::LeaveRoom]);
+    assert_eq!(
+        page.take_commands(),
+        vec![
+            SessionCommand::LeaveRoom,
+            SessionCommand::WatchLobbies(true)
+        ]
+    );
     page.find("button \"Host game\"");
 }
 

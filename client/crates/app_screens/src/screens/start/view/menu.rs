@@ -322,9 +322,8 @@ fn caption(words: &str) -> Element {
         .margin([space::S, 0.0, 0.0, 0.0])
 }
 
-/// The Multiplayer page: Host game, Rejoin and Resume when there is a game to go back to, and
-/// the Join game field with Paste and Join. Every button is a main action of one size. The
-/// player's name is in their seat of the room.
+/// The Multiplayer page offers hosting, returning to a game, and joining an open game or
+/// entering an invite.
 fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
     let words = input.words;
     let rejoin = state.multiplayer.rejoin.as_ref().map(|host| {
@@ -353,6 +352,7 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
         .children(rejoin)
         .children(resume)
         .child(preferences::rule())
+        .children(open_games(card, state, input))
         .child(caption(&words.format(&Msg::screen_join_game())))
         .child(invite)
         .child(
@@ -363,6 +363,53 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
                 .child(paste)
                 .child(join),
         )
+}
+
+fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
+    let lobbies = &state.multiplayer.lobbies;
+    if lobbies.is_empty() {
+        return None;
+    }
+    let words = input.words;
+    let join = words.format(&Msg::screen_join());
+    let rows = (1_i64..).zip(lobbies).map(|(number, lobby)| {
+        let host = room::shown_name(words, &lobby.host);
+        let format = room::format_title(words, &lobby.format);
+        let mut description = words.format(&Msg::screen_lobby(host, format));
+        if lobby.seats > 2 {
+            description = words.format(&Msg::screen_lobby_seats(
+                description,
+                i64::from(lobby.open_seats),
+            ));
+        }
+        let label = room::label(&description);
+        let button = card
+            .button(&join)
+            .on_press(Message::JoinLobby(lobby.invite.clone()));
+        let layout = if input.column.is_some() {
+            column()
+                .gap(space::S)
+                .child(label)
+                .child(button.align_self(Align::Stretch))
+        } else {
+            row()
+                .align_items(Align::Center)
+                .gap(space::M)
+                .child(label.grow(1.0).basis(0.0))
+                .child(button)
+        };
+        layout
+            .name(&words.format(&Msg::screen_lobby_row(number)))
+            .shrink(0.0)
+    });
+    Some(
+        column()
+            .shrink(0.0)
+            .gap(space::S)
+            .child(caption(&words.format(&Msg::screen_open_games())))
+            .children(rows)
+            .child(preferences::rule()),
+    )
 }
 
 /// Host game's format picker, laid out as Single player's: one button for each format, each

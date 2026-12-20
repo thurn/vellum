@@ -444,6 +444,18 @@ screen-version = v{ $serial }
 # Composed: the button on the Multiplayer page that opens the host setup, and that setup's title.
 screen-host-game = Host game
 
+# Composed: the heading above rooms available to join from known hosts.
+screen-open-games = Open games
+
+# Composed: the accessible name of an open room's row.
+screen-lobby-row = Open game { $number }
+
+# Composed: the host name and format of an open room.
+screen-lobby = { $host } · { $format }
+
+# Composed: the room description and available seats in a room for more than two players.
+screen-lobby-seats = { $lobby } · { $count } open
+
 # Composed: the heading of the Multiplayer page's card for joining a game someone else hosts.
 screen-join-game = Join game
 
@@ -453,7 +465,7 @@ screen-invite-placeholder = Invite link or code
 # Composed: the button that fills the join field from the clipboard.
 screen-paste = Paste
 
-# Composed: the button that joins the game the join field names.
+# Composed: the button that joins an open room or the game named by the invite field.
 screen-join = Join
 
 # Composed: what other players see when the player's name is empty.

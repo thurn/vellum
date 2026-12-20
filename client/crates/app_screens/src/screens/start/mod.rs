@@ -23,6 +23,7 @@ use kit_scene::{Context, Feature};
 use kit_ui::element::Element;
 use kit_ui::widgets::Fields;
 use kit_ui::widgets::screen::ScreenColumn;
+use vellum_protocol::multiplayer::LobbyOffer;
 use vellum_protocol::protocol::Status;
 use vellum_protocol::{
     AgentView, COMMANDER_FORMAT, DECKS, DeckChoice, RANDOM_DECK, SessionId, StartRequest,
@@ -285,6 +286,12 @@ pub enum Message {
     Paste,
     /// Join the game the Join game field names.
     Join,
+    /// Join the open lobby whose row supplied this invite.
+    JoinLobby(String),
+    /// The current open lobbies from peer discovery.
+    Lobbies(Vec<LobbyOffer>),
+    /// Watch for open lobbies while the Multiplayer page offers games to join.
+    WatchLobbies(bool),
     /// Open a room for a hosted game of this format.
     Host(FormatPick),
     /// Go back to the game of this host, which the app joined last.
@@ -327,6 +334,7 @@ pub enum Command {
     Concede(SessionId),
     /// Resume the newest unfinished saved game.
     Continue,
+    WatchLobbies(bool),
     Start(StartRequest),
     /// Join the room of the invite link or code, under the name saved in settings.
     Join {

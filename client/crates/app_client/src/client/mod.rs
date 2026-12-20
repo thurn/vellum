@@ -244,6 +244,7 @@ impl Client {
                 self.update_start(&start::Message::Offers { rejoin, resumable });
                 self.show_screen();
             }
+            Input::Lobbies(lobbies) => self.take_lobbies(lobbies),
             Input::Invite(link) => self.open_invite(&link),
             Input::Agents(agents) => {
                 self.update_start(&start::Message::Agents(agents, self.views == 0));
@@ -285,15 +286,10 @@ impl Client {
             Input::ChooseTableScene(scene) => self.choose_table_scene(scene),
             Input::ResetSettings => self.reset_all_settings(),
             Input::UiReset => self.reset_ui(),
+            Input::Room(room) => self.take_room(room),
             // Any other refusal raises no notice: it is usually a stale click, which the next
             // view corrects. The host journals it (`Feed::failed`).
-            // During a game the room says which players the game waits for, and before it the
-            // room's card shows it.
-            Input::Room(room) => {
-                self.features.room.set(room.clone());
-                self.take_room(room);
-            }
-            Input::Lobbies(_) | Input::Reply(_) | Input::Nudge | Input::AiMove { .. } => {}
+            Input::Reply(_) | Input::Nudge | Input::AiMove { .. } => {}
         }
         self.follow_entry();
         self.wake = Wake::Now;

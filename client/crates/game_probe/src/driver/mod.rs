@@ -8,8 +8,8 @@ pub use kit_probe::driver::{
     Action, Duration, KeyChord, Moment, Name, Offset, ParseError, key_code, point,
 };
 pub use recording::{
-    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, MULTIPLAYER, OPEN, RECORDINGS, ROOM, SAVED_GAME,
-    UPDATE, plays_on,
+    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, LOBBIES, MULTIPLAYER, OPEN, RECORDINGS, ROOM,
+    SAVED_GAME, UPDATE, plays_on,
 };
 
 /// How long after the table comes to rest a recorded reply is given.

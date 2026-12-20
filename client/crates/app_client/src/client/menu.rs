@@ -276,6 +276,17 @@ impl Client {
             .then_some(Location::Game(sheet))
     }
 
+    pub(super) fn update_lobby_watch(
+        &mut self,
+        previous: Option<Location>,
+        shown: Option<Location>,
+    ) {
+        let multiplayer = Some(Location::Start(Page::Multiplayer));
+        if (previous == multiplayer) != (shown == multiplayer) {
+            self.update_start(&start::Message::WatchLobbies(shown == multiplayer));
+        }
+    }
+
     /// A dialog or a new page of results starts at its first control,
     /// even if focus was at the end of the previous list.
     pub(super) fn reset_menu_focus(&mut self) {

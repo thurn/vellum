@@ -7,7 +7,7 @@ use kit_ui::input::{AssetReady, Input as DeviceInput, Size, Tier, Window};
 use vellum_protocol::{card_records::CardRecords, protocol::Side};
 
 use super::{Capture, Client, Config, Cues, DriverError, Page, Recording, Responses, TICK};
-use crate::client::Input;
+use crate::client::{Input, Reply, SessionCommand};
 
 /// How a page is opened when the caller already knows what it will do with it. Setting these
 /// before the page's first `begin` saves restarting it afterwards.
@@ -300,6 +300,16 @@ impl Page {
         self.render();
         self.clean = true;
         Ok(())
+    }
+
+    pub(super) fn give_recorded_reply(&mut self, command: &SessionCommand, reply: Reply) {
+        self.give(Input::Reply(reply));
+        if matches!(command, SessionCommand::WatchLobbies(true)) {
+            let recording = Arc::clone(&self.recording);
+            for lobbies in recording.lobbies() {
+                self.give(lobbies);
+            }
+        }
     }
 
     pub(super) fn restart(&mut self) {

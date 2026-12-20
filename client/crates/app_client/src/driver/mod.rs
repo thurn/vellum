@@ -41,8 +41,8 @@ use vellum_protocol::script::Verb;
 
 pub use check::{Mode, OVER_TIME};
 pub use game_probe::driver::{
-    Action, Duration, Element, KeyChord, Moment, Name, OPEN, Offset, ParseError, RECORDINGS,
-    REPLY_DELAY, TICK, key_code, plays_on, point,
+    Action, Duration, Element, KeyChord, LOBBIES, Moment, Name, OPEN, Offset, ParseError,
+    RECORDINGS, REPLY_DELAY, TICK, key_code, plays_on, point,
 };
 pub use glyphs::stub_client_icons;
 pub use kit_probe::agent::Checked;
@@ -700,7 +700,7 @@ impl Page {
                     Ok(answer) => answer,
                     Err(message) => panic!("{}", self.error(&message)),
                 };
-                self.give(Input::Reply(answer.reply));
+                self.give_recorded_reply(&command, answer.reply);
                 if answer.plays_on {
                     self.release();
                 }

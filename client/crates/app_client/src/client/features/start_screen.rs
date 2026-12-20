@@ -8,9 +8,15 @@ use kit_ui::element::Element;
 
 use super::{Client, Features, Mounted, SessionCommand, ViewInputs};
 use crate::command::OpenRoom;
-use vellum_protocol::multiplayer::{RoomState, RoomView};
+use vellum_protocol::multiplayer::{LobbyOffer, RoomState, RoomView};
 
 impl Client {
+    pub(in crate::client) fn take_lobbies(&mut self, lobbies: Vec<LobbyOffer>) {
+        if super::update::<StartScreen>(self, &start::Message::Lobbies(lobbies)) {
+            self.show_screen();
+        }
+    }
+
     /// The session refused the game the start screen asked for. No view will follow, so the
     /// start screen stops waiting for one and comes back, if the player had already been taken
     /// to the game screen, and the failure notice says the game could not start.
@@ -29,6 +35,8 @@ impl Client {
     /// game has started and its first view is already here, the player goes to the table;
     /// otherwise that view takes them there (`start::Message::Room`).
     pub(crate) fn take_room(&mut self, room: RoomView) {
+        // The game table also uses the room to show who is away.
+        self.features.room.set(room.clone());
         let session = match room.state {
             RoomState::Playing { session } => Some(session),
             RoomState::Gathering | RoomState::Over => None,
@@ -113,6 +121,15 @@ impl Mounted for StartScreen {
     }
 
     fn command(client: &mut Client, command: Self::Command) {
+        if matches!(
+            command,
+            start::Command::Join { .. }
+                | start::Command::OpenRoom { .. }
+                | start::Command::Rejoin { .. }
+                | start::Command::ResumeHosted
+        ) {
+            client.update_start(&start::Message::WatchLobbies(false));
+        }
         // Any game the player goes to replaces what Continue offered, which the session
         // offers again once it is worth going back to.
         if matches!(
@@ -129,6 +146,7 @@ impl Mounted for StartScreen {
         let command = match command {
             start::Command::Concede(session) => SessionCommand::Concede(session),
             start::Command::Continue => SessionCommand::Resume,
+            start::Command::WatchLobbies(watch) => SessionCommand::WatchLobbies(watch),
             start::Command::Join { invite, name } => SessionCommand::Join { invite, name },
             start::Command::OpenRoom {
                 format,

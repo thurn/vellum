@@ -39,6 +39,9 @@ pub const SAVED_GAME: &str = "vellum-client-saved-game";
 /// joined, and an optional `resumable`, whether a hosted game was left unfinished.
 pub const MULTIPLAYER: &str = "vellum-client-multiplayer";
 
+/// A discovery update for the Multiplayer page (`Input::Lobbies`), as an array of lobby offers.
+pub const LOBBIES: &str = "vellum-client-lobbies";
+
 /// The event that a story holds to give the client the room of a game played with other
 /// people's apps (`Input::Room`), as the host sends it. Its payload is the `RoomView`.
 pub const ROOM: &str = "vellum-client-room";

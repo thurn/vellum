@@ -38,7 +38,7 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> Element {
     let mut body = card
         .body()
         .gap(0.0)
-        .child(caption(&format_title(words, room)));
+        .child(caption(&format_title(words, &room.format)));
     for (at, seat) in room.seats.iter().enumerate() {
         let at = u8::try_from(at).unwrap_or(u8::MAX);
         body = body
@@ -122,8 +122,8 @@ fn seat_range(room: &RoomView) -> std::ops::RangeInclusive<usize> {
 }
 
 /// The room's format over its seats, as "Commander".
-fn format_title(words: &game_table::words::Words, room: &RoomView) -> String {
-    words.format(&match room.format.as_str() {
+pub(super) fn format_title(words: &game_table::words::Words, format: &str) -> String {
+    words.format(&match format {
         DANDAN => Msg::screen_dandan(),
         COMMANDER_FORMAT => Msg::screen_commander(),
         _ => Msg::screen_constructed(),
@@ -283,7 +283,7 @@ fn deck_title(words: &game_table::words::Words, key: &str) -> String {
 }
 
 /// A player's name as the room shows it: an empty one is "Player".
-fn shown_name(words: &game_table::words::Words, name: &str) -> String {
+pub(super) fn shown_name(words: &game_table::words::Words, name: &str) -> String {
     if name.trim().is_empty() {
         words.format(&Msg::screen_player_name())
     } else {
@@ -291,7 +291,7 @@ fn shown_name(words: &game_table::words::Words, name: &str) -> String {
     }
 }
 
-fn label(words: &str) -> Element {
+pub(super) fn label(words: &str) -> Element {
     text(words)
         .style(type_style::AMETHYST_CAPTION)
         .color(color::AMETHYST_TEXT)

@@ -77,6 +77,7 @@ impl Client {
         let sheet = self.features.sheet;
         let shown = (self.features.screen, sheet, self.menu_location());
         let previous = self.features.shown;
+        self.update_lobby_watch(previous.2, shown.2);
         let exchange = self.menu_exchange(previous, shown);
         let menu_position = self.leaving_menu();
         if self.features.shown != shown {

@@ -2,6 +2,7 @@
 //! the invite being typed, and what the page offers to go back to.
 
 use kit_scene::Context;
+use vellum_protocol::multiplayer::LobbyOffer;
 
 use super::{Command, DeckPick, FormatPick, Message, Request, RoomCommand, State};
 
@@ -13,6 +14,9 @@ pub(super) struct Multiplayer {
     pub(super) name: String,
     /// The invite link or code the Join game field holds.
     pub(super) invite: String,
+    /// The open rooms currently offered by known peers.
+    pub(super) lobbies: Vec<LobbyOffer>,
+    watching_lobbies: bool,
     /// The name of the host of the game this app last joined, which Rejoin offers.
     pub(super) rejoin: Option<String>,
     /// Whether a hosted game was left unfinished, which Resume offers.
@@ -40,6 +44,9 @@ pub(super) fn handles(message: &Message) -> bool {
             | Message::Invite(_)
             | Message::Paste
             | Message::Join
+            | Message::JoinLobby(_)
+            | Message::Lobbies(_)
+            | Message::WatchLobbies(_)
             | Message::Host(_)
             | Message::Rejoin
             | Message::ResumeHosted
@@ -70,13 +77,32 @@ pub(super) fn update(
         }
         Message::Invite(text) => state.multiplayer.invite.clone_from(text),
         Message::Paste => context.request(Request::PasteInvite),
-        Message::Join => {
-            let invite = state.multiplayer.invite.trim().to_owned();
+        Message::Lobbies(lobbies) => {
+            if !state.multiplayer.watching_lobbies || state.multiplayer.lobbies == *lobbies {
+                return false;
+            }
+            state.multiplayer.lobbies.clone_from(lobbies);
+        }
+        &Message::WatchLobbies(watch) => {
+            if state.multiplayer.watching_lobbies == watch {
+                return false;
+            }
+            state.multiplayer.watching_lobbies = watch;
+            if !watch {
+                state.multiplayer.lobbies.clear();
+            }
+            context.command(Command::WatchLobbies(watch));
+        }
+        Message::Join | Message::JoinLobby(_) => {
+            let invite = match message {
+                Message::JoinLobby(invite) => invite,
+                _ => state.multiplayer.invite.trim(),
+            };
             if invite.is_empty() {
                 return false;
             }
             context.command(Command::Join {
-                invite,
+                invite: invite.to_owned(),
                 name: state.multiplayer.name.clone(),
             });
         }

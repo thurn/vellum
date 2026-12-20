@@ -24,13 +24,14 @@ use vellum_protocol::ipc::{
     self, CancelRequest, ChooseRequest, ConcedeRequest, FixtureMessage, PassOnRequest,
     SetStopsRequest, UndoRequest,
 };
+use vellum_protocol::multiplayer::LobbyOffer;
 use vellum_protocol::prompt::{Click, ClickReply};
 use vellum_protocol::{AgentView, CandidateIndex, SessionId};
 
 use game_hud::navigation::{Screen, Sheet};
 use game_probe::driver::{
-    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, MULTIPLAYER, OPEN, RECORDINGS, ROOM, SAVED_GAME,
-    UPDATE,
+    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, LOBBIES, MULTIPLAYER, OPEN, RECORDINGS, ROOM,
+    SAVED_GAME, UPDATE,
 };
 
 /// One recording's messages for one seat: the session's views, as `game-update` events, and
@@ -226,6 +227,21 @@ impl Recording {
         })
     }
 
+    /// The discovery snapshots the story delivers when the player starts watching.
+    pub(super) fn lobbies(&self) -> impl Iterator<Item = client::Input> + '_ {
+        self.0.iter().enumerate().filter_map(|(at, message)| {
+            let FixtureMessage::Event { event, payload } = message else {
+                return None;
+            };
+            (event == LOBBIES).then(|| {
+                let lobbies = Vec::<LobbyOffer>::deserialize(payload).unwrap_or_else(|error| {
+                    panic!("message {at} has invalid lobby offers: {error}")
+                });
+                client::Input::Lobbies(lobbies)
+            })
+        })
+    }
+
     /// The rooms its `ROOM` events give, in order.
     ///
     /// # Panics
@@ -381,6 +397,13 @@ impl Responses {
     /// replay.
     pub fn answer(&mut self, command: &SessionCommand) -> Result<Answer, String> {
         let (name, request) = wire(command);
+        // Screen recordings made before discovery have no answer to a watch request.
+        if name == WATCH_LOBBIES && !self.queues.contains_key(name) {
+            return Ok(Answer {
+                reply: reply(name),
+                plays_on: false,
+            });
+        }
         if matches!(name, ipc::UNDO | ipc::CANCEL) {
             return Err(format!(
                 "the recording cannot replay `{name}`: the test driver does not rewind a \
