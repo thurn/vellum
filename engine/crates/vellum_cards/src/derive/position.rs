@@ -638,7 +638,9 @@ pub(super) fn with_object_payment(
 }
 
 /// Name added cards outside the props and the basic lands as explicit interactions.
-fn interaction_cards(cards: impl Iterator<Item = &'static str>) -> Vec<&'static str> {
+pub(in crate::derive) fn interaction_cards(
+    cards: impl Iterator<Item = &'static str>,
+) -> Vec<&'static str> {
     let mut cards: Vec<_> = cards
         .filter(|card| !props::ALL.iter().any(|prop| prop.card == *card))
         .filter(|card| {
