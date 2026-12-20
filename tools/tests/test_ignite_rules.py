@@ -616,10 +616,10 @@ def test_banned_engine_types_are_rejected_except_in_allowed_files(
     assert passes("banned", root)
 
     # The same use outside its allowed file fails (including path-suffix lookalikes).
-    operands = "engine/crates/vellum_cards/src/mutation/neighbours/operands.rs"
-    write(root, operands, "thread_local! { static OPERANDS: () = (); }\n")
-    fails_at("banned", root, f"{operands}:1")
-    (root / operands).unlink()
+    other = "engine/crates/vellum_cards/src/mutation/neighbours/other_targets.rs"
+    write(root, other, "thread_local! { static OTHER: () = (); }\n")
+    fails_at("banned", root, f"{other}:1")
+    (root / other).unlink()
 
     lookalike = f"{RULES}/not_coverage.rs"
     write(root, lookalike, "thread_local! { static X: () = (); }\n")
