@@ -336,7 +336,11 @@ impl Checks {
                                     report.harness && current && !first.interrupted;
                             }
                             let failure = failure(&report, &first_output);
-                            super::gate::drain::first(ctx, stop.and_then(Stop::fail_flag), &failure);
+                            super::gate::drain::first(
+                                ctx,
+                                stop.and_then(Stop::fail_flag),
+                                &failure,
+                            );
                             finals.push((
                                 keyed,
                                 Outcome::Fail,
@@ -793,6 +797,6 @@ impl Checks {
 
 #[path = "execute_support.rs"]
 mod execute_support;
-use execute_support::{CLASS_ENV, RUN, build_failure, cores_for, stopped};
 pub(crate) use execute_support::Stop;
+use execute_support::{CLASS_ENV, RUN, build_failure, cores_for, stopped};
 pub(super) use execute_support::{LIST, interrupted};
