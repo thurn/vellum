@@ -599,7 +599,5 @@ def register(verbs: argparse._SubParsersAction[argparse.ArgumentParser]) -> None
     v.add_argument(
         "--commit", metavar="SHA", help="a published commit other than the public one"
     )
-    v.add_argument(
-        "--platform", choices=release.PLATFORMS, default=release.PLATFORMS[0]
-    )
+    v.add_argument("--platform", choices=(release.MACOS,), default=release.MACOS)
     v.set_defaults(func=command)

@@ -2,7 +2,7 @@
 installed copies of the app.
 
 `push` checks the commit out in a reused tree under `$VELLUM_CACHE/publish/<platform>/tree`, runs
-the release build there, signs the game library with the Developer ID identity, and writes a
+the release build there, signs the game library on macOS, and writes a
 manifest one serial above the one the public channel serves, signed with the manifest key. It
 uploads each listed file the bucket does not hold yet to `files/<sha256>`, with a zstd-compressed
 copy at `files/<sha256>.zst` when that is smaller (`put_file`) and patches from the files of the
@@ -15,13 +15,16 @@ again (with `--commit`) undoes a bad push. After a macOS push, `canary` updates 
 install of the previous release to the new one through the bucket and fails the push, without
 rolling it back, when the install does not keep the new version.
 
-`installer` does the same, and also packs, signs and notarizes the macOS disk image. It packs
+On Linux, every release offers the host from the same build as the library. The Debian package
+contains only the launcher and its desktop files. It gets the host from the signed manifest.
+
+On macOS, `installer` also packs, signs and notarizes the disk image. It packs
 a signed seed manifest for the initial launch, then uploads the host's files to `files/<sha256>`
 and offers them in the public manifest of the same release. It saves the offer in
 `installers/<platform>/host.json` for later pushes. A `push` whose library has a newer C
 interface than that recorded host packs the installer too, because an installed host is replaced
 only by the host a manifest offers, and a library uses the features of a newer minor only in a
-host that has them. It uploads the disk image to
+host that has them. Each platform uploads its installer to
 `installers/<platform>/<sha12>/<serial>/` and points `installers/<platform>/latest.json`, which
 the download page reads, at it. Both add the version to
 `releases.json`, which the releases page lists (`history`), and then upload the download site
@@ -33,8 +36,7 @@ installed before it keep polling their own major's file, which a later push of t
 still update.
 
 One person publishes, by hand, so nothing guards against two publishers at once beyond a lock on
-this machine's tree, and nothing deletes old files from the bucket. Only macOS is published for
-now; the manifest, the bucket layout and the packers already have Windows and Linux entries.
+this machine's tree, and nothing deletes old files from the bucket.
 """
 
 from __future__ import annotations
@@ -60,6 +62,7 @@ from . import (
     manifest,
     minisign,
     page,
+    pack_linux,
     pack_macos,
     pack_windows,
     patches,
@@ -69,7 +72,8 @@ from .manifest import FileEntry
 from .store import MemoryStore, Store
 
 # The platforms `push` and `installer` publish. The others gain an entry when testers need them.
-PLATFORMS: tuple[str, ...] = ("macos-arm64",)
+MACOS: str = "macos-arm64"
+PLATFORMS: tuple[str, ...] = (MACOS, pack_linux.PLATFORM)
 # The channel every push goes to. The client's `canary` channel exists but nothing publishes it.
 CHANNEL: str = "public"
 # What `files/` and an installer folder hold never changes, so a client may cache it for a year.
@@ -141,16 +145,18 @@ def run_command(command: list[str], cwd: Path) -> subprocess.CompletedProcess[st
         return subprocess.CompletedProcess(command, 127, "", f"{command[0]}: not found")
 
 
-def default_build(commit: str, tree: Path, out_dir: Path) -> dict[str, dict[str, Any]]:
+def default_build(
+    commit: str, tree: Path, out_dir: Path, *, cross_linux: bool
+) -> dict[str, dict[str, Any]]:
     """The release build of the checkout `tree`, with its target folder beside the tree so that
     cleaning the tree keeps the build warm."""
     return release_build.build_release_artifacts(
         commit,
         out_dir,
         root=tree,
+        cross_linux=cross_linux,
         workspace=tree / "client",
         target_dir=tree.parent / "target",
-        data_files=release_build.default_data_files(tree),
     )
 
 
@@ -199,8 +205,8 @@ class Release:
     platform: str
     cache: Path
     runner: Runner = run_command
-    build: Builder = default_build
-    facts: Facts = manifest.read_library_facts
+    build: Builder | None = None
+    facts: Facts | None = None
     sign_library: LibrarySigner = default_sign_library
     # Opens the Authenticode signer a `windows-x64` publish signs and verifies its DLL with.
     windows_signing: Callable[[], pack_windows.Signing] = pack_windows.Signing
@@ -276,9 +282,9 @@ def _debug(path: Path, built: Path) -> bool:
 
 
 def version_files(built: Path) -> list[Path]:
-    """Every file of the version in the release build's folder: not a debug file, not the size
-    report and not the host executable, which only an installer carries."""
+    """Exclude debug files, the size report, the separately updated host and the launcher."""
     hosts = {release_build.host_name(platform) for platform in ("linux", "win32")}
+    hosts.add(pack_linux.LAUNCHER_NAME)
     return sorted(
         p
         for p in built.rglob("*")
@@ -392,8 +398,7 @@ def host_key(platform: str) -> str:
 def read_host(
     store: Store, platform: str
 ) -> tuple[manifest.HostRelease, list[FileEntry]] | None:
-    """The installed host the newest installer recorded in `host.json`, and its files as entries of
-    group `host`, or None when no installer has been published."""
+    """The last host recorded in `host.json` and its files, or None before the first offer."""
     found = store.get(host_key(platform))
     if found is None:
         return None
@@ -430,7 +435,7 @@ def upload_host_files(store: Store, files: list[tuple[str, Path]]) -> list[FileE
 def write_host(
     store: Store, platform: str, release: manifest.HostRelease, files: list[FileEntry]
 ) -> None:
-    """Records the installer host offer in `host.json` for later pushes."""
+    """Records the host offer in `host.json` for later pushes."""
     record = {
         "serial": release.serial,
         "commit": release.commit,
@@ -469,18 +474,36 @@ def publish(
     built = r.root / "out" / sha[:12]
     if built.exists():
         shutil.rmtree(built)
-    report = r.build(sha, tree, built)
+    linux = platform == pack_linux.PLATFORM
+    report = (
+        r.build(sha, tree, built)
+        if r.build
+        else default_build(sha, tree, built, cross_linux=linux)
+    )
     r.step(f"built {len(report)} files into {built}")
     library = built / manifest.LIBRARY_NAMES[platform]
     if not library.exists():
         raise Stop(f"the release build has no {library.name}")
-    interface, save_format = r.facts(str(library))
-    # Checked before anything is signed or uploaded: a version whose library cannot be
-    # symbolicated would report every panic in it as the same unreadable crash.
-    try:
-        library_debug = symbols_module.library_debug_file(built, library.name)
-    except symbols_module.SymbolsError as e:
-        raise Stop(str(e)) from None
+    # A macOS publisher cannot load an ELF library. The linked image carries the same facts.
+    facts = r.facts or (
+        manifest.read_embedded_library_facts if linux else manifest.read_library_facts
+    )
+    interface, save_format = facts(str(library))
+    library_debug = None
+    offered = None
+    if linux:
+        host = built / release_build.host_name("linux")
+        if not host.is_file():
+            raise Stop(f"the release build has no {host.name}")
+        pack_linux.check_glibc("host executable", host.read_bytes())
+        pack_linux.check_glibc("game library", library.read_bytes())
+        offered = [(f"host/{host.name}", host)]
+    else:
+        # Check debug files before uploading anything on platforms that split them out.
+        try:
+            library_debug = symbols_module.library_debug_file(built, library.name)
+        except symbols_module.SymbolsError as e:
+            raise Stop(str(e)) from None
     windows = platform == pack_windows.PLATFORM
     signing = r.windows_signing() if windows else None
     try:
@@ -488,7 +511,7 @@ def publish(
             # Smart App Control can block an unsigned DLL, so the DLL is signed (and `sign`
             # verifies it) before its hash goes in the manifest.
             signing.prepare_library(built)
-        else:
+        elif platform == MACOS:
             r.sign_library(built, identity)
     except pack_windows.PackError as e:
         raise Stop(f"signing the library failed: {e}") from None
@@ -502,7 +525,7 @@ def publish(
         for e in unmarked
     }
     listed = [replace(e, zst=prepared[e.sha256].zst) for e in unmarked]
-    recorded = read_host(store, platform)
+    recorded = None if linux else read_host(store, platform)
     if not installer and recorded and tuple(recorded[0].interface) < tuple(interface):
         # The library relies on its host for each request kind and call of a newer minor (a swap
         # in the middle of a game needs the resume check of interface 2.13, for example). An
@@ -543,11 +566,14 @@ def publish(
         host=host_release,
     )
     packed = None
-    if installer:
+    if installer and linux:
+        packed = pack_linux.pack_deb(sha, built, manifest.to_bytes(m)).installer
+    elif installer:
         # The seed goes inside the host bundle, so the bundle's hashes depend on it.
         seed = manifest.to_bytes(m)
         seed_signature = signer.sign(seed, f"{platform}.json", now)
         packed = r.pack(sha, built, seed, seed_signature, identity, notary_profile)
+        offered = r.host_files(packed)
     if signing is not None:
         # Check the bytes that are about to be uploaded, not only those that were signed.
         try:
@@ -569,9 +595,9 @@ def publish(
         r.step,
     )
     r.step(f"uploaded {made} patches from serials {[b.serial for b in bases]}")
-    if packed is not None:
+    if offered is not None:
         host_release = manifest.HostRelease(serial, sha, interface)
-        host_files = upload_host_files(store, r.host_files(packed))
+        host_files = upload_host_files(store, offered)
         m = manifest.build(
             serial=serial,
             sha=sha,
@@ -588,7 +614,9 @@ def publish(
     body = manifest.to_bytes(m)
     signature = signer.sign(body, f"{platform}.json", now)
     r.step(f"manifest signed: {len(m.files)} files, serial {serial}")
-    if have.missing(symbols_module.KEYS):
+    if library_debug is None:
+        r.step("symbols not uploaded: the Linux build has no separate debug files")
+    elif have.missing(symbols_module.KEYS):
         r.step("symbols not uploaded: Sentry is not configured")
     else:
         found = debug_paths(built)
@@ -602,7 +630,12 @@ def publish(
     if packed is not None:
         key = installer_prefix(m) + packed.name
         image = packed.read_bytes()
-        store.put(key, image, "application/x-apple-diskimage", IMMUTABLE)
+        mime = (
+            "application/vnd.debian.binary-package"
+            if linux
+            else "application/x-apple-diskimage"
+        )
+        store.put(key, image, mime, IMMUTABLE)
         entry = history.from_manifest(m, download, key, len(image))
         latest = {"platform": platform, "sha": sha, "serial": serial, "installer": key}
         store.put(
@@ -611,8 +644,8 @@ def publish(
             "application/json",
             LATEST_CACHE_CONTROL,
         )
-        host = have.get("public_host") if have.has("public_host") else None
-        r.step(f"installer at {f'https://{host}/{key}' if host else key}")
+        public_host = have.get("public_host") if have.has("public_host") else None
+        r.step(f"installer at {f'https://{public_host}/{key}' if public_host else key}")
     try:
         manifest.write_channel(store, CHANNEL, platform, body, signature)
     except manifest.Refused as e:
@@ -646,45 +679,48 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
     installer = args.verb == "installer"
     name = f"publish {args.verb}"
     if r is None:
-        if sys.platform != "darwin":
-            print(f"{name}: only macOS is published for now", file=sys.stderr)
+        if sys.platform != "darwin" and not (
+            args.platform == pack_linux.PLATFORM and sys.platform == "linux"
+        ):
+            print(
+                f"{name}: cannot publish {args.platform} from {sys.platform}",
+                file=sys.stderr,
+            )
             return 1
         r = Release(args.platform, paths.cache_root())
     store: Store
+    identity, profile = pack_macos.ADHOC_IDENTITY, None
     if args.dry_run:
         store = MemoryStore()
         signer = Signer(minisign.generate())
         have = secrets.fake({})
-        identity, profile = pack_macos.ADHOC_IDENTITY, None
     else:
         from .cli import open_store
 
         try:
             have = secrets.load()
-            have.require("manifest_key_path", "apple_identity")
-            if installer:
-                have.require("apple_notary_profile")
+            have.require("manifest_key_path")
+            if r.platform == MACOS:
+                have.require("apple_identity")
+                if installer:
+                    have.require("apple_notary_profile")
             opened = open_store(have)
             if opened is None:
                 return 1
             store = opened
             signer = Signer(secret_key(Path(have.get("manifest_key_path"))))
-            identity = str(have.get("apple_identity"))
-            # A push packs the installer too when its host's interface is newer than the
-            # offered one's, so it takes the notary profile when there is one.
-            profile = (
-                str(have.get("apple_notary_profile"))
-                if installer or have.has("apple_notary_profile")
-                else None
-            )
-            if identity == pack_macos.ADHOC_IDENTITY:
-                # The installed host runs with the hardened runtime, which refuses a library
-                # that is not signed with its own Team ID, so every install would stay behind.
-                print(
-                    f"{name}: apple_identity is ad hoc ('-'); use --dry-run",
-                    file=sys.stderr,
-                )
-                return 1
+            if r.platform == MACOS:
+                identity = str(have.get("apple_identity"))
+                # A push that changes the interface may need to pack an installer too.
+                if have.has("apple_notary_profile"):
+                    profile = str(have.get("apple_notary_profile"))
+                if identity == pack_macos.ADHOC_IDENTITY:
+                    # The hardened host refuses a library without its Team ID.
+                    print(
+                        f"{name}: apple_identity is ad hoc ('-'); use --dry-run",
+                        file=sys.stderr,
+                    )
+                    return 1
         except (secrets.NotConfigured, secrets.SecretsError) as e:
             print(f"{name}: {e}", file=sys.stderr)
             return 1
@@ -704,7 +740,7 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
             # Only macOS has a host the canary can run, and a dry run serves no install. The
             # canary checks that an install of the previous release updates to this one and
             # keeps it, with the tree still checked out at the published commit.
-            if not args.dry_run and r.platform == PLATFORMS[0]:
+            if not args.dry_run and r.platform == MACOS:
                 from . import canary
 
                 if canary.run_for(r, store, published.sha, signer) != 0:
@@ -714,6 +750,7 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
         Stop,
         release_build.Refused,
         manifest.ManifestError,
+        pack_linux.PackError,
         pack_macos.PackError,
         symbols_module.SymbolsError,
     ) as e:
@@ -731,7 +768,7 @@ def register(verbs: argparse._SubParsersAction[argparse.ArgumentParser]) -> None
         ("push", "build staging and send it to every installed copy"),
         (
             "installer",
-            "push the game and host updates and upload a notarized disk image",
+            "push the game and host updates and upload the installer",
         ),
     ):
         v = verbs.add_parser(verb, help=help_text)

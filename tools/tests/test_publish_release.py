@@ -1,5 +1,5 @@
 """Tests for `publish push` and `publish installer`: what reaches the bucket and in what shape.
-Git, the release build, signing, the packer and the bucket are fakes."""
+Git, the release build, macOS packaging and the bucket are fakes."""
 
 from __future__ import annotations
 
@@ -17,9 +17,13 @@ from typing import Any
 import pytest
 
 from vellum_tools import secrets
+from vellum_tools.client import release_build
 from vellum_tools.publish import (
+    cli,
+    history,
     manifest,
     minisign,
+    pack_linux,
     pack_windows,
     patches,
     release,
@@ -405,6 +409,89 @@ def test_a_dry_run_uploads_nothing_and_needs_no_secrets(
     r = make_release(tmp_path)
     assert release.command(args("installer", dry_run=True), r) == 0
     assert r.lines[-1].startswith("dry run: ")
+
+
+# A little-endian ELF64 header with no version requirements.
+ELF: bytes = b"\x7fELF\x02\x01" + bytes(58)
+
+
+def linux_build(commit: str, out: Path, **options: Any) -> dict[str, dict[str, Any]]:
+    assert options["cross_linux"] is True
+    out.mkdir(parents=True)
+    facts = b"VELLUM-FACTS-1:\0" + struct.pack("<II", (2 << 16) | 5, 16)
+    (out / "libvellum_game.so").write_bytes(ELF + facts)
+    (out / "vellum_desktop").write_bytes(ELF + commit.encode())
+    (out / "vellum_linux_launcher").write_bytes(ELF + b"launcher")
+    return {}
+
+
+@pytest.mark.parametrize("system", ["darwin", "linux"])
+@pytest.mark.parametrize("verb", ["push", "installer"])
+def test_linux_dry_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, system: str, verb: str
+) -> None:
+    parser = argparse.ArgumentParser()
+    release.register(parser.add_subparsers(dest="verb"))
+    options = parser.parse_args([verb, "--platform", "linux-x64", "--dry-run"])
+    store = MemoryStore()
+    r = release.Release("linux-x64", tmp_path, runner=FakeGit(), repo=tmp_path)
+    monkeypatch.setattr(release.sys, "platform", system)
+    monkeypatch.setattr(release, "Release", lambda platform, cache: r)
+    monkeypatch.setattr(release_build, "build_release_artifacts", linux_build)
+    monkeypatch.setattr(release, "MemoryStore", lambda: store)
+    monkeypatch.setattr(minisign, "generate", lambda: KEY)
+    assert release.command(options) == 0
+
+    key = manifest.channel_key("public", "linux-x64", 2)
+    body = store.objects[key][0]
+    minisign.verify(KEY.public(), body, store.objects[key + ".sig"][0])
+    m = manifest.parse(body)
+    assert m.host == manifest.HostRelease(1, SHA, (2, 5))
+    assert m.save_format == 16
+    assert sorted(f.path for f in m.files) == [
+        "host/vellum_desktop",
+        "libvellum_game.so",
+    ]
+    (host,) = [f for f in m.files if f.group == manifest.HOST_GROUP]
+    assert store.objects[f"files/{host.sha256}"][0] == ELF + SHA.encode()
+    (entry,) = history.parse(store.objects["releases.json"][0])
+    latest = "installers/linux-x64/latest.json"
+    if verb == "push":
+        assert latest not in store.objects
+        assert entry.installer is None
+    else:
+        deb = f"installers/linux-x64/{SHA[:12]}/1/vellum-{SHA}-linux-x64.deb"
+        assert (
+            entry.installer == json.loads(store.objects[latest][0])["installer"] == deb
+        )
+        package = r.root / "out" / "package" / Path(deb).name
+        pack_linux.validate_deb(package)
+        assert store.objects[deb][0] == package.read_bytes()
+        assert store.objects[deb][2] == "application/vnd.debian.binary-package"
+
+
+def test_linux_push_replaces_the_host_without_apple_secrets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = tmp_path / "manifest.key"
+    key.write_text(KEY.file_text())
+    key.chmod(0o600)
+    store = MemoryStore()
+    have = secrets.fake({"manifest_key_path": str(key)})
+    monkeypatch.setattr(secrets, "load", lambda: have)
+    monkeypatch.setattr(cli, "open_store", lambda _: store)
+    monkeypatch.setattr(release_build, "build_release_artifacts", linux_build)
+    r = release.Release("linux-x64", tmp_path, runner=FakeGit(), repo=tmp_path)
+    options = args("installer", dry_run=False)
+    options.platform = r.platform
+    assert release.command(options, r) == 0
+    options.verb, options.commit = "push", SHA_2
+    assert release.command(options, r) == 0
+    m = manifest.served(store, "public", r.platform)[2]
+    assert m.host == manifest.HostRelease(2, SHA_2, (2, 5))
+    (host,) = [f for f in m.files if f.group == manifest.HOST_GROUP]
+    assert store.objects[f"files/{host.sha256}"][0] == ELF + SHA_2.encode()
+    assert json.loads(store.objects[release.latest_key(r.platform)][0])["serial"] == 1
 
 
 def test_a_real_push_refuses_the_ad_hoc_identity(
