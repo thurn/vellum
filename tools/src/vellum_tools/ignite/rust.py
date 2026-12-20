@@ -16,6 +16,7 @@ alone outlasts a check.
 from __future__ import annotations
 
 import json
+import os
 import platform
 import re
 import subprocess
@@ -64,10 +65,34 @@ CLIPPY_FLAGS: str = (
     )
 )
 
+# Clippy runs as `cargo check` with `clippy-driver` as the workspace wrapper, which is all that
+# `cargo clippy` does, so that the wrapper's path can be chosen. Cargo mixes that path into the
+# hash of every workspace package's unit (checked with Cargo 1.98: `cargo check` with the
+# toolchain's driver as the wrapper gave `cargo clippy`'s hash, and with the same driver under
+# another path gave another hash). `cargo clippy` names the driver inside the rustup toolchain,
+# under `RUSTUP_HOME`, which is `/home/<user>/.rustup` on cygnus and another folder in a cloud
+# container. So no container ever reused a workspace unit of the cloud pack's clippy builds:
+# in the seven days to 2026-12-19, their first clippy builds spent 11.9 core-hours on units
+# under a changed hash. Rustup's proxy in `$CARGO_HOME/bin` runs the same driver, and Ignite
+# gives the pack's builds and a container's the same `CARGO_HOME` path (`cloud_pack.py`), so
+# both get the same hashes.
+def _clippy_prefix() -> list[str]:
+    """`cargo check` with rustup's `clippy-driver` proxy in `CARGO_HOME` as the workspace
+    wrapper, or `cargo clippy` where that proxy is missing (a toolchain rustup does not
+    manage). `CARGO_HOME` is used as given, never resolved, since the pack's is a symlink."""
+    home = os.environ.get("CARGO_HOME") or str(Path.home() / ".cargo")
+    driver = Path(home) / "bin" / f"clippy-driver{'.exe' if sys.platform == 'win32' else ''}"
+    if not driver.is_file() or "'" in str(driver):
+        return ["cargo", "clippy", "--locked"]
+    # A TOML literal string, so that a Windows path needs no escapes.
+    wrapper = f"build.rustc-workspace-wrapper='{driver}'"
+    return ["cargo", "check", "--locked", "--config", wrapper]
+
+
+_CLIPPY_PREFIX: list[str] = _clippy_prefix()
 # Cargo still compiles proc macros, build scripts and their dependencies during Clippy.
 # Skip debuginfo in the lint build. The card build helpers still scan the store once per
 # set crate, so keep their dev-profile optimization.
-_CLIPPY_PREFIX: list[str] = ["cargo", "clippy", "--locked"]
 _CLIPPY_SUFFIX: list[str] = [
     "--all-targets",
     *paths.own_target_args(Path(CLIPPY_TARGET)),

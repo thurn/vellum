@@ -16,6 +16,7 @@ from vellum_tools import cloud_builds, cloud_pack
 REPO: Path = Path(__file__).resolve().parents[2]
 RUNS_AS_ROOT: bool = hasattr(os, "geteuid") and os.geteuid() == 0
 ON_LINUX: bool = sys.platform == "linux"
+ON_WINDOWS: bool = sys.platform == "win32"
 
 CHECKS: str = """
 [product.rust-tests]
@@ -1386,3 +1387,85 @@ def test_simulated_oracle_failure_distinguishes_missing_archive_from_probe_error
     assert "and finished" in said and "THE ORACLES" not in said
     assert oracle_outcome(container) == "ok"
     assert list(cache.glob(".oracles-*"))
+
+
+def test_clippy_names_the_cargo_home_proxy_as_its_workspace_wrapper(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Cargo hashes the workspace wrapper's path into every workspace unit, so the command
+    # names it under `CARGO_HOME` as given (the pack's symlink), never the toolchain's folder.
+    from vellum_tools.ignite import rust
+
+    alias = tmp_path / "pack-cargo-home"
+    monkeypatch.setenv("CARGO_HOME", str(alias))
+    monkeypatch.setenv("RUSTUP_HOME", str(tmp_path / "elsewhere"))
+    assert rust._clippy_prefix() == ["cargo", "clippy", "--locked"]
+    driver = alias / "bin" / ("clippy-driver.exe" if sys.platform == "win32" else "clippy-driver")
+    driver.parent.mkdir(parents=True)
+    driver.write_text("")
+    assert rust._clippy_prefix() == [
+        "cargo",
+        "check",
+        "--locked",
+        "--config",
+        f"build.rustc-workspace-wrapper='{driver}'",
+    ]
+
+
+def _clippy_units(
+    crate: Path, alias: Path, monkeypatch: pytest.MonkeyPatch, verbose: bool = False
+) -> tuple[set[str], str]:
+    """Runs the clippy command's prefix with `CARGO_HOME` at `alias` over the one-crate
+    workspace `crate` with lints capped, and returns its unit files and Cargo's output."""
+    from vellum_tools.ignite import rust
+
+    monkeypatch.setenv("CARGO_HOME", str(alias))
+    prefix = rust._clippy_prefix()
+    assert prefix[1] == "check"
+    command = [*prefix, "--target-dir", "t", "--config", 'build.rustflags=["--cap-lints=warn"]']
+    run = subprocess.run(
+        [*command, *(["-v"] if verbose else [])],
+        cwd=crate,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return set(os.listdir(crate / "t" / "debug" / "deps")), run.stderr
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="the pack's CARGO_HOME alias is a symlink")
+def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an_edit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A container's `CARGO_HOME` is the pack's path, symlinked to a home whose driver lives in
+    # another folder than the producer's. The units must keep their names there, and an edit
+    # must still recheck the crate and report its lint.
+    home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
+    proxy = home / "bin" / "clippy-driver"
+    if shutil.which("cargo") is None or not proxy.is_file():
+        pytest.skip("no rustup clippy-driver proxy")
+    crate = tmp_path / "tiny"
+    (crate / "src").mkdir(parents=True)
+    (crate / "Cargo.toml").write_text('[package]\nname = "tiny"\nversion = "0.1.0"\n')
+    shutil.copyfile(REPO / "rust-toolchain.toml", crate / "rust-toolchain.toml")
+    (crate / "src/lib.rs").write_text("pub fn f() -> u8 { 1 }\n")
+    subprocess.run(["cargo", "generate-lockfile"], cwd=crate, check=True, capture_output=True)
+    sysroot = subprocess.run(
+        ["rustc", "--print", "sysroot"], cwd=crate, capture_output=True, text=True, check=True
+    ).stdout.strip()
+    producer, container = tmp_path / "producer", tmp_path / "container"
+    for side, driver in ((producer, proxy), (container, Path(sysroot) / "bin/clippy-driver")):
+        (side / "bin").mkdir(parents=True)
+        (side / "bin/clippy-driver").symlink_to(driver)
+    alias = tmp_path / "pack-cargo-home"
+    alias.symlink_to(producer)
+    built, _ = _clippy_units(crate, alias, monkeypatch)
+    alias.unlink()
+    alias.symlink_to(container)
+    restored, output = _clippy_units(crate, alias, monkeypatch, verbose=True)
+    assert restored == built
+    assert "Fresh tiny" in output
+    (crate / "src/lib.rs").write_text("pub fn f() -> bool { let x = 1; x == x }\n")
+    edited, output = _clippy_units(crate, alias, monkeypatch, verbose=True)
+    assert "Checking tiny" in output and "clippy::eq_op" in output
+    assert edited == built

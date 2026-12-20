@@ -20,6 +20,7 @@ from vellum_tools.system import WINDOWS
 from vellum_tools.client import frame_profiles, gate, pack
 from vellum_tools.ignite import Listed, RESULTS_ENV, Result
 from vellum_tools.ignite import client as adapter
+from vellum_tools.ignite import rust
 from vellum_tools.ignite import client_build, client_validation, client_windows
 
 MANIFEST: Path = paths.REPO / "ignite" / "checks" / "client.toml"
@@ -697,7 +698,8 @@ def test_client_clippy_replays_warnings_in_the_built_packages(
     ]
     build, replay = seen
     assert "--workspace" not in build
-    assert build[3 : 3 + len(scope)] == scope
+    start = len(rust._CLIPPY_PREFIX)
+    assert build[start : start + len(scope)] == scope
     assert "--all-targets" in build
     assert replay == [*build, "--message-format=json"]
 
