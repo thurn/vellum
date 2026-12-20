@@ -73,31 +73,36 @@ pub(in crate::derive) fn activation_openings(def: &'static CardDef) -> Vec<Openi
             exact.stimuli.push(activate);
             openings.push(exact);
 
-            // A copy on the battlefield can hide how many lands tapped. Float the payment
-            // first so an overpayment stays in the pool. With one fewer land, the last land's
-            // two mana cover the missing generic mana and the spell that follows.
+            // A copy can hide the number of lands tapped. Leave a single
+            // mana in the pool instead. All the colored sources are needed,
+            // and omitting even the smallest colorless source leaves the
+            // player at least one short. Neither oracle has to choose a plan.
             if price.generic > 0 && power.is_none() && def.name != names::LEONIN_SCIMITAR {
                 let mut spare =
                     Opening::new(def, place, format!("spend one mana after ability {index}"));
-                let short = ManaCost {
-                    generic: price.generic - 1,
+                let colored = ManaCost {
+                    generic: 0,
                     ..price
                 };
-                let Some(lands) = lands_for_mana_spent(short, ManaCost::NONE) else {
+                let Some(mut sources) = lands_for_mana_spent(colored, ManaCost::NONE) else {
                     continue;
                 };
-                spare.fund(def, &lands);
-                spare.permanent(P0, names::CITY_OF_TRAITORS);
-                spare.admit(def, names::CITY_OF_TRAITORS);
-                for land in &lands {
-                    spare
-                        .stimuli
-                        .push(Stimulus::Try(Action::activate(P0, land.card, 0)));
+                let mut needed = u16::from(price.generic) + 1;
+                if needed % 2 == 1 {
+                    sources.push(Permanent::new(names::GRIM_MONOLITH));
+                    needed -= 3;
                 }
-                spare.stimuli.extend([
-                    Stimulus::Try(Action::activate(P0, names::CITY_OF_TRAITORS, 1)),
-                    activate,
-                ]);
+                sources.extend(std::iter::repeat_n(
+                    Permanent::new(names::CITY_OF_TRAITORS),
+                    usize::from(needed / 2),
+                ));
+                spare.fund(def, &sources);
+                for card in [names::GRIM_MONOLITH, names::CITY_OF_TRAITORS] {
+                    if sources.iter().any(|p| p.card == card) {
+                        spare.admit(def, card);
+                    }
+                }
+                spare.stimuli.push(activate);
                 spare.cast(def, P0, names::LEONIN_SCIMITAR);
                 spare.stimuli.push(Stimulus::Hold);
                 openings.push(spare);

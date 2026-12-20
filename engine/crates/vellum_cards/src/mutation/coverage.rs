@@ -230,18 +230,8 @@ fn generated_activations_show_the_cost_and_the_mana_spent() {
         ),
         ("Svyelunite Temple", Kind::CostPart, "ability 2, cost", 2),
         ("Cryptolith Rite", Kind::ManaProduct, "granted ability 0", 1),
-        (
-            "Enterprising Scallywag",
-            Kind::ManaProduct,
-            "Treasure Token",
-            1,
-        ),
-        (
-            "Enterprising Scallywag",
-            Kind::CostPart,
-            "Treasure Token",
-            2,
-        ),
+        ("Zhentarim Bandit", Kind::ManaProduct, "Treasure Token", 1),
+        ("Zhentarim Bandit", Kind::CostPart, "Treasure Token", 2),
     ] {
         let def = CARDS.get(card).expect("the witness card has a definition");
         let scenarios: Vec<_> = generated_for(card).collect();

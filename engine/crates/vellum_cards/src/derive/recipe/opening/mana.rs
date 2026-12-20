@@ -5,13 +5,13 @@ use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, CostAction, Effect, FaceIx, Filter,
     Kinds, ManaColor, ManaCost, ManaSet, Subject, Term, TriggerEvent, Types,
 };
-use vellum_engine::Zone;
+use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0, Permanent};
 use vellum_scenario_types::ME;
 
 use super::{Opening, matches};
 use crate::derive::play::Stimulus;
-use crate::derive::position::Place;
+use crate::derive::position::{Place, TURN};
 use crate::{CARDS, names, props};
 
 /// For each kind of mana a free mana ability of the card makes, a card whose mana cost is one
@@ -287,8 +287,9 @@ pub(in crate::derive) fn product_openings(def: &'static CardDef) -> Vec<Opening>
     }
     for &token in def.tokens {
         for ability in token.front().abilities {
-            if let Some((color, _)) = payment(ability, &[]) {
-                let out = token_opening(def, token, taps_and_sacrifices(ability));
+            if let Some((color, _)) = payment(ability, &[])
+                && let Some(out) = token_opening(def, token, taps_and_sacrifices(ability), color)
+            {
                 spend(def, out, color, 0, &mut openings);
             }
         }
@@ -322,35 +323,98 @@ fn payment(ability: &Ability, others: &[Ability]) -> Option<(ManaColor, u8)> {
         .min_by_key(|&(_, amount)| amount)
 }
 
-/// Destroy the source to make its token when a death trigger creates it.
-/// Otherwise start with the token already in play and its maker in hand.
-fn token_opening(def: &'static CardDef, token: &CardDef, double: bool) -> Opening {
-    let dies = def.front().abilities.iter().any(|a| {
-        let Some(trigger) = a.trigger() else { return false };
-        let Behavior::Data(effect) = a.body() else { return false };
-        matches!(trigger.event, TriggerEvent::Dies | TriggerEvent::Leaves)
-            && matches!(trigger.subject, Subject::This)
-            && effect.any(&|e| matches!(e, Effect::CreateTokens { token: made, .. } if made.name == token.name))
-    });
-    let place = if dies {
-        Place::Battlefield(FaceIx::FRONT)
-    } else {
-        Place::Hand
+/// Play the ability that creates the token. A token in the initial setup
+/// would need the oracles to recognize its definition outside that ability.
+fn token_opening(
+    def: &'static CardDef,
+    token: &CardDef,
+    double: bool,
+    color: ManaColor,
+) -> Option<Opening> {
+    let face = def.front();
+    let (index, maker) = face.abilities.iter().enumerate().find(|(_, a)| {
+        let Behavior::Data(effect) = a.body() else {
+            return false;
+        };
+        effect.any(
+            &|e| matches!(e, Effect::CreateTokens { token: made, .. } if made.name == token.name),
+        )
+    })?;
+    let label = format!("create {} and spend its mana", token.name);
+    let battlefield = Place::Battlefield(FaceIx::FRONT);
+    let mut out = match (maker.kind(), maker.trigger().map(|t| (t.event, t.subject))) {
+        (AbilityKind::Spell, _) | (_, Some((TriggerEvent::Enters, Subject::This))) => {
+            let mut out = Opening::new(def, Place::Hand, label);
+            out.fund(def, &maker_lands(face.cost, double, color)?);
+            out.cast(def, P0, def.name);
+            out
+        }
+        (_, Some((TriggerEvent::Dies | TriggerEvent::Leaves, Subject::This))) => {
+            let mut out = Opening::new(def, battlefield, label);
+            let plains = [Permanent::new(names::PLAINS); 2];
+            out.fund(def, &plains[usize::from(double)..]);
+            out.cast(def, P0, names::GET_LOST);
+            out.aim(P0, def.name);
+            out
+        }
+        (AbilityKind::Activated, _) => {
+            let mut out = Opening::new(def, battlefield, label);
+            out.fund(def, &maker_lands(maker.cost().mana, double, color)?);
+            out.stimuli.push(Stimulus::Try(Action::activate(
+                P0,
+                def.name,
+                u8::try_from(index).ok()?,
+            )));
+            out
+        }
+        (_, Some((TriggerEvent::Attacks | TriggerEvent::DealsDamage { .. }, subject))) => {
+            let mut out = Opening::new(def, battlefield, label);
+            if matches!(subject, Subject::AttachedTo) {
+                let (equip, ability) = face
+                    .abilities
+                    .iter()
+                    .enumerate()
+                    .find(|(_, a)| a.is_equip())?;
+                out.fund(def, &maker_lands(ability.cost().mana, double, color)?);
+                out.permanent(P0, props::VANILLA.card);
+                out.stimuli.push(Stimulus::Try(Action::activate(
+                    P0,
+                    def.name,
+                    u8::try_from(equip).ok()?,
+                )));
+            } else {
+                out.fund(def, &[]);
+            }
+            out.stimuli
+                .push(Stimulus::PassUntil(TURN, TurnStep::PostcombatMain));
+            out
+        }
+        _ => return None,
     };
-    let mut out = Opening::new(def, place, format!("spend mana from {}", token.name));
-    if dies {
-        // Spend all the starting mana on removal so only the token can pay.
-        let plains = [Permanent::new(names::PLAINS); 2];
-        out.fund(def, &plains[usize::from(double)..]);
-        out.cast(def, P0, names::GET_LOST);
-        out.aim(P0, def.name);
-    } else {
-        out.fund(def, &[Permanent::token(token.name)]);
-    }
     if double {
         reflect(&mut out, def);
     }
-    out
+    Some(out)
+}
+
+/// Double only as many lands as the first payment needs. Any surplus
+/// generic payment must be in a different color from the token's spell.
+fn maker_lands(mut cost: ManaCost, double: bool, color: ManaColor) -> Option<Vec<Permanent>> {
+    if double {
+        for count in &mut cost.symbols {
+            cost.generic = cost.generic.saturating_sub(*count % 2);
+            *count = count.div_ceil(2);
+        }
+        cost.generic = cost.generic.div_ceil(2);
+        let other = if color == ManaColor::Blue {
+            ManaColor::White
+        } else {
+            ManaColor::Blue
+        };
+        cost.symbols[other.index()] = cost.symbols[other.index()].checked_add(cost.generic)?;
+        cost.generic = 0;
+    }
+    lands_for_mana_spent(cost, ManaCost::NONE)
 }
 
 fn taps_and_sacrifices(ability: &Ability) -> bool {
