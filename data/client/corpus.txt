@@ -3161,8 +3161,10 @@ hedge-maze/generated-1-play-from-hand-0
 hedge-maze/generated-10-play-another-permanent-beside-enters-trigger-on-the-battlefield
 hedge-maze/generated-2-play-from-hand
 hedge-maze/generated-5-cast-wetland-sambar-paying-beside-island
+hedge-maze/generated-6-cast-wetland-sambar-paying-beside-plains
 hedge-maze/generated-7-play-a-land-on-the-battlefield
 hedge-maze/generated-8-spend-blue-mana-on-aerial-doombot-on-the-battlefield
+hedge-maze/generated-9-spend-green-mana-on-llanowar-elves-on-the-battlefield
 heliod-sun-crowned/a-hybrid-mana-symbol-counts-toward-heliods-devotion-once
 heliod-sun-crowned/a-white-permanent-dying-in-combat-takes-heliod-out-of-the-attack
 heliod-sun-crowned/a-white-permanent-dying-in-combat-takes-heliod-out-of-the-attack-pass
