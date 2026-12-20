@@ -527,7 +527,7 @@ impl Table {
             Draw::cradled_tabletop(cloth_transform, [255; 4], seen)
         } else {
             let mut surface = Draw::tabletop(cloth_transform, [255; 4]);
-            surface.params[..2].copy_from_slice(&self.far_piles());
+            surface.params[0] = self.upper_left_inset();
             surface
         };
         builder.draw(Band::Opaque, floor);

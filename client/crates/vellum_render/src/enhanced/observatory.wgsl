@@ -9,7 +9,7 @@ struct Instrument {
 
 fn stroke(v: Instrument) -> f32 {
     if (v.surface.y >= 2.) {
-        return select(lit.upper.z,-lit.upper.w,v.p.x>0.);
+        return lit.upper.z;
     }
     return select(lit.travel.x,lit.travel.y,v.p.x>0.);
 }
@@ -24,7 +24,7 @@ fn position_in_case(v: Instrument) -> vec3<f32> {
     if (v.surface.y >= 2.) {
         var top = turned(v,v.p,v.joint.xy);
         if (v.surface.y == 4.) {
-            top.y = select(lit.upper.y-90.,108.,v.p.y > 0.);
+            top.y = select(lit.upper.y-90.,lit.upper.w,v.p.y > 0.);
         } else {
             top.x += sign(v.p.x)*lit.upper.x + select(0.,stroke(v),v.surface.y==3.);
             top.y += lit.upper.y;
@@ -93,7 +93,8 @@ fn dial(local: vec2<f32>, pixel: f32, grain: f32, leaf: bool) -> vec3<f32> {
     let q = vec2<f32>(max(440.-p.x,0.),abs(p.y));
     let r = length(q);
     let a = atan2(q.y,q.x);
-    let edge = 1.-smoothstep(108.,220.,r);
+    let radius = lit.upper.w;
+    let edge = 1.-smoothstep(radius,radius+112.,r);
     let wave = 9.*cos(32.*a);
     let lathe = cos(1.12*(r+wave))*cos(1.12*(r-wave));
     let cloud = mottling(local*0.008) + 0.52*mottling(local*0.035)+0.23*mottling(local*0.14)-0.875;
@@ -104,7 +105,7 @@ fn dial(local: vec2<f32>, pixel: f32, grain: f32, leaf: bool) -> vec3<f32> {
     let body = enamel*(0.97+0.21*grain+0.35*cloud+engraving+0.044*silk);
     // A burnished line in the fixed deck marks the slot. The nested
     // arcs and the lozenges are cut into the moving leaf itself.
-    let slot = vec2<f32>(p.x-316.,abs(p.y)-108.);
+    let slot = vec2<f32>(p.x-316.,abs(p.y)-radius);
     let rail = (line_at(slot.y-3.,0.55,pixel)+0.45*line_at(slot.y-6.,0.32,pixel))
         *smoothstep(-2.,26.,slot.x);
     let corner = abs(slot.x-4.)+abs(slot.y-4.);
@@ -112,18 +113,19 @@ fn dial(local: vec2<f32>, pixel: f32, grain: f32, leaf: bool) -> vec3<f32> {
     let fan = abs(slot.x+3.)+abs(slot.y-3.);
     let scroll = line_at(fan-18.,0.46,pixel)+0.58*line_at(fan-22.,0.34,pixel);
     let turn = smoothstep(0.,4.,max(-slot.x,slot.y))*smoothstep(-5.,1.,slot.y-slot.x+14.);
-    let seam = line_at(p.x-315.,0.55,pixel)*(1.-smoothstep(96.,110.,abs(p.y)));
+    let seam = line_at(p.x-315.,0.55,pixel)*(1.-smoothstep(radius-12.,radius+2.,abs(p.y)));
     let gold = vec3<f32>(0.29,0.26,0.39)*(0.65+grain*0.19+0.22*cos(a*5.));
     if (!leaf) {
         let frame = 0.48*rail+0.72*stud+0.35*scroll*turn;
         return body*(1.-0.14*edge-0.36*seam)+gold*frame;
     }
-    let scallop = 121.+3.*cos(16.*a);
-    let arc = line_at(r-112.,0.65,pixel)+0.55*line_at(r-114.,0.32,pixel);
-    let lace = line_at(r-scallop,0.38,pixel)+line_at(r-242.+scallop,0.38,pixel);
-    let lozenge = abs(r-121.)+abs(sin(a*8.))*8.;
+    let band = radius + 13.;
+    let scallop = band+3.*cos(16.*a);
+    let arc = line_at(r-radius-4.,0.65,pixel)+0.55*line_at(r-radius-6.,0.32,pixel);
+    let lace = line_at(r-scallop,0.38,pixel)+line_at(r-2.*band+scallop,0.38,pixel);
+    let lozenge = abs(r-band)+abs(sin(a*8.))*8.;
     let leaf_gold = line_at(lozenge-3.,0.48,pixel)+0.68*line_at(lozenge,1.25,pixel);
-    let color = body*(0.72+0.28*smoothstep(108.,155.,r));
+    let color = body*(0.72+0.28*smoothstep(radius,radius+47.,r));
     return color + gold*(0.72*arc+0.24*lace+0.76*leaf_gold);
 }
 
@@ -154,7 +156,7 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
     let p = input.local;
     let world = input.point.xy/lit.shade.y;
     let q = vec2<f32>(abs(world.x)-458.-lit.wheels.x,world.y);
-    let r = select(length(q),length(input.radial),world.y > 110.);
+    let r = select(length(q),length(input.radial),world.y > lit.upper.w+2.);
     let a = atan2(q.y,q.x);
     let aged = mottling(p*0.066)+0.38*mottling(p*0.48);
     let brush = sin(3.3*length(input.radial)+0.5*grain)*(1.-smoothstep(0.5,1.,pixel));

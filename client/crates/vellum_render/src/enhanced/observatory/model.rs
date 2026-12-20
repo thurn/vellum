@@ -14,13 +14,17 @@ const AMETHYST: f32 = 5.;
 const BED: f32 = 6.;
 const LEAF: f32 = 7.;
 const GLASS: f32 = 8.;
-pub(super) const POCKET: f32 = 435.;
-pub(super) const LIP: f32 = 332.;
-pub(super) const HALF_HEIGHT: f32 = 108.;
+pub(super) const POCKET: f32 = 462.;
+pub(super) const LIP: f32 = 360.;
+pub(super) const HALF_HEIGHT: f32 = 80.;
 use kit_frame::frame::CLOCKWORK_AXLE as AXLE;
-const WHEEL: i32 = 80;
-const PINION: i32 = 24;
-const CLOCK: i32 = 56;
+const WHEEL: i32 = 64;
+const PINION: i32 = 16;
+const CLOCK: i32 = 44;
+const IDLER: i32 = 32;
+const CROWN: i32 = 60;
+const TRANSFER: i32 = 24;
+const OUTER: i32 = 36;
 const MODULE: f32 = 1.48;
 const PITCH: f32 = MODULE * PI;
 const RADIUS: f32 = WHEEL as f32 * MODULE / 2.;
@@ -200,23 +204,19 @@ impl Movement {
         self.joint = [0.; 4];
     }
 
-    // The two openings are cut into the same plate. Each has a recessed
-    // enamel shutter between the gears and the glass. Its outer end stays
-    // inside a pocket, including when all three piles are present.
-    fn upper(&mut self, side: f32) {
+    // A single window on the upper left leaves a solid plate under the
+    // opponent's piles on the right. On layouts with piles on the left,
+    // an enamel shutter slides between the glass and the train.
+    fn upper(&mut self) {
         self.slide = 2.;
-        let (start, end, depth) = if side < 0. {
-            (190., 431., 73.)
-        } else {
-            (196., 403., 52.)
-        };
-        let pt = |x, y, z| vec3(side * x, y, z);
-        self.panel(0., side * start, -91., 200., -1., DIAL);
-        self.panel(side * end, side * 1600., -91., 200., -1., DIAL);
+        let (start, end, depth) = (179., 453., 68.);
+        let pt = |x: f32, y, z| vec3(-x, y, z);
+        self.panel(-start, 1600., -91., 200., -1., DIAL);
+        self.panel(-end, -1600., -91., 200., -1., DIAL);
         let curve = |i: i32| {
             let t = i as f32 / 96.;
             let x = start + (end - start) * t;
-            let y = 3. - (depth + 3.) * (PI * t).sin().max(0.).powf(0.82);
+            let y = 3. - (depth + 3.) * (PI * t).sin().max(0.).powf(0.55);
             pt(x, y, -1.)
         };
         for i in 0..96 {
@@ -235,7 +235,7 @@ impl Movement {
             ];
             for pair in trim.windows(2) {
                 let step = |j: usize| vec3(0., pair[j].0, pair[j].1);
-                let n = (b - a).cross(step(1) - step(0)).normalize() * side;
+                let n = (a - b).cross(step(1) - step(0)).normalize();
                 self.quad(
                     [a + step(0), b + step(0), b + step(1), a + step(1)],
                     [n; 4],
@@ -244,45 +244,32 @@ impl Movement {
             }
         }
         self.slide = 3.;
-        self.panel(side * POCKET, side * 720., -89., 100., -4.5, DIAL);
+        self.panel(-POCKET, -780., -89., 100., -4.5, DIAL);
         for (x, w, z, material) in [
             (0., 4., -4., BRASS),
             (1., 1., -3.7, GOLD),
             (7., 0.8, -4., STEEL),
         ] {
-            self.panel(
-                side * (POCKET + x),
-                side * (POCKET + x + w),
-                -89.,
-                100.,
-                z,
-                material,
-            );
+            self.panel(-(POCKET + x), -(POCKET + x + w), -89., 100., z, material);
         }
         self.screw(pt(POCKET + 11., -15., -4.), 3.5, 0.7);
         self.slide = 2.;
-        // The larger train has a forked bridge. The small train has a
-        // single cantilever, leaving space for the graveyard and exile.
-        let (x, y, teeth) = if side < 0. {
-            (311., -5., 72)
-        } else {
-            (263., -7., 44)
-        };
-        let hub = pt(x, y, -19.);
+        // The central wheel drives two smaller pinions. Each reverses
+        // the motion again at a wheel near the end of the window.
+        let hub = pt((start + end) * 0.5, -14., -19.);
         self.bearing(hub);
-        self.gear(hub, teeth, if side < 0. { 8 } else { 6 });
+        self.gear(hub, CROWN, 8);
         let axle = hub + Vec3::Z * 7.;
         for sign in [-1., 1.] {
-            if side < 0. || sign > 0. {
-                let distance = teeth as f32 * MODULE * 0.5 + SMALL;
-                let pin = pt(x + sign * distance, y, -19.);
-                self.bearing(pin);
-                self.gear(pin, PINION, 5);
-                self.screw(pin + Vec3::Z * 3., 6., 0.35 * sign);
+            let step = Vec3::X * (sign * MODULE * 0.5);
+            let pin = hub + step * (CROWN + TRANSFER) as f32;
+            let end = pin + step * (TRANSFER + OUTER) as f32;
+            for (p, teeth, arms) in [(pin, TRANSFER, 5), (end, OUTER, 6)] {
+                self.bearing(p);
+                self.gear(p, teeth, arms);
+                self.screw(p + Vec3::Z * 3., 6., 0.42 * sign);
             }
-            if side < 0. || sign < 0. {
-                self.bridge(axle, pt(x + sign * 64., 13., -12.), [6., 8.], STEEL);
-            }
+            self.bridge(axle, axle + vec3(sign * 59., 36., 0.), [5., 8.], STEEL);
         }
         self.turn(
             axle,
@@ -303,9 +290,7 @@ impl Movement {
     fn deck(&mut self) {
         self.slide = 4.;
         self.panel(-1600., 1600., HALF_HEIGHT, 0., -1., DIAL);
-        for side in [-1., 1.] {
-            self.upper(side);
-        }
+        self.upper();
         self.slide = 0.;
         self.panel(-1600., 1600., -5000., -HALF_HEIGHT, -1., DIAL);
         self.panel(-316., 316., -HALF_HEIGHT, HALF_HEIGHT, -1., DIAL);
@@ -353,10 +338,31 @@ impl Movement {
         let line = RADIUS + 2. * SMALL;
         let left = AXLE - 68. * PITCH;
         let right = AXLE + 40. * PITCH;
-        self.panel(side * left, side * right, line + 1.8, 103., -21., STEEL);
+        self.panel(
+            side * left,
+            side * right,
+            line + 1.8,
+            HALF_HEIGHT - 2.,
+            -21.,
+            STEEL,
+        );
         self.panel(side * left, side * right, line + 2., line + 3., -20.8, GOLD);
-        self.panel(side * left, side * right, -103., -98., -21., STEEL);
-        self.panel(side * left, side * right, -100., -99., -20.8, GOLD);
+        self.panel(
+            side * left,
+            side * right,
+            -HALF_HEIGHT + 2.,
+            -line - 2.,
+            -21.,
+            STEEL,
+        );
+        self.panel(
+            side * left,
+            side * right,
+            -line - 4.,
+            -line - 3.,
+            -20.8,
+            GOLD,
+        );
         for i in -68..40 {
             let at = |p: f32, y: f32| vec3(side * (AXLE + (i as f32 + p) * PITCH), line + y, -21.);
             let tooth = [
@@ -374,7 +380,7 @@ impl Movement {
             }
         }
         for sign in [-1., 1.] {
-            let foot = vec3(side * 369., sign * 101., -21.);
+            let foot = vec3(side * 369., sign * (HALF_HEIGHT - 5.), -21.);
             self.turn(foot, 20, &[(3., 0., BRONZE), (3., 19., BED)]);
         }
     }
@@ -392,10 +398,10 @@ impl Movement {
             center,
             160,
             &[
-                (54., -17., BRONZE),
-                (54., -5., STEEL),
-                (44., -5., BRONZE),
-                (44., -17., BED),
+                (RADIUS - 5., -17., BRONZE),
+                (RADIUS - 5., -5., STEEL),
+                (inner - 1., -5., BRONZE),
+                (inner - 1., -17., BED),
             ],
         );
     }
@@ -404,21 +410,16 @@ impl Movement {
     // a gap in each pinion at zero travel.
     fn gear(&mut self, center: Vec3, teeth: i32, arms: i32) {
         let radius = teeth as f32 * MODULE / 2.;
+        let reversed = matches!(teeth, PINION | TRANSFER | IDLER);
+        let ratio = if reversed { -1. } else { 1. };
         let (rack, clock) = match teeth {
             CLOCK => (0., center.x.signum()),
-            WHEEL => (1. / radius, 0.),
-            _ => (-1. / radius, 0.),
-        };
-        let (rack, clock) = if self.slide > 1. {
-            let ratio = if teeth == PINION { -1. } else { 1. };
-            let drive = if center.x < 0. { 72. } else { 132. };
-            (ratio / radius, ratio * drive / teeth as f32)
-        } else {
-            (rack, clock)
+            CROWN | TRANSFER | OUTER => (ratio / radius, ratio * CROWN as f32 / teeth as f32),
+            _ => (ratio / radius, 0.),
         };
         self.joint = [center.x, center.y, rack, clock];
         let pitch = TAU / teeth as f32;
-        let phase = if teeth == PINION { 0.5 } else { 0. };
+        let phase = if reversed { 0.5 } else { 0. };
         let contact = if center.y >= 0. {
             -FRAC_PI_2
         } else {
@@ -466,17 +467,39 @@ impl Movement {
             ],
         );
         if teeth == WHEEL {
-            self.wheel_race(center, inner);
-            return;
+            if arms == 0 {
+                self.wheel_race(center, inner);
+                return;
+            }
+            // The winding button turns the steel balance inside the
+            // brass rim. The rim stays engaged with the sliding rack.
+            self.joint = [center.x, center.y, 0., center.x.signum()];
+            self.turn(
+                center,
+                96,
+                &[
+                    (inner - 0.5, -4., STEEL),
+                    (inner - 0.5, 0.2, GOLD),
+                    (inner - 1., 0.6, STEEL),
+                    (inner - 2.5, 0.6, GOLD),
+                    (inner - 3., 0., BRONZE),
+                    (inner - 3., -4., BED),
+                ],
+            );
         }
+        let spoke_end = if teeth == WHEEL {
+            inner - 1.5
+        } else {
+            inner + 1.
+        };
         for i in 0..arms {
             let angle = i as f32 * TAU / arms as f32;
             let spoke = ray(angle);
             self.bridge(
                 center + spoke * 5.,
-                center + spoke * (inner + 1.),
-                [5., 2.2],
-                BRASS,
+                center + spoke * spoke_end,
+                [4., 1.8],
+                if teeth == WHEEL { STEEL } else { BRASS },
             );
             if teeth == CLOCK {
                 // Forks brace the thin wheel at its rim.
@@ -489,6 +512,10 @@ impl Movement {
                     );
                 }
             }
+        }
+        if teeth == PINION {
+            self.joint = [0.; 4];
+            return;
         }
         self.turn(
             center,
@@ -521,19 +548,24 @@ impl Movement {
     fn train(&mut self, side: f32) {
         let c = vec3(side * AXLE, 0., -21.);
         self.bearing(c);
-        self.gear(c, WHEEL, 0);
-        self.gear(c, CLOCK, 6);
-        self.pinions(side, c);
-        // Both ends of the bearing bridge clear the underside of the leaf.
         let pivot = c + Vec3::Z * 8.;
-        for sign in [-1., 1.] {
-            self.bridge(
-                pivot,
-                pivot + vec3(side * 86., sign * 54., 0.),
-                [7., 15.],
-                STEEL,
-            );
+        if side < 0. {
+            self.gear(c, WHEEL, 0);
+            self.gear(c, CLOCK, 5);
+            for sign in [-1., 1.] {
+                self.bridge(pivot, pivot + vec3(-86., sign * 43., 0.), [6., 12.], STEEL);
+            }
+        } else {
+            // The open wheel drives an idler towards the centre of the
+            // table. A single diagonal bridge supports the winding button.
+            self.gear(c, WHEEL, 7);
+            let idler = c - Vec3::X * ((WHEEL + IDLER) as f32 * MODULE * 0.5);
+            self.bearing(idler);
+            self.gear(idler, IDLER, 5);
+            self.screw(idler + Vec3::Z * 3., 6., 0.7);
+            self.bridge(pivot, pivot + vec3(76., -48., 0.), [6., 13.], BRASS);
         }
+        self.pinions(side, c, side < 0.);
         self.jewel(side);
     }
 
@@ -544,7 +576,7 @@ impl Movement {
     fn cradle(&mut self, side: f32, axle: f32) {
         let c = vec3(side * axle, 0., -21.);
         self.gear(c, WHEEL, 0);
-        self.pinions(side, c);
+        self.pinions(side, c, true);
         self.joint = [c.x, c.y, 0., 0.];
         let top = PLATTER - c.z;
         self.turn(
@@ -578,16 +610,20 @@ impl Movement {
         self.joint = [0.; 4];
     }
 
-    // Two pinions carry the rack's travel to the large wheel at `c`.
-    fn pinions(&mut self, side: f32, c: Vec3) {
+    // The upper pinion drives the wheel. The lower one follows it
+    // on the double bridge and the library cradle.
+    fn pinions(&mut self, side: f32, c: Vec3, lower: bool) {
         for sign in [-1., 1.] {
+            let y = sign * (HALF_HEIGHT - 2.);
+            self.panel(side * 314., side * 720., y - 2., y + 2., -12., BRONZE);
+            self.panel(side * 314., side * 720., y - 0.8, y + 0.8, -11., BRASS);
+            if sign < 0. && !lower {
+                continue;
+            }
             let axis = c + Vec3::Y * (sign * (RADIUS + SMALL));
             self.turn(axis, 24, &[(4., -17., BRONZE), (4., 3., BED)]);
             self.gear(axis, PINION, 5);
             self.screw(axis + Vec3::Z * 3., 6., sign * 0.7);
-            let y = sign * 106.;
-            self.panel(side * 314., side * 720., y - 2., y + 2., -12., BRONZE);
-            self.panel(side * 314., side * 720., y - 0.8, y + 0.8, -11., BRASS);
         }
     }
 }

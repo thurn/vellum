@@ -348,11 +348,10 @@ pub(super) fn lay_unseen_exile(
 }
 
 impl Table {
-    /// The space occupied at either end of the far edge, as fractions of half
-    /// the screen. Include the base and the top so a tall library stays clear
-    /// even when the camera is pitched. A hidden pile has no footprint here.
-    pub(super) fn far_piles(&self) -> [f32; 2] {
-        let mut inset = [0_f32; 2];
+    /// Space occupied by piles at the upper left, as a fraction of half
+    /// the screen. Include the base and top of a tall library when pitched.
+    pub(super) fn upper_left_inset(&self) -> f32 {
+        let mut inset = 0_f32;
         let camera = self.camera();
         let size = camera.window.size;
         for (side, region) in self.layout().regions.iter() {
@@ -375,15 +374,16 @@ impl Table {
                     pile.tilt,
                     pile.skew,
                 );
-                let right = camera.project(base.position).x > 0.;
-                let edge = &mut inset[usize::from(right)];
+                if camera.project(base.position).x >= 0. {
+                    continue;
+                }
                 for corners in [camera.card_corners(base.transform()), top] {
                     if corners.iter().all(|p| p.y > size.height * 0.16) {
                         continue;
                     }
                     for point in corners {
                         let x = size.ndc(point.x, point.y).x;
-                        *edge = edge.max(if right { 1. - x } else { 1. + x });
+                        inset = inset.max(1. + x);
                     }
                 }
             }

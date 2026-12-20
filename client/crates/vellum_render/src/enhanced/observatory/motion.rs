@@ -5,11 +5,12 @@ use kit_frame::frame::{Band, Frame, Vfx};
 use super::{Scene, model};
 
 const STROKE: f32 = 250.;
+const UPPER_STROKE: f32 = 286.;
 
 #[derive(Default)]
 pub(super) struct Motion {
     previous: Option<f32>,
-    leaves: [Leaf; 4],
+    leaves: [Leaf; 3],
 }
 
 #[derive(Default)]
@@ -47,7 +48,7 @@ impl Leaf {
         let maximum = if self.occupied_time >= 0.10 { 160. } else { 0. };
         let cruise = (4. * error).clamp(minimum, maximum);
         self.speed += (cruise - self.speed) * (1. - (-16. * dt).exp());
-        self.position = (self.position + self.speed * dt).clamp(0., STROKE);
+        self.position = (self.position + self.speed * dt).clamp(0., UPPER_STROKE);
         if error.abs() < 0.01 && self.speed.abs() < 0.1 {
             self.position = target;
             self.speed = 0.;
@@ -71,8 +72,8 @@ impl Scene {
         };
         let (_, shift, _) = kit_frame::frame::clockwork_fit(frame.view_projection);
         let [left, right] = demand(frame, scale, z, shift);
-        // Project the far edge onto the glass. Both shutters slide from a
-        // pocket beneath the fixed plate, driven by the nearest pile.
+        // Project the far edge onto the glass. The shutter slides out of
+        // its pocket beneath the plate to clear the upper-left piles.
         let inv = frame.view_projection.inverse();
         let a = inv.project_point3(glam::Vec3::new(1., 1., 0.));
         let b = inv.project_point3(glam::Vec3::ONE);
@@ -83,14 +84,14 @@ impl Scene {
         // Use some of the extra width between the clock and the piles
         // on wide screens, so the library need not cover the entire train.
         let offset = (edge.x - 515.) * 0.60;
-        let covers = draw.map_or([0.; 2], |d| {
-            let cover = |i: usize| {
-                (d.params[i] * edge.x - edge.x + offset + model::POCKET + 17.).clamp(0., STROKE)
-            };
-            [cover(0), cover(1)]
+        let cover = draw.map_or(0., |d| {
+            if d.params[0] == 0. {
+                return 0.;
+            }
+            (d.params[0] * edge.x - edge.x + offset + model::POCKET + 17.).clamp(0., UPPER_STROKE)
         });
-        *upper = [offset, edge.y, covers[0], covers[1]];
-        let target = [left, right, covers[0], covers[1]];
+        *upper = [offset, edge.y, cover, model::HALF_HEIGHT];
+        let target = [left, right, cover];
         if frame.reduced_motion() {
             self.motion.previous = None;
             return [-target[0], target[1], 0., 0.];
@@ -125,9 +126,8 @@ impl Scene {
                 ..Leaf::default()
             });
         }
-        let [left, right, west, east] = &self.motion.leaves;
-        upper[2] = west.position;
-        upper[3] = east.position;
+        let [left, right, shutter] = &self.motion.leaves;
+        upper[2] = shutter.position;
         let angle = (clock.unwrap_or_default() % 125.) * std::f32::consts::TAU / 125.;
         [-left.position, right.position, angle, 0.]
     }
