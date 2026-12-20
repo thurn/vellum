@@ -322,11 +322,14 @@ pub fn wins_instead_of_drawing(ability: &Ability) -> bool {
 /// player draws a card by putting the top card of their library into their hand." The outcome is
 /// the cards drawn.
 ///
-/// Several players draw in turn order. In a format whose players are dealt one card at a time
+/// Several players draw in turn order ([CR 121.2c]): "the active player performs all of their
+/// draws first, then each other player in turn order does the same." In a format whose players
+/// are dealt one card at a time
 /// ([`SimultaneousDraws::OneAtATimeFromActivePlayer`]) they draw alternately instead, one card
 /// each, starting with the first of them in turn order ([`alternately`]).
 ///
 /// [CR 121.1]: https://yawgatog.com/resources/magic-rules/#R1211
+/// [CR 121.2c]: https://yawgatog.com/resources/magic-rules/#R1212c
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
@@ -345,6 +348,10 @@ pub(crate) fn instruction<L: Layout>(
         let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
         draw(game, player, count)?;
         drawn |= game.state.zone(ZoneKey::Of(player, Zone::Hand)) & !hand;
+        // See CR 104.1: "A game ends immediately when a player wins".
+        if game.state.outcome().is_some() {
+            break;
+        }
     }
     Ok(Outcome::acted_on(run.state(), drawn))
 }

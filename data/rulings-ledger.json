@@ -7647,7 +7647,9 @@
     {
       "published_at": "2019-05-03",
       "hash": "9aa707aa170b",
-      "failing": "Vellum lets the nonactive player draw seven cards from Timetwister after the active player wins with Jace, but the game must end immediately."
+      "scenario": [
+        "With two Jaces the active player wins during Timetwister"
+      ]
     },
     {
       "published_at": "2019-05-03",

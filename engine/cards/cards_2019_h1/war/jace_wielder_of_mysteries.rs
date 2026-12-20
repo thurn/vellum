@@ -173,5 +173,18 @@ pub mod scenarios {
                 ME.has_cards(Zone::Library, 0),
                 ME.plays(Card::Plains),
             ]),
+        Scenario::new("With two Jaces the active player wins during Timetwister")
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[JACE])
+            .battlefield(P1, &[JACE, Card::Island, Card::Island, Card::Island])
+            .hand(P1, &[Card::Timetwister])
+            .library(P0, &[Card::Island; 8])
+            .library(P1, &[Card::Mountain; 3])
+            .actions(&[
+                THEM.casts(Card::Timetwister),
+                Resolve,
+                wins(THEM),
+                ME.has_cards(Zone::Hand, 0),
+            ]),
     ];
 }
