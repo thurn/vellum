@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use ignite_core::ids::{SessionId, TicketId};
+use ignite_core::ids::{Commit, SessionId, TicketId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::hub::{ReleaseCause, ReleaseHold};
 use ignite_core::traits::Error;
@@ -166,6 +166,9 @@ pub(super) struct CloseArgs {
     pub discard: bool,
     /// `--abandon-reverted <why>`: close a reverted ticket without applying its work again.
     pub abandon_reverted: Option<String>,
+    /// `--replaced-by <commit>`: a commit of the staging landing that already repaired the
+    /// deferred landing this ticket owns.
+    pub replaced_by: Option<Commit>,
 }
 
 pub(super) fn parse_close(req: &Request) -> std::result::Result<CloseArgs, Reply> {
@@ -176,14 +179,22 @@ pub(super) fn parse_close(req: &Request) -> std::result::Result<CloseArgs, Reply
     let discard = args.len() != before;
     let (mut values, words) = options(
         &args,
-        &[("message", Some("-m")), ("abandon-reverted", None)],
+        &[
+            ("message", Some("-m")),
+            ("abandon-reverted", None),
+            ("replaced-by", None),
+        ],
         &[],
     )?;
     let abandon_reverted = values.remove("abandon-reverted");
+    let replaced_by = values
+        .remove("replaced-by")
+        .map(|c| c.trim().parse::<Commit>());
     match values.remove("message") {
         Some(reason)
             if words.is_empty()
                 && !reason.trim().is_empty()
+                && replaced_by.as_ref().is_none_or(Result::is_ok)
                 && abandon_reverted
                     .as_ref()
                     .is_none_or(|why| !why.trim().is_empty()) =>
@@ -193,11 +204,12 @@ pub(super) fn parse_close(req: &Request) -> std::result::Result<CloseArgs, Reply
                 allow_off,
                 discard,
                 abandon_reverted,
+                replaced_by: replaced_by.and_then(Result::ok),
             })
         }
         _ => Err(usage(
             "ignite close -m \"<reason>\" [--allow-off-checks] [--discard] \
-             [--abandon-reverted \"<why>\"]",
+             [--abandon-reverted \"<why>\"] [--replaced-by <commit>]",
         )),
     }
 }

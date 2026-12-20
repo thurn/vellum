@@ -135,6 +135,7 @@ impl TicketDesk for HubDesk {
         session: &SessionId,
         reason: &str,
         allow_off: bool,
+        replaced_by: Option<&Commit>,
     ) -> Result<()> {
         self.hub.close(&Close {
             ticket: ticket.clone(),
@@ -142,6 +143,7 @@ impl TicketDesk for HubDesk {
             session: session.clone(),
             reason: reason.to_owned(),
             allow_off,
+            replaced_by: replaced_by.cloned(),
         })
     }
 }

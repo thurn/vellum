@@ -5244,12 +5244,14 @@ machine and the reason in the journal.
   required is kept, and a failed check cannot be listed away, so a failure still
   holds the train. Use it when a platform's listing changed on the same head,
   such as after a deploy, and its rounds keep being refused.
+
 - `ignite train recut --reason "<why>"` starts the next generation on the same
   head. Every lease ends and every platform's evidence starts empty, while the
   cut, its membership and the repair window stay. Passes already stored for the
   same inputs come back through result lookups, so only checks without a stored
   result run again. Use it when the recorded evidence itself is wrong for every
   platform.
+
 - `ignite train nominate <source> <receipt> --owner <ticket> --reason "<why>"`
   names a landing already in the train's cut as the replacement for an earlier
   train's deferred landing. A landing that an earlier train excluded but that
@@ -5266,6 +5268,16 @@ machine and the reason in the journal.
   Every canonical verifier then runs the deferred landing's original failing
   checks again at the same head, and the exclusion lifts only once all of them
   pass. Use it when a later landing under another ticket fixed the failure.
+
+  The owner ticket cannot simply close either. `ignite close` of a ticket that
+  owns a deferred landing with no replacement is refused, because nothing else
+  would ever lift the exclusion. The ticket lands the repair, or closes with
+  `ignite close -m "<reason>" --replaced-by <commit>`, naming a commit of the
+  staging landing that already repaired it. The hub finds the ticket that landed
+  that commit, checks that its landing reached staging after the deferred
+  landing, and makes that landing's last commit the replacement, owned by that
+  ticket. The next train whose cut contains it verifies it against the original
+  failing checks, as for a nomination.
 
 ### Emergencies and turning it off
 

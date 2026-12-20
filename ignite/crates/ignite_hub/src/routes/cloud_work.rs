@@ -636,7 +636,14 @@ pub(super) fn close(conn: &mut Connection, grant: &Grant, body: &[u8], now: Time
     let Ok(close) = serde_json::from_slice::<CloudClose>(body) else {
         return failure(400, "the body must be a close");
     };
-    close_for_cloud(conn, &worker(grant), &close.ticket, close.reason, now)
+    close_for_cloud(
+        conn,
+        &worker(grant),
+        &close.ticket,
+        close.reason,
+        close.replaced_by,
+        now,
+    )
 }
 
 /// `POST /cloud/v1/records`: the records of the session's own commands, stored as the private

@@ -140,6 +140,7 @@ pub trait TicketDesk: Send + Sync {
         session: &SessionId,
         reason: &str,
         allow_off: bool,
+        replaced_by: Option<&Commit>,
     ) -> Result<()>;
 }
 

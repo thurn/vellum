@@ -544,6 +544,9 @@ mod undo;
 #[path = "train_nomination.rs"]
 mod nomination;
 
+#[path = "train_replaced.rs"]
+mod replaced;
+
 #[path = "train_propagation.rs"]
 mod propagation;
 

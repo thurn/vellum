@@ -351,6 +351,7 @@ impl Claims {
             allow_off,
             discard,
             abandon_reverted,
+            replaced_by,
         } = match parse_close(req) {
             Ok(parsed) => parsed,
             Err(reply) => return reply,
@@ -382,6 +383,7 @@ impl Claims {
             &held.session,
             &reason,
             allow_off,
+            replaced_by.as_ref(),
         );
         let ended = match closed {
             Ok(()) => Ended::Taken,

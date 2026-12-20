@@ -7,12 +7,12 @@ use ignite_core::tipround::shared::train::Remedy;
 use ignite_core::traits::RevertOutcome;
 use ignite_store::hub::tickets;
 
-const FIX: &str = "cccc002";
+pub(super) const FIX: &str = "cccc002";
 
 impl Fleet {
     /// Train 1 excludes the retained landing CUT, owned by TK.1. TK.2 lands FIX, which changes the
     /// same lines, and train 2's exclusion of CUT conflicts.
-    fn conflicted(&self) -> Record {
+    pub(super) fn conflicted(&self) -> Record {
         self.defer_and_ship(true);
         self.later_cut(FIX, false);
         self.world.git.script_revert(RevertOutcome::Conflict {

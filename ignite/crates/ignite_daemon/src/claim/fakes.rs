@@ -88,6 +88,8 @@ pub struct FakeDesk {
     pub claims: Mutex<Vec<ClaimRequest>>,
     pub releases: Mutex<Vec<ReleaseRequest>>,
     pub closes: Mutex<Vec<(TicketId, String)>>,
+    /// The `--replaced-by` commit each close named, in the order of `closes`.
+    pub replaced_by: Mutex<Vec<Option<Commit>>>,
     pub detail_reads: Mutex<u32>,
     clock: Mutex<i64>,
 }
@@ -311,8 +313,10 @@ impl TicketDesk for FakeDesk {
         session: &SessionId,
         reason: &str,
         _allow_off: bool,
+        replaced_by: Option<&Commit>,
     ) -> Result<()> {
         self.refuse_not_held(ticket, session)?;
+        lock(&self.replaced_by).push(replaced_by.cloned());
         lock(&self.holders).remove(ticket);
         if let Some(detail) = lock(&self.details).get_mut(ticket) {
             detail.ticket.status = Status::Closed;

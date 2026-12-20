@@ -148,6 +148,10 @@ pub struct Close {
     pub reason: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub allow_off: bool,
+    /// A commit of the staging landing that already repaired the deferred landing this ticket
+    /// owns, which becomes the deferral's replacement (`ignite close --replaced-by`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaced_by: Option<Commit>,
 }
 
 /// Why a ticket was released. The hub counts a release that says something about the ticket

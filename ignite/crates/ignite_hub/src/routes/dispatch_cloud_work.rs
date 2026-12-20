@@ -16,7 +16,7 @@
 use rusqlite::{Connection, TransactionBehavior};
 use serde_json::{Value, json};
 
-use ignite_core::ids::{CloudSessionId, MachineId, SessionId, TicketId, TreeId};
+use ignite_core::ids::{CloudSessionId, Commit, MachineId, SessionId, TicketId, TreeId};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::cloud::CloudRelease;
 use ignite_core::protocol::hub::{
@@ -196,6 +196,7 @@ pub fn close_for_cloud(
     worker: &CloudWorker,
     ticket: &TicketId,
     reason: String,
+    replaced_by: Option<Commit>,
     now: Timestamp,
 ) -> Response {
     let answer = (|| {
@@ -214,6 +215,7 @@ pub fn close_for_cloud(
             session: worker.session.clone(),
             reason,
             allow_off: false,
+            replaced_by,
         };
         super::close(conn, &close, now)
     })();

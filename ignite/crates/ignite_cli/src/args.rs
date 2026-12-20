@@ -144,6 +144,11 @@ pub enum Command {
         /// recorded on the ticket.
         #[arg(long, value_name = "WHY")]
         abandon_reverted: Option<String>,
+        /// Close a ticket that owns the repair of a landing a release train excluded, naming a
+        /// commit of the staging landing that already repaired it. That landing becomes the
+        /// replacement, which the next train verifies against the original failing checks.
+        #[arg(long, value_name = "COMMIT")]
+        replaced_by: Option<String>,
     },
     /// Run any other heavy command with cores from the daemon, and record it.
     Run {

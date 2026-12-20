@@ -454,6 +454,9 @@ impl CloudGateFailure {
 pub struct CloudClose {
     pub ticket: TicketId,
     pub reason: String,
+    /// As in [`super::hub::Close::replaced_by`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaced_by: Option<Commit>,
 }
 
 /// `POST /cloud/v1/release`: why the session gives the token's ticket back, and what the ticket

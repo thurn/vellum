@@ -20,7 +20,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use ignite_core::admission::Worked;
-use ignite_core::ids::{MachineId, RecordId, SessionId, TicketId};
+use ignite_core::ids::{Commit, MachineId, RecordId, SessionId, TicketId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::cloud::{
     BundleStored, CloudClaim, CloudClose, CloudComment, CloudFailure, CloudGateFailure,
@@ -664,6 +664,7 @@ impl TicketDesk for CloudHub {
         _session: &SessionId,
         reason: &str,
         _allow_off: bool,
+        replaced_by: Option<&Commit>,
     ) -> Result<()> {
         self.own(ticket)?;
         let _: serde_json::Value = self.post(
@@ -671,6 +672,7 @@ impl TicketDesk for CloudHub {
             &CloudClose {
                 ticket: ticket.clone(),
                 reason: reason.to_owned(),
+                replaced_by: replaced_by.cloned(),
             },
         )?;
         Ok(())

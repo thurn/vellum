@@ -108,7 +108,9 @@ fn unproven_off_checks(tx: &Transaction, ticket: &str) -> Result<Vec<String>, Re
 }
 
 /// Recheck the claim and its checks together. A daemon can have an outdated
-/// list or no list at all when a worker sends a close.
+/// list or no list at all when a worker sends a close. A ticket that owes the repair of a
+/// landing a release train excluded closes only by naming the landing that repaired it
+/// (`restoration::close`).
 pub(super) fn guard_close(
     tx: &Transaction,
     ticket: &Ticket,
@@ -121,7 +123,11 @@ pub(super) fn guard_close(
             Some(ticket),
         ));
     }
-    Ok(())
+    ignite_store::hub::train::restoration::close(tx, &ticket.id, close.replaced_by.as_ref())
+        .map_err(|e| match e {
+            ignite_store::StoreError::Rejected(refusal) => conflict(&refusal, Some(ticket)),
+            other => store_failure(&other),
+        })
 }
 
 /// The operations that land `work` under a regression ticket that still holds switched-off

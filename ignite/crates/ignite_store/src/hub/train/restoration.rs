@@ -3,13 +3,16 @@
 
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::hub::ResultKey;
+use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     BranchDisposition::{Applied, Pending, Removed, Retained},
     Disposition, Evidence, LandingGroup, Mutation, Operation, Record, TrainId,
 };
-use rusqlite::{Connection, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
-use super::{decode, dispositions, exclusions, groups, json, reject, sql_id};
+use crate::hub::results::parse;
+
+use super::{decode, dispositions, exclusions, groups, json, reject, save, sql_id, status};
 use crate::Result;
 
 /// The original train repair is temporary. Replace it once, in the same
@@ -50,6 +53,202 @@ pub fn landed(
         return Err(reject("the landing does not own this deferred change"));
     }
     Ok(())
+}
+
+/// The deferred landing whose repair `owner` still owes: the newest decision for its source
+/// excluded it and names `owner`, and nobody recorded a replacement for it.
+pub fn owed(conn: &Connection, owner: &TicketId) -> Result<Option<Disposition>> {
+    for d in exclusions(conn)? {
+        if d.owner == *owner && first_replacement(conn, &d.source)?.is_none() {
+            return Ok(Some(d));
+        }
+    }
+    Ok(None)
+}
+
+/// The replacement recorded on the row of the train that first excluded `source`, where
+/// [`landed`] and a nomination record it.
+fn first_replacement(conn: &Connection, source: &Commit) -> Result<Option<String>> {
+    Ok(conn
+        .query_row(
+            "SELECT replacement FROM train_dispositions WHERE source=?1
+             AND train=(SELECT min(train) FROM train_dispositions WHERE source=?1)",
+            [source.as_str()],
+            |r| r.get::<_, Option<String>>(0),
+        )
+        .optional()?
+        .flatten())
+}
+
+/// `ignite close` of `owner`, in the close's transaction. Only a landing by the owner names a
+/// replacement for a deferred landing ([`landed`]), so a ticket that owes one and closed without
+/// landing would leave the exclusion in force forever: on 2026-12-19 every later train had to
+/// revert the deferred landing again, and the revert conflicted with later staging work. Such a
+/// close is refused unless it names, with `replaced_by`, a commit of the staging landing that
+/// already repaired the failure. That landing's receipt then becomes the replacement, which the
+/// next train containing it verifies against the original failing checks.
+pub fn close(tx: &Transaction<'_>, owner: &TicketId, replaced_by: Option<&Commit>) -> Result<()> {
+    let Some(deferred) = owed(tx, owner)? else {
+        return Ok(());
+    };
+    let source = &deferred.source;
+    let Some(fix) = replaced_by else {
+        let checks = deferred
+            .evidence
+            .iter()
+            .map(|k| k.check.to_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        return Err(reject(&format!(
+            "{owner} owns the repair of {source}. Release train {} excluded that landing from \
+             the release because {checks} failed, and it stays on staging, so every later train \
+             must exclude it again until a repair passes {checks}. Land the repair with `ignite \
+             land`, or, if a landing already on staging repaired it, run `ignite close -m \
+             \"<reason>\" --replaced-by <commit>` with a commit of that landing.",
+            deferred.pin.train.0
+        )));
+    };
+    let (ticket, receipt) = landing_of(tx, fix)?;
+    match (accepted_at(tx, source)?, accepted_at(tx, &receipt)?) {
+        (Some(original), Some(repair)) if repair > original => {}
+        _ => {
+            return Err(reject(&format!(
+                "the landing {receipt} of {ticket} did not land on staging after {source}, so it \
+                 cannot repair it"
+            )));
+        }
+    }
+    if exclusions(tx)?.iter().any(|d| d.source == receipt) {
+        return Err(reject(&format!("the landing {receipt} is itself excluded")));
+    }
+    replaced(tx, source, owner, &ticket, &receipt)
+}
+
+/// Make `new_owner`'s landing `receipt` the replacement for the deferred landing `source` that
+/// `old_owner` owned. A train then verifies it as it verifies an owner's own landing.
+pub fn replaced(
+    tx: &Transaction<'_>,
+    source: &Commit,
+    old_owner: &TicketId,
+    new_owner: &TicketId,
+    receipt: &Commit,
+) -> Result<()> {
+    if source == receipt
+        || tx.execute(
+            "UPDATE train_dispositions SET replacement=?1 WHERE source=?2 AND excluded
+         AND json_extract(disposition_json,'$.owner')=?3 AND replacement IS NULL
+         AND train=(SELECT min(train) FROM train_dispositions WHERE source=?2)",
+            params![receipt.as_str(), source.as_str(), old_owner.as_str()],
+        )? != 1
+    {
+        return Err(reject(
+            "the closing ticket does not own this deferred change",
+        ));
+    }
+    // `plan` accepts a replacement only from a landing by the owner of the newest decision, so
+    // every decision of this deferral names the new owner.
+    let rows = {
+        let mut query = tx.prepare(
+            "SELECT train,disposition_json FROM train_dispositions WHERE source=?1 AND excluded",
+        )?;
+        query
+            .query_map([source.as_str()], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?
+    };
+    for (train, text) in rows {
+        let mut d: Disposition = decode(&text)?;
+        if d.owner == *old_owner {
+            d.owner = new_owner.clone();
+            tx.execute(
+                "UPDATE train_dispositions SET disposition_json=?1 WHERE train=?2 AND source=?3",
+                params![json(&d)?, train, source.as_str()],
+            )?;
+        }
+    }
+    if !exclusions(tx)?
+        .iter()
+        .any(|d| d.source == *source && d.owner == *new_owner)
+    {
+        return Err(reject("the deferred change kept another owner"));
+    }
+    // A train held because excluding `source` conflicted can verify the replacement at once
+    // when its cut contains it, as after a nomination.
+    if let Some(mut train) = status(tx)?.active
+        && train
+            .exclusion_conflict
+            .as_ref()
+            .is_some_and(|c| c.source == *source)
+        && groups(tx, train.pin.train)?
+            .iter()
+            .any(|g| g.receipt == *receipt)
+    {
+        train.exclusion_conflict = None;
+        train.blocked = None;
+        save(tx, &train)?;
+    }
+    Ok(())
+}
+
+/// The ticket whose landing recorded `commit`, which may be abbreviated, and that landing's
+/// receipt (its last commit). A commit recorded by two landings belongs to the later one.
+fn landing_of(conn: &Connection, commit: &Commit) -> Result<(TicketId, Commit)> {
+    const CURRENT: &str = "SELECT c.value, t.id, t.landed_at, t.landed
+         FROM tickets t, json_each(t.landed, '$.commits') c
+         WHERE t.landed IS NOT NULL AND c.value LIKE ?1 || '%' ORDER BY 3";
+    // A ticket that landed again replaced `tickets.landed`; its history keeps every landing.
+    const EARLIER: &str = "SELECT c.value, h.ticket,
+           COALESCE(json_extract(h.change, '$.landed_at[1]'), h.at),
+           json_extract(h.change, '$.landed[1]')
+         FROM history h, json_each(h.change, '$.landed[1].commits') c
+         WHERE json_type(h.change, '$.landed[1]') = 'object' AND c.value LIKE ?1 || '%'
+         ORDER BY 3";
+    let read = |sql: &str| -> Result<Vec<(String, String, String)>> {
+        let mut query = conn.prepare(sql)?;
+        let rows = query
+            .query_map([commit.as_str()], |r| Ok((r.get(0)?, r.get(1)?, r.get(3)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
+    };
+    let mut rows = read(CURRENT)?;
+    if rows.is_empty() {
+        rows = read(EARLIER)?;
+    }
+    let mut matched: Vec<&str> = rows.iter().map(|(c, ..)| c.as_str()).collect();
+    matched.sort_unstable();
+    matched.dedup();
+    if matched.len() > 1 {
+        return Err(reject(&format!(
+            "{commit} names more than one landed commit"
+        )));
+    }
+    let Some((_, ticket, landed)) = rows.last() else {
+        return Err(reject(&format!("no landing recorded the commit {commit}")));
+    };
+    let landed: serde_json::Value = decode(landed)?;
+    let receipt = landed["commits"]
+        .as_array()
+        .and_then(|commits| commits.last())
+        .and_then(|c| c.as_str())
+        .ok_or_else(|| reject("the landing records no commits"))?;
+    Ok((parse("ticket", ticket)?, parse("receipt", receipt)?))
+}
+
+/// When the hub accepted the landing whose receipt is `receipt` onto staging.
+fn accepted_at(conn: &Connection, receipt: &Commit) -> Result<Option<Timestamp>> {
+    let text: Option<String> = conn
+        .query_row(
+            "SELECT accepted_at FROM candidate_receipts WHERE commit_sha=?1",
+            [receipt.as_str()],
+            |r| r.get(0),
+        )
+        .optional()?
+        .flatten();
+    text.map(|t| {
+        Timestamp::parse(&t).map_err(|_| reject("a receipt's acceptance time is malformed"))
+    })
+    .transpose()
 }
 
 #[derive(Default)]

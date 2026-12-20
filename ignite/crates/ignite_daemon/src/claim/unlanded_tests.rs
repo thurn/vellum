@@ -118,3 +118,29 @@ fn a_close_of_a_reverted_ticket_needs_abandon_reverted() {
         )
     );
 }
+
+/// `--replaced-by` reaches the hub, which decides whether the ticket owes a deferred landing's
+/// repair. A value that is not a commit is a usage error.
+#[test]
+fn a_close_passes_the_commit_that_replaced_a_deferred_landing() {
+    let world = World::new();
+    world
+        .desk
+        .add(ticket("Tq.51", "Repair the deferred landing", ""));
+    let req = world.request("start", &["Tq.51"], "/repo", WORKER);
+    StartVerb(world.claims.clone()).run(&world.ctx, &req);
+
+    let reply = close(
+        &world,
+        &["-m", "Repaired.", "--replaced-by", "not-a-commit"],
+    );
+    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+    assert!(lock(&world.desk.closes).is_empty());
+
+    let reply = close(&world, &["-m", "Repaired.", "--replaced-by", "4ad73f01e2"]);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        lock(&world.desk.replaced_by).as_slice(),
+        [Some("4ad73f01e2".parse().unwrap())]
+    );
+}
