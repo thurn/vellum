@@ -2562,7 +2562,9 @@ public final class VellumForgeHarness {
                 // The ability keeps the player last offered it, who gets its mana.
                 mana.setActivatingPlayer(player);
                 forge.game.spellability.AbilityManaPart part = mana.getManaPart();
-                if (part.isComboMana() || recorded != null && !printedTap && part.isAnyMana()
+                if (part.isComboMana()
+                        || mana.getApi() == ApiType.ManaReflected
+                        || recorded != null && !printedTap && part.isAnyMana()
                         || recorded == null && part.isAnyMana() && !pick.getValue().equals("Any")) {
                     // Forge offers mana of any color only in the colors of the express choice.
                     part.setExpressChoice(pick.getValue());
@@ -2694,6 +2696,11 @@ public final class VellumForgeHarness {
                 if (part.isComboMana()) {
                     for (String color : part.getComboColors(mana).split(" ")) {
                         options.add(Map.entry(mana, color));
+                    }
+                } else if (mana.getApi() == ApiType.ManaReflected) {
+                    mana.setActivatingPlayer(card.getController());
+                    for (String color : forge.game.card.CardUtil.getReflectableManaColors(mana)) {
+                        options.add(Map.entry(mana, forge.card.MagicColor.toShortString(color)));
                     }
                 } else {
                     options.add(Map.entry(mana, part.getOrigProduced()));
@@ -2943,6 +2950,9 @@ public final class VellumForgeHarness {
         /** Vellum's color word for a text change, or its choice of a color or mana color. */
         @Override
         public byte chooseColor(String message, SpellAbility sa, forge.card.ColorSet colors) {
+            if (sa != null && sa.getApi() == ApiType.ManaReflected && colors.countColors() == 1) {
+                return super.chooseColor(message, sa, colors);
+            }
             String word = scriptedWord();
             if (word == null) {
                 JsonObject pick = run.takeFor(player, "resolving-mana-color");
