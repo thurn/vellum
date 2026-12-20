@@ -375,7 +375,14 @@ pub(crate) fn mana_price_decision<L: Layout>(
         (
             DecisionKind::ManaPayment,
             Part::Pick,
-            super::manual_options(s, t, player, remaining, exclude, Paying::NOTHING)?,
+            super::ManualOption::<L>::into_opts(super::manual_options(
+                s,
+                t,
+                player,
+                remaining,
+                exclude,
+                Paying::NOTHING,
+            )?),
         )
     } else {
         let plans = super::plans(
@@ -421,6 +428,7 @@ pub(crate) fn pay_mana_price<L: Layout>(
     let player = s.controller(slot);
     let exclude = Bitboard::single(slot);
     let remaining = if s.profile().payment == Payment::Manual {
+        let option = super::ManualOption::from_opt(option).expect("a manual payment option");
         super::manual::manual_pay_price(s, t, sink, player, remaining, option, exclude)?
     } else {
         let Opt::Plan(i) = option else {

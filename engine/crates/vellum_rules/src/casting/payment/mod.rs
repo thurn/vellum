@@ -149,16 +149,17 @@ pub fn pay<L: Layout>(
     if game.state.profile().payment == Payment::Manual {
         let mut remaining = cost;
         while !remaining.is_zero() {
-            let options = mana::manual_options(
+            let options = mana::ManualOption::<L>::into_opts(mana::manual_options(
                 game.state,
                 game.table,
                 player,
                 remaining,
                 none,
                 mana::Paying::NOTHING,
-            )?;
+            )?);
             let (options, step) = (options.as_slice(), mana.cost(remaining));
             let option = choices::pay(game, resolution, player, options, step)?;
+            let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
             let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
             sink.enter_action(player);
             let left =

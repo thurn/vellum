@@ -301,7 +301,8 @@ pub(super) fn perform_manual<L: Layout>(
     remaining: PaymentCost<L>,
     option: Opt<L>,
 ) -> Result<(), Full> {
-    if let Opt::Activate { slot, ability } = option
+    let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
+    if let mana::ManualOption::Activate { slot, ability } = option
         && super::outlets::is_outlet(s, t, slot, ability)
     {
         let payment = OutletPayment::Manual(remaining);
@@ -313,7 +314,7 @@ pub(super) fn perform_manual<L: Layout>(
     if activation_payment::needs_planner(t) {
         let printed = total_cost(s, t, entry, &c)?;
         if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed) {
-            if !matches!(option, Opt::Pool(_)) {
+            if !matches!(option, mana::ManualOption::Pool(_)) {
                 mana::manual_float(s, t, sink, c.player, option)?;
                 return advance(s, t, sink, c);
             }
@@ -348,7 +349,7 @@ pub(super) fn options<L: Layout>(
     let exclude = spent_by_entry(s, t, entry);
     let options = mana::manual_options(s, t, player, remaining, exclude, paying)?;
     let Some(other) = PermanentCost::of_entry(t, entry, c.cost_choice()) else {
-        return Ok(options);
+        return Ok(mana::ManualOption::<L>::into_opts(options));
     };
     let mut allowed: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for &option in options.iter() {
@@ -361,7 +362,7 @@ pub(super) fn options<L: Layout>(
             Ok(rest)
         })?;
         if other.payable(&after, t, rest, exclude, paying)? {
-            allowed.push(option)?;
+            allowed.push(option.into())?;
         }
     }
     Ok(allowed)

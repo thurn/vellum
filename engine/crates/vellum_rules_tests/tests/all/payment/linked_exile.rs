@@ -128,7 +128,7 @@ fn linked_exile_pays_only_with_colors_of_the_exiled_card() {
         let mut symbols = [0; 6];
         symbols[color.index()] = 1;
         let cost = ManaCost::new(0, symbols);
-        let option = Opt::Mana {
+        let option = mana::ManualOption::Mana {
             slot: source,
             color,
         };

@@ -7,13 +7,15 @@ use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::{ManaColor, ManaCost, ObjectAbility};
-use crate::decision::{OPTIONS, Opt};
+use crate::decision::OPTIONS;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Table};
 use crate::replacement::event::Sink;
 use crate::state::State;
 use crate::table::GameTable;
+
+use super::super::manual::ManualOption;
 
 use super::super::pool::pay_unit;
 use super::super::remembered::Paying;
@@ -36,7 +38,7 @@ pub(in crate::mana) fn manual_extra_options<
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     filtered: bool,
-    out: &mut L::Queue<Opt<L>, OPTIONS>,
+    out: &mut L::Queue<ManualOption<L>, OPTIONS>,
 ) -> Result<(), Full> {
     for (ei, extra) in sources.extras.iter().enumerate() {
         let slot = extra.members.min(|s| s).expect("an extra has a member");
@@ -76,10 +78,10 @@ pub(in crate::mana) fn manual_extra_options<
                 continue;
             }
             let option = if let Some(ability) = act.ability {
-                Opt::Activate { slot, ability }
+                ManualOption::Activate { slot, ability }
             } else {
                 let kind = act.intrinsic.trailing_zeros() as usize;
-                Opt::Mana {
+                ManualOption::Mana {
                     slot,
                     color: ManaColor::ALL[kind],
                 }

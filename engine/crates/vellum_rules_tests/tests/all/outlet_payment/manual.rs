@@ -3,10 +3,10 @@
 use super::{CARDS, ISLAND, RITE, ROCK, SAC_ARTIFACT, SPAWN};
 use crate::cast::Game;
 use crate::facade::card::{ManaColor, ManaCost};
-use crate::facade::mana::{self, Paying};
+use crate::facade::mana::{self, ManualOption, Paying};
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::{ManaPool, Zone};
-use crate::facade::{Bitboard, Opt, Profile};
+use crate::facade::{Bitboard, Profile};
 
 /// [CR 106.4](https://yawgatog.com/resources/magic-rules/#R1064): "From there, it can be used
 /// to pay costs immediately, or it can stay in the player's mana pool as unspent mana."
@@ -41,9 +41,9 @@ fn manual_payment_keeps_unspent_mana() {
         let sacrifice = options
             .iter()
             .copied()
-            .find(|opt| matches!(*opt, Opt::Activate { slot, .. } if slot == spawn))
+            .find(|opt| matches!(*opt, ManualOption::Activate { slot, .. } if slot == spawn))
             .expect("the Spawn can sacrifice itself for one colorless mana");
-        let tap = Opt::Mana {
+        let tap = ManualOption::Mana {
             slot: rock,
             color: ManaColor::Colorless,
         };

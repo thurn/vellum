@@ -166,7 +166,7 @@ fn step_options<L: Layout>(
     if !fodder.is_empty() {
         for &option in mana::manual_candidates(s, t, player, ManaCost::NONE, paying, fodder)?.iter()
         {
-            let (Opt::Mana { slot, .. } | Opt::Activate { slot, .. }) = option else {
+            let Some(slot) = option.slot() else {
                 continue;
             };
             if !fodder.contains(slot) {
@@ -177,7 +177,7 @@ fn step_options<L: Layout>(
                     mana::manual_pay(after, t, sink, player, ManaCost::NONE, option, paying)?;
                     Ok(())
                 })?;
-                if keeps(&after, cost)? && out.push(option)? {
+                if keeps(&after, cost)? && out.push(option.into())? {
                     return Ok(());
                 }
             }
@@ -440,6 +440,7 @@ pub(super) fn take<L: Layout>(
         return begin_outlet(s, t, sink, c, slot, ability, payment, greedy);
     }
     // A mana ability of a permanent an outlet could sacrifice: its mana floats.
+    let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
     mana::manual_pay(s, t, sink, c.player, ManaCost::NONE, option, paying)?;
     if ActivationPayment::of_entry(s, t, top(s), cost).is_some() {
         crate::continuous::layers::refresh(s, t, sink)?;
@@ -655,9 +656,7 @@ fn manual_options_keeping<L: Layout>(
     let outlets = mana::outlets(s, t, player, exclude);
     let fodder = sacrificed(&outlets);
     for &option in mana::manual_candidates(s, t, player, remaining, paying, fodder)?.iter() {
-        if let Opt::Mana { slot, .. } | Opt::Activate { slot, .. } = option
-            && exclude.contains(slot)
-        {
+        if option.slot().is_some_and(|slot| exclude.contains(slot)) {
             continue;
         }
         let mut rest = remaining;
@@ -666,7 +665,7 @@ fn manual_options_keeping<L: Layout>(
             Ok(())
         })?;
         if keeps(&after, rest)? {
-            out.push(option)?;
+            out.push(option.into())?;
         }
     }
     for o in &outlets {
@@ -787,6 +786,7 @@ pub(super) fn pay_resolving<L: Layout>(
             } else {
                 ManaCost::default()
             };
+            let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
             sink.enter_action(player);
             let left = mana::manual_pay(s, t, sink, player, owed, option, paying);
             sink.leave();

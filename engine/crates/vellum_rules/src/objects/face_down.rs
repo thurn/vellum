@@ -303,14 +303,14 @@ pub(crate) fn special_action_payment<L: Layout, N: UnsignedNumber>(
         (
             DecisionKind::ManaPayment,
             Part::Pick,
-            mana::manual_options(
+            mana::ManualOption::<L>::into_opts(mana::manual_options(
                 s,
                 t,
                 player,
                 remaining,
                 Bitboard::EMPTY,
                 mana::Paying::NOTHING,
-            )?,
+            )?),
         )
     } else {
         let plans = plans(s, t, sink, player, remaining, false)?;
@@ -459,54 +459,25 @@ pub(crate) fn pay_mana<L: Layout, N: UnsignedNumber>(
     remaining: ManaCost<N>,
     option: Opt<L>,
 ) -> Result<ManaCost<N>, Full> {
-    Ok(match option {
-        Opt::Plan(i) => {
-            let plans = plans(s, t, sink, player, remaining, false)?;
-            pay_plan(
-                s,
-                t,
-                sink,
-                player,
-                remaining,
-                plans.get(i.into()).expect("an offered plan"),
-            )?;
-            ManaCost {
-                generic: N::ZERO,
-                symbols: [0; 6],
-                x: 0,
-                hybrid: vellum_card::Hybrid::NONE,
-            }
+    Ok(if let Opt::Plan(i) = option {
+        let plans = plans(s, t, sink, player, remaining, false)?;
+        pay_plan(
+            s,
+            t,
+            sink,
+            player,
+            remaining,
+            plans.get(i.into()).expect("an offered plan"),
+        )?;
+        ManaCost {
+            generic: N::ZERO,
+            symbols: [0; 6],
+            x: 0,
+            hybrid: vellum_card::Hybrid::NONE,
         }
-        option @ (Opt::Pass
-        | Opt::PlayLand(_)
-        | Opt::Play
-        | Opt::Draw
-        | Opt::Keep
-        | Opt::Mulligan
-        | Opt::ConvokeHybrid { .. }
-        | Opt::FreeMulligan
-        | Opt::Trigger(_)
-        | Opt::Yes
-        | Opt::No
-        | Opt::Done
-        | Opt::Attack { .. }
-        | Opt::AttackAll(_)
-        | Opt::Defender(_)
-        | Opt::AttackPlayer(_)
-        | Opt::Block(_)
-        | Opt::Lethal(_)
-        | Opt::Cast { .. }
-        | Opt::Activate { .. }
-        | Opt::Mana { .. }
-        | Opt::Pool(_)
-        | Opt::Number(_)
-        | Opt::Player(_)
-        | Opt::Ability(_)
-        | Opt::Object(_)
-        | Opt::TurnFaceUp(_)
-        | Opt::Companion) => {
-            mana::manual_pay(s, t, sink, player, remaining, option, mana::Paying::NOTHING)?.0
-        }
+    } else {
+        let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
+        mana::manual_pay(s, t, sink, player, remaining, option, mana::Paying::NOTHING)?.0
     })
 }
 

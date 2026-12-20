@@ -425,7 +425,7 @@ impl<L: Layout> ActivationPayment<L> {
         let candidates =
             mana::manual_candidates(s, t, self.player, ManaCost::NONE, self.paying(s, t), fodder)?;
         for &option in candidates.iter() {
-            let (Opt::Mana { slot, .. } | Opt::Activate { slot, .. }) = option else {
+            let Some(slot) = option.slot() else {
                 continue;
             };
             if self.exclude.contains(slot) {
@@ -435,7 +435,7 @@ impl<L: Layout> ActivationPayment<L> {
                 mana::manual_float(after, t, sink, self.player, option)
             })?;
             if self.payable(&after, t, cost)? {
-                out.push(option)?;
+                out.push(option.into())?;
             }
         }
         if t.can(Capability::PricedMana) {

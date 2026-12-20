@@ -6,11 +6,11 @@ use vellum_card::mana::SymbolCount;
 use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
-use crate::card::{ManaColor, ManaCost};
+use crate::card::{ManaColor, ManaCost, ObjectAbility};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue, Table};
+use crate::layout::{Layout, Queue, Small, Table};
 use crate::replacement::event::Sink;
 use crate::state::State;
 use crate::table::{Capability, GameTable, is_priced};
@@ -21,6 +21,104 @@ use super::remembered::{self, Paying};
 use super::solver::lowest_kind;
 use super::sources::{Class, Sources, alternative_ability};
 use super::{KINDS, Taps};
+
+/// One option offered during manual mana payment: spending a floating mana from the pool,
+/// activating a source for a named color, or activating a named mana ability.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum ManualOption<L: Layout = Small> {
+    Pool(ManaColor),
+    Mana {
+        slot: L::Slot,
+        color: ManaColor,
+    },
+    Activate {
+        slot: L::Slot,
+        ability: ObjectAbility,
+    },
+}
+
+impl<L: Layout> Default for ManualOption<L> {
+    fn default() -> Self {
+        Self::Pool(ManaColor::White)
+    }
+}
+
+impl<L: Layout> ManualOption<L> {
+    /// The permanent or card in hand this option activates, or `None` when spending floating mana.
+    pub fn slot(self) -> Option<L::Slot> {
+        match self {
+            Self::Pool(_) => None,
+            Self::Mana { slot, .. } | Self::Activate { slot, .. } => Some(slot),
+        }
+    }
+
+    /// Converts a decision option into a manual payment option, returning `None` for any option
+    /// that is not part of manual mana payment.
+    ///
+    /// Every [`Opt`] variant is listed explicitly so that adding a new option forces deciding
+    /// whether manual payment handles it.
+    pub fn from_opt(option: Opt<L>) -> Option<Self> {
+        match option {
+            Opt::Pool(color) => Some(Self::Pool(color)),
+            Opt::Mana { slot, color } => Some(Self::Mana { slot, color }),
+            Opt::Activate { slot, ability } => Some(Self::Activate { slot, ability }),
+            Opt::Pass
+            | Opt::PlayLand(_)
+            | Opt::Play
+            | Opt::Draw
+            | Opt::Keep
+            | Opt::Mulligan
+            | Opt::ConvokeHybrid { .. }
+            | Opt::FreeMulligan
+            | Opt::Trigger(_)
+            | Opt::Yes
+            | Opt::No
+            | Opt::Done
+            | Opt::Attack { .. }
+            | Opt::AttackAll(_)
+            | Opt::Defender(_)
+            | Opt::AttackPlayer(_)
+            | Opt::Block(_)
+            | Opt::Lethal(_)
+            | Opt::Cast { .. }
+            | Opt::Number(_)
+            | Opt::Plan(_)
+            | Opt::Player(_)
+            | Opt::Ability(_)
+            | Opt::Object(_)
+            | Opt::TurnFaceUp(_)
+            | Opt::Companion => None,
+        }
+    }
+
+    /// Converts a queue of manual payment options into decision options.
+    pub fn into_opts(options: L::Queue<Self, OPTIONS>) -> L::Queue<Opt<L>, OPTIONS> {
+        let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+        for &option in options.as_slice() {
+            // `options` and `out` have the same `OPTIONS` capacity.
+            out.push_bounded(option.into());
+        }
+        out
+    }
+}
+
+impl<L: Layout> From<ManualOption<L>> for Opt<L> {
+    fn from(option: ManualOption<L>) -> Self {
+        match option {
+            ManualOption::Pool(color) => Opt::Pool(color),
+            ManualOption::Mana { slot, color } => Opt::Mana { slot, color },
+            ManualOption::Activate { slot, ability } => Opt::Activate { slot, ability },
+        }
+    }
+}
+
+impl<L: Layout> TryFrom<Opt<L>> for ManualOption<L> {
+    type Error = Opt<L>;
+
+    fn try_from(option: Opt<L>) -> Result<Self, Self::Error> {
+        Self::from_opt(option).ok_or(option)
+    }
+}
 
 /// Manual payment (the `manual_mana` flag): the floating mana and the sources, one per
 /// class, whose next unit pays toward `remaining` and leaves the rest payable.
@@ -34,7 +132,7 @@ pub fn manual_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCoun
     remaining: ManaCost<N, S>,
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
-) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
     list(
         s,
         t,
@@ -69,7 +167,7 @@ pub(crate) fn manual_candidates<L: Layout, N: vellum_kernel::UnsignedNumber, S: 
     remaining: ManaCost<N, S>,
     paying: Paying<L>,
     prefer: Bitboard<L::Slot>,
-) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
     list(
         s,
         t,
@@ -94,12 +192,12 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     paying: Paying<L>,
     filtered: bool,
     prefer: Bitboard<L::Slot>,
-) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
     let sources = Sources::of(s, t, player, exclude, paying)?;
     let pool = s.player(player).mana().amounts();
     let rich =
         t.can_either(Capability::PricedMana, Capability::ManaChanges) && !sources.extras.is_empty();
-    let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    let mut out: L::Queue<ManualOption<L>, OPTIONS> = Default::default();
     list_pool_options(remaining, pool, &sources, rich, filtered, &mut out)?;
     for (i, c) in sources.classes().iter().enumerate() {
         // A class's manual option keeps its existing representative for recorded choices.
@@ -162,12 +260,12 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
                 for slot in named {
                     let ability =
                         alternative_ability(s, t, slot).expect("a sacrifice alternative's ability");
-                    out.push(Opt::Activate { slot, ability })?;
+                    out.push(ManualOption::Activate { slot, ability })?;
                 }
                 break;
             }
             for slot in named {
-                out.push(Opt::Mana {
+                out.push(ManualOption::Mana {
                     slot,
                     color: ManaColor::ALL[kind],
                 })?;
@@ -180,15 +278,15 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     Ok(out)
 }
 
-/// Pushes each `Opt::Pool` option that pays toward `remaining` and (when `filtered`) keeps
-/// the rest payable.
+/// Pushes each [`ManualOption::Pool`] option that pays toward `remaining` and (when `filtered`)
+/// keeps the rest payable.
 fn list_pool_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     remaining: ManaCost<N, S>,
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     rich: bool,
     filtered: bool,
-    out: &mut L::Queue<Opt<L>, OPTIONS>,
+    out: &mut L::Queue<ManualOption<L>, OPTIONS>,
 ) -> Result<(), Full> {
     for kind in 0..KINDS {
         let mut rest = remaining;
@@ -220,7 +318,7 @@ fn list_pool_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount
                     rest,
                 )?);
         if ok {
-            out.push(Opt::Pool(ManaColor::ALL[kind]))?;
+            out.push(ManualOption::Pool(ManaColor::ALL[kind]))?;
         }
     }
     Ok(())
@@ -250,7 +348,7 @@ pub fn manual_pay<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     sink: &mut Sink<L>,
     player: Seat,
     remaining: ManaCost<N, S>,
-    option: Opt<L>,
+    option: ManualOption<L>,
     paying: Paying<L>,
 ) -> Result<(ManaCost<N, S>, Option<ManaColor>), Full> {
     manual_step::<L, N, S, true>(
@@ -273,7 +371,7 @@ pub(super) fn manual_pay_price<L: Layout>(
     sink: &mut Sink<L>,
     player: Seat,
     remaining: ManaCost,
-    option: Opt<L>,
+    option: ManualOption<L>,
     exclude: Bitboard<L::Slot>,
 ) -> Result<ManaCost, Full> {
     manual_step::<L, u8, u8, true>(
@@ -295,7 +393,7 @@ pub(crate) fn manual_float<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
-    option: Opt<L>,
+    option: ManualOption<L>,
 ) -> Result<(), Full> {
     manual_step::<L, u8, u8, false>(
         s,
@@ -327,22 +425,22 @@ fn pays_extra<L: Layout>(
             && super::changes::matching(s, t, slot)?.can_replace()))
 }
 
-/// `option` as a step that floats mana offers it: an `Opt::Activate` of a mana ability of
-/// several kinds once as `Opt::Mana` for each kind it makes ([`picked_kinds`]), and any other
-/// option as it is.
+/// `option` as a step that floats mana offers it: a [`ManualOption::Activate`] of a mana ability
+/// of several kinds once as [`ManualOption::Mana`] for each kind it makes ([`picked_kinds`]), and
+/// any other option as it is.
 pub(crate) fn each_kind<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    option: Opt<L>,
-) -> Result<impl Iterator<Item = Opt<L>>, Full> {
+    option: ManualOption<L>,
+) -> Result<impl Iterator<Item = ManualOption<L>>, Full> {
     let kinds = picked_kinds(s, t, option)?;
     let mut out = [None; KINDS];
-    if let Opt::Activate { slot, .. } = option
+    if let ManualOption::Activate { slot, .. } = option
         && kinds != 0
     {
         for k in (0..KINDS).filter(|&k| kinds & (1 << k) != 0) {
             let color = ManaColor::ALL[k];
-            out[k] = Some(Opt::Mana { slot, color });
+            out[k] = Some(ManualOption::Mana { slot, color });
         }
     } else {
         out[0] = Some(option);
@@ -351,12 +449,16 @@ pub(crate) fn each_kind<L: Layout>(
 }
 
 /// The kinds of mana, a bit each, that `option` picks among by itself when it activates a mana
-/// ability of several kinds: an `Opt::Activate` that [`manual_pay`] answers with a kind it picks
-/// itself ([`activated_kind`]). A step that floats mana for later passes no cost, and the first kind
-/// is then white, so such a step offers `Opt::Mana` for each kind in its place
-/// ([`each_kind`]). Zero for any other option, which names what it makes.
-fn picked_kinds<L: Layout>(s: &State<L>, t: &GameTable, option: Opt<L>) -> Result<u8, Full> {
-    let Opt::Activate { slot, ability } = option else {
+/// ability of several kinds: a [`ManualOption::Activate`] that [`manual_pay`] answers with a kind
+/// it picks itself ([`activated_kind`]). A step that floats mana for later passes no cost, and the
+/// first kind is then white, so such a step offers [`ManualOption::Mana`] for each kind in its
+/// place ([`each_kind`]). Zero for any other option, which names what it makes.
+fn picked_kinds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    option: ManualOption<L>,
+) -> Result<u8, Full> {
+    let ManualOption::Activate { slot, ability } = option else {
         return Ok(0);
     };
     let Some((_, a)) = s.abilities(t, slot).find(|&(id, _)| id == ability) else {
@@ -371,25 +473,21 @@ fn picked_kinds<L: Layout>(s: &State<L>, t: &GameTable, option: Opt<L>) -> Resul
 }
 
 #[allow(clippy::too_many_arguments)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "The match names every option, so that a new one is placed on purpose."
-)]
 fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, const SPEND: bool>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
     mut remaining: ManaCost<N, S>,
-    option: Opt<L>,
+    option: ManualOption<L>,
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<(ManaCost<N, S>, Option<ManaColor>), Full> {
     let made = s.player(player).remembered_mana().len();
     let rich = t.can_either(Capability::PricedMana, Capability::ManaChanges);
     let color = match option {
-        Opt::Pool(color) => color,
-        Opt::Mana { slot, color } => {
+        ManualOption::Pool(color) => color,
+        ManualOption::Mana { slot, color } => {
             sink.together();
             let activated = if s.object(slot).on_battlefield() {
                 activate(s, t, sink, tapped_source(s, slot), color)
@@ -411,7 +509,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
         }
         // Either a priced/multi-term mana ability (adds mana to the pool after paying its price
         // from the pool) or a source's twin sacrifice mana ability.
-        Opt::Activate { slot, ability } => {
+        ManualOption::Activate { slot, ability } => {
             let a = s
                 .abilities(t, slot)
                 .find(|&(id, _)| id == ability)
@@ -439,32 +537,6 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
             }
             color
         }
-        Opt::Pass
-        | Opt::PlayLand(_)
-        | Opt::Play
-        | Opt::Draw
-        | Opt::Keep
-        | Opt::Mulligan
-        | Opt::ConvokeHybrid { .. }
-        | Opt::FreeMulligan
-        | Opt::Trigger(_)
-        | Opt::Yes
-        | Opt::No
-        | Opt::Done
-        | Opt::Attack { .. }
-        | Opt::AttackAll(_)
-        | Opt::Defender(_)
-        | Opt::AttackPlayer(_)
-        | Opt::Block(_)
-        | Opt::Lethal(_)
-        | Opt::Cast { .. }
-        | Opt::Number(_)
-        | Opt::Plan(_)
-        | Opt::Player(_)
-        | Opt::Ability(_)
-        | Opt::Object(_)
-        | Opt::TurnFaceUp(_)
-        | Opt::Companion => unreachable!("a manual payment option"),
     };
     // `activated_kind` falls back to a kind that pays nothing when none does, and
     // `manual_candidates` lists sources whose mana pays nothing, which `casting::outlets` tries

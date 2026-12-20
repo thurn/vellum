@@ -54,8 +54,7 @@ pub(crate) use add::{
 };
 pub(crate) use changes::Product as ManaProduct;
 pub(crate) use hand::{activate as activate_in_hand, offered as offered_in_hand};
-pub use manual::manual_options;
-pub use manual::manual_pay;
+pub use manual::{ManualOption, manual_options, manual_pay};
 pub(crate) use manual::{each_kind, manual_candidates, manual_float};
 pub(crate) use outlet::{
     activate_paid as activate_outlet, answer_outlet, outlet_decision, products as outlet_products,
