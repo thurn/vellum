@@ -1,5 +1,10 @@
 [
   {
+    "label": "Phase ingest checks checkpoint report paths before batch setup and shows how to retry with a unique cache report when a temporary directory alias is rejected.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Sharing the opening screen and card hit checks and skipping inactive steps cut visibility sampling from 5.25 to 5.12 CPU seconds across four interleaved replay fixtures in both check modes.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

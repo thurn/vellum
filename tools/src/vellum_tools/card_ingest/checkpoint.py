@@ -28,12 +28,16 @@ def lock(path: Path) -> Path:
     return path
 
 
+def validate_key(key: str) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", key):
+        raise ValueError("invalid --checkpoint key")
+
+
 @contextmanager
 def session(
     key: str, names: list[str], sources: card.Sources, report: Report
 ) -> Iterator[Checkpoint]:
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", key):
-        raise ValueError("invalid --checkpoint key")
+    validate_key(key)
     base = safe(paths.cache_root() / "phase" / "checkpoints")
     directory = safe(base / ("key-" + key))
     directory.mkdir(parents=True, exist_ok=True)
@@ -70,9 +74,11 @@ def destination(key: str, requested: Path | None) -> Path:
         raise ValueError(
             "checkpoint reports must be outside the checkout and checkpoint storage"
         )
-    if path.exists() or safe(summary_path(path)).exists():
-        path = path.with_name(f"{path.stem}-{uuid.uuid4().hex}.json")
-    return path
+    summary = safe(summary_path(path))
+    if path.exists() or summary.exists():
+        path = safe(path.with_name(f"{path.stem}-{uuid.uuid4().hex}.json"))
+        safe(summary_path(path))
+    return path.absolute()
 
 
 def proposal(data: object) -> draft.Draft:

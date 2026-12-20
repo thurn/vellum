@@ -36,7 +36,10 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     p.add_argument(
         "--checkpoint",
         metavar="KEY",
-        help="save or resume verification of one manifest under $VELLUM_CACHE/phase (each attempt writes a separate report)",
+        help=(
+            "save or resume verification of one manifest under $VELLUM_CACHE/phase; "
+            "omit --report for a fresh cache report on each attempt and see the printed output paths"
+        ),
     )
     p.add_argument("--limit", type=int, help="at most this many cards")
     p.add_argument(
@@ -56,7 +59,11 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     )
     p.add_argument(
         "--report",
-        help="where to write the JSON report; a name with no / is a file in the cache's phase/ directory (default ingest-<crates>.json there)",
+        help=(
+            "where to write the JSON report; a bare filename goes in $VELLUM_CACHE/phase "
+            "(ordinary crate runs default to ingest-<crates>.json there). "
+            "With --checkpoint, explicit paths must be canonical and free of symlinks"
+        ),
     )
     p.set_defaults(func=run)
     m = commands.add_parser(

@@ -901,6 +901,29 @@ def test_a_bare_report_name_is_a_file_in_the_cache_phase_directory(
     assert not (tmp_path / "phase" / "x.json").exists()
 
 
+def test_ordinary_ingest_can_write_through_a_symlinked_report_parent(
+    sources: card.Sources,
+    tmp_path: Path,
+) -> None:
+    alias = tmp_path / "alias"
+    alias.symlink_to(tmp_path, target_is_directory=True)
+    parser = argparse.ArgumentParser()
+    register(parser.add_subparsers())
+    args = parser.parse_args(
+        [
+            "ingest",
+            "--crate",
+            "cards_1993",
+            "--dry-run",
+            "--report",
+            str(alias / "report.json"),
+        ]
+    )
+    assert driver.ingest(args, sources) == 0
+    assert (tmp_path / "report.json").is_file()
+    assert (tmp_path / "report.summary.json").is_file()
+
+
 def test_a_report_that_cannot_be_written_falls_back_to_the_default_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

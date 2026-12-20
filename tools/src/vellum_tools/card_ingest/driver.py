@@ -31,8 +31,10 @@ be higher than a full run would give for a card that would also have failed `ui`
 cards have a complete draft and writes no card file. The report goes to
 `$VELLUM_CACHE/phase/ingest-<crates>.json` unless `--report` names another path (a value with no `/` is a file name in
 that `phase/` directory). With a manifest, `--checkpoint KEY` saves each stage under
-`$VELLUM_CACHE/phase/checkpoints/` and writes a separate report per attempt. Repeat the command
-in a clean checkout to resume from the last stage whose inputs and results still match.
+`$VELLUM_CACHE/phase/checkpoints/`. Omit `--report` for a unique cache report per attempt,
+or pass a bare filename to choose its name in the cache. The command prints the report and
+summary paths. Repeat the command in a clean checkout to resume from the last stage whose
+inputs and results still match.
 Its note
 `seconds` gives the wall time of selecting, writing, each step and the whole run, and each of
 those writes a line to `IGNITE_PROGRESS_FILE` (`progress.say`) as it starts, so that
@@ -425,6 +427,32 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
     manifest_path: Path | None = (
         Path(manifest_arg) if manifest_arg is not None else None
     )
+    key = getattr(args, "checkpoint", None)
+    requested: Path | None = None
+    checkpoint_path: Path | None = None
+    if key is not None:
+        if manifest_path is None or args.dry_run:
+            print(
+                "card ingest: --checkpoint requires --manifest and cannot use --dry-run"
+            )
+            return 1
+        try:
+            checkpoint.validate_key(key)
+        except ValueError as error:
+            print(f"card ingest: {error}")
+            return 1
+        try:
+            requested = destination_of(args.report, crates) if args.report else None
+            checkpoint_path = checkpoint.destination(key, requested)
+        except (ValueError, OSError) as error:
+            print(f"card ingest: {error}")
+            if args.report:
+                print(
+                    "Rerun without --report for a fresh report in $VELLUM_CACHE/phase, "
+                    "or use a bare filename such as --report ingest-pilot.json. "
+                    "The command prints the report and summary paths."
+                )
+            return 1
     manifest_names: list[str] | None = None
     manifest_digest: str = ""
     if manifest_path is not None:
@@ -434,11 +462,10 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
         except (ValueError, OSError) as error:
             print(f"card ingest: {error}")
             return 1
-    destination = destination_of(args.report, crates, manifest_path)
+    destination = checkpoint_path or destination_of(args.report, crates, manifest_path)
     report: Report = Report(
         crates, phase_coverage.release_of(), args.measure, start_commit
     )
-    key = getattr(args, "checkpoint", None)
 
     def attempt(path: Path, resume: checkpoint.Checkpoint | None = None) -> int:
         try:
@@ -474,15 +501,15 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
     try:
         if key is None:
             return attempt(destination)
-        if manifest_names is None or args.dry_run:
-            raise ValueError(
-                "--checkpoint requires --manifest and cannot use --dry-run"
-            )
+        assert manifest_names is not None
         with checkpoint.session(key, manifest_names, sources, report) as resume:
-            return attempt(
-                checkpoint.destination(key, destination if args.report else None),
-                resume,
-            )
+            path = checkpoint.destination(key, destination)
+            if requested is not None and path != requested.absolute():
+                print(
+                    f"card ingest: a report or summary already exists for {requested}. "
+                    f"This attempt will write {path}."
+                )
+            return attempt(path, resume)
     except (ValueError, OSError, system.LockHeld) as error:
         print(f"card ingest: {error}")
         return 1
@@ -628,7 +655,10 @@ def finish(report: Report, destination: Path, *, exclusive: bool = False) -> int
     if isinstance(seconds, dict) and "total" in seconds:
         minutes, rest = divmod(int(seconds["total"]), 60)
         print(f"card ingest: took {minutes} min {rest} s")
-    print(f"card ingest: wrote {destination} and {summary_path(destination).name}")
+    summary = summary_path(destination)
+    print(
+        f"card ingest: wrote {destination} and {summary if exclusive else summary.name}"
+    )
     return 0 if report.completed else 1
 
 

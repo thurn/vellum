@@ -19,7 +19,7 @@ from vellum_tools.card_ingest import (
     driver,
     register,
 )
-from vellum_tools.card_ingest.report import Report
+from vellum_tools.card_ingest.report import Report, summary_path
 from vellum_tools.card_ingest.steps import ui
 from vellum_tools.client import corpus
 
@@ -471,16 +471,58 @@ def test_interruption_during_publication_uses_the_saved_draft(
 def test_explicit_report_is_never_overwritten(
     sources: card.Sources,
     args: argparse.Namespace,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     args.measure = True
     args.report = "ingest-explicit.json"
     first = run(args, sources)
     previous = first.read_bytes()
+    previous_summary = summary_path(first).read_bytes()
     second = run(args, sources)
     assert first.name == args.report and second != first
     assert first.read_bytes() == previous
+    assert summary_path(first).read_bytes() == previous_summary
+    assert f"already exists for {first}" in capsys.readouterr().out
     args.report = str(cache() / "oracles.json")
     assert driver.ingest(args, sources) == 1
+
+
+def test_symlinked_report_parent_is_rejected_before_checkpoint_setup(
+    sources: card.Sources,
+    args: argparse.Namespace,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    root = paths.cache_root()
+    real = root / "temporary"
+    real.mkdir()
+    alias = root / "tmp"
+    alias.symlink_to(real, target_is_directory=True)
+    requested = alias / "pilot.json"
+    args.report = str(requested)
+    args.measure = True
+
+    def unexpected(*_: object) -> None:
+        pytest.fail("ingest started checkpoint setup before rejecting the report path")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(driver, "load_manifest", unexpected)
+        patch.setattr(checkpoint_inputs, "snapshot", unexpected)
+        assert driver.ingest(args, sources) == 1
+    output = capsys.readouterr().out
+    assert f"unsafe checkpoint path: {requested}" in output
+    assert "Rerun without --report" in output
+    assert "--report ingest-pilot.json" in output
+    assert not cache().exists()
+
+    args.report = None
+    first = run(args, sources)
+    assert f"wrote {first} and {summary_path(first)}" in capsys.readouterr().out
+    second = run(args, sources)
+    assert f"wrote {second} and {summary_path(second)}" in capsys.readouterr().out
+    assert first.name.startswith("ingest-pilot-")
+    assert all(packet(summary_path(p))["complete"] is True for p in (first, second))
+    assert not list(real.iterdir())
 
 
 def test_change_during_verification_does_not_poison_the_cache(
