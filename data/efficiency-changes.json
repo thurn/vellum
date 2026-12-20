@@ -2765,5 +2765,10 @@
     "label": "Phase card ingest reuses completed checkpoints when Ignite changes the Rust test thread count between runs.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Phase card ingest's fuzz step (`engine/crates/vellum_search/tests/all/batch.rs`) now runs independent pool and singles games concurrently across bounded scoped worker threads via `VELLUM_FUZZ_JOBS`, with `tools/src/vellum_tools/card_ingest/steps/fuzz.py` (`play`) passing a conservative explicit grant from `IGNITE_CORES` (capped at 4, falling back to 1 when unset) and `checkpoint_inputs.py` ignoring `VELLUM_FUZZ_JOBS`. Results commit in original index order, keeping byte-identical JSONL reports, debug assertions, overflow checks, and Python verdicts while reporting game-only elapsed time excluding compile time. On Dec 20, 2026 in a paired checked-release sample, 12 pool games (184 cards) dropped from 1.92 s (1 worker) to 0.82 s (4 workers, 2.34x faster), and 63 games including 60 singles (3 cards) dropped from 1.80 s (1 worker) to 0.61 s (4 workers, 2.95x faster), both byte-identical.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

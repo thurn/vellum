@@ -47,6 +47,7 @@ class Games:
         self.broken = broken
         self.singles: list[str] | None = None
         self.fail_build = False
+        self.jobs: list[str] = []
 
     def __call__(
         self,
@@ -56,6 +57,8 @@ class Games:
     ) -> subprocess.CompletedProcess[str]:
         assert env is not None and "batch::" in args
         assert env["CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS"] == "true"
+        assert env["CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS"] == "true"
+        self.jobs.append(env["VELLUM_FUZZ_JOBS"])
         if self.fail_build:
             return subprocess.CompletedProcess[str](
                 args, 101, "", "error[E0425]: no `x`\n"
@@ -197,3 +200,35 @@ def test_an_empty_or_incomplete_fuzz_report_raises_infrastructure_error(
     assert exc.value.step == "fuzz"
     assert exc.value.bucket == "fuzz:incomplete"
     assert "Doe" in exc.value.detail
+
+
+def test_worker_grant_is_conservative_and_falls_back_to_one() -> None:
+    assert fuzz.worker_grant({}) == 1
+    assert fuzz.worker_grant({"IGNITE_CORES": ""}) == 1
+    assert fuzz.worker_grant({"IGNITE_CORES": "0"}) == 1
+    assert fuzz.worker_grant({"IGNITE_CORES": "-3"}) == 1
+    assert fuzz.worker_grant({"IGNITE_CORES": "many"}) == 1
+    assert fuzz.worker_grant({"IGNITE_CORES": "1"}) == 1
+    assert fuzz.worker_grant({"IGNITE_CORES": " 2 "}) == 2
+    assert fuzz.worker_grant({"IGNITE_CORES": "16"}) == fuzz.MAX_WORKERS
+
+
+def test_play_passes_explicit_worker_grant_without_changing_verdicts(
+    cards: list[Card], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pools = [
+        line([["Ant", "Bee"], ["Cat"]], "seed 7: a reference: Dangling(2)"),
+        line([["Doe"], ["Elk"]]),
+    ]
+    monkeypatch.delenv("IGNITE_CORES", raising=False)
+    serial_games = Games(pools, broken={"Bee"})
+    serial_passed, serial_report = run(cards, serial_games, monkeypatch)
+    assert serial_games.jobs == ["1", "1"]
+
+    monkeypatch.setenv("IGNITE_CORES", "8")
+    parallel_games = Games(pools, broken={"Bee"})
+    parallel_passed, parallel_report = run(cards, parallel_games, monkeypatch)
+    assert parallel_games.jobs == [str(fuzz.MAX_WORKERS), str(fuzz.MAX_WORKERS)]
+    assert parallel_passed == serial_passed
+    assert parallel_report.failures == serial_report.failures
+    assert parallel_report.notes == serial_report.notes

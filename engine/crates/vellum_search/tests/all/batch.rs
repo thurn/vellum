@@ -28,6 +28,8 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
 
 use crate::common::widening::{Widened, compares_layouts, play_widening};
 use crate::common::{agents, dealt};
@@ -46,6 +48,9 @@ const SINGLES_PASS: u64 = PASSES;
 /// Games each card plays in singles, half with each agent.
 const SINGLES_GAMES: u64 = 20;
 
+/// Env var carrying the explicit worker grant from `card ingest`'s fuzz step.
+const WORKERS_ENV: &str = "VELLUM_FUZZ_JOBS";
+
 /// Plays the batch `VELLUM_FUZZ_CARDS` names and writes a line per game to `VELLUM_FUZZ_REPORT`.
 #[test]
 #[ignore = "plays the batch a file names: `just card ingest`'s fuzz step runs it"]
@@ -63,6 +68,14 @@ fn named_cards_keep_the_invariants() {
                 .unwrap_or_else(|| panic!("{name}: no card file of that name is built"))
         })
         .collect();
+    let mut jobs = Vec::new();
+    for pass in 0..PASSES {
+        jobs.extend(pool_pass_jobs(pass, &cards));
+    }
+    if std::env::var_os("VELLUM_FUZZ_SINGLES").is_some() {
+        jobs.extend(singles_jobs(&cards));
+    }
+    let workers = worker_limit();
     let mut out = std::io::BufWriter::new(std::fs::File::create(&report).expect("the report"));
     let mut failures = 0;
     let mut games = 0;
@@ -72,30 +85,111 @@ fn named_cards_keep_the_invariants() {
         writeln!(out, "{}", line.json()).expect("a report line");
         out.flush().expect("the report");
     };
-    for pass in 0..PASSES {
-        for line in pool_pass(pass, &cards) {
-            write(line);
+    let started = Instant::now();
+    run_jobs(&jobs, workers, play_job, |job, line| {
+        if let Some(progress) = &job.progress {
+            println!("{progress}");
         }
+        write(line);
+    });
+    let elapsed = started.elapsed().as_secs_f64();
+    println!(
+        "{failures} of {games} games failed in {elapsed:.2}s ({workers} worker(s)); report in {report}"
+    );
+}
+
+/// One scheduled game in a batch fuzz run.
+struct Job {
+    pass: u64,
+    game: u64,
+    seed: u64,
+    decks: [Vec<(u8, &'static str)>; 2],
+    names: [Vec<&'static str>; 2],
+    card: Option<&'static str>,
+    greedy: bool,
+    progress: Option<String>,
+}
+
+/// The worker count from `raw`, falling back to `1` when absent or invalid, and clamped to
+/// `available`.
+fn parse_worker_limit(raw: Option<&str>, available: usize) -> usize {
+    let available = available.max(1);
+    raw.and_then(|text| text.trim().parse::<usize>().ok())
+        .filter(|&n| n >= 1)
+        .map_or(1, |n| n.min(available))
+}
+
+fn worker_limit() -> usize {
+    let available = std::thread::available_parallelism().map_or(1, usize::from);
+    parse_worker_limit(std::env::var(WORKERS_ENV).ok().as_deref(), available)
+}
+
+/// Runs `jobs` across at most `workers` scoped threads and commits each [`Line`] in `jobs` order.
+fn run_jobs<T: Sync, F>(jobs: &[T], workers: usize, run: F, mut commit: impl FnMut(&T, Line))
+where
+    F: Fn(&T) -> Line + Sync,
+{
+    if jobs.is_empty() {
+        return;
     }
-    if std::env::var_os("VELLUM_FUZZ_SINGLES").is_some() {
-        for (i, &card) in cards.iter().enumerate() {
-            for j in 0..SINGLES_GAMES {
-                let seed = SINGLES_PASS << 32 | (i as u64 * SINGLES_GAMES + j);
-                let deck = fuzz_deck_from(seed, &with_basics(&[card]));
-                let mut line = play(seed, [&deck, &deck], j >= SINGLES_GAMES / 2);
-                line.pass = SINGLES_PASS;
-                line.game = j;
-                line.decks = [vec![card.name], vec![card.name]];
-                line.card = Some(card.name);
-                write(line);
+    let threads = workers.clamp(1, jobs.len());
+    if threads == 1 {
+        for job in jobs {
+            commit(job, run(job));
+        }
+        return;
+    }
+    let next = AtomicUsize::new(0);
+    let (tx, rx) = std::sync::mpsc::channel::<(usize, Line)>();
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            let tx = tx.clone();
+            let next = &next;
+            let run = &run;
+            scope.spawn(move || {
+                loop {
+                    let idx = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(job) = jobs.get(idx) else {
+                        break;
+                    };
+                    let line = run(job);
+                    if tx.send((idx, line)).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        drop(tx);
+        let mut pending: Vec<Option<Line>> = (0..jobs.len()).map(|_| None).collect();
+        let mut next_commit = 0;
+        for (idx, line) in rx {
+            pending[idx] = Some(line);
+            while next_commit < pending.len()
+                && let Some(ready) = pending[next_commit].take()
+            {
+                commit(&jobs[next_commit], ready);
+                next_commit += 1;
             }
         }
-    }
-    println!("{failures} of {games} games failed; report in {report}");
+    });
+}
+
+/// Plays one scheduled batch game and fills in its report metadata.
+fn play_job(job: &Job) -> Line {
+    let mut line = play(
+        job.seed,
+        [job.decks[0].as_slice(), job.decks[1].as_slice()],
+        job.greedy,
+    );
+    line.pass = job.pass;
+    line.game = job.game;
+    line.decks.clone_from(&job.names);
+    line.card = job.card;
+    line
 }
 
 /// The games of pool pass `pass` over `cards`.
-fn pool_pass(pass: u64, cards: &[&'static CardDef]) -> Vec<Line> {
+fn pool_pass_jobs(pass: u64, cards: &[&'static CardDef]) -> Vec<Job> {
     let mut order = cards.to_vec();
     order.sort_unstable_by_key(|c| (rank(pass, c.name), c.name));
     let groups: Vec<&[&'static CardDef]> = order.chunks(FUZZ_NONBASICS).collect();
@@ -103,7 +197,8 @@ fn pool_pass(pass: u64, cards: &[&'static CardDef]) -> Vec<Line> {
         .iter()
         .map(|group| fuzz_deck_from(pass, &with_basics(group)))
         .collect();
-    (0..decks.len().div_ceil(2))
+    let games = decks.len().div_ceil(2);
+    (0..games)
         .map(|g| {
             let (a, b) = (
                 2 * g,
@@ -113,15 +208,40 @@ fn pool_pass(pass: u64, cards: &[&'static CardDef]) -> Vec<Line> {
                     0
                 },
             );
-            let seed = pass << 32 | g as u64;
-            println!("pass {pass}, game {} of {}", g + 1, decks.len().div_ceil(2));
-            let mut line = play(seed, [&decks[a], &decks[b]], pass == PASSES - 1);
-            line.pass = pass;
-            line.game = g as u64;
-            line.decks = [a, b].map(|d| groups[d].iter().map(|c| c.name).collect());
-            line
+            Job {
+                pass,
+                game: g as u64,
+                seed: pass << 32 | g as u64,
+                decks: [decks[a].clone(), decks[b].clone()],
+                names: [a, b].map(|d| groups[d].iter().map(|c| c.name).collect()),
+                card: None,
+                greedy: pass == PASSES - 1,
+                progress: Some(format!("pass {pass}, game {} of {games}", g + 1)),
+            }
         })
         .collect()
+}
+
+/// The singles games over `cards`, half random and half greedy for each card.
+fn singles_jobs(cards: &[&'static CardDef]) -> Vec<Job> {
+    let mut jobs = Vec::with_capacity(cards.len() * usize::try_from(SINGLES_GAMES).unwrap());
+    for (i, &card) in cards.iter().enumerate() {
+        for j in 0..SINGLES_GAMES {
+            let seed = SINGLES_PASS << 32 | (i as u64 * SINGLES_GAMES + j);
+            let deck = fuzz_deck_from(seed, &with_basics(&[card]));
+            jobs.push(Job {
+                pass: SINGLES_PASS,
+                game: j,
+                seed,
+                decks: [deck.clone(), deck],
+                names: [vec![card.name], vec![card.name]],
+                card: Some(card.name),
+                greedy: j >= SINGLES_GAMES / 2,
+                progress: None,
+            });
+        }
+    }
+    jobs
 }
 
 /// `cards` and every basic land, as [`fuzz_deck_from`] takes a pool.
@@ -232,4 +352,121 @@ fn play(seed: u64, decks: [&[(u8, &'static str)]; 2], greedy: bool) -> Line {
         }
     }
     line
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Condvar, Mutex};
+
+    #[test]
+    fn worker_limit_falls_back_to_one_and_clamps_to_available() {
+        assert_eq!(parse_worker_limit(None, 8), 1);
+        assert_eq!(parse_worker_limit(Some(""), 8), 1);
+        assert_eq!(parse_worker_limit(Some("0"), 8), 1);
+        assert_eq!(parse_worker_limit(Some("-2"), 8), 1);
+        assert_eq!(parse_worker_limit(Some("many"), 8), 1);
+        assert_eq!(parse_worker_limit(Some("1"), 8), 1);
+        assert_eq!(parse_worker_limit(Some(" 3 "), 8), 3);
+        assert_eq!(parse_worker_limit(Some("16"), 4), 4);
+        assert_eq!(parse_worker_limit(Some("4"), 0), 1);
+    }
+
+    #[test]
+    fn parallel_run_commits_byte_identical_report_and_bounds_workers() {
+        struct FakeJob {
+            pass: u64,
+            game: u64,
+            seed: u64,
+            card: Option<&'static str>,
+            failure: Option<&'static str>,
+            widened: Option<&'static str>,
+        }
+
+        let jobs = [
+            FakeJob {
+                pass: 0,
+                game: 0,
+                seed: 10,
+                card: None,
+                failure: None,
+                widened: Some("battlefield"),
+            },
+            FakeJob {
+                pass: 0,
+                game: 1,
+                seed: 11,
+                card: None,
+                failure: Some("seed 11: boom"),
+                widened: None,
+            },
+            FakeJob {
+                pass: 2,
+                game: 0,
+                seed: 12,
+                card: None,
+                failure: None,
+                widened: None,
+            },
+            FakeJob {
+                pass: 3,
+                game: 0,
+                seed: 13,
+                card: Some("Ant"),
+                failure: Some("stalled on DecisionsPerTurn (None)"),
+                widened: Some("stack"),
+            },
+        ];
+
+        let run_with = |workers: usize, sync_out_of_order: bool| -> (String, usize) {
+            let active = AtomicUsize::new(0);
+            let peak = AtomicUsize::new(0);
+            let gate = Mutex::new(false);
+            let ready = Condvar::new();
+            let mut out = String::new();
+            run_jobs(
+                &jobs,
+                workers,
+                |job| {
+                    let now = active.fetch_add(1, Ordering::SeqCst) + 1;
+                    peak.fetch_max(now, Ordering::SeqCst);
+                    if sync_out_of_order {
+                        if job.seed == 10 {
+                            // Hold the first job until a later job has finished so the commit
+                            // path must buffer out-of-order completions.
+                            let mut released = gate.lock().unwrap();
+                            while !*released {
+                                released = ready.wait(released).unwrap();
+                            }
+                        } else {
+                            *gate.lock().unwrap() = true;
+                            ready.notify_all();
+                        }
+                    }
+                    active.fetch_sub(1, Ordering::SeqCst);
+                    Line {
+                        pass: job.pass,
+                        game: job.game,
+                        seed: job.seed,
+                        decks: [vec!["Ant"], vec!["Bee"]],
+                        card: job.card,
+                        failure: job.failure.map(str::to_owned),
+                        widened: job.widened,
+                        decisions: Some(42),
+                    }
+                },
+                |_job, line| {
+                    out.push_str(&line.json());
+                    out.push('\n');
+                },
+            );
+            (out, peak.load(Ordering::SeqCst))
+        };
+
+        let (serial, serial_peak) = run_with(1, false);
+        let (parallel, parallel_peak) = run_with(2, true);
+        assert_eq!(serial_peak, 1);
+        assert!(parallel_peak <= 2);
+        assert_eq!(parallel, serial);
+    }
 }

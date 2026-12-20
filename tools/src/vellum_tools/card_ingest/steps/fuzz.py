@@ -22,9 +22,11 @@ games failing the same way share a bucket.
 from __future__ import annotations
 
 import json
+import os
 import re
 import tempfile
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -63,6 +65,22 @@ WIDENED_SHOWN = 20
 # The longest bucket name, past which a failure's text is cut.
 BUCKET_LENGTH = 120
 
+# Conservative cap on concurrent fuzz games inside one test process.
+MAX_WORKERS = 4
+
+
+def worker_grant(env: Mapping[str, str] | None = None) -> int:
+    """The worker count to pass to `batch::` from `IGNITE_CORES`.
+
+    Falls back to 1 when no valid grant is set so standalone runs never
+    oversubscribe the host, and caps the grant at `MAX_WORKERS`.
+    """
+    raw = (os.environ if env is None else env).get("IGNITE_CORES", "").strip()
+    if not raw.isdigit():
+        return 1
+    cores = int(raw)
+    return min(cores, MAX_WORKERS) if cores >= 1 else 1
+
 
 def said(failure: str) -> str:
     """`failure` without the test name and seed that the test's checks put first."""
@@ -89,6 +107,7 @@ def play(names: list[str], singles: bool) -> list[Json] | str:
             **CHECKED,
             "VELLUM_FUZZ_CARDS": str(listed),
             "VELLUM_FUZZ_REPORT": str(report),
+            "VELLUM_FUZZ_JOBS": str(worker_grant()),
         }
         if singles:
             env["VELLUM_FUZZ_SINGLES"] = "1"
