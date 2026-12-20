@@ -23,9 +23,10 @@ use game_play::notice::{Announced, NoticeRun, Place};
 use game_table::table::{HudAnchor, Table};
 use game_table::words::Words;
 use kit_base::data::profiles::SizeClass;
-use kit_base::geometry::Rect;
+use kit_base::geometry::{Rect, zoom_rect};
 use kit_base::tokens::{ratio, size, space};
 use kit_frame::frame::{Anchor, NodeRef};
+use kit_scene::hit::intersection;
 use kit_scene::{Context, Feature, StateUpdate};
 use kit_ui::element::{Element, FloatId, floats};
 use kit_ui::layout::{FloatLook, Layer};
@@ -151,6 +152,8 @@ pub struct Draw<'a> {
     pub notices: &'a [Announced],
     pub now: u64,
     pub table: &'a Table,
+    /// Current bounds of the table anchors, before the flat layer places its floats.
+    pub anchor_bounds: &'a dyn Fn(&NodeRef) -> Option<Rect>,
     pub visible: bool,
 }
 
@@ -158,7 +161,14 @@ impl StateUpdate<NoticeFloats> for Draw<'_> {
     type Output = ();
 
     fn apply(self, state: &mut NoticeFloats) -> (bool, ()) {
-        state.write(self.layer, self.notices, self.now, self.table, self.visible);
+        state.write(
+            self.layer,
+            self.notices,
+            self.now,
+            self.table,
+            self.anchor_bounds,
+            self.visible,
+        );
         (false, ())
     }
 }
@@ -243,6 +253,7 @@ impl NoticeFloats {
         notices: &[Announced],
         now: u64,
         table: &Table,
+        anchor_bounds: &dyn Fn(&NodeRef) -> Option<Rect>,
         visible: bool,
     ) {
         let layout = table.layout();
@@ -275,7 +286,7 @@ impl NoticeFloats {
             };
             let slide = Vec2::Y * slide(announced, now) * units;
             let mut scale = scale(announced, now) * units;
-            let anchor = match (place, layout.bands) {
+            let mut anchor = match (place, layout.bands) {
                 // In a banded layout banners cross the middle, the coin sits above it,
                 // and a scry's pill sits at the end of its player's lands.
                 (Place::Coin, Some(_)) => {
@@ -328,6 +339,15 @@ impl NoticeFloats {
                 }
                 (Place::Pill(player), None) => orb_pill(layer, table, id, player, slide),
             };
+            if let Place::Pill(player) = place {
+                anchor.offset += clear_inspector(
+                    layer,
+                    (id, scale, player),
+                    &anchor,
+                    anchor_bounds(&anchor.to),
+                    table.camera().window.safe_rect(),
+                );
+            }
             layer.anchor_float(
                 id,
                 anchor,
@@ -340,6 +360,75 @@ impl NoticeFloats {
             );
         }
     }
+}
+
+/// Keeps the notice readable when the inspector crosses its usual position above the life
+/// orb or beside the lands. Try the nearer side first to keep the pill in the same band.
+fn clear_inspector(
+    layer: &Layer,
+    (id, scale, player): (FloatId, f32, Side),
+    anchor: &Anchor,
+    target: Option<Rect>,
+    safe: Rect,
+) -> Vec2 {
+    let (Some(inspector), Some(target), Some(size)) = (
+        layer.float_rect(floats::INSPECTOR),
+        target,
+        layer.float_size(id),
+    ) else {
+        return Vec2::ZERO;
+    };
+    let corner = anchor.corner(target, size);
+    let pill = zoom_rect(
+        Rect {
+            x: corner.x,
+            y: corner.y,
+            width: size.x,
+            height: size.y,
+        },
+        (corner + size / 2.0, scale),
+    );
+    if intersection(pill, inspector).is_none() {
+        return Vec2::ZERO;
+    }
+    let mut across = [
+        inspector.x - pill.right() - space::S,
+        inspector.right() - pill.x + space::S,
+    ];
+    if across[1].abs() < across[0].abs() {
+        across.swap(0, 1);
+    }
+    let toward_middle = if player == Side::YOU {
+        inspector.y - pill.bottom() - space::S
+    } else {
+        inspector.bottom() - pill.y + space::S
+    };
+    [
+        Vec2::X * across[0],
+        Vec2::X * across[1],
+        Vec2::Y * toward_middle,
+    ]
+    .into_iter()
+    .find(|offset| {
+        let shifted = Rect {
+            x: pill.x + offset.x,
+            y: pill.y + offset.y,
+            ..pill
+        };
+        if shifted.x < safe.x
+            || shifted.right() > safe.right()
+            || shifted.y < safe.y
+            || shifted.bottom() > safe.bottom()
+        {
+            return false;
+        }
+        let mut clear = true;
+        layer.live_controls(id, |_, control| {
+            clear &= intersection(shifted, control).is_none();
+        });
+        clear
+    })
+    .unwrap_or(Vec2::ZERO)
 }
 
 /// The pill faces the middle of the table, clear of the orb artwork. A life gain can

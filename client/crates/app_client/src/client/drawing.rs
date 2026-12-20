@@ -338,6 +338,7 @@ fn update_hud_features(
         notices: show.notices(),
         now: table_now,
         table,
+        anchor_bounds: &|target| builder.anchor_bounds(target),
         visible: visible && !opening,
     });
     // Solve the HUD floats' anchors before sampling the step banner so that `Banner::write`
