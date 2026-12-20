@@ -65,7 +65,7 @@ mod platform {
         // SAFETY: `buffer` is writable for `size` `u16` elements, and `size` is updated to the
         // number of characters written, excluding the terminating NUL.
         let ok = unsafe { GetUserNameExW(NameDisplay, buffer.as_mut_ptr(), &raw mut size) };
-        if ok == 0 {
+        if !ok {
             return None;
         }
         Some(String::from_utf16_lossy(&buffer[..size as usize]))
