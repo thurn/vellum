@@ -119,7 +119,10 @@ fn commander_games_keep_the_invariants() {
         }
     }
     if std::env::var_os("VELLUM_FUZZ_GAMES").is_some() {
-        println!("{n} four-seat Commander games, {} stalled: {stalls:?}", stalls.len());
+        println!(
+            "{n} four-seat Commander games, {} stalled: {stalls:?}",
+            stalls.len()
+        );
     }
 }
 
