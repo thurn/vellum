@@ -2,7 +2,7 @@
 
 use vellum_card::{CastFace, Duration, Effect};
 
-use super::super::super::operands::objects;
+use super::super::super::operands::objects_in;
 use super::Kind;
 
 /// A permission for other cards. One that lasts until the end of the next turn also lasts
@@ -24,7 +24,7 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
         duration,
         terms,
     };
-    for (name, cards) in objects(cards) {
+    for (name, cards) in objects_in(cards, &|cards| permit(cards, duration)) {
         add(Kind::EffectObjects, name, permit(cards, duration));
     }
     if duration == Duration::EndOfYourNextTurn {

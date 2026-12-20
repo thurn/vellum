@@ -4,7 +4,7 @@ use vellum_card::{Condition, Effect, Regeneration};
 
 use super::super::continuous::rules;
 use super::super::operands::{
-    amounts, chooser, counters, objects, objects_of, player_count, players, preparation, zones,
+    amounts, chooser, counters, objects, objects_in, objects_of, player_count, players, preparation, zones,
 };
 use super::super::{Kind, LINKED, Neighbours, leak, leak_slice};
 
@@ -119,7 +119,14 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                     },
                 );
             }
-            for (name, among) in objects(among) {
+            let choose = |among| Effect::Choose {
+                player,
+                among,
+                prompt,
+                optional,
+                hidden,
+            };
+            for (name, among) in objects_in(among, &choose) {
                 add(
                     Kind::EffectObjects,
                     name,
@@ -148,7 +155,13 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             for (name, count) in amounts(count) {
                 add(Kind::Amount, name, build(player, count));
             }
-            for (name, among) in objects(among) {
+            let choose = |among| Effect::ChooseCards {
+                player,
+                among,
+                count,
+                prompt,
+            };
+            for (name, among) in objects_in(among, &choose) {
                 let changed = Effect::ChooseCards {
                     player,
                     among,
@@ -162,16 +175,16 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             sacrifice::neighbours(*effect, &mut add);
         }
         Effect::ChooseAtRandom(among) => {
-            for (name, among) in objects(among) {
-                add(Kind::EffectObjects, name, Effect::ChooseAtRandom(among));
-            }
+            objects_of(among, Effect::ChooseAtRandom, &mut add);
         }
         Effect::LookAt { player, cards } => {
             for (name, player) in chooser(player) {
                 add(Kind::EffectPlayers, name, Effect::LookAt { player, cards });
             }
+            objects_of(cards, |cards| Effect::LookAt { player, cards }, &mut add);
         }
         Effect::CounterInto { spells, zone } => {
+            objects_of(spells, |spells| Effect::CounterInto { spells, zone }, &mut add);
             for (name, zone) in zones(zone) {
                 add(
                     Kind::Destination,
@@ -196,16 +209,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                     regeneration: other,
                 },
             );
-            for (name, which) in objects(which) {
-                add(
-                    Kind::EffectObjects,
-                    name,
-                    Effect::Destroy {
-                        objects: which,
-                        regeneration,
-                    },
-                );
-            }
+            let destroy = |objects| Effect::Destroy {
+                objects,
+                regeneration,
+            };
+            objects_of(which, destroy, &mut add);
         }
         Effect::Counter(o) => objects_of(o, Effect::Counter, &mut add),
         Effect::Regenerate(o) => objects_of(o, Effect::Regenerate, &mut add),
@@ -224,11 +232,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::ReturnToHand(o) => objects_of(o, Effect::ReturnToHand, &mut add),
         Effect::PutIntoGraveyard(o) => objects_of(o, Effect::PutIntoGraveyard, &mut add),
         Effect::ReturnToBattlefield(o) => objects_of(o, Effect::ReturnToBattlefield, &mut add),
-        Effect::ReturnTransformed {
-            cards,
-            under: Some(controller),
-        } => {
-            faces::return_under(cards, controller, &mut add);
+        Effect::ReturnTransformed { cards, under } => {
+            objects_of(cards, |cards| Effect::ReturnTransformed { cards, under }, &mut add);
+            if let Some(controller) = under {
+                faces::return_under(cards, controller, &mut add);
+            }
         }
         Effect::PutOntoBattlefield(onto) => battlefield::put_onto(onto, &mut add),
         Effect::GainFlashback(o) => objects_of(o, Effect::GainFlashback, &mut add),
@@ -236,16 +244,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             objects: which,
             position,
         } => {
-            for (name, which) in objects(which) {
-                add(
-                    Kind::EffectObjects,
-                    name,
-                    Effect::PutIntoLibrary {
-                        objects: which,
-                        position,
-                    },
-                );
-            }
+            let put = |objects| Effect::PutIntoLibrary { objects, position };
+            objects_of(which, put, &mut add);
         }
         Effect::PutBack { player, count } => {
             player_count(
@@ -270,6 +270,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 let shuffled = Effect::ShuffleInto { player, cards };
                 add(Kind::EffectPlayers, name, shuffled);
             }
+            objects_of(cards, |cards| Effect::ShuffleInto { player, cards }, &mut add);
         }
         Effect::Dig {
             player,
@@ -380,6 +381,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             for (name, count) in amounts(count) {
                 add(Kind::Amount, name, Effect::Earthbend { target, count });
             }
+            objects_of(target, |target| Effect::Earthbend { target, count }, &mut add);
         }
         Effect::Manifest(m) => {
             // Manifest and cloak differ by ward {2} on the face-down permanent.
@@ -431,19 +433,17 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             except,
             arrival,
         } => {
+            let copies = |of, count| Effect::CreateCopies {
+                player,
+                of,
+                count,
+                except,
+                arrival,
+            };
             for (name, count) in amounts(count) {
-                add(
-                    Kind::Amount,
-                    name,
-                    Effect::CreateCopies {
-                        player,
-                        of,
-                        count,
-                        except,
-                        arrival,
-                    },
-                );
+                add(Kind::Amount, name, copies(of, count));
             }
+            objects_of(of, |of| copies(of, count), &mut add);
         }
         Effect::CopySpell {
             spells,
@@ -462,6 +462,14 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             for (name, count) in amounts(count) {
                 add(Kind::Amount, name, copy(count, except, new_targets));
             }
+            let other = |spells| Effect::CopySpell {
+                spells,
+                count,
+                except,
+                new_targets,
+                controller,
+            };
+            objects_of(spells, other, &mut add);
             add(
                 Kind::CopyTargets,
                 format!("new_targets {}", !new_targets),
@@ -490,9 +498,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 kind,
                 count,
             };
-            for (name, which) in objects(which) {
-                add(Kind::EffectObjects, name, build(which, kind, count));
-            }
+            objects_of(which, |which| build(which, kind, count), &mut add);
             for (name, count) in amounts(count) {
                 add(Kind::Amount, name, build(which, kind, count));
             }
@@ -506,18 +512,13 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             count,
             up_to,
         } => {
-            for (name, which) in objects(which) {
-                add(
-                    Kind::EffectObjects,
-                    name,
-                    Effect::RemoveCounters {
-                        objects: which,
-                        kind,
-                        count,
-                        up_to,
-                    },
-                );
-            }
+            let remove = |objects| Effect::RemoveCounters {
+                objects,
+                kind,
+                count,
+                up_to,
+            };
+            objects_of(which, remove, &mut add);
             for (name, count) in amounts(count) {
                 add(
                     Kind::Amount,
@@ -542,10 +543,10 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                     to: from,
                 },
             );
-            for (name, from) in objects(from) {
+            for (name, from) in objects_in(from, &|from| Effect::MoveCounter { kind, from, to }) {
                 add(Kind::EffectObjects, format!("from {name}"), Effect::MoveCounter { kind, from, to });
             }
-            for (name, to) in objects(to) {
+            for (name, to) in objects_in(to, &|to| Effect::MoveCounter { kind, from, to }) {
                 add(Kind::EffectObjects, format!("to {name}"), Effect::MoveCounter { kind, from, to });
             }
         }
@@ -556,14 +557,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Modify { .. } => modify::modify(effect, &mut add),
         Effect::ChangeText { .. } => modify::change_text(effect, &mut add),
         Effect::ExchangeControl(first, second) => {
-            for (name, first) in objects(first) {
-                add(
-                    Kind::EffectObjects,
-                    name,
-                    Effect::ExchangeControl(first, second),
-                );
-            }
-            for (name, second) in objects(second) {
+            let exchange = |first| Effect::ExchangeControl(first, second);
+            objects_of(first, exchange, &mut add);
+            for (name, second) in objects_in(second, &|second| Effect::ExchangeControl(first, second)) {
                 add(
                     Kind::EffectObjects,
                     format!("second: {name}"),
@@ -572,10 +568,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::Fight(first, second) => {
-            for (name, first) in objects(first) {
-                add(Kind::EffectObjects, name, Effect::Fight(first, second));
-            }
-            for (name, second) in objects(second) {
+            objects_of(first, |first| Effect::Fight(first, second), &mut add);
+            for (name, second) in objects_in(second, &|second| Effect::Fight(first, second)) {
                 let second_name = format!("second: {name}");
                 add(Kind::EffectObjects, second_name, Effect::Fight(first, second));
             }
@@ -592,22 +586,14 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 except,
                 duration,
             };
-            for (name, which) in objects(which) {
-                add(Kind::EffectObjects, name, copy(which, of));
-            }
-            for (name, of) in objects(of) {
+            objects_of(which, |which| copy(which, of), &mut add);
+            for (name, of) in objects_in(of, &|of| copy(which, of)) {
                 add(Kind::EffectObjects, format!("of: {name}"), copy(which, of));
             }
         }
         Effect::Attach { objects: which, to } => {
-            for (name, which) in objects(which) {
-                add(
-                    Kind::EffectObjects,
-                    name,
-                    Effect::Attach { objects: which, to },
-                );
-            }
-            for (name, to) in objects(to) {
+            objects_of(which, |objects| Effect::Attach { objects, to }, &mut add);
+            for (name, to) in objects_in(to, &|to| Effect::Attach { objects: which, to }) {
                 add(
                     Kind::EffectObjects,
                     format!("to: {name}"),
@@ -633,17 +619,12 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                     },
                 );
             }
-            for (name, permanents) in objects(permanents) {
-                add(
-                    Kind::EffectObjects,
-                    name,
-                    Effect::UntapUpTo {
-                        player,
-                        count,
-                        permanents,
-                    },
-                );
-            }
+            let untap = |permanents| Effect::UntapUpTo {
+                player,
+                count,
+                permanents,
+            };
+            objects_of(permanents, untap, &mut add);
         }
         Effect::Delay {
             ability,
@@ -662,17 +643,13 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                     },
                 );
             }
-            for (name, which) in object.map(objects).unwrap_or_default() {
-                let object = Some(which);
-                add(
-                    Kind::EffectObjects,
-                    name,
-                    Effect::Delay {
-                        ability,
-                        carrying,
-                        object,
-                    },
-                );
+            if let Some(which) = object {
+                let delay = |which| Effect::Delay {
+                    ability,
+                    carrying,
+                    object: Some(which),
+                };
+                objects_of(which, delay, &mut add);
             }
         }
         Effect::WinGame(player) => {
@@ -736,19 +713,28 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 );
             }
         }
-        Effect::Transform(_) | Effect::Flip(_) | Effect::Meld(_) => faces::turned(effect, &mut add),
+        Effect::Transform(o) => {
+            faces::turned(effect, &mut add);
+            objects_of(o, Effect::Transform, &mut add);
+        }
+        Effect::Flip(o) => {
+            faces::turned(effect, &mut add);
+            objects_of(o, Effect::Flip, &mut add);
+        }
+        Effect::Meld(_) => faces::turned(effect, &mut add),
+        Effect::ExileLinked(o) => objects_of(o, Effect::ExileLinked, &mut add),
+        Effect::Reveal(o) => objects_of(o, Effect::Reveal, &mut add),
+        Effect::Explore(o) => objects_of(o, Effect::Explore, &mut add),
+        Effect::Mutate(o) => objects_of(o, Effect::Mutate, &mut add),
+        Effect::RemoveAllCounters(o) => objects_of(o, Effect::RemoveAllCounters, &mut add),
+        Effect::DoubleCounters { objects, kind } => {
+            objects_of(objects, |objects| Effect::DoubleCounters { objects, kind }, &mut add);
+        }
         // Cumulative upkeep's and ward's costs are the ability's, not the instruction's.
         Effect::CumulativeUpkeep
         | Effect::OnStack(_)
-        | Effect::ExileLinked(_)
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }
-        | Effect::ReturnTransformed { under: None, .. }
-        | Effect::Reveal(_)
-        | Effect::Explore(_)
-        | Effect::Mutate(_)
-        | Effect::RemoveAllCounters(_)
-        | Effect::DoubleCounters { .. }
         | Effect::Monstrosity(_)
         | Effect::Adapt(_)
         | Effect::ChooseValue { .. }

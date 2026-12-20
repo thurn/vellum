@@ -43,7 +43,7 @@ mod targets;
 #[cfg(test)]
 mod tests;
 
-use abilities::{ability_neighbours, preserve};
+use abilities::{ability_neighbours, placed, preserve};
 
 /// A card's definition with one node replaced.
 pub(super) struct Mutant {
@@ -589,7 +589,7 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
                 let found = covered(
                     &at,
                     |visit| ability.walk(visit),
-                    || ability_neighbours(ability, list, (!granted).then_some(face), &at),
+                    || ability_neighbours(ability, list, (!granted).then_some(face), &at, &placed(def, f, granted, i)),
                 );
                 for (node, kind, neighbour, changed) in found {
                     if !reads_link && neighbour.starts_with(LINKED) {

@@ -1,8 +1,10 @@
 //! Neighbours of an ability's interface, and reinserting its changed effect.
 
+use std::rc::Rc;
+
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AbilityKind, BasicLandTypes, Behavior, Condition, Cost, Dealing, DealtTo, Designation,
+    Ability, AbilityKind, CardDef, Modal, Mode, BasicLandTypes, Behavior, Condition, Cost, Dealing, DealtTo, Designation,
     Effect, Face, Filter, ManaColor, ManaSet, Subject, Timing, Trigger, TriggerEvent, TurnStep,
     ZoneSet,
 };
@@ -13,14 +15,46 @@ use super::{
     Kind, Neighbours, at as at_node, continuous, costs, effects, leak, leak_slice, operands,
 };
 
+/// Whether an ability put in place of the one being examined leaves a definition the check
+/// accepts.
+pub(super) type Placed = Rc<dyn Fn(Ability) -> bool>;
+
+/// Whether `def` with its `i`th ability of face `f` (of the abilities it grants, if `granted`)
+/// replaced passes the definition check.
+pub(super) fn placed(def: &'static CardDef, f: usize, granted: bool, i: usize) -> Placed {
+    Rc::new(move |changed| {
+        let face = &def.faces[f];
+        let list = if granted { face.grants } else { face.abilities };
+        let mut abilities = list.to_vec();
+        abilities[i] = changed;
+        let abilities = leak_slice(abilities);
+        let face = if granted {
+            super::with(face, face.abilities, abilities)
+        } else {
+            super::with(face, abilities, face.grants)
+        };
+        super::with_face(def, f, face).check().is_ok()
+    })
+}
+
+/// The check for an instruction of an ability's effect that `rebuild` puts in that ability.
+fn instruction_check(
+    valid: &Placed,
+    rebuild: impl Fn(&'static Effect) -> Ability + 'static,
+) -> effects::Valid {
+    let valid = Rc::clone(valid);
+    Rc::new(move |changed| valid(rebuild(leak(changed))))
+}
+
 pub(super) fn ability_neighbours(
     ability: &Ability,
     siblings: &[Ability],
     face: Option<&Face>,
     at: &str,
+    valid: &Placed,
 ) -> Vec<(String, Kind, String, Ability)> {
     super::targets::targeting(ability.targets(), || {
-        own_neighbours(ability, siblings, face, at)
+        own_neighbours(ability, siblings, face, at, valid)
     })
 }
 
@@ -30,6 +64,7 @@ fn own_neighbours(
     siblings: &[Ability],
     face: Option<&Face>,
     at: &str,
+    valid: &Placed,
 ) -> Vec<(String, Kind, String, Ability)> {
     let mut out = Vec::new();
     let at_ability = at;
@@ -105,11 +140,16 @@ fn own_neighbours(
     for (field, kind, name, changed) in target_neighbours(ability, at_ability) {
         add(&field, kind, name, changed);
     }
+    if let Some(modal) = ability.modes() {
+        mode_neighbours(ability, modal, at, valid, &mut out);
+    }
     if ability.kind() == AbilityKind::Mana {
-        after_mana(ability, at, &mut out);
+        after_mana(ability, at, valid, &mut out);
     } else if let Behavior::Data(effect) = ability.body() {
         let mut effects = Vec::new();
-        effects::effect_neighbours(effect, at, &mut effects);
+        let base = *ability;
+        let check = instruction_check(valid, move |changed| base.effect(changed));
+        effects::checking(Some(check), || effects::effect_neighbours(effect, at, &mut effects));
         for (node, kind, neighbour, changed) in effects {
             let node = if neighbour.starts_with("rule ") && node == at {
                 format!("{at}, rule")
@@ -127,12 +167,65 @@ fn own_neighbours(
     out
 }
 
-fn after_mana(ability: &Ability, at: &str, out: &mut Vec<(String, Kind, String, Ability)>) {
+/// The neighbours of each mode of a modal ability: each part of its targets' filters, and each
+/// node of its effect, with the mode's own targets as the ones its instructions can name.
+fn mode_neighbours(
+    ability: &Ability,
+    modal: &'static Modal,
+    at: &str,
+    valid: &Placed,
+    out: &mut Vec<(String, Kind, String, Ability)>,
+) {
+    for (m, mode) in modal.modes.iter().enumerate() {
+        let base = *ability;
+        let with_mode = move |changed: Mode| {
+            let mut modes = modal.modes.to_vec();
+            modes[m] = changed;
+            base.with_modes(leak(Modal {
+                modes: leak_slice(modes),
+                ..*modal
+            }))
+        };
+        let at = format!("{at}, mode {m}");
+        for (field, kind, name, changed) in target_neighbours(&mode.ability(), &at) {
+            let targets = changed.targets();
+            let changed = with_mode(Mode { targets, ..*mode });
+            out.push((format!("{at}, {field}"), kind, name, changed));
+        }
+        let mut effects = Vec::new();
+        let mode = *mode;
+        let check = instruction_check(valid, move |effect| with_mode(Mode { effect, ..mode }));
+        super::targets::targeting(mode.targets, || {
+            effects::checking(Some(check), || {
+                effects::effect_neighbours(mode.effect, &at, &mut effects);
+            });
+        });
+        for (node, kind, neighbour, changed) in effects {
+            let effect = leak(changed);
+            out.push((node, kind, neighbour, with_mode(Mode { effect, ..mode })));
+        }
+    }
+}
+
+fn after_mana(
+    ability: &Ability,
+    at: &str,
+    valid: &Placed,
+    out: &mut Vec<(String, Kind, String, Ability)>,
+) {
     // The first instruction must add the advertised mana to the controller. Later
     // instructions can name other players even when they also say "you".
     for (i, step) in ability.after_mana().iter().enumerate() {
         let mut effects = Vec::new();
-        effects::effect_neighbours(step, &format!("{at}, step {}", i + 1), &mut effects);
+        let base = *ability;
+        let rest = ability.after_mana();
+        let check = instruction_check(valid, move |changed| {
+            let mut rest = rest.to_vec();
+            rest[i] = *changed;
+            mana_ability(&base, *base.cost(), base.produces(), &rest)
+        });
+        let at = format!("{at}, step {}", i + 1);
+        effects::checking(Some(check), || effects::effect_neighbours(step, &at, &mut effects));
         for (node, kind, name, effect) in effects {
             let mut rest = ability.after_mana().to_vec();
             rest[i] = effect;

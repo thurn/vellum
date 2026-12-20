@@ -2,20 +2,14 @@
 
 use vellum_card::{Departure, Effect, Objects};
 
-use super::{Kind, objects};
+use super::{Kind, objects_of};
 
 pub(super) fn exiled_instead(
     which: Objects,
     of: Departure,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    for (name, objects) in objects(which) {
-        add(
-            Kind::EffectObjects,
-            name,
-            Effect::ExiledInstead { objects, of },
-        );
-    }
+    objects_of(which, |objects| Effect::ExiledInstead { objects, of }, add);
     let (name, other) = match of {
         Departure::Dying => ("if it would leave", Departure::Leaving),
         Departure::Leaving => ("if it would die this turn", Departure::Dying),

@@ -341,8 +341,79 @@ pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
             out.extend(other_targets(None));
             out
         }
+        _ => sets(which),
+    }
+}
+
+/// [`other_objects`] for a set made of another set or of a player and an amount.
+fn sets(which: Objects) -> Neighbours<Objects> {
+    match which {
+        // "Each creature" for "each other creature", and the set's own neighbours.
+        Objects::Other(inner) => {
+            let mut out = vec![("not other".to_owned(), *inner)];
+            out.extend(
+                other_objects(*inner)
+                    .into_iter()
+                    .map(|(name, set)| (name, Objects::Other(leak(set)))),
+            );
+            out
+        }
+        // The whole set, the objects the instruction before acted on included.
+        Objects::ExceptThose(inner) => vec![("not except those".to_owned(), *inner)],
+        Objects::LibraryTop { players: who, count } => {
+            let mut out: Neighbours<Objects> = players(*who)
+                .into_iter()
+                .map(|(name, p)| {
+                    let players = leak(p);
+                    (name, Objects::LibraryTop { players, count })
+                })
+                .collect();
+            out.extend(amounts(*count).into_iter().map(|(name, n)| {
+                let count = leak(n);
+                (name, Objects::LibraryTop { players: who, count })
+            }));
+            out
+        }
+        Objects::DrawnThisTurn(who) => players(*who)
+            .into_iter()
+            .map(|(name, p)| (name, Objects::DrawnThisTurn(leak(p))))
+            .collect(),
         _ => Vec::new(),
     }
+}
+
+/// The objects an instruction could have named instead of one it names one at a time:
+/// the ability's source and its targets for what the instruction before acted on, for what the
+/// ability triggered on and for the object a "for each" is being done for, the source for what
+/// it is attached to, the whole of what the ability triggered on for the part of it still in a
+/// zone, and the carried objects with and without "you control". Whether the definition can
+/// still read the one put in its place (an object an earlier instruction moved, a result no
+/// instruction before made) is the definition check's to say ([`objects_in`]).
+fn references(which: Objects) -> Neighbours<Objects> {
+    let named = |o: Objects| (format!("Objects::{o:?}"), o);
+    match which {
+        Objects::Those | Objects::TriggeredOn | Objects::Each => {
+            let mut out = vec![named(Objects::This)];
+            out.extend(other_targets(None));
+            out
+        }
+        Objects::LastOfThose => vec![named(Objects::Those)],
+        Objects::TriggeredOnIn(_) => vec![named(Objects::TriggeredOn)],
+        Objects::AttachedTo => vec![named(Objects::This)],
+        Objects::Carried => vec![named(Objects::CarriedYouControl)],
+        Objects::CarriedYouControl => vec![named(Objects::Carried)],
+        _ => Vec::new(),
+    }
+}
+
+/// The neighbours of the objects an instruction names, as `build` puts each in the
+/// instruction, keeping and counting only those the definition check accepts
+/// ([`super::effects::accepted`]).
+pub(super) fn objects_in(which: Objects, build: &dyn Fn(Objects) -> Effect) -> Neighbours<Objects> {
+    let mut found = other_objects(which);
+    found.extend(references(which));
+    found.retain(|&(_, changed)| super::effects::accepted(build(changed)));
+    here("Objects", &which, found)
 }
 
 /// Each target of the ability whose neighbours are being made but `but`.
@@ -453,7 +524,7 @@ pub(super) fn objects_of(
     build: impl Fn(Objects) -> Effect,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    for (name, which) in objects(which) {
+    for (name, which) in objects_in(which, &build) {
         add(Kind::EffectObjects, name, build(which));
     }
 }

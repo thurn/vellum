@@ -1,6 +1,41 @@
 //! Neighbours of the instructions in an ability's effect.
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use super::{Kind, at as at_node, leak, leak_slice, noted, operands};
 use vellum_card::{Effect, Stop};
+
+/// Whether an instruction put in place of the one being examined leaves a definition that
+/// the definition check accepts.
+pub(super) type Valid = Rc<dyn Fn(Effect) -> bool>;
+
+thread_local! {
+    /// The check for the instruction being examined, or `None` where nothing places it in a
+    /// whole definition, and every replacement is kept.
+    static VALID: RefCell<Option<Valid>> = const { RefCell::new(None) };
+}
+
+/// Runs `f` with `valid` as the check for the instruction being examined.
+pub(super) fn checking<R>(valid: Option<Valid>, f: impl FnOnce() -> R) -> R {
+    let outer = VALID.replace(valid);
+    let out = f();
+    VALID.set(outer);
+    out
+}
+
+/// Whether `changed`, in place of the instruction being examined, leaves a definition the check
+/// accepts. A mutant the check refuses is no mutant, so a site counts only those it accepts.
+pub(super) fn accepted(changed: Effect) -> bool {
+    VALID.with_borrow(Clone::clone).is_none_or(|valid| valid(changed))
+}
+
+/// The check for an instruction that `rebuild` puts in place of a child of the one being
+/// examined.
+fn nested(rebuild: &Rc<dyn Fn(&'static Effect) -> Effect>) -> Option<Valid> {
+    let outer = VALID.with_borrow(Clone::clone)?;
+    let rebuild = Rc::clone(rebuild);
+    Some(Rc::new(move |changed| outer(rebuild(leak(changed)))))
+}
 
 mod instructions;
 use instructions::local;
@@ -17,9 +52,9 @@ pub(super) fn effect_neighbours(
     }
     // A neighbour of a child, with the child replaced in this node.
     let mut child =
-        |child: &'static Effect, at: String, rebuild: &dyn Fn(&'static Effect) -> Effect| {
+        |child: &'static Effect, at: String, rebuild: Rc<dyn Fn(&'static Effect) -> Effect>| {
             let mut inner = Vec::new();
-            effect_neighbours(child, &at, &mut inner);
+            checking(nested(&rebuild), || effect_neighbours(child, &at, &mut inner));
             for (node, kind, neighbour, changed) in inner {
                 out.push((node, kind, neighbour, rebuild(leak(changed))));
             }
@@ -27,11 +62,11 @@ pub(super) fn effect_neighbours(
     match *effect {
         Effect::Sequence(effects) => {
             for (i, step) in effects.iter().enumerate() {
-                child(step, format!("{at}, step {i}"), &|changed| {
+                child(step, format!("{at}, step {i}"), Rc::new(move |changed| {
                     let mut steps = effects.to_vec();
                     steps[i] = *changed;
                     Effect::Sequence(leak_slice(steps))
-                });
+                }));
             }
         }
         Effect::If {
@@ -39,54 +74,54 @@ pub(super) fn effect_neighbours(
             then,
             otherwise,
         } => {
-            child(then, format!("{at}, then"), &|then| Effect::If {
+            child(then, format!("{at}, then"), Rc::new(move |then| Effect::If {
                 condition,
                 then,
                 otherwise,
-            });
+            }));
             if let Some(otherwise) = otherwise {
-                child(otherwise, format!("{at}, otherwise"), &|otherwise| {
+                child(otherwise, format!("{at}, otherwise"), Rc::new(move |otherwise| {
                     Effect::If {
                         condition,
                         then,
                         otherwise: Some(otherwise),
                     }
-                });
+                }));
             }
         }
         Effect::May { player, effect } => {
-            child(effect, format!("{at}, inside"), &|effect| Effect::May {
+            child(effect, format!("{at}, inside"), Rc::new(move |effect| Effect::May {
                 player,
                 effect,
-            });
+            }));
         }
         Effect::Unless {
             effect,
             player,
             cost,
         } => {
-            child(effect, format!("{at}, inside"), &|effect| Effect::Unless {
+            child(effect, format!("{at}, inside"), Rc::new(move |effect| Effect::Unless {
                 effect,
                 player,
                 cost,
-            });
+            }));
         }
         Effect::ForEachPlayer { players, effect } => {
-            child(effect, format!("{at}, inside"), &|effect| {
+            child(effect, format!("{at}, inside"), Rc::new(move |effect| {
                 Effect::ForEachPlayer { players, effect }
-            });
+            }));
         }
         Effect::ForEachObject { objects, effect } => {
-            child(effect, format!("{at}, inside"), &|effect| {
+            child(effect, format!("{at}, inside"), Rc::new(move |effect| {
                 Effect::ForEachObject { objects, effect }
-            });
+            }));
         }
         Effect::Repeat { player, body, stop } => {
-            child(body, format!("{at}, inside"), &|body| Effect::Repeat {
+            child(body, format!("{at}, inside"), Rc::new(move |body| Effect::Repeat {
                 player,
                 body,
                 stop,
-            });
+            }));
         }
         Effect::RollDie(vellum_card::Roll {
             player,
@@ -95,7 +130,7 @@ pub(super) fn effect_neighbours(
         }) => {
             for (row, result) in results.iter().enumerate() {
                 for (i, step) in result.effect.iter().enumerate() {
-                    child(step, format!("{at}, row {row} step {i}"), &|changed| {
+                    child(step, format!("{at}, row {row} step {i}"), Rc::new(move |changed| {
                         let mut steps = result.effect.to_vec();
                         steps[i] = *changed;
                         let mut rows = results.to_vec();
@@ -105,7 +140,7 @@ pub(super) fn effect_neighbours(
                             sides,
                             results: leak_slice(rows),
                         })
-                    });
+                    }));
                 }
             }
         }

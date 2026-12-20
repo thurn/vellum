@@ -2,7 +2,7 @@
 
 use vellum_card::{Effect, KeywordEffect};
 
-use super::super::super::operands::{amounts, objects, player_count, players};
+use super::super::super::operands::{amounts, objects_in, player_count, players};
 use super::super::super::{Kind, leak};
 
 pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -23,6 +23,10 @@ pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, 
             for (name, count) in amounts(count) {
                 let changed = KeywordEffect::Connive { objects, count };
                 add(Kind::Amount, name, Effect::Keyword(leak(changed)));
+            }
+            let connive = |objects| Effect::Keyword(leak(KeywordEffect::Connive { objects, count }));
+            for (name, objects) in objects_in(objects, &connive) {
+                add(Kind::EffectObjects, name, connive(objects));
             }
         }
         KeywordEffect::Learn(player) => {
@@ -50,13 +54,15 @@ pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, 
         | KeywordEffect::Echo
         | KeywordEffect::ExileFaceDown(_) => {}
         KeywordEffect::BecomeRenowned(objects_now) => {
-            for (name, changed) in objects(objects_now) {
+            let renowned = |o| Effect::Keyword(leak(KeywordEffect::BecomeRenowned(o)));
+            for (name, changed) in objects_in(objects_now, &renowned) {
                 let changed = KeywordEffect::BecomeRenowned(changed);
                 add(Kind::EffectObjects, name, Effect::Keyword(leak(changed)));
             }
         }
         KeywordEffect::BecomeSaddled(objects_now) => {
-            for (name, changed) in objects(objects_now) {
+            let saddled = |o| Effect::Keyword(leak(KeywordEffect::BecomeSaddled(o)));
+            for (name, changed) in objects_in(objects_now, &saddled) {
                 let changed = KeywordEffect::BecomeSaddled(changed);
                 add(Kind::EffectObjects, name, Effect::Keyword(leak(changed)));
             }
@@ -88,7 +94,8 @@ pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, 
                 let changed = KeywordEffect::CreateAttached { player, token, to };
                 add(Kind::EffectPlayers, name, Effect::Keyword(leak(changed)));
             }
-            for (name, to) in objects(to) {
+            let attached = |to| Effect::Keyword(leak(KeywordEffect::CreateAttached { player, token, to }));
+            for (name, to) in objects_in(to, &attached) {
                 let changed = KeywordEffect::CreateAttached { player, token, to };
                 add(
                     Kind::EffectObjects,

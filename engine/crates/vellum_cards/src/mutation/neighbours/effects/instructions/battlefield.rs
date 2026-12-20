@@ -3,13 +3,14 @@
 use vellum_card::{Effect, Players, PutOnto};
 
 use super::super::super::operands::single;
-use super::{Kind, LINKED, leak, objects};
+use super::{Kind, LINKED, leak, objects_in};
 
 pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String, Effect)) {
     let mut put = |kind, name: String, changed: PutOnto| {
         add(kind, name, Effect::PutOntoBattlefield(leak(changed)));
     };
-    for (name, objects) in objects(onto.objects) {
+    let onto_with = |objects| Effect::PutOntoBattlefield(leak(PutOnto { objects, ..*onto }));
+    for (name, objects) in objects_in(onto.objects, &onto_with) {
         put(Kind::EffectObjects, name, PutOnto { objects, ..*onto });
     }
     match onto.under {
