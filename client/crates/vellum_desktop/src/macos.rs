@@ -23,6 +23,9 @@ use winit::dpi::PhysicalPosition;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 
+#[path = "macos_text.rs"]
+mod text;
+
 define_class!(
     // SAFETY: a subclass of `NSView` that overrides only `hitTest:`, and has no `Drop`.
     #[unsafe(super(NSView, objc2_app_kit::NSResponder, NSObject))]
@@ -42,6 +45,7 @@ define_class!(
 
 /// The view over the window's content that holds the layer the library draws into.
 pub struct Surface {
+    pub text: text::Overlay,
     view: Retained<MetalView>,
     layer: Retained<CAMetalLayer>,
 }
@@ -65,7 +69,11 @@ impl Surface {
                 | NSAutoresizingMaskOptions::ViewHeightSizable,
         );
         content.addSubview(&view);
-        let surface = Surface { view, layer };
+        let surface = Surface {
+            view,
+            layer,
+            text: text::Overlay::new(content),
+        };
         surface.fit(window.scale_factor());
         Some(surface)
     }
@@ -75,6 +83,7 @@ impl Surface {
     pub fn fit(&self, scale: f64) {
         self.layer.setFrame(self.view.bounds());
         self.layer.setContentsScale(scale);
+        self.text.fit();
     }
 
     /// The edges of the view that the system keeps something over, in points: on a Mac laptop

@@ -17,6 +17,31 @@ fn test_wake() -> &'static WakeCell {
     WakeCell::leak(|| {})
 }
 
+fn start_before_swap(
+    data_dir: &Path,
+    validated: &ValidatedLibrary,
+    wake: &'static WakeCell,
+) -> Client {
+    let api = Api::load(validated).expect("load old");
+    let mut client = Client::start(
+        &api,
+        &Start {
+            windowed: false,
+            data_dir,
+            version_dir: validated.version_dir(),
+            fixture: None,
+            display_hz: 60.0,
+            wake,
+            handoff: None,
+            channel: None,
+            recovery_reason: None,
+        },
+    )
+    .expect("start old");
+    client.offscreen(800, 600).expect("attach old");
+    client
+}
+
 fn explicit(path: &Path) -> ValidatedLibrary {
     ValidatedLibrary::for_test_path(path.to_path_buf(), None)
 }
@@ -32,6 +57,7 @@ fn ok_stub_loads_and_runs_frames() {
     let mut client = Client::start(
         &api,
         &Start {
+            windowed: false,
             data_dir: scratch.path(),
             version_dir: None,
             fixture: None,
@@ -69,6 +95,7 @@ fn null_start_stub_fails_to_start() {
     let result = Client::start(
         &api,
         &Start {
+            windowed: false,
             data_dir: scratch.path(),
             version_dir: None,
             fixture: None,
@@ -91,6 +118,7 @@ fn a_missing_card_store_is_reported_as_a_damaged_installation() {
     let Err(error) = Client::start(
         &api,
         &Start {
+            windowed: false,
             data_dir: scratch.path(),
             version_dir: None,
             fixture: None,
@@ -121,6 +149,7 @@ fn abort_frame_stub_aborts_child_process() {
         let mut client = Client::start(
             &api,
             &Start {
+                windowed: false,
                 data_dir: scratch.path(),
                 version_dir: None,
                 fixture: None,
@@ -420,23 +449,8 @@ fn live_swap_and_reload_validate_before_loading_and_fall_back_on_tampered_target
     let validated = validator
         .validate(&Source::Version(old.into()))
         .expect("validate old");
-    let api = Api::load(&validated).expect("load old");
     let wake = test_wake();
-    let mut client = Client::start(
-        &api,
-        &Start {
-            data_dir: scratch.path(),
-            version_dir: validated.version_dir(),
-            fixture: None,
-            display_hz: 60.0,
-            wake,
-            handoff: None,
-            channel: None,
-            recovery_reason: None,
-        },
-    )
-    .expect("start old");
-    client.offscreen(800, 600).expect("attach old");
+    let mut client = start_before_swap(scratch.path(), &validated, wake);
 
     let mut swapper = Swapper::new(
         layout.clone(),
@@ -448,6 +462,7 @@ fn live_swap_and_reload_validate_before_loading_and_fall_back_on_tampered_target
         None,
     );
     let mut libraries = Libraries {
+        windowed: false,
         validator: &validator,
         data_dir: scratch.path(),
         fixture: None,
@@ -550,23 +565,8 @@ fn a_library_whose_build_info_names_another_commit_never_starts() {
     let validated = validator
         .validate(&Source::Version(old.into()))
         .expect("validate old");
-    let api = Api::load(&validated).expect("load old");
     let wake = test_wake();
-    let mut client = Client::start(
-        &api,
-        &Start {
-            data_dir: scratch.path(),
-            version_dir: validated.version_dir(),
-            fixture: None,
-            display_hz: 60.0,
-            wake,
-            handoff: None,
-            channel: None,
-            recovery_reason: None,
-        },
-    )
-    .expect("start old");
-    client.offscreen(800, 600).expect("attach old");
+    let mut client = start_before_swap(scratch.path(), &validated, wake);
 
     let started = std::cell::RefCell::new(Vec::new());
     let running = Client::commit;
@@ -580,6 +580,7 @@ fn a_library_whose_build_info_names_another_commit_never_starts() {
         None,
     );
     let mut libraries = Libraries {
+        windowed: false,
         validator: &validator,
         data_dir: scratch.path(),
         fixture: None,
@@ -656,6 +657,7 @@ fn keys_go_through_the_key_code_function_when_the_library_has_it() {
         let client = Client::start(
             &api,
             &Start {
+                windowed: false,
                 data_dir: scratch.path(),
                 version_dir: None,
                 fixture: None,

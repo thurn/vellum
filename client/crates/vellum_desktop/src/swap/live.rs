@@ -244,6 +244,7 @@ impl Live {
         let channel = libraries.channel.map(str::to_owned);
         let display_hz = libraries.display_hz;
         let wake = libraries.wake;
+        let windowed = libraries.windowed;
         #[cfg(feature = "test-hooks")]
         let gate = self.probe.hold("preparation");
         let work = Job::start(move || {
@@ -266,6 +267,7 @@ impl Live {
                     return Ok(Candidate::Legacy(loaded));
                 }
                 let start = Start {
+                    windowed,
                     data_dir: &data_dir,
                     version_dir: loaded.version_dir.as_deref(),
                     fixture: fixture.as_deref(),

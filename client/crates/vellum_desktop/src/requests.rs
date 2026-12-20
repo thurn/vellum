@@ -80,17 +80,22 @@ impl WindowControl for Window {
     }
 }
 
+/// The content box in logical points. In interface 2.16, `haptic` carries text style flags.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TextLayout {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub flags: u32,
+}
+
 /// A request, with its text copied out of the library's memory.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Request {
     /// A field is edited at this rectangle, in points.
-    BeginTextEntry {
-        x: f32,
-        y: f32,
-        width: f32,
-        height: f32,
-    },
-    UpdateTextEntry,
+    BeginTextEntry(TextLayout, String),
+    UpdateTextEntry(TextLayout),
     EndTextEntry,
     /// Show this file in the system's file browser.
     Share(PathBuf),
@@ -131,14 +136,18 @@ impl Request {
                 text.to_string_lossy().into_owned()
             })
         };
+        let layout = || TextLayout {
+            x: raw.x,
+            y: raw.y,
+            width: raw.width,
+            height: raw.height,
+            flags: raw.haptic,
+        };
         Some(match raw.kind {
-            VELLUM_REQUEST_BEGIN_TEXT_ENTRY => Request::BeginTextEntry {
-                x: raw.x,
-                y: raw.y,
-                width: raw.width,
-                height: raw.height,
-            },
-            VELLUM_REQUEST_UPDATE_TEXT_ENTRY => Request::UpdateTextEntry,
+            VELLUM_REQUEST_BEGIN_TEXT_ENTRY => {
+                Request::BeginTextEntry(layout(), text().unwrap_or_default())
+            }
+            VELLUM_REQUEST_UPDATE_TEXT_ENTRY => Request::UpdateTextEntry(layout()),
             VELLUM_REQUEST_END_TEXT_ENTRY => Request::EndTextEntry,
             VELLUM_REQUEST_SHARE => Request::Share(PathBuf::from(text()?)),
             VELLUM_REQUEST_SHARE_TEXT => Request::ShareText(text()?),
@@ -176,20 +185,23 @@ pub enum Outcome {
 }
 
 /// Carries out `request`. `window` is `None` in offscreen mode, where text entry has no input
-/// method to turn on. A desktop has no haptics, and its text fields are edited in place, so
-/// text entry only turns the input method on over the field.
+/// method to turn on. The macOS window handles native text requests before this fallback.
 pub fn carry_out(
     window: Option<&dyn WindowControl>,
     clipboard: &mut Clipboard,
     request: Request,
 ) -> Outcome {
     match request {
-        Request::BeginTextEntry {
-            x,
-            y,
-            width,
-            height,
-        } => {
+        Request::BeginTextEntry(
+            TextLayout {
+                x,
+                y,
+                width,
+                height,
+                ..
+            },
+            _,
+        ) => {
             if let Some(window) = window {
                 window.set_ime_allowed(true);
                 window.set_ime_cursor_area(
@@ -217,7 +229,7 @@ pub fn carry_out(
         Request::Swap(commit) => return Outcome::Swap(commit),
         Request::Reload(reason) => return Outcome::Reload(reason),
         Request::UseVersion(target) => return Outcome::UseVersion(target),
-        Request::Haptic | Request::UpdateTextEntry => {}
+        Request::Haptic | Request::UpdateTextEntry(_) => {}
         Request::SetCursor(cursor) => {
             if let Some(window) = window {
                 match cursor {

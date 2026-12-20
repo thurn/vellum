@@ -116,6 +116,7 @@ fn a_cold_start_deletes_unused_versions_and_stored_files_and_still_launches() {
     let mut client = Client::start(
         &loaded.api,
         &Start {
+            windowed: false,
             data_dir: scratch.path(),
             version_dir: loaded.version.located.version_dir.as_deref(),
             fixture: None,

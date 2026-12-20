@@ -39,6 +39,8 @@ pub struct Start<'a> {
     pub fixture: Option<&'a str>,
     /// The display's highest refresh rate.
     pub display_hz: f32,
+    /// A window can host a native text control even after a library swap.
+    pub windowed: bool,
     /// Where the library's wake calls go.
     pub wake: &'static WakeCell,
     /// What the previous version's `vellum_client_handoff` gave, to resume from.
@@ -53,6 +55,8 @@ pub struct Start<'a> {
 pub struct Client {
     api: Api,
     app: *mut VellumClient,
+    #[cfg(target_os = "macos")]
+    pub native_text_entry: bool,
 }
 
 /// Only clients of the 2.12 interface without an attached native surface
@@ -153,7 +157,13 @@ impl Client {
                 .map_or(std::ptr::null(), |text| text.as_ptr()),
             device_model: std::ptr::null(),
             memory_bytes: 0,
-            native_text_entry: 0,
+            // Earlier libraries still draw their own editor and request only an IME.
+            // SAFETY: the loaded library exports this parameterless version query.
+            native_text_entry: u32::from(
+                cfg!(target_os = "macos")
+                    && start.windowed
+                    && (unsafe { (api.vellum_interface_version)() } & 0xffff) >= 16,
+            ),
         };
         let language =
             vellum_preferences::system_language().map(|tag| CString::new(tag).unwrap_or_default());
@@ -199,7 +209,12 @@ impl Client {
                 "the library did not start; its error log says why",
             ));
         }
-        Ok(Client { api: *api, app })
+        Ok(Client {
+            api: *api,
+            app,
+            #[cfg(target_os = "macos")]
+            native_text_entry: config.native_text_entry != 0,
+        })
     }
 
     fn close_for_swap(&mut self) {
@@ -439,6 +454,10 @@ impl Client {
                         send(self.app, key);
                     }
                 }
+                #[cfg(target_os = "macos")]
+                Event::Text(value) => {
+                    (self.api.vellum_client_text)(self.app, text(&value).as_ptr());
+                }
                 Event::Insert(inserted) => {
                     (self.api.vellum_client_text_insert)(self.app, text(&inserted).as_ptr());
                 }
@@ -636,6 +655,8 @@ pub struct Libraries<'a, A> {
     pub data_dir: &'a Path,
     pub fixture: Option<&'a str>,
     pub display_hz: f32,
+    /// A window can host a native text control even after a library swap.
+    pub windowed: bool,
     pub wake: &'static WakeCell,
     pub channel: Option<&'a str>,
     pub attach: A,
@@ -676,6 +697,7 @@ impl<A: FnMut(&mut Client) -> Result<(), String>> Library for Libraries<'_, A> {
                 version_dir: loaded.version_dir.as_deref(),
                 fixture: self.fixture,
                 display_hz: self.display_hz,
+                windowed: self.windowed,
                 wake: self.wake,
                 handoff,
                 channel: self.channel,

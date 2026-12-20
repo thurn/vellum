@@ -180,6 +180,7 @@ impl App {
         let mut client = Client::start(
             &launch.api,
             &Start {
+                windowed: true,
                 data_dir: &launch.data_dir,
                 version_dir: launch.version.located.version_dir.as_deref(),
                 fixture: launch.fixture.as_deref(),
@@ -279,6 +280,8 @@ impl App {
             Ticks::Link(_) => {}
         }
         let generation = wake_cell.generation();
+        #[cfg(target_os = "macos")]
+        running.surface.text.flush(&mut running.client);
         running.sample_pointer();
         let fullscreen = window_settings::is_fullscreen(&running.window);
         let (wake, drawn) = running.client.frame(now, fullscreen);
@@ -293,6 +296,12 @@ impl App {
             && !event_loop.exiting()
             && let Some(request) = running.client.next_request()
         {
+            #[cfg(target_os = "macos")]
+            if running.client.native_text_entry
+                && running.surface.text.handle(&request, &self.proxy)
+            {
+                continue;
+            }
             match carry_out(Some(&running.window), &mut running.clipboard, request) {
                 Outcome::Done => {}
                 Outcome::Paste(text) => running.client.paste(&text),
@@ -389,6 +398,7 @@ impl Running {
         let focused = focus.lifecycle();
         let motion = *motion;
         let mut libraries: Libraries<'_, Attachment<'_>> = Libraries {
+            windowed: true,
             validator: &launch.validator,
             data_dir: &launch.data_dir,
             fixture: launch.fixture.as_deref(),
@@ -405,7 +415,14 @@ impl Running {
                 Ok(())
             },
         };
-        f(&mut libraries, client)
+        #[cfg(target_os = "macos")]
+        let generation = wake.generation();
+        let result = f(&mut libraries, client);
+        #[cfg(target_os = "macos")]
+        if generation != wake.generation() {
+            surface.text.end();
+        }
+        result
     }
 
     /// Tells the library about each `vellum://` link queued since the last call.
@@ -628,6 +645,9 @@ impl ApplicationHandler<UserEvent> for App {
         let Some(running) = &mut self.running else {
             return;
         };
+        // A click outside the control can change fields. Deliver any pending edit first.
+        #[cfg(target_os = "macos")]
+        running.surface.text.flush(&mut running.client);
         let display = running.display.follow(&event, &running.window);
         let mut surface_changed = false;
         if let Some(display) = display {
@@ -649,17 +669,14 @@ impl ApplicationHandler<UserEvent> for App {
                 event_loop.exit();
                 return;
             }
-            WindowEvent::KeyboardInput {
-                event:
-                    KeyEvent {
-                        physical_key,
-                        state,
-                        repeat,
-                        text,
-                        ..
-                    },
-                ..
-            } => {
+            WindowEvent::KeyboardInput { event: key, .. } => {
+                let KeyEvent {
+                    physical_key,
+                    state,
+                    repeat,
+                    text,
+                    ..
+                } = key;
                 if is_fullscreen_key(*physical_key, running.translator.modifiers()) {
                     if *state == ElementState::Pressed && !repeat {
                         let fullscreen = running.settings.toggle(&running.window);

@@ -185,7 +185,7 @@ pub const VELLUM_REQUEST_SET_TITLE: u32 = 13;
 pub const VELLUM_REQUEST_USE_VERSION: u32 = 14;
 pub const VELLUM_REQUEST_SHARE_TEXT: u32 = 15;
 pub const VELLUM_REQUEST_UPDATE_TEXT_ENTRY: u32 = 16;
-#[cfg(test)]
+#[cfg(any(test, target_os = "macos"))]
 pub const VELLUM_TEXT_ENTRY_MULTILINE: u32 = 1;
 
 /// Added in minor 7: the pointer shapes `VELLUM_REQUEST_SET_CURSOR` carries in `haptic`.

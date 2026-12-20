@@ -135,6 +135,7 @@ pub fn run(
     live.probe
         .enable(run.first_handoff.is_some() && run.swap_to.is_some());
     let mut libraries = Libraries {
+        windowed: false,
         validator,
         data_dir,
         fixture,
@@ -240,6 +241,7 @@ fn start_offscreen_client(
     let mut client = Client::start(
         api,
         &Start {
+            windowed: false,
             data_dir,
             version_dir: version.located.version_dir.as_deref(),
             fixture,

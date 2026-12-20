@@ -60,6 +60,9 @@ pub enum Event {
     KeyCode(VellumKeyCode),
     /// Typed or committed text, inserted at the caret (`vellum_client_text_insert`).
     Insert(String),
+    /// The whole field after a native edit (`vellum_client_text`).
+    #[cfg(target_os = "macos")]
+    Text(String),
     /// The text an input method is composing; empty ends it (`vellum_client_text_preedit`).
     Preedit(String),
     /// A file dropped on the window, with the pointer's position in logical points
