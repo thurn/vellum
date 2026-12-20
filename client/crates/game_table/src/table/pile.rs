@@ -20,6 +20,7 @@
 //!   (the phone layout) the pile's bottom card stands on the point of the table under it.
 
 mod anchor;
+mod clearance;
 mod edges;
 use edges::edges;
 
@@ -348,50 +349,6 @@ pub(super) fn lay_unseen_exile(
 }
 
 impl Table {
-    /// Space occupied by piles at the upper left, as a fraction of half
-    /// the screen. Include the base and top of a tall library when pitched.
-    pub(super) fn upper_left_inset(&self) -> f32 {
-        let mut inset = 0_f32;
-        let camera = self.camera();
-        let size = camera.window.size;
-        let upper_edge = size.height * self.layout().pile.upper_edge_fraction;
-        for (side, region) in self.layout().regions.iter() {
-            if !region.turned() || !self.layout().shows(side) {
-                continue;
-            }
-            for zone in ZONES {
-                if !self.layout().pile_visible(zone) {
-                    continue;
-                }
-                // A cached pile can still have a count after its last card has moved.
-                let Some((_, top)) = self.pile(Some(side), zone) else {
-                    continue;
-                };
-                let pile = self.objects().piles[PileShown::index(Some(side), zone)];
-                let base = bottom_pose(
-                    camera.data.card,
-                    pile.base,
-                    pile.scale,
-                    pile.tilt,
-                    pile.skew,
-                );
-                if camera.project(base.position).x >= 0. {
-                    continue;
-                }
-                for corners in [camera.card_corners(base.transform()), top] {
-                    if corners.iter().all(|p| p.y > upper_edge) {
-                        continue;
-                    }
-                    for point in corners {
-                        let x = size.ndc(point.x, point.y).x;
-                        inset = inset.max(1. + x);
-                    }
-                }
-            }
-        }
-        inset
-    }
-
     /// Where a card leaving `side`'s pile of `zone` starts: on top of the pile (or at its base
     /// when `count == 0`). When the layout hides exile beneath the graveyard (the phone layout),
     /// returns that hidden exile pose.
