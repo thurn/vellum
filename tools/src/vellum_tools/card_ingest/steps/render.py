@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ... import card_check, render_diff
+from ..report import InfrastructureError
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -21,20 +22,22 @@ class Render:
         if not cards:
             return []
         command = render_diff.render_command([c.name for c in cards])
-        found = render_diff.parse(card_check.command(command))
+        try:
+            found = render_diff.parse(card_check.command(command))
+        except (KeyError, TypeError, ValueError) as error:
+            raise InfrastructureError(self.name, "render:failed", str(error)) from error
         if isinstance(found, str):
-            for card in cards:
-                report.reject(card, "render", found, "render:failed")
-            return []
+            raise InfrastructureError(self.name, "render:failed", found)
         by_name = dict(found)
         passed: list[Card] = []
         for card in cards:
             faces = by_name.get(card.name)
-            if faces is None:
-                report.reject(
-                    card, "render", "the renderer printed no faces", "render:missing"
+            if not faces:
+                raise InfrastructureError(
+                    self.name,
+                    "render:missing",
+                    f"the renderer printed no faces for {card.name}",
                 )
-                continue
             oracle = render_diff.oracle_faces(card.record)
             diff = render_diff.compare(card.name, oracle, faces)
             if diff.matches:

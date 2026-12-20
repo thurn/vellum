@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from ... import card_check, card_store
+from ..report import InfrastructureError
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -80,16 +81,19 @@ class Agree:
             result = card_check.command(command(path))
         if result.returncode != 0:
             error = card_check.first_error(result.stdout + result.stderr)
-            failed = {str(pair["card"]) for pair in compared}
-            for card in cards:
-                if card.name in failed:
-                    report.reject(card, "disagrees", error, "disagrees:failed")
-            return [card for card in cards if card.name not in failed]
+            raise InfrastructureError(self.name, "disagrees:failed", error)
         answers: dict[tuple[str, int], Json] = {}
-        for line in result.stdout.splitlines():
-            if line.startswith("{"):
-                entry = cast(Json, json.loads(line))
-                answers[(str(entry["card"]), cast(int, entry["ability"]))] = entry
+        try:
+            for line in result.stdout.splitlines():
+                if line.startswith("{"):
+                    entry = cast(Json, json.loads(line))
+                    if not isinstance(entry["same"], bool):
+                        raise ValueError("missing agreement verdict")
+                    answers[(str(entry["card"]), cast(int, entry["ability"]))] = entry
+        except (KeyError, TypeError, ValueError) as error:
+            raise InfrastructureError(
+                self.name, "disagrees:failed", str(error)
+            ) from error
         passed: list[Card] = []
         for card in cards:
             agrees = True
@@ -98,14 +102,12 @@ class Agree:
                     continue
                 entry = answers.get((card.name, audit.ability))
                 if entry is None:
-                    report.reject(
-                        card,
-                        "disagrees",
-                        f"`same` printed no line for ability {audit.ability}",
+                    raise InfrastructureError(
+                        self.name,
                         "disagrees:no-answer",
+                        f"`same` printed no line for {card.name} ability {audit.ability}",
                     )
-                    agrees = False
-                elif not entry["same"]:
+                if not entry["same"]:
                     detail = (
                         f"{audit.text}\n"
                         f"draft: {entry['draft_debug']}\n"

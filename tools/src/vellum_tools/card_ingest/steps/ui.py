@@ -22,8 +22,8 @@ code reruns.
    whole pack, the fault is in the sweep's setup, not in a card: for example a
    `data/client/corpus.txt` naming recordings the recorder no longer makes, which stops the
    inspector's baseline snapshot whatever cards are selected. The step then stops, prints the
-   error once, notes it as `ui_setup`, and gives every card the bucket `ui:setup`,
-   which the report counts as a whole-run failure.
+   error once and notes it as `ui_setup`. A lone card cannot establish that the
+   inspector works for other cards, so a failed sweep also stops that run.
 3. The report's notes hold, under `ui`, the moments played, the recordings and interface tests
    run, and the CPU-seconds the step's checks spent, its builds left out.
 
@@ -322,10 +322,10 @@ class Ui:
                 return str(error)
 
         whole = sweep(cards)
-        if not isinstance(whole, str) or len(cards) == 1:
+        if not isinstance(whole, str):
             found = split(cards, lambda _: whole)
         else:
-            alone = sweep(cards[:1])
+            alone = whole if len(cards) == 1 else sweep(cards[:1])
             if alone == whole:
                 report.note("ui_setup", whole)
                 raise InfrastructureError(self.name, "ui:setup", whole)
@@ -343,11 +343,11 @@ class Ui:
             report.reject(card, "ui", error, "layout:crashed")
             failed.add(card.name)
         for group, result in found.finished:
-            if result.recordings > 0 and result.sweep.tests == 0:
+            if result.recordings <= 0 or result.sweep.tests <= 0:
                 raise InfrastructureError(
                     self.name,
                     "layout:incomplete",
-                    f"inspector ran 0 tests for {result.recordings} recording(s)",
+                    f"inspector ran {result.sweep.tests} tests for {result.recordings} recording(s)",
                 )
             Ui.faulted(group, result, report, failed)
         if not found.finished:

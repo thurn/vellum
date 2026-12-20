@@ -109,6 +109,15 @@ def results(cards: list[Card], step: str = "generated") -> Run:
         error = card_check.first_error(output)
         missing = [c for c in remaining if c.name not in found]
         if not missing:
+            # The generator exits with 1 for unplayable scenarios and prints
+            # their failures. Any other unsuccessful exit lacks a full verdict.
+            unplayable = any(found[c.name].get("failures") for c in remaining)
+            if result.returncode != (1 if unplayable else 0):
+                raise InfrastructureError(
+                    step,
+                    "generated:no-report",
+                    error or f"unexpected generator exit {result.returncode}",
+                )
             break
         if result.returncode == 0 or "panicked at" not in output:
             detail = (

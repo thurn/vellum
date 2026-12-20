@@ -11,14 +11,17 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import card, paths, system
+from vellum_tools import card, card_check, draft, paths, system
 from vellum_tools.card_ingest import (
+    checkpoint,
     checkpoint_files,
     checkpoint_inputs,
     driver,
     register,
 )
+from vellum_tools.card_ingest.report import Report
 from vellum_tools.card_ingest.steps import ui
+from vellum_tools.client import corpus
 
 from .test_card_ingest import ALL, KEPT, Commands, commands, lea, sources
 
@@ -96,52 +99,130 @@ def files(sources: card.Sources) -> dict[str, bytes]:
     return {p.name: p.read_bytes() for p in sources.cards.rglob("*.rs")}
 
 
+STAGES: list[str] = [
+    "draft",
+    "build",
+    "render",
+    "agree",
+    "unmutated",
+    "generated",
+    "oracles",
+    "ui",
+    "fuzz",
+]
+
+
+@pytest.fixture
+def calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, list[str]]]:
+    """Observe the work and card order independently of the checkpoint report."""
+    seen: list[tuple[str, list[str]]] = []
+    propose: Callable[[draft.Drafter, driver.Json], draft.Draft] = draft.Drafter.draft
+
+    def drafting(self: draft.Drafter, record: driver.Json) -> draft.Draft:
+        seen.append(("draft", [str(record["name"])]))
+        return propose(self, record)
+
+    monkeypatch.setattr(draft.Drafter, "draft", drafting)
+
+    def observe(step: driver.Step) -> None:
+        execute: Callable[
+            [driver.Step, list[driver.Card], Report, bool], list[driver.Card]
+        ] = type(step).run
+
+        def run_step(
+            self: driver.Step, cards: list[driver.Card], report: Report, measure: bool
+        ) -> list[driver.Card]:
+            seen.append((self.name, [c.name for c in cards]))
+            return execute(self, cards, report, measure)
+
+        monkeypatch.setattr(type(step), "run", run_step)
+
+    for step in driver.STEPS:
+        observe(step)
+    return seen
+
+
+def comparable(path: Path) -> dict[str, object]:
+    report = packet(path)
+    notes = cast(dict[str, object], report["notes"])
+    notes.pop("seconds", None)
+    notes.pop("checkpoint", None)
+    cast(dict[str, object], notes["ui"]).pop("cpu_seconds")
+    return report
+
+
 @pytest.mark.parametrize("measure", [False, True])
-def test_interrupted_after_oracles_resumes_at_ui(
+@pytest.mark.parametrize("boundary", STAGES)
+def test_resume_after_each_saved_stage(
     sources: card.Sources,
     commands: Commands,
     args: argparse.Namespace,
     monkeypatch: pytest.MonkeyPatch,
+    calls: list[tuple[str, list[str]]],
+    measure: bool,
+    boundary: str,
+) -> None:
+    args.measure = measure
+    args.checkpoint = None
+    original = files(sources)
+    control = comparable(run(args, sources))
+    kept = files(sources)
+    commands.path(KEPT).unlink(missing_ok=True)
+    expected = calls.copy()
+    assert [name for name, _ in expected] == ["draft"] * len(ALL) + STAGES[1:]
+    calls.clear()
+    args.checkpoint = "pilot"
+
+    def stop_after_save(path: Path, data: dict[str, object]) -> None:
+        checkpoint_files.save(path, data)
+        if path.stem == boundary:
+            raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(checkpoint, "save", stop_after_save)
+        with pytest.raises(KeyboardInterrupt):
+            driver.ingest(args, sources)
+    assert files(sources) == original
+    split = len(ALL) + STAGES.index(boundary)
+    assert calls == expected[:split]
+    calls.clear()
+    result = run(args, sources)
+    assert calls == expected[split:]
+    assert comparable(result) == control
+    assert files(sources) == kept
+
+
+@pytest.mark.parametrize("measure", [False, True])
+@pytest.mark.parametrize("fault", ["baseline", "build", "sweep", "empty"])
+def test_setup_failure_preserves_the_previous_checks(
+    sources: card.Sources,
+    args: argparse.Namespace,
+    monkeypatch: pytest.MonkeyPatch,
+    calls: list[tuple[str, list[str]]],
+    fault: str,
     measure: bool,
 ) -> None:
     args.measure = measure
-    args.checkpoint = "control"
-    control = packet(run(args, sources))
-    kept = files(sources)
-    commands.path(KEPT).unlink(missing_ok=True)
-    args.checkpoint = "pilot"
+
+    def broken(names: list[str], signatures: Path | None = None) -> ui.Layout:
+        if fault == "empty":
+            return ui.Layout(corpus.Sweep([], [], 0), 0)
+        raise ValueError("missing inspector output")
+
     with monkeypatch.context() as patch:
-        patch.setattr(ui, "build", lambda: "build interrupted")
+        if fault in ("baseline", "build"):
+            patch.setattr(ui, fault, lambda: "setup interrupted")
+        else:
+            patch.setattr(ui, "swept", broken)
         failed = packet(run(args, sources, 1))
     assert failed["completed"] is False and failed["complete"] is False
     assert lea(sources) == ["written_bear.rs"]
-    assert (cache() / "oracles.json").exists()
-    assert not (cache() / "ui.json").exists()
-    commands.ran.clear()
-    commands.fuzzed.clear()
+    calls.clear()
     result = run(args, sources)
-    assert decisions(result)["executed"] == ["ui", "fuzz"]
-    assert all("batch::" in cmd for cmd in commands.ran)
-    assert commands.fuzzed == [[KEPT]]
-    resumed = packet(result)
-    for key in (
-        "cards",
-        "counts",
-        "buckets",
-        "old_rule",
-        "selection",
-        "complete",
-        "raw_alone",
-    ):
-        assert resumed.get(key) == control.get(key)
-    assert files(sources) == kept
-    for stage in ("oracles", "ui", "fuzz"):
-        expected = checkpoint_files.read(
-            cache().with_name("key-control") / f"{stage}.json"
-        )
-        actual = checkpoint_files.read(cache() / f"{stage}.json")
-        for key in ("alive", "present"):
-            assert actual[key] == expected[key]
+    expected = STAGES[1:] if fault == "baseline" else ["ui", "fuzz"]
+    assert [name for name, _ in calls] == expected
+    assert decisions(result)["executed"] == expected
+    assert packet(result)["complete"] is True
 
 
 def test_reuse_ends_at_the_first_changed_input(
@@ -150,18 +231,22 @@ def test_reuse_ends_at_the_first_changed_input(
     commands: Commands,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    calls: list[tuple[str, list[str]]],
 ) -> None:
     args.measure = True
     first = run(args, sources)
+    expected = calls.copy()
+    calls.clear()
     commands.ran.clear()
     assert decisions(run(args, sources))["executed"] == []
-    assert not commands.ran
+    assert not commands.ran and not calls
     corpus = tmp_path / "data/client/corpus.txt"
     corpus.parent.mkdir(parents=True)
     corpus.write_text("new recordings")
     commit(tmp_path)
     changed = run(args, sources)
     assert decisions(changed)["executed"] == ["ui", "fuzz"]
+    assert calls == expected[-2:]
     reused = cast(dict[str, str], decisions(changed)["reused"])
     assert (
         reused["oracles"]
@@ -181,12 +266,15 @@ def test_reuse_ends_at_the_first_changed_input(
         assert decisions(run(args, sources))["executed"] == ["oracles", "ui", "fuzz"]
     for path in (
         commands.path("Written Bear"),
-        tmp_path / "rules.rs",
+        tmp_path / "engine/crates/vellum_rules/src/lib.rs",
         tmp_path / "data/phase-data.json",
     ):
+        calls.clear()
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("changed")
         commit(tmp_path)
         assert decisions(run(args, sources))["reused"] == {}
+        assert calls == expected
     args.measure = False
     assert decisions(run(args, sources))["reused"] == {}
 
@@ -194,22 +282,51 @@ def test_reuse_ends_at_the_first_changed_input(
 def test_corrupt_or_inconsistent_stage_never_skips_a_check(
     sources: card.Sources,
     args: argparse.Namespace,
+    calls: list[tuple[str, list[str]]],
 ) -> None:
     args.measure = True
     run(args, sources)
+    expected = calls.copy()
+    calls.clear()
     (cache() / "ui.json").write_text("{")
     assert decisions(run(args, sources))["executed"] == ["ui", "fuzz"]
+    assert calls == expected[-2:]
+    calls.clear()
     path = cache() / "oracles.json"
     data = checkpoint_files.read(path)
     data["alive"] = []
     checkpoint_files.save(path, data)
     assert decisions(run(args, sources))["executed"] == ["oracles", "ui", "fuzz"]
+    assert calls == expected[-3:]
+    calls.clear()
     data = checkpoint_files.read(path)
     data["report"] = {"failures": {}, "notes": {}}
     checkpoint_files.save(path, data)
     assert decisions(run(args, sources))["executed"] == ["oracles", "ui", "fuzz"]
+    assert calls == expected[-3:]
+    calls.clear()
     (cache() / "draft.json").write_text('{"version": 0}')
     assert decisions(run(args, sources))["reused"] == {}
+    assert calls == expected
+
+
+def test_suffix_from_a_previous_attempt_requires_its_own_predecessor(
+    sources: card.Sources,
+    args: argparse.Namespace,
+    monkeypatch: pytest.MonkeyPatch,
+    calls: list[tuple[str, list[str]]],
+) -> None:
+    args.measure = True
+    clean = comparable(run(args, sources))
+    expected = calls.copy()
+    # Rebuild the same drafts, then stop before replacing any verification result.
+    (cache() / "draft.json").unlink()
+    with monkeypatch.context() as patch:
+        patch.setattr(ui, "baseline", lambda: "setup failed")
+        run(args, sources, 1)
+    calls.clear()
+    assert comparable(run(args, sources)) == clean
+    assert calls == expected[len(ALL) :]
 
 
 def test_unsafe_keys_collisions_and_dirty_tree_refused(
@@ -354,3 +471,84 @@ def test_build_cannot_hide_a_draft_over_an_existing_file(
     assert driver.ingest(args, sources) == 1
     assert hidden.read_bytes() == b"mine"
     assert not commands.path(KEPT).exists()
+
+
+@pytest.mark.parametrize(
+    "command,stage,exit_code",
+    [
+        ("render", "render", 0),
+        ("render", "render", 1),
+        ("same", "agree", 0),
+        ("same", "agree", 1),
+        ("generated", "unmutated", 1),
+    ],
+)
+def test_incomplete_verification_is_never_cached(
+    args: argparse.Namespace,
+    sources: card.Sources,
+    commands: Commands,
+    monkeypatch: pytest.MonkeyPatch,
+    calls: list[tuple[str, list[str]]],
+    command: str,
+    stage: str,
+    exit_code: int,
+) -> None:
+    args.measure = True
+    Path(args.manifest).write_text(json.dumps([KEPT]))
+    audit = draft.Audit(0, "Written Bear", "when this creature enters, draw a card.")
+    monkeypatch.setattr(
+        draft.Drafter,
+        "draft",
+        lambda self, record: draft.Draft("Printed::Bear.card()", audits=(audit,)),
+    )
+
+    def answer(
+        argv: list[str], cwd: Path = paths.ENGINE, env: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        if "same" in argv:
+            line = json.dumps({"card": KEPT, "ability": 0, "same": True})
+            result = subprocess.CompletedProcess[str](argv, 0, line, "")
+        else:
+            result = commands(argv, cwd, env)
+        if broken and command in argv:
+            # A generator can die after printing the last card's result.
+            out = result.stdout if command == "generated" else ""
+            return subprocess.CompletedProcess[str](argv, exit_code, out, "interrupted")
+        return result
+
+    monkeypatch.setattr(card_check, "command", answer)
+    broken: bool = True
+    failed = packet(run(args, sources, 1))
+    assert failed["completed"] is False
+    assert cast(dict[str, str], failed["infrastructure_failure"])["step"] == stage
+    assert lea(sources) == ["written_bear.rs"]
+    broken = False
+    calls.clear()
+    assert packet(run(args, sources))["counts"] == {"passed": 1}
+    assert [name for name, _ in calls] == STAGES[STAGES.index(stage) :]
+
+
+def test_reported_unplayable_scenario_is_a_reusable_card_rejection(
+    args: argparse.Namespace,
+    sources: card.Sources,
+    commands: Commands,
+    monkeypatch: pytest.MonkeyPatch,
+    calls: list[tuple[str, list[str]]],
+) -> None:
+    Path(args.manifest).write_text(json.dumps([KEPT]))
+
+    def answer(
+        argv: list[str], cwd: Path = paths.ENGINE, env: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        if "generated" in argv:
+            out = json.dumps({"card": KEPT, "failures": ["no legal action"]})
+            return subprocess.CompletedProcess[str](argv, 1, out, "")
+        return commands(argv, cwd, env)
+
+    monkeypatch.setattr(card_check, "command", answer)
+    for _ in range(2):
+        calls.clear()
+        result = packet(run(args, sources))
+        assert result["complete"] is True
+        assert result["counts"] == {"generated": 1}
+    assert not calls
