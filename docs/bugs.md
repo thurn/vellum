@@ -10,14 +10,13 @@ fixed in the same session. Newest first.
   payment option added mana that paid no part of what was left of the cost,
   `manual_step` in `engine/crates/vellum_rules/src/mana/manual.rs` still took
   one unit of it from the pool and then let `pay_unit` leave the cost unchanged.
-  When none of an ability's mana types can pay, `activated_kind` falls back
-  to the first type. The outlet solver also tries sources whose mana pays
-  nothing, but it checks whether it can spend that mana separately. Rule
-  106.4 lets unspent mana stay in the pool. Guard: `manual_step` checks
-  `helps` before spending and asserts that `pay_unit` paid.
-  `manual_payment_keeps_unspent_mana` checks the pool, the cost left to pay
-  and the mana spent after a tap or a sacrifice, with and without an outlet
-  in the deck.
+  When none of an ability's mana types can pay, `activated_kind` falls back to
+  the first type. The outlet solver also tries sources whose mana pays nothing,
+  but it checks whether it can spend that mana separately. Rule 106.4 lets
+  unspent mana stay in the pool. Guard: `manual_step` checks `helps` before
+  spending and asserts that `pay_unit` paid. `manual_payment_keeps_unspent_mana`
+  checks the pool, the cost left to pay and the mana spent after a tap or a
+  sacrifice, with and without an outlet in the deck.
   [Fix](https://github.com/thurn/vellum/commit/61c59e80e73ae5352e2b8b33abf713167a2c6665).
 
 - **Timetwister gave the nonactive player seven cards after the active player
@@ -26,14 +25,16 @@ fixed in the same session. Newest first.
   player. The instruction now stops when a player's draws end the game. Jace's
   Timetwister scenario checks that the active player wins and the nonactive
   player's hand stays empty in both slot layouts.
-- **Dress Down let a manifested Exalted Angel turn face up for four mana.**
-  The engine offered the printed morph cost even when the creature would
-  lose morph face up. It now applies continuous effects to the face-up
-  permanent in a copy of the game state when abilities could be lost.
-  Two Abhorrent Oculus scenarios check that four Plains cannot pay for
-  morph and six still pay for manifest. The face-down rules tests also
-  check that a land keeps morph, a creature loses disguise and paying for
-  manifest gives no counter for a lost megamorph ability.
+
+- **Dress Down let a manifested Exalted Angel turn face up for four mana.** The
+  engine offered the printed morph cost even when the creature would lose morph
+  face up. It now applies continuous effects to the face-up permanent in a copy
+  of the game state when abilities could be lost. Two Abhorrent Oculus scenarios
+  check that four Plains cannot pay for morph and six still pay for manifest.
+  The face-down rules tests also check that a land keeps morph, a creature loses
+  disguise and paying for manifest gives no counter for a lost megamorph
+  ability.
+
 - **Dress Down let a manifested Exalted Angel turn face up for four mana.** The
   engine offered the printed morph cost even when the creature would lose morph
   face up. It now applies continuous effects to the face-up permanent in a copy
