@@ -103,6 +103,8 @@ pub(crate) struct Compiled {
     /// For each step, when what closed up after it has closed, in milliseconds on the script's
     /// clock, if anything did: its beat lasts until then.
     pub closes: Vec<Option<f64>>,
+    /// Whether `Show::relay` shifted this script's times when it started.
+    pub relayed: bool,
 }
 
 impl Compiled {

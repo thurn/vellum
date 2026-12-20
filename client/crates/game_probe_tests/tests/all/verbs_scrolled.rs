@@ -549,3 +549,88 @@ fn tapping_lands_in_a_scrolled_row_does_not_jump_across_hide_and_show() {
         assert_eq!(rest_equals_placement(record), Vec::new());
     }
 }
+
+#[test]
+fn scrolling_a_row_into_a_vanish_keeps_the_extended_end() {
+    let mut view = ViewBuilder::new();
+    let creatures: Vec<ObjectId> = (0..20)
+        .map(|index| {
+            let creature = view.card(
+                ZoneName::Battlefield,
+                Side::OPPONENT,
+                &format!("Creature {index}"),
+            );
+            creature.types = vec![CardType::Creature];
+            creature.slot
+        })
+        .collect();
+    view.script(ScriptBuilder::reset().build());
+    let before = view.update();
+
+    let leaving = creatures[0];
+    let mut exiled = (before.view.objects.iter())
+        .find(|object| object.slot == leaving)
+        .expect("the leaving creature is in the view")
+        .clone();
+    exiled.zone = ZoneName::Exile;
+    let mut tapped = (before.view.objects.iter())
+        .find(|object| object.slot == creatures[1])
+        .expect("the tapped creature is in the view")
+        .clone();
+    tapped.tapped = true;
+
+    let mut script = ScriptBuilder::default();
+    script.beat([Act::Vanish {
+        subject: Subject::Object { slot: leaving },
+        from: ZoneName::Battlefield,
+        why: Why::Exile,
+        object: Some(exiled.clone()),
+        at: None,
+    }]);
+    script.beat([Act::Tap {
+        object: tapped.clone(),
+    }]);
+
+    let mut after_view = before.view.clone();
+    after_view.battlefield.retain(|&slot| slot != leaving);
+    for object in &mut after_view.objects {
+        if object.slot == leaving {
+            *object = exiled.clone();
+        } else if object.slot == creatures[1] {
+            *object = tapped.clone();
+        }
+    }
+    after_view.script = Some(script.build());
+    let after = GameUpdate {
+        session: before.session,
+        view: after_view,
+    };
+
+    let row = Scroller::Row(Side::OPPONENT, RowName::Creatures);
+    let mut show = Show::new(Table::new(crate::test_data::data(), window(1440.0, 900.0)));
+    show.record();
+    let mut scratch = empty_frame();
+    show.push(Box::new(before.clone()), Vec::new());
+    frame(&mut show, &mut scratch, 0);
+    assert!(show.scroll_row(row, 1), "the row scrolls before the vanish");
+
+    let script = after.view.script.as_ref().expect("a script");
+    let timings = time_script(script, &Played::of(&before.view));
+    show.push(Box::new(after), timings);
+    frame(&mut show, &mut scratch, 10 * MS);
+    assert!(
+        show.scroll_row(row, 0),
+        "scrolling back into the vanish extends the beat"
+    );
+
+    let mut now = 20 * MS;
+    while now < 10_000 * MS && !show.settled() {
+        frame(&mut show, &mut scratch, now);
+        now += 10 * MS;
+    }
+    assert!(show.settled(), "the scrolled vanish settled");
+    for record in show.history() {
+        assert_eq!(no_jumps(record), Vec::new());
+        assert_eq!(rest_equals_placement(record), Vec::new());
+    }
+}

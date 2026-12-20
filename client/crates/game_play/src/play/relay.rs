@@ -75,6 +75,7 @@ impl Show {
                 "a step that waits longer than the steps of its beat before it moves nothing"
             );
             shift(compiled, end);
+            compiled.relayed = true;
             self.relays += 1;
             self.write_record(waiting.number, &waiting.compiled);
         }
@@ -351,11 +352,30 @@ fn shift(compiled: &mut Compiled, end: u64) {
 /// Takes the times of `playing`, the script under way, which may have been laid out again as it
 /// started, into `compiled`, the same script compiled again for a window of a new shape.
 pub(super) fn follow(compiled: &mut Compiled, playing: &Compiled) {
-    if compiled.laid.len() != playing.laid.len() || compiled.laid == playing.laid {
+    if !playing.relayed
+        || compiled.laid.len() != playing.laid.len()
+        || compiled.laid == playing.laid
+    {
         return;
     }
-    compiled.scratch.copy_from_slice(&playing.laid);
-    shift(compiled, playing.end);
+    let mut end = compiled.end.max(playing.end);
+    for (index, (old, new)) in compiled.laid.iter().zip(&playing.laid).enumerate() {
+        let later_room = old.opens.is_some() && new.opens.is_some() && room(new) > room(old);
+        let kept = if new.from > old.from || (new.from >= old.from && later_room) {
+            *new
+        } else {
+            *old
+        };
+        compiled.scratch[index] = kept;
+        let start_by = later(old, &kept, Follows::Start);
+        let room_by = later(old, &kept, Follows::Room);
+        end = end.max(nanoseconds(old.to) + start_by);
+        if let Some(closed) = compiled.closes.get(index).copied().flatten() {
+            end = end.max(nanoseconds(closed) + room_by);
+        }
+    }
+    shift(compiled, end);
+    compiled.relayed = true;
 }
 
 /// Sorts `items` by `key`, keeping the order of two with the same key, without allocating: the
