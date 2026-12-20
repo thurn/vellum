@@ -10,9 +10,14 @@ use crate::land::both_sides::Sides;
 use crate::land::env::{ChecksGate, GateTree, LandGate};
 
 const CLIPPY_MANIFEST: &str = r#"
+[product.metadata]
+build = "metadata build"
+inputs = ["rust/Cargo.toml"]
+outputs = ["metadata/target"]
+
 [product.clippy]
 build = "clippy build {packages}"
-inputs = ["crate-closure", "rust/Cargo.toml", "rust/Cargo.lock"]
+inputs = ["crate-closure", "rust/Cargo.toml", "rust/Cargo.lock", "data/embedded.txt"]
 outputs = ["rust/target"]
 
 [family.clippy]
@@ -21,14 +26,16 @@ adapter = "jsonl"
 platforms = "any"
 always = true
 builds = true
-needs = ["clippy"]
-list_needs = []
+needs = ["metadata", "clippy"]
+list_needs = ["metadata"]
 list = "lister clippy"
 run = "runner {checks}"
-inputs = ["crate-closure", "rust/Cargo.toml", "rust/Cargo.lock"]
+inputs = ["crate-closure", "rust/Cargo.toml", "rust/Cargo.lock", "data/embedded.txt"]
 "#;
 
 const TRACKED: &[&str] = &[
+    "data/embedded.txt",
+    "data/runtime.txt",
     "rust/Cargo.toml",
     "rust/Cargo.lock",
     "rust/leaf/Cargo.toml",
@@ -41,6 +48,8 @@ const TRACKED: &[&str] = &[
 
 fn write_workspace(world: &World, leaf_src: &str, leaf_version: char) {
     let files = [
+        ("data/embedded.txt", "compiled into every package\n"),
+        ("data/runtime.txt", "loaded only at runtime\n"),
         ("rust/Cargo.toml", "[workspace]\n"),
         ("rust/Cargo.lock", "version = 4\n"),
         ("rust/leaf/Cargo.toml", "[package]\nname = \"leaf\"\n"),
@@ -229,56 +238,71 @@ fn a_warning_in_the_edited_leaf_package_fails_the_scoped_gate() {
 
 #[test]
 fn a_replay_recheck_runs_only_the_packages_both_sides_touch() {
-    let world = clippy_world();
-    let tree = TreeId::new("tree-01").unwrap();
-    let base = daemon(&world, memory(), trees(&world, &[]));
-    assert!(
-        base.gate(&world.ctx, &tree, &gate_options("land"))
-            .run
-            .passed()
-    );
-
-    // The change edits `leaf`. `dep` depends on it; `other` does not.
-    write_workspace(&world, "pub fn leaf() -> i32 { 2 }\n", 'b');
-    let replayed = daemon(&world, memory(), trees(&world, &["rust/leaf/src/lib.rs"]));
-    let gate = ChecksGate { checks: replayed };
-    let gate_tree = GateTree {
-        tree,
-        path: world.dir.clone(),
-    };
-    let recheck = |landed: &str| {
+    let recheck = |landed: &str, named: &[CheckName]| {
+        // Each replay starts with no listing or verdicts, locally or at the hub.
+        let world = clippy_world();
+        let leaf = "rust/leaf/src/lib.rs";
+        write_workspace(&world, "pub fn leaf() -> i32 { 2 }\n", 'b');
+        let gate = ChecksGate {
+            checks: daemon(&world, memory(), trees(&world, &[leaf])),
+        };
+        let gate_tree = GateTree {
+            tree: TreeId::new("tree-01").unwrap(),
+            path: world.dir.clone(),
+        };
         let sides = Sides {
-            change: vec!["rust/leaf/src/lib.rs".to_owned()],
+            change: vec![leaf.to_owned()],
             landed: vec![landed.to_owned()],
         };
-        let builds_before = world.builds.requests().len();
-        let runners_before = world.launcher.commands("runner").len();
         let verdicts = gate.run_checks_and_families(
             &world.ctx,
             &gate_tree,
-            &[],
+            named,
             &["clippy".to_owned()],
             Some(&sides),
             &gate_options("replay"),
         );
-        let ran: Vec<String> = verdicts.iter().map(|v| v.check.to_string()).collect();
+        assert!(
+            verdicts.iter().all(|v| v.outcome == Outcome::Pass),
+            "{verdicts:?}"
+        );
+        let requests = world.builds.requests();
+        assert_eq!(world.launcher.commands("lister").len(), 1);
+        assert_eq!(
+            requests.first().map(|(_, product, _)| product.as_str()),
+            Some("metadata")
+        );
+        let mut ran: Vec<String> = verdicts.iter().map(|v| v.check.to_string()).collect();
+        ran.sort_unstable();
         (
             ran,
-            clippy_builds(&world.builds.requests()[builds_before..]),
-            ran_checks(&world.launcher.commands("runner")[runners_before..]),
+            clippy_builds(&requests),
+            ran_checks(&world.launcher.commands("runner")),
         )
     };
 
-    // Commits since that edit only `other` leave every check with a known result.
-    let (ran, builds, runners) = recheck("rust/other/src/lib.rs");
-    assert!(ran.is_empty(), "{ran:?}");
-    assert!(builds.is_empty(), "{builds:?}");
-    assert!(runners.is_empty(), "{runners:?}");
+    for landed in ["data/runtime.txt", "rust/other/src/lib.rs"] {
+        let (ran, builds, runners) = recheck(landed, &[]);
+        assert!(ran.is_empty(), "{landed}: {ran:?}");
+        assert!(builds.is_empty(), "{landed}: {builds:?}");
+        assert!(runners.is_empty(), "{landed}: {runners:?}");
+    }
 
-    // A commit since that edits `dep`, as a new caller of the changed function would, builds
-    // and runs `dep` alone.
-    let (ran, builds, runners) = recheck("rust/dep/src/lib.rs");
+    // The landing edits a caller of the changed function, so only that caller is rechecked.
+    let (ran, builds, runners) = recheck("rust/dep/src/lib.rs", &[]);
     assert_eq!(ran, ["clippy:dep"]);
     assert_eq!(builds, [vec!["dep".to_owned()]]);
     assert_eq!(runners, ["clippy:dep"]);
+
+    // Both the changed package and its dependent compile the shared data.
+    let (ran, builds, runners) = recheck("data/embedded.txt", &[]);
+    assert_eq!(ran, ["clippy:dep", "clippy:leaf"]);
+    assert_eq!(builds, [vec!["dep".to_owned(), "leaf".to_owned()]]);
+    assert_eq!(runners, ["clippy:dep", "clippy:leaf"]);
+
+    // An explicitly named check still runs when the landing touches none of its inputs.
+    let (ran, builds, runners) = recheck("data/runtime.txt", &[name("clippy:other")]);
+    assert_eq!(ran, ["clippy:other"]);
+    assert_eq!(builds, [vec!["other".to_owned()]]);
+    assert_eq!(runners, ["clippy:other"]);
 }
