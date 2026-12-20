@@ -18,7 +18,6 @@ use vellum_protocol::protocol::Side;
 
 pub use records::placeholder_records;
 pub use source::Source;
-#[cfg(feature = "stories")]
 pub use table::TableStory;
 
 /// Inputs for a settings sheet story, with omitted controls taking the app defaults.
@@ -106,7 +105,6 @@ pub struct Capture {
 /// The game and app story forms.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Body {
-    #[cfg(feature = "stories")]
     Table(TableStory),
     Settings(SettingsStory),
     /// A feature exercised through the full client over a sequence of recorded inputs.
@@ -221,7 +219,6 @@ impl Story {
                 payload: serde_json::Value::Bool(on),
             };
             match &mut body {
-                #[cfg(feature = "stories")]
                 Body::Table(table) => table.extra.push(event),
                 Body::Capture { capture, .. } => capture.messages.push(event),
                 Body::Replay(messages) => messages.push(event),

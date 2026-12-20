@@ -114,7 +114,6 @@ impl Playback {
                 page.story_actions(&capture.actions)?;
                 Self::recorded(page, feature.as_deref(), window, data, source.plays)?
             }
-            #[cfg(feature = "stories")]
             Body::Table(table) => {
                 let plays = table.views.len() > 1 && table.actions.is_empty();
                 let mut page = base(table.messages(), vellum_protocol::protocol::Side::YOU)?;
