@@ -430,6 +430,44 @@ impl Table {
         }
     }
 
+    /// The host sends views while the replay writer is still saving the decision. Crash
+    /// only once that decision is on disk, so recovery has the position we compare against.
+    fn wait_for_save(&self) {
+        let replay = self
+            .host
+            .live
+            .sessions()
+            .current_replay()
+            .expect("a hosted game");
+        let expected = replay.to_bytes().expect("serialize the current replay");
+        let dir = self.host_data.join("replays");
+        let deadline = Instant::now() + WAIT;
+        while vellum_session::newest_save(&dir)
+            .and_then(|path| std::fs::read(path).ok())
+            .as_ref()
+            != Some(&expected)
+        {
+            assert!(
+                Instant::now() < deadline,
+                "the host never saved the current decision"
+            );
+            std::thread::sleep(STEP);
+        }
+    }
+
+    /// The host can report a connected guest before the guest receives its game view.
+    fn wait_for_views(&mut self) {
+        let deadline = Instant::now() + WAIT;
+        while self.host.update.is_none() || self.guest.update.is_none() {
+            assert!(
+                Instant::now() < deadline,
+                "a seat never received its game view"
+            );
+            self.host.pump(STEP);
+            self.guest.pump(STEP);
+        }
+    }
+
     /// Crashes `crash`'s apps and brings the game back through startup recovery or Continue.
     /// A guest whose app survived redials by itself.
     fn crash(&mut self, crash: Crash) {
@@ -465,6 +503,11 @@ impl Table {
             assert_eq!(reply, Reply::Done(Ok(())), "{crash:?}");
         }
         self.host_room(|room| room.seats[1].connected);
+        if in_game {
+            self.wait_for_views();
+        } else {
+            self.guest_room(|_| true);
+        }
         self.settle();
     }
 
@@ -486,6 +529,10 @@ impl Table {
     /// Crashes `crash`'s apps, brings the game back and checks that each seat sees what it saw
     /// before, then plays it to its end.
     fn recovers(mut self, crash: Crash) {
+        self.wait_for_views();
+        if crash != Crash::Guest {
+            self.wait_for_save();
+        }
         let before = self.seen();
         assert!(before.host.is_some() && before.guest.is_some());
         self.crash(crash);
@@ -579,6 +626,7 @@ fn between_games(crash: Crash) {
     let rejoin = SessionCommand::Rejoin { name: "Bo".into() };
     assert_eq!(table.guest.live.run(rejoin), Reply::Done(Ok(())));
     table.host_room(|room| room.seats[1].connected);
+    table.wait_for_views();
     table.settle();
     assert_eq!(table.seen(), before);
     assert_eq!(
@@ -613,6 +661,7 @@ fn a_guest_on_a_new_device_takes_the_reopened_seat_and_plays_on() {
     };
     assert_eq!(table.guest.live.run(join), Reply::Done(Ok(())));
     table.host_room(|room| room.seats[1].connected);
+    table.wait_for_views();
     table.settle();
     assert_eq!(table.seen(), before);
     table.finish();
