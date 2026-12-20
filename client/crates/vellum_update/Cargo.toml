@@ -41,13 +41,12 @@ sha2 = "0.11.1"
 # `zstd` crate would add a C build to every target, the phones included.
 ruzstd = { version = "0.9.1", default-features = false, features = ["std"], optional = true }
 
-# The updater's HTTP client. It replaces nothing in this crate: it is the client, release and
-# TLS that `vellum_art` downloads card images with, the system's TLS except on Android, which has
-# none a Rust crate can link.
-[target.'cfg(not(target_os = "android"))'.dependencies]
+# Share the HTTP client used for card art instead of implementing HTTP here. Linux and
+# Android use Rustls so that even the first download works without a system OpenSSL library.
+[target.'cfg(not(any(target_os = "android", target_os = "linux")))'.dependencies]
 ureq = { version = "3", default-features = false, features = ["native-tls"], optional = true }
 
-[target.'cfg(target_os = "android")'.dependencies]
+[target.'cfg(any(target_os = "android", target_os = "linux"))'.dependencies]
 ureq = { version = "3", default-features = false, features = ["rustls"], optional = true }
 
 [dev-dependencies]

@@ -21,9 +21,10 @@ use crate::manifest::{self, File as Listed, Manifest};
 use crate::parallel;
 use crate::paths::{Layout, is_name};
 use crate::updater::PARALLEL;
-use crate::verify::{
-    MAX_MANIFEST_BYTES, hash_bytes, hex, is_sha256, verify_confined, verify_installed_version,
-};
+use crate::verify::{MAX_MANIFEST_BYTES, hash_bytes, hex, is_sha256, verify_confined};
+
+mod release;
+pub use release::Release;
 
 /// Chunk size for bootstrap downloads (64 KiB for responsive progress updates and cancellation).
 const CHUNK: usize = 64 << 10;
@@ -103,48 +104,9 @@ pub fn bootstrap(
 ) -> Result<String, BootstrapError> {
     check_cancel(cancel)?;
     on_progress(BootstrapStage::Checking);
-
-    let channel_rel =
-        manifest::channel_path(&config.channel, &config.platform, config.interface_major);
-    let manifest_url = format!("{}/{channel_rel}", config.origin);
-    let sig_url = format!("{manifest_url}.sig");
-    let manifest_bytes = retry_transfer(|| fetch_small(http, &manifest_url, cancel))?;
-    let sig_bytes = retry_transfer(|| fetch_small(http, &sig_url, cancel))?;
-
-    let parsed = verify_manifest(config, &manifest_bytes, &sig_bytes)?;
-
-    // Check if this version is already completely assembled and valid on disk.
-    let expected_library = match config.platform.as_str() {
-        p if p.starts_with("macos-") => "libvellum_game.dylib",
-        p if p.starts_with("windows-") => "vellum_game.dll",
-        _ => "libvellum_game.so",
-    };
-    let already_installed = verify_installed_version(
-        &config.layout,
-        &parsed.sha,
-        &config.keys,
-        &config.platform,
-        config.interface_major,
-        expected_library,
-    )
-    .is_ok();
-
-    if already_installed {
-        on_progress(BootstrapStage::Installing);
-    } else {
-        download_and_install_base(
-            config,
-            http,
-            &parsed,
-            &manifest_bytes,
-            &sig_bytes,
-            cancel,
-            on_progress,
-        )?;
-    }
-
-    record_current(config, &parsed, &manifest_bytes)?;
-    Ok(parsed.sha)
+    let release = Release::fetch(config, http, cancel)?;
+    release.install_base(on_progress)?;
+    Ok(release.into_sha())
 }
 
 fn download_and_install_base(
@@ -216,7 +178,7 @@ fn download_and_install_base(
     assemble_version(&config.layout, parsed, &base, manifest_bytes, sig_bytes)
 }
 
-/// Puts one base file into the store unless it is there already, reporting the bytes of it that
+/// Puts one release file into the store unless it is there already, reporting the bytes of it that
 /// have arrived to `on_bytes`.
 fn store_file(
     config: &BootstrapConfig,

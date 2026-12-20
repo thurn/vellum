@@ -1,0 +1,32 @@
+[package]
+name = "vellum_linux_launcher"
+version = "0.1.0"
+description = "Installs and starts Vellum in the Linux user's home directory"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+test-hooks = ["vellum_update/test-hooks"]
+
+[dependencies]
+# Shares signed downloads and atomic host replacement with the desktop updater.
+vellum_update = { path = "../vellum_update" }
+# Reuses the native startup error handler in place of a window toolkit.
+vellum_dialog.workspace = true
+# Probes runtime libraries without linking them into the installer.
+libloading = "0.8.9"
+# Reads and writes the launcher and host settings instead of hand-written JSON.
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# Permits HTTP on loopback for the signed test release.
+vellum_update = { path = "../vellum_update", features = ["test-hooks"] }
+# Matches dependency features with the rest of the client test build.
+client_workspace_hack.workspace = true
+# Addresses the mock server's files by digest, in place of hard-coded URL tables.
+sha2 = "0.11.1"

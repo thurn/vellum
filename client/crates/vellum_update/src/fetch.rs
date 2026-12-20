@@ -46,11 +46,10 @@ pub trait Http: Send + Sync {
 /// cut off by it resumes where it stopped.
 pub const READ_TIMEOUT: Duration = Limits::UPDATES.read;
 
-/// The TLS the downloads use: the system's, except on Android, which has none a Rust crate can
-/// link (Cargo.toml).
-#[cfg(not(target_os = "android"))]
+/// Linux and Android installers cannot rely on a shared OpenSSL library.
+#[cfg(not(any(target_os = "android", target_os = "linux")))]
 const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::NativeTls;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "linux"))]
 const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::Rustls;
 
 /// Formats a lowercase SHA-256 hex digest as a strong HTTP `ETag` validator.

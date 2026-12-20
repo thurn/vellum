@@ -1,0 +1,126 @@
+//! Keep the installed path independent of networking and hardware probes.
+
+use std::env;
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::atomic::AtomicBool;
+
+use vellum_update::fetch::Ureq;
+use vellum_update::{BootstrapConfig, Keys, Layout, PUBLIC_CHANNEL, UPDATE_HOST, installed_base};
+
+use crate::config::{self, Config};
+use crate::install::{self, Progress};
+use crate::preflight::PreflightReport;
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+pub struct Options {
+    reinstall: bool,
+    args: Vec<OsString>,
+    data: PathBuf,
+    config: PathBuf,
+    origin: String,
+    #[cfg(any(test, feature = "test-hooks"))]
+    public_key: Option<PathBuf>,
+}
+
+impl Options {
+    pub fn parse(args: Vec<OsString>) -> Result<Self> {
+        let mut options = Self {
+            reinstall: false,
+            args: Vec::new(),
+            data: installed_base().unwrap_or_default(),
+            config: config::default_dir(
+                env::var_os("XDG_CONFIG_HOME").map(PathBuf::from),
+                env::var_os("HOME").map(PathBuf::from),
+            )
+            .unwrap_or_default(),
+            origin: format!("https://{UPDATE_HOST}"),
+            #[cfg(any(test, feature = "test-hooks"))]
+            public_key: None,
+        };
+        let mut args = args.into_iter();
+        while let Some(arg) = args.next() {
+            match arg.to_str() {
+                Some("--") => {
+                    options.args.extend(args);
+                    break;
+                }
+                Some("--reinstall") => options.reinstall = true,
+                Some("--headless") => {}
+                #[cfg(any(test, feature = "test-hooks"))]
+                Some("--config-dir") => {
+                    options.config = args.next().ok_or("--config-dir needs a path")?.into();
+                }
+                #[cfg(any(test, feature = "test-hooks"))]
+                Some("--data-dir") => {
+                    options.data = args.next().ok_or("--data-dir needs a path")?.into();
+                }
+                #[cfg(any(test, feature = "test-hooks"))]
+                Some("--public-key") => {
+                    options.public_key =
+                        Some(args.next().ok_or("--public-key needs a path")?.into());
+                }
+                #[cfg(any(test, feature = "test-hooks"))]
+                Some("--origin") => {
+                    args.next()
+                        .and_then(|value| value.into_string().ok())
+                        .ok_or("--origin needs a URL")?
+                        .trim_end_matches('/')
+                        .clone_into(&mut options.origin);
+                }
+                _ => options.args.push(arg),
+            }
+        }
+        if !options.config.is_absolute() || !options.data.is_absolute() {
+            return Err("Could not locate the Vellum configuration or data directory.".into());
+        }
+        Ok(options)
+    }
+
+    #[cfg(any(test, feature = "test-hooks"))]
+    fn keys(&self) -> Result<Keys> {
+        if let Some(path) = &self.public_key {
+            let key = vellum_update::PublicKey::parse(&std::fs::read_to_string(path)?)?;
+            return Ok(Keys::one(key));
+        }
+        Ok(Keys::compiled())
+    }
+
+    pub fn prepare(
+        &self,
+        available: impl Fn(&str) -> bool,
+        cancel: &AtomicBool,
+        progress: impl FnMut(Progress),
+    ) -> Result<Command> {
+        let config = Config::read(&self.config, &self.data)?;
+        if self.reinstall || !config.installed() {
+            let report = PreflightReport::check(&config.install_dir, available);
+            if !report.ready() {
+                return Err(report.to_string().into());
+            }
+            let update = BootstrapConfig {
+                origin: self.origin.clone(),
+                channel: PUBLIC_CHANNEL.to_owned(),
+                platform: "linux-x64".to_owned(),
+                interface_major: vellum_update::manifest::UNSUFFIXED_MAJOR,
+                #[cfg(any(test, feature = "test-hooks"))]
+                keys: self.keys()?,
+                #[cfg(not(any(test, feature = "test-hooks")))]
+                keys: Keys::compiled(),
+                layout: Layout::new(&self.data),
+            };
+            let commit = option_env!("VELLUM_COMMIT").unwrap_or("launcher");
+            #[cfg(any(test, feature = "test-hooks"))]
+            let http = Ureq::for_test_origin(commit, &self.origin);
+            #[cfg(not(any(test, feature = "test-hooks")))]
+            let http = Ureq::new(commit);
+            install::install(&config, &update, &http, cancel, progress)?;
+            config.save(&self.config)?;
+        }
+        let mut command = Command::new(config.executable());
+        command.args(&self.args);
+        Ok(command)
+    }
+}

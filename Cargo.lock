@@ -7838,6 +7838,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_linux_launcher"
+version = "0.1.0"
+dependencies = [
+ "client_workspace_hack",
+ "libloading",
+ "serde",
+ "serde_json",
+ "sha2",
+ "vellum_dialog",
+ "vellum_update",
+]
+
+[[package]]
 name = "vellum_messages"
 version = "0.1.0"
 dependencies = [
