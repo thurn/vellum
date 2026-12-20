@@ -6,6 +6,20 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A manual payment could spend mana from the pool on nothing.** When a
+  manual payment option added mana that paid no part of what was left of the
+  cost, `manual_step` in `engine/crates/vellum_rules/src/mana/manual.rs` still
+  took one unit of it from the pool and then let `pay_unit` leave the cost
+  unchanged. Two things lead there: `activated_kind` falls back to a kind that
+  pays nothing when none pays, and `manual_candidates` lists sources whose mana
+  pays nothing, which `casting::outlets` tries on a copy of the game. Rule
+  106.4 says unspent mana stays in the pool until the step ends, so such mana
+  now stays there, as it does for an option that only adds mana. Guard:
+  `manual_step` asks `helps` before it spends anything, and `pay_unit` now
+  returns whether the unit paid, so `manual_step` asserts that it did. No test
+  reaches the case: the seeded outlet boards never offer a source whose mana
+  pays nothing.
+
 - **Timetwister gave the nonactive player seven cards after the active player
   won with Jace, Wielder of Mysteries.** The draw loop stopped the winning
   player's remaining draws, but `drawing::instruction` still moved to the next

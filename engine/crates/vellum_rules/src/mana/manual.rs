@@ -466,6 +466,13 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
         | Opt::TurnFaceUp(_)
         | Opt::Companion => unreachable!("a manual payment option"),
     };
+    // `activated_kind` falls back to a kind that pays nothing when none does, and
+    // `manual_candidates` lists sources whose mana pays nothing, which `casting::outlets` tries
+    // on a copy of the game. Such mana stays in the pool, as it does when an option only adds
+    // mana: spending it would empty the pool for nothing.
+    if !helps(remaining, color.index()) {
+        return Ok((remaining, None));
+    }
     let pool = s.player(player).remembered_mana().len();
     if pool > made {
         // A restricted ability made it: the mana that remembers, last in the pool.
@@ -479,9 +486,8 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
             .expect("mana of the kind an option names");
         remembered::spend(s, t, player, usize::from(at), paying)?;
     }
-    // `activated_kind` falls back to a kind that pays nothing when none does: that unit is
-    // spent on nothing.
-    let _ = pay_unit(&mut remaining, color.index());
+    let paid = pay_unit(&mut remaining, color.index());
+    debug_assert!(paid, "the unit helps, so it pays part of the cost");
     Ok((remaining, Some(color)))
 }
 
