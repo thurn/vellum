@@ -1,5 +1,5 @@
 use ignite_core::config::Os;
-use ignite_core::dispatch_pressure::RESOURCE_DRAIN_WAIT;
+use ignite_core::dispatch_pressure::{BUILD_RAMP_WAIT, RESOURCE_DRAIN_WAIT};
 use ignite_core::protocol::machine_state::{MachineSnapshot, StartBlock};
 use ignite_store::hub;
 
@@ -107,5 +107,46 @@ fn idle_workers_during_an_adaptive_resource_drain_pause_do_not_escalate() {
     assert_eq!(
         ticket(&conn, &filed[0]).title,
         "Oversubscription persisting on m-drain"
+    );
+}
+
+#[test]
+fn idle_workers_between_build_ticket_handoffs_do_not_escalate() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    machine(&conn, "m-ramp", Os::Macos);
+    let ramping = MachineSnapshot {
+        idle_workers: 30,
+        working_workers: 6,
+        ready_tickets: 3,
+        start_block: Some(StartBlock::Pacing),
+        start_reason: Some(format!("TZ4MV {BUILD_RAMP_WAIT} in 93 s")),
+        ..healthy()
+    };
+    record(&conn, "m-ramp", 0..=20, ramping.clone());
+    assert!(
+        upkeep
+            .pass(&mut conn, at(20))
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
+
+    // When the ramp has run out and the ticket still does not start, the stall is reported.
+    record(
+        &conn,
+        "m-ramp",
+        21..=31,
+        MachineSnapshot {
+            start_block: None,
+            start_reason: None,
+            ..ramping
+        },
+    );
+    let filed = upkeep.pass(&mut conn, at(31)).unwrap().tickets_filed;
+    assert_eq!(filed.len(), 1);
+    assert_eq!(
+        ticket(&conn, &filed[0]).title,
+        "Workers idle with work on m-ramp"
     );
 }

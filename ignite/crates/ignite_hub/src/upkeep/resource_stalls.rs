@@ -3,8 +3,8 @@
 use ignite_core::capacity::BYTES_PER_GIB;
 use ignite_core::config::Os;
 use ignite_core::dispatch_pressure::{
-    BUILD_LIMIT_WAIT, BUILD_QUEUE_RECOVERY_WAIT, BUILD_QUEUE_WAIT, BUILD_SLOT_WAIT,
-    RESOURCE_DRAIN_WAIT,
+    BUILD_LIMIT_WAIT, BUILD_QUEUE_RECOVERY_WAIT, BUILD_QUEUE_WAIT, BUILD_RAMP_WAIT,
+    BUILD_SLOT_WAIT, RESOURCE_DRAIN_WAIT,
 };
 use ignite_core::protocol::hub::shed::ShedOrder;
 use ignite_core::protocol::machine_state::{MachineSnapshot, PROVIDER_WAIT, StartBlock};
@@ -436,12 +436,23 @@ fn idle_dispatch_observable(sample: &MachineSnapshot) -> bool {
             .start_reason
             .as_deref()
             .is_some_and(|reason| reason.contains(RESOURCE_DRAIN_WAIT));
+    // Once three build tickets are held, dispatch hands out one more every 150 s, so a queue of
+    // several ready build tickets keeps workers idle for minutes while tickets still start. Each
+    // wait lasts at most 150 s and ends with a handoff; a ticket that still does not start shows
+    // another reason, which counts. On 2026-12-19 jarvis started six tickets in eleven minutes
+    // through this ramp and was reported as stalled.
+    let build_ramp = sample.start_block == Some(StartBlock::Pacing)
+        && sample
+            .start_reason
+            .as_deref()
+            .is_some_and(|reason| reason.contains(BUILD_RAMP_WAIT));
     dispatch_observable(sample)
         && !build_slots_held
         && !cores_full
         && !shared_failure
         && !provider_wait
         && !resource_drain
+        && !build_ramp
 }
 
 fn disk_blocked(sample: &MachineSnapshot) -> bool {

@@ -25,6 +25,8 @@ pub const BUILD_QUEUE_WAIT: &str = "waits for the build queue";
 pub const BUILD_QUEUE_RECOVERY_WAIT: &str = "waits for a healthy build queue";
 /// Identifies an adaptive resource-pool drain pause in machine snapshots.
 pub const RESOURCE_DRAIN_WAIT: &str = "builds to drain below";
+/// Identifies the pause between build-ticket handoffs (`RAMP_SECONDS`) in machine snapshots.
+pub const BUILD_RAMP_WAIT: &str = "waits for the next build-ticket handoff";
 /// At 90% CPU, an 18-core host has about two cores left. On that host the queue often
 /// reached two minutes with much more headroom, while grants were still counted in full.
 const BACKLOG_BUSY_PERCENT: u32 = 90;
@@ -433,9 +435,7 @@ impl<'a> Budget<'a> {
         {
             let remaining = f64::from(RAMP_SECONDS) - self.now.seconds_since(latest).max(0.0);
             if remaining > 0.0 {
-                waits.push(pacing(format!(
-                    "waits for the next build-ticket handoff in {remaining:.0} s"
-                )));
+                waits.push(pacing(format!("{BUILD_RAMP_WAIT} in {remaining:.0} s")));
             }
         }
     }
