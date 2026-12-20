@@ -6,6 +6,13 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Timetwister gave the nonactive player seven cards after the active player
+  won with Jace, Wielder of Mysteries.** The draw loop stopped the winning
+  player's remaining draws, but `drawing::instruction` still moved to the next
+  player. The instruction now stops when a player's draws end the game.
+  Jace's Timetwister scenario checks that the active player wins and the
+  nonactive player's hand stays empty in both slot layouts.
+
 - **A permanent with both a `{T}` mana ability and a non-tapping self-sacrifice
   mana ability could only use one of them.** With Cryptolith Rite ("Creatures
   you control have '{T}: Add one mana of any color.'") and an Eldrazi Spawn
