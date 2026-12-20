@@ -246,3 +246,67 @@ def test_an_install_keeps_its_marker_only_when_its_probe_passes(
 
 def test_the_archive_leaves_out_failed_download_records() -> None:
     assert "*.lastUpdated" in oracle_pack.PACK_EXCLUDES
+
+
+def test_fetch_prebuilt_rejects_failing_probe_without_marker_and_retries_cleanly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A simulated probe failure during on-demand fetch leaves no false success marker and
+    cleans staging files; retrying once the served archive is healthy installs and passes.
+    """
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    import threading
+
+    repo, archive = fake_oracles(tmp_path, monkeypatch)
+    serve_dir = tmp_path / "serve"
+    serve_dir.mkdir()
+    name = oracle_pack.archive_name(repo)
+    (archive / "m2/ok").unlink()
+    pack(archive, serve_dir / name)
+
+    class QuietHandler(SimpleHTTPRequestHandler):
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            super().__init__(*args, directory=str(serve_dir), **kwargs)  # type: ignore[arg-type]
+
+        def log_message(self, *args: object) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        monkeypatch.setattr(oracle_pack.sys, "platform", "linux")
+        url = f"http://127.0.0.1:{server.server_address[1]}"
+        cache = tmp_path / "cache"
+        assert not oracle_pack.fetch_prebuilt(cache, repo=repo, url=url)
+        marker = cache / f".oracles-{oracle_pack.key(repo)}"
+        assert not marker.exists()
+        assert not (cache / ".unpack").exists()
+        assert not list(cache.glob(".*.part"))
+        # Repair the served archive and retry.
+        (archive / "m2/ok").write_text("")
+        pack(archive, serve_dir / name)
+        assert oracle_pack.fetch_prebuilt(cache, repo=repo, url=url)
+        assert marker.is_file()
+        assert oracle_pack.checked(cache, repo) is None
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_checked_drops_marker_when_mvn_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """If `system packages` was skipped or `mvn` is gone, `checked` reports the missing tool
+    and removes the stale marker rather than yielding a false pass."""
+    repo, archive = fake_oracles(tmp_path, monkeypatch)
+    cache = tmp_path / "cache"
+    assert (
+        oracle_pack.install(pack(archive, tmp_path / "ok.tar.zst"), cache, repo) is None
+    )
+    marker = cache / f".oracles-{oracle_pack.key(repo)}"
+    assert marker.is_file()
+    monkeypatch.setattr(oracle_pack.shutil, "which", lambda _cmd: None)
+    why = oracle_pack.checked(cache, repo)
+    assert why is not None and "no mvn on PATH" in why
+    assert not marker.exists()

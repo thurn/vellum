@@ -80,16 +80,19 @@ record=${SETUP_RECORD:-/var/lib/vellum/setup.json}
 # `setup.sh`, and say so on the hook's one line. The bound is 90 s because a stale snapshot
 # also runs `setup.sh` with a 300 s budget below, and the hook's timeout is 420 s.
 venv_note=""
+uv_seconds=0
 tools=$(dirname "$here")
 package=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$tools/pyproject.toml" 2> /dev/null | head -n 1 | tr '-' '_')
 if [ -n "$package" ] && command -v uv > /dev/null 2>&1 \
   && ! "$tools/.venv/bin/python" -c "import $package" > /dev/null 2>&1; then
+  uv_started=$(date +%s)
   if timeout 90 uv sync --quiet --project "$tools" > /tmp/vellum-session-uv-sync.log 2>&1; then
     venv_note=" tools/.venv could not import $package, so uv sync rebuilt it."
   else
     venv_note=" tools/.venv could not import $package, and uv sync failed"
     venv_note="$venv_note (log /tmp/vellum-session-uv-sync.log)."
   fi
+  uv_seconds=$(( $(date +%s) - uv_started ))
 fi
 
 want=$(sha256sum "$script" | cut -d ' ' -f 1)
@@ -121,10 +124,13 @@ fi
 # its first message, so `SETUP_SESSION_START=1` tells `setup.sh` to skip `build_ignite`'s ~200 s
 # source build when `ignite` is already on `PATH` (leaving updates to `ignite start`) and to skip
 # `install_gungraun`'s `cargo install` fallback (leaving it to `bench.provision_script` on demand).
-# When `ignite` is missing, a build from nothing takes about 200 s on a container's 4 cores, so
-# the budget is 300 s.
+# When `ignite` is missing, a build from nothing can take 220–285 s on a container's 4 cores, so
+# the default budget uses 360 s minus any time spent in `uv sync` above (at least 240 s), leaving
+# room for `system packages` and `oracles` while staying under the 420 s hook timeout.
+default_budget=$(( 360 - uv_seconds ))
+[ "$default_budget" -lt 240 ] && default_budget=240
 log=/tmp/vellum-session-setup.log
-SETUP_SESSION_START=1 SETUP_BUDGET_SECONDS=${SETUP_BUDGET_SECONDS:-300} bash "$script" > "$log" 2>&1
+SETUP_SESSION_START=1 SETUP_BUDGET_SECONDS=${SETUP_BUDGET_SECONDS:-$default_budget} bash "$script" > "$log" 2>&1
 after=$(incomplete)
 if [ -z "$after" ]; then
   outcome="and finished"
@@ -133,14 +139,45 @@ else
 fi
 # A container whose oracles cannot run gives no XMage or Forge verdict: the `oracle` checks
 # and `just card ingest` report `oracle:could not run`. The worker reads this line before its
-# first command, so it names that consequence and `setup.sh`'s reason, instead of leaving the
-# worker to find it at the end of an hour-long measuring run.
+# first command, so it names the step outcome, oracle pack key and reason (distinguishing a
+# budget skip from a missing archive or probe error), instead of leaving the worker to guess.
 oracle_note=""
 if ! grep -qF '"name":"oracles","outcome":"ok"' "$record" 2> /dev/null; then
-  why=$(sed -n 's/^setup: oracles: \(the oracles cannot run in this container: \)\{0,1\}//p' "$log" 2> /dev/null | tail -n 1)
-  oracle_note=" THE ORACLES CANNOT RUN IN THIS CONTAINER (${why:-see $log}): no oracle check or"
-  oracle_note="$oracle_note \`just card ingest\` run here gives an XMage or Forge verdict, so say"
-  oracle_note="$oracle_note so in the landing note."
+  oracle_outcome=""
+  oracle_key=""
+  why=""
+  if command -v python3 > /dev/null 2>&1 && [ -f "$record" ]; then
+    IFS=$'\t' read -r oracle_outcome oracle_key why < <(
+      python3 -I -c '
+import json, sys
+try:
+    data = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit(0)
+steps = {s.get("name"): s for s in data.get("steps", []) if isinstance(s, dict)}
+step = steps.get("oracles", {})
+outcome = step.get("outcome") or "missing"
+key = data.get("oracle_key") or ""
+detail = step.get("detail") or ""
+print(f"{outcome}\t{key}\t{detail}")
+' "$record" 2> /dev/null || true
+    )
+  fi
+  if [ -z "$why" ]; then
+    why=$(sed -n 's/^setup: oracles[: ] *\(the oracles cannot run in this container: \)\{0,1\}//p' "$log" 2> /dev/null | tail -n 1)
+  fi
+  key_label=""
+  [ -n "$oracle_key" ] && key_label=", key oracles-$oracle_key"
+  if [ "$oracle_outcome" = "skipped" ]; then
+    oracle_note=" THE ORACLES WERE SKIPPED AT SETUP (step oracles skipped$key_label: ${why:-see $log}):"
+    oracle_note="$oracle_note an oracle check may still fetch them on demand if system packages"
+    oracle_note="$oracle_note succeeded; if no XMage or Forge verdict is produced, say so in the"
+    oracle_note="$oracle_note landing note."
+  else
+    oracle_note=" THE ORACLES CANNOT RUN IN THIS CONTAINER (step oracles ${oracle_outcome:-failed}$key_label:"
+    oracle_note="$oracle_note ${why:-see $log}): no oracle check or \`just card ingest\` run here"
+    oracle_note="$oracle_note gives an XMage or Forge verdict, so say so in the landing note."
+  fi
 fi
 echo "The container's setup snapshot was stale or unfinished ($reason), so tools/cloud/setup.sh ran" \
   "at session start $outcome" \
