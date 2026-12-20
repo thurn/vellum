@@ -468,8 +468,11 @@ report_only = ["tier-gap", "efficiency"]
 # alongside candidate incidents and revert-first. Operator stops remain in force.
 auto_freeze = true
 # In continuous mode a stream of new regressions once held master for over
-# 16 hours. In train mode the freeze counts from the oldest eligible receipt that has not
-# shipped, and a train ships every six hours, so 12 hours means two missed trains.
+# 16 hours. In train mode the freeze triggers on train lateness itself: an unexcluded
+# waiting receipt that has waited `freeze_after_hours` (two missed six-hour trains), or an
+# active train running for `freeze_after_hours` without completing. A receipt that is old
+# only because a promoted train excluded it (such as an exclusion whose owner closed before
+# promotion) files a P0 justiciar ticket without freezing landings.
 freeze_after_hours = 12
 # The original gate needs generated names for every engine edit. Restore their
 # protection whenever zero_extra_builds is off or audit debt suspends it.

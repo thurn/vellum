@@ -549,3 +549,154 @@ fn missed_cut_keeps_one_owner_through_restart_late_cut_and_reconciliation() {
     drop(conn);
     std::fs::remove_file(path).unwrap();
 }
+
+fn exclude_with_closed_owner_and_promote(
+    conn: &mut Connection,
+    clock: &FakeClock,
+    owner: &TicketId,
+) {
+    accept(conn, "bbbb", clock.now());
+    accept(conn, "bbbc", clock.now());
+    let first = poll(conn, "aaaa", &["bbbb", "bbbc"], clock.now()).pin;
+    let tx = write_transaction(conn);
+    observe(&tx, &first, TrainOp::Cut, None, "bbbc", clock.now());
+    phase(&tx, &first, Phase::Repairing, clock.now());
+    let lease = claim(&tx, &first, &TrainOp::RevertTrain(sha("bbbb")), clock.now());
+    train::save_disposition(
+        &tx,
+        &lease,
+        &Disposition {
+            pin: first.clone(),
+            source: sha("bbbb"),
+            train: BranchDisposition::Removed(sha("dddd")),
+            staging: BranchDisposition::Retained,
+            owner: owner.clone(),
+            evidence: Vec::new(),
+            verified_replacement: None,
+        },
+        true,
+        clock.now(),
+    )
+    .unwrap();
+    let repaired = observe(
+        &tx,
+        &first,
+        TrainOp::RevertTrain(sha("bbbb")),
+        Some("bbbc"),
+        "dddd",
+        clock.now(),
+    )
+    .pin;
+    tx.commit().unwrap();
+
+    // The owner ticket closes before Train 1 promotes, so confirmed_exclusion rejects it.
+    conn.execute(
+        "UPDATE tickets SET status = 'closed' WHERE id = ?1",
+        [owner.as_str()],
+    )
+    .unwrap();
+
+    clock.advance(7.0 * 3600.0);
+    heartbeat(conn, clock.now());
+    let tx = write_transaction(conn);
+    phase(&tx, &repaired, Phase::Promoting, clock.now());
+    observe(
+        &tx,
+        &repaired,
+        TrainOp::Promote,
+        Some("aaaa"),
+        "dddd",
+        clock.now(),
+    );
+    tx.commit().unwrap();
+    reconcile(conn, &repaired, "bbbc", "eeee", clock.now());
+}
+
+/// Reproduces the December 19, 2026 sequence: a receipt is excluded by a train whose repair
+/// owner closes before promotion, so `confirmed_exclusion` leaves the receipt pending while
+/// the train promotes and the next train cuts on schedule. Reaching `freeze_after_hours` must
+/// file a P0 justiciar ticket for the excluded receipt without freezing landings, and must not
+/// keep a later real freeze from lifting once unexcluded work ships.
+#[test]
+fn excluded_receipt_with_closed_owner_files_justiciar_without_freezing() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    enable(&conn, clock.now());
+    let owner = id(&labelled(&mut conn, &clock, train::repairs::LABEL));
+    exclude_with_closed_owner_and_promote(&mut conn, &clock, &owner);
+    // `bbbb` is still train_pending = 1 because its owner was closed at promotion.
+    assert_eq!(
+        train::safety::oldest(&conn, false).unwrap().unwrap().commit,
+        sha("bbbb")
+    );
+
+    // `ffff` lands before the next 6-hour boundary, and Train 2 cuts on schedule after it.
+    accept(&conn, "ffff", clock.now());
+    clock.advance(3.0 * 3600.0);
+    heartbeat(&conn, clock.now());
+    let second = poll(&mut conn, "dddd", &["eeee", "ffff"], clock.now()).pin;
+    let tx = write_transaction(&mut conn);
+    observe(&tx, &second, TrainOp::Cut, None, "ffff", clock.now());
+    tx.commit().unwrap();
+
+    // At 12 hours from `bbbb`'s acceptance, Train 2 is only 2 hours old and `ffff` has only
+    // waited 5 hours: no freeze!
+    clock.advance(2.0 * 3600.0);
+    heartbeat(&conn, clock.now());
+    let report = pass(&mut conn, &clock);
+    assert!(!report.frozen);
+    assert!(in_force(&conn, &clock).is_none());
+    assert_eq!(report.filed.len(), 1);
+    assert_eq!(report.filed[0].change, Change::Created);
+    let alert = ticket(&conn, &report.filed[0].ticket);
+    assert_eq!(alert.priority, 0);
+    assert!(alert.labels.iter().any(|l| l == "justiciar"));
+    assert!(alert.body.contains("bbbb"));
+    assert!(alert.body.contains(owner.as_str()));
+
+    // Repeating upkeep does not freeze or file a duplicate ticket.
+    let again = pass(&mut conn, &clock);
+    assert!(!again.frozen);
+    assert!(in_force(&conn, &clock).is_none());
+    assert_eq!(again.filed.len(), 1);
+    assert_eq!(again.filed[0].ticket, report.filed[0].ticket);
+    assert_eq!(again.filed[0].change, Change::Unchanged);
+
+    // Once `ffff` has waited 12 hours (7 hours later) without Train 2 shipping, landings freeze
+    // — and lift once Train 2 ships `ffff` and reconciles, even though `bbbb` is still stuck on
+    // its orphaned exclusion.
+    clock.advance(7.0 * 3600.0);
+    heartbeat(&conn, clock.now());
+    let frozen = pass(&mut conn, &clock);
+    assert!(frozen.frozen);
+    assert!(in_force(&conn, &clock).is_some());
+
+    let tx = write_transaction(&mut conn);
+    phase(&tx, &second, Phase::Promoting, clock.now());
+    observe(
+        &tx,
+        &second,
+        TrainOp::Promote,
+        Some("dddd"),
+        "ffff",
+        clock.now(),
+    );
+    tx.commit().unwrap();
+    reconcile(&mut conn, &second, "ffff", "ffff", clock.now());
+    assert!(pass(&mut conn, &clock).lifted);
+    assert!(in_force(&conn, &clock).is_none());
+
+    // Once the excluded receipt is finally cleared, clearing closes the P0 justiciar ticket.
+    conn.execute(
+        "UPDATE candidate_receipts SET train_pending = 0 WHERE commit_sha = 'bbbb'",
+        [],
+    )
+    .unwrap();
+    clearing::close_cleared(&mut conn, clock.now()).unwrap();
+    clock.advance(clearing::HOLD_SECONDS + 1.0);
+    clearing::close_cleared(&mut conn, clock.now()).unwrap();
+    assert_eq!(
+        ticket(&conn, &report.filed[0].ticket).status,
+        Status::Closed
+    );
+}

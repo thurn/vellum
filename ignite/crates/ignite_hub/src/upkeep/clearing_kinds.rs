@@ -213,6 +213,9 @@ pub fn verdict(
             sighted,
         )),
         trains::CATEGORY => trains::verdict(conn, ticket),
+        super::freeze::EXCLUDED_RECEIPT_CATEGORY => {
+            super::freeze::excluded_receipt_verdict(conn, subject)
+        }
         super::train_finished::CATEGORY => super::train_finished::verdict(conn, ticket),
         super::train_stalls::CATEGORY => {
             super::train_stalls::verdict(conn, subject, &fault.platform, world.now)

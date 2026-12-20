@@ -14,8 +14,74 @@ use ignite_core::tipround::TIP_STALL_SECONDS;
 use ignite_store::hub::{emergency, fleet, fleet_settings, tip_rounds, tips};
 use ignite_store::{Result, StoreError};
 
-use super::{Freeze, belongs_to, caught_up, set_state, state};
-use crate::upkeep::{platform_wait::WAIT_SCOPE_KEY, regression_stalls, regressions};
+use super::{Freeze, STATE_KEY, belongs_to, caught_up};
+use crate::upkeep::{
+    parse_time, platform_wait::WAIT_SCOPE_KEY, regression_stalls, regressions,
+    stuck::TIP_WAIT_SECONDS,
+};
+
+pub(super) fn state(conn: &Connection) -> Result<Option<Freeze>> {
+    let value: Option<String> = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = ?1",
+            [STATE_KEY],
+            |row| row.get(0),
+        )
+        .optional()?;
+    value
+        .map(|json| {
+            serde_json::from_str(&json)
+                .map_err(|error| StoreError::Invalid(format!("the stored freeze: {error}")))
+        })
+        .transpose()
+}
+
+pub(super) fn set_state(conn: &Connection, freeze: Option<&Freeze>) -> Result<()> {
+    match freeze {
+        Some(freeze) => {
+            let json = serde_json::to_string(freeze)
+                .map_err(|error| StoreError::Invalid(format!("freeze: {error}")))?;
+            conn.execute(
+                "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![STATE_KEY, json],
+            )?;
+        }
+        None => {
+            conn.execute("DELETE FROM meta WHERE key = ?1", [STATE_KEY])?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether a tip has waited [`TIP_WAIT_SECONDS`] for verification while a machine that is not
+/// switched off has not reported since the tip arrived: the case [`super::super::silent`]
+/// files a ticket for. Freezing landings would not bring that machine back.
+pub(super) fn waiting_on_silent_machine(conn: &Connection, now: Timestamp) -> Result<bool> {
+    let cutoff = now.plus_seconds(-TIP_WAIT_SECONDS).to_string();
+    let oldest: Option<String> = conn
+        .query_row(
+            "SELECT seen FROM tips WHERE state IN ('seen', 'verifying') AND seen <= ?1
+             ORDER BY seen LIMIT 1",
+            [cutoff],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(seen) = oldest else {
+        return Ok(false);
+    };
+    let seen = parse_time(&seen)?;
+    let settings = fleet_settings::settings(conn)?;
+    for machine in fleet::machines(conn)? {
+        if settings.machine(&machine.name).state == ignite_core::fleet::MachineState::Off {
+            continue;
+        }
+        if parse_time(&machine.last_seen)? < seen {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
 
 /// Heartbeats normally arrive every ten seconds. A silent daemon cannot vouch for a live round.
 const ROUND_REPORT_SECONDS: f64 = 120.0;

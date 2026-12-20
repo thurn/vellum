@@ -1,9 +1,136 @@
+use ignite_core::config::Rules;
 use ignite_core::ids::TicketId;
-use ignite_core::protocol::tickets::Status;
-use ignite_core::tipround::shared::train::BranchDisposition;
+use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, Status, TicketFields, TicketType};
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::{BranchDisposition, TrainId};
 use ignite_store::Result;
-use ignite_store::hub::{tickets, train};
+use ignite_store::hub::{tickets, train, train::safety::ExcludedReceipt};
 use rusqlite::Connection;
+
+use super::super::clearing_kinds::Verdict;
+use super::super::filing::{self, Filed, Filing, UPKEEP};
+use super::super::signature::Signature;
+
+/// The fault category of the P0 justiciar ticket filed when an excluded receipt reaches
+/// `[rules] freeze_after_hours` while release trains are on schedule.
+pub(crate) const EXCLUDED_RECEIPT_CATEGORY: &str = "train-excluded-receipt";
+
+/// Whether release trains are late enough to freeze landings, or only an excluded receipt is
+/// overdue.
+pub(super) enum TrainLateness {
+    Late {
+        landing: String,
+        since: Timestamp,
+        waited: f64,
+        active_train: Option<TrainId>,
+    },
+    ExcludedOnly {
+        receipt: ExcludedReceipt,
+        waited: f64,
+    },
+    OnTime,
+}
+
+/// Evaluates train lateness against `[rules] freeze_after_hours`.
+///
+/// A train-mode freeze triggers only on train lateness itself: an unexcluded waiting receipt
+/// that has waited `freeze_after_hours` (missing two scheduled six-hour trains), or an active
+/// train that has been running for `freeze_after_hours` without completing. A receipt that is
+/// old only because a promoted train excluded it (for example when its owner closed before
+/// promotion) returns [`TrainLateness::ExcludedOnly`] so upkeep files a P0 justiciar ticket
+/// without freezing landings.
+pub(super) fn lateness(conn: &Connection, rules: &Rules, now: Timestamp) -> Result<TrainLateness> {
+    let threshold = rules.freeze_after_seconds();
+    if let Some(receipt) = train::safety::oldest_unexcluded(conn)? {
+        let waited = now.seconds_since(receipt.accepted_at);
+        if waited >= threshold {
+            return Ok(TrainLateness::Late {
+                landing: receipt.commit.to_string(),
+                since: receipt.accepted_at,
+                waited,
+                active_train: None,
+            });
+        }
+    }
+    if let Some(record) = train::status(conn)?.active {
+        let waited = now.seconds_since(record.started_at);
+        if waited >= threshold {
+            return Ok(TrainLateness::Late {
+                landing: record.cut.to_string(),
+                since: record.started_at,
+                waited,
+                active_train: Some(record.pin.train),
+            });
+        }
+    }
+    if let Some(receipt) = train::safety::oldest_excluded(conn)? {
+        let waited = now.seconds_since(receipt.landing.accepted_at);
+        if waited >= threshold {
+            return Ok(TrainLateness::ExcludedOnly { receipt, waited });
+        }
+    }
+    Ok(TrainLateness::OnTime)
+}
+
+/// Files a P0 justiciar ticket for an excluded receipt that has waited `freeze_after_hours`
+/// without freezing landings.
+pub(super) fn file_excluded_receipt(
+    conn: &mut Connection,
+    receipt: &ExcludedReceipt,
+    waited: f64,
+    now: Timestamp,
+) -> Result<Filed> {
+    let commit = receipt.landing.commit.as_str();
+    let train_id = receipt.train.0;
+    let owner = receipt.owner.as_str();
+    let hours = waited / 3600.0;
+    let reason = if receipt.owner_closed {
+        format!(
+            "Its owner ticket {owner} closed before release train {train_id} promoted, so \
+             confirmed exclusion rejected it and the receipt stayed pending."
+        )
+    } else {
+        format!(
+            "Its exclusion under owner ticket {owner} on release train {train_id} was not \
+             confirmed at promotion, so the receipt stayed pending."
+        )
+    };
+    let filing = Filing {
+        signature: Signature::of_subject(commit, EXCLUDED_RECEIPT_CATEGORY),
+        evidence: format!("{commit}\ntrain {train_id}\nowner {owner}"),
+        fields: TicketFields {
+            title: Some(format!("Excluded release receipt waited {hours:.0} hours")),
+            body: Some(format!(
+                "Landing receipt {commit} has waited {hours:.1} hours for release after release \
+                 train {train_id} excluded it. {reason}\n\n\
+                 Landings were not frozen because release trains are not behind schedule; \
+                 pausing unrelated landings does not resolve an excluded receipt.\n\n\
+                 Inspect the exclusion and its owner ticket {owner}. Reopen the repair owner or \
+                 nominate a verified replacement so the next train clears the receipt. Read \
+                 `ignite guide justiciar` before anything else."
+            )),
+            ticket_type: Some(TicketType::Task),
+            priority: Some(0),
+            labels: Some(vec![JUSTICIAR_LABEL.to_owned(), "tier:high".to_owned()]),
+            ..TicketFields::default()
+        },
+        deps: Vec::new(),
+        released: true,
+        person: false,
+        any_machine: false,
+    };
+    filing::file(conn, UPKEEP, &filing, now)
+}
+
+pub(crate) fn excluded_receipt_verdict(conn: &Connection, commit: &str) -> Result<Verdict> {
+    if train::safety::is_pending(conn, commit)? {
+        Ok(Verdict::Present)
+    } else {
+        Ok(Verdict::Cleared(
+            "the excluded receipt is no longer pending release.".to_owned(),
+        ))
+    }
+}
 
 pub(super) fn fix_tickets(conn: &Connection) -> Result<Vec<TicketId>> {
     let mut allowed = Vec::new();

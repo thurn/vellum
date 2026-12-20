@@ -4703,7 +4703,7 @@ share a writer.
 | `[train] sweep_deferred`          | `false`; `true` live       | run the deferred checks at the shipped `master` (see below)        |
 | `[train] helpers`                 | `[]`; two machines live    | machines besides the canonical hosts that may verify portable work |
 | `repository.train`                | unset; `refs/ignite/train` | a full ref outside `refs/heads/`, separate from every other        |
-| `[rules] freeze_after_hours`      | `6`; `12` at activation    | how long the oldest unshipped receipt may wait before the freeze   |
+| `[rules] freeze_after_hours`      | `6`; `12` at activation    | how long unexcluded work or an active train may lag before freeze  |
 
 `repository.train` is required when the train is enabled, and validation rejects
 a name that overlaps `staging`, `master`, `release` or the saved-work prefix.
@@ -8220,19 +8220,30 @@ completes or moves to a new generation. On December 16, 2026, release train 2
 stalled this way for nearly two hours. Its witnesses named checks that later
 commits had renamed, so the listing never completed and nothing reported it.
 
-The automatic landings freeze stays enabled independently. In train mode the
-configured twelve hours start when the hub accepts the oldest eligible unshipped
-receipt. The freeze waits for every receipt in its original group to ship or
-have a verified exclusion with a repair owner, and for the train to reconcile. A
-later landing does not extend that group. Catching up never lifts a manual stop.
+The automatic landings freeze stays enabled independently. In train mode it
+triggers on train lateness itself, after `[rules] freeze_after_hours` (12 hours
+live, two missed six-hour trains): either an unexcluded waiting receipt has
+waited that long without shipping or being excluded by a promoted train, or an
+active train has run that long without completing. A receipt that is old only
+because a promoted train excluded it (for example when its owner ticket closed
+before promotion, so confirmed exclusion left it pending) files a P0 justiciar
+ticket without freezing landings. On December 19, 2026 one receipt stuck on a
+closed exclusion owner reached 12 hours while release trains were still shipping
+on schedule, and freezing landings refused unrelated work for nothing. The
+freeze waits for the overdue unexcluded receipts in its original group (or the
+overdue active train, when no unexcluded receipt was overdue) to finish and
+reconcile. A later landing does not extend that group. Catching up never lifts a
+manual stop.
 
 ### The landings freeze
 
-> Superseded while `[train] enabled = true`: the freeze counts from the oldest
-> unshipped eligible receipt, the threshold is `[rules] freeze_after_hours` (12
-> at activation) and it ends when the receipts that were overdue when it froze
-> shipped or are excluded and the train reconciled. See
-> [Release trains](#release-trains).
+> Superseded while `[train] enabled = true`: the freeze triggers on train
+> lateness after `[rules] freeze_after_hours` (12 at activation) — an unexcluded
+> waiting receipt or an active train reaching that threshold — never on a single
+> receipt excluded by a promoted train (which files a P0 justiciar ticket
+> without freezing). It ends when the overdue unexcluded receipts ship or have
+> verified exclusions and the train reconciles (or when an overdue active train
+> completes). See [Release trains](#release-trains).
 
 The justiciar tickets filed after two hours did not end long stalls by
 themselves. In November 2026 `master` fell more than six hours behind `staging`
@@ -8245,25 +8256,26 @@ behind, or 12 hours behind in the live configuration, where release trains are
 on (the delay is `[rules] freeze_after_hours`, described below):
 
 - When the oldest landing on `staging` that `master` lacks has waited six hours
-  (`FREEZE_SECONDS` in the hub's `upkeep::freeze`; in train mode, the oldest
-  accepted receipt that has not shipped, for `freeze_after_hours`), upkeep files
-  a P0 justiciar ticket, the freeze's recovery ticket, and declares a
-  landings-only emergency on it, as the session `ignite-upkeep`. Each
-  declaration files a new recovery ticket under a `master-freeze` signature that
-  includes the time it froze. On 2026-12-08 a freeze reopened the recovery
-  ticket of a freeze three days earlier, because automatic filings reopen a
-  ticket with the same signature for a week after it closes, and its worker
-  began by syncing a repair that had already landed. Every daemon enforces it
-  like any other emergency, so `ignite land` refuses with exit code 6. That
-  ticket's worker is responsible for getting `master` moving, and a train back
-  within its budget, by the fastest safe means: finding no stalled verifier and
-  no unowned blocker does not end the job. Ignite acting against its own
-  configuration, such as a train that defers no checks while `verify_minutes` is
-  above zero, is a fault the worker fixes, or finds the existing fix for and
-  lands. The worker searches open tickets for the symptom, reads the landings
-  the freeze refused on its ticket, and holds the ticket to look again later
-  only after recording, with numbers, why the delay is not an Ignite defect. It
-  records each mitigation.
+  (`FREEZE_SECONDS` in the hub's `upkeep::freeze`; in train mode, when an
+  unexcluded waiting receipt or an active train reaches `freeze_after_hours`,
+  while an overdue excluded receipt from a promoted train files a P0 justiciar
+  ticket without freezing), upkeep files a P0 justiciar ticket, the freeze's
+  recovery ticket, and declares a landings-only emergency on it, as the session
+  `ignite-upkeep`. Each declaration files a new recovery ticket under a
+  `master-freeze` signature that includes the time it froze. On 2026-12-08 a
+  freeze reopened the recovery ticket of a freeze three days earlier, because
+  automatic filings reopen a ticket with the same signature for a week after it
+  closes, and its worker began by syncing a repair that had already landed.
+  Every daemon enforces it like any other emergency, so `ignite land` refuses
+  with exit code 6. That ticket's worker is responsible for getting `master`
+  moving, and a train back within its budget, by the fastest safe means: finding
+  no stalled verifier and no unowned blocker does not end the job. Ignite acting
+  against its own configuration, such as a train that defers no checks while
+  `verify_minutes` is above zero, is a fault the worker fixes, or finds the
+  existing fix for and lands. The worker searches open tickets for the symptom,
+  reads the landings the freeze refused on its ticket, and holds the ticket to
+  look again later only after recording, with numbers, why the delay is not an
+  Ignite defect. It records each mitigation.
 - Every six-hour stall also gets a P1 justiciar postmortem ticket under the
   signature `master-stall-postmortem`, which waits on the freeze's ticket. The
   postmortem of a declared freeze has a signature of its own that names the

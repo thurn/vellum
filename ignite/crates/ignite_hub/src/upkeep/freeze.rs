@@ -50,10 +50,10 @@
 //! - With candidate verification on, `[rules] auto_freeze = false` lets the candidate incident
 //!   (`super::incidents`) stand in for the freeze, but only while candidates still promote
 //!   ([`candidate_waives_freeze`]).
-//! - Release trains keep the receipt backstop even when candidate incidents would waive it.
-//!   A promotion accounts for a receipt, and reconciliation lets it leave the frozen cohort.
-//!   The cohort holds only the receipts that were overdue when landings froze, so the freeze
-//!   ends with the train that ships them rather than waiting for a later train.
+//! - Release trains trigger the freeze on train lateness (an unexcluded waiting receipt or an
+//!   active train reaching `freeze_after_hours`), never on a single excluded receipt whose
+//!   excluding train promoted; such a receipt files a P0 justiciar ticket without freezing.
+//!   The frozen cohort holds only the overdue unexcluded receipts (or the overdue active train).
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -76,17 +76,18 @@ use ignite_store::{Result, StoreError};
 use super::filing::{self, Filed, Filing, UPKEEP};
 use super::justiciar::oldest_unverified_landing;
 use super::signature::Signature;
-use super::stuck::TIP_WAIT_SECONDS;
 
 #[path = "freeze_wait.rs"]
 mod wait;
 pub(super) use wait::{candidate_active_rounds, candidate_has_active_round};
 pub(crate) use wait::{note_reproduction, parked_recovery, release_recovery};
+use wait::{set_state, state};
 
 #[path = "freeze_train.rs"]
 mod train_safety;
 #[cfg(test)]
 pub(super) use train_safety::recovery as train_recovery;
+pub(crate) use train_safety::{EXCLUDED_RECEIPT_CATEGORY, excluded_receipt_verdict};
 
 /// Default delay before landings freeze: six hours. Of the five stalls past six hours in
 /// November 2026, two cleared by themselves within 20 minutes and three lasted 15 hours or more,
@@ -176,29 +177,20 @@ pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Free
     if !automatic {
         return Ok(report);
     }
-    let oldest = if train {
-        train::safety::oldest(conn, false)?.map(|r| (r.accepted_at, r.commit.to_string()))
-    } else {
-        oldest_unverified_landing(conn, now)?
-    };
-    let Some((landed_at, landing)) = oldest else {
+    let Some(overdue) = find_stall(conn, rules, train, now, &mut report)? else {
         return Ok(report);
     };
-    let waited = now.seconds_since(landed_at);
-    if waited < rules.freeze_after_seconds() {
-        return Ok(report);
-    }
     let stall = Stall {
-        landing: &landing,
-        landed_at,
-        waited,
+        landing: &overdue.landing,
+        landed_at: overdue.landed_at,
+        waited: overdue.waited,
         train,
     };
     let skipped = if !freeze_enabled {
         Some("the landings freeze is switched off in fleet settings (`ignite fleet freeze`)")
     } else if in_force.is_some() {
         Some("another emergency was already in force")
-    } else if !train && waiting_on_silent_machine(conn, now)? {
+    } else if !train && wait::waiting_on_silent_machine(conn, now)? {
         Some("a tip was waiting on a machine that had stopped reporting")
     } else {
         None
@@ -235,12 +227,18 @@ pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Free
         return Ok(report);
     }
     if train {
-        if train::safety::oldest(&tx, false)?
-            .is_none_or(|r| now.seconds_since(r.accepted_at) < rules.freeze_after_seconds())
-        {
+        if !matches!(
+            train_safety::lateness(&tx, rules, now)?,
+            train_safety::TrainLateness::Late { .. }
+        ) {
             return Ok(report);
         }
-        train::safety::freeze(&tx, now, now.plus_seconds(-rules.freeze_after_seconds()))?;
+        train::safety::freeze(
+            &tx,
+            now,
+            now.plus_seconds(-rules.freeze_after_seconds()),
+            overdue.active_train,
+        )?;
     }
     emergency::impose(&tx, &renewed(&tx, declared, now, train)?)?;
     set_state(
@@ -255,6 +253,54 @@ pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Free
     tx.commit()?;
     report.frozen = true;
     Ok(report)
+}
+
+struct Overdue {
+    landing: String,
+    landed_at: Timestamp,
+    waited: f64,
+    active_train: Option<ignite_core::tipround::shared::train::TrainId>,
+}
+
+fn find_stall(
+    conn: &mut Connection,
+    rules: &Rules,
+    train: bool,
+    now: Timestamp,
+    report: &mut FreezeReport,
+) -> Result<Option<Overdue>> {
+    if train {
+        return match train_safety::lateness(conn, rules, now)? {
+            train_safety::TrainLateness::Late {
+                landing,
+                since,
+                waited,
+                active_train,
+            } => Ok(Some(Overdue {
+                landing,
+                landed_at: since,
+                waited,
+                active_train,
+            })),
+            train_safety::TrainLateness::ExcludedOnly { receipt, waited } => {
+                report.filed.push(train_safety::file_excluded_receipt(
+                    conn, &receipt, waited, now,
+                )?);
+                Ok(None)
+            }
+            train_safety::TrainLateness::OnTime => Ok(None),
+        };
+    }
+    let Some((landed_at, landing)) = oldest_unverified_landing(conn, now)? else {
+        return Ok(None);
+    };
+    let waited = now.seconds_since(landed_at);
+    Ok((waited >= rules.freeze_after_seconds()).then_some(Overdue {
+        landing,
+        landed_at,
+        waited,
+        active_train: None,
+    }))
 }
 
 fn maintain(
@@ -376,35 +422,6 @@ fn caught_up(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<bool
         return train::safety::caught_up(conn, since);
     }
     Ok(oldest_unverified_landing(conn, now)?.is_none_or(|(landed_at, _)| landed_at >= since))
-}
-
-/// Whether a tip has waited [`TIP_WAIT_SECONDS`] for verification while a machine that is not
-/// switched off has not reported since the tip arrived: the case [`super::silent`]
-/// files a ticket for. Freezing landings would not bring that machine back.
-fn waiting_on_silent_machine(conn: &Connection, now: Timestamp) -> Result<bool> {
-    let cutoff = now.plus_seconds(-TIP_WAIT_SECONDS).to_string();
-    let oldest: Option<String> = conn
-        .query_row(
-            "SELECT seen FROM tips WHERE state IN ('seen', 'verifying') AND seen <= ?1
-             ORDER BY seen LIMIT 1",
-            [cutoff],
-            |row| row.get(0),
-        )
-        .optional()?;
-    let Some(seen) = oldest else {
-        return Ok(false);
-    };
-    let seen = super::parse_time(&seen)?;
-    let settings = ignite_store::hub::fleet_settings::settings(conn)?;
-    for machine in ignite_store::hub::fleet::machines(conn)? {
-        if settings.machine(&machine.name).state == ignite_core::fleet::MachineState::Off {
-            continue;
-        }
-        if super::parse_time(&machine.last_seen)? < seen {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }
 
 /// The landing `master` has waited longest for, which both tickets name.
@@ -766,39 +783,5 @@ fn switched_off_comment(
         ops,
     };
     batch::apply(conn, &request, UPKEEP.actor, UPKEEP.machine, now)?;
-    Ok(())
-}
-
-fn state(conn: &Connection) -> Result<Option<Freeze>> {
-    let value: Option<String> = conn
-        .query_row(
-            "SELECT value FROM meta WHERE key = ?1",
-            [STATE_KEY],
-            |row| row.get(0),
-        )
-        .optional()?;
-    value
-        .map(|json| {
-            serde_json::from_str(&json)
-                .map_err(|error| StoreError::Invalid(format!("the stored freeze: {error}")))
-        })
-        .transpose()
-}
-
-fn set_state(conn: &Connection, freeze: Option<&Freeze>) -> Result<()> {
-    match freeze {
-        Some(freeze) => {
-            let json = serde_json::to_string(freeze)
-                .map_err(|error| StoreError::Invalid(format!("freeze: {error}")))?;
-            conn.execute(
-                "INSERT INTO meta (key, value) VALUES (?1, ?2)
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                params![STATE_KEY, json],
-            )?;
-        }
-        None => {
-            conn.execute("DELETE FROM meta WHERE key = ?1", [STATE_KEY])?;
-        }
-    }
     Ok(())
 }
