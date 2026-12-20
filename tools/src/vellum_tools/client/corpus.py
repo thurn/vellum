@@ -413,9 +413,7 @@ def _attribute_batch(
     if len(batch) == 1:
         return [(batch[0], combined)]
     slug_to_crate = {
-        slug(name): crate
-        for crate in batch
-        for name in cards.get(crate, ())
+        slug(name): crate for crate in batch for name in cards.get(crate, ())
     }
     missing: dict[str, list[str]] = {crate: [] for crate in batch}
     faults: dict[str, list[str]] = {crate: [] for crate in batch}
@@ -445,7 +443,8 @@ def coverage(
     interface replay, so interface faults stay in the daily sweep. It records only audited
     cards: the corpus never names a draft's recording. Multiple crates are recorded and checked
     together in batches (bounded by `_MAX_CARDS_CMDLINE`) so `record` and `client --signatures`
-    spread work across all granted cores and load the baseline snapshot once per batch."""
+    spread work across all granted cores and load the baseline snapshot once per batch.
+    """
     crate_list = list(crates_to_check)
     if not crate_list:
         return
