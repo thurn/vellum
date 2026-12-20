@@ -1,4 +1,5 @@
-//! Positions where the player a trigger listens for changes whether it fires.
+//! Positions where the player a trigger listens for changes whether it fires, plus gated
+//! openings for trigger subjects, events, repetition, batches and turn-tally conditions.
 
 use vellum_card::{Ability, CardDef, FaceIx, Players, TargetSpec, TriggerEvent, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -8,6 +9,8 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN, preamble, start};
 use crate::derive::recipe::Opening;
 use crate::{names, props};
+
+mod events;
 
 fn attacks(ability: &Ability) -> bool {
     ability
@@ -91,6 +94,8 @@ pub(in crate::derive) fn trigger_openings(def: &'static CardDef) -> Vec<Opening>
             label: "target your own permanent".to_owned(),
         });
     }
+    out.extend(super::entry::evolve_openings(def));
+    out.extend(events::subject_and_event_openings(def));
     out
 }
 

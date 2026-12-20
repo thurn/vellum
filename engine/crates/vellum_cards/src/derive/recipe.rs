@@ -35,8 +35,8 @@ pub(super) use delayed::next_delayed_step;
 use graveyard::{graveyard, graveyard_grants, graveyard_recipe};
 use opening::open_recipe;
 pub(super) use opening::{
-    Opening, priced_mana_openings, spent_kind_openings, spent_mana_openings,
-    unblocked_return_openings,
+    Opening, cast_partner, priced_mana_openings, source_name, spent_kind_openings,
+    spent_mana_openings, unblocked_return_openings,
 };
 pub(super) use permanents::add as add_permanent_openings;
 use permits::casting_permission;
@@ -151,7 +151,7 @@ enum CombatAction {
     CastWith(u8),
 }
 
-fn players(whose: Players) -> &'static [Seat] {
+pub(super) fn players(whose: Players) -> &'static [Seat] {
     match whose {
         Players::You => &[P0],
         Players::EachOpponent => &[P1],

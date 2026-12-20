@@ -27,7 +27,11 @@ pub(in crate::derive) struct Opening {
 }
 
 impl Opening {
-    pub(super) fn new(def: &'static CardDef, place: Place, label: impl Into<String>) -> Self {
+    pub(in crate::derive) fn new(
+        def: &'static CardDef,
+        place: Place,
+        label: impl Into<String>,
+    ) -> Self {
         Self {
             label: format!("{} {}", label.into(), place.words()),
             start: start(def, place, None),
@@ -36,14 +40,14 @@ impl Opening {
         }
     }
 
-    pub(super) fn hand(&mut self, player: Seat, card: &'static str) {
+    pub(in crate::derive) fn hand(&mut self, player: Seat, card: &'static str) {
         let setup = &mut self.start.setup.players[player.index()];
         if !setup.hand.contains(&card) {
             setup.hand = Vec::leak([setup.hand, &[card]].concat());
         }
     }
 
-    fn graveyard_target(&mut self, def: &CardDef, filter: Filter) -> bool {
+    pub(in crate::derive) fn graveyard_target(&mut self, def: &CardDef, filter: Filter) -> bool {
         let eligible = |name: &str, player| {
             CARDS
                 .get(name)
@@ -78,31 +82,31 @@ impl Opening {
         false
     }
 
-    pub(super) fn permanent(&mut self, player: Seat, card: &'static str) {
+    pub(in crate::derive) fn permanent(&mut self, player: Seat, card: &'static str) {
         let setup = &mut self.start.setup.players[player.index()];
         setup.permanents = Vec::leak([setup.permanents, &[Permanent::new(card)]].concat());
     }
 
-    pub(super) fn admit(&mut self, def: &CardDef, card: &'static str) {
+    pub(in crate::derive) fn admit(&mut self, def: &CardDef, card: &'static str) {
         if card != def.name && !props::ALL.iter().any(|prop| prop.card == card) {
             self.start.interaction = Vec::leak([self.start.interaction, &[card]].concat());
         }
     }
 
-    pub(super) fn own_turn(&mut self, player: Seat) {
+    pub(in crate::derive) fn own_turn(&mut self, player: Seat) {
         if player == P1 {
             self.stimuli
                 .push(Stimulus::PassUntil(LAST_TURN, TurnStep::PrecombatMain));
         }
     }
 
-    pub(super) fn cast(&mut self, def: &CardDef, player: Seat, card: &'static str) {
+    pub(in crate::derive) fn cast(&mut self, def: &CardDef, player: Seat, card: &'static str) {
         self.hand(player, card);
         self.admit(def, card);
         self.stimuli.push(Stimulus::Try(Action::cast(player, card)));
     }
 
-    pub(super) fn aim(&mut self, player: Seat, card: &'static str) {
+    pub(in crate::derive) fn aim(&mut self, player: Seat, card: &'static str) {
         self.stimuli.push(Stimulus::Aim(Action::choose(
             player,
             DecisionKind::Target,
@@ -123,9 +127,15 @@ pub(super) fn matches(filter: Filter, def: &CardDef, owner: Seat, zone: Zone) ->
     }
 }
 
-fn cast_partner(def: &CardDef, player: Seat, filter: Filter, zone: Zone) -> Option<&'static str> {
+pub(in crate::derive) fn cast_partner(
+    def: &CardDef,
+    player: Seat,
+    filter: Filter,
+    zone: Zone,
+) -> Option<&'static str> {
     // Try the simple props first. Use the implemented pool for a printed restriction none
-    // of them fits, such as legendary. Keep the first match so a new card does not add runs.
+    // of them fits, such as legendary or enchantment, preferring a spell without an Aura
+    // target, X cost, cast condition or additional cost that could block casting.
     let practice = [
         props::VANILLA,
         props::SORCERY,
@@ -133,19 +143,31 @@ fn cast_partner(def: &CardDef, player: Seat, filter: Filter, zone: Zone) -> Opti
         props::EQUIPMENT,
         props::FLIER,
     ];
+    let fits = |partner: &&CardDef| {
+        let face = partner.front();
+        def.name != partner.name
+            && !face.types.contains(Types::LAND)
+            && (zone != Zone::Battlefield
+                || !face.types.intersects(Types::INSTANT.union(Types::SORCERY)))
+            && face.cost.mana_value() <= 5
+            && matches(filter, partner, player, zone)
+    };
+    let simple = |partner: &&CardDef| {
+        let face = partner.front();
+        !face
+            .subtypes
+            .read(&vellum_card::words::Words::NONE)
+            .contains(vellum_card::Subtype::Aura)
+            && face.cast_condition.is_none()
+            && face.additional_cost.is_empty()
+            && face.cost.x == 0
+    };
     practice
         .into_iter()
         .filter_map(|prop| CARDS.get(prop.card))
-        .chain(CARDS.cards().iter().copied())
-        .find(|partner| {
-            let face = partner.front();
-            def.name != partner.name
-                && !face.types.contains(Types::LAND)
-                && (zone != Zone::Battlefield
-                    || !face.types.intersects(Types::INSTANT.union(Types::SORCERY)))
-                && face.cost.mana_value() <= 5
-                && matches(filter, partner, player, zone)
-        })
+        .find(fits)
+        .or_else(|| CARDS.cards().iter().copied().find(|p| fits(p) && simple(p)))
+        .or_else(|| CARDS.cards().iter().copied().find(fits))
         .map(|partner| partner.name)
 }
 
@@ -177,7 +199,7 @@ pub(super) fn dealt_damage(event: Trigger, to: DamageTaker) -> Vec<Recipe> {
     }
 }
 
-pub(super) fn source_name(def: &CardDef, place: Place) -> &'static str {
+pub(in crate::derive) fn source_name(def: &CardDef, place: Place) -> &'static str {
     match place {
         Place::Battlefield(face) => def.face(face).name,
         _ => def.name,

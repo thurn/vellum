@@ -165,6 +165,33 @@ fn generated_scenarios_tell_each_target_alternative_and_optionality_apart() {
     );
 }
 
+#[test]
+fn trigger_event_subject_and_frequency_regressions() {
+    let cases = [
+        // Noncombat damage via Psionic Gift distinguishes "deals damage" from combat-only.
+        ("Hypnotic Specter", Kind::TriggerEvent),
+        // Playing another permanent beside a `Subject::This` enters trigger distinguishes `A(Any)`.
+        ("Portable Hole", Kind::TriggerSubject),
+        // Evolve triggered twice distinguishes `Leaves`, `Subject::This`, and one-shot (`next time`).
+        ("Experiment One", Kind::TriggerEvent),
+        ("Experiment One", Kind::TriggerSubject),
+        ("Experiment One", Kind::TriggerFrequency),
+    ];
+    for (card, kind) in cases {
+        let def = CARDS.get(card).expect("regression card has a definition");
+        let expected = expected(generated_for(card).collect());
+        let survivors: Vec<_> = mutants(def)
+            .into_iter()
+            .filter(|m| m.kind == kind && !killed_as(m.def, &expected, Seen::ByOracles))
+            .map(|m| format!("{}: {}", m.node, m.neighbour))
+            .collect();
+        assert!(
+            survivors.is_empty(),
+            "{card}: surviving {kind:?} mutants in generated scenarios alone: {survivors:?}"
+        );
+    }
+}
+
 /// Counts actual kills, excluding hand-written scenarios and equivalences from the score.
 #[test]
 #[ignore = "reports generated-scenario mutation coverage for a developer measurement"]

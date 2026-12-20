@@ -406,7 +406,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
 
 /// Play the original openings as well as this board. Adding legal targets can
 /// hide the case where a spell or ability has no legal target.
-pub(super) fn with_filter_partners(
+pub(in crate::derive) fn with_filter_partners(
     def: &'static CardDef,
     place: Place,
     start: &Scenario,

@@ -2,13 +2,16 @@
 //! devour's and exploit's sacrifices, amplify's reveal, a creature entering after it for
 //! evolve, and the creatures soulbond may pair it with.
 
-use vellum_card::{EntryAction, KeywordEffect, Rewrite};
+use vellum_card::{EntryAction, KeywordEffect, Rewrite, Types};
 use vellum_engine::card::{Behavior, CardDef, Effect};
-use vellum_scenario::Permanent;
+use vellum_scenario::{Action, P0, Permanent};
 use vellum_scenario_types::{ME, Resolve};
 
 use super::Witness;
-use crate::{names, props};
+use crate::derive::play::Stimulus;
+use crate::derive::position::Place;
+use crate::derive::recipe::Opening;
+use crate::{CARDS, names, props};
 
 /// Devour and exploit with one creature of player 0's to sacrifice besides the card, so that
 /// sacrificing it or not changes the counters or the exploit trigger (CR 702.82a, 702.110a).
@@ -120,6 +123,71 @@ pub(super) fn evolve_witnesses(def: &CardDef) -> &'static [&'static Witness] {
         .flat_map(|face| face.abilities.iter().chain(face.grants))
         .any(vellum_card::Ability::is_evolve);
     if evolves { &[&GREATER_CREATURE] } else { &[] }
+}
+
+/// Openings for evolve creatures on the battlefield: cast two creatures whose power or
+/// toughness still exceeds the evolve creature after its first +1/+1 counter, so evolve
+/// triggers twice and distinguishes `Leaves`, `Subject::This`, and one-shot (`delayed`)
+/// mutations in one play.
+pub(super) fn evolve_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut out = Vec::new();
+    for place in Place::of(def) {
+        let Place::Battlefield(ix) = place else {
+            continue;
+        };
+        let face = def.face(ix);
+        if !face.abilities.iter().any(vellum_card::Ability::is_evolve) {
+            continue;
+        }
+        let min_p = face.power.unwrap_or(0).saturating_add(1);
+        let min_t = face.toughness.unwrap_or(0).saturating_add(1);
+        let fits = |card: &&CardDef| {
+            let f = card.front();
+            card.name != def.name
+                && f.types.contains(Types::CREATURE)
+                && f.cost.x == 0
+                && f.additional_cost.is_empty()
+                && f.cast_condition.is_none()
+                && f.cost.mana_value() <= 8
+                && (f.power.is_some_and(|p| p > min_p) || f.toughness.is_some_and(|t| t > min_t))
+        };
+        let Some(creature) = CARDS
+            .get(names::GRIZZLED_OUTRIDER)
+            .filter(fits)
+            .or_else(|| CARDS.cards().iter().copied().find(fits))
+        else {
+            continue;
+        };
+        let mut opening = Opening::new(def, place, "cast two larger creatures for evolve");
+        let cost = creature.front().cost;
+        let setup = &mut opening.start.setup.players[P0.index()];
+        setup.hand = Vec::leak([setup.hand, &[creature.name, creature.name]].concat());
+        opening.admit(def, creature.name);
+        for _ in 0..usize::from(cost.generic) * 2 {
+            opening.permanent(P0, names::FOREST);
+        }
+        for (land, symbols) in [
+            names::PLAINS,
+            names::ISLAND,
+            names::SWAMP,
+            names::MOUNTAIN,
+            names::FOREST,
+            names::WASTES,
+        ]
+        .into_iter()
+        .zip(cost.symbols)
+        {
+            for _ in 0..usize::from(symbols) * 2 {
+                opening.permanent(P0, land);
+            }
+        }
+        opening.stimuli.extend([
+            Stimulus::Try(Action::cast(P0, creature.name)),
+            Stimulus::Try(Action::cast(P0, creature.name)),
+        ]);
+        out.push(opening);
+    }
+    out
 }
 
 /// The witnesses of `def`'s soulbond abilities ([`vellum_card::Ability::soulbond`]): one and
