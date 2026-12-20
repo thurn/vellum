@@ -219,6 +219,7 @@ def commands(
     # The `ui` step's own runs: each card has one moment that passes, and no fault
     # (tools/tests/test_card_ingest_ui.py tests the step).
     monkeypatch.setattr(ui, "build", lambda: "")
+    monkeypatch.setattr(ui, "baseline", lambda: tmp_path / "baseline.bin")
     monkeypatch.setattr(
         ui, "listed", lambda slugs: [f"script:{s}/cast/yours" for s in slugs]
     )
@@ -228,7 +229,9 @@ def commands(
     monkeypatch.setattr(
         ui,
         "swept",
-        lambda names: ui.Layout(corpus.Sweep([], [], len(names)), len(names)),
+        lambda names, signatures=None: ui.Layout(
+            corpus.Sweep([], [], len(names)), len(names)
+        ),
     )
     return fake
 
@@ -397,7 +400,7 @@ def test_measure_runs_ui_and_fuzz_only_over_cards_that_failed_nothing(
     steps only on the cards still clean, as a run without it does."""
     swept: list[list[str]] = []
 
-    def sweep(names: list[str]) -> ui.Layout:
+    def sweep(names: list[str], signatures: Path | None = None) -> ui.Layout:
         swept.append(list(names))
         return ui.Layout(corpus.Sweep([], [], len(names)), len(names))
 
@@ -899,3 +902,72 @@ def test_a_report_that_cannot_be_written_falls_back_to_the_default_path(
     assert driver.finish(report, bad) == 0
     assert (tmp_path / "phase" / "ingest-cards_1993.json").is_file()
     assert str(bad) in capsys.readouterr().out
+
+
+def test_clean_baseline_is_captured_before_writing_drafts_and_reused(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    events: list[str] = []
+    seen_signatures: list[Path | None] = []
+    snapshot: Path = tmp_path / "clean-baseline.bin"
+    original_write: Callable[
+        [card_store.Json, draft.Draft, card.Sources], driver.Card
+    ] = driver.write
+
+    def tracking_baseline() -> Path:
+        events.append("baseline")
+        assert lea(sources) == ["written_bear.rs"]
+        return snapshot
+
+    def tracking_write(
+        record: card_store.Json, proposal: draft.Draft, card_sources: card.Sources
+    ) -> driver.Card:
+        events.append("write")
+        return original_write(record, proposal, card_sources)
+
+    def tracking_swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+        events.append("swept")
+        seen_signatures.append(signatures)
+        return ui.Layout(corpus.Sweep([], [], len(names)), len(names))
+
+    monkeypatch.setattr(ui, "baseline", tracking_baseline)
+    monkeypatch.setattr(driver, "write", tracking_write)
+    monkeypatch.setattr(ui, "swept", tracking_swept)
+
+    report = ingest(sources, tmp_path)
+    assert events[0] == "baseline"
+    assert "write" in events
+    assert events.index("baseline") < events.index("write")
+    assert events.index("write") < events.index("swept")
+    assert seen_signatures == [snapshot]
+    cards = report["cards"]
+    assert isinstance(cards, dict)
+    assert cards[KEPT]["outcome"] == "kept"
+
+
+def test_clean_baseline_failure_stops_before_writing_or_checking_drafts(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stale = (
+        'corpus.txt names 25 unknown recordings, first "floodfarm-verge/generated-1"'
+    )
+    monkeypatch.setattr(ui, "baseline", lambda: stale)
+
+    report = ingest(sources, tmp_path)
+    assert lea(sources) == ["written_bear.rs"]
+    assert commands.ran == []
+    notes = report["notes"]
+    assert isinstance(notes, dict)
+    assert notes["ui_setup"] == stale
+    assert report["buckets"] == {"ui:setup": {"cards": len(ALL), "alone": None}}
+    cards = report["cards"]
+    assert isinstance(cards, dict)
+    assert {name: entry["outcome"] for name, entry in cards.items()} == {
+        name: "ui" for name in ALL
+    }

@@ -120,14 +120,23 @@ STOPPING: frozenset[str] = frozenset({"build", "render"})
 CLEAN_ONLY: frozenset[str] = frozenset({"ui", "fuzz"})
 
 
-def verify(cards: list[Card], report: Report, measure: bool) -> list[Card]:
+def verify(
+    cards: list[Card],
+    report: Report,
+    measure: bool,
+    baseline: Path | None = None,
+) -> list[Card]:
     """Runs `STEPS` on `cards` and returns those that passed all of them. Without `measure`
     a card stops at its first failure. With it, a card goes on after a failure, except to the
     steps of `CLEAN_ONLY`."""
     for found in cards:
         report.add(found.name)
     alive = list(cards)
-    for i, step in enumerate(STEPS, 1):
+    steps: tuple[Step, ...] = tuple(
+        ui.Ui(baseline) if step is ui.STEP and baseline is not None else step
+        for step in STEPS
+    )
+    for i, step in enumerate(steps, 1):
         given = alive
         if measure and step.name in CLEAN_ONLY:
             given = [c for c in alive if not report.failed(c)]
@@ -329,13 +338,25 @@ def run(
             report.add(str(record["name"]))
         report.settle(report.failures, "drafted")
         return
+    signatures: Path | None = None
+    if selection.chosen:
+        progress.say("ingest: snapshotting the clean client corpus baseline")
+        baseline = ui.baseline()
+        if isinstance(baseline, str):
+            cards = [
+                Card(engine_name(record), Path(), "", proposal, record)
+                for record, proposal in selection.chosen
+            ]
+            ui.Ui.unset(cards, baseline, report, set())
+            return
+        signatures = baseline
     written: list[Card] = []
     try:
         progress.say(f"ingest: writing {len(selection.chosen)} card files")
         with Timer(report, "write"):
             for record, proposal in selection.chosen:
                 written.append(write(record, proposal, sources))
-        passed = verify(written, report, args.measure)
+        passed = verify(written, report, args.measure, signatures)
     except BaseException:
         # A file no step finished with is a draft nobody verified: it never stays.
         for found in written:

@@ -49,7 +49,7 @@ class Fakes:
             for check in checks
         }
 
-    def swept(self, names: list[str]) -> ui.Layout:
+    def swept(self, names: list[str], signatures: Path | None = None) -> ui.Layout:
         self.recorded.append(sorted(names))
         faults = (
             [
@@ -65,7 +65,7 @@ class Fakes:
 
 @pytest.fixture
 def fakes(monkeypatch: pytest.MonkeyPatch) -> Fakes:
-    fake = Fakes()
+    fake: Fakes = Fakes()
     monkeypatch.setattr(ui, "build", lambda: "")
     monkeypatch.setattr(ui, "listed", fake.listed)
     monkeypatch.setattr(ui, "ran", fake.ran)
@@ -122,7 +122,9 @@ def test_a_fault_no_card_owns_rejects_them_all(
     monkeypatch.setattr(
         ui,
         "swept",
-        lambda names: ui.Layout(corpus.Sweep([], ["client:other/x: broke"], 2), 1),
+        lambda names, signatures=None: ui.Layout(
+            corpus.Sweep([], ["client:other/x: broke"], 2), 1
+        ),
     )
     report = Report(["cards_1993"])
     assert ui.STEP.run([card(tmp_path, PASSING)], report, measure=False) == []
@@ -256,10 +258,10 @@ def test_a_crashing_sweep_rejects_only_the_card_whose_own_sweep_crashes(
     """
     crashing: str = "Crashing Bear"
 
-    def swept(names: list[str]) -> ui.Layout:
+    def swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
         if crashing in names:
             raise subprocess.CalledProcessError(101, ["vellum_record"], "", "panicked")
-        return fakes.swept(names)
+        return fakes.swept(names, signatures)
 
     monkeypatch.setattr(ui, "swept", swept)
     names = [PASSING, CRAMPED, crashing, "Other Bear", "Fourth Bear"]
@@ -289,7 +291,7 @@ def test_a_sweep_failing_for_every_card_is_one_setup_failure(
     )
     sweeps: list[list[str]] = []
 
-    def swept(names: list[str]) -> ui.Layout:
+    def swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
         sweeps.append(names)
         raise ValueError(stale)
 
@@ -309,7 +311,7 @@ def test_a_crashing_recorder_is_a_setup_failure_whatever_its_arguments(
 ) -> None:
     """The recorder's command line lists the cards, so its exit is compared without it."""
 
-    def swept(names: list[str]) -> ui.Layout:
+    def swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
         raise subprocess.CalledProcessError(101, ["/x/record", "--cards", *names])
 
     monkeypatch.setattr(ui, "swept", swept)
@@ -318,3 +320,77 @@ def test_a_crashing_recorder_is_a_setup_failure_whatever_its_arguments(
     ui.STEP.run([card(tmp_path, n) for n in names], report, measure=False)
     assert failures(report) == {n: ["ui:setup"] for n in names}
     assert report.notes["ui_setup"] == "record exited 101"
+
+
+def test_baseline_builds_clean_client_and_reports_failures(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    snapshot = tmp_path / "signatures.bin"
+    built = [0]
+    monkeypatch.setattr(
+        ui.client_cli, "shared_build", lambda: built.__setitem__(0, 1) or 0
+    )
+    monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
+    monkeypatch.setattr(corpus, "baseline", lambda inspector, recorder, temp: snapshot)
+    assert ui.baseline() == snapshot
+    assert built == [1]
+
+    monkeypatch.setattr(ui.client_cli, "shared_build", lambda: 1)
+    assert ui.baseline() == "the client's recorder and inspector did not build"
+
+    monkeypatch.setattr(ui.client_cli, "shared_build", lambda: 0)
+
+    def broken_baseline(inspector: Path, recorder: Path, temp: Path) -> Path:
+        raise ValueError('corpus.txt names 1 unknown recording, first "x/y"')
+
+    monkeypatch.setattr(corpus, "baseline", broken_baseline)
+    assert ui.baseline() == 'corpus.txt names 1 unknown recording, first "x/y"'
+
+
+def test_swept_reuses_provided_baseline_and_reports_card_faults(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    baseline_path = tmp_path / "clean-baseline.bin"
+    pack_path = tmp_path / "cards.bin"
+    pack_path.write_bytes(b"")
+    inspected: list[tuple[str, ...]] = []
+    seen_signatures: list[Path | None] = []
+
+    monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
+    monkeypatch.setattr(
+        corpus,
+        "baseline",
+        lambda *_: (_ for _ in ()).throw(AssertionError("should not rebuild baseline")),
+    )
+    monkeypatch.setattr(ui.pack, "record", lambda recorder, *args: pack_path)
+    monkeypatch.setattr(ui.pack, "read", lambda data: [])
+
+    def fake_inspect(
+        inspector: Path, selected: Path, *args: str
+    ) -> subprocess.CompletedProcess[str]:
+        inspected.append(args)
+        body = {"missing": [], "faults": [], "tests": 4}
+        return subprocess.CompletedProcess([], 0, json.dumps(body), "")
+
+    monkeypatch.setattr(corpus, "inspect", fake_inspect)
+    layout = ui.swept([PASSING], baseline_path)
+    assert layout.sweep.tests == 4
+    assert inspected == [("--against", str(baseline_path), "--windows", ui.WINDOWS)]
+
+    fake: Fakes = Fakes()
+
+    def recording_swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+        seen_signatures.append(signatures)
+        return fake.swept(names, signatures)
+
+    monkeypatch.setattr(ui, "build", lambda: "")
+    monkeypatch.setattr(ui, "listed", fake.listed)
+    monkeypatch.setattr(ui, "ran", fake.ran)
+    monkeypatch.setattr(ui, "swept", recording_swept)
+    report = Report(["cards_1993"])
+    passed = ui.Ui(baseline=baseline_path).run(
+        [card(tmp_path, PASSING), card(tmp_path, CRAMPED)], report, measure=False
+    )
+    assert [c.name for c in passed] == [PASSING]
+    assert seen_signatures == [baseline_path]
+    assert failures(report) == {CRAMPED: ["layout:overlap"]}

@@ -145,19 +145,40 @@ def ran(checks: list[str]) -> dict[str, Result]:
         return found
 
 
-def swept(names: list[str]) -> Layout:
-    """The interface sweep of one pack of the named cards in `WINDOWS`."""
+def baseline() -> Path | str:
+    """Builds the clean client recorder and inspector and snapshots the corpus signatures,
+    or returns the error when building or snapshotting fails."""
+    if client_cli.shared_build():
+        return "the client's recorder and inspector did not build"
+    inspector = client_cli.program("client")
+    recorder = client_cli.program("record")
+    try:
+        with tempfile.TemporaryDirectory(prefix="ingest-ui-") as temp:
+            return corpus.baseline(inspector, recorder, Path(temp))
+    except subprocess.CalledProcessError as error:
+        return f"{Path(str(error.cmd[0])).name} exited {error.returncode}"
+    except (OSError, ValueError) as error:
+        return str(error)
+
+
+def swept(names: list[str], signatures: Path | None = None) -> Layout:
+    """The interface sweep of one pack of the named cards in `WINDOWS`, against
+    `signatures` or a fresh baseline snapshot."""
     inspector = client_cli.program("client")
     recorder = client_cli.program("record")
     with tempfile.TemporaryDirectory(prefix="ingest-ui-") as temp:
-        signatures = corpus.baseline(inspector, recorder, Path(temp))
+        against = (
+            signatures
+            if signatures is not None
+            else corpus.baseline(inspector, recorder, Path(temp))
+        )
         selected = pack.record(recorder, "--cards", *sorted(names))
         recordings = len({e.name for e in pack.read(selected.read_bytes())})
         done = corpus.inspect(
             inspector,
             selected,
             "--against",
-            str(signatures),
+            str(against),
             "--windows",
             WINDOWS,
         )
@@ -195,6 +216,9 @@ def cpu_seconds() -> float:
 
 class Ui:
     name = "ui"
+
+    def __init__(self, baseline: Path | None = None) -> None:
+        self.baseline = baseline
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         if not cards:
@@ -259,14 +283,15 @@ class Ui:
                 failed.add(card.name)
         return len(checks)
 
-    @staticmethod
-    def layout(cards: list[Card], report: Report, failed: set[str]) -> Layout | None:
+    def layout(
+        self, cards: list[Card], report: Report, failed: set[str]
+    ) -> Layout | None:
         """Records and inspects the cards' recordings, rejecting each card with a fault.
         A fault no card can be found for rejects every card of its sweep."""
 
         def sweep(group: list[Card]) -> Layout | str:
             try:
-                return swept([c.name for c in group])
+                return swept([c.name for c in group], self.baseline)
             except subprocess.CalledProcessError as error:
                 # Its text lists the command's arguments, the card names among them, which
                 # would keep the errors of two groups from comparing equal.
