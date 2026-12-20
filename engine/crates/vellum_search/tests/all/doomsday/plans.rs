@@ -267,3 +267,114 @@ fn the_pile_cycles_now_to_win_before_combat() {
     );
     win_from_pile(&NOW, 2);
 }
+
+/// The hand after tutoring in seed 16. Account for seven spent cards so that
+/// the library has 42 cards with all the cyclers and both win triggers available.
+fn after_tutoring() -> Scenario {
+    const LANDS: [&str; 4] = [
+        MISTY_RAINFOREST,
+        UNDERGROUND_SEA,
+        UNDERGROUND_SEA,
+        UNDERCITY_SEWERS,
+    ];
+    const HAND: [&str; 7] = [
+        DOOMSDAY,
+        EDGE_OF_AUTUMN,
+        FORCE_OF_WILL,
+        THOUGHTSEIZE,
+        THOUGHTSEIZE,
+        DARK_RITUAL,
+        BRAINSTORM,
+    ];
+    const SPENT: [&str; 7] = [
+        POLLUTED_DELTA,
+        POLLUTED_DELTA,
+        PONDER,
+        PONDER,
+        BRAINSTORM,
+        FLOW_STATE,
+        PERSONAL_TUTOR,
+    ];
+    let mut out = HAND.to_vec();
+    out.extend(LANDS);
+    out.extend(SPENT);
+    Scenario::new("Fetch before building the library with ritual mana")
+        .at(10, P0, TurnStep::PrecombatMain)
+        .life(P0, 18)
+        .battlefield(P0, &LANDS)
+        .hand(P0, &HAND)
+        .graveyard(P0, &SPENT)
+        .library(P0, rest_of(LEGACY_DOOMSDAY, &out).leak())
+        .library(P1, &[ISLAND; 20])
+}
+
+fn challenger(t: &GameTable) -> LongSearch<Small> {
+    let mut settings = goldfish_settings();
+    settings.work = 3_000_000;
+    LongSearch::new(t, settings, 16)
+}
+
+#[test]
+fn goldfish_keeps_ritual_for_the_pile_and_blue_for_the_win() {
+    let scenario = after_tutoring();
+    let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    s.count_land_played(P0);
+    let mut agent = challenger(&t);
+    let mut x = Scratch::new();
+    let mut at = AgentDecision(0);
+    let mut plays = Vec::new();
+    loop {
+        let d = match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Over(outcome) => {
+                assert_eq!(outcome, vellum_engine::Outcome::Win(P0));
+                assert_eq!(agent.prover_stats().completed, 1);
+                break;
+            }
+            Step::Decide(d) => d,
+        };
+        assert_eq!(s.turn().number(), 10, "{plays:?}");
+        let obs = observe(&s, &t, &mut x, d.decider);
+        let c = if d.decider == P0 {
+            let c = agent.choose(obs, &d, at);
+            if at == AgentDecision(0) {
+                assert!(agent.follows_plan(), "{:?}", agent.prover_stats());
+                assert!(agent.prover_stats().worlds > 0);
+            }
+            if let Some(Opt::Cast { slot, .. } | Opt::Activate { slot, .. }) =
+                d.candidates.option(c)
+            {
+                plays.push(s.definition_name(&t, slot));
+            }
+            at = at.next();
+            c
+        } else {
+            vellum_search::PassAgent.choose(obs, &d, at)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
+    assert!(
+        plays.starts_with(&[MISTY_RAINFOREST, DARK_RITUAL, DOOMSDAY]),
+        "{plays:?}"
+    );
+    assert_eq!(plays.last(), Some(&THASSAS_ORACLE), "{plays:?}");
+}
+
+/// Three black sources pay for the spell, but only one makes blue mana.
+/// Even after drawing through the pile, the player cannot cast the Oracle.
+#[test]
+fn goldfish_holds_the_pile_spell_without_a_second_blue_source() {
+    let scenario = two_blue_sources().battlefield(P0, &[UNDERGROUND_SEA, SWAMP, SWAMP]);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    let mut x = Scratch::new();
+    let mut agent = challenger(&t);
+    let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+        panic!("expected priority");
+    };
+    assert!(d.candidates.options().any(|o| matches!(
+        o, Opt::Cast { slot, .. } if s.definition_name(&t, slot) == DOOMSDAY
+    )));
+    let c = agent.choose(observe(&s, &t, &mut x, P0), &d, AgentDecision(0));
+    assert_eq!(agent.prover_stats().attempts, 1);
+    assert_eq!(agent.prover_stats().proofs, 0);
+    assert_eq!(d.candidates.option(c), Some(Opt::Pass));
+}

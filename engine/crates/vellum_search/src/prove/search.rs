@@ -42,7 +42,8 @@ use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use vellum_engine::card::{
-    Behavior, Effect, Found as Destination, ObjectAbility, Purpose, Replacement, ShortcutDef, Types,
+    Ability, Behavior, Effect, Found as Destination, ObjectAbility, Purpose, Quantities,
+    Replacement, ShortcutDef, Types,
 };
 use vellum_engine::profile::Limits;
 use vellum_engine::table::ManaFace;
@@ -535,23 +536,69 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                 _ => 1,
             });
         }
-        // Try waiting for the draw before spending a source to draw now. Then play
-        // the deepest card reached in the pile first, before unrelated cards in hand.
-        if self.order == Order::FetchFirst
-            && d.kind == DecisionKind::Priority
-            && !self.picks.is_empty()
-        {
-            order.sort_by_key(|&c| {
-                let option = d.candidates.option(c);
-                let picked = option
-                    .and_then(|o| o.object_named(s))
-                    .and_then(|slot| self.picks.iter().rposition(|&p| p == slot));
-                (
-                    s.turn().number() < self.last_turn && option != Some(Opt::Pass),
-                    Reverse(picked),
-                )
-            });
+        if self.order == Order::FetchFirst && d.kind == DecisionKind::Priority {
+            self.order_after_fetch(s, d, order);
         }
+    }
+
+    /// Before building a pile, try paying for it with a mana spell so lands
+    /// stay untapped for the draw and the win. Once we have a pile, try the
+    /// cards drawn from it and cycling with an untapped source. Otherwise
+    /// wait for the next draw before sacrificing a source to cycle.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the face and ability offered for casting or cycling"
+    )]
+    fn order_after_fetch(&self, s: &State<L>, d: &Decision<L>, order: &mut [Choice]) {
+        let library_goal = self.t.win_goal(self.me).contains(Quantities::OWN_LIBRARY);
+        if self.picks.is_empty() {
+            if library_goal {
+                order.sort_by_key(|&c| {
+                    let Some(Opt::Cast { slot, face, costs }) = d.candidates.option(c) else {
+                        return true;
+                    };
+                    let card = s.definition(slot).record(self.t).0;
+                    let spell = self.t.def(card).face(face).spell_ability_with(costs);
+                    !matches!(spell.map(Ability::body), Some(Behavior::Data(e))
+                        if e.changes().contains(Quantities::MANA))
+                });
+            }
+            return;
+        }
+        let has_source = library_goal
+            && s.battlefield().iter().any(|&slot| {
+                s.controller(slot) == self.me
+                    && !s.object(slot).is_tapped()
+                    && matches!(
+                        s.definition(slot).facts(self.t).mana,
+                        ManaFace::Plain { .. }
+                    )
+            });
+        order.sort_by_key(|&c| {
+            let option = d.candidates.option(c);
+            let picked = option
+                .and_then(|o| o.object_named(s))
+                .and_then(|slot| self.picks.iter().rposition(|&p| p == slot));
+            let cycling = || {
+                let Some(Opt::Activate {
+                    slot,
+                    ability: ObjectAbility::Own(i),
+                }) = option
+                else {
+                    return false;
+                };
+                let face = s.definition(slot).face(self.t);
+                face.abilities
+                    .get(i.index())
+                    .is_some_and(Ability::is_cycling)
+            };
+            let try_now = has_source && (picked.is_some() || cycling());
+            (
+                !try_now,
+                s.turn().number() < self.last_turn && option != Some(Opt::Pass),
+                Reverse(picked),
+            )
+        });
     }
 
     /// Whether `s` is in the player's own first main phase with an empty stack and no
