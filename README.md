@@ -4,14 +4,48 @@ Vellum operates independently, is not affiliated with or endorsed by Wizards of
 the Coast, and does not distribute card images or artwork.
 
 A research project to build a Magic: The Gathering AI that plays at the level of
-a strong human player, with a native Rust 3D client for macOS, Windows, iOS and
-Android. The project is free and open source under the Apache License 2.0.
+a strong human player, with a native Rust 3D client for macOS, Windows, Linux,
+iOS and Android. The project is free and open source under the Apache License
+2.0.
 
 - [AGENTS.md](AGENTS.md): how every change is made, tested and delivered.
 - [docs/engine-architecture.md](docs/engine-architecture.md): the rules engine's
   design and the boundaries search and the UI build on.
 - [docs/vellum-3d.md](docs/vellum-3d.md) describes the client, its hosts and its
   inspection tools.
+
+## Install on Linux
+
+On x86-64 Ubuntu 20.04 or Debian 11 and later, download the Linux `.deb` from
+the [Vellum releases page](https://releases.playvellum.com).
+
+Install the package from the directory where you downloaded it.
+
+```sh
+sudo apt install ./vellum-*-linux-x64.deb
+```
+
+Open Vellum from the applications menu or run `vellum` as your regular user. On
+first launch it downloads the game into your user data directory. Vellum
+installs later game and desktop host updates there without administrator access.
+
+### Build from source on other Linux distributions
+
+Install Git, a C/C++ toolchain (compiler, linker and Make), `pkg-config`, and
+the ALSA, udev and OpenSSL development packages for your distribution. For
+graphics, use an X11 or Wayland session with working Vulkan or OpenGL drivers.
+Install [rustup](https://rustup.rs), [uv](https://docs.astral.sh/uv/) and `just`
+1.59 or later, which is also available via `cargo install just --locked`. The
+checkout's [Rust toolchain file](rust-toolchain.toml) pins the compiler version
+that rustup uses.
+
+```sh
+git clone https://github.com/thurn/vellum.git
+cd vellum
+just dev
+```
+
+Run `just smoke` from the checkout to check startup without opening a window.
 
 ## Setup
 

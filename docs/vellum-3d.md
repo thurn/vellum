@@ -244,12 +244,12 @@ active finger at a time.
   preference from GNOME's `org.gnome.desktop.interface enable-animations` by
   running `gsettings` on a thread, at start and whenever the window gains focus,
   and tells the library with `UserEvent::ReduceMotion`; a missing or failing
-  `gsettings` leaves the setting unchanged. The release tarball holds no
-  `.desktop` file: on a desktop start the library writes
+  `gsettings` leaves the setting unchanged. The Debian package installs a system
+  menu entry for `/usr/bin/vellum`. On a desktop start the library also writes a
+  per-user entry for the running host in
   `$XDG_DATA_HOME/applications/com.playvellum.desktop` and a 256-pixel icon
-  (`client/crates/vellum_client/src/launcher.rs`), only when they are missing or
-  the host's path changed. The library does this, not the host, so a library
-  update can change it.
+  (`client/crates/vellum_client/src/launcher.rs`) when they are missing or the
+  host's path changed.
 
 - **iOS.** The Swift host owns its Metal view, `CADisplayLink`, touches and
   native platform requests.
@@ -359,18 +359,35 @@ format, verification, and first-launch bootstrap downloads.
 list, the release `serial` and the update `channel`. It also records the latest
 `accepted` manifest so the updater can resume its download and refuse older
 releases even after a fallback. Writers take a shared writer lock, replace the
-file atomically and preserve fields they do not recognize. Shipped desktop
-installers are thin stubs carrying only the host executable and
-`host-version.json` (no bundled game library or seed assets). On first launch,
-or whenever no usable local version or bundled seed exists on disk, the host
-fetches the latest signed release from the channel via
-`vellum_update::bootstrap` with a native progress window before loading the
-library. If a packaged seed is present (such as in older installs or test
-builds), the host can still fall back to it. When the `accepted` version is
-newer, complete on disk and not bad, but an earlier run never swapped to it (the
-player was in a game or quit first), the launch runs it on trial as `pending` in
-place of `current`, exactly as a swap would. If it cannot be loaded it is marked
-bad and the launch runs `current`.
+file atomically and preserve fields they do not recognize. The macOS and Windows
+installers carry the host executable and `host-version.json`. The Linux package
+carries a launcher that downloads both the host and the game on first launch.
+When no usable local version or bundled seed exists, the desktop host fetches
+the latest signed game release from the channel via `vellum_update::bootstrap`
+with a native progress window before loading the library. If a packaged seed is
+present (such as in older installs or test builds), the host can still fall back
+to it. When the `accepted` version is newer, complete on disk and not bad, but
+an earlier run never swapped to it (the player was in a game or quit first), the
+launch runs it on trial as `pending` in place of `current`, exactly as a swap
+would. If it cannot be loaded it is marked bad and the launch runs `current`.
+
+### Linux package and user installation
+
+The x86-64 `.deb` installs the root-owned launcher (`vellum_linux_launcher`) at
+`/usr/bin/vellum`, the menu entry at `/usr/share/applications/vellum.desktop`
+and the icon at `/usr/share/icons/hicolor/256x256/apps/vellum.png`. Install a
+newer `.deb` to update those system files.
+
+On first launch, the launcher verifies the signed public release and installs
+`vellum_desktop` and `host-version.json` in the user-writable host directory.
+The default is `$XDG_DATA_HOME/com.playvellum/host`, or
+`~/.local/share/com.playvellum/host` when `XDG_DATA_HOME` is unset. The launcher
+saves the chosen absolute path as `install_dir` in
+`$XDG_CONFIG_HOME/com.playvellum/launcher.json`, with
+`~/.config/com.playvellum/launcher.json` as the fallback. Game versions go in
+`update/versions/<sha>/` under the per-user data directory. After installation
+the launcher starts `vellum_desktop`, and the game's updater handles subsequent
+game and host updates in the user's directories.
 
 ### Signed manifests
 
@@ -487,9 +504,9 @@ libraries leave saves from newer formats on disk.
 
 ### Replacing the host
 
-A manifest can offer the installed host that the newest installer carries: its
-optional `host` field gives that installer's serial, commit and interface, and
-its files of group `host` are the host's files under `host/`. The running host's
+A manifest can offer a desktop host for existing installations. Its optional
+`host` field gives the offered host's serial, commit and interface, and its
+files of group `host` are the host's files under `host/`. The running host's
 serial is the one its `seed/manifest.json` or `host-version.json` names, or the
 one `update/host.json` records when the library installed this executable
 earlier (a Windows or Linux replacement changes only the executable). After each
@@ -497,17 +514,19 @@ poll, the library downloads the host files into the store when the offered
 serial is higher, the interface major is its own, the folder holding the host is
 writable and, on macOS, the app is not translocated. At the same idle moments
 that allow a swap, it installs them, to take effect at the next launch. On Linux
-it renames a flushed `vellum_desktop.new` over the host. On Windows it renames
-the running `Vellum.exe` to `Vellum.exe.old` and puts the new one in its place.
-On macOS it assembles `Vellum.app.new` beside the bundle, checks it with
+it renames a flushed `vellum_desktop.new` over the host in the user-writable
+installation directory. On Windows it renames the running `Vellum.exe` to
+`Vellum.exe.old` and puts the new one in its place. On macOS it assembles
+`Vellum.app.new` beside the bundle, checks it with
 `codesign --verify --deep --strict` and swaps the two by renaming, keeping
 `Vellum.app.old`. The next start deletes the `.old` copy. A failed install
 leaves the old host in place, sends one `host_replace_failed` telemetry event
 per run, and is tried again after the next poll. The library never asks the
 player to restart.
 
-An installed host cannot be changed by a library update, so these formats are
-frozen, and `the_host_frozen_formats_are_pinned`
+An installed host must be able to start and load the library before the updater
+can replace that host. These formats are frozen, and
+`the_host_frozen_formats_are_pinned`
 (`client/crates/vellum_update/src/manifest.rs`) fails if one changes: manifest
 format 1 (a host refuses any other), `current.json` format 1 (a host that reads
 a higher one runs the seed forever), the 1 MiB manifest size limit, and the
@@ -1443,11 +1462,11 @@ checks. Wildcards are quoted so Ignite expands them.
 
 Releases go to a small group of testers by hand, with no checks before the
 upload. Every installed copy follows the `public` channel unless it was started
-with `--channel canary`, and nothing publishes to canary. Only Apple silicon
-macOS is published for now; the manifest, bucket layout and packers already have
-`linux-x64` and `windows-x64` entries. Run both commands on a Mac whose secrets
-file holds the R2 keys, the manifest signing key and the Developer ID identity
-(jarvis).
+with `--channel canary`, and these commands publish to `public`. The publisher
+supports Apple silicon macOS and x86-64 Linux. The default is `macos-arm64`.
+Publishing to either platform requires the R2 credentials and the manifest
+signing key. For macOS, run the commands on a Mac with the Developer ID identity
+and a notarization profile for installer releases.
 
 | Command                  | What it does                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1457,23 +1476,42 @@ file holds the R2 keys, the manifest signing key and the Developer ID identity
 | `just publish page`      | Uploads the download page in `data/site/` to the bucket root.                                                                                                                                                                                                                                                                                                     |
 | `just publish history`   | Prints `releases.json`, the list of every version published, which `releases.html` on the download site shows. Each push and installer adds its entry. `--rebuild` adds what the bucket still holds from before the list existed: each installer folder and each manifest a channel serves now.                                                                   |
 
-The installer's signed seed manifest omits the host files because the host
-bundle contains the seed itself. The public manifest for the same release
-includes the host's hashes so existing installs can replace an outdated host
-(see [Replacing the host](#replacing-the-host)). The command also records that
-host in `installers/<platform>/host.json` for later pushes to keep offering it.
-The Linux packer refuses a host or library that needs a newer glibc than 2.31
-(`linux_cross.GLIBC`), because an installed host that cannot start cannot be
-repaired by an update. A `windows-x64` publish signs `vellum_game.dll` with
-Authenticode before its hash goes in the manifest, because Smart App Control can
-block an unsigned DLL.
+The public manifest for a macOS installer release includes the host's hashes so
+existing installs can replace an outdated host. The command also records that
+host in `installers/macos-arm64/host.json` for later macOS pushes to keep
+offering it. See [Replacing the host](#replacing-the-host).
 
-Both commands take `--dry-run`, which builds and signs ad hoc into memory and
-uploads nothing. A push refuses a manifest whose save format is lower than the
-one the channel serves, because the testers' installs could not read their own
-saves. To undo a bad push, push an older commit again: it gets a new serial, and
-the host's launch guard already returns an install to its previous version when
-a new one crashes at launch. Nothing deletes old files from the bucket.
+The Windows packaging code signs `vellum_game.dll` with Authenticode before its
+hash goes in the manifest, because Smart App Control can block an unsigned DLL.
+
+To publish Linux releases from macOS or Linux, install `pkg-config`
+(`brew install pkgconf` on macOS), then run `just linux-setup`. It installs the
+Rust target, `cargo-zigbuild`, Zig and a Linux build sysroot with ALSA and udev
+without sudo. Releases target `x86_64-unknown-linux-gnu.2.31` (Ubuntu 20.04 or
+Debian 11 and later). The publisher checks the host and game library for glibc
+2.31 compatibility. Packaging the `.deb` checks the launcher as well. Linux
+publishing uses the R2 and manifest signing credentials listed below.
+
+- `just publish push --platform linux-x64` publishes a signed release that
+  offers the matching `vellum_desktop` and `libvellum_game.so` from the same
+  build.
+- `just publish installer --platform linux-x64` publishes the same kind of
+  release, uploads a launcher-only `.deb` and updates
+  `installers/linux-x64/latest.json`, which the
+  [download page](https://releases.playvellum.com) uses.
+
+Both commands build `origin/staging` by default in the reused tree for
+`linux-x64` under `$VELLUM_CACHE/publish/`. Use the installer command for the
+first release on a new C interface major or when distributing a new system
+launcher.
+
+On either platform, `push` and `installer` take `--dry-run` to build and sign
+against an in-memory release store. A push refuses a manifest whose save format
+is lower than the one the channel serves, because the testers' installs could
+not read their own saves. To undo a bad push, push an older commit again: it
+gets a new serial, and the host's launch guard already returns an install to its
+previous version when a new one crashes at launch. Nothing deletes old files
+from the bucket.
 
 `$VELLUM_SECRETS` overrides the secrets file location. The default is
 `~/.config/vellum/secrets.toml` on macOS and other Unix hosts, and
