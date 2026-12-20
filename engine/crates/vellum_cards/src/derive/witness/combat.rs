@@ -308,6 +308,53 @@ pub(super) fn combat_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     if changes_matched_damage(def) {
         found.push(&DAMAGE_SOURCES);
     }
+    if chooses_graveyard_planeswalker(def) {
+        found.push(&GRAVEYARD_PLANESWALKER);
+    }
+    found
+}
+
+/// A graveyard filter with a planeswalker branch (`AnyOf` containing `Types::PLANESWALKER`):
+/// player 0's graveyard holds a planeswalker so dropping or replacing that branch changes
+/// what can be returned.
+const GRAVEYARD_PLANESWALKER: Witness = Witness {
+    words: "with a planeswalker in graveyard",
+    mine: &[],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[names::JACE_WIELDER_OF_MYSTERIES],
+    mine_library: &[],
+    prelude: &[],
+};
+
+pub(in crate::derive) fn blocks_only_flying(def: &CardDef) -> bool {
+    def.faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .filter_map(Ability::rule)
+        .any(|rule| {
+            matches!(
+                rule.what,
+                Governed::BlocksOnly {
+                    attackers: vellum_card::Filter::Keywords(Keywords::FLYING),
+                    ..
+                }
+            )
+        })
+}
+
+fn chooses_graveyard_planeswalker(def: &CardDef) -> bool {
+    let mut found = false;
+    def.walk(&mut |node| {
+        if let vellum_card::Node::Filter(vellum_card::Filter::AnyOf(parts)) = node
+            && parts.contains(&vellum_card::Filter::Types(
+                vellum_card::Types::PLANESWALKER,
+            ))
+        {
+            found = true;
+        }
+    });
     found
 }
 

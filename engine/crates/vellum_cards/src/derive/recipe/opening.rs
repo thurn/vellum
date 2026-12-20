@@ -352,7 +352,7 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
             if player == P0 && !def.front().types.contains(Types::CREATURE) {
                 out.permanent(P0, props::VANILLA.card);
             }
-            if player == P1 {
+            if player == P1 && !crate::derive::witness::blocks_only_flying(def) {
                 // One untapped ground attacker can be blocked by a ground creature.
                 let setup = &mut out.start.setup.players[P1.index()];
                 setup.permanents = Vec::leak(

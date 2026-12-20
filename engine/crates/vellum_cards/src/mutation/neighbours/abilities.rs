@@ -152,11 +152,8 @@ fn target_neighbours(ability: &Ability, at: &str) -> Vec<(String, Kind, String, 
     };
     for (j, spec) in ability.targets().iter().enumerate() {
         let node = format!("{at}, target {j}");
-        let mut flips = super::targets::only_flips(spec.filter);
-        flips.extend(super::targets::filters(spec, &node));
-        let swaps = super::modified::target_swaps(ability, j);
-        let roles = super::roles::target_role_swaps(ability, j);
-        let filters = flips.len() + swaps.len() + roles.len();
+        let flips = super::targets::filters(spec, &node);
+        let filters = flips.len();
         super::record(&node, || super::what("Filter", &spec.filter), filters);
         let optional = usize::from(spec.minimum == 0);
         super::record(
@@ -172,14 +169,6 @@ fn target_neighbours(ability: &Ability, at: &str) -> Vec<(String, Kind, String, 
                 Kind::TargetFilter,
                 name,
                 ability.targeting(leak_slice(specs)),
-            );
-        }
-        for (name, changed) in roles.into_iter().chain(swaps) {
-            add(
-                &format!("target {j} filter"),
-                Kind::TargetFilter,
-                name,
-                changed,
             );
         }
         if spec.minimum > 0 {
@@ -592,7 +581,7 @@ fn triggers(ability: &Ability, at: &str) -> Vec<(&'static str, Kind, String, Tri
             },
         ));
     }
-    for (name, changed) in super::targets::subject_only_flips(trigger) {
+    for (name, changed) in super::targets::subject_only_flips(trigger, ability, at) {
         out.push((
             "trigger subject filter",
             Kind::TriggerSubject,

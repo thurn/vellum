@@ -43,6 +43,7 @@ mod own;
 mod regeneration;
 mod trigger;
 
+pub(in crate::derive) use combat::blocks_only_flying;
 pub(super) use trigger::trigger_openings;
 
 use combat::FIGHT_PAIR;

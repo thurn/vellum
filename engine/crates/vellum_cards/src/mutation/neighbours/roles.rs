@@ -1,6 +1,6 @@
 //! The player and subject of a trigger, and the combat roles a target filter names.
 
-use vellum_card::{Ability, Filter, Players, Subject, Trigger, TriggerEvent, ZoneSet};
+use vellum_card::{Filter, Players, Trigger, TriggerEvent, ZoneSet};
 use vellum_kernel::listener::{Unmatched, listens_to};
 
 use super::{Kind, Mutant, Neighbours, Site, leak, leak_slice, record, what};
@@ -46,18 +46,6 @@ pub(super) fn role_swaps(filter: Filter) -> Neighbours<Filter> {
         }
         _ => Vec::new(),
     }
-}
-
-/// `ability` with one combat role in the filter of its target `j` replaced by another.
-pub(super) fn target_role_swaps(ability: &Ability, j: usize) -> Neighbours<Ability> {
-    role_swaps(ability.targets()[j].filter)
-        .into_iter()
-        .map(|(name, filter)| {
-            let mut specs = ability.targets().to_vec();
-            specs[j].filter = filter;
-            (name, ability.targeting(leak_slice(specs)))
-        })
-        .collect()
 }
 
 /// Trigger sites are recorded during the ability walk, before the listener and card checks
@@ -145,15 +133,6 @@ pub(super) fn trigger_sites(at: &str, trigger: &Trigger, player: Option<Players>
             Coverage::UnusedPlayer
         },
     );
-    if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
-    {
-        // A change of subject need not change the filter inside it.
-        record(
-            &format!("{node} subject filter"),
-            || what("Filter", &filter),
-            Coverage::Trigger(Kind::TriggerSubject),
-        );
-    }
     if let TriggerEvent::State(condition) = trigger.event {
         record(
             &node,

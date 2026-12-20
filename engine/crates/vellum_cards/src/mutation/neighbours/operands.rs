@@ -1,8 +1,8 @@
 //! Neighbouring values shared by definitions and effects.
-use super::{Kind, Neighbours, here, leak, noted};
+use super::{Kind, Neighbours, here, leak};
 use vellum_card::{
-    Amount, Condition, CounterKind, Effect, Filter, Objects, Players, Recipients, Replaced, Span,
-    SpecIx, Stat, Tally, Zone,
+    Amount, Condition, CounterKind, Effect, Objects, Players, Recipients, Replaced, Span, SpecIx,
+    Stat, Tally, Zone,
 };
 
 /// The other players a card could have named: "you", "each opponent" and "each player" for
@@ -116,19 +116,29 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
     }
 }
 
-/// Switch the player who acts. Adding a second player can leave a mandatory choice
-/// with its original chooser because `Run::one` takes the first in turn order.
-pub(super) fn chooser(player: Players) -> Neighbours<Players> {
-    match player {
-        Players::You => alternative(player, Players::EachOpponent),
+/// Switch the player who acts, keeping and counting only replacements accepted by `valid`.
+pub(super) fn chooser_matching(
+    player: Players,
+    valid: &dyn Fn(Players) -> bool,
+) -> Neighbours<Players> {
+    let candidates = match player {
+        Players::You => vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)],
         // A card outside the battlefield often has no controller distinct from its owner.
         Players::EachOpponent
         | Players::Target(_)
         | Players::SubgameNonwinners
         | Players::ControllerOf(_)
-        | Players::OwnerOf(_) => alternative(player, Players::You),
-        _ => players(player),
-    }
+        | Players::OwnerOf(_) => vec![("Players::You".to_owned(), Players::You)],
+        _ => other_players(player),
+    };
+    let found: Neighbours<Players> = candidates.into_iter().filter(|(_, p)| valid(*p)).collect();
+    here("Players", &player, found)
+}
+
+/// Switch the player who acts. Adding a second player can leave a mandatory choice
+/// with its original chooser because `Run::one` takes the first in turn order.
+pub(super) fn chooser(player: Players) -> Neighbours<Players> {
+    chooser_matching(player, &|_| true)
 }
 
 /// Cast offers, libraries read until a match, and control of a returning permanent
@@ -255,25 +265,18 @@ pub(super) fn objects(which: Objects) -> Neighbours<Objects> {
     here("Objects", &which, other_objects(which))
 }
 
-/// [`objects`], recording a site for the filter it widens but none for `which`.
+/// [`objects`], recording sites for its inner filters and players but none for `which`.
 pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
-    if let Objects::All { filter, .. }
-    | Objects::InZoneOf { filter, .. }
-    | Objects::Matching(_, filter) = which
-    {
-        noted("Filter", &filter, usize::from(filter != Filter::Any));
-    }
-    let any = "filter Filter::Any".to_owned();
+    use super::targets::{Scope, filters_in};
     match which {
-        Objects::All { zone, filter } if filter != Filter::Any => {
-            vec![(
-                any,
-                Objects::All {
-                    zone,
-                    filter: Filter::Any,
-                },
-            )]
-        }
+        Objects::All { zone, filter } => filters_in(filter, Scope::for_zone(zone))
+            .into_iter()
+            .map(|(name, filter)| (name, Objects::All { zone, filter }))
+            .collect(),
+        Objects::Everywhere(filter) => filters_in(filter, Scope::Card)
+            .into_iter()
+            .map(|(name, filter)| (name, Objects::Everywhere(filter)))
+            .collect(),
         Objects::InZoneOf {
             zone,
             players: who,
@@ -292,22 +295,25 @@ pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
                     )
                 })
                 .collect();
-            if filter != Filter::Any {
-                out.push((
-                    any,
-                    Objects::InZoneOf {
-                        zone,
-                        players: who,
-                        filter: Filter::Any,
-                    },
-                ));
-            }
+            out.extend(filters_in(filter, Scope::for_zone(zone)).into_iter().map(
+                |(name, filter)| {
+                    (
+                        name,
+                        Objects::InZoneOf {
+                            zone,
+                            players: who,
+                            filter,
+                        },
+                    )
+                },
+            ));
             out
         }
-        // "A creature card from among them" with no filter: any of them.
-        Objects::Matching(set, filter) if filter != Filter::Any => {
-            vec![(any, Objects::Matching(set, Filter::Any))]
-        }
+        // "A creature card from among them" with one part of its filter substituted.
+        Objects::Matching(set, filter) => filters_in(filter, Scope::Card)
+            .into_iter()
+            .map(|(name, filter)| (name, Objects::Matching(set, filter)))
+            .collect(),
         Objects::CardsIn {
             players: who,
             zones,

@@ -384,3 +384,159 @@ fn a_replacement_changes_only_the_player_in_its_damage_match() {
     // The permanent filter still names that opponent separately.
     assert!(unmutated(def).contains(&"ability 0: Players::EachOpponent".to_owned()));
 }
+
+/// Each leaf and controller inside a compound trigger subject filter mutates one at a time
+/// while preserving the rest of the compound filter.
+#[test]
+fn compound_trigger_subject_filter_mutates_leaves_and_controller_separately() {
+    use vellum_card::{Filter, Subject, Types};
+    let def = card("Marionette Apprentice");
+    let subjects: Vec<Subject> = mutants(def)
+        .into_iter()
+        .filter_map(|m| m.def.faces[0].abilities[1].trigger().map(|t| t.subject))
+        .collect();
+    assert!(subjects.iter().any(|s| matches!(
+        s,
+        Subject::Another(Filter::All([
+            Filter::AnyOf([Filter::Types(a), Filter::Types(b)]),
+            Filter::Whose(Players::You),
+        ])) if *a == Types::ARTIFACT && *b == Types::ARTIFACT
+    )));
+    assert!(subjects.iter().any(|s| matches!(
+        s,
+        Subject::Another(Filter::All([
+            Filter::AnyOf([Filter::Types(a), Filter::Types(b)]),
+            Filter::Whose(Players::You),
+        ])) if *a == Types::CREATURE && *b == Types::CREATURE
+    )));
+    assert!(subjects.iter().any(|s| matches!(
+        s,
+        Subject::Another(Filter::All([
+            Filter::AnyOf([Filter::Types(a), Filter::Types(b)]),
+            Filter::Whose(Players::EachOpponent),
+        ])) if *a == Types::CREATURE && *b == Types::ARTIFACT
+    )));
+    assert!(
+        !unmutated(def)
+            .iter()
+            .any(|line| line.contains("Filter::") || line.ends_with("Players::You")),
+        "{:?}",
+        unmutated(def)
+    );
+}
+
+/// A compound `Objects::All` filter mutates its type leaf and stat comparison leaf separately
+/// while keeping the other leaf intact.
+#[test]
+fn compound_objects_filter_mutates_type_and_stat_leaves_separately() {
+    use vellum_card::{Comparison, Filter, Stat, StatValue, Types};
+    let def = card("Wrath of the Skies");
+    let filters: Vec<Filter> = mutants(def)
+        .into_iter()
+        .filter_map(|m| match m.def.faces[0].abilities[0].body() {
+            Behavior::Data(Effect::Sequence(
+                [
+                    _,
+                    _,
+                    Effect::Destroy {
+                        objects: Objects::All { filter, .. },
+                        ..
+                    },
+                ],
+            )) => Some(*filter),
+            _ => None,
+        })
+        .collect();
+    assert!(filters.iter().any(|f| matches!(
+        f,
+        Filter::All([
+            Filter::Types(t),
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp: Comparison::AtMost,
+                value: StatValue::Amount(Amount::ThatMany),
+            },
+        ]) if *t == Types::ARTIFACT
+    )));
+    assert!(filters.iter().any(|f| matches!(
+        f,
+        Filter::All([
+            Filter::Types(t),
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp: Comparison::AtLeast,
+                value: StatValue::Amount(Amount::ThatMany),
+            },
+        ]) if *t == Types::ARTIFACT.union(Types::CREATURE).union(Types::ENCHANTMENT)
+    )));
+    assert!(
+        !unmutated(def).iter().any(|line| line.contains("Filter::")),
+        "{:?}",
+        unmutated(def)
+    );
+}
+
+/// A `Filter::Any` on a cast trigger narrows to a restrictive legal neighbour (`Types::CREATURE`).
+#[test]
+fn any_filter_narrows_to_creatures_where_distinguishable() {
+    use vellum_card::{Filter, Subject, Types};
+    let def = card("Boromir, Warden of the Tower");
+    assert!(mutants(def).iter().any(|m| {
+        m.def.faces[0].abilities[0].trigger().is_some_and(
+            |t| matches!(t.subject, Subject::A(Filter::Types(types)) if types == Types::CREATURE),
+        )
+    }));
+    assert!(
+        !unmutated(def).contains(&"ability 0, trigger subject filter: Filter::Any".to_owned()),
+        "{:?}",
+        unmutated(def)
+    );
+}
+
+/// A compound filter with a repeated leaf kind preserves a genuine zero on the second
+/// occurrence even when the first occurrence has a valid mutant.
+#[test]
+fn repeated_filter_leaf_preserves_genuine_zero() {
+    use vellum_card::{Ability, Face, Filter, Regeneration, Zone};
+    const ABILITIES: &[Ability] = &[Ability::spell().effect(&Effect::Destroy {
+        objects: Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[
+                Filter::Whose(&Players::You),
+                Filter::Whose(&Players::MostLife),
+            ]),
+        },
+        regeneration: Regeneration::Allowed,
+    })];
+    let base = card("Dark Ritual");
+    let def = super::with_face(
+        base,
+        0,
+        Face {
+            abilities: ABILITIES,
+            ..base.faces[0]
+        },
+    );
+    assert!(mutants(def).iter().any(|m| matches!(
+        m.def.faces[0].abilities[0].body(),
+        Behavior::Data(Effect::Destroy {
+            objects: Objects::All {
+                filter: Filter::All([
+                    Filter::Whose(Players::EachOpponent),
+                    Filter::Whose(Players::MostLife),
+                ]),
+                ..
+            },
+            ..
+        })
+    )));
+    let found = unmutated(def);
+    assert!(
+        found.contains(&"ability 0: Filter::Whose".to_owned()),
+        "{found:?}"
+    );
+    assert!(
+        found.contains(&"ability 0: Players::MostLife".to_owned()),
+        "{found:?}"
+    );
+}

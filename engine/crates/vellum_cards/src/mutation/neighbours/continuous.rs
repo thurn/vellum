@@ -6,7 +6,7 @@ use vellum_card::{
     Rewrite, RuleChange, Types, When, Zone,
 };
 
-use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands};
+use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
 
 mod assigns;
 mod blocked_by;
@@ -41,57 +41,25 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
 }
 
 fn filters(filter: Filter) -> Neighbours<Filter> {
-    here("Filter", &filter, other_filters(filter))
+    filters_in(filter, targets::Scope::Battlefield)
 }
 
-/// [`filters`], recording no site.
-fn other_filters(filter: Filter) -> Neighbours<Filter> {
-    let mut out = controller_swaps(filter);
-    out.extend(super::modified::swaps(filter));
-    if filter == Filter::Any {
-        out.push((
-            "filter creatures".to_owned(),
-            Filter::Types(Types::CREATURE),
-        ));
-    } else {
+fn filters_in(filter: Filter, scope: targets::Scope) -> Neighbours<Filter> {
+    here("Filter", &filter, other_filters(filter, scope))
+}
+
+/// [`filters`], recording no site for `filter` itself.
+fn other_filters(filter: Filter, scope: targets::Scope) -> Neighbours<Filter> {
+    let mut out = targets::parts_in(filter, scope);
+    if out.is_empty()
+        && !matches!(
+            filter,
+            Filter::Any | Filter::All(_) | Filter::AnyOf(_) | Filter::Not(_)
+        )
+    {
         out.push(("filter any".to_owned(), Filter::Any));
     }
     out
-}
-
-fn controller_swaps(filter: Filter) -> Neighbours<Filter> {
-    match filter {
-        Filter::Whose(who) => operands::players(*who)
-            .into_iter()
-            .map(|(name, who)| (name, Filter::Whose(leak(who))))
-            .collect(),
-        Filter::Owned(who) => operands::players(*who)
-            .into_iter()
-            .map(|(name, who)| (name, Filter::Owned(leak(who))))
-            .collect(),
-        Filter::Not(inner) => controller_swaps(*inner)
-            .into_iter()
-            .map(|(name, inner)| (name, Filter::Not(leak(inner))))
-            .collect(),
-        Filter::All(parts) | Filter::AnyOf(parts) => {
-            let mut out = Vec::new();
-            for (index, &part) in parts.iter().enumerate() {
-                for (name, changed) in controller_swaps(part) {
-                    let mut parts = parts.to_vec();
-                    parts[index] = changed;
-                    let parts = leak_slice(parts);
-                    let changed = if matches!(filter, Filter::All(_)) {
-                        Filter::All(parts)
-                    } else {
-                        Filter::AnyOf(parts)
-                    };
-                    out.push((format!("filter {index} {name}"), changed));
-                }
-            }
-            out
-        }
-        _ => Vec::new(),
-    }
 }
 
 fn affected(objects: Objects) -> Neighbours<Objects> {
@@ -108,11 +76,11 @@ fn other_affected(objects: Objects) -> Neighbours<Objects> {
                 filter: Filter::Types(Types::CREATURE),
             },
         )],
-        Objects::All { zone, filter } => filters(filter)
+        Objects::All { zone, filter } => filters_in(filter, targets::Scope::for_zone(zone))
             .into_iter()
             .map(|(name, filter)| (name, Objects::All { zone, filter }))
             .collect(),
-        Objects::Everywhere(filter) => filters(filter)
+        Objects::Everywhere(filter) => filters_in(filter, targets::Scope::Card)
             .into_iter()
             .map(|(name, filter)| (name, Objects::Everywhere(filter)))
             .collect(),
@@ -662,19 +630,20 @@ fn combat_neighbours(what: Governed) -> Neighbours<Governed> {
         G::BlocksOnly {
             blockers,
             attackers,
-        } => filters(*attackers)
-            .into_iter()
-            .filter(|(_, filter)| *filter != Filter::Types(Types::CREATURE))
-            .map(|(name, filter)| {
-                (
-                    name,
-                    G::BlocksOnly {
-                        blockers,
-                        attackers: leak(filter),
-                    },
-                )
-            })
-            .collect(),
+        } => targets::filters_matching(*attackers, targets::Scope::Battlefield, &|filter| {
+            filter != Filter::Types(Types::CREATURE)
+        })
+        .into_iter()
+        .map(|(name, filter)| {
+            (
+                name,
+                G::BlocksOnly {
+                    blockers,
+                    attackers: leak(filter),
+                },
+            )
+        })
+        .collect(),
         G::MustAttack(o) => vec![(
             "can't attack alone".to_owned(),
             G::Alone {

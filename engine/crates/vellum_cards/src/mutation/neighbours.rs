@@ -109,6 +109,11 @@ fn what<V: Debug>(ty: &str, value: &V) -> String {
     }
 }
 
+/// The current node path set by [`at`].
+pub(super) fn current_node() -> String {
+    HERE.with_borrow(Clone::clone)
+}
+
 /// [`site`] for `value`, of the vocabulary type `ty`, at the node [`at`] names.
 pub(super) fn here<T, V: Debug>(ty: &str, value: &V, found: Neighbours<T>) -> Neighbours<T> {
     if !recording() {

@@ -99,12 +99,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "it destroys a noncreature permanent, and the only regeneration shields in the pool come from Death Ward, which targets a creature, so no noncreature permanent ever has a shield for \"can't be regenerated\" to remove",
     ),
     (
-        "Parallax Wave",
-        "ability 3",
-        "filter Filter::Any",
-        "every card exiled with the enchantment is owned by some player, so \"cards they own\" for each player selects the same cards as no filter; the filter only gives the Oracle wording",
-    ),
-    (
         "Trove Tracker",
         "ability 1",
         "Players::You",
@@ -244,14 +238,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the chosen Equipment is in your hand, so you own it and it enters under your control either way",
     ),
     (
-        "Agatha's Soul Cauldron",
-        "ability 0, rule",
-        "rule governed filter 1 Players::EachPlayer",
-        "the rule change applies only to the Cauldron's controller, and no creature in the pool \
-         lets another player activate its abilities, so the activator is always the creature's \
-         controller",
-    ),
-    (
         "Hardened Scales",
         "ability 0, replacement event",
         "Counters { objects: All([Types(Types(4)), Whose(You)]), kind: Some(PlusOne), only_effects: true }",
@@ -357,12 +343,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "Archetype of Courage",
-        "ability 0, affected",
-        "filter 1 Players::EachPlayer",
-        "its second ability says that creatures your opponents control can't have or gain first strike, so granting first strike to their creatures too gives them nothing",
-    ),
-    (
-        "Archetype of Courage",
         "ability 1, modification",
         "0 drop",
         "\"can't have or gain first strike\" removes first strike after every grant in layer 6, so the \"lose first strike\" beside it removes nothing more",
@@ -397,12 +377,6 @@ pub const ORACLE_BLIND: &[(&str, &str, &str)] = &[
         "ability 0, step 3: Amount::Fixed(7)",
         "casting Time Spiral taps six lands, so at most six are tapped when it untaps, and \
          seven untaps those six too",
-    ),
-    (
-        "Time Spiral",
-        "ability 0, step 3: filter Filter::Any",
-        "the generated runs untap only lands, which a permanent of any kind includes, and the \
-         oracles replay those picks alone",
     ),
 ];
 

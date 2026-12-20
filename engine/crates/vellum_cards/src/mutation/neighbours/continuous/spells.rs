@@ -8,15 +8,11 @@ pub(super) fn spell_cap_neighbours(spells: Filter, limit: u8) -> Neighbours<Gove
     let mut out: Neighbours<_> = costs::unsigned(limit)
         .map(|limit| (limit.to_string(), Governed::SpellCap { spells, limit }))
         .collect();
-    if spells != Filter::Any {
-        out.push((
-            "all spells".to_owned(),
-            Governed::SpellCap {
-                spells: Filter::Any,
-                limit,
-            },
-        ));
-    }
+    out.extend(
+        filters(spells)
+            .into_iter()
+            .map(|(name, spells)| (name, Governed::SpellCap { spells, limit })),
+    );
     out
 }
 
