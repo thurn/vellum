@@ -49,7 +49,7 @@ class FakeRunner:
             self.builds += 1
             if command[:2] == ["cargo", "xwin"]:
                 return self.windows_artifact(command)
-            if command[:2] == ["cargo", "zigbuild"]:
+            if command[0] == "cargo-zigbuild":
                 return self.linux_artifact(command)
             release_dir = self.tree / "target" / "release"
             release_dir.mkdir(parents=True, exist_ok=True)
@@ -74,6 +74,8 @@ class FakeRunner:
         out = ""
         if "vellum_desktop" in command:
             artifact = target / "vellum_desktop"
+        elif "vellum_linux_launcher" in command:
+            artifact = target / "vellum_linux_launcher"
         else:
             artifact = target / "deps" / "libvellum_client-abc.so"
             artifact.parent.mkdir(exist_ok=True)
@@ -238,28 +240,40 @@ def test_cross_build_uses_xwin_and_collects_windows_artifacts(
         assert env["VELLUM_COMMIT"] == COMMIT
 
 
+@pytest.mark.parametrize("host_platform", ["linux", "darwin"])
 def test_linux_build_targets_glibc_2_31_with_zigbuild(
-    setup: Setup, monkeypatch: pytest.MonkeyPatch
+    setup: Setup, monkeypatch: pytest.MonkeyPatch, host_platform: str
 ) -> None:
+    monkeypatch.setattr(release_build.sys, "platform", host_platform)
+    monkeypatch.setenv("VELLUM_CACHE", str(setup[0] / "cache"))
     monkeypatch.setattr(linux_cross, "missing", lambda: None)
-    monkeypatch.setattr(linux_cross, "zig_bin", lambda: Path("/zig"))
+    zig = setup[0] / "zig"
+    monkeypatch.setattr(linux_cross, "zig_bin", lambda: zig)
+    binaries = {"vellum_desktop", "libvellum_game.so"}
+    subcommands = ["zigbuild", "rustc"]
+    if host_platform == "darwin":
+        launcher = setup[0] / "crates/vellum_linux_launcher/Cargo.toml"
+        launcher.parent.mkdir(parents=True)
+        launcher.touch()
+        binaries.add("vellum_linux_launcher")
+        subcommands.append("zigbuild")
     runner = FakeRunner(setup[0])
     report = build(setup, runner, cross_linux=True)
-    assert {p for p in report if p.endswith(".so") or p == "vellum_desktop"} == {
-        "vellum_desktop",
-        "libvellum_game.so",
-    }
-    for (command, env), subcommand in zip(
-        runner.cargo, ("build", "rustc"), strict=True
-    ):
-        assert command[:5] == [
-            "cargo",
-            "zigbuild",
+    assert set(report) == {*binaries, "data/store.tsv"}
+    for (command, env), subcommand in zip(runner.cargo, subcommands, strict=True):
+        assert command[:4] == [
+            "cargo-zigbuild",
             subcommand,
             "--target",
             "x86_64-unknown-linux-gnu.2.31",
         ]
-        assert env["PATH"].startswith("/zig")
+        assert env["PATH"].startswith(str(zig))
+        assert env["PKG_CONFIG_ALLOW_CROSS"] == "1"
+        root = setup[0] / "cache/linux-sysroot"
+        assert env["PKG_CONFIG_SYSROOT_DIR"] == str(root)
+        assert env["PKG_CONFIG_PATH"] == str(
+            root / "usr/lib/x86_64-linux-gnu/pkgconfig"
+        )
 
 
 def test_linux_build_without_its_tools_is_refused(

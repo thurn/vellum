@@ -5,14 +5,15 @@ cannot be rebuilt by an update, so a host built on a current Ubuntu would fail o
 an older Ubuntu LTS with "GLIBC_2.xx not found". `cargo zigbuild` links with Zig's C compiler,
 which accepts a glibc version in the target (`x86_64-unknown-linux-gnu.2.31`) and links against
 that version's symbols. The release build (`client.release_build`) uses it, and `publish.pack_linux`
-refuses a binary that still needs a newer glibc. `just linux-setup` installs the tools without
-sudo.
+refuses a binary that still needs a newer glibc. `just linux-setup` installs the tools and a
+sysroot with the target's libudev and ALSA packages without sudo.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import os
 import platform
 import shutil
@@ -22,8 +23,9 @@ import tarfile
 import tempfile
 import urllib.request
 from pathlib import Path
+from typing import BinaryIO
 
-from . import paths
+from . import paths, system
 
 TARGET = "x86_64-unknown-linux-gnu"
 # Ubuntu 20.04's glibc, the oldest the release supports.
@@ -59,6 +61,37 @@ ZIG_ARCHIVES: dict[str, tuple[str, str]] = {
 }
 
 
+# Paths and SHA-256 digests from Ubuntu's focal/main amd64 release index.
+UBUNTU_POOL = "https://archive.ubuntu.com/ubuntu/pool/main"
+SYSROOT_PACKAGES: tuple[tuple[str, str], ...] = (
+    (
+        "s/systemd/libudev1_245.4-4ubuntu3_amd64.deb",
+        "ba6167777e012a638120a913c9d2d74c4b5346114d558d47c055fbf94cf6408d",
+    ),
+    (
+        "s/systemd/libudev-dev_245.4-4ubuntu3_amd64.deb",
+        "ee7f1d80a984f62669f7b4ae77522afbb4b5ba38e59b0db11806a867bc2a69cb",
+    ),
+    (
+        "a/alsa-lib/libasound2_1.2.2-2.1_amd64.deb",
+        "796e8aeb6e1bbca8f2528c86516e6aa26fdfe0e4178672d8a8885c001e9df47d",
+    ),
+    (
+        "a/alsa-lib/libasound2-dev_1.2.2-2.1_amd64.deb",
+        "df7a3b0d1a1b1b77ab954552f0c17da502c5104f1ca1204634751d0e4535108a",
+    ),
+)
+PKGCONFIG: Path = Path("usr/lib/x86_64-linux-gnu/pkgconfig")
+SYSROOT_FILES: tuple[Path, ...] = (
+    PKGCONFIG / "alsa.pc",
+    PKGCONFIG / "libudev.pc",
+    Path("lib/x86_64-linux-gnu/libudev.so"),
+    Path("usr/lib/x86_64-linux-gnu/libasound.so"),
+    Path("usr/include/libudev.h"),
+    Path("usr/include/alsa/asoundlib.h"),
+)
+
+
 def zig_root() -> Path:
     """Where a downloaded Zig is unpacked."""
     return paths.cache_root() / "zig" / ZIG_VERSION
@@ -75,10 +108,16 @@ def zig_bin() -> Path | None:
 
 
 def have_zigbuild() -> bool:
+    executable = shutil.which("cargo-zigbuild")
+    if executable is None:
+        return False
     found = subprocess.run(
-        ["cargo", "zigbuild", "--version"], capture_output=True, text=True, check=False
+        [executable, "--version"], capture_output=True, text=True, check=False
     )
-    return found.returncode == 0 and ZIGBUILD_VERSION in found.stdout
+    return (
+        found.returncode == 0
+        and found.stdout.strip() == f"cargo-zigbuild {ZIGBUILD_VERSION}"
+    )
 
 
 def have_target() -> bool:
@@ -102,23 +141,41 @@ def missing() -> str | None:
         lacking.append(f"cargo-zigbuild {ZIGBUILD_VERSION}")
     if zig_bin() is None:
         lacking.append("zig")
-    if not lacking:
-        return None
-    return f"cannot build the Linux release: missing {'; '.join(lacking)}. Run `{SETUP_COMMAND}`."
+    if not _sysroot_ready(sysroot()):
+        lacking.append("the focal Linux sysroot")
+    hints = [f"Run `{SETUP_COMMAND}`."] if lacking else []
+    if shutil.which("pkg-config") is None:
+        lacking.append("pkg-config")
+        hints.insert(0, _pkg_config_hint())
+    if lacking:
+        return f"cannot build the Linux release: missing {'; '.join(lacking)}. {' '.join(hints)}"
+    return None
 
 
 def environment(base: dict[str, str] | None = None) -> dict[str, str]:
-    """`base` with Zig's folder first on `PATH`, where the downloaded release is the one in use."""
+    """Use Zig and restrict pkg-config's search to the Linux target's packages."""
     env = dict(os.environ if base is None else base)
     folder = zig_bin()
-    if folder is not None and str(folder):
+    if folder is not None and folder != Path():
         env["PATH"] = f"{folder}{os.pathsep}{env.get('PATH', '')}"
+    root = sysroot()
+    pc = str(root / PKGCONFIG)
+    # pkg-config prefixes the paths in Ubuntu's .pc files with this sysroot. LIBDIR
+    # replaces the host's default search directories even when a package is absent.
+    env.update(
+        PKG_CONFIG_ALLOW_CROSS="1",
+        PKG_CONFIG_SYSROOT_DIR=str(root),
+        PKG_CONFIG_PATH=pc,
+        PKG_CONFIG_LIBDIR=pc,
+    )
     return env
 
 
 def cargo_command(subcommand: str) -> list[str]:
     """Starts a Cargo command that links against glibc `GLIBC_TEXT`."""
-    return ["cargo", "zigbuild", subcommand, "--target", ZIG_TARGET]
+    # The standalone executable uses `zigbuild` for `build` and exposes `rustc` separately.
+    command = "zigbuild" if subcommand == "build" else subcommand
+    return ["cargo-zigbuild", command, "--target", ZIG_TARGET]
 
 
 def archive_name() -> tuple[str, str] | None:
@@ -131,6 +188,76 @@ def archive_name() -> tuple[str, str] | None:
 def _sha256(file: Path) -> str:
     with file.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def sysroot() -> Path:
+    """The shared cache of packages for the Linux release's target."""
+    return (paths.cache_root() / "linux-sysroot").absolute()
+
+
+def _package_stamp() -> bytes:
+    return ("\n".join(digest for _, digest in SYSROOT_PACKAGES) + "\n").encode("ascii")
+
+
+def _sysroot_ready(root: Path) -> bool:
+    stamp = root / ".packages"
+    return (
+        stamp.is_file()
+        and stamp.read_bytes() == _package_stamp()
+        and all((root / file).is_file() for file in SYSROOT_FILES)
+    )
+
+
+def _pkg_config_hint() -> str:
+    if sys.platform == "darwin":
+        return "Install pkg-config with `brew install pkgconf`."
+    return "Install pkg-config with your system package manager."
+
+
+def extract_deb(stream: BinaryIO, root: Path) -> None:
+    """Extract the data tarball from an Ubuntu .deb's ar members."""
+    if stream.read(8) != b"!<arch>\n":
+        raise ValueError("invalid .deb ar signature")
+    while header := stream.read(60):
+        if len(header) != 60 or header[58:] != b"`\n":
+            raise ValueError("invalid .deb ar member header")
+        name = header[:16].rstrip(b" /")
+        size = int(header[48:58])
+        if size < 0:
+            raise ValueError("invalid .deb ar member size")
+        body = stream.read(size + size % 2)
+        if len(body) != size + size % 2:
+            raise ValueError("truncated .deb ar member")
+        if name == b"data.tar" or name.startswith(b"data.tar."):
+            with tarfile.open(fileobj=io.BytesIO(body[:size])) as tar:
+                tar.extractall(root, filter="data")
+            return
+    raise ValueError(".deb has no data tarball")
+
+
+def _install_sysroot(root: Path) -> None:
+    """Verify and extract all packages before publishing the sysroot to other builds."""
+    with tempfile.TemporaryDirectory(dir=root.parent) as scratch:
+        unpacked = Path(scratch) / "unpacked"
+        for path, expected in SYSROOT_PACKAGES:
+            file = Path(scratch) / Path(path).name
+            print(f"linux-setup: downloading {file.name} into {root}")
+            urllib.request.urlretrieve(f"{UBUNTU_POOL}/{path}", file)
+            actual = _sha256(file)
+            if actual != expected:
+                raise ValueError(
+                    f"{file.name} has SHA-256 {actual}, expected {expected}"
+                )
+            with file.open("rb") as stream:
+                extract_deb(stream, unpacked)
+        (unpacked / ".packages").write_bytes(_package_stamp())
+        if not _sysroot_ready(unpacked):
+            raise ValueError(
+                "the focal packages did not supply the expected sysroot files"
+            )
+        if root.exists():
+            shutil.rmtree(root)
+        unpacked.rename(root)
 
 
 def download_zig() -> int:
@@ -161,7 +288,10 @@ def download_zig() -> int:
 
 
 def setup(_args: argparse.Namespace) -> int:
-    """Installs the Rust target, `cargo-zigbuild` and Zig without sudo."""
+    """Install the Rust target, cargo-zigbuild, Zig and the Linux sysroot without sudo."""
+    if shutil.which("pkg-config") is None:
+        print(f"linux-setup: {_pkg_config_hint()}", file=sys.stderr)
+        return 1
     if not have_target():
         print(f"linux-setup: rustup target add {TARGET}")
         code = subprocess.run(
@@ -182,6 +312,14 @@ def setup(_args: argparse.Namespace) -> int:
         code = download_zig()
         if code != 0:
             return code
+    root = sysroot()
+    try:
+        with system.file_lock(root.with_suffix(".lock")):
+            if not _sysroot_ready(root):
+                _install_sysroot(root)
+    except (OSError, ValueError, tarfile.TarError) as error:
+        print(f"linux-setup: {error}", file=sys.stderr)
+        return 1
     print("linux-setup: Linux release build ready")
     return 0
 
@@ -189,6 +327,6 @@ def setup(_args: argparse.Namespace) -> int:
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = sub.add_parser(
         "linux-setup",
-        help="install cargo-zigbuild and zig for the glibc 2.31 Linux release (no sudo)",
+        help="install tools and a sysroot for the glibc 2.31 Linux release (no sudo)",
     )
     p.set_defaults(func=setup)
