@@ -18,13 +18,13 @@ from .mana_symbols import (
 
 JsonObject = dict[str, object]
 
-# How many words of an ability's effect pick it out of Forge's description, which Forge builds
-# from the card's text: enough to tell a card's abilities apart.
+# The usual number of effect words needed to select an ability.
 EFFECT_WORDS = 3
 
-# Where an effect's words stop: at the end of its first clause, or at the card's reference to
-# itself, which Forge writes as the card's name.
-EFFECT_END: re.Pattern[str] = re.compile(r"[.,(]| this \w+")
+# Forge writes a card's reference to itself as the card's name.
+SELF_REFERENCE: re.Pattern[str] = re.compile(r"\b[Tt]his \w+")
+CLAUSE_END: re.Pattern[str] = re.compile(r"[.,(]")
+EFFECT_WORD: re.Pattern[str] = re.compile(r"[^\s.,(]+")
 
 
 def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
@@ -78,29 +78,38 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
     keyword = limit_prefix(ability)
     paragraphs = nonmana_paragraphs(cards.paragraphs(cards.written_on(card, how)))
     written = (
-        [p[len(keyword) :] for p in paragraphs if p.startswith(keyword + text)]
+        [(p, p) for p in paragraphs if p.startswith(keyword + text)]
         + [
             # A flavor or ability word before the cost, as "Search the Room — {5}{U}:".
-            p[len(word) + len(" \u2014 ") :]
+            (p, p[len(word) + len(" \u2014 ") :])
             for p in paragraphs
             if not keyword and (word := word_prefix(p, text))
         ]
         + [
             # An ability a permanent grants, written in quotation marks: All Slivers have
             # "{2}, Sacrifice this permanent: ...".
-            p.partition('"')[2]
+            (p, p.partition('"')[2])
             for p in paragraphs
             if not keyword and how == "Granted" and f'"{text}' in p
         ]
     )
     if len(written) != 1:
         raise Unsupported("an activated ability not found by its cost in Oracle text")
-    effect = written[0].partition(": ")[2]
-    if effect.startswith("This "):
-        # Forge writes the card's name where the effect starts "This land becomes ...", and
-        # its description starts with the cost, which only this paragraph has.
+    paragraph, activation = written[0]
+    others = [p for p in paragraphs if p != paragraph and ": " in p]
+    effect = SELF_REFERENCE.split(activation.partition(": ")[2], maxsplit=1)[0]
+    first_clause = CLAUSE_END.split(effect, maxsplit=1)[0]
+    short = " ".join(first_clause.split()[:EFFECT_WORDS])
+    if short:
+        if all(short not in p for p in others):
+            return short
+        for word in EFFECT_WORD.finditer(effect, len(short)):
+            prefix = effect[: word.end()]
+            if all(prefix not in p for p in others):
+                return prefix
+    # Effects can be identical or start with a reference Forge replaces with the card's name.
+    if all(text not in p for p in others):
         return text
-    words = EFFECT_END.split(effect, maxsplit=1)[0].split()[:EFFECT_WORDS]
-    if not words:
-        raise Unsupported("an activated ability whose effect starts with its card")
-    return " ".join(words)
+    raise Unsupported(
+        "an activated ability whose effect and cost match another ability"
+    )

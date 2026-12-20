@@ -1615,7 +1615,6 @@ public final class VellumForgeHarness {
             String name = step.get("card").getAsString();
             String selector = step.get("ability").getAsString();
             Card card = find(player, name, ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile);
-            List<String> seen = new ArrayList<>();
             List<SpellAbility> offered = new ArrayList<>();
             for (SpellAbility sa : card.getAllPossibleAbilities(player, true)) {
                 if (sa.isSpell() || sa.isLandAbility() || sa.isManaAbility()) {
@@ -1626,23 +1625,22 @@ public final class VellumForgeHarness {
                 if (step.has("once_each_turn") && !sa.canPlay()) {
                     continue;
                 }
-                seen.add(sa.toString());
                 offered.add(sa);
-                if (sa.toString().contains(selector)) {
-                    prepare(player, sa);
-                    return sa;
-                }
             }
+            List<SpellAbility> matches = offered.stream()
+                    .filter(sa -> sa.toString().contains(selector))
+                    .toList();
             // Forge builds a description from its own script, whose wording may be older than
             // the Oracle text the selector comes from ("Exile all cards from target player's
             // graveyard" for "Exile target player's graveyard"). A card with one activated
             // ability has only that one to activate.
-            if (offered.size() == 1) {
-                SpellAbility sa = offered.get(0);
+            if (matches.size() == 1 || offered.size() == 1) {
+                SpellAbility sa = matches.size() == 1 ? matches.get(0) : offered.get(0);
                 prepare(player, sa);
                 return sa;
             }
-            throw new StepFailed("Forge offers no ability of " + name + " matching " + selector + "; it offers " + seen);
+            String problem = matches.isEmpty() ? "no ability" : "multiple abilities";
+            throw new StepFailed("Forge offers " + problem + " of " + name + " matching " + selector + "; it offers " + offered);
         }
 
         /** Takes the casting's X and targets. A modal cast needs its modes before its targets. */

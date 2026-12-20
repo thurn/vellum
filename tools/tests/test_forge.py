@@ -923,6 +923,8 @@ SAMPLE: Json = {
                         "kind": "Activated",
                         "cost": {"parts": [{"action": "Sacrifice", "of": "This"}]},
                     },
+                    {"index": "Own 7", "kind": "Activated", "cost": {"mana": "{R}"}},
+                    {"index": "Own 8", "kind": "Activated", "cost": {"mana": "{2}{R}"}},
                     {
                         "index": "Own 4",
                         "kind": "Loyalty",
@@ -945,7 +947,9 @@ SAMPLE: Json = {
 ORACLE = {
     "Made-Up Relic": "{T}: Add {C}.\n{2}, {T}: Draw a card, then discard a card.\n"
     "{T}, Sacrifice this artifact: Exile target card from a graveyard.\nCycling {1}\n"
-    "Sacrifice this artifact: You gain 2 life."
+    "Sacrifice this artifact: You gain 2 life.\n"
+    "{R}: Target creature becomes a Coward until end of turn.\n"
+    "{2}{R}: Target creature becomes a Warrior until end of turn."
 }
 
 
@@ -968,6 +972,25 @@ def test_an_activated_ability_is_picked_by_its_effect_in_oracle_text() -> None:
     assert selector(2) == "Exile target card"
     # A cost of words alone is no keyword's.
     assert selector(6) == "You gain 2"
+
+    coward, warrior = ORACLE["Made-Up Relic"].splitlines()[-2:]
+    for index, intended, other, creature_type in (
+        (7, coward, warrior, "Coward"),
+        (8, warrior, coward, "Warrior"),
+    ):
+        prefix = selector(index)
+        assert prefix == f"Target creature becomes a {creature_type}"
+        assert prefix in intended
+        assert prefix not in other
+
+
+def test_identical_effects_require_a_unique_cost_selector() -> None:
+    oracle = {"Made-Up Relic": ORACLE["Made-Up Relic"].replace("Warrior", "Coward")}
+    cards = Cards(SAMPLE, oracle)
+    assert forge.ability_selector(cards, "Made-Up Relic", "Own", 8) == "{2}{R}:"
+    with pytest.raises(Unsupported, match="effect and cost match another ability"):
+        # The shorter cost is also the end of the longer cost.
+        forge.ability_selector(cards, "Made-Up Relic", "Own", 7)
 
 
 def test_an_effect_that_starts_with_its_card_is_picked_by_its_cost() -> None:
