@@ -2690,5 +2690,10 @@
     "label": "`just card ingest --manifest` selects an explicit sorted unique list of card names instead of drafting and verifying entire crates, and `just card ingest-manifest` partitions eligible complete drafts (optionally filtered by prior report outcomes) without running verification. On a bounded batch across multiple crates, ingest drafts and verifies only the manifest's cards instead of scanning whole-crate card sets.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Phase measurement reports can be merged from disjoint card manifests that share a crate. The merge checks the exact requested names against the expected manifest, so the coordinator can reconcile independently finished batches without rerunning a crate to reconstruct its totals.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

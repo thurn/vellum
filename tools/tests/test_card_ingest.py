@@ -1044,7 +1044,7 @@ def test_manifest_selects_mixed_crates_records_skips_and_provenance(
     args = parser.parse_args(
         ["ingest", "--manifest", str(manifest_path), "--report", str(report_file)]
     )
-    assert args.func(args) if False else driver.ingest(args, mixed) == 0
+    assert driver.ingest(args, mixed) == 0
 
     report = json.loads(report_file.read_text())
     cards = report["cards"]
@@ -1068,7 +1068,14 @@ def test_manifest_selects_mixed_crates_records_skips_and_provenance(
             "layout flip": 1,
             "has a file": 1,
         },
+        "selected_names": {"Ice Bear": "Ice Bear", KEPT: KEPT},
+        "skipped_names": {
+            "Escalated Bear": "escalated",
+            "Flip Bear": "layout flip",
+            "Written Bear": "has a file",
+        },
     }
+    assert report["complete"] is True
     loaded = driver.load(report_file)
     assert loaded.packet() == report
 

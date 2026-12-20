@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,11 @@ def test_alone_ignores_a_whole_run_bucket() -> None:
         "oracle:could not run": {"cards": 2, "alone": 0},
         "build:x": {"cards": 1, "alone": 1},
     }
+    assert made.raw_alone() == {
+        "build:x": 0,
+        "layout:sweep": 0,
+        "oracle:could not run": 0,
+    }
 
 
 def test_merge_refuses_a_shared_crate_and_differing_releases_or_commits() -> None:
@@ -120,3 +126,143 @@ def test_ingest_merge_checks_the_revisions_in_the_shard_files(
         assert "reports started at different commits" in output
         assert first_commit in output and second_commit in output
         assert not destination.exists()
+
+
+def manifest_shard(
+    cards: dict[str, list[str]],
+    *,
+    selected: dict[str, str] | None = None,
+    skipped: dict[str, str] | None = None,
+    release: str = "r1",
+    commit: str = "c1",
+    measure: bool = True,
+) -> Report:
+    made = shard("cards_a", cards, release=release, commit=commit, measure=measure)
+    chosen = selected if selected is not None else {name: name for name in cards}
+    omitted = skipped or {}
+    made.selection = {
+        "mode": "manifest",
+        "selected_names": chosen,
+        "skipped_names": omitted,
+        "requested": len(chosen) + len(omitted),
+        "selected": len(chosen),
+        "skipped": dict(Counter(omitted.values())),
+    }
+    made.complete = True
+    if not measure:
+        made.settle(made.failures, "kept")
+    return made
+
+
+def test_ingest_merge_checks_expected_manifest_and_recomputes_figures(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = manifest_shard(
+        {"Front Face": ["oracle:xmage:unsupported", "oracle:xmage:unsupported"]},
+        selected={"Front Face // Back Face": "Front Face"},
+    )
+    for failure in first.failures["Front Face"]:
+        failure["old_rule"] = True
+    second = manifest_shard(
+        {"Another Card": [], "Third Card": ["oracle:xmage:unsupported", "build:x"]},
+    )
+    skipped = manifest_shard({}, skipped={"Written Card": "has a file"})
+    files = [tmp_path / f"shard-{n}.json" for n in range(3)]
+    for report, path in zip([first, second, skipped], files, strict=True):
+        packet = report.packet()
+        # These cached totals are independent of the per-card evidence.
+        packet.update(counts={}, buckets={}, old_rule=999, raw_alone={})
+        path.write_text(json.dumps(packet))
+    expected = tmp_path / "expected.json"
+    destination = tmp_path / "merged.json"
+    parser = argparse.ArgumentParser()
+    register(parser.add_subparsers())
+    args = parser.parse_args(
+        ["ingest-merge", "--manifest", str(expected), "--report", str(destination)]
+        + [str(path) for path in reversed(files)]
+    )
+    names = ["Another Card", "Front Face // Back Face", "Third Card", "Written Card"]
+    expected.write_text(json.dumps(names[:-1] + ["Wrong Card"]))
+    assert args.func(args) == 1
+    assert not destination.exists()
+    output = capsys.readouterr().out
+    assert "1 missing ['Wrong Card']" in output
+    assert "1 unexpected ['Written Card']" in output
+
+    expected.write_text(json.dumps(names))
+    assert args.func(args) == 0
+    combined = reports.load(destination)
+    assert combined.complete is True
+    assert combined.crates == ["cards_a"]
+    assert combined.counts() == {"passed": 1, "oracle": 2}
+    assert combined.old_rule() == 1
+    assert combined.buckets() == {
+        "oracle:xmage:unsupported": {"cards": 2, "alone": 1},
+        "build:x": {"cards": 1, "alone": 0},
+    }
+    assert combined.packet()["raw_alone"] == {
+        "oracle:xmage:unsupported": 1,
+        "build:x": 0,
+    }
+    assert combined.selection["skipped_names"] == {"Written Card": "has a file"}
+    assert combined.selection["requested"] == 4
+    assert reports.merge([combined], expected_names=names).packet() == combined.packet()
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        manifest_shard({"A": []}),
+        manifest_shard({}, skipped={"A": "has a file"}),
+    ],
+)
+def test_manifest_merge_rejects_overlap_even_if_a_shard_skipped_the_card(
+    second: Report,
+) -> None:
+    with pytest.raises(ValueError, match="manifest cards in more than one report"):
+        reports.merge([manifest_shard({"A": []}), second], expected_names=["A"])
+
+
+@pytest.mark.parametrize(
+    ("second", "message"),
+    [
+        (shard("cards_b", {"B": []}), "mix crate and manifest"),
+        (manifest_shard({"B": []}, measure=False), "mix measurement and landing"),
+        (manifest_shard({"B": []}, commit="c2"), "different commits"),
+        (manifest_shard({"B": []}, release="r2"), "different Phase releases"),
+    ],
+)
+def test_manifest_merge_requires_compatible_shards(
+    second: Report, message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        reports.merge([manifest_shard({"A": []}), second], expected_names=["A", "B"])
+
+
+def test_manifest_merge_requires_expected_membership_and_a_pin() -> None:
+    made = manifest_shard({"A": []}, commit="")
+    with pytest.raises(ValueError, match="expected manifest"):
+        reports.merge([made])
+    with pytest.raises(ValueError, match="pinned start commit"):
+        reports.merge([made], expected_names=["A"])
+    with pytest.raises(ValueError, match="membership does not match the report"):
+        lost = manifest_shard({}, selected={"A": "A"})
+        reports.merge([lost], expected_names=["A"])
+
+
+@pytest.mark.parametrize(
+    "outcome", ["dry run", "pending", "missing report", "old report"]
+)
+def test_manifest_merge_rejects_incomplete_shards(outcome: str) -> None:
+    made = manifest_shard(
+        {"A": ["oracle:could not run"] if outcome == "missing report" else []}
+    )
+    if outcome == "dry run":
+        made.complete = False
+        made.outcomes["A"] = "drafted"
+    if outcome == "pending":
+        made.outcomes.clear()
+    if outcome == "old report":
+        made.complete = None
+    with pytest.raises(ValueError, match="incomplete manifest run"):
+        reports.merge([made], expected_names=["A"])

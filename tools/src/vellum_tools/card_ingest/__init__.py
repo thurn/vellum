@@ -56,12 +56,17 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     p.set_defaults(func=run)
     m = commands.add_parser(
         "ingest-merge",
-        help="combine the reports of ingest runs over disjoint crates into one report",
+        help="combine ingest reports over disjoint crate sets or card manifests",
     )
     m.add_argument(
         "--report",
         required=True,
         help="where to write the merged report; a name with no / is a file in the cache's phase/ directory",
+    )
+    m.add_argument(
+        "--manifest",
+        metavar="FILE",
+        help="JSON file of all expected card names across manifest shards",
     )
     m.add_argument(
         "reports",

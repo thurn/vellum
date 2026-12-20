@@ -32,6 +32,16 @@ WHOLE_RUN_BUCKETS: frozenset[str] = frozenset(
 )
 
 
+# These failures mean a check did not return a verdict about the card.
+INCOMPLETE_BUCKETS: frozenset[str] = WHOLE_RUN_BUCKETS | {
+    "build:unattributed",
+    "fuzz:no-report",
+    "generated:no-report",
+    "script:incomplete",
+    "script:listing",
+}
+
+
 @dataclass
 class Report:
     crates: list[str]
@@ -47,6 +57,8 @@ class Report:
     notes: dict[str, object] = field(default_factory=dict)
     # Selection mode and provenance (`crate` or `manifest`, skips, digest).
     selection: dict[str, object] = field(default_factory=dict)
+    # None for crate reports, which predate completion tracking.
+    complete: bool | None = None
 
     def add(self, name: str) -> None:
         """Lists a card the run looks at, with no failure yet."""
@@ -92,6 +104,13 @@ class Report:
             for found in self.failures.values()
         )
 
+    def has_incomplete_checks(self) -> bool:
+        return any(
+            str(f["bucket"]) in INCOMPLETE_BUCKETS
+            for found in self.failures.values()
+            for f in found
+        )
+
     def buckets(self) -> dict[str, dict[str, int | None]]:
         """Each bucket's cards, largest first, and how many failed only there."""
         cards: Counter[str] = Counter()
@@ -107,8 +126,17 @@ class Report:
             for bucket, n in sorted(cards.items(), key=lambda item: (-item[1], item[0]))
         }
 
+    def raw_alone(self) -> dict[str, int]:
+        """Counts single-bucket failures with all buckets included."""
+        counts: Counter[str] = Counter()
+        for found in self.failures.values():
+            buckets = {str(f["bucket"]) for f in found}
+            for bucket in buckets:
+                counts[bucket] += int(len(buckets) == 1)
+        return dict(sorted(counts.items()))
+
     def packet(self) -> dict[str, object]:
-        return {
+        packet: dict[str, object] = {
             "crates": self.crates,
             "phase_release": self.phase_release,
             "measure": self.measure,
@@ -126,12 +154,22 @@ class Report:
             "notes": self.notes,
             "selection": self.selection,
         }
+        if self.complete is not None:
+            packet["complete"] = self.complete
+        if self.selection.get("mode") == "manifest" and self.measure:
+            packet["raw_alone"] = self.raw_alone()
+        return packet
 
     def summary(self) -> dict[str, object]:
         """The packet without the per-card list, small enough for a ticket comment."""
         packet = self.packet()
         del packet["cards"]
         del packet["notes"]
+        packet["selection"] = {
+            key: value
+            for key, value in self.selection.items()
+            if key not in {"selected_names", "skipped_names"}
+        }
         packet["seconds"] = self.notes.get("seconds", {})
         return packet
 
@@ -169,20 +207,25 @@ def summary_path(report: Path) -> Path:
 def load(path: Path) -> Report:
     """Reads a report that `Report.write` wrote."""
     packet = json.loads(path.read_text())
-    report = Report(
-        list(packet["crates"]),
-        str(packet["phase_release"]),
-        bool(packet["measure"]),
-        str(packet.get("start_commit", "")),
-    )
+    if not isinstance(packet, dict) or not isinstance(packet.get("measure"), bool):
+        raise ValueError(f"missing or invalid measure mode in {path}")
+    release, commit = packet.get("phase_release"), packet.get("start_commit", "")
+    if not isinstance(release, str) or not isinstance(commit, str):
+        raise ValueError(f"invalid Phase release or start commit in {path}")
+    report = Report(list(packet["crates"]), release, packet["measure"], commit)
     for name, found in packet["cards"].items():
         report.failures[name] = list(found["failures"])
         if not found["failures"]:
             report.outcomes[name] = str(found["outcome"])
     report.notes = dict(packet["notes"])
     selection = packet.get("selection")
-    if isinstance(selection, dict):
+    if selection is not None:
+        if not isinstance(selection, dict):
+            raise ValueError(f"invalid selection in {path}")
         report.selection = dict(selection)
+    complete = packet.get("complete")
+    if isinstance(complete, bool):
+        report.complete = complete
     return report
 
 
@@ -200,29 +243,116 @@ def merge_notes(parts: list[object]) -> object:
     return parts[0]
 
 
-def merge(reports: list[Report]) -> Report:
-    """Combines the reports of disjoint crate sets made from one Phase release and one start
-    commit into the report one run over all of them would have made. `alone` is known only
-    when every input is a `--measure` report. Raises `ValueError` for reports that differ in
-    release or commit or that share a crate or a card."""
+def _name_map(report: Report, key: str) -> dict[str, str]:
+    raw = report.selection.get(key)
+    if not isinstance(raw, dict):
+        raise ValueError(f"manifest report is missing {key} membership")
+    names: dict[str, str] = {}
+    for name, value in raw.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"invalid card name in manifest report {key}")
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"missing {key} value for card {name!r}")
+        names[name] = value
+    return names
+
+
+def _manifest_members(report: Report) -> tuple[dict[str, str], dict[str, str]]:
+    if report.complete is not True or report.has_incomplete_checks():
+        raise ValueError("cannot merge an incomplete manifest run")
+    selected = _name_map(report, "selected_names")
+    skipped = _name_map(report, "skipped_names")
+    shared = selected.keys() & skipped.keys()
+    if shared:
+        raise ValueError(
+            f"manifest cards are both selected and skipped: {sorted(shared)}"
+        )
+    requested = len(selected) + len(skipped)
+    if (
+        not requested
+        or report.selection.get("requested") != requested
+        or report.selection.get("selected") != len(selected)
+        or report.selection.get("skipped") != dict(Counter(skipped.values()))
+    ):
+        raise ValueError("manifest membership does not match the selection counts")
+    # A manifest uses store names, while verification reports use engine names.
+    judged = set(selected.values())
+    if len(judged) != len(selected) or judged != report.failures.keys():
+        raise ValueError(
+            "manifest selected membership does not match the report's cards"
+        )
+    passed = "passed" if report.measure else "kept"
+    if any(
+        not found and report.outcome(name) != passed
+        for name, found in report.failures.items()
+    ):
+        raise ValueError("cannot merge an incomplete manifest run")
+    return selected, skipped
+
+
+def _merge_membership(
+    reports: list[Report], expected_names: Iterable[str]
+) -> dict[str, object]:
+    selected: dict[str, str] = {}
+    skipped: dict[str, str] = {}
+    seen: set[str] = set()
+    for one in reports:
+        chosen, omitted = _manifest_members(one)
+        members = chosen.keys() | omitted.keys()
+        if shared := seen & members:
+            raise ValueError(
+                f"manifest cards in more than one report: {sorted(shared)}"
+            )
+        seen.update(members)
+        selected.update(chosen)
+        skipped.update(omitted)
+    expected = set(expected_names)
+    if seen != expected:
+        missing, extra = sorted(expected - seen), sorted(seen - expected)
+        raise ValueError(
+            f"manifest membership differs from expected: "
+            f"{len(missing)} missing {missing[:5]}, {len(extra)} unexpected {extra[:5]}"
+        )
+    return {
+        "mode": "manifest",
+        "requested": len(seen),
+        "selected": len(selected),
+        "skipped": dict(sorted(Counter(skipped.values()).items())),
+        "selected_names": dict(sorted(selected.items())),
+        "skipped_names": dict(sorted(skipped.items())),
+    }
+
+
+def merge(
+    reports: list[Report], *, expected_names: Iterable[str] | None = None
+) -> Report:
+    """Combines reports made on the same start commit and Phase release.
+
+    Crate reports must cover disjoint crates. Manifest reports can share crates, and must
+    account for each expected store name once across selected and skipped cards.
+    """
     if not reports:
         raise ValueError("no reports to merge")
     first = reports[0]
-    for other in reports[1:]:
-        if other.phase_release != first.phase_release:
+    mode = first.selection.get("mode", "crate")
+    if mode not in ("crate", "manifest"):
+        raise ValueError(f"unknown report selection mode: {mode!r}")
+    for one in reports:
+        if one.selection.get("mode", "crate") != mode:
+            raise ValueError("cannot mix crate and manifest reports")
+        if one.phase_release != first.phase_release:
             raise ValueError(
                 f"reports are from different Phase releases: {first.phase_release!r} "
-                f"and {other.phase_release!r}"
+                f"and {one.phase_release!r}"
             )
-        if other.start_commit != first.start_commit:
+        if one.start_commit != first.start_commit:
             raise ValueError(
                 f"reports started at different commits: {first.start_commit!r} "
-                f"and {other.start_commit!r}"
+                f"and {one.start_commit!r}"
             )
     seen: set[str] = set()
     for one in reports:
-        shared = seen & set(one.crates)
-        if shared:
+        if mode == "crate" and (shared := seen & set(one.crates)):
             raise ValueError(f"crates in more than one report: {sorted(shared)}")
         seen.update(one.crates)
     merged = Report(
@@ -231,6 +361,22 @@ def merge(reports: list[Report]) -> Report:
         all(r.measure for r in reports),
         first.start_commit,
     )
+    if mode == "manifest":
+        if expected_names is None:
+            raise ValueError(
+                "manifest reports require an expected manifest (--manifest FILE)"
+            )
+        if not first.start_commit.strip() or not first.phase_release.strip():
+            raise ValueError(
+                "manifest reports require a pinned start commit and Phase release"
+            )
+        if any(one.measure != first.measure for one in reports):
+            raise ValueError("cannot mix measurement and landing manifest reports")
+        merged.selection = _merge_membership(reports, expected_names)
+        merged.selection["crates"] = merged.crates
+        merged.complete = True
+    elif expected_names is not None:
+        raise ValueError("an expected manifest requires manifest reports")
     for one in reports:
         for name, found in one.failures.items():
             if name in merged.failures:

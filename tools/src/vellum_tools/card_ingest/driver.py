@@ -49,7 +49,7 @@ import tempfile
 import time
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -160,6 +160,8 @@ class Selection:
     chosen: list[tuple[Json, draft.Draft]]
     # Why each other card of the crates was left out, with how many.
     skipped: Counter[str]
+    # The reason for each skipped store name in an explicit manifest.
+    skipped_names: dict[str, str] = field(default_factory=dict)
 
 
 def _validate_manifest_names(raw: object) -> list[str]:
@@ -234,6 +236,7 @@ def select(
         if unknown:
             sample = ", ".join(unknown[:5])
             raise ValueError(f"unknown card(s) in manifest: {sample}")
+        skipped_names: dict[str, str] = {}
         for name in names:
             record = by_name[name]
             try:
@@ -241,13 +244,15 @@ def select(
             except LookupError as error:
                 raise ValueError(f"card {name!r} has no crate") from error
             reason = _skip_reason(record, groups, sources, escalations)
-            if reason is not None:
-                skipped[reason] += 1
-            elif not (proposal := drafter.draft(record)).complete:
-                skipped["incomplete draft"] += 1
-            else:
-                chosen.append((record, proposal))
-        return Selection(chosen, skipped)
+            if reason is None:
+                proposal = drafter.draft(record)
+                if proposal.complete:
+                    chosen.append((record, proposal))
+                    continue
+                reason = "incomplete draft"
+            skipped_names[name] = reason
+            skipped[reason] += 1
+        return Selection(chosen, skipped, skipped_names)
     records = sorted(all_records, key=lambda r: str(r["name"]))
     for record in records:
         try:
@@ -468,7 +473,13 @@ def run(
             "requested": len(manifest_names),
             "selected": len(selection.chosen),
             "skipped": dict(selection.skipped),
+            "selected_names": {
+                str(record["name"]): engine_name(record)
+                for record, _ in selection.chosen
+            },
+            "skipped_names": selection.skipped_names,
         }
+        report.complete = False
     else:
         selection_meta: dict[str, object] = {
             "mode": "crate",
@@ -516,6 +527,10 @@ def run(
     report.settle(
         (found.name for found in passed), "passed" if args.measure else "kept"
     )
+    if report.complete is not None:
+        report.complete = (
+            not report.has_incomplete_checks() and "pending" not in report.counts()
+        )
 
 
 def finish(report: Report, destination: Path) -> int:
@@ -541,8 +556,14 @@ def finish(report: Report, destination: Path) -> int:
 def merge(args: argparse.Namespace) -> int:
     """`card ingest-merge`: combines shard reports and prints what `ingest` prints."""
     try:
-        merged = merge_reports([load(Path(p)) for p in args.reports])
-    except ValueError as error:
+        manifest_path = getattr(args, "manifest", None)
+        expected = (
+            load_manifest(Path(manifest_path)) if manifest_path is not None else None
+        )
+        merged = merge_reports(
+            [load(Path(p)) for p in args.reports], expected_names=expected
+        )
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         print(f"card ingest-merge: {error}")
         return 1
     return finish(merged, destination_of(args.report, merged.crates))
