@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
+use std::time::Duration;
 
 use vellum_cards::CARDS;
 use vellum_cards::names::{ISLAND, SWAMP};
@@ -297,6 +298,34 @@ fn a_saved_game_of_two_human_seats_resumes_and_plays_to_its_end() {
             "seat {seat:?} is shown the end"
         );
     }
+}
+
+/// A returning guest asks for their seat back even if the AI never took it.
+#[test]
+fn a_rejoining_human_leaves_the_next_decision_answerable() {
+    const HANG: Duration = Duration::from_secs(120);
+    let (send, decisions) = channel();
+    let report = move |seat, update: GameUpdate| {
+        if let Status::Deciding { decision } = update.view.status {
+            send.send((seat, decision.id)).unwrap();
+        }
+    };
+    let local = report.clone();
+    let sessions = Sessions::new(&CARDS, None, move |update| local(Seat::P0, update));
+    sessions.set_seat_views(Box::new(report));
+    let session = sessions.start_game(&islands_and_swamps(), None).unwrap();
+    let (seat, first) = decisions.recv_timeout(HANG).unwrap();
+
+    // Queue both commands before play resumes so the request is pending when the
+    // game publishes the decision after this answer.
+    let pause = sessions.pause(HANG).unwrap();
+    sessions.choose_as(seat, answer(first)).unwrap();
+    sessions.take_back(Seat::P1, session).unwrap();
+    drop(pause);
+
+    let (seat, next) = decisions.recv_timeout(HANG).unwrap();
+    assert_ne!(next, first);
+    sessions.choose_as(seat, answer(next)).unwrap();
 }
 
 /// Seat 1 of a game of two human seats, handed to the agent while its decision waits, is

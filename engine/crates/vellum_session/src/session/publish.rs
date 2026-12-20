@@ -119,13 +119,20 @@ pub(super) fn publish_view(
             .status
             .publish_inspect(game.session(), Arc::new(snap));
     }
-    // A pending concession closes the current decision, and so does a pending hand-over,
-    // which may give it to the agent: the view after the hand-over opens it again.
-    let handing = !(shared.handing.lock())
-        .unwrap_or_else(PoisonError::into_inner)
-        .is_empty();
-    if reopen && open.is_some() && shared.conceded.load(Ordering::Relaxed) == 0 && !handing {
-        *shared.open.lock().unwrap_or_else(PoisonError::into_inner) = open;
+    // A change of seat control publishes a new view that opens the decision.
+    // A rejoining guest may already control their seat. In that case no new
+    // view follows, so the decision shown here must accept an answer.
+    if reopen && open.is_some() && shared.conceded.load(Ordering::Relaxed) == 0 {
+        let pending = shared
+            .handing
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if pending
+            .iter()
+            .all(|&(seat, hand)| game.handed(seat) == hand)
+        {
+            *shared.open.lock().unwrap_or_else(PoisonError::into_inner) = open;
+        }
     }
     if shared.detached.load(Ordering::Relaxed) {
         return shared.conceded.load(Ordering::Relaxed) == 0;
