@@ -51,9 +51,11 @@ fn titles(html: &str) -> Vec<String> {
 fn the_page_has_its_navigation_entry_window_control_and_every_section() {
     let conn = hub::open_in_memory().unwrap();
     let page = text(&conn, "/checks", &[]);
-    assert!(page.contains("href=\"/checks\">Checks</a>"), "{page}");
-    let tips = page.find(">Tips</a>").unwrap();
-    let checks = page.find(">Checks</a>").unwrap();
+    // The header's Debug dialog also links to Checks.
+    let (_, main) = page.split_once("<main ").unwrap();
+    assert!(main.contains("href=\"/checks\">Checks</a>"), "{page}");
+    let tips = main.find(">Tips</a>").unwrap();
+    let checks = main.find(">Checks</a>").unwrap();
     assert!(tips < checks, "the entry comes after Tips");
     for (id, question, _) in SECTIONS {
         assert!(page.contains(&format!("id=\"{id}\"")), "section {id}");
