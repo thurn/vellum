@@ -38,19 +38,19 @@ windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Syste
 # With its scenarios, as the whole workspace builds it, so that a build of this package's
 # tests alone reuses the whole workspace's build (see vellum_workspace_hack).
 vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
-# Every shared dependency with the whole workspace's features, so that a build of this
-# package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
-vellum_workspace_hack = { path = "../vellum_workspace_hack" }
 # The corpus tests record the files they read, so Ignite reruns them when one changes.
 vellum_test_files = { path = "../vellum_test_files" }
 
-# Timing benchmarks run on the host, never as static musl binaries. Excluding `criterion` on musl
-# drops its transitive `alloca` C build script so musl count builds need no C cross-compiler.
 # With the features the client's build turns on, so that a build of this package's tests
 # alone builds what the shared build does (tools/tests/test_shared_units.py).
 vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
 vellum_words = { path = "../vellum_words", features = ["pseudo"] }
+
 [target.'cfg(not(target_env = "musl"))'.dev-dependencies]
+# Match the workspace's dependency features in host tests. The count benchmarks build
+# as static musl binaries without a C cross-compiler or the hack crate's OpenSSL dependency.
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }
+# Timing benchmarks run on the host. Criterion pulls in the `alloca` C build script.
 criterion = "0.8.2"
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]

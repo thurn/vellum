@@ -328,3 +328,22 @@ def test_comparison_builds_can_select_the_frozen_opponent() -> None:
         build = ["cargo", "build", "-p", name, "--features", "frozen-opponent"]
         graph = unit_graph(build, paths.ENGINE)
         assert "vellum_search_frozen" in {package(u["pkg_id"])[0] for u in graph}, name
+
+
+def test_static_count_benchmarks_build_without_openssl() -> None:
+    build = [
+        "cargo",
+        "bench",
+        "--locked",
+        "-p",
+        "vellum_bench",
+        "--no-run",
+        "--target",
+        "x86_64-unknown-linux-musl",
+        "--bench",
+        "lucca_counts",
+        "--bench",
+        "lucca_steps",
+    ]
+    packages = {package(unit["pkg_id"])[0] for unit in unit_graph(build, paths.ENGINE)}
+    assert "openssl-sys" not in packages
