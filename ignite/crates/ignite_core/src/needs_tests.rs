@@ -245,10 +245,10 @@ fn a_maintenance_round_needs_the_fleet_only_from_an_explicit_source() {
 
 /// A ticket labeled `coordinator` files its shards, waits on them and clears its reserve in one
 /// `ignite ticket batch`, which the cloud listener serves, so naming that command needs nothing.
-/// Any other hub command it names still needs `fleet`, and the label counts only on the ticket
+/// Its scoped reads work too. The label counts only on the ticket
 /// itself: an epic labeled `coordinator` does not make its children coordinators.
 #[test]
-fn a_coordinator_may_name_ticket_batch_but_no_other_hub_command() {
+fn a_coordinator_may_name_its_batch_descendant_lists_and_parent_plan() {
     let hub = FakeHub::default();
     hub.insert_ticket(ticket("E", &["coordinator"]));
     hub.insert_ticket(ticket("E.1", &["coordinator", "tier:light"]));
@@ -272,6 +272,25 @@ fn a_coordinator_may_name_ticket_batch_but_no_other_hub_command() {
     let batch = "Use one `ignite ticket batch` to file the three shards and wait on them.";
     assert_eq!(needs("E.1", batch), []);
     assert_eq!(needs("E.2", batch), named("ignite ticket batch"));
+    for command in [
+        "ticket list --ancestor E",
+        "list --ancestor=F --json",
+        "plan check E",
+    ] {
+        let text = format!("Run `ignite {command}`.");
+        assert_eq!(needs("E.1", &text), [], "{text}");
+        assert!(!needs("E.2", &text).is_empty(), "{text}");
+    }
+    for command in [
+        "ticket list",
+        "list --all",
+        "ticket list --ancestor E --all",
+        "plan check F",
+        "fleet",
+    ] {
+        let text = format!("Run `ignite {command}`.");
+        assert!(!needs("E.1", &text).is_empty(), "{text}");
+    }
     let close = "Then `ignite ticket close` the stale shards in one `ignite ticket batch`.";
     assert_eq!(needs("E.1", close), named("ignite ticket close"));
     let update = "Use `ignite ticket batch`, then `ignite ticket update E.2 --notes x`.";

@@ -6809,14 +6809,13 @@ sources above says so, such as a playbook body that names `ignite ticket list`.
 A ticket whose body or acceptance names, in a code span or at the start of a
 line, an `ignite` command that only a fleet machine can run (such as
 `ignite ledger`, `ignite ticket close` or `ignite ticket batch`) needs `fleet`.
-The table is `ignite_core::hub_commands::HUB_COMMANDS`. One exception: a ticket
-whose own labels include `coordinator` may name `ignite ticket batch` and still
-run in the cloud, since the cloud listener serves a coordinator's batch (see
-"Coordinators" below). Any other hub command it names still needs `fleet`, and
-the label on an epic does not make its children coordinators. `person` is the
-capability no machine offers, so every `[machine]` table lacks it.
-`ignite_core::needs::effective_needs` works out a ticket's needs with the source
-of each.
+The table is `ignite_core::hub_commands::HUB_COMMANDS`. A ticket whose own
+labels include `coordinator` may name its batch, open descendant lists and a
+plan check of its parent (see "Coordinators" below). Other private commands
+still need `fleet`. The label on an epic does not make its children
+coordinators. `person` is the capability no machine offers, so every `[machine]`
+table lacks it. `ignite_core::needs::effective_needs` works out a ticket's needs
+with the source of each.
 
 **Maintenance rounds.** A maintenance round is a ticket labeled `maintenance`
 that does one round of a playbook: the meta-ticket of the same label whose body
@@ -7566,6 +7565,23 @@ ticket and every session without the `coordinator` label. To let a measuring
 coordinator run in the cloud in a future round, a fleet writer adds the
 `coordinator` label to it (`ignite ticket update <id> --add-label coordinator`).
 `ignite_hub::routes::cloud_work` holds the route's checks.
+
+To enable a planning round in the cloud, a fleet writer runs
+`ignite ticket update <planning-ticket> --add-label coordinator` before
+dispatch. Keep any independent capability requirements. The coordinator can run
+the following commands, with optional `--json` output.
+
+- `ignite ticket list --ancestor <epic>` (also `ignite list --ancestor <epic>`)
+  lists every non-closed descendant of one readable epic. Repeat it for each
+  epic to check for duplicate work. An unrestricted list, `--all` and other
+  collection filters require the fleet.
+- `ignite ticket batch <file>` applies the operations described above.
+- `ignite plan check <parent-epic>` checks the coordinator's immediate parent.
+  Use the parent's current ID in the ticket text so dispatch can recognize it.
+  The hub includes closed descendants for the forecast and checks pins and
+  external dependencies. The worker checks files in its checkout. An unapproved
+  external blocker exits with code 2, as on the fleet. A cloud session cannot
+  read the private graph or fleet settings.
 
 A cloud session ends its own ticket as a fleet worker does: `ignite land`,
 `ignite release`, or `ignite close` for a ticket with nothing to land, such as

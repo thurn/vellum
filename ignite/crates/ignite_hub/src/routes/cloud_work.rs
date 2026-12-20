@@ -83,8 +83,16 @@ fn attachment_ticket(
     }
 }
 
-fn not_found() -> Response {
+pub(super) fn not_found() -> Response {
     failure(404, "no such ticket")
+}
+
+pub(super) fn coordinator(
+    conn: &Connection,
+    grant: &Grant,
+) -> ignite_store::Result<Option<Ticket>> {
+    Ok(tickets::load(conn, grant.ticket.as_str())?
+        .filter(|ticket| ticket.labels.iter().any(|label| label == COORDINATOR_LABEL)))
 }
 
 /// `GET /cloud/v1/tickets/<id>`: any ticket, with its comments and attachments, and its history
@@ -444,9 +452,7 @@ fn dep_refusal(
             grant.ticket
         )));
     }
-    let labeled = tickets::load(conn, grant.ticket.as_str())?
-        .is_some_and(|ticket| ticket.labels.iter().any(|label| label == COORDINATOR_LABEL));
-    if !labeled {
+    if coordinator(conn, grant)?.is_none() {
         return Ok(Some(format!(
             "only a ticket labeled {COORDINATOR_LABEL} may add a dependency from a cloud session"
         )));

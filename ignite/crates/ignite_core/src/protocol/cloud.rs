@@ -80,18 +80,17 @@ macro_rules! cloud_routes {
 cloud_routes! {
     // Trades an `ExchangeRequest` for an `ExchangeReply`.
     Exchange => ("POST", "/exchange", None),
+    // Only coordinators may list open descendants and check their parent plan.
+    Descendants => ("GET", "/descendants", Some(TokenScope::Work)),
+    Plan => ("GET", "/plan", Some(TokenScope::Work)),
     // Any ticket, as a `TicketDetail` with its comments and attachments.
     Ticket => ("GET", "/tickets/{id}", Some(TokenScope::Work)),
     // A `CloudComment` on any ticket, answered as the private `POST /batch` answers.
     Comment => ("POST", "/comments", Some(TokenScope::Work)),
     AuditWork => ("POST", "/audit-work", Some(TokenScope::Work)),
-    // Files tickets: the private `POST /batch` body with `create` operations, and `update`
-    // operations of the token's own ticket's notes, estimates and non-policy labels, answered
-    // as that route answers.
+    // A batch of creates, allowed updates and coordinator dependencies.
     CreateTicket => ("POST", "/tickets", Some(TokenScope::Work)),
-    // The `MaintenanceContext` of the token's own ticket, a maintenance round (see
-    // `maintenance`), recording the theme it takes and the notes it read. A POST, since it
-    // writes the round's metadata.
+    // Reads the round's MaintenanceContext and records its theme and notes in metadata.
     MaintenanceContext => ("POST", "/maintenance/context", Some(TokenScope::Work)),
     // Merges the token's own round's notes into its playbook's notes, answered with
     // `MaintenanceApplied`.

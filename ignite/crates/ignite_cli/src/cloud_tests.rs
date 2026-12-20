@@ -321,10 +321,15 @@ fn a_hub_command_is_refused_with_how_to_hand_the_ticket_on() {
     assert_eq!(refused.exit, Exit::Usage);
     assert!(refused.text.contains("ignite ledger"), "{}", refused.text);
     assert!(refused.text.contains("--needs fleet"), "{}", refused.text);
+    assert!(super::hub_command_refusal(&["ticket", "list"]).is_some());
+    assert!(super::hub_command_refusal(&["list", "--ancestor", "EX1", "--all"]).is_some());
     // The session's own ticket and the ticket verbs the cloud listener serves still run.
     for args in [
         &["ticket", "update", "TX1", "--estimate", "30"][..],
         &["ticket", "show", "TX1"],
+        &["ticket", "list", "--ancestor", "EX1", "--json"],
+        &["list", "--ancestor=EX1"],
+        &["plan", "check", "EX1"],
         &["close", "-m", "done"],
         &["check"],
     ] {
@@ -530,4 +535,58 @@ fn a_cloud_coordinator_attaches_reports_to_its_direct_parent_and_other_writes_st
         &format!("attach {epic} {} --no-comment", report_path.display()),
     );
     assert_eq!(refused.exit, Exit::Usage, "{}", refused.text);
+}
+
+#[test]
+fn a_coordinator_lists_two_epics_files_a_batch_and_checks_the_same_plan_as_the_fleet() {
+    let hubs = Hubs::start("plan");
+    let epic = hubs.create("First --type epic --release", None);
+    let other = hubs.create("Second --type epic --release", None);
+    let task = hubs.create("Planner --labels coordinator", Some(&epic));
+    let branch = hubs.create("Branch", Some(&other));
+    let leaf = hubs.create("Nested", Some(&branch));
+    let cloud = start_cloud_session(&hubs, &task, "run-ignite-cloud");
+    for (root, expected) in [(&epic, &task), (&other, &leaf)] {
+        let command = format!("list --ancestor {root}");
+        let listed = run(&cloud, &command);
+        assert_eq!(listed.exit, Exit::Success, "{}", listed.text);
+        assert!(listed.text.contains(expected), "{}", listed.text);
+        assert_eq!(listed.json, hubs.fleet(&command).json);
+    }
+    let file = hubs.dir.join("batch.json");
+    let batch = json!({"ops": [
+        {"op": "create", "parent": epic, "fields": {"title": "Followup", "labels": ["tier:light"]}},
+        {"op": "dep_add", "id": task, "on": "$0"}
+    ]});
+    std::fs::write(&file, batch.to_string()).unwrap();
+    let filed = run(&cloud, &format!("batch {}", file.display()));
+    assert_eq!(filed.exit, Exit::Success, "{}", filed.text);
+    let check = |exit| {
+        let local = crate::plan::check(&hubs.fleet, &epic, &hubs.dir).unwrap();
+        let remote = crate::plan::check(&cloud, &epic, &hubs.dir).unwrap();
+        assert_eq!(local.exit, exit, "{}", local.text);
+        assert_eq!(remote.exit, local.exit);
+        assert_eq!(remote.text, local.text);
+        assert_eq!(remote.json, local.json);
+        remote.text
+    };
+    assert!(check(Exit::Success).contains("longest chain  2"));
+    // Simulate an old graph that predates the batch check on external dependencies.
+    hub::open(&hubs.dir.join("hub.sqlite"))
+        .unwrap()
+        .execute(
+            "INSERT INTO edges (src, dst, kind) VALUES (?1, ?2, 'blocks')",
+            [&task, &leaf],
+        )
+        .unwrap();
+    assert!(
+        check(Exit::CheckFailed).contains(&format!("{task} depends on {leaf} outside epic {epic}"))
+    );
+    assert!(crate::plan::check(&cloud, &other, &hubs.dir).is_err());
+    for route in ["graph", "fleet", "tickets"] {
+        assert_eq!(
+            cloud.get(&[route], &[]).err().unwrap().message,
+            CLOUD_REFUSAL
+        );
+    }
 }

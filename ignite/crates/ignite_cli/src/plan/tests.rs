@@ -1,12 +1,14 @@
 //! The plan check against seeded graphs, with no hub.
 
-use std::collections::{BTreeSet, HashSet};
-
+use ignite_core::ids::Seq;
+use ignite_core::plan::Plan;
 use ignite_core::protocol::client::Exit;
-use ignite_core::protocol::tickets::{Edge, EdgeKind, Status, Ticket, TicketType};
+use ignite_core::protocol::tickets::{
+    Edge, EdgeKind, Graph, GraphTicket, Status, Ticket, TicketType,
+};
 use serde_json::json;
 
-use super::{Graphs, known};
+use super::Graphs;
 
 const EPIC: &str = "ig9a";
 
@@ -29,6 +31,38 @@ fn id(n: u32) -> String {
     format!("{EPIC}.{n}")
 }
 
+fn plan(tickets: &[Ticket], everything: &[Ticket], edges: &[Edge], ready: &[String]) -> Plan {
+    let epic = everything
+        .iter()
+        .find(|t| t.id.as_str() == EPIC)
+        .cloned()
+        .unwrap_or_else(|| {
+            let mut epic = ticket(EPIC, "", "", &[]);
+            epic.ticket_type = TicketType::Epic;
+            epic
+        });
+    let graph = Graph {
+        tickets: everything
+            .iter()
+            .filter(|t| t.status != Status::Closed)
+            .map(|t| GraphTicket {
+                ticket: t.clone(),
+                ready: ready.iter().any(|id| id == t.id.as_str()),
+                blocked_by: vec![],
+            })
+            .collect(),
+        edges: edges.to_vec(),
+        seq: Seq(0),
+    };
+    Plan::new(
+        epic,
+        tickets.to_vec(),
+        graph,
+        std::iter::once("jarvis".to_owned()),
+        std::iter::once("claude".to_owned()),
+    )
+}
+
 fn report(tickets: &[Ticket], edges: &[Edge], ready: &[String]) -> Vec<String> {
     full_report(tickets, edges, ready)
         .into_iter()
@@ -37,16 +71,8 @@ fn report(tickets: &[Ticket], edges: &[Edge], ready: &[String]) -> Vec<String> {
 }
 
 fn full_report(tickets: &[Ticket], edges: &[Edge], ready: &[String]) -> Vec<String> {
-    let ready: HashSet<String> = ready.iter().cloned().collect();
-    let machines: BTreeSet<String> = ["jarvis"].map(str::to_owned).into();
     Graphs {
-        epic: EPIC,
-        tickets,
-        everything: tickets,
-        edges,
-        ready: &ready,
-        machines: &machines,
-        providers: &["claude".to_owned()].into(),
+        plan: &plan(tickets, tickets, edges, ready),
         repository: None,
     }
     .reply()
@@ -182,16 +208,8 @@ fn a_dependency_on_an_epic_a_report_with_dependents_and_a_moved_ticket_each_get_
         edge(&id(3), &id(2)),
         edge("ig9a.1.1", &id(2)),
     ];
-    let ready = HashSet::new();
-    let machines = BTreeSet::new();
     let lines = Graphs {
-        epic: EPIC,
-        tickets: &tickets,
-        everything: &everything,
-        edges: &edges,
-        ready: &ready,
-        machines: &machines,
-        providers: &["claude".to_owned()].into(),
+        plan: &plan(&tickets, &everything, &edges, &[]),
         repository: None,
     }
     .reply()
@@ -233,16 +251,8 @@ fn a_files_line_names_files_short_paths_resolve_and_missing_paths_are_reported()
         ),
     ];
     let edges = [edge(&id(2), &id(1))];
-    let ready: HashSet<String> = [id(1)].into_iter().collect();
-    let machines = BTreeSet::new();
     let lines = Graphs {
-        epic: EPIC,
-        tickets: &tickets,
-        everything: &tickets,
-        edges: &edges,
-        ready: &ready,
-        machines: &machines,
-        providers: &["claude".to_owned()].into(),
+        plan: &plan(&tickets, &tickets, &edges, &[id(1)]),
         repository: Some(&repository),
     }
     .reply()
@@ -278,13 +288,7 @@ fn plan_check_points_to_the_crate_for_a_missing_edit_path() {
         ticket(&id(3), EPIC, "Review the `game_hud` replay.", &[]),
     ];
     let report = Graphs {
-        epic: EPIC,
-        tickets: &tickets,
-        everything: &tickets,
-        edges: &[],
-        ready: &HashSet::new(),
-        machines: &BTreeSet::new(),
-        providers: &BTreeSet::new(),
+        plan: &plan(&tickets, &tickets, &[], &[]),
         repository: Some(&repository),
     }
     .reply();
@@ -329,13 +333,7 @@ fn a_plan_with_an_external_blocker_fails_and_names_the_edge() {
     ];
     let reply = |edges: &[Edge]| {
         Graphs {
-            epic: EPIC,
-            tickets: &tickets,
-            everything: &everything,
-            edges,
-            ready: &HashSet::new(),
-            machines: &BTreeSet::new(),
-            providers: &BTreeSet::new(),
+            plan: &plan(&tickets, &everything, edges, &[]),
             repository: None,
         }
         .reply()
@@ -360,15 +358,25 @@ fn a_plan_with_an_external_blocker_fails_and_names_the_edge() {
 }
 
 #[test]
-fn the_live_graph_gains_the_epic_and_its_closed_tickets_once_each() {
+fn the_plan_counts_closed_reserves_without_sending_closed_or_unrelated_tickets() {
     let mut epic = ticket(EPIC, "", "", &[]);
     epic.ticket_type = TicketType::Epic;
     epic.status = Status::Closed;
     let open = ticket(&id(1), EPIC, "", &[]);
     let mut closed = ticket(&id(2), EPIC, "", &[]);
     closed.status = Status::Closed;
+    closed.unfiled_minutes = Some(120);
     let elsewhere = ticket("TOTHER", "", "", &[]);
-    let everything = known(vec![open.clone(), elsewhere], epic, &[open, closed]);
-    let ids: Vec<&str> = everything.iter().map(|t| t.id.as_str()).collect();
-    assert_eq!(ids, [id(1).as_str(), "TOTHER", EPIC, id(2).as_str()]);
+    let input = plan(
+        &[open.clone(), closed],
+        &[epic, open, elsewhere],
+        &[],
+        &[id(1), "TOTHER".into()],
+    );
+    assert_eq!(input.epic.as_str(), EPIC);
+    let ids: Vec<&str> = input.tickets.iter().map(|t| t.id.as_str()).collect();
+    assert_eq!(ids, [id(1)]);
+    assert_eq!(input.ready, 1);
+    assert!(input.forecast.contains("2h unfiled"));
+    assert!(!serde_json::to_string(&input).unwrap().contains("TOTHER"));
 }

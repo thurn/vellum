@@ -11,13 +11,15 @@
 //! refuses a command the table marks [`Refusal::Whole`] before it sends anything, and says to
 //! release the ticket with `--needs` [`HUB_CAPABILITY`]. Dispatch treats a ticket whose text
 //! names any command in the table as needing [`HUB_CAPABILITY`], which the cloud never offers,
-//! with one exception: a ticket labeled [`COORDINATOR_LABEL`] may name [`COORDINATOR_COMMAND`].
+//! except for the scoped commands served for a ticket labeled [`COORDINATOR_LABEL`].
 //!
 //! Seen in the week to Dec 11, 2026: 10 of the 23 cloud sessions that released their ticket with
 //! a `needs:` label did so because the work named one of these commands, such as a scheduled
 //! vizier round that reads `ignite ledger` and `ignite fleet`, or a cleanup that closes other
 //! tickets with `ignite ticket close`. Each held a cloud slot for 20 to 60 minutes before a fleet
 //! machine took it over.
+
+use crate::ids::TicketId;
 
 /// The capability a ticket that names a hub command needs: the hub's private data and the fleet
 /// commands, which every fleet machine offers and the cloud does not.
@@ -32,8 +34,7 @@ pub const HUB_CAPABILITY: &str = "fleet";
 /// session cannot add or remove the label on its own ticket.
 pub const COORDINATOR_LABEL: &str = "coordinator";
 
-/// The one hub command a ticket labeled [`COORDINATOR_LABEL`] may name and still run in the
-/// cloud.
+/// A coordinator files its work in one batch.
 pub const COORDINATOR_COMMAND: &[&str] = &["ticket", "batch"];
 
 /// How much of a command a cloud session is refused.
@@ -86,13 +87,29 @@ pub const HUB_COMMANDS: &[HubCommand] = &[
     whole(&["fleet"]),
     whole(&["status"]),
     whole(&["flaky"]),
-    whole(&["list"]),
-    whole(&["ticket", "list"]),
+    partly(&["list"]),
+    partly(&["ticket", "list"]),
+    partly(&["plan", "check"]),
     whole(&["ticket", "close"]),
     whole(&["ticket", "dep"]),
     partly(&["ticket", "update"]),
     partly(&["ticket", "batch"]),
 ];
+
+/// Only an unfiltered list below one named epic can go to the cloud listener.
+fn descendants(args: &[&str]) -> bool {
+    match args {
+        ["--ancestor", id] => !id.is_empty() && !id.starts_with('-'),
+        [flag] => flag
+            .strip_prefix("--ancestor=")
+            .is_some_and(|id| !id.is_empty()),
+        _ => false,
+    }
+}
+
+fn list(command: &HubCommand) -> bool {
+    matches!(command.words, ["list"] | ["ticket", "list"])
+}
 
 /// The command in [`HUB_COMMANDS`] that `args` (the words after the program name, global
 /// flags such as `--json` included) runs and that a cloud session is refused whole, if any.
@@ -101,18 +118,25 @@ pub fn refused_whole<S: AsRef<str>>(args: &[S]) -> Option<&'static HubCommand> {
         .iter()
         .map(AsRef::as_ref)
         .skip_while(|arg| arg.starts_with('-'))
+        .filter(|arg| *arg != "--json")
         .collect();
-    HUB_COMMANDS
-        .iter()
-        .find(|command| command.refusal == Refusal::Whole && words.starts_with(command.words))
+    HUB_COMMANDS.iter().find(|command| {
+        words.starts_with(command.words)
+            && (command.refusal == Refusal::Whole
+                || list(command) && !descendants(&words[command.words.len()..]))
+    })
 }
 
 /// The first command in [`HUB_COMMANDS`] that `text` names in a code span, such as
 /// `` `ignite ledger --hours 24` `` or `` `ignite ticket close X` ``, or on a line that starts
 /// with it, as in a fenced block. Prose that only mentions a command's name (the ledger, the
 /// fleet view) names none. For a `coordinator` (a ticket labeled [`COORDINATOR_LABEL`]),
-/// [`COORDINATOR_COMMAND`] counts as named by none, since the cloud serves its batch.
-pub fn named_in(text: &str, coordinator: bool) -> Option<&'static HubCommand> {
+/// ignore its batch, descendant lists and checks of its own parent.
+pub fn named_in(
+    text: &str,
+    coordinator: bool,
+    parent: Option<&TicketId>,
+) -> Option<&'static HubCommand> {
     let spans = text
         .split('`')
         .skip(1)
@@ -123,13 +147,26 @@ pub fn named_in(text: &str, coordinator: bool) -> Option<&'static HubCommand> {
         if words.next() != Some("ignite") {
             continue;
         }
-        let rest: Vec<&str> = words.collect();
-        if let Some(command) = HUB_COMMANDS.iter().find(|command| {
-            rest.starts_with(command.words)
-                && !(coordinator && command.words == COORDINATOR_COMMAND)
-        }) {
-            return Some(command);
+        let rest: Vec<&str> = words.filter(|word| *word != "--json").collect();
+        let Some(command) = HUB_COMMANDS
+            .iter()
+            .find(|command| rest.starts_with(command.words))
+        else {
+            continue;
+        };
+        let args = &rest[command.words.len()..];
+        if coordinator
+            && (command.words == COORDINATOR_COMMAND
+                || list(command) && descendants(args)
+                || command.words == ["plan", "check"]
+                    && parent.is_some_and(|id| {
+                        args.first()
+                            .is_some_and(|arg| arg.eq_ignore_ascii_case(id.as_str()))
+                    }))
+        {
+            continue;
         }
+        return Some(command);
     }
     None
 }

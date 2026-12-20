@@ -650,3 +650,56 @@ fn coordinator_attachment_uploads_enforce_storage_budget_and_private_visibility(
     }
     public.stop();
 }
+
+#[test]
+fn only_a_coordinator_reads_open_descendants_and_its_parent_plan() {
+    let hubs = Hubs::start("coordinator-reads");
+    let filed = hubs.batch(&json!([
+        {"op": "create", "fields": {"title": "Parent", "type": "epic", "status": "open"}},
+        {"op": "create", "fields": {"title": "Other", "type": "epic", "status": "open"}},
+        {"op": "create", "parent": "$0", "fields": {"title": "Planner", "labels": ["coordinator"]}},
+        {"op": "create", "parent": "$0", "fields": {"title": "Finished"}},
+        {"op": "create", "parent": "$1", "fields": {"title": "Unrelated"}},
+        {"op": "close", "id": "$3", "reason": "Done"}
+    ]));
+    let id = |i: usize| filed["results"][i]["id"].as_str().unwrap();
+    let tokens = hubs.session(id(2));
+    let read = |path: &str| hubs.cloud("GET", path, Some(&tokens.work), b"");
+    let list = format!("/descendants?ancestor={}", id(0));
+    let plan = format!("/plan?epic={}", id(0));
+    let descendants = read(&list);
+    assert_eq!(descendants.status, 200, "{}", descendants.text());
+    assert_eq!(descendants.json().as_array().unwrap().len(), 1);
+    assert_eq!(descendants.json()[0]["id"], id(2));
+    let checked = read(&plan);
+    assert_eq!(checked.status, 200, "{}", checked.text());
+    assert!(!checked.text().contains("Finished"));
+    assert!(!checked.text().contains("Unrelated"));
+    for key in ["settings", "machines", "providers"] {
+        assert!(checked.json().get(key).is_none());
+    }
+    assert_eq!(read(&format!("/plan?epic={}", id(1))).status, 403);
+    assert_eq!(
+        read(&format!("/descendants?ancestor={}", id(4))).status,
+        400
+    );
+    for path in [
+        "/descendants",
+        "/plan",
+        &format!("{list}&all=1"),
+        &format!("{plan}&epic={}", id(1)),
+    ] {
+        assert_eq!(read(path).status, 400, "{path}");
+    }
+    for path in ["/fleet", "/graph", "/tickets"] {
+        assert_eq!(read(path).status, 404, "{path}");
+    }
+    hubs.batch(&json!([{"op": "update", "id": id(2), "remove_labels": ["coordinator"]}]));
+    for path in [&list, &plan] {
+        assert_eq!(read(path).status, 403);
+        assert_eq!(
+            hubs.cloud("GET", path, Some(&tokens.report), b"").status,
+            401
+        );
+    }
+}

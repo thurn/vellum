@@ -8,8 +8,7 @@
 //! - the files it changes, through `[capabilities.paths]`;
 //! - an `ignite` command in its text that only a fleet machine can run
 //!   ([`crate::hub_commands`]), which needs [`HUB_CAPABILITY`]. A ticket whose own labels
-//!   include [`COORDINATOR_LABEL`] may name `ignite ticket batch` without that need, because the
-//!   cloud listener serves a coordinator's batch.
+//!   include [`COORDINATOR_LABEL`] may name its batch, descendant lists and parent plan check.
 //!
 //! A maintenance round (the `maintenance` label) needs nothing for its role: the cloud listener
 //! serves it the active tickets and bug reports its playbook reviews, and merges its notes into
@@ -115,6 +114,7 @@ pub fn effective_needs(
         }
     };
     let mut coordinator = false;
+    let mut own_parent = None;
     let mut seen = HashSet::new();
     let mut current = Some(id.clone());
     while let Some(ticket) = current.take() {
@@ -125,7 +125,10 @@ pub fn effective_needs(
             break;
         };
         let own_labels = &ticket == id;
-        coordinator |= own_labels && labels.iter().any(|label| label == COORDINATOR_LABEL);
+        if own_labels {
+            coordinator = labels.iter().any(|label| label == COORDINATOR_LABEL);
+            own_parent.clone_from(&parent);
+        }
         for capability in labels
             .iter()
             .filter_map(|label| label.strip_prefix(NEEDS_PREFIX))
@@ -150,7 +153,7 @@ pub fn effective_needs(
         add(&mut needs, capability, source);
     }
     if capabilities.declares(HUB_CAPABILITY)
-        && let Some(command) = hub_commands::named_in(text, coordinator)
+        && let Some(command) = hub_commands::named_in(text, coordinator, own_parent.as_ref())
     {
         let source = NeedSource::Command {
             command: command.text(),

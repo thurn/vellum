@@ -4,14 +4,13 @@
 //! paths that the repository does not hold, `lane:` groups that are not chains, and problems
 //! that stall a run. It fails when a blocking dependency leaves the outermost epic.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ignite_core::fleet::FleetView;
-use ignite_core::ids::TicketId;
-use ignite_core::pins::{Pins, from_labels};
+use ignite_core::plan::Plan;
 use ignite_core::protocol::client::{Exit, Reply};
-use ignite_core::protocol::tickets::{Edge, Graph, Status, Ticket, TicketType};
-use ignite_core::work_estimate::{WorkRemaining, needs_estimate};
+use ignite_core::protocol::tickets::{Graph, Ticket};
+use ignite_core::work_estimate::needs_estimate;
 use serde_json::{Value, json};
 
 use ignite_hub::routes::dispatch::{
@@ -33,70 +32,44 @@ pub fn run(command: &PlanCommand) -> Reply {
 fn load(epic: &str) -> Result<Reply, Failure> {
     let cwd = std::env::current_dir().unwrap_or_default();
     let hub = Hub::load(&cwd, "ignite".to_owned(), |name| std::env::var(name).ok())?;
-    let epic = hub.get(&["tickets", epic], &[])?.json()?;
-    let epic_id = epic["id"].as_str().unwrap_or(epic_name(&epic)).to_owned();
-    let query = [("ancestor", epic_id.clone()), ("all", "1".to_owned())];
-    let tickets: Vec<Ticket> = decode(hub.get(&["tickets"], &query)?.json()?)?;
-    // Only the live graph: with `all` the hub also sends every closed ticket it has ever held,
-    // which grows without bound and once took longer than the client waits for one reply. A
-    // closed ticket blocks nothing, so the edges between live tickets are the ones checked here.
+    check(&hub, epic, &cwd)
+}
+
+fn fleet_plan(hub: &Hub, epic: &str) -> Result<Plan, Failure> {
+    let epic: Ticket = decode(hub.get(&["tickets", epic], &[])?.json()?)?;
+    let query = [("ancestor", epic.id.to_string()), ("all", "1".to_owned())];
+    let tickets = decode(hub.get(&["tickets"], &query)?.json()?)?;
+    // A closed ticket blocks nothing. Asking for the whole history can time out.
     let graph: Graph = decode(hub.get(&["graph"], &[])?.json()?)?;
-    let ready: HashSet<String> = graph
-        .tickets
-        .iter()
-        .filter(|ticket| ticket.ready)
-        .map(|ticket| ticket.ticket.id.to_string())
-        .collect();
-    let live: Vec<Ticket> = graph.tickets.into_iter().map(|t| t.ticket).collect();
-    let everything = known(live, decode(epic)?, &tickets);
     let fleet: FleetView = decode(hub.get(&["fleet"], &[])?.json()?)?;
-    let machines = fleet
-        .machines
-        .iter()
-        .map(|machine| machine.name.to_ascii_lowercase())
-        .collect();
-    let providers = fleet
-        .settings
-        .providers
-        .into_keys()
-        .map(|provider| provider.to_ascii_lowercase())
-        .collect();
+    Ok(Plan::new(
+        epic,
+        tickets,
+        graph,
+        fleet.machines.into_iter().map(|machine| machine.name),
+        fleet.settings.providers.into_keys(),
+    ))
+}
+
+pub(crate) fn check(hub: &Hub, epic: &str, cwd: &std::path::Path) -> Result<Reply, Failure> {
+    let plan = if hub.cloud {
+        decode(hub.get(&["plan"], &[("epic", epic.to_owned())])?.json()?)?
+    } else {
+        fleet_plan(hub, epic)?
+    };
     // The repository's files, which short paths are resolved against. Without them every named
     // path is taken as it is written.
-    let repository = ignite_git::tracked::toplevel(&cwd)
+    let repository = ignite_git::tracked::toplevel(cwd)
         .and_then(|root| {
             let tracked = ignite_git::tracked::files(&root)?;
             Ok(Repository { root, tracked })
         })
         .ok();
     Ok(Graphs {
-        epic: &epic_id,
-        tickets: &tickets,
-        everything: &everything,
-        edges: &graph.edges,
-        ready: &ready,
-        machines: &machines,
-        providers: &providers,
+        plan: &plan,
         repository: repository.as_ref(),
     }
     .reply())
-}
-
-/// The live tickets, with the epic and its closed descendants added, since the live graph leaves
-/// out closed tickets and the forecast counts them.
-fn known(live: Vec<Ticket>, epic: Ticket, descendants: &[Ticket]) -> Vec<Ticket> {
-    let mut seen: HashSet<TicketId> = live.iter().map(|ticket| ticket.id.clone()).collect();
-    let mut known = live;
-    for ticket in std::iter::once(epic).chain(descendants.iter().cloned()) {
-        if seen.insert(ticket.id.clone()) {
-            known.push(ticket);
-        }
-    }
-    known
-}
-
-fn epic_name(epic: &Value) -> &str {
-    epic["id"].as_str().unwrap_or_default()
 }
 
 fn decode<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, Failure> {
@@ -105,16 +78,7 @@ fn decode<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, Failure> {
 
 /// An epic's tickets and the graph around them, ready to be reported on.
 struct Graphs<'a> {
-    epic: &'a str,
-    /// The epic's descendants, closed ones included.
-    tickets: &'a [Ticket],
-    /// Every ticket in the graph, for looking up tickets outside the epic.
-    everything: &'a [Ticket],
-    edges: &'a [Edge],
-    ready: &'a HashSet<String>,
-    /// The fleet names a ticket may pin.
-    machines: &'a BTreeSet<String>,
-    providers: &'a BTreeSet<String>,
+    plan: &'a Plan,
     /// The repository the named paths are in; `None` when unknown.
     repository: Option<&'a Repository>,
 }
@@ -128,14 +92,9 @@ struct Repository {
 
 impl Graphs<'_> {
     fn reply(&self) -> Reply {
-        let live: Vec<&Ticket> = self
-            .tickets
-            .iter()
-            .filter(|ticket| ticket.status != Status::Closed)
-            .collect();
-        let ids: HashSet<&str> = live.iter().map(|t| t.id.as_str()).collect();
-        let deps = self.dependencies(&ids);
-        let external = self.external_edges(&live);
+        let live: Vec<&Ticket> = self.plan.tickets.iter().collect();
+        let deps = self.dependencies();
+        let external = self.external_edges();
         let exit = if external.is_empty() {
             Exit::Success
         } else {
@@ -154,10 +113,7 @@ impl Graphs<'_> {
             .collect();
 
         let mut lines = Vec::new();
-        let ready = live
-            .iter()
-            .filter(|ticket| self.ready.contains(ticket.id.as_str()))
-            .count();
+        let ready = self.plan.ready;
         lines.push(row(
             "tickets",
             &format!("{}, ready at the start {ready}", live.len()),
@@ -180,14 +136,14 @@ impl Graphs<'_> {
         }));
         lines.extend(self.missing_crate_edit_paths(&live));
         lines.extend(self.lanes(&live, &deps));
-        lines.extend(self.unplaceable(&live));
-        lines.extend(self.epic_edges(&ids));
-        lines.extend(self.reports(&live, &ids));
+        lines.extend(self.unplaceable());
+        lines.extend(self.epic_edges());
+        lines.extend(self.reports(&live));
         lines.extend(self.moved_in(&live));
         Reply {
             exit,
             text: lines.join("\n"),
-            json: Some(json!({"epic": spelled(self.epic), "lines": lines})),
+            json: Some(json!({"epic": spelled(self.plan.epic.as_str()), "lines": lines})),
             handle: None,
         }
     }
@@ -235,15 +191,7 @@ impl Graphs<'_> {
     }
 
     fn forecast(&self, live: &[&Ticket]) -> Vec<String> {
-        let mut remaining = WorkRemaining::default();
-        for ticket in self.tickets.iter().chain(
-            self.everything
-                .iter()
-                .find(|ticket| ticket.id.as_str() == self.epic),
-        ) {
-            remaining.include(ticket);
-        }
-        let mut lines = vec![row("agent effort", &remaining.summary())];
+        let mut lines = vec![row("agent effort", &self.plan.forecast)];
         let missing: Vec<&str> = live
             .iter()
             .filter(|ticket| needs_estimate(ticket))
@@ -256,76 +204,39 @@ impl Graphs<'_> {
     }
 
     /// Each live ticket's blocking dependencies on other live tickets of the epic, in order.
-    fn dependencies<'a>(&'a self, ids: &HashSet<&str>) -> BTreeMap<&'a str, Vec<&'a str>> {
+    fn dependencies(&self) -> BTreeMap<&str, Vec<&str>> {
         let mut deps: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-        for edge in self.edges.iter().filter(|edge| edge.kind.blocks()) {
-            if ids.contains(edge.src.as_str()) && ids.contains(edge.dst.as_str()) {
-                deps.entry(edge.src.as_str())
-                    .or_default()
-                    .push(edge.dst.as_str());
-            }
+        for edge in &self.plan.edges {
+            deps.entry(edge.src.as_str())
+                .or_default()
+                .push(edge.dst.as_str());
         }
         deps
     }
 
     /// A prerequisite outside the outermost epic cannot share its worker allocation. An edge the
     /// user approved as external (`ticket dep add --external`) is left out.
-    fn external_edges(&self, live: &[&Ticket]) -> Vec<String> {
-        let by_id: HashMap<_, _> = self
-            .everything
+    fn external_edges(&self) -> Vec<String> {
+        self.plan
+            .external
             .iter()
-            .map(|ticket| (ticket.id.as_str(), ticket))
-            .collect();
-        let mut sources = HashSet::new();
-        for ticket in live.iter().copied().chain(by_id.get(self.epic).copied()) {
-            let mut current = Some(ticket);
-            while let Some(node) = current.filter(|node| sources.insert(node.id.as_str())) {
-                current = node
-                    .parent
-                    .as_ref()
-                    .and_then(|parent| by_id.get(parent.as_str()).copied());
-            }
-        }
-        let outer_epic = |id: &str| {
-            let mut current = by_id.get(id).copied();
-            let mut seen = HashSet::new();
-            let mut epic = None;
-            while let Some(node) = current.filter(|node| seen.insert(node.id.as_str())) {
-                if node.ticket_type == TicketType::Epic {
-                    epic = Some(node.id.as_str());
-                }
-                current = node
-                    .parent
-                    .as_ref()
-                    .and_then(|parent| by_id.get(parent.as_str()).copied());
-            }
-            epic
-        };
-        self.edges
-            .iter()
-            .filter(|edge| {
-                edge.kind.blocks() && !edge.external && sources.contains(edge.src.as_str())
-            })
-            .filter_map(|edge| {
-                let epic = outer_epic(edge.src.as_str())?;
-                (outer_epic(edge.dst.as_str()) != Some(epic)).then(|| {
-                    row(
-                        "external edge",
-                        &format!(
-                            "{} depends on {} outside epic {}",
-                            spelled(edge.src.as_str()),
-                            spelled(edge.dst.as_str()),
-                            spelled(epic)
-                        ),
-                    )
-                })
+            .map(|edge| {
+                row(
+                    "external edge",
+                    &format!(
+                        "{} depends on {} outside epic {}",
+                        spelled(edge.src.as_str()),
+                        spelled(edge.dst.as_str()),
+                        spelled(edge.epic.as_str())
+                    ),
+                )
             })
             .collect()
     }
 
     /// The ticket as printed: its ID after the epic's, such as `.12`, or in full with a `T`.
     fn short(&self, id: &str) -> String {
-        match id.strip_prefix(self.epic) {
+        match id.strip_prefix(self.plan.epic.as_str()) {
             Some(rest) if rest.starts_with('.') => rest.to_owned(),
             _ => spelled(id),
         }
@@ -437,86 +348,56 @@ impl Graphs<'_> {
     }
 
     /// Reports pins that name a machine or provider the fleet does not know.
-    fn unplaceable(&self, live: &[&Ticket]) -> Vec<String> {
-        let by_id: HashMap<_, _> = self
-            .everything
-            .iter()
-            .map(|ticket| (ticket.id.as_str(), ticket))
-            .collect();
-        live.iter()
-            .flat_map(|ticket| {
-                let mut pins = Pins::default();
-                let mut seen = HashSet::new();
-                let mut current = Some(*ticket);
-                while let Some(node) = current.filter(|node| seen.insert(node.id.as_str())) {
-                    let own = from_labels(&node.labels);
-                    pins.machine = pins.machine.or(own.machine);
-                    pins.provider = pins.provider.or(own.provider);
-                    if pins.machine.is_some() && pins.provider.is_some() {
-                        break;
-                    }
-                    current = node
-                        .parent
-                        .as_ref()
-                        .and_then(|id| by_id.get(id.as_str()).copied());
-                }
-                [
-                    (pins.machine, self.machines, "no machine"),
-                    (pins.provider, self.providers, "no provider"),
-                ]
-                .into_iter()
-                .filter_map(move |(pin, known, heading)| {
-                    let pin = pin.filter(|pin| !known.contains(&pin.to_ascii_lowercase()))?;
-                    Some(row(
+    fn unplaceable(&self) -> Vec<String> {
+        let mut lines = Vec::new();
+        for pin in &self.plan.missing {
+            for (name, heading) in [(&pin.machine, "no machine"), (&pin.provider, "no provider")] {
+                if let Some(name) = name {
+                    lines.push(row(
                         heading,
                         &format!(
-                            "{} is pinned to {pin}, which the fleet does not know",
-                            self.short(ticket.id.as_str())
+                            "{} is pinned to {name}, which the fleet does not know",
+                            self.short(pin.ticket.as_str())
                         ),
-                    ))
-                })
-            })
-            .collect()
+                    ));
+                }
+            }
+        }
+        lines
     }
 
     /// A dependency on a ticket that has children, which holds the dependent until every
     /// child closes.
-    fn epic_edges(&self, ids: &HashSet<&str>) -> Vec<String> {
-        let parents: HashSet<&str> = self
-            .everything
+    fn epic_edges(&self) -> Vec<String> {
+        self.plan
+            .epic_edges
             .iter()
-            .filter(|ticket| ticket.status != Status::Closed)
-            .filter_map(|ticket| ticket.parent.as_ref().map(TicketId::as_str))
-            .collect();
-        let mut lines = Vec::new();
-        for edge in self.edges.iter().filter(|edge| edge.kind.blocks()) {
-            if ids.contains(edge.src.as_str()) && parents.contains(edge.dst.as_str()) {
-                lines.push(row(
+            .map(|edge| {
+                row(
                     "epic edge",
                     &format!(
                         "{} depends on the epic {}; depend on the ticket that needs its result",
                         self.short(edge.src.as_str()),
                         self.short(edge.dst.as_str())
                     ),
-                ));
-            }
-        }
-        lines
+                )
+            })
+            .collect()
     }
 
     /// A ticket labeled `report` that others depend on. A report is read, never built on.
-    fn reports(&self, live: &[&Ticket], ids: &HashSet<&str>) -> Vec<String> {
+    fn reports(&self, live: &[&Ticket]) -> Vec<String> {
         let mut lines = Vec::new();
         for ticket in live
             .iter()
             .filter(|t| t.labels.iter().any(|l| l == "report"))
         {
             let dependents: Vec<&str> = self
+                .plan
                 .edges
                 .iter()
-                .filter(|edge| edge.kind.blocks() && edge.dst == ticket.id)
+                .filter(|edge| edge.dst == ticket.id)
                 .map(|edge| edge.src.as_str())
-                .filter(|src| ids.contains(src))
                 .collect();
             if !dependents.is_empty() {
                 lines.push(row(
@@ -535,18 +416,12 @@ impl Graphs<'_> {
     /// A ticket whose parent is not the one its ID was made under, when that one is an epic
     /// that is still open.
     fn moved_in(&self, live: &[&Ticket]) -> Vec<String> {
-        let open: HashSet<&str> = self
-            .everything
-            .iter()
-            .filter(|ticket| ticket.status != Status::Closed)
-            .map(|ticket| ticket.id.as_str())
-            .collect();
         let mut lines = Vec::new();
         for ticket in live {
             let Some(origin) = ticket.id.parent() else {
                 continue;
             };
-            if ticket.parent.as_ref() != Some(&origin) && open.contains(origin.as_str()) {
+            if ticket.parent.as_ref() != Some(&origin) && self.plan.origins.contains(&origin) {
                 lines.push(row(
                     "moved in",
                     &format!(

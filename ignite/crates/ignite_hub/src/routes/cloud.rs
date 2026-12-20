@@ -15,6 +15,7 @@
 //!   does, and its own ticket's saved work as a bundle, claim, landing, release and close. It also
 //!   reads the result cache and the check history through the private routes' own handlers in
 //!   `routes::checks`, but writes neither.
+//! - [`cloud_plan`] serves a coordinator's descendant lists and parent plan check.
 //! - [`cloud_delegation`] serves the delegated commands' routes: the work token's requests and
 //!   reads of results, and on the private listener the fleet machines that run them.
 //! - [`cloud_report`] serves the report token's routes: the digest, the usage and the one
@@ -27,6 +28,8 @@
 
 #[path = "cloud_delegation.rs"]
 pub mod cloud_delegation;
+#[path = "cloud_plan.rs"]
+mod cloud_plan;
 #[path = "cloud_report.rs"]
 mod cloud_report;
 #[path = "cloud_work.rs"]
@@ -251,6 +254,14 @@ pub fn handle(
         CloudRouteKind::CheckFixOutcomes => {
             checks::fixes(conn, call.query, now).unwrap_or_else(|response| response)
         }
+        CloudRouteKind::Descendants | CloudRouteKind::Plan => cloud_plan::coordinator_read(
+            conn,
+            grant,
+            call.query,
+            call.route.kind == CloudRouteKind::Plan,
+            now,
+        )
+        .unwrap_or_else(|error| failure(500, &error.to_string())),
         CloudRouteKind::Ticket => {
             let id = call.path.trim_start_matches("/tickets/");
             cloud_work::ticket(conn, id, call.query, now)

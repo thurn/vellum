@@ -406,6 +406,12 @@ impl Hub {
         if !self.cloud {
             return Ok(self.join(path, query));
         }
+        // Never forward general collection filters to the coordinator routes.
+        match (path, query) {
+            (["tickets"], [("ancestor", _)]) => return Ok(self.join(&["descendants"], query)),
+            (["plan"], [("epic", _)]) => return Ok(self.join(path, query)),
+            _ => {}
+        }
         let (path, extra) = cloud_path(path).ok_or_else(|| usage(CLOUD_REFUSAL))?;
         let mut query = query.to_vec();
         query.extend(extra);
