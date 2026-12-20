@@ -540,10 +540,10 @@ codex = "high"
 #
 # Two kinds of tier:
 # - Semantic tiers, which every provider offers: `high` (Opus, Sol, Neon) for design work and
-#   `light` (Sonnet, Terra, Hydrogen) for mechanical work. Planners label tickets with these.
+#   `light` (Sonnet, Terra, Helium) for mechanical work. Planners label tickets with these.
 # - Model tiers, which name one model and are offered only by a provider that runs it:
-#   `opus`, `sonnet`, `sol`, `terra`, `neon`, `hydrogen`, `flash`. Use one to pin a ticket to a
-#   model, as the model trial does for its arms (`tier:opus` with `provider:claude`).
+#   `opus`, `sonnet`, `sol`, `terra`, `neon`, `helium`, `hydrogen`, `flash`. Use one to pin a
+#   ticket to a model, as the model trial does for its arms (`tier:opus` with `provider:claude`).
 #
 # Update the IDs here when a new model is released; tier labels on tickets do not change.
 # A ticket without a tier runs on its provider's `light` model.
@@ -575,8 +575,9 @@ terra = "gpt-6.1-terra"
 # they draw from independent quota pools.
 [pool.models.agy-gemini]
 high = "gemini-4-neon"
-light = "gemini-4-hydrogen"
+light = "gemini-helium"
 neon = "gemini-4-neon"
+helium = "gemini-helium"
 hydrogen = "gemini-4-hydrogen"
 flash = "gemini-3.8-flash"
 
