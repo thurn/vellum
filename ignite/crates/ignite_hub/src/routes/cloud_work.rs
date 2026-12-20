@@ -1,6 +1,7 @@
 //! The work token's routes (see [`super`]): reading any ticket with its attachments, commenting
 //! on any ticket, telling any ticket's holder, filing tickets, updating a few fields of the
-//! token's own ticket (see [`update_refusal`]), sending the token's ticket's saved
+//! token's own ticket (see [`update_refusal`]), making a coordinator's own ticket wait on the
+//! tickets it files (see [`dep_refusal`]), sending the token's ticket's saved
 //! work as a git bundle, which the hub's machine pushes to the ticket's saved-work ref, and
 //! claiming, landing, releasing and closing the token's ticket (see `dispatch_cloud_work.rs`), and
 //! storing the records of the session's own commands.
@@ -19,6 +20,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use rusqlite::Connection;
 use serde_json::json;
 
+use ignite_core::hub_commands::COORDINATOR_LABEL;
 use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::cloud::{
     BundleStored, CloudClaim, CloudClose, CloudComment, CloudProgress, CloudRelease,
@@ -26,7 +28,7 @@ use ignite_core::protocol::cloud::{
 use ignite_core::protocol::hub::{Landed, RecordBatch};
 use ignite_core::protocol::tell::{self as shared, CloudTell, CloudTold, TellStore, Told};
 use ignite_core::protocol::tickets::{
-    BatchRequest, GRAPH_REPAIR_LABEL, INCIDENT_LABEL, JUSTICIAR_LABEL, MAINTENANCE_LABEL,
+    BatchRequest, EdgeKind, GRAPH_REPAIR_LABEL, INCIDENT_LABEL, JUSTICIAR_LABEL, MAINTENANCE_LABEL,
     Operation, Status, Ticket, TicketDetail, TicketQuery, VIZIER_LABEL,
 };
 use ignite_core::time::Timestamp;
@@ -215,8 +217,9 @@ pub(super) fn comment(
 /// `POST /cloud/v1/tickets`: files tickets with the body of the private `POST /batch`, applied
 /// and answered as that route does. Its operations are `create`s, and `update`s of the token's
 /// own ticket that [`update_refusal`] accepts, so that a session can file follow-ups and lower
-/// its ticket's reserve of unfiled work in one batch, as an epic's design asks. Anything shaped
-/// like a token is redacted from the body first, as from a comment.
+/// its ticket's reserve of unfiled work in one batch, as an epic's design asks, and `dep_add`s
+/// that [`dep_refusal`] accepts, so that a coordinator can also wait on the tickets it files.
+/// Anything shaped like a token is redacted from the body first, as from a comment.
 pub(super) fn create(
     conn: &mut Connection,
     grant: &Grant,
@@ -230,17 +233,20 @@ pub(super) fn create(
     if batch.ops.is_empty() {
         return failure(400, "the batch holds no operations");
     }
-    for op in &batch.ops {
+    for (index, op) in batch.ops.iter().enumerate() {
         let refusal = match op {
-            Operation::Create { .. } => None,
-            Operation::Update { .. } => match update_refusal(conn, grant, op) {
-                Ok(refusal) => refusal,
-                Err(error) => return failure(500, &error.to_string()),
-            },
-            _ => Some(
-                "every operation must be a create, or an update of the session's own ticket"
+            Operation::Create { .. } => Ok(None),
+            Operation::Update { .. } => update_refusal(conn, grant, op),
+            Operation::DepAdd { .. } => dep_refusal(conn, grant, &batch.ops[..index], op),
+            _ => Ok(Some(
+                "every operation must be a create, an update of the session's own ticket, or a \
+                 dependency of a coordinator's own ticket on a ticket the batch creates"
                     .to_owned(),
-            ),
+            )),
+        };
+        let refusal = match refusal {
+            Ok(refusal) => refusal,
+            Err(error) => return failure(500, &error.to_string()),
         };
         if let Some(refusal) = refusal {
             return failure(400, &refusal);
@@ -275,15 +281,16 @@ const POLICY_LABEL_PREFIXES: [&str; 6] = [
     "lane:",
 ];
 
-/// The labels that give a ticket a role in the pool's own upkeep, which only a fleet writer
-/// changes.
-const POLICY_LABELS: [&str; 6] = [
+/// The labels that give a ticket a role in the pool's own upkeep or let it coordinate from the
+/// cloud, which only a fleet writer changes.
+const POLICY_LABELS: [&str; 7] = [
     "review",
     JUSTICIAR_LABEL,
     INCIDENT_LABEL,
     GRAPH_REPAIR_LABEL,
     VIZIER_LABEL,
     MAINTENANCE_LABEL,
+    COORDINATOR_LABEL,
 ];
 
 /// Whether `label` steers dispatch or marks a ticket's role in the pool's upkeep.
@@ -346,6 +353,59 @@ fn update_refusal(
         return Ok(Some(format!(
             "a cloud session may not add or remove the label {label}"
         )));
+    }
+    Ok(None)
+}
+
+/// Why the cloud creation route refuses the `dep_add` operation `op`, which follows `earlier` in
+/// its batch, or `None` when it may apply: the token's own ticket is labeled
+/// [`COORDINATOR_LABEL`], `op` makes that ticket wait (a plain `blocks` edge) on `$<index>`, and
+/// `earlier[index]` is a `create`. So a coordinator waits only on tickets its own batch files,
+/// and every other edge stays a fleet writer's to add. The batch itself still checks the graph,
+/// such as a cycle with the new ticket.
+fn dep_refusal(
+    conn: &Connection,
+    grant: &Grant,
+    earlier: &[Operation],
+    op: &Operation,
+) -> Result<Option<String>, StoreError> {
+    let Operation::DepAdd {
+        id,
+        on,
+        kind,
+        external,
+    } = op
+    else {
+        return Ok(None);
+    };
+    if tickets::resolve(conn, id)?.as_ref() != Some(&grant.ticket) {
+        return Ok(Some(format!(
+            "a cloud session adds a dependency only to its own ticket {}, not {id}",
+            grant.ticket
+        )));
+    }
+    let labeled = tickets::load(conn, grant.ticket.as_str())?
+        .is_some_and(|ticket| ticket.labels.iter().any(|label| label == COORDINATOR_LABEL));
+    if !labeled {
+        return Ok(Some(format!(
+            "only a ticket labeled {COORDINATOR_LABEL} may add a dependency from a cloud session"
+        )));
+    }
+    let created = on
+        .strip_prefix('$')
+        .and_then(|index| index.parse::<usize>().ok())
+        .and_then(|index| earlier.get(index))
+        .is_some_and(|earlier| matches!(earlier, Operation::Create { .. }));
+    if !created {
+        return Ok(Some(format!(
+            "a coordinator waits only on a ticket created earlier in the same batch, named \
+             $<index>, not {on}"
+        )));
+    }
+    if !matches!(kind, None | Some(EdgeKind::Blocks)) || *external {
+        return Ok(Some(
+            "a coordinator's dependency is a plain blocks edge".to_owned(),
+        ));
     }
     Ok(None)
 }

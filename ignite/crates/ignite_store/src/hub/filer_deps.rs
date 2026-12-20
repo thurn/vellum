@@ -48,7 +48,9 @@ pub struct AddedDependency {
 /// Adds a `blocks` dependency to each create in `batch` on every ticket that `actor` holds
 /// (assignee, `in_progress`, not landed) that has the new ticket's parent. A create that
 /// already lists the ticket, and an epic, gets none. A new ticket under a parent named
-/// `$<index>` (created in the same batch) gets none. A root ticket matches a held root ticket,
+/// `$<index>` (created in the same batch) gets none, nor does a create that the batch already
+/// makes the held ticket wait on with a `dep_add` of `$<index>`, as a coordinator's batch does:
+/// the filer chose the direction, and the other edge would close a cycle. A root ticket matches a held root ticket,
 /// since both have no parent. A child of the held ticket gets none either: a ticket waits for
 /// its children, so the child cannot also wait for it (the hub rejects that as a cycle).
 ///
@@ -90,6 +92,7 @@ pub fn add_filer_dependencies(
         )?;
         lands_nothing.push(!marked.is_empty());
     }
+    let waits = batch_waits(conn, batch)?;
     let mut reverse = Vec::new();
     for (index, operation) in batch.ops.iter_mut().enumerate() {
         let Operation::Create {
@@ -124,7 +127,8 @@ pub fn add_filer_dependencies(
         for ((id, held_parent), &lands_nothing) in
             held.iter().zip(&held_parents).zip(&lands_nothing)
         {
-            if *held_parent != new_parent || listed.contains(id) {
+            let waits_already = waits.contains(&(id.clone(), format!("${index}")));
+            if *held_parent != new_parent || listed.contains(id) || waits_already {
                 continue;
             }
             let waiter = if lands_nothing {
@@ -153,4 +157,19 @@ pub fn add_filer_dependencies(
     }
     batch.ops.extend(reverse);
     Ok(added)
+}
+
+/// The waits that `batch`'s own `dep_add` operations add on tickets it creates: each waiting
+/// ticket's resolved ID beside the `$<index>` it waits on.
+fn batch_waits(conn: &Connection, batch: &BatchRequest) -> Result<Vec<(String, String)>> {
+    let mut waits = Vec::new();
+    for operation in &batch.ops {
+        if let Operation::DepAdd { id, on, .. } = operation
+            && on.starts_with('$')
+            && let Some(waiter) = resolve(conn, id)?
+        {
+            waits.push((waiter.to_string(), on.clone()));
+        }
+    }
+    Ok(waits)
 }

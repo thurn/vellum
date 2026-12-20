@@ -6787,9 +6787,17 @@ label whose value is not a declared capability constrains nothing. The
 writes its playbook through routes the cloud listener also serves (see
 "Maintenance rounds" below), so a round needs `fleet` only when one of the
 sources above says so, such as a playbook body that names `ignite ticket list`.
-`person` is the capability no machine offers, so every `[machine]` table lacks
-it. `ignite_core::needs::effective_needs` works out a ticket's needs with the
-source of each.
+A ticket whose body or acceptance names, in a code span or at the start of a
+line, an `ignite` command that only a fleet machine can run (such as
+`ignite ledger`, `ignite ticket close` or `ignite ticket batch`) needs `fleet`.
+The table is `ignite_core::hub_commands::HUB_COMMANDS`. One exception: a ticket
+whose own labels include `coordinator` may name `ignite ticket batch` and still
+run in the cloud, since the cloud listener serves a coordinator's batch (see
+"Coordinators" below). Any other hub command it names still needs `fleet`, and
+the label on an epic does not make its children coordinators. `person` is the
+capability no machine offers, so every `[machine]` table lacks it.
+`ignite_core::needs::effective_needs` works out a ticket's needs with the source
+of each.
 
 **Maintenance rounds.** A maintenance round is a ticket labeled `maintenance`
 that does one round of a playbook: the meta-ticket of the same label whose body
@@ -7488,7 +7496,7 @@ from.
 **Ticket commands.** In a cloud session, `ignite ticket show`,
 `ignite ticket comment`, `ignite ticket create` (with `--parent` too),
 `ignite ticket update` of the session's own ticket, `ignite ticket batch` of
-`create` and `update` operations, `ignite ticket attachment list` and
+`create`, `update` and `dep_add` operations, `ignite ticket attachment list` and
 `ignite ticket attachment get` and `ignite ticket maintenance` of the session's
 own round reach the cloud listener with the work token, and `ignite tell` runs
 on the hub with the session as its sender. Reads, comments, tells and creates
@@ -7506,12 +7514,30 @@ change only these things on it:
 - labels (`--add-label`, `--remove-label`), except the ones that steer dispatch
   (those starting `tier:`, `effort:`, `machine:`, `provider:`, `needs:` or
   `lane:`) and the role labels `review`, `justiciar`, `incident`,
-  `graph-repair`, `vizier` and `maintenance`.
+  `graph-repair`, `vizier`, `maintenance` and `coordinator`.
 
 The hub refuses the whole batch when any update names another ticket or changes
 anything else, such as the allocation, priority, status, parent or metadata.
 This lets a session follow an epic's instruction to file its follow-ups and
 lower its own ticket's `unfiled_minutes` in the same `ignite ticket batch`.
+
+**Coordinators.** A ticket labeled `coordinator` files new work and waits on it:
+for example, it files three measurement shards, makes itself depend on each and
+clears its `unfiled_minutes`, all in one `ignite ticket batch` with a version
+precondition on itself. From a cloud session, such a batch may also hold
+`dep_add` operations, but only ones that make the session's own ticket wait (a
+plain `blocks` edge, the default) on `$<index>`, a ticket that a `create`
+earlier in the same batch files. The hub refuses the whole batch for any other
+edge, for a `dep_add` on a ticket without the label, and for any operation that
+is not a `create`, an allowed update or such a `dep_add`. A stale version
+precondition is a conflict, so in every case nothing is filed. A cloud session
+cannot add or remove the `coordinator` label on its own ticket: a fleet writer
+adds it with `ignite ticket update <id> --add-label coordinator`, or a planner
+sets it when it files the ticket. When a filer's batch already makes its held
+ticket wait on a new ticket, the hub does not also make the new ticket wait on
+the held one, as it otherwise does for a follow-up filed under the same parent
+(the two edges would form a cycle). `ignite_hub::routes::cloud_work` holds the
+route's checks.
 
 A cloud session ends its own ticket as a fleet worker does: `ignite land`,
 `ignite release`, or `ignite close` for a ticket with nothing to land, such as

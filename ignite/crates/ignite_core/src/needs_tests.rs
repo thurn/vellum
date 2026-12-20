@@ -242,3 +242,38 @@ fn a_maintenance_round_needs_the_fleet_only_from_an_explicit_source() {
         )]
     );
 }
+
+/// A ticket labeled `coordinator` files its shards, waits on them and clears its reserve in one
+/// `ignite ticket batch`, which the cloud listener serves, so naming that command needs nothing.
+/// Any other hub command it names still needs `fleet`, and the label counts only on the ticket
+/// itself: an epic labeled `coordinator` does not make its children coordinators.
+#[test]
+fn a_coordinator_may_name_ticket_batch_but_no_other_hub_command() {
+    let hub = FakeHub::default();
+    hub.insert_ticket(ticket("E", &["coordinator"]));
+    hub.insert_ticket(ticket("E.1", &["coordinator", "tier:light"]));
+    hub.insert_ticket(ticket("E.2", &["tier:light"]));
+    let lookup = |id: &TicketId| {
+        hub.ticket(id)
+            .ok()
+            .map(|detail| (detail.ticket.parent, detail.ticket.labels))
+    };
+    let needs = |id: &str, text: &str| {
+        effective_needs(&id.parse().unwrap(), lookup, &[], text, &capabilities())
+    };
+    let named = |command: &str| {
+        [need(
+            "fleet",
+            NeedSource::Command {
+                command: command.to_owned(),
+            },
+        )]
+    };
+    let batch = "Use one `ignite ticket batch` to file the three shards and wait on them.";
+    assert_eq!(needs("E.1", batch), []);
+    assert_eq!(needs("E.2", batch), named("ignite ticket batch"));
+    let close = "Then `ignite ticket close` the stale shards in one `ignite ticket batch`.";
+    assert_eq!(needs("E.1", close), named("ignite ticket close"));
+    let update = "Use `ignite ticket batch`, then `ignite ticket update E.2 --notes x`.";
+    assert_eq!(needs("E.1", update), named("ignite ticket update"));
+}

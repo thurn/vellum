@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn a_command_in_a_code_span_or_at_a_line_start_is_named() {
-    let named = |text: &str| named_in(text).map(HubCommand::text);
+    let named = |text: &str| named_in(text, false).map(HubCommand::text);
     assert_eq!(
         named("Read `ignite ledger --hours 24` and the fleet view."),
         Some("ignite ledger".to_owned())
@@ -30,7 +30,7 @@ fn prose_and_cloud_commands_name_none() {
         "`ignite release --needs fleet` when stuck.",
         "Not `ignite` alone, nor `ledger`.",
     ] {
-        assert_eq!(named_in(text), None, "{text}");
+        assert_eq!(named_in(text, false), None, "{text}");
     }
 }
 

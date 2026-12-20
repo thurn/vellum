@@ -105,8 +105,9 @@ pub fn cloud_path<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
 }
 
 /// The cloud listener's route and body for a write of the private API: a `POST /batch` of
-/// `create` and `update` operations files tickets and updates the session's own ticket
-/// (`/tickets`, where the hub says which updates it refuses), and one of a single comment
+/// `create`, `update` and `dep_add` operations files tickets, updates the session's own ticket
+/// and makes a coordinator's own ticket wait on the tickets it files (`/tickets`, where the hub
+/// says which updates and dependencies it refuses), and one of a single comment
 /// comments on a ticket (`/comments`). A maintenance round's context and apply go to the routes
 /// of the same paths.
 pub fn cloud_write(path: &[&str], body: &Value) -> Option<(&'static str, Value)> {
@@ -121,7 +122,7 @@ pub fn cloud_write(path: &[&str], body: &Value) -> Option<(&'static str, Value)>
     let ops = body["ops"].as_array().filter(|ops| !ops.is_empty())?;
     if ops
         .iter()
-        .all(|op| op["op"] == "create" || op["op"] == "update")
+        .all(|op| ["create", "update", "dep_add"].contains(&op["op"].as_str().unwrap_or("")))
     {
         return Some(("tickets", body.clone()));
     }
@@ -692,6 +693,24 @@ mod tests {
         let refused = http_failure(404, r#"{"error": "Ticket x not found"}"#);
         assert_eq!(refused.exit, Exit::Usage);
         assert_eq!(refused.message, "hub returned HTTP 404: Ticket x not found");
+    }
+
+    /// A coordinator's batch of creates, a dependency of its own ticket and an update goes to the
+    /// cloud listener, which decides what it accepts; a batch that closes a ticket is refused
+    /// before it is sent.
+    #[test]
+    fn a_coordinators_batch_goes_to_the_cloud_ticket_route() {
+        let batch = json!({"if": [{"id": "T1", "version": 4}], "ops": [
+            {"op": "create", "fields": {"title": "Shard"}},
+            {"op": "dep_add", "id": "T1", "on": "$0"},
+            {"op": "update", "id": "T1", "set": {"unfiled_minutes": 0}},
+        ]});
+        assert_eq!(cloud_write(&["batch"], &batch), Some(("tickets", batch)));
+        let close = json!({"ops": [
+            {"op": "create", "fields": {"title": "Shard"}},
+            {"op": "close", "id": "T2", "reason": "done"},
+        ]});
+        assert_eq!(cloud_write(&["batch"], &close), None);
     }
 
     /// A maintenance round's commands reach routes the cloud listener serves, so a cloud round

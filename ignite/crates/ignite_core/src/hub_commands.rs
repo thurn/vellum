@@ -10,7 +10,8 @@
 //! Two parts of Ignite read [`HUB_COMMANDS`]. In a cloud session the `ignite` executable
 //! refuses a command the table marks [`Refusal::Whole`] before it sends anything, and says to
 //! release the ticket with `--needs` [`HUB_CAPABILITY`]. Dispatch treats a ticket whose text
-//! names any command in the table as needing [`HUB_CAPABILITY`], which the cloud never offers.
+//! names any command in the table as needing [`HUB_CAPABILITY`], which the cloud never offers,
+//! with one exception: a ticket labeled [`COORDINATOR_LABEL`] may name [`COORDINATOR_COMMAND`].
 //!
 //! Seen in the week to Dec 11, 2026: 10 of the 23 cloud sessions that released their ticket with
 //! a `needs:` label did so because the work named one of these commands, such as a scheduled
@@ -22,14 +23,27 @@
 /// commands, which every fleet machine offers and the cloud does not.
 pub const HUB_CAPABILITY: &str = "fleet";
 
+/// The label a fleet writer puts on a ticket whose work is to coordinate new work: to file
+/// tickets, make itself wait on them, and lower its own reserve of unfiled work, all in one
+/// `ignite ticket batch`. The cloud listener serves exactly that batch (`create`s, `update`s of
+/// the session's own notes and estimates, and `dep_add`s that make the session's own ticket wait
+/// on a ticket created earlier in the same batch), but only to a ticket with this label. So
+/// dispatch lets such a ticket name [`COORDINATOR_COMMAND`] and still run in the cloud. A cloud
+/// session cannot add or remove the label on its own ticket.
+pub const COORDINATOR_LABEL: &str = "coordinator";
+
+/// The one hub command a ticket labeled [`COORDINATOR_LABEL`] may name and still run in the
+/// cloud.
+pub const COORDINATOR_COMMAND: &[&str] = &["ticket", "batch"];
+
 /// How much of a command a cloud session is refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
     /// Every use: the command reads or writes only the hub's private routes.
     Whole,
     /// Most uses, but not all: `ignite ticket update` of the session's own notes, estimates and
-    /// labels, or an `ignite ticket batch` that only files tickets, goes through the cloud
-    /// listener. So the `ignite` executable leaves the hub to refuse the rest, while dispatch
+    /// labels, or an `ignite ticket batch` that only files tickets and updates the session's own
+    /// ticket, goes through the cloud listener. So the `ignite` executable leaves the hub to refuse the rest, while dispatch
     /// still keeps a ticket that names the command off the cloud: a ticket's text names such a
     /// command almost always to change other tickets.
     Partly,
@@ -96,8 +110,9 @@ pub fn refused_whole<S: AsRef<str>>(args: &[S]) -> Option<&'static HubCommand> {
 /// The first command in [`HUB_COMMANDS`] that `text` names in a code span, such as
 /// `` `ignite ledger --hours 24` `` or `` `ignite ticket close X` ``, or on a line that starts
 /// with it, as in a fenced block. Prose that only mentions a command's name (the ledger, the
-/// fleet view) names none.
-pub fn named_in(text: &str) -> Option<&'static HubCommand> {
+/// fleet view) names none. For a `coordinator` (a ticket labeled [`COORDINATOR_LABEL`]),
+/// [`COORDINATOR_COMMAND`] counts as named by none, since the cloud serves its batch.
+pub fn named_in(text: &str, coordinator: bool) -> Option<&'static HubCommand> {
     let spans = text
         .split('`')
         .skip(1)
@@ -109,10 +124,10 @@ pub fn named_in(text: &str) -> Option<&'static HubCommand> {
             continue;
         }
         let rest: Vec<&str> = words.collect();
-        if let Some(command) = HUB_COMMANDS
-            .iter()
-            .find(|command| rest.starts_with(command.words))
-        {
+        if let Some(command) = HUB_COMMANDS.iter().find(|command| {
+            rest.starts_with(command.words)
+                && !(coordinator && command.words == COORDINATOR_COMMAND)
+        }) {
             return Some(command);
         }
     }

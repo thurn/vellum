@@ -88,6 +88,149 @@ fn a_session_updates_its_own_ticket_in_a_batch_with_a_create_and_no_other() {
     assert_eq!(own["allocation"], Value::Null, "{own}");
 }
 
+/// A ticket labeled `coordinator` that files shards and must wait on them used to need a fleet
+/// machine, since only the private batch route took a `dep_add`. A cloud coordinator now files
+/// three siblings, makes its own ticket wait on them and clears its reserve in one batch, while
+/// a stale version, an edge it may not add or any change to another ticket files nothing.
+#[test]
+fn a_coordinator_files_shards_waits_on_them_and_clears_its_reserve_at_once() {
+    let hubs = Hubs::start("coordinator");
+    let epic = hubs.create("The epic", None);
+    let id = hubs.create("Measure", Some(&epic));
+    let other = hubs.create("Earlier work", Some(&epic));
+    hubs.batch(
+        &json!([{"op": "update", "id": id, "set": {"unfiled_minutes": 180},
+                        "add_labels": ["coordinator"]}]),
+    );
+    let tokens = hubs.session(&id);
+    let claimed = hubs.cloud(
+        "POST",
+        "/claim",
+        Some(&tokens.work),
+        br#"{"tree":"checkout"}"#,
+    );
+    assert_eq!(claimed.status, 200, "{}", claimed.text());
+    let version = ticket(&hubs, &id)["version"].clone();
+    let file = |batch: Value| {
+        hubs.cloud(
+            "POST",
+            "/tickets",
+            Some(&tokens.work),
+            batch.to_string().as_bytes(),
+        )
+    };
+    let shard = |n: usize| {
+        json!({"op": "create", "parent": epic,
+               "fields": {"title": format!("Shard {n}"), "labels": ["tier:light", "needs:fleet"]}})
+    };
+    let batch = |condition: Value, extra: Vec<Value>| {
+        let mut ops = vec![shard(1), shard(2), shard(3)];
+        ops.extend((0..3).map(|n| json!({"op": "dep_add", "id": id, "on": format!("${n}")})));
+        ops.push(json!({"op": "update", "id": id, "set": {"unfiled_minutes": null}}));
+        ops.extend(extra);
+        json!({"if": [condition], "ops": ops})
+    };
+    let current = json!({"id": id, "version": version});
+
+    // A stale version is a conflict, and an edge the coordinator may not add, a change to
+    // another ticket or a close refuses the batch; none of them files a shard.
+    let stale = file(batch(json!({"id": id, "version": 1}), Vec::new()));
+    assert_eq!(stale.status, 409, "{}", stale.text());
+    let refusals = [
+        json!({"op": "update", "id": other, "set": {"notes": "Changed."}}),
+        json!({"op": "dep_add", "id": other, "on": "$0"}),
+        json!({"op": "dep_add", "id": id, "on": other}),
+        json!({"op": "dep_add", "id": id, "on": "$3"}),
+        json!({"op": "dep_add", "id": id, "on": "$1", "kind": "related"}),
+        json!({"op": "dep_remove", "id": id, "on": "$0"}),
+        json!({"op": "close", "id": other, "reason": "Not needed."}),
+    ];
+    for extra in refusals {
+        let refused = file(batch(current.clone(), vec![extra.clone()]));
+        assert_eq!(refused.status, 400, "{extra}: {}", refused.text());
+        let text = refused.text();
+        assert!(
+            ["a cloud session", "a coordinator", "every operation"]
+                .iter()
+                .any(|reason| text.contains(reason)),
+            "{extra}: {text}"
+        );
+    }
+    let shards = |hubs: &Hubs| -> i64 {
+        hubs.db()
+            .query_row(
+                "SELECT COUNT(*) FROM tickets WHERE title LIKE 'Shard %'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap()
+    };
+    assert_eq!(shards(&hubs), 0);
+    assert_eq!(ticket(&hubs, &id)["unfiled_minutes"], 180);
+    assert_eq!(ticket(&hubs, &other)["notes"], "");
+
+    // The whole batch applies once. The coordinator waits on each shard, and no shard waits on
+    // the coordinator, as one filed by a session holding unlanded work otherwise would.
+    let filed = file(batch(current.clone(), Vec::new()));
+    assert_eq!(filed.status, 200, "{}", filed.text());
+    assert_eq!(shards(&hubs), 3);
+    let filed: Vec<String> = (0..3)
+        .map(|n| {
+            filed.json()["results"][n]["id"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        })
+        .collect();
+    let own = ticket(&hubs, &id);
+    assert_eq!(own["unfiled_minutes"], Value::Null, "{own}");
+    let waits = own["blocked_by"].to_string();
+    for new in &filed {
+        assert!(waits.contains(new.as_str()), "{own}");
+        assert_eq!(ticket(&hubs, new)["parent"], epic.as_str());
+        assert!(
+            !ticket(&hubs, new)["blocked_by"].to_string().contains(&id),
+            "{new} waits on the coordinator"
+        );
+    }
+    let again = file(batch(current, Vec::new()));
+    assert_eq!(again.status, 409, "{}", again.text());
+    assert_eq!(shards(&hubs), 3);
+
+    assert_only_a_labeled_ticket_adds_an_edge(&hubs, &tokens, &epic);
+    assert_eq!(shards(&hubs), 3);
+}
+
+/// The coordinator's session cannot take the label off its ticket, and a session on a ticket
+/// without it adds no edge, so its batch files nothing.
+fn assert_only_a_labeled_ticket_adds_an_edge(hubs: &Hubs, tokens: &Tokens, epic: &str) {
+    let id = &tokens.ticket;
+    let unlabel = hubs.cloud(
+        "POST",
+        "/tickets",
+        Some(&tokens.work),
+        json!({"ops": [{"op": "update", "id": id, "remove_labels": ["coordinator"]}]})
+            .to_string()
+            .as_bytes(),
+    );
+    assert_eq!(unlabel.status, 400, "{}", unlabel.text());
+    let plain = hubs.create("Plain work", Some(epic));
+    let plain_tokens = hubs.session(&plain);
+    let refused = hubs.cloud(
+        "POST",
+        "/tickets",
+        Some(&plain_tokens.work),
+        json!({"ops": [
+            {"op": "create", "parent": epic, "fields": {"title": "Shard 4"}},
+            {"op": "dep_add", "id": plain, "on": "$0"},
+        ]})
+        .to_string()
+        .as_bytes(),
+    );
+    assert_eq!(refused.status, 400, "{}", refused.text());
+    assert!(refused.text().contains("coordinator"), "{}", refused.text());
+}
+
 /// A maintenance round's playbook notes, as rounds before this one left them.
 const PLAYBOOK_NOTES: &str = "\
 Next theme: 1. Types

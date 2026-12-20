@@ -7,7 +7,9 @@
 //!   on an epic covers its children, as pins are inherited (see [`crate::pins`]);
 //! - the files it changes, through `[capabilities.paths]`;
 //! - an `ignite` command in its text that only a fleet machine can run
-//!   ([`crate::hub_commands`]), which needs [`HUB_CAPABILITY`].
+//!   ([`crate::hub_commands`]), which needs [`HUB_CAPABILITY`]. A ticket whose own labels
+//!   include [`COORDINATOR_LABEL`] may name `ignite ticket batch` without that need, because the
+//!   cloud listener serves a coordinator's batch.
 //!
 //! A maintenance round (the `maintenance` label) needs nothing for its role: the cloud listener
 //! serves it the active tickets and bug reports its playbook reviews, and merges its notes into
@@ -23,7 +25,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Capabilities;
-use crate::hub_commands::{self, HUB_CAPABILITY};
+use crate::hub_commands::{self, COORDINATOR_LABEL, HUB_CAPABILITY};
 use crate::ids::TicketId;
 
 /// The prefix of a label that says a ticket needs a capability, as in `needs:fleet`.
@@ -89,7 +91,8 @@ pub struct Need {
 
 /// The ticket `id`'s effective needs, one per capability, in the order they were found: its own
 /// labels first, then each ancestor's nearest first, then the paths of `files`, then a hub
-/// command that `text` (the ticket's body and acceptance) names. `lookup` gives a
+/// command that `text` (the ticket's body and acceptance) names, which for a ticket whose own
+/// labels include [`COORDINATOR_LABEL`] is never `ignite ticket batch`. `lookup` gives a
 /// ticket's parent and labels, or `None` for a ticket it does not know, which ends the chain.
 /// A chain that loops ends at the first ticket seen twice.
 pub fn effective_needs(
@@ -111,6 +114,7 @@ pub fn effective_needs(
             });
         }
     };
+    let mut coordinator = false;
     let mut seen = HashSet::new();
     let mut current = Some(id.clone());
     while let Some(ticket) = current.take() {
@@ -121,6 +125,7 @@ pub fn effective_needs(
             break;
         };
         let own_labels = &ticket == id;
+        coordinator |= own_labels && labels.iter().any(|label| label == COORDINATOR_LABEL);
         for capability in labels
             .iter()
             .filter_map(|label| label.strip_prefix(NEEDS_PREFIX))
@@ -145,7 +150,7 @@ pub fn effective_needs(
         add(&mut needs, capability, source);
     }
     if capabilities.declares(HUB_CAPABILITY)
-        && let Some(command) = hub_commands::named_in(text)
+        && let Some(command) = hub_commands::named_in(text, coordinator)
     {
         let source = NeedSource::Command {
             command: command.text(),
