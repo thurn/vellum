@@ -1,0 +1,20 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Cyclops of Eternal Fury {4}{R}{R}
+//! Enchantment Creature — Cyclops, 5/3
+//!
+//! Creatures you control have haste.
+// End of the generated card header.
+// Phase draft c74c5d76934c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::CyclopsOfEternalFury
+    .abilities(&[Ability::static_ability(&LayerSpec {
+        affected: permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ])),
+        condition: None,
+        modifications: &[Modification::AddKeywords(Keywords::HASTE)],
+    })])
+    .card();
