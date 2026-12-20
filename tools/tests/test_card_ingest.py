@@ -971,3 +971,232 @@ def test_clean_baseline_failure_stops_before_writing_or_checking_drafts(
     assert {name: entry["outcome"] for name, entry in cards.items()} == {
         name: "ui" for name in ALL
     }
+
+
+def _mixed_crate_sources(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> card.Sources:
+    ice_card = creature("Ice Bear", TEXT)
+    ice_card["first_set"] = "ice"
+    ice_other = creature("Snow Bear", TEXT)
+    ice_other["first_set"] = "ice"
+    records = [
+        creature(KEPT, TEXT),
+        creature("Other Bear", TEXT),
+        creature("Written Bear", TEXT),
+        creature("Escalated Bear", TEXT),
+        creature("Flip Bear", TEXT, layout="flip"),
+        ice_card,
+        ice_other,
+    ]
+    store = tmp_path / "mixed-store.tsv"
+    card_store.write(
+        store, [card_store.line("card", str(r["name"]), r) for r in records]
+    )
+    lea_dir = tmp_path / "cards" / "cards_1993" / "lea"
+    lea_dir.mkdir(parents=True)
+    (lea_dir / "written_bear.rs").write_text("pub static CARD: CardDef = todo!();\n")
+    escalations = tmp_path / "escalations.json"
+    escalations.write_text(json.dumps({"Escalated Bear": {"mechanic": "x"}}))
+    monkeypatch.setattr(
+        draft.Drafter,
+        "draft",
+        lambda self, record, **_: draft.Draft(
+            "Printed::Bear.card().with(when_enters(draw(1)))"
+        ),
+    )
+    return card.Sources(
+        store, tmp_path / "vocabulary", tmp_path / "cards", escalations=escalations
+    )
+
+
+def test_manifest_selects_mixed_crates_records_skips_and_provenance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mixed = _mixed_crate_sources(tmp_path, monkeypatch)
+    fake = Commands(mixed.cards, tmp_path / "oracle.json")
+    monkeypatch.setattr(card_check, "command", fake)
+    monkeypatch.setattr(ui, "build", lambda: "")
+    monkeypatch.setattr(ui, "baseline", lambda: tmp_path / "baseline.bin")
+    monkeypatch.setattr(
+        ui, "listed", lambda slugs: [f"script:{s}/cast/yours" for s in slugs]
+    )
+    monkeypatch.setattr(
+        ui, "ran", lambda checks: {c: ui.Result("pass") for c in checks}
+    )
+    monkeypatch.setattr(
+        ui,
+        "swept",
+        lambda names, signatures=None: ui.Layout(
+            corpus.Sweep([], [], len(names)), len(names)
+        ),
+    )
+
+    manifest_path = tmp_path / "pilot.json"
+    requested = sorted(
+        ["Escalated Bear", "Flip Bear", "Ice Bear", KEPT, "Written Bear"]
+    )
+    manifest_path.write_text(json.dumps(requested))
+    report_file = tmp_path / "manifest-report.json"
+
+    parser = argparse.ArgumentParser()
+    register(parser.add_subparsers())
+    args = parser.parse_args(
+        ["ingest", "--manifest", str(manifest_path), "--report", str(report_file)]
+    )
+    assert args.func(args) if False else driver.ingest(args, mixed) == 0
+
+    report = json.loads(report_file.read_text())
+    cards = report["cards"]
+    assert sorted(cards) == ["Ice Bear", KEPT]
+    assert report["crates"] == ["cards_1993", "cards_1995"]
+    assert not (mixed.cards / "cards_1993" / "lea" / "other_bear.rs").exists()
+    assert not (mixed.cards / "cards_1995" / "ice" / "snow_bear.rs").exists()
+    assert (mixed.cards / "cards_1993" / "lea" / "kept_bear.rs").is_file()
+    assert (mixed.cards / "cards_1995" / "ice" / "ice_bear.rs").is_file()
+
+    selection = report["selection"]
+    assert selection == {
+        "mode": "manifest",
+        "manifest": str(manifest_path),
+        "manifest_sha256": driver.manifest_sha256(manifest_path),
+        "crates": ["cards_1993", "cards_1995"],
+        "requested": 5,
+        "selected": 2,
+        "skipped": {
+            "escalated": 1,
+            "layout flip": 1,
+            "has a file": 1,
+        },
+    }
+    loaded = driver.load(report_file)
+    assert loaded.packet() == report
+
+
+def test_manifest_rejects_invalid_and_conflicting_inputs(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path))
+    assert (
+        driver.destination_of(None, [], Path("pilot.json"))
+        == tmp_path / "phase" / "ingest-pilot.json"
+    )
+
+    bad_manifests: list[tuple[str, str]] = [
+        ("missing.json", ""),
+        ("bad.json", "{not json"),
+        ("object.json", json.dumps({"a": 1})),
+        ("empty.json", json.dumps([])),
+        ("blank.json", json.dumps([""])),
+        ("dup.json", json.dumps([KEPT, KEPT])),
+        ("unsorted.json", json.dumps(["Wordy Bear", KEPT])),
+        ("unknown.json", json.dumps(["No Such Card"])),
+    ]
+    for filename, payload in bad_manifests:
+        path = tmp_path / filename
+        if filename != "missing.json":
+            path.write_text(payload)
+        args = argparse.Namespace(
+            crate=None,
+            manifest=str(path),
+            limit=None,
+            dry_run=False,
+            measure=False,
+            expect_start_commit=None,
+            report=str(tmp_path / "should-not-exist.json"),
+        )
+        assert driver.ingest(args, sources) == 1
+        assert not (tmp_path / "should-not-exist.json").exists()
+
+    conflict = tmp_path / "valid.json"
+    conflict.write_text(json.dumps([KEPT]))
+    for extra in (
+        {"crate": ["cards_1993"], "manifest": str(conflict), "limit": None},
+        {"crate": None, "manifest": None, "limit": None},
+        {"crate": None, "manifest": str(conflict), "limit": 1},
+    ):
+        args = argparse.Namespace(
+            dry_run=False,
+            measure=False,
+            expect_start_commit=None,
+            report=str(tmp_path / "should-not-exist.json"),
+            **extra,
+        )
+        assert driver.ingest(args, sources) == 1
+
+    parser = argparse.ArgumentParser()
+    register(parser.add_subparsers())
+    with pytest.raises(SystemExit):
+        parser.parse_args(
+            ["ingest", "--crate", "cards_1993", "--manifest", str(conflict)]
+        )
+    assert commands.ran == []
+    assert capsys.readouterr().out
+
+
+def test_manifest_generation_partitions_deterministically_without_verification(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mixed = _mixed_crate_sources(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        ui,
+        "baseline",
+        lambda: (_ for _ in ()).throw(AssertionError("baseline ran")),
+    )
+    monkeypatch.setattr(
+        card_check,
+        "command",
+        lambda *_, **__: (_ for _ in ()).throw(AssertionError("command ran")),
+    )
+
+    batches_a = driver.generate_manifests(mixed, batch_size=2)
+    batches_b = driver.generate_manifests(mixed, batch_size=2)
+    assert batches_a == batches_b
+    expected = sorted(["Ice Bear", KEPT, "Other Bear", "Snow Bear"])
+    assert [name for batch in batches_a for name in batch] == expected
+    assert all(len(batch) <= 2 and batch == sorted(batch) for batch in batches_a)
+
+    prior = driver.Report(["cards_1993", "cards_1995"], "r1", True, "c1")
+    for name in (KEPT, "Ice Bear", "Written Bear"):
+        prior.add(name)
+    prior.failures["Ice Bear"].append(
+        {"outcome": "ui", "bucket": "ui:setup", "detail": "stale"}
+    )
+    prior.settle([KEPT, "Written Bear"], "passed")
+    prior_path = tmp_path / "prior.json"
+    prior.write(prior_path)
+
+    out_dir = tmp_path / "out"
+    parser = argparse.ArgumentParser()
+    register(parser.add_subparsers())
+    args = parser.parse_args(
+        [
+            "ingest-manifest",
+            "--report",
+            str(prior_path),
+            "--outcome",
+            "passed",
+            "--outcome",
+            "ui",
+            "--batch-size",
+            "1",
+            "--out",
+            str(out_dir),
+        ]
+    )
+    assert driver.manifest(args, mixed) == 0
+    files = sorted(out_dir.iterdir())
+    assert [f.name for f in files] == ["manifest-001.json", "manifest-002.json"]
+    combined = [name for f in files for name in driver.load_manifest(f)]
+    assert combined == ["Ice Bear", KEPT]
+
+    with pytest.raises(ValueError, match="--outcome requires --report"):
+        driver.generate_manifests(mixed, outcomes=["passed"])
+    with pytest.raises(ValueError, match="--batch-size"):
+        driver.generate_manifests(mixed, batch_size=0)
+    with pytest.raises(ValueError, match="--limit"):
+        driver.generate_manifests(mixed, limit=0)

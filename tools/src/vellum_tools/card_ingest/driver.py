@@ -42,6 +42,8 @@ Ingest never edits a file it did not write, and never adds an entry to an allowl
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import subprocess
 import tempfile
 import time
@@ -160,19 +162,93 @@ class Selection:
     skipped: Counter[str]
 
 
+def _validate_manifest_names(raw: object) -> list[str]:
+    """Validates that `raw` is a non-empty, sorted, unique list of non-empty card names."""
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("manifest must be a non-empty JSON array of card names")
+    names: list[str] = []
+    for item in raw:
+        if not isinstance(item, str) or not item.strip():
+            raise ValueError("manifest entries must be non-empty strings")
+        names.append(item)
+    if len(set(names)) != len(names):
+        raise ValueError("manifest contains duplicate card names")
+    if names != sorted(names):
+        raise ValueError("manifest card names must be sorted")
+    return names
+
+
+def load_manifest(path: Path) -> list[str]:
+    """Reads and validates an explicit card manifest JSON file."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"cannot read manifest {path}: {error}") from error
+    return _validate_manifest_names(raw)
+
+
+def manifest_sha256(path: Path) -> str:
+    """Returns the SHA-256 hex digest of `path`'s raw bytes."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _skip_reason(
+    record: Json,
+    groups: set_groups.SetGroups,
+    sources: card.Sources,
+    escalations: dict[str, Json],
+) -> str | None:
+    """Returns why `record` is skipped before drafting, or None if it should be drafted."""
+    name = str(record["name"])
+    if groups.card_path(record, sources.cards).is_file():
+        return "has a file"
+    if store_cards.complete(record) is not None:
+        return "complete from the store"
+    if name in escalations:
+        return "escalated"
+    if record.get("layout") not in draft.DRAFTED_LAYOUTS:
+        return f"layout {record.get('layout')}"
+    return None
+
+
 def select(
     crates: Sequence[str],
     sources: card.Sources,
     drafter: draft.Drafter,
-    limit: int | None,
+    limit: int | None = None,
+    manifest: Sequence[str] | None = None,
 ) -> Selection:
     groups = set_groups.SetGroups()
     escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
     skipped: Counter[str] = Counter()
     chosen: list[tuple[Json, draft.Draft]] = []
-    records = sorted(
-        phase_coverage.all_records(sources.store), key=lambda r: str(r["name"])
-    )
+    all_records = phase_coverage.all_records(sources.store)
+    if manifest is not None:
+        if crates:
+            raise ValueError("cannot combine --crate and --manifest")
+        if limit is not None:
+            raise ValueError("cannot combine --limit and --manifest")
+        names = _validate_manifest_names(list(manifest))
+        by_name = {str(r["name"]): r for r in all_records}
+        unknown = [n for n in names if n not in by_name]
+        if unknown:
+            sample = ", ".join(unknown[:5])
+            raise ValueError(f"unknown card(s) in manifest: {sample}")
+        for name in names:
+            record = by_name[name]
+            try:
+                groups.group_of(record)
+            except LookupError as error:
+                raise ValueError(f"card {name!r} has no crate") from error
+            reason = _skip_reason(record, groups, sources, escalations)
+            if reason is not None:
+                skipped[reason] += 1
+            elif not (proposal := drafter.draft(record)).complete:
+                skipped["incomplete draft"] += 1
+            else:
+                chosen.append((record, proposal))
+        return Selection(chosen, skipped)
+    records = sorted(all_records, key=lambda r: str(r["name"]))
     for record in records:
         try:
             crate = groups.group_of(record)
@@ -180,15 +256,9 @@ def select(
             continue
         if crate not in crates:
             continue
-        name = str(record["name"])
-        if groups.card_path(record, sources.cards).is_file():
-            skipped["has a file"] += 1
-        elif store_cards.complete(record) is not None:
-            skipped["complete from the store"] += 1
-        elif name in escalations:
-            skipped["escalated"] += 1
-        elif record.get("layout") not in draft.DRAFTED_LAYOUTS:
-            skipped[f"layout {record.get('layout')}"] += 1
+        reason = _skip_reason(record, groups, sources, escalations)
+        if reason is not None:
+            skipped[reason] += 1
         elif limit is not None and len(chosen) >= limit:
             skipped["past --limit"] += 1
         elif not (proposal := drafter.draft(record)).complete:
@@ -228,7 +298,7 @@ def write(record: Json, proposal: draft.Draft, sources: card.Sources) -> Card:
     """Writes the card's file (`text`)."""
     groups = set_groups.SetGroups()
     path = groups.card_path(record, sources.cards)
-    path.parent.mkdir(exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8") as file:
         file.write(text(record, proposal))
     return Card(engine_name(record), path, groups.group_of(record), proposal, record)
@@ -272,11 +342,17 @@ def report_path(crates: Sequence[str]) -> Path:
     return paths.cache_root() / "phase" / f"ingest-{'-'.join(crates)}.json"
 
 
-def destination_of(report: str | None, crates: Sequence[str]) -> Path:
+def destination_of(
+    report: str | None,
+    crates: Sequence[str],
+    manifest_path: Path | None = None,
+) -> Path:
     """Where the report goes: the default path without `--report`, a file name in the cache's
     `phase/` directory when the value has no directory separator, else the path given.
     """
     if not report:
+        if manifest_path is not None:
+            return paths.cache_root() / "phase" / f"ingest-{manifest_path.stem}.json"
         return report_path(crates)
     if "/" not in report and "\\" not in report:
         return paths.cache_root() / "phase" / report
@@ -308,17 +384,55 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
             f"card ingest: expected start commit {expected or '(empty)'}, found {actual}"
         )
         return 1
-    crates = list(args.crate)
-    destination = destination_of(args.report, crates)
+    crates = list(getattr(args, "crate", None) or [])
+    manifest_arg = getattr(args, "manifest", None)
+    if crates and manifest_arg is not None:
+        print("card ingest: cannot combine --crate and --manifest")
+        return 1
+    if not crates and manifest_arg is None:
+        print("card ingest: one of --crate or --manifest is required")
+        return 1
+    if manifest_arg is not None and getattr(args, "limit", None) is not None:
+        print("card ingest: cannot combine --limit and --manifest")
+        return 1
+    manifest_path = Path(manifest_arg) if manifest_arg is not None else None
+    manifest_names: list[str] | None = None
+    manifest_digest = ""
+    if manifest_path is not None:
+        try:
+            manifest_names = load_manifest(manifest_path)
+            manifest_digest = manifest_sha256(manifest_path)
+        except (ValueError, OSError) as error:
+            print(f"card ingest: {error}")
+            return 1
+    destination = destination_of(args.report, crates, manifest_path)
     try:
         check_writable(destination)
     except OSError as error:
         print(f"card ingest: cannot write the report to {destination}: {error}")
         return 1
     report = Report(crates, phase_coverage.release_of(), args.measure, start_commit)
-    with Timer(report, "total"):
-        run(args, crates, report, sources)
+    try:
+        with Timer(report, "total"):
+            run(
+                args,
+                crates,
+                report,
+                sources,
+                manifest_names=manifest_names,
+                manifest_path=manifest_path,
+                manifest_digest=manifest_digest,
+            )
+    except ValueError as error:
+        print(f"card ingest: {error}")
+        return 1
     return finish(report, destination)
+
+
+def _manifest_crates(names: Sequence[str], sources: card.Sources) -> list[str]:
+    groups = set_groups.SetGroups()
+    by_name = {str(r["name"]): r for r in phase_coverage.all_records(sources.store)}
+    return sorted({groups.group_of(by_name[n]) for n in names if n in by_name})
 
 
 def run(
@@ -326,11 +440,45 @@ def run(
     crates: list[str],
     report: Report,
     sources: card.Sources,
+    *,
+    manifest_names: list[str] | None = None,
+    manifest_path: Path | None = None,
+    manifest_digest: str = "",
 ) -> None:
-    progress.say(f"ingest: selecting and drafting the cards of {len(crates)} crates")
+    if manifest_names is not None:
+        progress.say(
+            f"ingest: selecting and drafting {len(manifest_names)} cards from manifest"
+        )
+    else:
+        progress.say(
+            f"ingest: selecting and drafting the cards of {len(crates)} crates"
+        )
     with Timer(report, "select"):
         drafter = draft.Drafter(sources)
-        selection = select(crates, sources, drafter, args.limit)
+        selection = select(
+            crates, sources, drafter, args.limit, manifest=manifest_names
+        )
+    if manifest_names is not None and manifest_path is not None:
+        report.crates = _manifest_crates(manifest_names, sources)
+        report.selection = {
+            "mode": "manifest",
+            "manifest": str(manifest_path),
+            "manifest_sha256": manifest_digest,
+            "crates": list(report.crates),
+            "requested": len(manifest_names),
+            "selected": len(selection.chosen),
+            "skipped": dict(selection.skipped),
+        }
+    else:
+        selection_meta: dict[str, object] = {
+            "mode": "crate",
+            "crates": list(crates),
+            "selected": len(selection.chosen),
+            "skipped": dict(selection.skipped),
+        }
+        if args.limit is not None:
+            selection_meta["limit"] = args.limit
+        report.selection = selection_meta
     report.note("selected", len(selection.chosen))
     report.note("skipped", dict(selection.skipped))
     if args.dry_run:
@@ -398,3 +546,103 @@ def merge(args: argparse.Namespace) -> int:
         print(f"card ingest-merge: {error}")
         return 1
     return finish(merged, destination_of(args.report, merged.crates))
+
+
+def generate_manifests(
+    sources: card.Sources,
+    drafter: draft.Drafter | None = None,
+    *,
+    reports: Sequence[Report] = (),
+    outcomes: Sequence[str] = (),
+    crates: Sequence[str] = (),
+    batch_size: int | None = None,
+    limit: int | None = None,
+) -> list[list[str]]:
+    """Partitions currently eligible complete drafts (optionally filtered by report outcomes
+    and crates) into deterministic sorted unique card-name manifests without verification.
+    """
+    if batch_size is not None and batch_size < 1:
+        raise ValueError("--batch-size must be at least 1")
+    if limit is not None and limit < 1:
+        raise ValueError("--limit must be at least 1")
+    if outcomes and not reports:
+        raise ValueError("--outcome requires --report")
+    allowed_names: set[str] | None = None
+    if reports:
+        outcome_set = set(outcomes)
+        allowed_names = {
+            name
+            for report in reports
+            for name in report.failures
+            if not outcome_set or report.outcome(name) in outcome_set
+        }
+    groups = set_groups.SetGroups()
+    escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
+    crate_set = set(crates)
+    active_drafter = drafter or draft.Drafter(sources)
+    eligible: list[str] = []
+    for record in sorted(
+        phase_coverage.all_records(sources.store), key=lambda r: str(r["name"])
+    ):
+        name = str(record["name"])
+        if allowed_names is not None and name not in allowed_names:
+            continue
+        try:
+            crate = groups.group_of(record)
+        except LookupError:
+            continue
+        if crate_set and crate not in crate_set:
+            continue
+        if _skip_reason(record, groups, sources, escalations) is not None:
+            continue
+        if not active_drafter.draft(record).complete:
+            continue
+        eligible.append(name)
+    if limit is not None:
+        eligible = eligible[:limit]
+    if not eligible:
+        return []
+    if batch_size is None:
+        return [eligible]
+    return [eligible[i : i + batch_size] for i in range(0, len(eligible), batch_size)]
+
+
+def write_manifests(batches: Sequence[Sequence[str]], out: Path) -> list[Path]:
+    """Writes manifest batches to a single JSON file or a directory of `manifest-NNN.json`."""
+    if not batches:
+        raise ValueError("no eligible cards matched for manifest generation")
+    if len(batches) == 1 and out.suffix == ".json":
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(list(batches[0]), indent=1) + "\n", encoding="utf-8")
+        return [out]
+    out.mkdir(parents=True, exist_ok=True)
+    width = max(3, len(str(len(batches))))
+    written: list[Path] = []
+    for index, batch in enumerate(batches, 1):
+        path = out / f"manifest-{index:0{width}d}.json"
+        path.write_text(json.dumps(list(batch), indent=1) + "\n", encoding="utf-8")
+        written.append(path)
+    return written
+
+
+def manifest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
+    """`card ingest-manifest`: writes partitioned manifests without verification."""
+    try:
+        loaded_reports = [load(Path(p)) for p in args.report]
+        batches = generate_manifests(
+            sources,
+            reports=loaded_reports,
+            outcomes=args.outcome,
+            crates=args.crate,
+            batch_size=args.batch_size,
+            limit=args.limit,
+        )
+        written = write_manifests(batches, Path(args.out))
+    except (ValueError, OSError, json.JSONDecodeError) as error:
+        print(f"card ingest-manifest: {error}")
+        return 1
+    total = sum(len(batch) for batch in batches)
+    print(
+        f"card ingest-manifest: wrote {len(written)} manifest(s) covering {total} card(s)"
+    )
+    return 0

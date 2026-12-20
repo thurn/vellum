@@ -45,6 +45,8 @@ class Report:
     # Each card's outcome when it failed nothing: `kept`, `passed` or `drafted`.
     outcomes: dict[str, str] = field(default_factory=dict)
     notes: dict[str, object] = field(default_factory=dict)
+    # Selection mode and provenance (`crate` or `manifest`, skips, digest).
+    selection: dict[str, object] = field(default_factory=dict)
 
     def add(self, name: str) -> None:
         """Lists a card the run looks at, with no failure yet."""
@@ -122,6 +124,7 @@ class Report:
             },
             "buckets": self.buckets(),
             "notes": self.notes,
+            "selection": self.selection,
         }
 
     def summary(self) -> dict[str, object]:
@@ -177,6 +180,9 @@ def load(path: Path) -> Report:
         if not found["failures"]:
             report.outcomes[name] = str(found["outcome"])
     report.notes = dict(packet["notes"])
+    selection = packet.get("selection")
+    if isinstance(selection, dict):
+        report.selection = dict(selection)
     return report
 
 

@@ -22,11 +22,16 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
             "crates and its own report path. Combine the reports with card ingest-merge."
         ),
     )
-    p.add_argument(
+    selection = p.add_mutually_exclusive_group(required=True)
+    selection.add_argument(
         "--crate",
         action="append",
-        required=True,
         help="a card crate whose cards to ingest, e.g. cards_1993 (repeatable)",
+    )
+    selection.add_argument(
+        "--manifest",
+        metavar="FILE",
+        help="JSON file of sorted unique card names to ingest instead of --crate",
     )
     p.add_argument("--limit", type=int, help="at most this many cards")
     p.add_argument(
@@ -64,6 +69,44 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         help="the shard reports, from one Phase release and commit",
     )
     m.set_defaults(func=merge)
+    g = commands.add_parser(
+        "ingest-manifest",
+        help="partition eligible complete drafts into explicit manifests without verification",
+    )
+    g.add_argument(
+        "--out",
+        required=True,
+        help="output JSON file (for one manifest) or directory (for partitioned manifests)",
+    )
+    g.add_argument(
+        "--report",
+        action="append",
+        default=[],
+        help="restrict to cards from this ingest report (repeatable)",
+    )
+    g.add_argument(
+        "--outcome",
+        action="append",
+        default=[],
+        help="with --report, keep only cards with this outcome (repeatable)",
+    )
+    g.add_argument(
+        "--crate",
+        action="append",
+        default=[],
+        help="restrict to cards in this crate (repeatable)",
+    )
+    g.add_argument(
+        "--batch-size",
+        type=int,
+        help="partition eligible cards into deterministic manifests of at most this size",
+    )
+    g.add_argument(
+        "--limit",
+        type=int,
+        help="take at most this many eligible cards before partitioning",
+    )
+    g.set_defaults(func=manifest)
 
 
 def run(args: argparse.Namespace) -> int:
@@ -76,3 +119,9 @@ def merge(args: argparse.Namespace) -> int:
     from . import driver
 
     return driver.merge(args)
+
+
+def manifest(args: argparse.Namespace) -> int:
+    from . import driver
+
+    return driver.manifest(args)

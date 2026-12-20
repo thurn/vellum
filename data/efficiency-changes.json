@@ -2685,5 +2685,10 @@
     "label": "Listing `client-completion` checks copied game updates and cached recordings that the scan read only once. The scan now skips views marked as non-deciding, validates possible decisions from borrowed payloads and drops each recording after reading it. On the same warm pack, `vellum --completion-list` used 42.78 CPU seconds, down from 83.47 (48.7% less), with byte-identical output for all 13,725 rows across both seats.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just card ingest --manifest` selects an explicit sorted unique list of card names instead of drafting and verifying entire crates, and `just card ingest-manifest` partitions eligible complete drafts (optionally filtered by prior report outcomes) without running verification. On a bounded batch across multiple crates, ingest drafts and verifies only the manifest's cards instead of scanning whole-crate card sets.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
