@@ -76,9 +76,6 @@ pub fn blank_cards(frame: &Frame, context: &Context) -> Vec<Fault> {
 /// The opening chooser presents whole cards. The regular on-screen check allows a partly
 /// visible hand card as long as the player can reach it.
 pub(super) fn opening_cards_on_screen(frame: &Frame, context: &Context) -> Vec<Fault> {
-    if !super::steps::opening_up(frame) {
-        return Vec::new();
-    }
     let left = context.safe_area.left;
     let right = context.size.width - context.safe_area.right;
     let in_motion = StateBits::MOVING | StateBits::HELD | StateBits::RAISED;

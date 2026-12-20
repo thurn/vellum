@@ -335,25 +335,73 @@ pub fn card_of(frame: &Frame, slot: usize) -> Option<u32> {
         .and_then(|index| u32::try_from(index).ok())
 }
 
-/// Whether `frame` draws the opening's screen (`screens::opening::SCREEN_NAME`). A step that
-/// plays wholly while it does is not judged by "every step shown": the opening shows the hands
-/// dealt, the mulligans and the cards put back, over a table that plays them beneath it, as the
-/// web interface's stage audit counts every step under its opening as shown (`seen` in
-/// `ui/scripts/stage-audit.mjs`).
-#[must_use]
-pub fn opening_up(frame: &Frame) -> bool {
-    (frame.resolved.iter()).any(|element| {
-        element.role == Role::Region
-            && frame.name(element.name) == game_hud::screens::opening::SCREEN_NAME
-    })
+/// The frame shared by the card checks and all the step samples at one replay time.
+pub struct Visibility<'a> {
+    frame: &'a Frame,
+    opening: std::cell::OnceCell<bool>,
 }
 
-/// The scene object in `slot` as `frame`, drawn at `t` in a window of `size`, shows it.
+impl<'a> Visibility<'a> {
+    #[must_use]
+    pub fn new(frame: &'a Frame) -> Self {
+        Self {
+            frame,
+            opening: std::cell::OnceCell::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn frame(&self) -> &'a Frame {
+        self.frame
+    }
+
+    /// The opening shows the hands dealt, the mulligans and the cards put back in
+    /// place of the table's steps. Only scan the frame if a check needs this answer.
+    #[must_use]
+    pub fn opening_up(&self) -> bool {
+        *self.opening.get_or_init(|| {
+            self.frame.resolved.iter().any(|element| {
+                element.role == Role::Region
+                    && self.frame.name(element.name) == game_hud::screens::opening::SCREEN_NAME
+            })
+        })
+    }
+}
+
+/// The scene object in `slot` as the frame at `t` in a window of `size` shows it.
 #[must_use]
-pub fn sample(frame: &Frame, slot: usize, t: u64, size: Size, audit: Audit) -> Option<Sample> {
+pub fn sample(
+    visibility: &Visibility<'_>,
+    slot: usize,
+    t: u64,
+    size: Size,
+    audit: Audit,
+) -> Option<Sample> {
+    let frame = visibility.frame;
     let index = card_of(frame, slot)?;
     let element = &frame.resolved[index as usize];
     let rect = bounds(element);
+    let hidden = if visibility.opening_up() {
+        None
+    } else {
+        hidden_by_table(frame, index, rect, size, audit)
+    };
+    Some(Sample {
+        t,
+        rect,
+        seen: hidden.is_none(),
+        hidden,
+    })
+}
+
+fn hidden_by_table(
+    frame: &Frame,
+    index: u32,
+    rect: Rect,
+    size: Size,
+    audit: Audit,
+) -> Option<&'static str> {
+    let element = &frame.resolved[index as usize];
     // On screen when any of five points of it is, as the web interface's audit measures it: its
     // centre and the points a fifth of the way in from each corner. A card held partly past an
     // edge of the window, as the opponent's hand is, is on screen.
@@ -361,16 +409,26 @@ pub fn sample(frame: &Frame, slot: usize, t: u64, size: Size, audit: Audit) -> O
         let point = Vec2::new(rect.x + rect.width * x, rect.y + rect.height * y);
         point.x >= 0.0 && point.y >= 0.0 && point.x <= size.width && point.y <= size.height
     });
+    if !inside {
+        return Some("outside the window");
+    }
+    if element.opacity <= audit.transparent {
+        return Some("transparent");
+    }
+
+    // Both the pile and the moving batch use the card at the same point.
+    let moving = element.state.has(StateBits::MOVING);
+    let top = if element.count == 0 || moving {
+        let centre = Vec2::new(rect.x + 0.5 * rect.width, rect.y + 0.5 * rect.height);
+        hit(frame, centre).map(|i| &frame.resolved[i as usize])
+    } else {
+        None
+    };
     // A buried copy is shown when the pile's visible top shows its face. A collapsed
     // battlefield row hides the pile count, so use the face and the deliberate overlap
     // to distinguish a copy from a different card that the row hides.
     let shown_by_pile = element.count == 0
-        && hit(
-            frame,
-            Vec2::new(rect.x + 0.5 * rect.width, rect.y + 0.5 * rect.height),
-        )
-        .is_some_and(|top| {
-            let top = &frame.resolved[top as usize];
+        && top.is_some_and(|top| {
             let same_face_in_collapsed_row = top.count == 1
                 && element.state.has(OVERLAPPED)
                 && element.face.is_some()
@@ -384,36 +442,18 @@ pub fn sample(frame: &Frame, slot: usize, t: u64, size: Size, audit: Audit) -> O
     // A card flying with others to the same place, as a hand and a graveyard shuffled into a
     // library do, is shown by the card of its batch that covers it: the batch is seen moving
     // as one, as a buried copy is seen in its pile.
-    let centre = Vec2::new(rect.x + 0.5 * rect.width, rect.y + 0.5 * rect.height);
-    let shown_by_batch = element.state.has(StateBits::MOVING)
-        && hit(frame, centre).is_some_and(|top| {
-            let top = &frame.resolved[top as usize];
+    let shown_by_batch = moving
+        && top.is_some_and(|top| {
             top.state.has(StateBits::MOVING)
                 && top.role == element.role
                 && top.place == element.place
                 && top.opacity > audit.transparent
         });
-    // While the opening's screen is up, it shows the hands dealt, the mulligans and the cards
-    // put back, over a table that plays them beneath it or holds its hand below the window, so
-    // every card counts as seen, as the web interface's stage audit counts it (`seen` in
-    // `ui/scripts/stage-audit.mjs`).
-    let hidden = if opening_up(frame) {
-        None
-    } else if !inside {
-        Some("outside the window")
-    } else if element.opacity <= audit.transparent {
-        Some("transparent")
-    } else if !shown_by_pile && !shown_by_batch && covered(frame, index) > 1.0 - audit.seen {
+    if !shown_by_pile && !shown_by_batch && covered(frame, index) > 1.0 - audit.seen {
         Some("covered")
     } else {
         None
-    };
-    Some(Sample {
-        t,
-        rect,
-        seen: hidden.is_none(),
-        hidden,
-    })
+    }
 }
 
 /// Whether the step numbered `number` of `script` moves its subject from a place on the window

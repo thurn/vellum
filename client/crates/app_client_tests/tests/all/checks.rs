@@ -503,3 +503,87 @@ fn shared_frame_check_reuse_matches_standalone_checks() {
     let second = settled.frame().resolved.clone();
     assert_eq!(first, second);
 }
+
+/// The Plains flies for 400 ms. The discard starts with it or after the other
+/// beats. A later draw starts after both sampling windows have closed.
+fn visibility_page(together: bool, delay: f64, duration: f64) -> Page {
+    let (start, cards) = before();
+    let (mut after, mut timings) = three_beats(&start, cards);
+    let mut script = after.view.script.take().expect("the three beats");
+    timings[0].duration = 400.0;
+    let (mut both, mut extra) = crate::common::discard(&after, cards);
+    let discard = both.view.script.take().expect("a discard").beats.remove(0);
+    extra[0].duration = duration;
+    extra[0].delay = delay;
+    if together {
+        script.beats[0].extend(discard);
+        timings.insert(1, extra.remove(0));
+    } else {
+        script.beats.push(discard);
+        timings.extend(extra);
+    }
+    script.timing = timings;
+    both.view.script = Some(script);
+    let (mut draw, timings) = crate::common::draw(&both, cards);
+    draw.view.script.as_mut().expect("a draw").timing = timings;
+    let mut messages = Vec::from([&start, &both, &draw].map(FixtureMessage::game_update));
+    messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(messages).into(),
+        Side::YOU,
+        SIZE,
+    )
+    .expect("the views can be read");
+    page.set_tick(app_client::driver::Duration(50 * MS));
+    page.plant(Planted::Unseen, 750 * MS)
+        .expect("the Plains is flying");
+    page
+}
+
+#[test]
+fn visibility_samples_each_flight_until_its_own_window_closes() {
+    // With a 50 ms tick and a 150 ms tail, the two flights contribute 11 and
+    // 9 samples. The final draw contributes 9 through the end of the recording.
+    for (together, frames, visibility_only, ticks) in [(false, 37, 20, 48), (true, 29, 12, 42)] {
+        let mut page = visibility_page(together, 0.0, 300.0);
+        let sparse = page.check_all(Mode::AtCheckTimes);
+        let every = page.check_all(Mode::EveryTick);
+        assert_eq!(
+            (sparse.frames, sparse.visibility_only_frames),
+            (frames, visibility_only)
+        );
+        assert_eq!((every.frames, every.visibility_only_frames), (ticks, 0));
+        for checked in [&sparse, &every] {
+            let count = checked.judged.of(Rule::StepShown);
+            assert_eq!((count.elements, count.frames), (3, 29));
+            let faults = of(checked, Rule::StepShown);
+            assert_eq!(faults.len(), 1);
+            assert_eq!(faults[0].at, 400 * MS);
+            assert_eq!(faults[0].elements[0].locator, "card \"Plains\" #5");
+            assert!(faults[0].message.contains("was seen in 0 of 9 frames"));
+        }
+        assert_eq!(of(&sparse, Rule::StepShown), of(&every, Rule::StepShown));
+        assert_eq!(
+            page.check_over_time_both(),
+            (
+                page.check_over_time(Mode::AtCheckTimes),
+                page.check_over_time(Mode::EveryTick)
+            )
+        );
+    }
+}
+
+#[test]
+fn a_flight_ending_on_its_only_tick_is_judged() {
+    // The discard plays from 449 to 450 ms. Only the tick at its end can
+    // qualify it for judging. Its tail includes 500 and 550 ms but excludes
+    // 600 ms, even though the Plains still needs a sample then.
+    let mut page = visibility_page(true, 49.0, 1.0);
+    let discard = &page.steps()[1];
+    assert_eq!((discard.from, discard.to), (449 * MS, 450 * MS));
+    for mode in [Mode::AtCheckTimes, Mode::EveryTick] {
+        let count = page.check_all(mode).judged.of(Rule::StepShown);
+        assert_eq!((count.elements, count.frames), (3, 11 + 3 + 9));
+    }
+}

@@ -1,5 +1,10 @@
 [
   {
+    "label": "Sharing the opening screen and card hit checks and skipping inactive steps cut visibility sampling from 5.25 to 5.12 CPU seconds across four interleaved replay fixtures in both check modes.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Waiting replay checks register with the landing-tree allocator so the next released tree goes to a live replay ahead of fresh background work, clearing on grant, stop, timeout or death and reporting blocking holders on timeout.",
     "metric": "ignite.land-other-minutes",
     "expect": "down"

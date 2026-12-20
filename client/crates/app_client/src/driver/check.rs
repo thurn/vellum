@@ -7,12 +7,14 @@
 //! sampled for "every step shown". Both plays are the same, because a recording plays on its own
 //! clock, whenever its frames are drawn.
 
+mod visibility;
+
 use std::collections::BTreeSet;
 
 use super::{Capture, DriverError, Page, StepMoment};
 use game_play::play::record::{Plant, Planted, ScriptRecord};
-use game_probe::agent::schedule;
-use game_probe::agent::steps::{self, Found, Sample, card_of, sample, step_nanoseconds};
+use game_probe::agent::steps::{self, Found, Sample, Visibility, card_of, step_nanoseconds};
+use game_probe::agent::{check_with, schedule};
 use game_table::table::Camera;
 use kit_base::data::Audit;
 use kit_frame::frame::Frame;
@@ -67,7 +69,7 @@ struct Judged {
     /// Whether any frame was evaluated while it played.
     evaluated: bool,
     /// Whether every frame evaluated while it played drew the opening's screen
-    /// (`steps::opening_up`), which shows what the step does in its place.
+    /// (`Visibility::opening_up`), which shows what the step does in its place.
     under_opening: bool,
 }
 
@@ -231,18 +233,15 @@ impl Page {
             .collect();
         let history = played.client.history();
         let audit = played.client.data().audit;
-        let mut sparse_tally = agent::Judged::default();
-        let mut every_tally = agent::Judged::default();
-        for script in history {
-            steps::count_script(&mut sparse_tally, script);
-            steps::count_script(&mut every_tally, script);
-        }
+        let mut sparse_tally = script_counts(history);
+        let mut every_tally = sparse_tally;
         let mut page = self.fresh(true);
         page.set_looking(true);
         let (mut sparse_faults, mut every_faults) = (Vec::new(), Vec::new());
         let mut sparse_anchors = game_probe::agent::LifeAnchors::default();
         let mut every_anchors = game_probe::agent::LifeAnchors::default();
         let mut named: Vec<Vec<Subject>> = vec![Vec::new(); found.len()];
+        let mut window = visibility::Window::new(&judged);
         for &t in &all {
             page.advance_to(t);
             let mut context = page.context();
@@ -269,7 +268,8 @@ impl Page {
                 every_anchors.check(frame, &context, &mut every_tally, &mut every_faults);
             }
             if sampled.contains(&t) {
-                sample_judged(&mut judged, history, frame, t, size, audit);
+                let visibility = Visibility::new(frame);
+                window.sample(&mut judged, history, &visibility, t, size, audit);
             }
             if naming.contains(&t) {
                 record_named(&mut named, &found, frame, t);
@@ -359,10 +359,7 @@ impl Page {
         } = schedule;
         let history = played.client.history();
         let audit = played.client.data().audit;
-        let mut tally = agent::Judged::default();
-        for script in history {
-            steps::count_script(&mut tally, script);
-        }
+        let mut tally = script_counts(history);
 
         self.set_looking(true);
         // A frame is a function of the clock and the inputs (`Client::frame`), so the pass draws
@@ -379,6 +376,7 @@ impl Page {
         let mut reach_scratch = kit_scene::hit::Scratch::default();
         let mut prev_nav = None;
         let mut prev_reachable: Option<(f32, bool)> = None;
+        let mut window = visibility::Window::new(&judged);
         for &t in &all {
             self.advance_to(t);
             let mut context = self.context();
@@ -386,6 +384,7 @@ impl Page {
             let size = self.size;
             self.frame_once();
             let frame = self.client.last_frame();
+            let visibility = Visibility::new(frame);
             if checked.contains(&t) {
                 observe(frame);
                 game_probe::agent::face_check::check_frame(&face_checks, frame, t, &mut faults);
@@ -402,7 +401,7 @@ impl Page {
                         free_rects: nav_listing.resting_free_rects(frame),
                         scratch: &mut reach_scratch,
                     };
-                    faults.extend(game_probe::agent::check_with(frame, &context, &mut reuse));
+                    faults.extend(check_with(&visibility, &context, &mut reuse));
                     if !skip_reachable {
                         let overlaps = nav_listing.resting_overlaps(frame);
                         self.check_pointer_route_with(&context, overlaps, &mut faults);
@@ -430,7 +429,7 @@ impl Page {
                 }
             }
             if sampled.contains(&t) {
-                sample_judged(&mut judged, history, frame, t, size, audit);
+                window.sample(&mut judged, history, &visibility, t, size, audit);
             }
             if naming.contains(&t) {
                 record_named(&mut named, &found, frame, t);
@@ -619,25 +618,12 @@ fn times(given_at: &[u64], client: &crate::Client, end: u64) -> Vec<u64> {
     )
 }
 
-fn sample_judged(
-    judged: &mut [Judged],
-    history: &[ScriptRecord],
-    frame: &Frame,
-    t: u64,
-    size: kit_ui::input::Size,
-    audit: Audit,
-) {
-    for step in judged.iter_mut().filter(|s| s.from <= t && t < s.until) {
-        let slot = history[step.script].steps[step.step]
-            .subject
-            .expect("only steps with a subject are judged");
-        step.evaluated |= t <= step.to;
-        step.under_opening &= t > step.to || steps::opening_up(frame);
-        if let Some(s) = sample(frame, slot, t, size, audit) {
-            step.samples.push(s);
-            step.subject.get_or_insert_with(|| subject(frame, slot));
-        }
+fn script_counts(history: &[ScriptRecord]) -> agent::Judged {
+    let mut tally = agent::Judged::default();
+    for script in history {
+        steps::count_script(&mut tally, script);
     }
+    tally
 }
 
 fn record_named(

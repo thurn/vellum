@@ -25,7 +25,7 @@ use vellum_protocol::protocol::Side;
 pub fn check(frame: &Frame, context: &Context) -> Vec<Fault> {
     let mut scratch = kit_scene::hit::Scratch::default();
     check_with(
-        frame,
+        &steps::Visibility::new(frame),
         context,
         &mut checks::ReachableReuse {
             skip_reachable: false,
@@ -39,13 +39,16 @@ pub fn check(frame: &Frame, context: &Context) -> Vec<Fault> {
 /// [`check`], reusing prebuilt resting geometry and cache state for `reachable`.
 #[must_use]
 pub fn check_with(
-    frame: &Frame,
+    visibility: &steps::Visibility<'_>,
     context: &Context,
     reuse: &mut checks::ReachableReuse<'_>,
 ) -> Vec<Fault> {
+    let frame = visibility.frame();
     let mut faults = checks::check_with(frame, context, reuse);
     faults.extend(blank_cards(frame, context));
-    faults.extend(cards::opening_cards_on_screen(frame, context));
+    if visibility.opening_up() {
+        faults.extend(cards::opening_cards_on_screen(frame, context));
+    }
     faults.extend(row_overlaps(frame, context));
     faults
 }
