@@ -7248,21 +7248,22 @@ as a fleet worker, so the work token reads any ticket
 (`GET /cloud/v1/tickets/{id}`) and its attachments (`GET /cloud/v1/attachments`
 and `GET /cloud/v1/attachments/{name}`, each for the ticket `?ticket=<id>`
 names, or the session's own), comments on any ticket
-(`POST /cloud/v1/comments`), tells any ticket's holder (`POST /cloud/v1/tells`)
-and files tickets (`POST /cloud/v1/tickets`). Each of these runs the private
-API's own handling with the writer taken from the token: the machine
-`cloud-<session>` and the session as the actor. It never reads a machine token
-or `X-Actor`. The work token also sends the session's own ticket's saved work as
-a git bundle (`PUT /cloud/v1/bundle`). The hub's machine pushes the bundle,
-because the container's GitHub proxy accepts only branches. A leaked work token
-is limited by its lifetime, by redaction and by the listener's limits: a
-landing, release or close of the ticket revokes it, it ends 24 hours after it
-was minted at the latest, the hub redacts anything shaped like a token from
-digests, transcripts and what a session writes on a ticket, and the listener has
-body limits and a request rate per token. The report token posts only to the
-three reporting routes below, and expires 2 hours after the work token ends. A
-route refuses a token of the other scope, and the listener answers 404 to every
-other path.
+(`POST /cloud/v1/comments`), tells any ticket's holder (`POST /cloud/v1/tells`),
+files tickets (`POST /cloud/v1/tickets`), and for a coordinator uploads
+attachments to its own ticket or its direct parent
+(`POST /cloud/v1/attachments`). Each of these runs the private API's own
+handling with the writer taken from the token: the machine `cloud-<session>` and
+the session as the actor. It never reads a machine token or `X-Actor`. The work
+token also sends the session's own ticket's saved work as a git bundle
+(`PUT /cloud/v1/bundle`). The hub's machine pushes the bundle, because the
+container's GitHub proxy accepts only branches. A leaked work token is limited
+by its lifetime, by redaction and by the listener's limits: a landing, release
+or close of the ticket revokes it, it ends 24 hours after it was minted at the
+latest, the hub redacts anything shaped like a token from digests, transcripts
+and what a session writes on a ticket, and the listener has body limits and a
+request rate per token. The report token posts only to the three reporting
+routes below, and expires 2 hours after the work token ends. A route refuses a
+token of the other scope, and the listener answers 404 to every other path.
 
 **Reporting.** The repository's hooks in `.claude/settings.json` run
 `tools/src/vellum_tools/cloud_report.py` before and after every tool call and at
@@ -7515,14 +7516,15 @@ from.
 **Ticket commands.** In a cloud session, `ignite ticket show`,
 `ignite ticket comment`, `ignite ticket create` (with `--parent` too),
 `ignite ticket update` of the session's own ticket, `ignite ticket batch` of
-`create`, `update` and `dep_add` operations, `ignite ticket attachment list` and
-`ignite ticket attachment get` and `ignite ticket maintenance` of the session's
-own round reach the cloud listener with the work token, and `ignite tell` runs
-on the hub with the session as its sender. Reads, comments, tells and creates
-work on any ticket as they do on a fleet machine. An urgent `ignite tell --now`
-marks the comment as a fleet machine's does but does not wait to hear what the
-holder's daemon did. Every other ticket verb, such as `ignite ticket list`,
-fails with `not available in a cloud session`.
+`create`, `update` and `dep_add` operations, `ignite ticket attach` on a
+coordinator's own ticket or its direct parent, `ignite ticket attachment list`
+and `ignite ticket attachment get` and `ignite ticket maintenance` of the
+session's own round reach the cloud listener with the work token, and
+`ignite tell` runs on the hub with the session as its sender. Reads, comments,
+tells and creates work on any ticket as they do on a fleet machine. An urgent
+`ignite tell --now` marks the comment as a fleet machine's does but does not
+wait to hear what the holder's daemon did. Every other ticket verb, such as
+`ignite ticket list`, fails with `not available in a cloud session`.
 
 An update from a cloud session must name the session's own ticket, and it may
 change only these things on it:
@@ -7555,8 +7557,15 @@ adds it with `ignite ticket update <id> --add-label coordinator`, or a planner
 sets it when it files the ticket. When a filer's batch already makes its held
 ticket wait on a new ticket, the hub does not also make the new ticket wait on
 the held one, as it otherwise does for a follow-up filed under the same parent
-(the two edges would form a cycle). `ignite_hub::routes::cloud_work` holds the
-route's checks.
+(the two edges would form a cycle). A coordinator may also upload attachments
+with `ignite ticket attach` to its own ticket or its direct parent through
+`POST /cloud/v1/attachments?ticket=<id>&name=<name>[&caption=<text>]`, which
+enforces the same file validation, deduplication, size limit, storage budget and
+private visibility as the private upload route and refuses every other target
+ticket and every session without the `coordinator` label. To let a measuring
+coordinator run in the cloud in a future round, a fleet writer adds the
+`coordinator` label to it (`ignite ticket update <id> --add-label coordinator`).
+`ignite_hub::routes::cloud_work` holds the route's checks.
 
 A cloud session ends its own ticket as a fleet worker does: `ignite land`,
 `ignite release`, or `ignite close` for a ticket with nothing to land, such as

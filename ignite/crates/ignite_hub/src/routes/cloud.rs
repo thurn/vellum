@@ -191,6 +191,14 @@ pub fn handle(
             maintenance_round(conn, grant, call, now)
         }
         CloudRouteKind::Attachments => cloud_work::attachments(conn, grant, call.query),
+        CloudRouteKind::UploadAttachment => cloud_work::upload_attachment(
+            conn,
+            grant,
+            call.query,
+            call.body,
+            files.attachments,
+            now,
+        ),
         CloudRouteKind::Bundle => cloud_work::bundle(conn, grant, call.body, files, now),
         CloudRouteKind::Claim => cloud_work::claim(conn, grant, call.body, now),
         CloudRouteKind::Landed => cloud_work::landed(conn, grant, call.body, files, now),

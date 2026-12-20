@@ -419,3 +419,115 @@ fn the_cloud_ledger_lists_a_cloud_landing_with_its_peaks() {
         "{text}"
     );
 }
+
+fn start_cloud_session(hubs: &Hubs, ticket: &str, name: &str) -> Hub {
+    let dir = CloudDir {
+        path: hubs.dir.join(name),
+    };
+    let code = hubs.code_for(ticket);
+    let started = start_with(&dir, ticket, &code, &hubs.listener(), |id| {
+        run(&cloud_hub(&dir), &format!("show {id}"))
+    });
+    assert_eq!(started.exit, Exit::Success, "{}", started.text);
+    cloud_hub(&dir)
+}
+
+#[test]
+fn a_cloud_coordinator_attaches_reports_to_its_direct_parent_and_other_writes_stay_refused() {
+    let hubs = Hubs::start("coord-attach");
+    let epic = hubs.create("Phase", None);
+    let coord = hubs.create("Measure", Some(&epic));
+    let other = hubs.create("Unrelated", None);
+    let worker = hubs.create("Worker", Some(&epic));
+    let labeled = hubs.fleet(&format!("update {coord} --add-label coordinator"));
+    assert_eq!(labeled.exit, Exit::Success, "{}", labeled.text);
+
+    let report_path = hubs.dir.join("ingest-measure-round4.json");
+    let summary_path = hubs.dir.join("ingest-measure-round4.summary.json");
+    let report = json!({"crates": 12, "complete": 10}).to_string();
+    let summary = json!({"complete": 10, "blocked": 2}).to_string();
+    std::fs::write(&report_path, &report).unwrap();
+    std::fs::write(&summary_path, &summary).unwrap();
+
+    let hub = start_cloud_session(&hubs, &coord, "coord-cloud");
+
+    // The coordinator attaches both JSON files to its direct parent and retrieves them.
+    let attached = run(
+        &hub,
+        &format!(
+            "attach {epic} {} {}",
+            report_path.display(),
+            summary_path.display()
+        ),
+    );
+    assert_eq!(attached.exit, Exit::Success, "{}", attached.text);
+    let listed = run(&hub, &format!("attachment list {epic}"));
+    assert_eq!(listed.exit, Exit::Success, "{}", listed.text);
+    assert_eq!(
+        listed.json.unwrap()["attachments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    for (name, expected) in [
+        ("ingest-measure-round4.json", &report),
+        ("ingest-measure-round4.summary.json", &summary),
+    ] {
+        let fetched = hubs.dir.join(format!("fetched-{name}"));
+        let got = run(
+            &hub,
+            &format!("attachment get {epic} {name} -o {}", fetched.display()),
+        );
+        assert_eq!(got.exit, Exit::Success, "{}", got.text);
+        assert_eq!(&read(&fetched), expected);
+    }
+
+    // Retrying the same upload does not duplicate the attachment on the epic.
+    let retry = run(
+        &hub,
+        &format!("attach {epic} {} --no-comment", report_path.display()),
+    );
+    assert_eq!(retry.exit, Exit::Success, "{}", retry.text);
+    let listed = run(&hub, &format!("attachment list {epic}"));
+    assert_eq!(
+        listed.json.unwrap()["attachments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    // Uploading to its own ticket succeeds; an unrelated ticket is refused by the hub.
+    let own = run(
+        &hub,
+        &format!("attach {coord} {} --no-comment", summary_path.display()),
+    );
+    assert_eq!(own.exit, Exit::Success, "{}", own.text);
+    let unrelated = run(
+        &hub,
+        &format!("attach {other} {} --no-comment", report_path.display()),
+    );
+    assert_eq!(unrelated.exit, Exit::Usage, "{}", unrelated.text);
+
+    // Other raw-bytes writes remain refused in a cloud session.
+    let Err(raw_refused) = hub.post_bytes(
+        &["tickets", &epic, "other"],
+        &[],
+        report.as_bytes(),
+        "application/json",
+    ) else {
+        panic!("other post_bytes paths must be refused in a cloud session");
+    };
+    assert_eq!(raw_refused.exit, Exit::Usage);
+    assert_eq!(raw_refused.message, CLOUD_REFUSAL);
+
+    // A cloud session whose ticket is not labeled coordinator is refused.
+    let worker_hub = start_cloud_session(&hubs, &worker, "worker-cloud");
+    let refused = run(
+        &worker_hub,
+        &format!("attach {epic} {} --no-comment", report_path.display()),
+    );
+    assert_eq!(refused.exit, Exit::Usage, "{}", refused.text);
+}

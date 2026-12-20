@@ -41,7 +41,7 @@ use ignite_store::hub::{attachments, tickets};
 use super::{BundleTarget, CloudFiles, MAX_BUNDLE_BYTES, cloud_writer, failure, redact_text};
 use crate::attachments::AttachmentFiles;
 use crate::routes::Response;
-use crate::routes::attachments::file_response;
+use crate::routes::attachments::{file_response, store_upload};
 use crate::routes::dispatch::{
     CloudWorker, claim_for_cloud, close_for_cloud, land_for_cloud, release_for_cloud,
 };
@@ -162,6 +162,66 @@ pub(super) fn attachment(
         }
     }
     failure(404, "no such attachment")
+}
+
+/// `POST /cloud/v1/attachments[?ticket=<id>&name=<name>&caption=<text>]`: uploads an attachment
+/// for a declared coordinator to its own ticket or its direct parent, applying the private upload
+/// route's validation, deduplication, size and storage budget rules.
+pub(super) fn upload_attachment(
+    conn: &mut Connection,
+    grant: &Grant,
+    query: &[(String, String)],
+    body: &[u8],
+    files: &AttachmentFiles,
+    now: Timestamp,
+) -> Response {
+    let own = match tickets::load(conn, grant.ticket.as_str()) {
+        Ok(Some(ticket)) => ticket,
+        Ok(None) => return not_found(),
+        Err(error) => return failure(500, &error.to_string()),
+    };
+    if !own.labels.iter().any(|label| label == COORDINATOR_LABEL) {
+        return failure(
+            403,
+            &format!(
+                "only a ticket labeled {COORDINATOR_LABEL} may upload attachments from a cloud \
+                 session"
+            ),
+        );
+    }
+    let target = match attachment_ticket(conn, grant, query) {
+        Ok(ticket) => ticket,
+        Err(response) => return response,
+    };
+    if target != grant.ticket && own.parent.as_ref() != Some(&target) {
+        return failure(
+            403,
+            &format!(
+                "a coordinator uploads attachments only to its own ticket {} or its direct \
+                 parent, not {target}",
+                grant.ticket
+            ),
+        );
+    }
+    let requested_name = query
+        .iter()
+        .find(|(key, _)| key == "name")
+        .map_or("", |(_, value)| value.as_str());
+    let caption = query
+        .iter()
+        .find(|(key, _)| key == "caption")
+        .map(|(_, value)| redact_text(value));
+    let writer = cloud_writer(grant);
+    store_upload(
+        conn,
+        &target,
+        &writer.actor,
+        requested_name,
+        caption.as_deref(),
+        body,
+        files,
+        now,
+    )
 }
 
 /// `POST /cloud/v1/comments`: a [`CloudComment`] on the ticket it names, or on the token's own

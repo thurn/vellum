@@ -7,14 +7,12 @@
 //! prompt carries ([`CloudLaunch::code`]) at `POST /cloud/v1/exchange`:
 //!
 //! - the [`TokenScope::Work`] token reads and comments on any ticket, tells any ticket's holder
-//!   and files tickets, as a fleet worker does, and sends its own ticket's saved work, claims,
-//!   lands, releases and closes it, asks for delegated commands ([`crate::protocol::delegation`]), and
-//!   reads the fleet's result cache and check history, requests verification of a staging
-//!   failure and sends its own commands' records, and when its ticket is a maintenance round
-//!   reads the round's context and merges the round's notes into its playbook
-//!   ([`crate::maintenance`]); it
-//!   is revoked when the ticket lands, is released or closes, and 24 hours after it was minted
-//!   at the latest;
+//!   and files tickets, as a fleet worker does, sends its own ticket's saved work, claims, lands,
+//!   releases and closes it, asks for delegated commands ([`crate::protocol::delegation`]), reads
+//!   the fleet's result cache and check history, requests verification of a staging failure, sends
+//!   its own commands' records, and when its ticket is a maintenance round reads the round's
+//!   context and merges its notes into the playbook ([`crate::maintenance`]); it is revoked when
+//!   the ticket lands, is released or closes, and 24 hours after it was minted at the latest;
 //! - the [`TokenScope::Report`] token posts the transcript digest, usage, one whole transcript
 //!   and terminal gate failures. It expires 2 hours after the work token ends.
 //!
@@ -23,10 +21,9 @@
 //! starts sessions from in the hub setting [`routine_setting`].
 //!
 //! Sessions run with one of two providers ([`CloudProvider`]). Automatic dispatch starts only
-//! Claude sessions. The operator's manual launch may name Codex instead, and then the launcher
-//! starts a native Codex Cloud thread through `[pool.cloud.codex]`. The provider is kept on the
-//! cloud's reservation of the ticket, and the hub refuses to mint a code for, or register, a
-//! session of any other provider than the reservation's.
+//! Claude sessions; manual launch may name Codex to start a Codex Cloud thread via
+//! `[pool.cloud.codex]`. The provider is kept on the ticket's cloud reservation, and the hub
+//! refuses to mint a code for or register a session of any other provider.
 
 use serde::{Deserialize, Serialize};
 
@@ -104,6 +101,8 @@ cloud_routes! {
     // The attachments of the ticket `?ticket=<id>` names (the token's own without it) and of
     // its ancestors, as a list of `Attachment`.
     Attachments => ("GET", "/attachments", Some(TokenScope::Work)),
+    // Uploads an attachment to a coordinator's own ticket or its direct parent (`?ticket=<id>`).
+    UploadAttachment => ("POST", "/attachments", Some(TokenScope::Work)),
     // One attachment's file, from the nearest ticket in that chain that has that name.
     Attachment => ("GET", "/attachments/{name}", Some(TokenScope::Work)),
     // The ticket's saved work as a git bundle in the body, answered with `BundleStored`. The hub

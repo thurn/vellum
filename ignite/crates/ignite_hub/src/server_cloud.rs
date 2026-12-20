@@ -15,6 +15,7 @@ use std::io::Read;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
+use ignite_core::protocol::attachments::MAX_ATTACHMENT_BYTES;
 use ignite_core::protocol::cloud::CloudRouteKind;
 use ignite_core::time::Timestamp;
 
@@ -189,6 +190,7 @@ fn body_limit(kind: CloudRouteKind) -> u64 {
     match kind {
         CloudRouteKind::Transcript => MAX_TRANSCRIPT_BYTES,
         CloudRouteKind::Exchange => MAX_EXCHANGE_BODY,
+        CloudRouteKind::UploadAttachment => MAX_ATTACHMENT_BYTES,
         // Two short evidence fields, even when JSON escapes each byte.
         CloudRouteKind::GateFailure => 16 * 1024,
         CloudRouteKind::BaselineFailure => 4 * 1024,

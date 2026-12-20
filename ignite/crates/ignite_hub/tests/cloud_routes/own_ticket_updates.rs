@@ -404,3 +404,249 @@ fn assert_playbook_is_read_only(
     let reply = private_post(hubs, "/maintenance/apply", &json!({"round": busy}));
     assert_eq!(reply.status, 403, "{}", reply.text());
 }
+
+/// A declared coordinator uploads JSON reports to its direct parent or its own ticket and
+/// retrieves them without duplicating on retry, while unrelated tickets, invalid files,
+/// oversized bodies and unqualified sessions are refused.
+#[test]
+fn a_coordinator_uploads_and_retrieves_reports_on_itself_and_its_direct_parent() {
+    let hubs = Hubs::start("coord-attachments");
+    let grandparent = hubs.create("Grandparent", None);
+    let epic = hubs.create("Direct epic", Some(&grandparent));
+    let coord = hubs.create("Measure", Some(&epic));
+    let sibling = hubs.create("Sibling", Some(&epic));
+    let child = hubs.create("Child", Some(&coord));
+    let worker = hubs.create("Plain worker", Some(&epic));
+    let other = hubs.create("Unrelated", None);
+    hubs.batch(&json!([
+        {"op": "update", "id": coord, "add_labels": ["coordinator"]}
+    ]));
+
+    let tokens = hubs.session(&coord);
+    let work = Some(tokens.work.as_str());
+    let summary = br#"{"complete":10140,"blocked":42}"#;
+    let report = br#"{"crates":["cards_1993"],"buckets":{"ok":10140}}"#;
+
+    // Upload JSON summary and report to the direct parent, then retrieve both.
+    let up_summary = hubs.cloud(
+        "POST",
+        &format!("/attachments?ticket={epic}&name=summary.json&caption=Round%204"),
+        work,
+        summary,
+    );
+    assert_eq!(up_summary.status, 200, "{}", up_summary.text());
+    assert_eq!(up_summary.json()["ticket"], epic.as_str());
+    assert_eq!(up_summary.json()["name"], "summary.json");
+    assert_eq!(up_summary.json()["media_type"], "application/json");
+    assert_eq!(up_summary.json()["created_by"], SESSION);
+
+    let up_report = hubs.cloud(
+        "POST",
+        &format!("/attachments?ticket={epic}&name=report.json"),
+        work,
+        report,
+    );
+    assert_eq!(up_report.status, 200, "{}", up_report.text());
+    assert_eq!(up_report.json()["name"], "report.json");
+
+    let got_summary = hubs.cloud(
+        "GET",
+        &format!("/attachments/summary.json?ticket={epic}"),
+        work,
+        b"",
+    );
+    assert_eq!(got_summary.status, 200, "{}", got_summary.text());
+    assert_eq!(got_summary.body, summary);
+
+    let got_report = hubs.cloud(
+        "GET",
+        &format!("/attachments/report.json?ticket={epic}"),
+        work,
+        b"",
+    );
+    assert_eq!(got_report.status, 200, "{}", got_report.text());
+    assert_eq!(got_report.body, report);
+
+    // Retrying the same upload returns the existing row without duplicating the file.
+    let retry = hubs.cloud(
+        "POST",
+        &format!("/attachments?ticket={epic}&name=report.json"),
+        work,
+        report,
+    );
+    assert_eq!(retry.status, 200, "{}", retry.text());
+    assert_eq!(retry.json()["name"], "report.json");
+    assert_eq!(retry.json()["sha256"], up_report.json()["sha256"]);
+    let listed = hubs.cloud("GET", &format!("/attachments?ticket={epic}"), work, b"");
+    assert_eq!(listed.status, 200, "{}", listed.text());
+    assert_eq!(
+        listed.json().as_array().unwrap().len(),
+        2,
+        "{}",
+        listed.text()
+    );
+
+    // Uploading to the coordinator's own ticket works with or without `?ticket=`.
+    let own_explicit = hubs.cloud(
+        "POST",
+        &format!("/attachments?ticket={coord}&name=shard-1.json"),
+        work,
+        summary,
+    );
+    assert_eq!(own_explicit.status, 200, "{}", own_explicit.text());
+    assert_eq!(own_explicit.json()["ticket"], coord.as_str());
+    let own_default = hubs.cloud("POST", "/attachments?name=shard-2.json", work, report);
+    assert_eq!(own_default.status, 200, "{}", own_default.text());
+    assert_eq!(own_default.json()["ticket"], coord.as_str());
+
+    assert_attachment_upload_refusals(
+        &hubs,
+        &tokens,
+        &epic,
+        &worker,
+        &[&grandparent, &sibling, &child, &other],
+        report,
+    );
+}
+
+fn assert_attachment_upload_refusals(
+    hubs: &Hubs,
+    tokens: &Tokens,
+    epic: &str,
+    worker: &str,
+    forbidden_targets: &[&str],
+    report: &[u8],
+) {
+    use ignite_core::protocol::attachments::MAX_ATTACHMENT_BYTES;
+
+    let work = Some(tokens.work.as_str());
+    for target in forbidden_targets {
+        let refused = hubs.cloud(
+            "POST",
+            &format!("/attachments?ticket={target}&name=report.json"),
+            work,
+            report,
+        );
+        assert_eq!(refused.status, 403, "{target}: {}", refused.text());
+    }
+    let missing = hubs.cloud(
+        "POST",
+        "/attachments?ticket=T999&name=report.json",
+        work,
+        report,
+    );
+    assert_eq!(missing.status, 404, "{}", missing.text());
+
+    for (name, body) in [("bad.json", &b"{not json"[..]), ("plot.svg", b"<svg/>")] {
+        let invalid = hubs.cloud(
+            "POST",
+            &format!("/attachments?ticket={epic}&name={name}"),
+            work,
+            body,
+        );
+        assert_eq!(invalid.status, 415, "{name}: {}", invalid.text());
+    }
+
+    let oversized_len = MAX_ATTACHMENT_BYTES + 1;
+    let mut stream = std::net::TcpStream::connect(hubs.cloud.as_ref().unwrap().address()).unwrap();
+    let head = format!(
+        "POST /cloud/v1/attachments?ticket={epic}&name=huge.json HTTP/1.1\r\n\
+         Host: hub\r\nConnection: close\r\nAuthorization: Bearer {}\r\n\
+         Content-Length: {oversized_len}\r\n\r\n",
+        tokens.work
+    );
+    std::io::Write::write_all(&mut stream, head.as_bytes()).unwrap();
+    let mut raw = Vec::new();
+    std::io::Read::read_to_end(&mut stream, &mut raw).unwrap();
+    let status_line = String::from_utf8_lossy(&raw);
+    assert!(
+        status_line.starts_with("HTTP/1.1 413 ") || status_line.starts_with("HTTP/1.0 413 "),
+        "{status_line}"
+    );
+
+    for token in [Some(tokens.report.as_str()), None] {
+        let refused = hubs.cloud(
+            "POST",
+            &format!("/attachments?ticket={epic}&name=report.json"),
+            token,
+            report,
+        );
+        assert_eq!(refused.status, 401, "{}", refused.text());
+    }
+    let worker_tokens = hubs.session(worker);
+    for target in [worker, epic] {
+        let refused = hubs.cloud(
+            "POST",
+            &format!("/attachments?ticket={target}&name=report.json"),
+            Some(&worker_tokens.work),
+            report,
+        );
+        assert_eq!(refused.status, 403, "{target}: {}", refused.text());
+    }
+}
+
+/// Cloud coordinator uploads honor the open-ticket storage budget (507 when full, while retries
+/// of an already-stored file still fit) and keep uploaded files invisible on the public listener.
+#[test]
+fn coordinator_attachment_uploads_enforce_storage_budget_and_private_visibility() {
+    use ignite_core::config::Config;
+    use ignite_hub::server::HubServer;
+
+    let budget_config = CONFIG.replace(
+        "project = \"pj\"",
+        "project = \"pj\"\nattachment_budget_mb = 1",
+    );
+    let hubs = Hubs::start_with_config("coord-budget", &budget_config);
+    let epic = hubs.create("Epic", None);
+    let coord = hubs.create("Coord", Some(&epic));
+    hubs.batch(&json!([
+        {"op": "update", "id": coord, "add_labels": ["coordinator"]}
+    ]));
+    let tokens = hubs.session(&coord);
+    let work = Some(tokens.work.as_str());
+
+    let small = br#"{"ok":true}"#;
+    let uploaded = hubs.cloud(
+        "POST",
+        &format!("/attachments?ticket={epic}&name=report.json"),
+        work,
+        small,
+    );
+    assert_eq!(uploaded.status, 200, "{}", uploaded.text());
+    let sha = uploaded.json()["sha256"].as_str().unwrap().to_owned();
+
+    // A file larger than the 1 MiB budget is refused with 507, while retrying the already-stored
+    // report still succeeds because deduplication adds zero bytes.
+    let over_budget = format!("{{\"pad\":\"{}\"}}", "x".repeat(1_100_000));
+    let full = hubs.cloud(
+        "POST",
+        &format!("/attachments?ticket={epic}&name=big.json"),
+        work,
+        over_budget.as_bytes(),
+    );
+    assert_eq!(full.status, 507, "{}", full.text());
+    let retry = hubs.cloud(
+        "POST",
+        &format!("/attachments?ticket={epic}&name=report.json"),
+        work,
+        small,
+    );
+    assert_eq!(retry.status, 200, "{}", retry.text());
+
+    // Uploaded attachments stay private: the public listener answers 404 to both paths.
+    let public = HubServer {
+        config: Config::parse("ignite.toml", &budget_config).unwrap(),
+        listen: "127.0.0.1:0".to_owned(),
+        database: hubs.dir.join("hub.sqlite"),
+        wordmark: None,
+    }
+    .start_read_only()
+    .unwrap();
+    for path in [
+        format!("/pj/api/tickets/{epic}/attachments/report.json"),
+        format!("/attachments/{sha}"),
+    ] {
+        assert_eq!(send(public.address(), "GET", &path, None, b"").status, 404);
+    }
+    public.stop();
+}

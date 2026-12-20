@@ -104,6 +104,19 @@ pub fn cloud_path<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
     }
 }
 
+/// The cloud listener's route and query for a raw-bytes write of the private API: only
+/// uploading an attachment (`POST /tickets/<id>/attachments`), which goes to
+/// `POST /cloud/v1/attachments?ticket=<id>` (where the hub allows only a coordinator uploading
+/// to its own ticket or its direct parent). Every other raw-bytes write is refused.
+pub fn cloud_bytes_write<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
+    match path {
+        ["tickets", id, "attachments"] => {
+            Some((vec!["attachments"], vec![("ticket", (*id).to_owned())]))
+        }
+        _ => None,
+    }
+}
+
 /// The cloud listener's route and body for a write of the private API: a `POST /batch` of
 /// `create`, `update` and `dep_add` operations files tickets, updates the session's own ticket
 /// and makes a coordinator's own ticket wait on the tickets it files (`/tickets`, where the hub
@@ -291,7 +304,8 @@ impl Hub {
 
     /// `POST path?query` with raw bytes of `content_type` as the body, such as an image. It is
     /// sent again after an unclear failure, since the hub keeps an image uploaded twice to the
-    /// same ticket under the same name once.
+    /// same ticket under the same name once. In a cloud session, only attachment uploads are
+    /// mapped through [`cloud_bytes_write`]; every other raw-bytes write is refused.
     pub fn post_bytes(
         &self,
         path: &[&str],
@@ -304,14 +318,15 @@ impl Hub {
             bytes,
             content_type,
         };
-        self.refuse_cloud_write()?;
-        let raw = self.send_raw(
-            &self.url(path, query)?,
-            Some(body),
-            true,
-            self.retry_for,
-            None,
-        )?;
+        let url = if self.cloud {
+            let (route, extra) = cloud_bytes_write(path).ok_or_else(|| usage(CLOUD_REFUSAL))?;
+            let mut query = query.to_vec();
+            query.extend(extra);
+            self.join(&route, &query)
+        } else {
+            self.url(path, query)?
+        };
+        let raw = self.send_raw(&url, Some(body), true, self.retry_for, None)?;
         Ok(Response {
             body: String::from_utf8_lossy(&raw).into_owned(),
         })
@@ -725,5 +740,16 @@ mod tests {
             assert!(cloud_route("POST", &format!("{CLOUD_PREFIX}/{route}")).is_some());
         }
         assert!(cloud_path(&["tickets"]).is_none());
+    }
+
+    #[test]
+    fn only_attachment_uploads_map_through_cloud_bytes_write() {
+        use ignite_core::protocol::cloud::{CLOUD_PREFIX, cloud_route};
+        let (route, query) = cloud_bytes_write(&["tickets", "E1", "attachments"]).unwrap();
+        assert_eq!(route, vec!["attachments"]);
+        assert_eq!(query, vec![("ticket", "E1".to_owned())]);
+        assert!(cloud_route("POST", &format!("{CLOUD_PREFIX}/{}", route.join("/"))).is_some());
+        assert!(cloud_bytes_write(&["tickets", "E1", "other"]).is_none());
+        assert!(cloud_bytes_write(&["attachments"]).is_none());
     }
 }

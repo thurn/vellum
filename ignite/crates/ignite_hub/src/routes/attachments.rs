@@ -16,6 +16,7 @@
 use rusqlite::Connection;
 use serde_json::json;
 
+use ignite_core::ids::TicketId;
 use ignite_core::protocol::attachments::{
     MAX_ATTACHMENT_BYTES, clean_name, size_text, sniff_attachment,
 };
@@ -75,7 +76,34 @@ fn upload(
         Ok(None) => return failure(404, &format!("Ticket {ticket} not found")),
         Err(error) => return failure(500, &error.to_string()),
     };
-    let body = &request.body;
+    let requested_name = request.param("name").unwrap_or("");
+    let caption = request.param("caption");
+    store_upload(
+        conn,
+        &id,
+        &writer.actor,
+        requested_name,
+        caption,
+        &request.body,
+        files,
+        now,
+    )
+}
+
+/// Validates, budget-checks, deduplicates and stores an uploaded attachment on `id` as `actor`.
+/// Shared by the private `POST /tickets/<id>/attachments` route and the cloud coordinator upload
+/// route so both enforce the same size, media-type, budget, name-cleaning and deduplication rules.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn store_upload(
+    conn: &mut Connection,
+    id: &TicketId,
+    actor: &str,
+    requested_name: &str,
+    caption: Option<&str>,
+    body: &[u8],
+    files: &AttachmentFiles,
+    now: Timestamp,
+) -> Response {
     if body.len() as u64 > MAX_ATTACHMENT_BYTES {
         return failure(
             413,
@@ -86,7 +114,6 @@ fn upload(
             ),
         );
     }
-    let requested_name = request.param("name").unwrap_or("");
     let Some(image) = sniff_attachment(requested_name, body) else {
         return failure(
             415,
@@ -110,19 +137,18 @@ fn upload(
         },
         image.extension,
     );
-    let caption: Option<String> = request
-        .param("caption")
+    let caption: Option<String> = caption
         .map(|text| text.trim().chars().take(MAX_CAPTION_CHARS).collect())
         .filter(|text: &String| !text.is_empty());
     let upload = attachments::Upload {
-        ticket: &id,
+        ticket: id,
         name: &name,
         sha256: &sha256,
         image,
         bytes: body.len() as u64,
         caption: caption.as_deref(),
     };
-    match attachments::insert(conn, &upload, &writer.actor, now) {
+    match attachments::insert(conn, &upload, actor, now) {
         Ok(stored) => Response::json(200, &json!(stored)),
         Err(error) => failure(500, &error.to_string()),
     }
