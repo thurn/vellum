@@ -477,25 +477,33 @@ fn repeated_command_files_nothing_when_the_kinds_run_it_alike() {
 }
 
 #[test]
-fn repeated_command_ignores_automatic_wait_breakdowns() {
+fn repeated_command_ignores_wait_and_disk_records() {
     let mut conn = hub::open_in_memory().unwrap();
     tickets_with_runs(&conn, 2, 2);
     for n in 0..6 {
         let id = format!("tsonnet{n}");
-        for _ in 0..8 {
-            record(
-                &conn,
-                &Run {
-                    verb: "wait",
-                    family: Some("test:build-queue"),
-                    ticket: Some(&id),
-                    wall_s: 600.0,
-                    ..Run::default()
-                },
-            );
+        for (verb, family, wall_s) in [
+            ("wait", "test:build-queue", 600.0),
+            ("disk-sample", "check", 600.0),
+            ("disk-refusal", "check", 0.0),
+        ] {
+            for _ in 0..8 {
+                record(
+                    &conn,
+                    &Run {
+                        verb,
+                        family: Some(family),
+                        ticket: Some(&id),
+                        wall_s,
+                        ..Run::default()
+                    },
+                );
+            }
         }
     }
-    assert!(evaluate(&mut conn, now()).filed.is_empty());
+    let evaluation = evaluate(&mut conn, now());
+    assert!(evaluation.filed.is_empty());
+    assert!(evaluation.reported.is_empty());
 }
 
 #[test]

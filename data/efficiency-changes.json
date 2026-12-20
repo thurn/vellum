@@ -2630,5 +2630,10 @@
     "label": "`ignite why <family>:<check>` for an exact name the hub knows answers from the hub's record when the family has no listing kept for the tree's inputs and its listing needs build products, instead of building those products and relisting the family. A worker's query for one oracle scenario waited 45 minutes at \"listing family oracle\" until its ticket was released (AWS2Y, TG1MG). Such a query now costs one hub request; `--inputs` and names the hub does not know still list.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Ignite excludes automatic disk usage and refusal records from the repeated-command rule so workers spend less time investigating tickets about commands they never ran.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
