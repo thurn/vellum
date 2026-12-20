@@ -705,6 +705,7 @@ battlegrowth/generated-2-cast-from-hand
 battlegrowth/generated-3-cast-from-hand-with-filter-partners
 battlegrowth/generated-4-cast-from-hand-with-filter-partners
 battlegrowth/generated-5-cast-from-hand-with-filter-partners
+battlegrowth/generated-6-unavailable-from-hand-without-targets
 battlewise-valor/s-bonus-ends-with-the-turn
 battlewise-valor/s-bonus-ends-with-the-turn-0
 bayou/pays-for-black-and-green-spells
@@ -835,6 +836,7 @@ bogslithers-embrace/generated-3-cast-from-hand-with-filter-partners
 bogslithers-embrace/generated-4-cast-from-hand-with-filter-partners
 bogslithers-embrace/generated-5-cast-from-hand-with-filter-partners
 bogslithers-embrace/generated-6-cast-from-hand-with-filter-partners
+bogslithers-embrace/generated-7-unavailable-from-hand-without-targets
 bogslithers-embrace/may-blight-a-creature-the-counter-kills
 bogslithers-embrace/s-1-1-counter-cancels-a-11-counter
 bojuka-bog/an-untapped-bog-pays-for-a-black-spell
@@ -2465,6 +2467,8 @@ frost-breath/generated-14-cast-from-hand-with-filter-partners
 frost-breath/generated-15-cast-from-hand-with-filter-partners
 frost-breath/generated-16-cast-from-hand-with-filter-partners
 frost-breath/generated-17-cast-from-hand-with-filter-partners
+frost-breath/generated-18-cast-from-hand-with-no-targets
+frost-breath/generated-18-cast-from-hand-with-no-targets-0
 frost-breath/generated-2-cast-from-hand
 frost-breath/generated-3-cast-from-hand
 frost-breath/generated-4-cast-from-hand
@@ -3041,6 +3045,7 @@ holy-strength/generated-2-cast-from-hand
 holy-strength/generated-3-cast-from-hand-with-filter-partners
 holy-strength/generated-4-cast-from-hand-with-filter-partners
 holy-strength/generated-5-cast-from-hand-with-filter-partners
+holy-strength/generated-6-unavailable-from-hand-without-targets
 horizon-scholar/another-permanent-entering-does-not-scry
 horizon-scholar/entering-scries-2-one-card-to-the-bottom-the-other-stays-on-top
 horizon-scholar/entering-scries-2-one-card-to-the-bottom-the-other-stays-on-top-0
@@ -4343,6 +4348,7 @@ oust/a-permanent-put-on-top-of-the-shared-library-is-drawn-and-owned-by-the-othe
 oust/beneath-an-opposing-counterspell
 oust/beneath-an-opposing-counterspell-0
 oust/generated-1-cast-from-hand
+oust/generated-10-unavailable-from-hand-without-targets
 oust/generated-2-cast-from-hand
 oust/generated-3-cast-from-hand-with-a-stolen-creature
 oust/generated-4-cast-from-hand-with-a-stolen-creature
@@ -4603,6 +4609,7 @@ power-artifact/generated-1-cast-from-hand
 power-artifact/generated-2-activate-an-artifacts-ability-for-less-from-hand
 power-artifact/generated-3-cast-from-hand-with-filter-partners
 power-artifact/generated-4-cast-from-hand-with-filter-partners
+power-artifact/generated-5-unavailable-from-hand-without-targets
 power-artifact/makes-the-enchanted-artifacts-ability-cost-2-less
 power-artifact/makes-the-enchanted-artifacts-ability-cost-2-less-0
 power-artifact/makes-the-enchanted-artifacts-mana-ability-cost-less
@@ -4822,6 +4829,12 @@ reverse-engineer/mana-tithe-cannot-be-paid-by-improvising-another-artifact
 reverse-engineer/tapping-equipment-to-improvise-does-not-tap-its-creature
 reverse-engineer/tapping-equipment-to-improvise-does-not-tap-its-creature-2
 reverse-engineer/thalia-increases-the-cost-before-artifacts-improvise
+revoke-existence/generated-1-cast-from-hand
+revoke-existence/generated-2-cast-from-hand-with-filter-partners
+revoke-existence/generated-2-cast-from-hand-with-filter-partners-0
+revoke-existence/generated-3-cast-from-hand-with-filter-partners
+revoke-existence/generated-5-cast-from-hand-with-exclusive-partners
+revoke-existence/generated-6-cast-from-hand-with-exclusive-partners
 revolt-fatal-push
 rhox/a-blocked-creature-that-may-assign-its-damage-as-though-unblocked-deals-it-to-the-player
 rhox/a-blocked-creature-that-may-assign-its-damage-as-though-unblocked-deals-it-to-the-player-no-3
@@ -5163,6 +5176,7 @@ sink-into-stupor/generated-1-play-from-hand-ways-0
 sink-into-stupor/generated-11-cast-in-response-to-oust-from-hand
 sink-into-stupor/generated-12-cast-wetland-sambar-paying-beside-island-transformed
 sink-into-stupor/generated-13-cast-wetland-sambar-paying-beside-plains-transformed
+sink-into-stupor/generated-14-unavailable-from-hand-without-targets
 sink-into-stupor/generated-2-play-from-hand
 sink-into-stupor/generated-3-cast-from-hand
 sink-into-stupor/generated-3-cast-from-hand-0
@@ -5800,6 +5814,7 @@ terror/generated-1-cast-from-hand
 terror/generated-1-cast-from-hand-0
 terror/generated-10-cast-from-hand-with-filter-partners
 terror/generated-11-cast-from-hand-with-filter-partners
+terror/generated-12-unavailable-from-hand-without-targets
 terror/generated-2-cast-from-hand
 terror/generated-3-cast-from-hand-with-regeneration-shields
 terror/generated-4-cast-from-hand-with-regeneration-shields

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use vellum_card::words::Words;
 use vellum_card::{
     CardDef, CostAction, CostPart, Face, FaceIx, Filter, Node, Players, Seat, Stat, StatValue,
-    Subtype, Types, Zone,
+    Subtype, TargetKind, Types, Zone,
 };
 use vellum_card::{Condition, CounterKind, Objects};
 use vellum_scenario::{P0, P1, Permanent};
@@ -62,6 +62,187 @@ pub(super) fn add(def: &CardDef, battlefield: &mut [Vec<Permanent>; 2], early: b
         }
     }
     changed
+}
+
+/// The filter of each target of `def` that a starting object can meet, with the zone its
+/// candidates are in: the battlefield for a permanent, a graveyard for a card there.
+pub(super) fn target_filters(def: &CardDef) -> Vec<(Filter, Zone)> {
+    let mut out = Vec::new();
+    let specs = def.faces.iter().flat_map(|face| {
+        face.abilities
+            .iter()
+            .chain(face.grants)
+            .flat_map(vellum_card::Ability::targets)
+    });
+    for spec in specs {
+        let zone = match spec.kind {
+            TargetKind::Permanent
+            | TargetKind::PermanentOrPlayer
+            | TargetKind::SpellOrPermanent => Zone::Battlefield,
+            TargetKind::GraveyardCard => Zone::Graveyard,
+            _ => continue,
+        };
+        if spec.filter != Filter::Any && !out.contains(&(spec.filter, zone)) {
+            out.push((spec.filter, zone));
+        }
+    }
+    out
+}
+
+/// `parts` with part `i` replaced by `with`, or left out when `with` is `None`, as an "any of"
+/// or an "all of" again. A single part left stands alone.
+fn rebuilt(parts: &[Filter], i: usize, with: Option<Filter>, any_of: bool) -> Filter {
+    let mut parts = parts.to_vec();
+    match with {
+        Some(with) => parts[i] = with,
+        None => {
+            parts.remove(i);
+        }
+    }
+    match parts.as_slice() {
+        [one] => *one,
+        _ if any_of => Filter::AnyOf(super::leak(parts)),
+        _ => Filter::All(super::leak(parts)),
+    }
+}
+
+/// Each filter `filter` becomes when one part of an "any of" or "all of" inside it, reached
+/// through other "any of" and "all of" parts only, is rewritten by `rewrite`: given the parts,
+/// the index and whether they are alternatives, `None` leaves the filter as it is.
+fn rewrites(
+    filter: Filter,
+    rewrite: &impl Fn(&[Filter], usize, bool) -> Option<Option<Filter>>,
+) -> Vec<Filter> {
+    let (Filter::AnyOf(parts) | Filter::All(parts)) = filter else {
+        return Vec::new();
+    };
+    let any_of = matches!(filter, Filter::AnyOf(_));
+    let mut out = Vec::new();
+    for (i, &part) in parts.iter().enumerate() {
+        if let Some(with) = rewrite(parts, i, any_of) {
+            out.push(rebuilt(parts, i, with, any_of));
+        }
+        for inner in rewrites(part, rewrite) {
+            out.push(rebuilt(parts, i, Some(inner), any_of));
+        }
+    }
+    out
+}
+
+/// `filter` with one alternative of an "any of" dropped, for each alternative. An object that
+/// `filter` accepts and one of these refuses meets that alternative and no other one, as an
+/// artifact that is no enchantment does for "artifact or enchantment". An artifact
+/// enchantment meets both, and only an object of each kind shows that the filter reads both.
+fn narrowed(filter: Filter) -> Vec<Filter> {
+    rewrites(filter, &|_, _, any_of| any_of.then_some(None))
+}
+
+/// `filter` with one part of an "all of" turned into its opposite, for each part: an object
+/// one of these accepts meets every other part of `filter` but misses that one, as a creature
+/// of the card's controller does for "creature an opponent controls".
+fn missed(filter: Filter) -> Vec<Filter> {
+    rewrites(filter, &|parts, i, any_of| {
+        (!any_of).then(|| Some(Filter::Not(Box::leak(Box::new(parts[i])))))
+    })
+}
+
+/// Give each alternative of each target filter of `def` a candidate of its own: a starting
+/// object the filter accepts through that alternative alone, on the battlefield or in a
+/// graveyard as the target's zone says. The plays branch over each target a decision offers,
+/// so one of them chooses each such candidate, which a definition with that alternative
+/// dropped refuses. Whether anything was added.
+pub(super) fn add_exclusive(
+    def: &CardDef,
+    battlefield: &mut [Vec<Permanent>; 2],
+    graveyards: &mut [Vec<&'static str>; 2],
+    early: bool,
+) -> bool {
+    let mut changed = false;
+    for (filter, zone) in target_filters(def) {
+        for narrow in narrowed(filter) {
+            let wanted = |seat: Seat, (permanent, face): (Permanent, &Face)| {
+                let applies = |filter: Filter| {
+                    matches(filter, seat, &|part| printed(part, permanent, face, zone))
+                };
+                applies(filter) == Some(true) && applies(narrow) == Some(false)
+            };
+            changed |= add_one(def, battlefield, graveyards, zone, early, filter, &wanted);
+        }
+    }
+    changed
+}
+
+/// Give each part of each "all of" in a target filter of `def` a starting permanent that misses
+/// that part alone, a near miss the filter refuses. Whether anything was added.
+pub(super) fn add_near_misses(
+    def: &CardDef,
+    battlefield: &mut [Vec<Permanent>; 2],
+    graveyards: &mut [Vec<&'static str>; 2],
+    early: bool,
+) -> bool {
+    let mut changed = false;
+    for (filter, zone) in target_filters(def) {
+        for miss in missed(filter) {
+            let wanted = |seat: Seat, (permanent, face): (Permanent, &Face)| {
+                matches(miss, seat, &|part| printed(part, permanent, face, zone)) == Some(true)
+            };
+            changed |= add_one(def, battlefield, graveyards, zone, early, miss, &wanted);
+        }
+    }
+    changed
+}
+
+/// Add one object that `wanted` accepts on a side `filter` can see, in `zone`, unless an
+/// object there is one already. Whether it added one.
+fn add_one(
+    def: &CardDef,
+    battlefield: &mut [Vec<Permanent>; 2],
+    graveyards: &mut [Vec<&'static str>; 2],
+    zone: Zone,
+    early: bool,
+    filter: Filter,
+    wanted: &impl Fn(Seat, (Permanent, &Face)) -> bool,
+) -> bool {
+    let present = |seat: Seat| -> Vec<Permanent> {
+        match zone {
+            Zone::Battlefield => battlefield[seat.index()].clone(),
+            _ => graveyards[seat.index()]
+                .iter()
+                .map(|&name| Permanent::new(name))
+                .collect(),
+        }
+    };
+    let already = sides(filter).any(|seat| {
+        present(seat).into_iter().any(|permanent| {
+            permanent.card != def.name
+                && permanent_card(def, permanent)
+                    .is_some_and(|card| wanted(seat, (permanent, card.face(permanent.face))))
+        })
+    });
+    if already {
+        return false;
+    }
+    let used = |name: &str| {
+        battlefield
+            .iter()
+            .any(|board| board.iter().any(|p| p.card == name))
+            || graveyards.iter().any(|cards| cards.contains(&name))
+    };
+    for seat in sides(filter) {
+        let can_tap = zone == Zone::Battlefield && (seat == P0 || !early);
+        // A token never rests in a graveyard.
+        let fits = |&(permanent, face): &(Permanent, &Face)| {
+            (zone == Zone::Battlefield || !permanent.token) && wanted(seat, (permanent, face))
+        };
+        if let Some((permanent, _)) = pick(def, &used, can_tap, fits) {
+            match zone {
+                Zone::Battlefield => battlefield[seat.index()].push(permanent),
+                _ => graveyards[seat.index()].push(permanent.card),
+            }
+            return true;
+        }
+    }
+    false
 }
 
 /// Give each return cost a payment that a name-based script can select. Copies of a basic
@@ -525,6 +706,31 @@ mod tests {
             }
         }
         assert!(missing.is_empty(), "{}", missing.join("\n"));
+    }
+
+    /// An artifact enchantment meets both alternatives of "artifact or enchantment", so it
+    /// tells neither apart. Beside an artifact that is no enchantment, the other alternative
+    /// gets an enchantment that is no artifact.
+    #[test]
+    fn each_alternative_of_a_target_filter_gets_a_partner_of_its_own() {
+        let def = CARDS.get(crate::names::REVOKE_EXISTENCE).unwrap();
+        let mut battlefield = [Vec::new(), vec![Permanent::new(props::ARTIFACT.card)]];
+        let mut graveyards = [Vec::new(), Vec::new()];
+        assert!(add_exclusive(def, &mut battlefield, &mut graveyards, false));
+        let added: Vec<Types> = battlefield
+            .iter()
+            .flatten()
+            .filter(|p| p.card != props::ARTIFACT.card)
+            .map(|p| CARDS.get(p.card).unwrap().front().types)
+            .collect();
+        assert_eq!(added.len(), 1, "{battlefield:?}");
+        assert!(added[0].contains(Types::ENCHANTMENT) && !added[0].contains(Types::ARTIFACT));
+        assert!(!add_exclusive(
+            def,
+            &mut battlefield,
+            &mut graveyards,
+            false
+        ));
     }
 
     #[test]

@@ -42,6 +42,9 @@ mod touch;
 mod witness;
 
 use play::{Answers, Walk, openings, walk};
+use position::targets::{
+    has_optional_target, unavailable, with_exclusive_partners, without_targets,
+};
 use position::{
     Place, early, preamble, start, with_face_down_partner, with_filter_partners,
     with_graveyard_payment, with_object_payment,
@@ -270,6 +273,8 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
     {
         generator.play_recipe(&opening);
     }
+    // Last, so the numbers of the scenarios above stay the same.
+    generator.target_positions();
     generated
 }
 
@@ -316,6 +321,53 @@ impl Generator<'_> {
                     let label = format!("{label} {} by {}", place.words(), venturer.name);
                     self.opening(place, &start, &[], &label, &stimuli, &mut seen);
                 }
+            }
+        }
+    }
+
+    /// Play each place's openings again from positions that tell a target filter of the card
+    /// apart: one with a candidate for each of its alternatives alone, and one with no
+    /// candidate at all. Where nothing can be targeted, a scenario shows that a card with a
+    /// required target can't be cast or activated, and the openings cast a card whose target
+    /// is optional with no target.
+    fn target_positions(&mut self) {
+        let def = self.def;
+        for place in Place::of(def) {
+            let base = start(def, place, None);
+            let mut starts = Vec::new();
+            if let Some(start) = with_exclusive_partners(def, place, &base) {
+                starts.push((start, "exclusive partners"));
+            }
+            if let Some(bare) = without_targets(def, place, &base) {
+                if let Some(action) = unavailable(self.cards, def, place, &base, &bare) {
+                    let name = String::leak(format!(
+                        "{PREFIX} {}: unavailable {} without targets",
+                        self.generated.scenarios.len() + 1,
+                        place.words(),
+                    ));
+                    self.generated.scenarios.push(Scenario {
+                        name,
+                        actions: Vec::leak(vec![action]),
+                        ..bare
+                    });
+                }
+                if has_optional_target(def) {
+                    starts.push((bare, "no targets"));
+                }
+            }
+            for (start, detail) in starts {
+                // An opening written for the ordinary positions may find what it plays first,
+                // such as a lead sorcery's target, gone from these. Such a run is left out:
+                // it says nothing about the card.
+                let failures = self.generated.failures.len();
+                let mut seen = BTreeSet::new();
+                for (label, stimuli) in
+                    openings(self.cards, def, place, &start, &[], &preamble(def, place))
+                {
+                    let label = format!("{label} {} with {detail}", place.words());
+                    self.opening(place, &start, &[], &label, &stimuli, &mut seen);
+                }
+                self.generated.failures.truncate(failures);
             }
         }
     }

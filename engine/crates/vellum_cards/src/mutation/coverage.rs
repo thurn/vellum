@@ -2,6 +2,10 @@
 
 use std::collections::BTreeMap;
 
+use vellum_card::Types;
+use vellum_engine::DecisionKind;
+use vellum_scenario::{Action, Pick};
+
 use super::neighbours::Kind;
 use super::{Seen, expected, killed, killed_as, mutants};
 use crate::tests::fixtures;
@@ -105,6 +109,60 @@ fn every_mutation_kind_has_a_witness() {
         }
     }
     assert!(missing.is_empty(), "{}", missing.join("\n"));
+}
+
+/// "Target artifact or enchantment" as an "any of". One generated play targets an enchantment
+/// that is no artifact and another an artifact that is no enchantment, so a definition that
+/// drops either alternative fails a different play. With nothing to target, a scenario shows
+/// the spell can't be cast, which a definition whose target is optional can. Only what the
+/// oracles see counts.
+#[test]
+fn generated_scenarios_tell_each_target_alternative_and_optionality_apart() {
+    let card = crate::names::REVOKE_EXISTENCE;
+    let def = CARDS.get(card).expect("the card has a definition");
+    let scenarios: Vec<_> = generated_for(card).collect();
+    let killers = |neighbour: &str| -> Vec<&str> {
+        let mutant = mutants(def)
+            .into_iter()
+            .find(|m| m.neighbour == neighbour)
+            .unwrap_or_else(|| panic!("no mutant {neighbour}"));
+        scenarios
+            .iter()
+            .filter(|&&s| killed_as(mutant.def, &expected(vec![s]), Seen::ByOracles))
+            .map(|s| s.name)
+            .collect()
+    };
+    // The type of the card each play targets.
+    let targeted = |name: &str| -> Option<Types> {
+        let scenario = scenarios.iter().find(|s| s.name == name)?;
+        scenario.actions.iter().find_map(|action| match *action {
+            Action::Answer {
+                kind: DecisionKind::Target,
+                pick: Pick::Card { card },
+                ..
+            } => CARDS.get(card).map(|def| def.front().types),
+            _ => None,
+        })
+    };
+    for (neighbour, kept) in [
+        ("drop filter part 1", Types::ENCHANTMENT),
+        ("drop filter part 0", Types::ARTIFACT),
+    ] {
+        let killers = killers(neighbour);
+        let other = Types::ARTIFACT.union(Types::ENCHANTMENT).minus(kept);
+        assert!(
+            killers.iter().any(|&name| {
+                name.ends_with("with exclusive partners")
+                    && targeted(name).is_some_and(|t| t.contains(kept) && !t.intersects(other))
+            }),
+            "no play targeting only the dropped alternative kills {neighbour}: {killers:?}"
+        );
+    }
+    let optional = killers("optional");
+    assert!(
+        optional.iter().any(|name| name.contains("unavailable")),
+        "{optional:?}"
+    );
 }
 
 /// Counts actual kills, excluding hand-written scenarios and equivalences from the score.
