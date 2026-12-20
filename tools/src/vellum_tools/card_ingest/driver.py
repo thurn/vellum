@@ -30,7 +30,10 @@ be higher than a full run would give for a card that would also have failed `ui`
 `--dry-run` drafts and reports which
 cards have a complete draft and writes no card file. The report goes to
 `$VELLUM_CACHE/phase/ingest-<crates>.json` unless `--report` names another path (a value with no `/` is a file name in
-that `phase/` directory). Its note
+that `phase/` directory). With a manifest, `--checkpoint KEY` saves each stage under
+`$VELLUM_CACHE/phase/checkpoints/` and writes a separate report per attempt. Repeat the command
+in a clean checkout to resume from the last stage whose inputs and results still match.
+Its note
 `seconds` gives the wall time of selecting, writing, each step and the whole run, and each of
 those writes a line to `IGNITE_PROGRESS_FILE` (`progress.say`) as it starts, so that
 `ignite run --hang-limit` shows which step a long run is in.
@@ -66,8 +69,10 @@ from .. import (
     set_groups,
     set_plan,
     store_cards,
+    system,
 )
-from . import marker
+from . import checkpoint, marker
+from .checkpoint_files import Files
 from .report import InfrastructureError, Report, load, summary_path
 from .report import merge as merge_reports
 from .steps import agree, build, fuzz, generated, oracles, render, ui, unmutated
@@ -85,9 +90,12 @@ class Card:
     draft: draft.Draft
     # The card's record in the card store, for its Oracle text.
     record: Json
+    owner: Files | None = None
 
     def remove(self) -> None:
         """Deletes the file ingest wrote, and its set's directory if that is left empty."""
+        if self.owner is not None and not self.owner.present(self.path):
+            return
         self.path.unlink(missing_ok=True)
         if self.path.parent.is_dir() and not any(self.path.parent.iterdir()):
             self.path.parent.rmdir()
@@ -127,18 +135,25 @@ def verify(
     report: Report,
     measure: bool,
     baseline: Path | None = None,
+    resume: checkpoint.Checkpoint | None = None,
 ) -> list[Card]:
     """Runs `STEPS` on `cards` and returns those that passed all of them. Without `measure`
     a card stops at its first failure. With it, a card goes on after a failure, except to the
     steps of `CLEAN_ONLY`."""
     for found in cards:
         report.add(found.name)
-    alive = list(cards)
+    alive = list(cards) if resume is None else resume.alive
     steps: tuple[Step, ...] = tuple(
         ui.Ui(baseline) if step is ui.STEP and baseline is not None else step
         for step in STEPS
     )
     for i, step in enumerate(steps, 1):
+        if resume is not None:
+            if step.name in resume.reused:
+                progress.say(
+                    f"ingest: reused {step.name} from {resume.reused[step.name]}"
+                )
+                continue
         given = alive
         if measure and step.name in CLEAN_ONLY:
             given = [c for c in alive if not report.failed(c)]
@@ -155,6 +170,8 @@ def verify(
             # A step deletes the file of a card nothing later can run, such as one whose
             # generated scenarios crash the engine.
             alive = [c for c in alive if c.path.is_file()]
+        if resume is not None:
+            resume.completed(step.name, cards, alive)
     return [c for c in alive if not report.failed(c)]
 
 
@@ -223,6 +240,7 @@ def select(
     drafter: draft.Drafter,
     limit: int | None = None,
     manifest: Sequence[str] | None = None,
+    cached: dict[str, draft.Draft] | None = None,
 ) -> Selection:
     groups = set_groups.SetGroups()
     escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
@@ -249,8 +267,8 @@ def select(
                 raise ValueError(f"card {name!r} has no crate") from error
             reason = _skip_reason(record, groups, sources, escalations)
             if reason is None:
-                proposal = drafter.draft(record)
-                if proposal.complete:
+                proposal = drafter.draft(record) if cached is None else cached.get(name)
+                if proposal is not None and proposal.complete:
                     chosen.append((record, proposal))
                     continue
                 reason = "incomplete draft"
@@ -393,7 +411,7 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
             f"card ingest: expected start commit {expected or '(empty)'}, found {actual}"
         )
         return 1
-    crates = list(getattr(args, "crate", None) or [])
+    crates: list[str] = list(getattr(args, "crate", None) or [])
     manifest_arg = getattr(args, "manifest", None)
     if crates and manifest_arg is not None:
         print("card ingest: cannot combine --crate and --manifest")
@@ -404,9 +422,11 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
     if manifest_arg is not None and getattr(args, "limit", None) is not None:
         print("card ingest: cannot combine --limit and --manifest")
         return 1
-    manifest_path = Path(manifest_arg) if manifest_arg is not None else None
+    manifest_path: Path | None = (
+        Path(manifest_arg) if manifest_arg is not None else None
+    )
     manifest_names: list[str] | None = None
-    manifest_digest = ""
+    manifest_digest: str = ""
     if manifest_path is not None:
         try:
             manifest_names = load_manifest(manifest_path)
@@ -415,36 +435,57 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
             print(f"card ingest: {error}")
             return 1
     destination = destination_of(args.report, crates, manifest_path)
-    try:
-        check_writable(destination)
-    except OSError as error:
-        print(f"card ingest: cannot write the report to {destination}: {error}")
-        return 1
-    report = Report(crates, phase_coverage.release_of(), args.measure, start_commit)
-    try:
-        with Timer(report, "total"):
-            run(
-                args,
-                crates,
-                report,
-                sources,
-                manifest_names=manifest_names,
-                manifest_path=manifest_path,
-                manifest_digest=manifest_digest,
+    report: Report = Report(
+        crates, phase_coverage.release_of(), args.measure, start_commit
+    )
+    key = getattr(args, "checkpoint", None)
+
+    def attempt(path: Path, resume: checkpoint.Checkpoint | None = None) -> int:
+        try:
+            check_writable(path)
+        except OSError as error:
+            print(f"card ingest: cannot write the report to {path}: {error}")
+            return 1
+        try:
+            with Timer(report, "total"):
+                run(
+                    args,
+                    crates,
+                    report,
+                    sources,
+                    manifest_names=manifest_names,
+                    manifest_path=manifest_path,
+                    manifest_digest=manifest_digest,
+                    resume=resume,
+                )
+            if resume is not None:
+                resume.validate()
+        except InfrastructureError as error:
+            report.fail_infrastructure(error)
+            print(
+                f"card ingest: infrastructure failure in {error.step} "
+                f"({error.bucket}): {error.detail}"
             )
-    except ValueError as error:
+        result = finish(report, path, exclusive=resume is not None)
+        if resume is not None and result == 0:
+            resume.files.finish(resume.keep)
+        return result
+
+    try:
+        if key is None:
+            return attempt(destination)
+        if manifest_names is None or args.dry_run:
+            raise ValueError(
+                "--checkpoint requires --manifest and cannot use --dry-run"
+            )
+        with checkpoint.session(key, manifest_names, sources, report) as resume:
+            return attempt(
+                checkpoint.destination(key, destination if args.report else None),
+                resume,
+            )
+    except (ValueError, OSError, system.LockHeld) as error:
         print(f"card ingest: {error}")
         return 1
-    except InfrastructureError as error:
-        if report.completed:
-            report.fail_infrastructure(error)
-        print(
-            f"card ingest: infrastructure failure in {error.step} "
-            f"({error.bucket}): {error.detail}"
-        )
-        finish(report, destination)
-        return 1
-    return finish(report, destination)
 
 
 def _manifest_crates(names: Sequence[str], sources: card.Sources) -> list[str]:
@@ -462,6 +503,7 @@ def run(
     manifest_names: list[str] | None = None,
     manifest_path: Path | None = None,
     manifest_digest: str = "",
+    resume: checkpoint.Checkpoint | None = None,
 ) -> None:
     if manifest_names is not None:
         progress.say(
@@ -472,10 +514,19 @@ def run(
             f"ingest: selecting and drafting the cards of {len(crates)} crates"
         )
     with Timer(report, "select"):
-        drafter = draft.Drafter(sources)
-        selection = select(
-            crates, sources, drafter, args.limit, manifest=manifest_names
+        selection = (
+            resume.drafts(manifest_names, sources)
+            if resume is not None and manifest_names is not None
+            else None
         )
+        if selection is None:
+            selection = select(
+                crates,
+                sources,
+                draft.Drafter(sources),
+                args.limit,
+                manifest=manifest_names,
+            )
     if manifest_names is not None and manifest_path is not None:
         report.crates = _manifest_crates(manifest_names, sources)
         report.selection = {
@@ -510,6 +561,8 @@ def run(
             report.add(str(record["name"]))
         report.settle(report.failures, "drafted")
         return
+    if resume is not None:
+        resume.save_drafts(selection)
     signatures: Path | None = None
     if selection.chosen:
         progress.say("ingest: snapshotting the clean client corpus baseline")
@@ -526,17 +579,25 @@ def run(
     try:
         progress.say(f"ingest: writing {len(selection.chosen)} card files")
         with Timer(report, "write"):
-            for record, proposal in selection.chosen:
-                written.append(write(record, proposal, sources))
-        passed = verify(written, report, args.measure, signatures)
+            if resume is not None:
+                resume.baseline = signatures
+                written = resume.prepare(selection, [step.name for step in STEPS])
+            else:
+                for record, proposal in selection.chosen:
+                    written.append(write(record, proposal, sources))
+        passed = verify(written, report, args.measure, signatures, resume)
     except BaseException:
         # A file no step finished with is a draft nobody verified: it never stays.
-        for found in written:
-            found.remove()
+        if resume is None:
+            for found in written:
+                found.remove()
         raise
     for found in written:
         if args.measure or found not in passed:
-            found.remove()
+            if resume is None or found.path in resume.files.entries:
+                found.remove()
+        elif resume is not None:
+            resume.keep.add(found.path)
     report.settle(
         (found.name for found in passed), "passed" if args.measure else "kept"
     )
@@ -546,10 +607,15 @@ def run(
         )
 
 
-def finish(report: Report, destination: Path) -> int:
+def finish(report: Report, destination: Path, *, exclusive: bool = False) -> int:
     try:
-        report.write(destination)
+        if exclusive:
+            report.write(destination, exclusive=True)
+        else:
+            report.write(destination)
     except OSError as error:
+        if exclusive:
+            raise
         # The figures of a finished run are never lost: they go to the default path.
         fallback = report_path(report.crates)
         print(f"card ingest: cannot write {destination}: {error}")

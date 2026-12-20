@@ -1319,3 +1319,25 @@ def test_shared_infrastructure_failures_stop_with_diagnostics_and_no_kept_files(
     assert report["infrastructure_failure"]["step"] == expected_step
     assert report["infrastructure_failure"]["bucket"] == expected_bucket
     assert "kept" not in report["counts"]
+
+
+@pytest.mark.parametrize(
+    "flags", [["--crate", "cards_1993"], ["--manifest", "pilot.json", "--dry-run"]]
+)
+def test_checkpoint_requires_a_verifying_manifest(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    flags: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "pilot.json").write_text(json.dumps([KEPT]))
+    parser = argparse.ArgumentParser()
+    register(parser.add_subparsers())
+    args = parser.parse_args(["ingest", *flags, "--checkpoint", "batch"])
+    assert driver.ingest(args, sources) == 1
+    assert "--checkpoint requires --manifest" in capsys.readouterr().out
+    assert not commands.ran
+    assert lea(sources) == ["written_bear.rs"]

@@ -15,7 +15,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from .driver import Card
@@ -39,6 +39,20 @@ INCOMPLETE_BUCKETS: frozenset[str] = WHOLE_RUN_BUCKETS | {
     "generated:no-report",
     "script:incomplete",
     "script:listing",
+}
+
+
+# A checkpoint may add only the verdicts that its step can produce. The first
+# mutation check runs the generator too, so it can also find a crashing card.
+REJECTIONS: dict[str, set[str]] = {
+    "build": {"build"},
+    "render": {"render"},
+    "agree": {"disagrees"},
+    "unmutated": {"unmutated", "generated"},
+    "generated": {"generated", "no-scenarios"},
+    "oracles": {"oracle"},
+    "ui": {"ui"},
+    "fuzz": {"fuzz", "fuzz-interaction"},
 }
 
 
@@ -164,6 +178,45 @@ class Report:
                 counts[bucket] += int(len(buckets) == 1)
         return dict(sorted(counts.items()))
 
+    def progress(self) -> dict[str, object]:
+        """The cumulative verdicts before settlement. Each attempt supplies its own provenance."""
+        return {
+            "failures": self.failures,
+            "notes": {
+                key: value
+                for key, value in self.notes.items()
+                if key not in {"checkpoint", "seconds"}
+            },
+        }
+
+    def restore(self, saved: object, names: list[str], step: str) -> None:
+        """Restore only a successful stage, without importing final outcomes or timings."""
+        if not isinstance(saved, dict) or set(saved) != {"failures", "notes"}:
+            raise ValueError("invalid stage report")
+        failures, notes = saved["failures"], saved["notes"]
+        if not isinstance(notes, dict) or "checkpoint" in notes or "seconds" in notes:
+            raise ValueError("invalid stage notes")
+        if not isinstance(failures, dict) or list(failures) != names:
+            raise ValueError("stage report membership differs")
+        for name, found in failures.items():
+            previous = self.failures.get(name, [])
+            if not isinstance(found, list) or found[: len(previous)] != previous:
+                raise ValueError("invalid failure history")
+            for entry in found[len(previous) :]:
+                if (
+                    not isinstance(entry, dict)
+                    or not all(
+                        isinstance(entry.get(k), str)
+                        for k in ("outcome", "detail", "bucket")
+                    )
+                    or entry["outcome"] not in REJECTIONS.get(step, set())
+                    or entry["bucket"] in INCOMPLETE_BUCKETS
+                    or not isinstance(entry.get("old_rule", False), bool)
+                ):
+                    raise ValueError("invalid rejection")
+        self.failures = cast(dict[str, list[dict[str, object]]], failures)
+        self.notes.update(notes)
+
     def packet(self) -> dict[str, object]:
         packet: dict[str, object] = {
             "crates": self.crates,
@@ -208,13 +261,14 @@ class Report:
         packet["seconds"] = self.notes.get("seconds", {})
         return packet
 
-    def write(self, path: Path) -> None:
+    def write(self, path: Path, *, exclusive: bool = False) -> None:
         """Writes the report, and beside it `<name>.summary.json`, the summary."""
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(self.packet(), indent=1) + "\n")
-        summary_path(path).write_text(
-            json.dumps(self.summary(), separators=(",", ":")) + "\n"
-        )
+        mode = "x" if exclusive else "w"
+        with summary_path(path).open(mode, encoding="utf-8") as summary:
+            summary.write(json.dumps(self.summary(), separators=(",", ":")) + "\n")
+        with path.open(mode, encoding="utf-8") as report:
+            report.write(json.dumps(self.packet(), indent=1) + "\n")
 
     def lines(self) -> list[str]:
         """What the command prints: the counts and the largest buckets."""

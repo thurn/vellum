@@ -33,6 +33,11 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         metavar="FILE",
         help="JSON file of sorted unique card names to ingest instead of --crate",
     )
+    p.add_argument(
+        "--checkpoint",
+        metavar="KEY",
+        help="save or resume verification of one manifest under $VELLUM_CACHE/phase (each attempt writes a separate report)",
+    )
     p.add_argument("--limit", type=int, help="at most this many cards")
     p.add_argument(
         "--dry-run",
