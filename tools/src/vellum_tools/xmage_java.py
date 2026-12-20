@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import cast
 
 from . import xmage_classes, xmage_commander
+from .oracle_counters import PT_COUNTERS, require_counter, xmage_counters
 from .cards import listed
 from .casting_facts import (
     FACE_DOWN_KEYWORDS,
@@ -88,33 +89,7 @@ EVERY_TURN = (
     "Cleanup",
 )
 
-COUNTERS: dict[str, str] = {
-    "PlusOne": "P1P1",
-    "MinusOne": "M1M1",
-    "Loyalty": "LOYALTY",
-    "Defense": "DEFENSE",
-    "Lore": "LORE",
-    "Time": "TIME",
-    "Age": "AGE",
-    "Story": "STORY",
-    "Ice": "ICE",
-    "Chorus": "CHORUS",
-    "Level": "LEVEL",
-    "Burden": "BURDEN",
-    "Charge": "CHARGE",
-    "Fade": "FADE",
-    "Energy": "ENERGY",
-    "Experience": "EXPERIENCE",
-    "Poison": "POISON",
-    "Rad": "RAD",
-    "Flying": "FLYING",
-    "Stun": "STUN",
-    "Finality": "FINALITY",
-    "Shield": "SHIELD",
-    "Luck": "LUCK",
-    "Mining": "MINING",
-    "Void": "VOID",
-}
+COUNTERS: dict[str, str] = xmage_counters()
 MANA: dict[str, str] = {
     "White": "WHITE",
     "Blue": "BLUE",
@@ -145,7 +120,12 @@ def entering_counters(oracle: str, kind: str) -> int:
     """How many counters of Vellum's kind `kind` a permanent with this Oracle text enters with
     ("Dark Depths enters with ten ice counters on it"), which XMage's `addCard` puts on it.
     """
-    word = {"PlusOne": "+1/+1", "MinusOne": "-1/-1"}.get(kind, COUNTERS[kind].lower())
+    if kind in PT_COUNTERS:
+        word = PT_COUNTERS[kind][0]
+    elif kind in COUNTERS:
+        word = COUNTERS[kind].lower().replace("_", " ")
+    else:
+        return 0
     # Sunburst and bloodthirst give counters only to a permanent that entered from the stack as
     # a resolving spell (CR 702.44b) or after damage this turn, never to one that `addCard` puts
     # onto the battlefield, so their reminder text names no counters it starts with.
@@ -421,7 +401,9 @@ def assertion_code(a: Json, player: Callable[[object], str], cards: Cards) -> st
         subtype = cast(str, a["subtype"]).upper()
         return f"assertSubtype({who}, {name}, SubType.{subtype}, {has})"
     if what == "Counters":
-        kind = COUNTERS[cast(str, a["kind"])]
+        kind = require_counter(
+            COUNTERS, cast(str, a["kind"]), "XMage", "on a permanent"
+        )
         return f"assertCountersOn({who}, {name}, CounterType.{kind}, {count})"
     if what == "PlayerCounters":
         kind = COUNTERS.get(cast(str, a["kind"]))
@@ -629,6 +611,8 @@ def counters_to_add(faces: Faces, name: str, counters: Json | None) -> tuple[str
     loyalty, a battle's printed defense, and the counters a permanent enters with ("enters with ten ice counters").
     """
     kind = cast(str, counters["kind"]) if counters else "Loyalty"
+    if counters is not None and kind not in COUNTERS:
+        raise Unsupported(f"starting {kind} counters on a permanent")
     count = cast(int, counters["count"]) if counters else 0
     oracle = faces.oracle.get(name, "")
     if counters is None:

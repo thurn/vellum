@@ -28,6 +28,7 @@ from .forge_payment import (
     sick_setup,
     taps,
 )
+from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counter
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices
 from .mana_symbols import SELF_REFERENCE
@@ -69,33 +70,7 @@ PHASES: Mapping[str, str] = {
 }
 
 # Vellum's CounterKind variants as Forge's counter names.
-COUNTERS: Mapping[str, str] = {
-    "PlusOne": "P1P1",
-    "MinusOne": "M1M1",
-    "Loyalty": "LOYALTY",
-    "Defense": "DEFENSE",
-    "Lore": "LORE",
-    "Time": "TIME",
-    "Age": "AGE",
-    "Story": "STORY",
-    "Ice": "ICE",
-    "Chorus": "CHORUS",
-    "Level": "LEVEL",
-    "Burden": "BURDEN",
-    "Charge": "CHARGE",
-    "Fade": "FADE",
-    "Energy": "ENERGY",
-    "Experience": "EXPERIENCE",
-    "Poison": "POISON",
-    "Rad": "RAD",
-    "Flying": "Flying",
-    "Stun": "STUN",
-    "Finality": "FINALITY",
-    "Shield": "SHIELD",
-    "Luck": "LUCK",
-    "Mining": "MINING",
-    "Void": "void",
-}
+COUNTERS: Mapping[str, str] = forge_counters()
 
 # Vellum's Zone variants as Forge's ZoneType names.
 ZONES: Mapping[str, str] = {
@@ -223,9 +198,10 @@ def permanent_text(
     counters = cast(JsonObject | None, permanent["counters"])
     up = faces.get(face_name(card, index, faces, store))
     if counters is not None:
-        parts.append(
-            f"Counters:{COUNTERS[cast(str, counters['kind'])]}={counters['count']}"
+        kind = require_counter(
+            COUNTERS, cast(str, counters["kind"]), "Forge", "on a permanent"
         )
+        parts.append(f"Counters:{kind}={counters['count']}")
     elif up is not None and up.loyalty is not None:
         # GameState sets a permanent's counters to the listed ones, none if there are none:
         # a planeswalker needs its printed loyalty spelled out.
@@ -385,10 +361,12 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             if ref["zone"] != "Battlefield":
                 raise Unsupported("a mana value assertion outside the battlefield")
         if assertion["assert"] == "Counters":
-            assertion["kind"] = COUNTERS[cast(str, assertion["kind"])]
+            assertion["kind"] = require_counter(
+                COUNTERS, cast(str, assertion["kind"]), "Forge", "on a permanent"
+            )
         if assertion["assert"] == "PlayerCounters":
             counter = COUNTERS.get(cast(str, assertion["kind"]))
-            if counter is None:
+            if counter is None or counter not in FORGE_ENUM_COUNTERS:
                 raise Unsupported(
                     f"Forge cannot check {assertion['kind']} counters on a player"
                 )

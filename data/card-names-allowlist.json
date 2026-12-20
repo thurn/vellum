@@ -12,9 +12,8 @@
     "tools/src/vellum_tools/card.py": 2,
     "tools/src/vellum_tools/card_check.py": 1,
     "tools/src/vellum_tools/card_new.py": 1,
-    "tools/src/vellum_tools/forge.py": 2,
-    "tools/src/vellum_tools/unprinted_tokens.py": 4,
-    "tools/src/vellum_tools/xmage_java.py": 2
+    "tools/src/vellum_tools/oracle_counters.py": 8,
+    "tools/src/vellum_tools/unprinted_tokens.py": 4
   },
   "mechanics": []
 }

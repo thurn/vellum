@@ -72,7 +72,17 @@ def test_setup_is_a_game_state_with_loyalty_spelled_out() -> None:
 
 
 @pytest.mark.parametrize(
-    ("kind", "oracle_kind"), [("Burden", "BURDEN"), ("Flying", "Flying")]
+    ("kind", "oracle_kind"),
+    [
+        ("Burden", "BURDEN"),
+        ("Flying", "Flying"),
+        ("Lifelink", "Lifelink"),
+        ("Menace", "Menace"),
+        ("Deathtouch", "Deathtouch"),
+        ("Oil", "OIL"),
+        ("Spore", "SPORE"),
+        ("MinusZeroMinusOne", "M0M1"),
+    ],
 )
 def test_counter_assertion_is_exported(kind: str, oracle_kind: str) -> None:
     entry = dumped()[2]
@@ -90,6 +100,47 @@ def test_counter_assertion_is_exported(kind: str, oracle_kind: str) -> None:
         and cast(Json, s["assertion"])["count"] == 2
         for s in steps(scenarios[0])
     )
+
+
+def test_counter_setup_and_missing_counter_in_mixed_batch() -> None:
+    supported = dumped()[2]
+    supported["name"] = "supported-lifelink"
+    perm = cast(
+        list[Json],
+        cast(list[Json], cast(Json, supported["setup"])["players"])[0]["battlefield"],
+    )[0]
+    perm["counters"] = {"kind": "Lifelink", "count": 2}
+    for action in cast(list[Json], supported["actions"]):
+        assertion = cast(Json | None, action.get("assertion"))
+        if assertion is not None and assertion.get("assert") == "Counters":
+            assertion.update(kind="Lifelink", count=2)
+
+    missing_setup = dumped()[2]
+    missing_setup["name"] = "missing-setup"
+    bad_perm = cast(
+        list[Json],
+        cast(list[Json], cast(Json, missing_setup["setup"])["players"])[0][
+            "battlefield"
+        ],
+    )[0]
+    bad_perm["counters"] = {"kind": "Book", "count": 1}
+
+    missing_assert = dumped()[2]
+    missing_assert["name"] = "missing-assert"
+    for action in cast(list[Json], missing_assert["actions"]):
+        assertion = cast(Json | None, action.get("assertion"))
+        if assertion is not None and assertion.get("assert") == "Counters":
+            assertion.update(kind="Book", count=1)
+
+    scenarios, skipped = forge.export(
+        [supported, missing_setup, missing_assert], card_store.STORE
+    )
+    assert [s["name"] for s in scenarios] == ["supported-lifelink"]
+    assert "Counters:Lifelink=2" in lines(scenarios[0]["state"])["p0battlefield"]
+    assert [(s["name"], "Book" in str(s["reason"])) for s in skipped] == [
+        ("missing-setup", True),
+        ("missing-assert", True),
+    ]
 
 
 def test_player_counters_are_set_up_and_asserted_for_the_correct_seat() -> None:

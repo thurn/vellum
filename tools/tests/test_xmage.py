@@ -84,7 +84,17 @@ def test_external_free_cast_preserves_the_spell_and_its_own_alternative() -> Non
 
 
 @pytest.mark.parametrize(
-    ("kind", "oracle_kind"), [("Burden", "BURDEN"), ("Flying", "FLYING")]
+    ("kind", "oracle_kind"),
+    [
+        ("Burden", "BURDEN"),
+        ("Flying", "FLYING"),
+        ("Lifelink", "LIFELINK"),
+        ("Menace", "MENACE"),
+        ("Deathtouch", "DEATHTOUCH"),
+        ("Oil", "OIL"),
+        ("Spore", "SPORE"),
+        ("MinusZeroMinusOne", "M0M1"),
+    ],
 )
 def test_counter_assertion_is_exported(kind: str, oracle_kind: str) -> None:
     entry = json.loads(FIXTURE.read_text())[0]
@@ -98,6 +108,61 @@ def test_counter_assertion_is_exported(kind: str, oracle_kind: str) -> None:
     (export,) = xmage_export.export_all([entry], faces, XMAGE_CARDS)
     assert export.unsupported is None
     assert any(f"CounterType.{oracle_kind}, 2)" in line for line in export.body)
+
+
+def test_counter_setup_and_missing_counter_in_mixed_batch() -> None:
+    supported = json.loads(FIXTURE.read_text())[0]
+    supported["name"] = "supported-lifelink"
+    supported["setup"]["players"][0]["battlefield"][0]["counters"] = {
+        "kind": "Lifelink",
+        "count": 2,
+    }
+    for action in supported["actions"]:
+        if action.get("assertion", {}).get("assert") == "Counters":
+            action["assertion"].update(kind="Lifelink", count=2)
+
+    missing_setup = json.loads(FIXTURE.read_text())[0]
+    missing_setup["name"] = "missing-setup"
+    missing_setup["setup"]["players"][0]["battlefield"][0]["counters"] = {
+        "kind": "Duty",
+        "count": 1,
+    }
+
+    missing_assert = json.loads(FIXTURE.read_text())[0]
+    missing_assert["name"] = "missing-assert"
+    for action in missing_assert["actions"]:
+        if action.get("assertion", {}).get("assert") == "Counters":
+            action["assertion"].update(kind="Duty", count=1)
+
+    faces = xmage_java.Faces.load(card_store.STORE)
+    exports_list = xmage_export.export_all(
+        [supported, missing_setup, missing_assert], faces, XMAGE_CARDS
+    )
+    assert exports_list[0].unsupported is None
+    assert any("CounterType.LIFELINK, 2)" in line for line in exports_list[0].body)
+    u1 = exports_list[1].unsupported
+    u2 = exports_list[2].unsupported
+    assert u1 is not None and "Duty" in u1
+    assert u2 is not None and "Duty" in u2
+
+
+def test_entering_counters_handles_multiword_pt_and_unmapped_kinds() -> None:
+    assert (
+        xmage_java.entering_counters(
+            "This enters with two -0/-1 counters on it.", "MinusZeroMinusOne"
+        )
+        == 2
+    )
+    assert (
+        xmage_java.entering_counters(
+            "This enters with a first strike counter on it.", "FirstStrike"
+        )
+        == 1
+    )
+    assert (
+        xmage_java.entering_counters("This enters with a duty counter on it.", "Duty")
+        == 0
+    )
 
 
 def test_player_counters_are_set_up_and_asserted_for_the_correct_seat() -> None:
