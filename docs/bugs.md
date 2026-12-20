@@ -6,6 +6,21 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Venerated Rotpriest triggered for a creature card targeted in a graveyard.**
+  When a spell targeted both a creature permanent on the battlefield and a
+  creature card in its controller's graveyard (such as Soul Transfer choosing
+  both modes), `MatchedEvent::Targeted` in
+  `engine/crates/vellum_rules/src/stack/trigger/fires.rs` checked
+  `Filter::Types(Types::CREATURE)` and `Filter::Whose(Players::You)` without
+  requiring the targeted object to be on the battlefield. Because
+  `Filter::Whose` falls back to the card's owner in non-battlefield zones, the
+  graveyard card matched "a creature you control" and triggered Rotpriest a
+  second time. `MatchedEvent::Targeted` now requires
+  `s.object(object.slot).zone() == Zone::Battlefield` (CR 109.2). Guard: the
+  Venerated Rotpriest scenario targeting both a battlefield creature and a
+  graveyard creature card with Soul Transfer asserts a single trigger on the
+  stack and one poison counter.
+
 - **The payment reference reported a false failure when one creature made mana
   twice.** An Eldrazi Spawn could tap for mana granted by Cryptolith Rite, then
   sacrifice itself for colorless mana. The reference treated the two abilities

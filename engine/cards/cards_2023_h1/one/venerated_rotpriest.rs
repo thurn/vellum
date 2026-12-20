@@ -99,5 +99,35 @@ pub mod scenarios {
                 Resolve,
                 THEM.player_counters(CounterKind::Poison, 1),
             ]),
+        // A creature card in the graveyard targeted by the same spell is not a creature you
+        // control on the battlefield (CR 109.2), so Venerated Rotpriest triggers only once.
+        Scenario::new("Targeting a creature card in your graveyard does not trigger Rotpriest")
+            .interaction(&[
+                Card::SoulTransfer,
+                Card::DarksteelCitadel,
+                Card::Opalescence,
+            ])
+            .battlefield(
+                P0,
+                &[
+                    ROTPRIEST,
+                    Prop::Vanilla,
+                    Card::DarksteelCitadel,
+                    Card::Opalescence,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[Card::SoulTransfer])
+            .graveyard(P0, &[Prop::Vanilla])
+            .actions(&[
+                ME.casts(Card::SoulTransfer),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+                ME.targets(Prop::Vanilla),
+                stack(2),
+                Resolve,
+                THEM.player_counters(CounterKind::Poison, 1),
+            ]),
     ];
 }

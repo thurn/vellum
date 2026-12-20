@@ -15,7 +15,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Reason};
 use crate::state::TriggeredAbility;
-use crate::state::{AbilityRef, ObjectRef, State, TriggerInfo};
+use crate::state::{AbilityRef, ObjectRef, State, TriggerInfo, Zone};
 use crate::table::{Capability, GameTable};
 
 /// Whether a trigger of a source controlled by `you` fires on `e`, an event of the kind it
@@ -365,7 +365,15 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::Targeted(kind) = classified else {
                 return Ok(None);
             };
-            if !whose(controller) || !subject.matches(object, words) {
+            // See CR 109.2: "If a spell or ability uses a description of an object that
+            // includes a card type or subtype, but doesn't refer to a specific zone or include
+            // the word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of that
+            // card type or subtype on the battlefield." A targeted card in another zone, such
+            // as a graveyard, is not a permanent on the battlefield.
+            if s.object(object.slot).zone() != Zone::Battlefield
+                || !whose(controller)
+                || !subject.matches(object, words)
+            {
                 return Ok(None);
             }
             let zero = L::Count::ZERO;
