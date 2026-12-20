@@ -268,14 +268,10 @@ def rulings_check(root: Path) -> list[str]:
                 f"machine fault, not the change's: {bulk} is not cached and downloading "
                 f"it failed ({error})"
             ) from error
-    library = root / "engine" / "crates" / "vellum_cards" / "src" / "library"
     try:
-        return rulings.audit(
-            root / "data" / "rulings-ledger.json",
-            bulk,
-            library=library,
-            groups_path=root / "data" / "rulings-groups.json",
-        )
+        return rulings.audit_tree(root, bulk)
+    except rulings.RulesUnavailable as error:
+        raise Incomplete(str(error)) from error
     except (ValueError, OSError) as error:
         return [str(error)]
 
@@ -543,6 +539,10 @@ CHECKS: tuple[Check, ...] = (
         (
             "data/rulings-ledger.json",
             "data/rulings-groups.json",
+            rulings.JUDGE_QUESTIONS,
+            rulings.RULES_EXAMPLES,
+            RULES_VERSION,
+            module("citations"),
             "data/card-store.tsv",
             "engine/cards/**",
             "engine/crates/vellum_cards/src/library/**",

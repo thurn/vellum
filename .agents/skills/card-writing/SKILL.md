@@ -134,8 +134,26 @@ ruling. Complete each entry with exactly one of these fields.
   rules library in `vellum_cards/src/library/`.
 - `covered` names a documented vocabulary entry or rules-library scenario
   that already shows the ruling.
-- `untestable` explains why a scenario cannot show the ruling. If it needs
-  an unimplemented card, name it.
+- `untestable` explains why a scenario cannot show the ruling.
+- `failing` is one sentence saying what Vellum does and what the rules require
+  when a scenario on an open ticket fails. Replace it with `scenario` when the
+  bug is fixed.
+- `waiting` lists the full card-store names of cards whose files the scenario
+  needs.
+- `unconfirmed` explains why the outcome could not be established.
+
+For an audit batch, `just card rulings --unlisted [N]` lists cards with rulings
+and no ledger entry, starting with test-deck cards. `just card rulings --weak
+[N] [--after <name>]` revisits untestable entries, vocabulary coverage and
+waiting entries whose card files now exist.
+
+Use the same dispositions for judge questions in `data/judge-questions.json`
+and examples in `data/rules-examples.json`. `just citations question <url>
+--add` reads the question from standard input and drafts an entry with its
+hash. Fill in the deciding rule number in `cr` unless the entry is
+`unconfirmed`, and list any named cards in `cards`. `just citations examples
+[N] --add` drafts entries for the next examples in the pinned Comprehensive
+Rules, with the rule number, hash and card names.
 
 ## Cards for scenarios
 

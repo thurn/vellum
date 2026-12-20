@@ -193,10 +193,13 @@ Each of these checks explains itself when it fails.
   vocabulary; a clause that needs a new variant or interpreter arm is escalated.
 - `just card rulings <name>` prints a card's Scryfall rulings beside their
   entries in `data/rulings-ledger.json`, and `--add` drafts the missing ones.
-  Complete each with a scenario, existing coverage or a reason the ruling is
-  untestable. The `rulings` check fails on a listed card with a ruling that has
-  no entry, an entry naming a missing scenario, or an entry whose hash matches
-  no ruling. A card not listed is not checked; every keystone card is listed.
+  `just card rulings --unlisted [N]` finds cards with rulings and no ledger
+  entry, starting with test-deck cards. `just card rulings --weak [N]` lists
+  untestable entries, vocabulary coverage and waiting entries whose card files
+  now exist. It includes all such entries on the last card so `--after <name>`
+  can resume at the next card. The `rulings` check also validates
+  `data/judge-questions.json` and `data/rules-examples.json`. See the
+  [data guide](../data/AGENTS.md) for the dispositions and audit commands.
 - Every keystone card and partner is in a family of
   `vellum_card_names::KEYSTONE_FAMILIES`. The fuzzers deal decks from one family
   at a time and from the pool of all of them (`decks::keystone_pool`), and

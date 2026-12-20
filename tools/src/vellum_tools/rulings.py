@@ -1,13 +1,15 @@
-"""Match cached Scryfall rulings to the ledger by publication date and comment hash."""
+"""Validate audit ledgers for Scryfall rulings, judge questions and rules examples."""
 
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import re
 from collections.abc import Iterable
 from pathlib import Path
 from typing import cast
+from urllib.parse import urlsplit
 
 from . import card_names, card_store, paths, scryfall, set_groups, system, vocabulary
 
@@ -16,8 +18,20 @@ Key = tuple[str, str]
 
 LEDGER: Path = paths.REPO / "data" / "rulings-ledger.json"
 GROUPS: Path = paths.REPO / "data" / "rulings-groups.json"
-LIBRARY: Path = paths.REPO / "engine" / "crates" / "vellum_cards" / "src" / "library"
-DISPOSITIONS = {"scenario", "covered", "untestable"}
+LIBRARY_DIR = "engine/crates/vellum_cards/src/library"
+LIBRARY: Path = paths.REPO / LIBRARY_DIR
+JUDGE_QUESTIONS = "data/judge-questions.json"
+RULES_EXAMPLES = "data/rules-examples.json"
+DISPOSITIONS = {
+    "scenario",
+    "covered",
+    "untestable",
+    "failing",
+    "waiting",
+    "unconfirmed",
+}
+HASH: re.Pattern[str] = re.compile(r"[0-9a-f]{12}")
+DISPOSITION_MESSAGE = f"needs exactly one of {', '.join(sorted(DISPOSITIONS))}"
 IDENTITY = {"published_at", "hash"}
 SCENARIO_BUILDER: re.Pattern[str] = re.compile(
     r"\bfn\s+(\w+)\s*\(\s*name:\s*&'static str\b[^)]*\)\s*->\s*Scenario\b"
@@ -27,9 +41,12 @@ RUST_STRING: re.Pattern[str] = re.compile(
 )
 
 
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
 def key(ruling: Json) -> Key:
-    comment = str(ruling["comment"]).encode("utf-8")
-    return str(ruling["published_at"]), hashlib.sha256(comment).hexdigest()[:12]
+    return str(ruling["published_at"]), digest(str(ruling["comment"]))
 
 
 def group_key(ruling: Json, names: Iterable[str]) -> str:
@@ -183,10 +200,12 @@ def from_bulk(path: Path, oracle_ids: set[str]) -> dict[str, list[Json]]:
     }
 
 
-def load(path: Path) -> dict[str, object]:
+def load(path: Path, keyed_by: str = "card name") -> dict[str, object]:
     ledger: object = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(ledger, dict):
-        raise ValueError("the ledger must be an object keyed by card name")
+        raise ValueError(
+            f"{path.name}: the ledger must be an object keyed by {keyed_by}"
+        )
     return cast(dict[str, object], ledger)
 
 
@@ -203,7 +222,7 @@ def indexed(entries: object) -> dict[Key, Json]:
             not isinstance(date, str)
             or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date)
             or not isinstance(digest, str)
-            or not re.fullmatch(r"[0-9a-f]{12}", digest)
+            or not HASH.fullmatch(digest)
         ):
             raise ValueError(
                 f"entry {index} needs a publication date and a 12-digit hex hash"
@@ -212,9 +231,7 @@ def indexed(entries: object) -> dict[Key, Json]:
             raise ValueError(f"{date} {digest} is listed twice")
         states = fields.keys() - IDENTITY
         if len(states) != 1 or not states <= DISPOSITIONS:
-            raise ValueError(
-                f"{date} {digest} needs exactly one of scenario, covered, or untestable"
-            )
+            raise ValueError(f"{date} {digest} {DISPOSITION_MESSAGE}")
         found[date, digest] = fields
     return found
 
@@ -256,14 +273,17 @@ def append(path: Path, name: str, found: list[Json]) -> dict[Key, Json]:
                     "untestable": "",
                 }
             ledger[name] = list(entries.values())
-            partial = path.with_suffix(".partial")
-            partial.write_text(
-                json.dumps(dict(sorted(ledger.items())), indent=2, ensure_ascii=False)
-                + "\n",
-                encoding="utf-8",
-            )
-            partial.replace(path)
+            save(path, ledger)
     return entries
+
+
+def save(path: Path, ledger: dict[str, object]) -> None:
+    partial = path.with_suffix(".partial")
+    partial.write_text(
+        json.dumps(dict(sorted(ledger.items())), indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    partial.replace(path)
 
 
 def scenarios(files: Iterable[Path]) -> set[str]:
@@ -288,43 +308,79 @@ def scenarios(files: Iterable[Path]) -> set[str]:
     return found
 
 
+def full_card(store: card_store.Store, name: object) -> Json | None:
+    record = store.card(name) if isinstance(name, str) and name.strip() else None
+    return record if record is not None and record["name"] == name else None
+
+
+def evidence_problems(
+    entry: Json,
+    scenario_names: set[str],
+    shared_coverage: set[str],
+    store: card_store.Store,
+) -> list[str]:
+    if "scenario" in entry:
+        names = entry["scenario"]
+        if (
+            not isinstance(names, list)
+            or not names
+            or not all(isinstance(name, str) and name.strip() for name in names)
+        ):
+            return ["needs a nonempty list of scenario names"]
+        return [
+            f"names a missing scenario {name!r}"
+            for name in cast(list[str], names)
+            if name not in scenario_names
+        ]
+    if "covered" in entry:
+        evidence = entry["covered"]
+        if not isinstance(evidence, str) or evidence not in shared_coverage:
+            return [
+                f"names an unknown vocabulary entry or library scenario {evidence!r}"
+            ]
+        return []
+    if "waiting" in entry:
+        names = entry["waiting"]
+        if not isinstance(names, list) or not names:
+            return ["needs a nonempty waiting list of card names"]
+        return [
+            f"waiting names {name!r}, which is not a full card name from the card store"
+            for name in cast(list[object], names)
+            if full_card(store, name) is None
+        ]
+    kind = next(iter(entry.keys() & DISPOSITIONS))
+    reason = entry[kind]
+    article = "a" if kind == "failing" else "an"
+    return (
+        []
+        if isinstance(reason, str) and reason.strip()
+        else [f"needs {article} {kind} reason"]
+    )
+
+
 def problems(
     entries: dict[Key, Json],
     rulings: list[Json],
     scenario_names: set[str],
     shared_coverage: set[str],
+    store: card_store.Store,
 ) -> list[str]:
-    """Report missing and stale entries, unfinished evidence, and invalid scenario references."""
-    found: list[str] = []
+    """Report missing and stale entries, unfinished evidence, and invalid references."""
     expected = {key(ruling) for ruling in rulings}
-    for date, digest in sorted(expected - entries.keys()):
-        found.append(f"{date} {digest} has no entry")
+    found = [
+        f"{date} {digest} has no entry"
+        for date, digest in sorted(expected - entries.keys())
+    ]
     for (date, digest), entry in entries.items():
         where = f"{date} {digest}"
         if (date, digest) not in expected:
             found.append(f"{where} matches no ruling")
-        if "scenario" in entry:
-            names = entry["scenario"]
-            if (
-                not isinstance(names, list)
-                or not names
-                or not all(isinstance(name, str) and name.strip() for name in names)
-            ):
-                found.append(f"{where} needs a nonempty list of scenario names")
-            else:
-                for name in cast(list[str], names):
-                    if name not in scenario_names:
-                        found.append(f"{where} names a missing scenario {name!r}")
-        elif "covered" in entry:
-            evidence = entry["covered"]
-            if not isinstance(evidence, str) or evidence not in shared_coverage:
-                found.append(
-                    f"{where} names an unknown vocabulary entry or library scenario {evidence!r}"
-                )
-        else:
-            reason = entry.get("untestable")
-            if not isinstance(reason, str) or not reason.strip():
-                found.append(f"{where} needs an untestable reason")
+        found.extend(
+            f"{where} {error}"
+            for error in evidence_problems(
+                entry, scenario_names, shared_coverage, store
+            )
+        )
     return found
 
 
@@ -337,36 +393,162 @@ def audit(
     groups_path: Path = GROUPS,
 ) -> list[str]:
     ledger = load(path)
-    found: list[str] = group_problems(
-        load_groups(groups_path), scenarios(library.rglob("*.rs"))
-    )
-    records: dict[str, Json] = {}
+    library_names = scenarios(library.rglob("*.rs"))
+    found = group_problems(load_groups(groups_path), library_names)
+    shared_coverage = library_names | {entry.name for entry in vocabulary.entries()}
+    groups = set_groups.SetGroups()
     with card_store.Store(store_path) as store:
+        records: dict[str, Json] = {}
         for name in ledger:
-            record = store.card(name)
-            if record is None or record["name"] != name:
+            record = full_card(store, name)
+            if record is None:
                 found.append(f"{name}: use the card's full name from the card store")
             else:
                 records[name] = record
-    from_scryfall = from_bulk(bulk, {str(r["oracle_id"]) for r in records.values()})
-    library_names = scenarios(library.rglob("*.rs"))
-    shared_coverage = library_names | {entry.name for entry in vocabulary.entries()}
-    groups = set_groups.SetGroups()
-    for name, record in records.items():
-        try:
-            entries = indexed(ledger[name])
-            card_file = groups.card_path(record, cards)
-            card_names = scenarios([card_file]) if card_file.is_file() else set()
-            errors = problems(
-                entries,
-                from_scryfall[str(record["oracle_id"])],
-                library_names | card_names,
-                shared_coverage,
-            )
-        except (ValueError, LookupError) as error:
-            errors = [str(error)]
-        found.extend(f"{name}: {error}" for error in errors)
+        if not records:
+            return found
+        from_scryfall = from_bulk(bulk, {str(r["oracle_id"]) for r in records.values()})
+        for name, record in records.items():
+            try:
+                entries = indexed(ledger[name])
+                card_file = groups.card_path(record, cards)
+                card_names = scenarios([card_file]) if card_file.is_file() else set()
+                errors = problems(
+                    entries,
+                    from_scryfall[str(record["oracle_id"])],
+                    library_names | card_names,
+                    shared_coverage,
+                    store,
+                )
+            except (ValueError, LookupError) as error:
+                errors = [str(error)]
+            found.extend(f"{name}: {error}" for error in errors)
     return found
+
+
+def question_url(url: str) -> bool:
+    try:
+        parsed = urlsplit(url)
+        return (
+            parsed.scheme in {"http", "https"}
+            and parsed.hostname
+            in {"cranialinsertion.com", "www.cranialinsertion.com", "magic.wizards.com"}
+            and parsed.username is None
+            and not any(char.isspace() for char in url)
+        )
+    except ValueError:
+        return False
+
+
+def by_hash(entries: object, metadata: set[str]) -> dict[str, Json]:
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("expected a nonempty list of entries")
+    found: dict[str, Json] = {}
+    for index, entry in enumerate(entries, 1):
+        if not isinstance(entry, dict):
+            raise ValueError(f"entry {index} must be an object")
+        fields = cast(Json, entry)
+        digest = fields.get("hash")
+        if not isinstance(digest, str) or not HASH.fullmatch(digest):
+            raise ValueError(f"entry {index} needs a 12-digit lowercase hex hash")
+        if digest in found:
+            raise ValueError(f"{digest} is listed twice")
+        states = fields.keys() - metadata - {"hash", "cards"}
+        if len(states) != 1 or not states <= DISPOSITIONS:
+            raise ValueError(f"{digest} {DISPOSITION_MESSAGE}")
+        found[digest] = fields
+    return found
+
+
+class RulesUnavailable(OSError):
+    """The pinned rules could not be fetched into the machine's cache."""
+
+
+def audit_sources(root: Path) -> list[str]:
+    from . import citations
+
+    questions = load(root / JUDGE_QUESTIONS, "URL")
+    examples = load(root / RULES_EXAMPLES, "rule number")
+    if not questions and not examples:
+        return []
+    version = citations.pinned(root)
+    try:
+        text = citations.rules_text(version, timeout=citations.STEP_FETCH_TIMEOUT)
+    except (OSError, http.client.HTTPException) as error:
+        raise RulesUnavailable(
+            f"the {version.effective} rules could not be fetched: {error}"
+        ) from error
+    rules = citations.parse_rules(text)
+    if not rules:
+        raise ValueError(f"no rules found in {version.url}")
+    example_hashes: dict[str, set[str]] = {}
+    for rule, paragraph in citations.examples_in(text):
+        example_hashes.setdefault(rule, set()).add(digest(paragraph))
+
+    library = scenarios((root / LIBRARY_DIR).rglob("*.rs"))
+    shared_coverage = library | {entry.name for entry in vocabulary.entries()}
+    groups = set_groups.SetGroups()
+    cards = root / "engine" / "cards"
+    found: list[str] = []
+    with card_store.Store(root / "data" / "card-store.tsv") as store:
+        for file, ledger in ((JUDGE_QUESTIONS, questions), (RULES_EXAMPLES, examples)):
+            judge = file == JUDGE_QUESTIONS
+            for key, raw in ledger.items():
+                where = f"{file} {key}"
+                if judge and not question_url(key):
+                    found.append(
+                        f"{where}: expected a URL on an approved judge question host"
+                    )
+                    continue
+                if not judge and not citations.has_rule(key, rules):
+                    found.append(f"{where}: unknown rule in the pinned release")
+                    continue
+                try:
+                    entries = by_hash(raw, {"cr"} if judge else set())
+                except ValueError as error:
+                    found.append(f"{where}: {error}")
+                    continue
+                for hash_, entry in entries.items():
+                    location = f"{where} {hash_}"
+                    errors: list[str] = []
+                    if judge and ("unconfirmed" not in entry or "cr" in entry):
+                        if not citations.has_rule(entry.get("cr"), rules):
+                            errors.append(
+                                "needs a rule number from the pinned release in cr"
+                            )
+                    if not judge and hash_ not in example_hashes.get(key, set()):
+                        errors.append("hash matches no example under this rule")
+                    names = entry.get("cards")
+                    available = set(library)
+                    if not isinstance(names, list):
+                        errors.append("needs a cards list")
+                    else:
+                        for name in cast(list[object], names):
+                            record = full_card(store, name)
+                            if record is None:
+                                errors.append(
+                                    f"cards contains {name!r}, which is not a full card name from the card store"
+                                )
+                            elif "scenario" in entry:
+                                card = groups.card_path(record, cards)
+                                if card.is_file():
+                                    available |= scenarios([card])
+                    errors.extend(
+                        evidence_problems(entry, available, shared_coverage, store)
+                    )
+                    found.extend(f"{location}: {error}" for error in errors)
+    return found
+
+
+def audit_tree(root: Path, bulk: Path) -> list[str]:
+    return audit(
+        root / "data" / LEDGER.name,
+        bulk,
+        store_path=root / "data" / card_store.STORE.name,
+        cards=root / "engine" / "cards",
+        library=root / LIBRARY_DIR,
+        groups_path=root / "data" / GROUPS.name,
+    ) + audit_sources(root)
 
 
 def step() -> int:
@@ -375,7 +557,7 @@ def step() -> int:
         print(f"rulings: skipped: {bulk} is not cached")
         return 0
     try:
-        found = audit(LEDGER, bulk)
+        found = audit_tree(paths.REPO, bulk)
     except (ValueError, OSError) as error:
         found = [str(error)]
     for error in found:

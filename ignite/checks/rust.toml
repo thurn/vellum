@@ -277,6 +277,7 @@ inputs = [
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/rulings.py",
+  "tools/src/vellum_tools/citations.py",
   "tools/src/vellum_tools/scryfall.py",
   "tools/src/vellum_tools/store_cards.py",
   "tools/src/vellum_tools/system.py",

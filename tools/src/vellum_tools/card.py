@@ -52,7 +52,6 @@ import difflib
 import json
 import re
 import sys
-import urllib.error
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -90,6 +89,8 @@ class Sources:
     cards: Path = card_files.CARDS
     escalations: Path = ESCALATIONS
     ledger: Path = rulings_ledger.LEDGER
+    decks: Path = card_files.DECKS
+    library: Path = rulings_ledger.LIBRARY
 
 
 def find(name: str, store: card_store.Store) -> Json | str:
@@ -126,17 +127,25 @@ def oracle_text(record: Json) -> str:
     return "\n\n".join(out)
 
 
-def rulings(oracle_id: str) -> list[Json] | str:
-    """Scryfall's rulings on the card with `oracle_id`, oldest first; else why there are none
-    to show. A stale file serves when a fresh one cannot be fetched."""
+def ruling_bulk() -> Path:
+    """Use the last downloaded rulings when a refresh fails."""
     try:
-        path = scryfall.bulk_file("rulings")
-    except (urllib.error.URLError, OSError, LookupError, ValueError) as e:
+        return scryfall.bulk_file("rulings")
+    except (OSError, LookupError, ValueError) as error:
         path = scryfall.cache_dir() / "rulings.jsonl.gz"
         if not path.is_file():
-            return (
-                f"Scryfall's rulings file is not cached and could not be fetched ({e})"
-            )
+            raise ValueError(
+                f"Scryfall's rulings file is not cached and could not be fetched ({error})"
+            ) from error
+        return path
+
+
+def rulings(oracle_id: str) -> list[Json] | str:
+    """Scryfall's rulings on the card with `oracle_id`, oldest first, or why none can be shown."""
+    try:
+        path = ruling_bulk()
+    except ValueError as error:
+        return str(error)
     return rulings_ledger.from_bulk(path, {oracle_id})[oracle_id]
 
 
@@ -335,11 +344,125 @@ def run_groups(sources: Sources = Sources()) -> int:
     return 0
 
 
+def unlisted_rulings(sources: Sources, count: int) -> None:
+    ledger = rulings_ledger.load(sources.ledger)
+    implemented = card_files.implemented(sources.cards, sources.store)
+    groups = set_groups.SetGroups()
+    with card_store.Store(sources.store) as store:
+        deck = {
+            record["name"]
+            for name in card_files.deck_names(sources.decks)
+            if (record := store.card(name))
+        }
+        candidates = {
+            name: str(record["oracle_id"])
+            for name in sorted(
+                implemented.keys() - ledger.keys(),
+                key=lambda name: (name not in deck, name),
+            )
+            if (record := store.card(name)) is not None
+            and groups.card_path(record, sources.cards).is_file()
+        }
+    found = rulings_ledger.from_bulk(ruling_bulk(), set(candidates.values()))
+    listed = 0
+    for name, oracle_id in candidates.items():
+        if entries := found[oracle_id]:
+            print(
+                f"{name}: {len(entries)} {'ruling' if len(entries) == 1 else 'rulings'}"
+            )
+            listed += 1
+            if listed == count:
+                break
+
+
+def weak_rulings(sources: Sources, count: int, after: str) -> None:
+    ledger = rulings_ledger.load(sources.ledger)
+    library = rulings_ledger.scenarios(sources.library.rglob("*.rs"))
+    groups: set_groups.SetGroups = set_groups.SetGroups()
+    selected: dict[str, tuple[str, dict[rulings_ledger.Key, Json]]] = {}
+    remaining = count
+    store: card_store.Store = card_store.Store(sources.store)
+    with store:
+
+        def has_file(name: object) -> bool:
+            record = rulings_ledger.full_card(store, name)
+            return (
+                record is not None and groups.card_path(record, sources.cards).is_file()
+            )
+
+        for name in sorted(ledger):
+            if name <= after:
+                continue
+            entries = rulings_ledger.indexed(ledger[name])
+            weak = {}
+            for key, entry in entries.items():
+                waiting = entry.get("waiting")
+                if (
+                    "untestable" in entry
+                    or ("covered" in entry and str(entry["covered"]) not in library)
+                    or (
+                        isinstance(waiting, list)
+                        and waiting
+                        and all(has_file(card) for card in waiting)
+                    )
+                ):
+                    weak[key] = entry
+            if not weak:
+                continue
+            record = rulings_ledger.full_card(store, name)
+            if record is None:
+                raise ValueError(
+                    f"{name}: use the card's full name from the card store"
+                )
+            selected[name] = (str(record["oracle_id"]), weak)
+            # The cursor is a card name, so include all weak entries on the boundary card.
+            remaining -= len(weak)
+            if remaining <= 0:
+                break
+    if not selected:
+        return
+    found = rulings_ledger.from_bulk(
+        ruling_bulk(), {oracle_id for oracle_id, _ in selected.values()}
+    )
+    for name, (oracle_id, entries) in selected.items():
+        by_key = {rulings_ledger.key(ruling): ruling for ruling in found[oracle_id]}
+        for key, entry in entries.items():
+            if key not in by_key:
+                raise ValueError(f"{name}: {' '.join(key)} matches no ruling")
+            print(
+                f"{name}: {rulings_ledger.describe(by_key[key], entry, details=True)}"
+            )
+    print(f"Last card: {next(reversed(selected))}")
+
+
 def run_rulings(args: argparse.Namespace, sources: Sources = Sources()) -> int:
+    if args.after is not None and args.weak is None:
+        print("card rulings: --after requires --weak", file=sys.stderr)
+        return 1
+    if args.unlisted is not None or args.weak is not None:
+        count = args.unlisted if args.unlisted is not None else args.weak
+        if count < 1 or args.name or args.add:
+            print(
+                "card rulings: batches need a positive count and take no card name or --add",
+                file=sys.stderr,
+            )
+            return 1
+        try:
+            if args.unlisted is not None:
+                unlisted_rulings(sources, count)
+            else:
+                weak_rulings(sources, count, args.after or "")
+        except (ValueError, OSError, LookupError) as error:
+            print(f"card rulings: {error}", file=sys.stderr)
+            return 1
+        return 0
     if args.groups:
         return run_groups(sources)
     if not args.name:
-        print("card rulings: give a card's name, or --groups", file=sys.stderr)
+        print(
+            "card rulings: give a card's name, or use --groups, --unlisted or --weak",
+            file=sys.stderr,
+        )
         return 1
     with card_store.Store(sources.store) as store:
         found = find(args.name, store)
@@ -402,7 +525,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     b.set_defaults(func=run_brief)
     r = commands.add_parser("rulings", help="show the rulings and their ledger entries")
     r.add_argument("name", nargs="?", help="the card's name or slug")
-    r.add_argument(
+    modes = r.add_mutually_exclusive_group()
+    modes.add_argument(
         "--groups",
         action="store_true",
         help="group the rulings of every marked card file instead",
@@ -410,6 +534,21 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     r.add_argument(
         "--add", action="store_true", help="add unfinished entries for new rulings"
     )
+    modes.add_argument(
+        "--unlisted",
+        nargs="?",
+        const=5,
+        type=int,
+        help="list card files with rulings and no ledger entry",
+    )
+    modes.add_argument(
+        "--weak",
+        nargs="?",
+        const=20,
+        type=int,
+        help="list rulings whose evidence may need another look",
+    )
+    r.add_argument("--after", help="resume --weak after this card name")
     r.set_defaults(func=run_rulings)
     w = commands.add_parser("path", help="the card's file, by its first printing")
     w.add_argument("name", help="the card's name or slug, e.g. 'Lightning Bolt'")

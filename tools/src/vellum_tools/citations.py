@@ -37,6 +37,8 @@ import re
 import sys
 import unicodedata
 import urllib.request
+from collections.abc import Iterator
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -146,18 +148,46 @@ def normalize(text: str) -> str:
     return " ".join(stripped.split())
 
 
-def parse_rules(text: str) -> dict[str, str]:
-    """Each rule's anchor (`R7126a`) to its normalized text (with its examples and further
-    paragraphs, without its number, and with the rule's double quotes as single ones, as a
-    comment quotes them), from a release's `.txt`."""
-    lines = text.lstrip("﻿").splitlines()
+def release_lines(text: str, keepends: bool = False) -> list[str]:
+    """Lines of the release before the glossary and credits."""
+    lines = text.lstrip("﻿").splitlines(keepends=keepends)
     # The glossary's numbered senses would read as rules; it opens at its last heading (the
     # first is the contents').
     headings = [i for i, line in enumerate(lines) if line.strip() == "Glossary"]
-    end = headings[-1] if headings else len(lines)
+    return lines[: headings[-1]] if headings else lines
+
+
+def examples_in(text: str) -> Iterator[tuple[str, str]]:
+    """Yield the rule number and exact text of each example paragraph in release order."""
+    rule = ""
+    parts: list[str] = []
+    for line in release_lines(text, keepends=True):
+        numbered = RULE_LINE.match(line)
+        example = line.lstrip().startswith("Example:")
+        if parts and (numbered or example or not line.strip()):
+            yield rule, "".join(parts).strip()
+            parts = []
+        if numbered:
+            rule = numbered.group(1)
+        elif rule and (example or parts):
+            parts.append(line)
+    if parts:
+        yield rule, "".join(parts).strip()
+
+
+def has_rule(number: object, rules: dict[str, str]) -> bool:
+    return (
+        isinstance(number, str)
+        and re.fullmatch(NUMBER, number) is not None
+        and anchor_of(number) in rules
+    )
+
+
+def parse_rules(text: str) -> dict[str, str]:
+    """Each rule's anchor (`R7126a`) to its normalized text with examples."""
     raw: dict[str, list[str]] = {}
     current: list[str] | None = None
-    for line in lines[:end]:
+    for line in release_lines(text):
         match = RULE_LINE.match(line)
         if match:
             # The contents name each section once before its rules: the later line wins.
@@ -199,7 +229,7 @@ def rules_text(version: Version, timeout: float = 60) -> str:
             body: bytes = response.read()
         cached.parent.mkdir(parents=True, exist_ok=True)
         cached.write_bytes(body)
-    return cached.read_text(encoding="utf-8")
+    return cached.read_text(encoding="utf-8", newline="")
 
 
 def load_rules(version: Version) -> dict[str, str]:
@@ -402,6 +432,120 @@ def step(*args: str) -> int:
     return 1 if found else 0
 
 
+def mentioned_cards(paragraph: str, spellings: list[str]) -> list[str]:
+    """Find whole card names and face names, favoring longer matches at the same position."""
+    text = " ".join(paragraph.translate(TRANSLATED).split())
+    candidates = [re.escape(name) for name in spellings if name in text]
+    if not candidates:
+        return []
+    return list(
+        dict.fromkeys(
+            re.findall(r"(?<!\w)(?:" + "|".join(candidates) + r")(?!\w)", text)
+        )
+    )
+
+
+def show_examples(root: Path, count: int, add: bool) -> None:
+    from . import card_store, rulings, set_groups, system
+
+    text = rules_text(pinned(root))
+    path = root / rulings.RULES_EXAMPLES
+    lock = system.file_lock(paths.cache_root() / "rules-examples.lock")
+    with lock if add else nullcontext():
+        ledger = rulings.load(path, "rule number")
+        known = {
+            rule: set(rulings.by_hash(entries, set()))
+            for rule, entries in ledger.items()
+        }
+        groups = set_groups.SetGroups()
+        output: list[str] = []
+        with card_store.Store(root / "data" / card_store.STORE.name) as store:
+            spellings = sorted(store.names("card"), key=len, reverse=True)
+            for rule, paragraph in examples_in(text):
+                hash_ = rulings.digest(paragraph)
+                hashes = known.setdefault(rule, set())
+                if hash_ in hashes:
+                    continue
+                records = {
+                    str(record["name"]): record
+                    for name in mentioned_cards(paragraph, spellings)
+                    if (record := store.card(name)) is not None
+                }
+                cards = sorted(records)
+                labels = []
+                for name in cards:
+                    has_file = groups.card_path(
+                        records[name], root / "engine" / "cards"
+                    ).is_file()
+                    labels.append(
+                        f"{name} ({'has a card file' if has_file else 'no card file'})"
+                    )
+                output.append(
+                    f"{rule} {hash_}\n{paragraph}\nCards: {', '.join(labels) or 'none'}"
+                )
+                hashes.add(hash_)
+                if add:
+                    entries = ledger.setdefault(rule, [])
+                    assert isinstance(entries, list)
+                    entries.append({"hash": hash_, "cards": cards, "untestable": ""})
+                if len(output) == count:
+                    break
+        if add and output:
+            rulings.save(path, ledger)
+    for example in output:
+        print(example)
+
+
+def run_examples(args: argparse.Namespace) -> int:
+    if args.count < 1:
+        print("citations examples: count must be positive", file=sys.stderr)
+        return 1
+    try:
+        show_examples(paths.REPO, args.count, args.add)
+    except (ValueError, OSError, LookupError, http.client.HTTPException) as error:
+        print(f"citations examples: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def run_question(args: argparse.Namespace) -> int:
+    from . import rulings, system
+
+    if not rulings.question_url(args.url):
+        print(
+            "citations question: expected a URL on an approved judge question host",
+            file=sys.stderr,
+        )
+        return 1
+    text = sys.stdin.read().strip()
+    if not text:
+        print(
+            "citations question: enter the question's text on standard input",
+            file=sys.stderr,
+        )
+        return 1
+    hash_ = rulings.digest(text)
+    if args.add:
+        path = paths.REPO / rulings.JUDGE_QUESTIONS
+        try:
+            with system.file_lock(paths.cache_root() / "judge-questions.lock"):
+                ledger = rulings.load(path, "URL")
+                entries = (
+                    rulings.by_hash(ledger[args.url], {"cr"})
+                    if args.url in ledger
+                    else {}
+                )
+                if hash_ not in entries:
+                    entries[hash_] = {"hash": hash_, "cards": [], "untestable": ""}
+                    ledger[args.url] = list(entries.values())
+                    rulings.save(path, ledger)
+        except (ValueError, OSError) as error:
+            print(f"citations question: {error}", file=sys.stderr)
+            return 1
+    print(hash_)
+    return 0
+
+
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     from . import citation_migrate, citation_shorten, rule_ownership
 
@@ -417,3 +561,20 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         "coverage", help="list the rules no engine module owns"
     )
     coverage.set_defaults(func=rule_ownership.run_coverage)
+
+    examples = actions.add_parser(
+        "examples", help="show the next unlisted rules examples"
+    )
+    examples.add_argument("count", nargs="?", type=int, default=15)
+    examples.add_argument(
+        "--add", action="store_true", help="draft entries for the examples"
+    )
+    examples.set_defaults(func=run_examples)
+    question = actions.add_parser(
+        "question", help="hash a judge question read from standard input"
+    )
+    question.add_argument("url")
+    question.add_argument(
+        "--add", action="store_true", help="draft an entry for the question"
+    )
+    question.set_defaults(func=run_question)

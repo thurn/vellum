@@ -57,11 +57,27 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
 - `rulings-ledger.json`: Scryfall rulings for audited cards, by full card name.
   Each entry has the ruling's `published_at` date and `hash` (the first 12
   lowercase hex digits of SHA-256 of the exact UTF-8 comment), plus exactly one
-  of `scenario` (a nonempty list of names from the card file or rules library),
-  `covered` (the vocabulary entry or rules-library scenario that covers it), or
-  `untestable` (the reason). `just card rulings <name> --add` adds missing
-  entries with blank reasons for the writer to fill, and the `rulings` check
-  holds every listed card's rulings to an entry each.
+  disposition. `just card rulings <name> --add` drafts the missing entries. The
+  `rulings` check requires an entry for each Scryfall ruling on every listed
+  card. All three audit ledgers use the same dispositions. `scenario` lists
+  exact scenario titles and `covered` names an existing vocabulary entry or
+  rules-library scenario. `untestable` gives the reason a scenario cannot show
+  the outcome. `failing` describes the Vellum failure in a scenario on an open
+  ticket. `waiting` lists the full names of cards whose files the scenario
+  needs. `unconfirmed` explains why the outcome could not be established.
+- `judge-questions.json`: examined judge questions, by page URL on Cranial
+  Insertion or Magic's Wizards site. Each entry has a `hash` of the question
+  text, a `cards` list of full names from the card store, a `cr` rule number
+  from the pinned release (optional for `unconfirmed`) and one disposition.
+  `just citations question <url> --add` reads the question from standard input
+  and drafts an entry. The file keeps the hash and metadata only.
+- `rules-examples.json`: examined example paragraphs, grouped by rule number in
+  the release pinned by `rules-version.json`. Each entry has the example's
+  `hash`, a `cards` list of full names from the store and one disposition.
+  `just citations examples [N] --add` drafts the next batch. The `rulings` check
+  matches each hash to the text under its rule in the pinned release. The
+  example and judge question hashes are the first 12 lowercase hex digits of
+  SHA-256 of the exact UTF-8 text with surrounding whitespace removed.
 - `phase-data.json` pins the [Phase](https://github.com/phase-rs/phase)
   card-data release by its published `card_data_hash` and the SHA-256 of the
   JSON bytes. `just card brief` and `just card new` use Phase's typed parse as a

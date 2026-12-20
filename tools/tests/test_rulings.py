@@ -3,6 +3,7 @@
 import argparse
 import gzip
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
@@ -52,6 +53,7 @@ def inputs(
         "name": "Lightning Bolt",
         "oracle_id": "bolt",
         "first_set": "lea",
+        "faces": [{"name": "Lightning Bolt"}],
     }
     card_store.write(
         store, [card_store.line("card", str(r["name"]), r) for r in (record, bolt)]
@@ -178,7 +180,7 @@ def test_command_reports_and_appends_only_missing_entries(
     sources, _, _ = inputs
     original = entry(FIRST, scenario=["ordinary scenario"])
     sources.ledger.write_text(json.dumps({CARD: [original]}), encoding="utf-8")
-    args = argparse.Namespace(name="tundra", add=False, groups=False)
+    args = ruling_args("tundra")
     assert card.run_rulings(args, sources) == 0
     shown = capsys.readouterr().out
     assert "A first ruling. [scenario: ordinary scenario]" in shown
@@ -283,3 +285,134 @@ def test_group_entries_are_checked() -> None:
         )
         == []
     )
+
+
+def ruling_args(*words: str) -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    card.register(parser.add_subparsers())
+    return parser.parse_args(["card", "rulings", *words])
+
+
+@pytest.mark.parametrize(
+    ("evidence", "message"),
+    [
+        (
+            {
+                "failing": "Vellum leaves the spell on the stack, but the rule removes it."
+            },
+            "",
+        ),
+        ({"waiting": ["Lightning Bolt", "Tundra"]}, ""),
+        ({"unconfirmed": "The sources disagree."}, ""),
+        ({"failing": " "}, "needs a failing reason"),
+        ({"unconfirmed": 1}, "needs an unconfirmed reason"),
+        ({"waiting": []}, "needs a nonempty waiting list"),
+        ({"waiting": "Tundra"}, "needs a nonempty waiting list"),
+        ({"waiting": ["tundra"]}, "not a full card name"),
+        ({"waiting": ["Unknown Card"]}, "not a full card name"),
+    ],
+    ids=[
+        "failing",
+        "waiting",
+        "unconfirmed",
+        "empty-failure",
+        "invalid-unconfirmed",
+        "empty-waiting",
+        "invalid-waiting",
+        "wrong-case",
+        "unknown-card",
+    ],
+)
+def test_ruling_evidence_kinds(
+    inputs: tuple[card.Sources, Path, Path], evidence: dict[str, object], message: str
+) -> None:
+    sources, bulk, library = inputs
+    sources.ledger.write_text(
+        json.dumps(
+            {CARD: [entry(FIRST, **evidence), entry(SECOND, untestable="A reason.")]}
+        ),
+        encoding="utf-8",
+    )
+    errors = rulings.audit(sources.ledger, bulk, sources.store, sources.cards, library)
+    if message:
+        assert len(errors) == 1 and message in errors[0]
+    else:
+        assert errors == []
+
+
+def test_unlisted_prioritizes_decks_and_excludes_listed_cards(
+    inputs: tuple[card.Sources, Path, Path],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sources, _, _ = inputs
+    decks = tmp_path / "decks"
+    decks.mkdir()
+    (decks / "test.txt").write_text("4 Tundra\n", encoding="utf-8")
+    sources = replace(sources, decks=decks)
+    with card_store.Store(sources.store) as store:
+        bolt = store.card("Lightning Bolt")
+        assert bolt is not None
+        set_groups.SetGroups().card_path(bolt, sources.cards).touch()
+
+    sources.ledger.write_text("{}", encoding="utf-8")
+    assert card.run_rulings(ruling_args("--unlisted", "1"), sources) == 0
+    assert capsys.readouterr().out.splitlines() == ["Tundra: 2 rulings"]
+    assert card.run_rulings(ruling_args("--unlisted"), sources) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "Tundra: 2 rulings",
+        "Lightning Bolt: 1 ruling",
+    ]
+
+    sources.ledger.write_text(
+        json.dumps({CARD: [entry(FIRST, untestable="A reason.")]}), encoding="utf-8"
+    )
+    assert card.run_rulings(ruling_args("--unlisted"), sources) == 0
+    assert capsys.readouterr().out.splitlines() == ["Lightning Bolt: 1 ruling"]
+
+
+def test_weak_batches_resume_after_the_last_card_and_filter_evidence(
+    inputs: tuple[card.Sources, Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    sources, bulk, library = inputs
+    sources = replace(sources, library=library)
+    extra = [
+        {**FIRST, "comment": "Library coverage."},
+        {**FIRST, "comment": "Waiting on a file."},
+        {**FIRST, "comment": "Unconfirmed outcome."},
+        {**FIRST, "comment": "Untestable ruling."},
+    ]
+    with gzip.open(bulk, "at", encoding="utf-8") as out:
+        out.writelines(json.dumps(ruling) + "\n" for ruling in extra)
+    sources.ledger.write_text(
+        json.dumps(
+            {
+                CARD: [
+                    entry(FIRST, covered="Modification::SetLandTypeWords"),
+                    entry(SECOND, waiting=[CARD]),
+                    entry(extra[0], covered="in the rules library"),
+                    entry(extra[1], waiting=["Lightning Bolt"]),
+                    entry(extra[2], unconfirmed="An unsettled outcome."),
+                    entry(extra[3], untestable="An untestable outcome."),
+                ],
+                "Lightning Bolt": [entry(OTHER, untestable="A reason.")],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert card.run_rulings(ruling_args("--weak", "1"), sources) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "Last card: Lightning Bolt"
+    assert (
+        card.run_rulings(
+            ruling_args("--weak", "1", "--after", "Lightning Bolt"), sources
+        )
+        == 0
+    )
+    shown = capsys.readouterr().out.splitlines()
+    assert len(shown) == 4
+    assert "A first ruling. [covered: Modification::SetLandTypeWords]" in shown[0]
+    assert "A different ruling on the same day. [waiting: Tundra]" in shown[1]
+    assert "Untestable ruling. [untestable: An untestable outcome.]" in shown[2]
+    assert shown[3] == "Last card: Tundra"
+    assert card.run_rulings(ruling_args("--weak", "--after", "Tundra"), sources) == 0
+    assert capsys.readouterr().out == ""

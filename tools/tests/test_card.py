@@ -4,7 +4,10 @@ reads the real vocabulary, so the scale lane runs this file on a vocabulary chan
 
 import argparse
 import gzip
+import hashlib
+import io
 import json
+import shutil
 import subprocess
 import sys
 import urllib.error
@@ -15,6 +18,8 @@ import pytest
 from vellum_tools import (
     card,
     card_store,
+    citations,
+    paths,
     phase_data,
     render_diff,
     oracles,
@@ -41,7 +46,7 @@ def record(name: str, oracle_id: str, *faces: dict[str, str]) -> card_store.Json
 
 def write(path: Path, text: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8", newline="")
     return path
 
 
@@ -499,3 +504,256 @@ def test_complete_brief_prints_only_oracle_draft_and_pending_render(
     assert sections(text) == ["Oracle text", "Draft", "Render status"]
     assert "deal_damage_to_any_target(3)" in part(text, "Draft")
     assert "Pending" in part(text, "Render status")
+
+
+def citation_args(*words: str) -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    citations.register(parser.add_subparsers())
+    return parser.parse_args(["citations", *words])
+
+
+@pytest.fixture
+def audit_root(
+    sources: card.Sources,
+    tmp_path: Path,
+    own_cache: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Path:
+    root = tmp_path / "audit"
+    (root / "data").mkdir(parents=True)
+    shutil.copyfile(sources.store, root / "data/card-store.tsv")
+    shutil.copytree(sources.cards, root / "engine/cards")
+    write(root / rulings.JUDGE_QUESTIONS, "{}\n")
+    write(root / rulings.RULES_EXAMPLES, "{}\n")
+    version = citations.Version("2000-01-01", "http://127.0.0.1:9/rules.txt")
+    citations.pin(root, version)
+    write(
+        own_cache / "rules/2000-01-01.txt",
+        "601.2a Propose the spell.\n"
+        "Example: Counterspell targets Lightning Bolt’s spell.\r\n"
+        "  A continuation of the same paragraph.\n"
+        "Example: Fire is on the stack.\n\n"
+        "601.2b Make choices.\nExample: Another example.\n\n"
+        "Glossary\nExample: Outside the rules.\n",
+    )
+    monkeypatch.setattr(paths, "REPO", root)
+    write(
+        root / "engine/crates/vellum_cards/src/library/cast.rs",
+        'Scenario::new("cast a spell")',
+    )
+    return root
+
+
+JUDGE_URL = "https://cranialinsertion.com/article/123"
+FIRST_EXAMPLE = "Example: Counterspell targets Lightning Bolt’s spell.\r\n  A continuation of the same paragraph."
+
+
+def test_rules_examples_list_unrecorded_paragraphs_and_only_draft_printed_entries(
+    audit_root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = citation_args("examples", "1")
+    assert args.func(args) == 0
+    shown = capsys.readouterr().out
+    digest = hashlib.sha256(FIRST_EXAMPLE.encode()).hexdigest()[:12]
+    assert shown.splitlines()[0] == f"601.2a {digest}"
+    assert FIRST_EXAMPLE in shown
+    assert "Counterspell (has a card file), Lightning Bolt (no card file)" in shown
+    path = audit_root / rulings.RULES_EXAMPLES
+    assert json.loads(path.read_text()) == {}
+
+    args = citation_args("examples", "1", "--add")
+    assert args.func(args) == 0
+    assert capsys.readouterr().out == shown
+    assert json.loads(path.read_text()) == {
+        "601.2a": [
+            {
+                "hash": digest,
+                "cards": ["Counterspell", "Lightning Bolt"],
+                "untestable": "",
+            }
+        ]
+    }
+    assert any(
+        "needs an untestable reason" in error
+        for error in rulings.audit_sources(audit_root)
+    )
+    args = citation_args("examples")
+    assert args.func(args) == 0
+    remaining = capsys.readouterr().out
+    assert "Fire // Ice (no card file)" in remaining
+    assert "601.2b" in remaining
+    assert "Outside the rules" not in remaining
+    assert FIRST_EXAMPLE not in remaining
+
+
+def test_judge_question_hashes_trimmed_utf8_and_drafts_once(
+    audit_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    question = "What happens after it’s cast?\nCan I respond?"
+    digest = hashlib.sha256(question.encode()).hexdigest()[:12]
+    path = audit_root / rulings.JUDGE_QUESTIONS
+    for add in ([], ["--add"], ["--add"]):
+        monkeypatch.setattr(sys, "stdin", io.StringIO(f"  {question}\n"))
+        args = citation_args("question", JUDGE_URL, *add)
+        assert args.func(args) == 0
+        assert capsys.readouterr().out == digest + "\n"
+        expected = (
+            {JUDGE_URL: [{"hash": digest, "cards": [], "untestable": ""}]}
+            if add
+            else {}
+        )
+        assert json.loads(path.read_text()) == expected
+    assert question not in path.read_text()
+
+
+@pytest.mark.parametrize(
+    ("source", "key", "entries", "message"),
+    [
+        (
+            rulings.JUDGE_QUESTIONS,
+            "https://cranialinsertion.com.example/article",
+            [],
+            "approved judge question host",
+        ),
+        (rulings.JUDGE_QUESTIONS, JUDGE_URL, [], "nonempty list of entries"),
+        (rulings.JUDGE_QUESTIONS, JUDGE_URL, [1], "must be an object"),
+        (rulings.JUDGE_QUESTIONS, JUDGE_URL, [{"hash": "ABC"}], "lowercase hex hash"),
+        (
+            rulings.JUDGE_QUESTIONS,
+            JUDGE_URL,
+            [{"hash": "1" * 12, "cards": []}],
+            "exactly one",
+        ),
+        (
+            rulings.JUDGE_QUESTIONS,
+            JUDGE_URL,
+            [{"hash": "1" * 12, "failing": "A failure.", "scenario": []}],
+            "exactly one",
+        ),
+        (
+            rulings.JUDGE_QUESTIONS,
+            JUDGE_URL,
+            [{"hash": "1" * 12, "unconfirmed": "Unsure."}] * 2,
+            "listed twice",
+        ),
+        (
+            rulings.JUDGE_QUESTIONS,
+            JUDGE_URL,
+            [{"hash": "1" * 12, "unconfirmed": "Unsure."}],
+            "needs a cards list",
+        ),
+        (
+            rulings.JUDGE_QUESTIONS,
+            JUDGE_URL,
+            [{"hash": "1" * 12, "cards": ["Fire"], "unconfirmed": "Unsure."}],
+            "not a full card name",
+        ),
+        (
+            rulings.JUDGE_QUESTIONS,
+            JUDGE_URL,
+            [{"hash": "1" * 12, "cards": [], "scenario": ["cast a spell"]}],
+            "pinned release in cr",
+        ),
+        (
+            rulings.JUDGE_QUESTIONS,
+            JUDGE_URL,
+            [{"hash": "1" * 12, "cards": [], "cr": "999.2a", "unconfirmed": "Unsure."}],
+            "pinned release in cr",
+        ),
+        (
+            rulings.JUDGE_QUESTIONS,
+            JUDGE_URL,
+            [{"hash": "1" * 12, "cards": [], "cr": "601.2a", "scenario": ["missing"]}],
+            "missing scenario",
+        ),
+        (rulings.RULES_EXAMPLES, "999.2", [], "unknown rule"),
+        (
+            rulings.RULES_EXAMPLES,
+            "601.2b",
+            [
+                {
+                    "hash": rulings.digest(FIRST_EXAMPLE),
+                    "cards": [],
+                    "covered": "cast a spell",
+                }
+            ],
+            "hash matches no example",
+        ),
+    ],
+    ids=[
+        "judge-host",
+        "empty-page",
+        "entry-object",
+        "hash-format",
+        "missing-disposition",
+        "multiple-dispositions",
+        "repeated-hash",
+        "cards-required",
+        "full-card-name",
+        "rule-required",
+        "unknown-judge-rule",
+        "missing-scenario",
+        "unknown-example-rule",
+        "wrong-example-hash",
+    ],
+)
+def test_audit_ledgers_reject_invalid_entries(
+    audit_root: Path, source: str, key: str, entries: object, message: str
+) -> None:
+    write(audit_root / source, json.dumps({key: entries}))
+    (error,) = rulings.audit_sources(audit_root)
+    assert source in error and message in error
+
+
+def test_audit_sources_accept_evidence_and_detect_reworded_examples(
+    audit_root: Path,
+    own_cache: Path,
+) -> None:
+    write(
+        audit_root / rulings.JUDGE_QUESTIONS,
+        json.dumps(
+            {
+                JUDGE_URL: [
+                    {"hash": "1" * 12, "cards": [], "unconfirmed": "Sources disagree."},
+                    {
+                        "hash": "2" * 12,
+                        "cards": [],
+                        "cr": "601.2a",
+                        "scenario": ["cast a spell"],
+                    },
+                    {
+                        "hash": "3" * 12,
+                        "cards": [],
+                        "cr": "601.2a",
+                        "waiting": ["Lightning Bolt"],
+                    },
+                ],
+            }
+        ),
+    )
+    write(
+        audit_root / rulings.RULES_EXAMPLES,
+        json.dumps(
+            {
+                "601.2a": [
+                    {
+                        "hash": rulings.digest(FIRST_EXAMPLE),
+                        "cards": [],
+                        "failing": "Vellum allows a target the rules prohibit.",
+                    },
+                ],
+            }
+        ),
+    )
+    assert rulings.audit_sources(audit_root) == []
+    release = own_cache / "rules/2000-01-01.txt"
+    release.write_text(
+        release.read_text(encoding="utf-8", newline="").replace(
+            "same paragraph", "example"
+        ),
+        encoding="utf-8",
+    )
+    (error,) = rulings.audit_sources(audit_root)
+    assert "hash matches no example" in error

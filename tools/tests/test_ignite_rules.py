@@ -14,6 +14,7 @@ from vellum_tools import (
     conventions,
     file_length,
     paths,
+    rulings,
     scryfall,
 )
 from vellum_tools.ignite import rules
@@ -256,8 +257,31 @@ def test_rulings_check_refills_a_missing_cache_and_blames_the_machine_if_it_cann
         return cached
 
     monkeypatch.setattr(scryfall, "bulk_file", fill)
-    assert outcome("rulings", root)["outcome"] != "incomplete"
+    for filename in (
+        "data/rulings-ledger.json",
+        rulings.JUDGE_QUESTIONS,
+        rulings.RULES_EXAMPLES,
+    ):
+        write(root, filename, "{}")
+    write(root, "data/card-store.tsv", "")
+    assert passes("rulings", root)
     assert calls == ["rulings", "rulings"]
+
+    pin_rules(root)
+    write(
+        root,
+        rulings.JUDGE_QUESTIONS,
+        '{"https://magic.wizards.com/test": [{"hash": "012345abcdef", "cards": [], "unconfirmed": "Disputed."}]}',
+    )
+    assert passes("rulings", root)
+    write(
+        root,
+        rulings.RULES_EXAMPLES,
+        '{"601.2a": [{"hash": "012345abcdef", "cards": [], "unconfirmed": "Disputed."}]}',
+    )
+    result = outcome("rulings", root)
+    assert result["outcome"] == "fail"
+    assert "hash matches no example" in str(result["message"])
 
 
 def test_divergences_and_rule_ownership_run_on_the_cached_release(
