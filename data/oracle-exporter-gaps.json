@@ -157,6 +157,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Boldwyr Intimidator",
+    "scenario": "A new Warrior attacks past a new Coward",
+    "gap": "The exporter selects both abilities by their first three effect words, 'Target creature becomes'. The harness activates the Coward ability again when the player chooses Warrior."
+  },
+  {
+    "oracle": "forge",
     "card": "Snapcaster Mage",
     "scenario": "generated 2: use a casting permission from the graveyard from hand",
     "gap": "casting a spell with flashback"

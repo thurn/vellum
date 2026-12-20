@@ -75,6 +75,29 @@ pub const LEAVE: &[Scenario] = &[POD
         Player(P2).life(40),
     ])];
 
+/// The first opponent chooses a sacrifice before the second decides. Both
+/// creatures should still be on the battlefield during that decision.
+pub const OPPONENT_CHOICES: &[Scenario] = &[POD
+    .titled("Acererak waits for all opponents before sacrificing their creatures")
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(P0, &[names::ACERERAK_THE_ARCHLICH])
+    .battlefield(P1, &[names::GRIZZLY_BEARS])
+    .battlefield(P2, &[names::WETLAND_SAMBAR])
+    .actions(&[
+        advance_to(1, TurnStep::BeginningOfCombat),
+        Player(P0).passes(),
+        Player(P0).attacks_with(names::ACERERAK_THE_ARCHLICH),
+        attacks(Player(P0), Player(P1)),
+        Resolve,
+        Player(P1).yes(),
+        Player(P2).deciding(DecisionKind::YesNo, 2),
+        Player(P1).controls(names::GRIZZLY_BEARS, 1),
+        Player(P2).yes(),
+        Player(P1).has(Zone::Graveyard, names::GRIZZLY_BEARS, 1),
+        Player(P2).has(Zone::Graveyard, names::WETLAND_SAMBAR, 1),
+        Player(P0).controls("Zombie Token", 0),
+    ])];
+
 /// As [CR 802.3] says, "As the attacking player declares each attacking creature, they choose a
 /// defending player, a planeswalker controlled by a defending player, or a battle protected by a
 /// defending player for it to attack." And [CR 802.4a]: "A defending player can block only with
@@ -267,6 +290,7 @@ pub const COMMANDER_DAMAGE: &[Scenario] = &[POD
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::ACERERAK_THE_ARCHLICH, OPPONENT_CHOICES),
     (names::CONTROL_MAGIC, LEAVE),
     (names::GRIZZLY_BEARS, ATTACK_TWO_PLAYERS),
     (names::COMMAND_TOWER, COMMANDER_TAX),

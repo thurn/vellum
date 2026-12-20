@@ -91,5 +91,41 @@ pub mod scenarios {
                 ME.controls(Card::SnubhornSentry, 1),
                 ME.has_cards(Zone::Hand, 1),
             ]),
+        Scenario::new("A Little Chat puts the last card in hand")
+            .battlefield(P0, &[Card::Island; 2])
+            .hand(P0, &[CHAT])
+            .library(P0, &[Card::Forest])
+            .actions(&[
+                ME.casts(CHAT),
+                Resolve,
+                ME.has(Zone::Hand, Card::Forest, 1),
+                ME.has_cards(Zone::Library, 0),
+            ]),
+        Scenario::new("Shark Typhoon triggers only once for a spell with casualty")
+            .interaction(&[Card::SharkTyphoon])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Prop::Vanilla,
+                    Card::SharkTyphoon,
+                ],
+            )
+            .hand(P0, &[CHAT])
+            .library(P0, &[Card::Forest, Card::Plains, Card::Island, Card::Swamp])
+            .actions(&[
+                CASUALTY,
+                Action::order_trigger(P0, Card::SharkTyphoon, 0),
+                stack(3),
+                Resolve,
+                Resolve,
+                ME.picks(Card::Forest),
+                Resolve,
+                Resolve,
+                ME.picks(Card::Island),
+                ME.controls("Shark Token", 1),
+                ME.has_cards(Zone::Hand, 2),
+            ]),
     ];
 }

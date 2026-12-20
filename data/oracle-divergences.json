@@ -768,5 +768,19 @@
     "scenario": "Power Artifact reduces waterbend to one tap on an artifact Iceberg",
     "cr": "CR 601.2f (https://yawgatog.com/resources/magic-rules/#R6012f): \"The player determines the total cost of the spell. Usually this is just the mana cost. Some spells have additional or alternative costs. Some effects may increase or reduce the cost to pay, or may provide other alternative costs. Costs may include paying mana, tapping permanents, sacrificing permanents, discarding cards, and so on. The total cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs and cost increases, and minus all cost reductions. If multiple cost reductions apply, the player may apply them in any order. If the mana component of the total cost is reduced to nothing by cost reduction effects, it is considered to be {0}. It can't be reduced to less than {0}. Once the total cost is determined, any effects that directly affect the total cost are applied. Then the resulting total cost becomes 'locked in.' If effects would change the total cost after this time, they have no effect.\"",
     "reason": "XMage asks for another choice during waterbend after the one creature was chosen. Power Artifact reduces the activation cost from three generic mana to one, so tapping that creature pays the full cost."
+  },
+  {
+    "oracle": "forge",
+    "card": "Acererak the Archlich",
+    "scenario": "Acererak waits for all opponents before sacrificing their creatures",
+    "cr": "CR 101.4 (https://yawgatog.com/resources/magic-rules/#R1014): \"If multiple players would make choices and/or take actions at the same time, the active player (the player whose turn it is) makes any choices required, then the next player in turn order (usually the player seated to the active player's left) makes any choices required, followed by the remaining nonactive players in turn order. Then the actions happen simultaneously. This rule is often referred to as the 'Active Player, Nonactive Player (APNAP) order' rule.\"",
+    "reason": "Forge has already removed Grizzly Bears when the second opponent decides whether to sacrifice. Both creatures must remain on the battlefield until both choices are made."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ad Nauseam",
+    "scenario": "Ad Nauseam counts only the two blue symbols in Braingeyser",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
+    "reason": "XMage asks whether to reveal even the first card. It uses the player's yes for Island and the no for Braingeyser, leaving the player at 20 life. The first reveal is mandatory. Only the repeat is optional, so the player gets both cards and loses 2 life."
   }
 ]

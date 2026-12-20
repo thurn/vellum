@@ -10,7 +10,9 @@
     {
       "published_at": "2022-04-29",
       "hash": "1253a69441df",
-      "covered": "build::dig"
+      "scenario": [
+        "A Little Chat puts the last card in hand"
+      ]
     },
     {
       "published_at": "2022-04-29",
@@ -31,7 +33,9 @@
     {
       "published_at": "2022-04-29",
       "hash": "b73c5d0d4632",
-      "covered": "CastingOption::Casualty"
+      "scenario": [
+        "Shark Typhoon triggers only once for a spell with casualty"
+      ]
     }
   ],
   "Aang's Iceberg": [
@@ -150,7 +154,9 @@
     {
       "published_at": "2024-09-20",
       "hash": "e0245c806b2b",
-      "untestable": "Keeping physical face-down cards in order is a tabletop procedure. Each object in a scenario already has a distinct identity."
+      "scenario": [
+        "A new manifest can turn face up while an earlier cloak stays face down"
+      ]
     },
     {
       "published_at": "2024-09-20",
@@ -237,14 +243,18 @@
     {
       "published_at": "2004-10-04",
       "hash": "2d76d5326c92",
-      "covered": "Effect::Delay"
+      "scenario": [
+        "Abomination destroys a green blocker that became black after blocking"
+      ]
     }
   ],
   "Abundant Countryside": [
     {
       "published_at": "2025-11-17",
       "hash": "b83bc05f1685",
-      "covered": "Subtypes::every"
+      "scenario": [
+        "A changeling spell qualifies for Cavern of Souls mana before it enters"
+      ]
     },
     {
       "published_at": "2025-11-17",
@@ -263,7 +273,9 @@
     {
       "published_at": "2025-11-17",
       "hash": "6dbbd75c70e8",
-      "covered": "Modification::SetSubtype"
+      "scenario": [
+        "A changeling becomes only a Coward until the turn ends"
+      ]
     }
   ],
   "Abzan Charm": [
@@ -289,7 +301,7 @@
     {
       "published_at": "2021-07-23",
       "hash": "23fc31e7bd4e",
-      "untestable": "This ruling requires more than one opponent. Vellum plays two-player games."
+      "failing": "Vellum sacrifices the first opponent's Opalescence before asking the second opponent, but both opponents must be able to choose their copies before either leaves."
     },
     {
       "published_at": "2021-07-23",
@@ -310,7 +322,9 @@
     {
       "published_at": "2013-07-01",
       "hash": "1eda39fd19f4",
-      "covered": "Filter::Subtype"
+      "scenario": [
+        "Acidic Sliver becomes a Coward but still grants its ability to Slivers"
+      ]
     },
     {
       "published_at": "2013-07-01",
@@ -329,7 +343,9 @@
     {
       "published_at": "2026-03-20",
       "hash": "15c4f089f0cb",
-      "covered": "Amount::ManaValue"
+      "scenario": [
+        "Ad Nauseam counts only the two blue symbols in Braingeyser"
+      ]
     },
     {
       "published_at": "2026-03-20",
@@ -350,12 +366,16 @@
     {
       "published_at": "2024-11-08",
       "hash": "ea79476dca98",
-      "covered": "Replacement::choose_as_enters"
+      "scenario": [
+        "Adaptive Automaton becomes the chosen type and buffs other creatures of it"
+      ]
     },
     {
       "published_at": "2024-11-08",
       "hash": "623774cedda2",
-      "covered": "ChosenKind::CreatureType"
+      "scenario": [
+        "Adaptive Automaton offers only creature types as it enters"
+      ]
     }
   ],
   "Adventurous Eater // Have a Bite": [
@@ -384,12 +404,16 @@
     {
       "published_at": "2026-03-20",
       "hash": "e237fceb2bf6",
-      "covered": "Effect::SetPrepared"
+      "waiting": [
+        "Biblioplex Tomekeeper"
+      ]
     },
     {
       "published_at": "2026-03-20",
       "hash": "b3a2c7495a03",
-      "untestable": "No implemented card grants an alternative cost for casting Have a Bite from exile."
+      "waiting": [
+        "Fist of Suns"
+      ]
     },
     {
       "published_at": "2026-03-20",
@@ -401,12 +425,17 @@
     {
       "published_at": "2026-03-20",
       "hash": "d83c6281e4f7",
-      "covered": "Effect::SetPrepared"
+      "scenario": [
+        "Preparing Adventurous Eater again leaves just one Have a Bite"
+      ]
     },
     {
       "published_at": "2026-03-20",
       "hash": "3e8408ae4785",
-      "covered": "Effect::SetPrepared"
+      "waiting": [
+        "Croaking Counterpart",
+        "Goblin Glasswright // Craft with Pride"
+      ]
     },
     {
       "published_at": "2026-03-20",
@@ -419,7 +448,9 @@
     {
       "published_at": "2026-03-20",
       "hash": "799076b25802",
-      "covered": "Effect::SetPrepared"
+      "scenario": [
+        "A creature without a prepare spell creates no copy at Skycoach Waypoint"
+      ]
     },
     {
       "published_at": "2026-03-20",
@@ -470,17 +501,23 @@
     {
       "published_at": "2014-04-26",
       "hash": "044c800d475a",
-      "covered": "SpellCost::PerExtraTarget"
+      "scenario": [
+        "Aerial Formation still boosts its remaining legal target"
+      ]
     },
     {
       "published_at": "2014-04-26",
       "hash": "f079c4b151d3",
-      "covered": "SpellCost::PerExtraTarget"
+      "scenario": [
+        "Chalice on one counters Aerial Formation even when it costs four"
+      ]
     },
     {
       "published_at": "2014-04-26",
       "hash": "793bd2b704f4",
-      "covered": "Effect::CopySpell"
+      "scenario": [
+        "Fork keeps two targets for Aerial Formation and changes one"
+      ]
     },
     {
       "published_at": "2014-04-26",
@@ -535,12 +572,16 @@
     {
       "published_at": "2023-09-01",
       "hash": "5bc4af34b03b",
-      "covered": "Lends::Activated"
+      "scenario": [
+        "The Cauldron lends Griselbrand's draw ability but not flying or lifelink"
+      ]
     },
     {
       "published_at": "2023-09-01",
       "hash": "29fd34317fdf",
-      "covered": "Lends::Activated"
+      "scenario": [
+        "A 1/1 creature pays seven life to draw seven cards"
+      ]
     }
   ],
   "Ajani's Pridemate": [

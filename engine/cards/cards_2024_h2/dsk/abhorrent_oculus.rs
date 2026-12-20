@@ -333,5 +333,38 @@ pub mod scenarios {
             ME.pt(Prop::Vanilla, 2, 1),
             ME.tapped(Card::Island, 2),
         ]),
+        Scenario::new("A new manifest can turn face up while an earlier cloak stays face down")
+            .at(1, P0, TurnStep::PostcombatMain)
+            .interaction(&[Card::RansomNote])
+            .battlefield(
+                P0,
+                &[
+                    OCULUS,
+                    Card::RansomNote,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .library(P0, &[Prop::GreenCreature, Prop::Vanilla, Card::Island])
+            .actions(&[
+                ME.activates(Card::RansomNote, 1),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+                Resolve,
+                ME.face_down(Prop::GreenCreature, 1),
+                TO_THEIR_UPKEEP,
+                Resolve,
+                ME.picks(Prop::Vanilla),
+                ME.face_down(Prop::GreenCreature, 1),
+                ME.face_down(Prop::Vanilla, 1),
+                Action::TurnFaceUp {
+                    player: P0,
+                    card: Prop::Vanilla,
+                },
+                ME.face_down(Prop::GreenCreature, 1),
+                ME.face_down(Prop::Vanilla, 0),
+                ME.pt(Prop::Vanilla, 2, 1),
+            ]),
     ];
 }

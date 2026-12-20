@@ -9,6 +9,11 @@
     "rule": "CR 607.2a",
     "text": "+2: Exile the top three cards of target opponent's library.\n−X: Put a creature card with mana value X exiled with Ashiok onto the battlefield under your control. That creature is a Nightmare in addition to its other types."
   },
+  "Biblioplex Tomekeeper": {
+    "mechanic": "a triggered ability whose controller may choose zero or one modes as it goes on the stack",
+    "rule": "CR 700.2b",
+    "text": "When this creature enters, choose up to one —\n• Target creature becomes prepared. (Only creatures with prepare spells can become prepared.)\n• Target creature becomes unprepared."
+  },
   "Deceiver Exarch": {
     "mechanic": "modal triggered ability (modes chosen as the trigger goes on the stack)",
     "rule": "CR 700.2b",

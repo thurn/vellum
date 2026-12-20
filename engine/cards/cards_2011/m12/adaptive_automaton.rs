@@ -65,5 +65,23 @@ pub mod scenarios {
                 ME.pt(GOBLIN, 2, 2),
                 ME.pt(MILLIKIN, 0, 1),
             ]),
+        // The creatures are a Construct and a legendary Demon. The third choice
+        // represents an absent creature type. Neither artifact nor legendary adds a choice.
+        Scenario::new("Adaptive Automaton offers only creature types as it enters")
+            .interaction(&[Card::Griselbrand])
+            .battlefield(
+                P0,
+                &[Card::Griselbrand, Card::Swamp, Card::Swamp, Card::Swamp],
+            )
+            .hand(P0, &[AUTOMATON])
+            .actions(&[
+                ME.casts(AUTOMATON),
+                Resolve,
+                ME.deciding(DecisionKind::ChooseObject, 3),
+                ME.chooses_named("Demon"),
+                ME.has_subtype(AUTOMATON, Subtype::Demon, true),
+                ME.pt(Card::Griselbrand, 8, 8),
+                stack(0),
+            ]),
     ];
 }

@@ -111,5 +111,36 @@ pub mod scenarios {
                 ME.has_subtype(TOKEN, Subtype::Eldrazi, true),
                 ME.has_subtype(TOKEN, Subtype::Merfolk, true),
             ]),
+        Scenario::new("A changeling spell qualifies for Cavern of Souls mana before it enters")
+            .interaction(&[Card::CavernOfSouls, Card::WoodlandChangeling])
+            .hand(P0, &[Card::CavernOfSouls, Card::WoodlandChangeling])
+            .battlefield(P0, &[Card::Island, Prop::Vanilla])
+            .actions(&[
+                ME.plays(Card::CavernOfSouls),
+                ME.chooses_named("Elk"),
+                ME.casts(Card::WoodlandChangeling),
+                ME.tapped(Card::CavernOfSouls, 1),
+                Resolve,
+                ME.has_subtype(Card::WoodlandChangeling, Subtype::Elk, true),
+            ]),
+        Scenario::new("A changeling becomes only a Coward until the turn ends")
+            .interaction(&[Card::BoldwyrIntimidator])
+            .battlefield(P0, TOKEN_MANA)
+            .battlefield(P1, &[Card::BoldwyrIntimidator, Card::Mountain])
+            .actions(&[
+                ME.activates(COUNTRYSIDE, 2),
+                Resolve,
+                ME.has_subtype(TOKEN, Subtype::Merfolk, true),
+                ME.passes(),
+                THEM.activates(Card::BoldwyrIntimidator, 1),
+                THEM.targets(TOKEN),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                stack(0),
+                ME.has_subtype(TOKEN, Subtype::Coward, true),
+                ME.has_subtype(TOKEN, Subtype::Merfolk, false),
+                ME.has_subtype(TOKEN, Subtype::Shapeshifter, false),
+                advance_to(2, TurnStep::PrecombatMain),
+                ME.has_subtype(TOKEN, Subtype::Merfolk, true),
+            ]),
     ];
 }

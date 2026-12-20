@@ -24,18 +24,43 @@ pub static CARD: CardDef = Printed::AcidicSliver
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("non-Sliver permanent does not gain the ability")
-                .battlefield(
-                    P0,
-                    &[
-                        Card::AcidicSliver,
-                        Prop::Vanilla,
-                        Card::Plains,
-                        Card::Island,
-                    ],
-                )
-                .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("non-Sliver permanent does not gain the ability")
+            .battlefield(
+                P0,
+                &[
+                    Card::AcidicSliver,
+                    Prop::Vanilla,
+                    Card::Plains,
+                    Card::Island,
+                ],
+            )
+            .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
+        Scenario::new("Acidic Sliver becomes a Coward but still grants its ability to Slivers")
+            .interaction(&[Card::BoldwyrIntimidator, Card::MuscleSliver])
+            .battlefield(
+                P0,
+                &[
+                    Card::AcidicSliver,
+                    Card::MuscleSliver,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .battlefield(P1, &[Card::BoldwyrIntimidator, Card::Mountain])
+            .actions(&[
+                ME.can_activate(Card::AcidicSliver, true),
+                ME.passes(),
+                THEM.activates(Card::BoldwyrIntimidator, 1),
+                THEM.targets(Card::AcidicSliver),
+                Resolve,
+                ME.has_subtype(Card::AcidicSliver, Subtype::Sliver, false),
+                ME.can_activate(Card::AcidicSliver, false),
+                Action::activate_granted(P0, Card::MuscleSliver, 0),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(18),
+                ME.has(Zone::Graveyard, Card::MuscleSliver, 1),
+            ]),
+    ];
 }

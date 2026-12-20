@@ -191,5 +191,42 @@ pub mod scenarios {
                 Resolve,
                 ME.has(Zone::Graveyard, SPIDER, 1),
             ]),
+        // The blocker copies the black attacker before its trigger resolves.
+        // The copy has enough toughness to survive combat damage.
+        Scenario::new("Abomination destroys a green blocker that became black after blocking")
+            .interaction(&[Card::WoodlandChangeling, Card::Shapesharer])
+            .battlefield(P0, &[ABOMINATION])
+            .permanents(
+                P1,
+                &[
+                    Permanent::new(Card::WoodlandChangeling),
+                    Permanent::new(Card::Shapesharer).tapped(),
+                    Permanent::new(Card::Island),
+                    Permanent::new(Card::Island),
+                    Permanent::new(Card::Island),
+                ],
+            )
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                THEM.passes(),
+                ME.attacks_with(ABOMINATION),
+                advance_to(1, TurnStep::DeclareAttackers),
+                ME.passes(),
+                THEM.passes(),
+                THEM.chooses(DecisionKind::Blocker, Card::WoodlandChangeling),
+                advance_to(1, TurnStep::DeclareBlockers),
+                stack(1),
+                ME.passes(),
+                THEM.activates(Card::Shapesharer, 0),
+                THEM.targets(Card::WoodlandChangeling),
+                THEM.targets(ABOMINATION),
+                Resolve,
+                THEM.colored(Zone::Battlefield, ABOMINATION, Colors::BLACK),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.pt(ABOMINATION, 2, 6),
+                Resolve,
+                THEM.has(Zone::Graveyard, Card::WoodlandChangeling, 1),
+            ]),
     ];
 }

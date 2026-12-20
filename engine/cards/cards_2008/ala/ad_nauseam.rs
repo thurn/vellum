@@ -71,5 +71,19 @@ pub mod scenarios {
                 ME.life(-1),
                 wins(THEM),
             ]),
+        Scenario::new("Ad Nauseam counts only the two blue symbols in Braingeyser")
+            .interaction(&[Card::Braingeyser])
+            .battlefield(P0, &[Card::Swamp; 5])
+            .hand(P0, &[Card::AdNauseam])
+            .library(P0, &[Card::Island, Card::Braingeyser, Card::Swamp])
+            .actions(&[
+                ME.casts(Card::AdNauseam),
+                Resolve,
+                ME.yes(),
+                ME.no(),
+                ME.life(18),
+                ME.has(Zone::Hand, Card::Braingeyser, 1),
+                ME.has_cards(Zone::Hand, 2),
+            ]),
     ];
 }

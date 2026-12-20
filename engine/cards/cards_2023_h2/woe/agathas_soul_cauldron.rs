@@ -446,5 +446,25 @@ pub mod scenarios {
             )
             .hand(P0, &[Card::Island])
             .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
+        Scenario::new("The Cauldron lends Griselbrand's draw ability but not flying or lifelink")
+            .interaction(&[Card::Griselbrand])
+            .battlefield(P0, &[CAULDRON, Prop::Vanilla])
+            .graveyard(P0, &[Card::Griselbrand])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .actions(&[
+                ME.activates(CAULDRON, 2),
+                Resolve,
+                Resolve,
+                ME.can_activate(Prop::Vanilla, true),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::Vanilla),
+                ME.passes(),
+                THEM.chooses(DecisionKind::Blocker, Prop::GreenCreature),
+                advance_to(1, TurnStep::EndOfCombat),
+                ME.life(20),
+                THEM.life(20),
+                THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
+            ]),
     ];
 }

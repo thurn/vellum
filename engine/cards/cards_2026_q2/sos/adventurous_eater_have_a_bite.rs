@@ -259,5 +259,27 @@ pub mod scenarios {
                 ME.controls(Card::SnapcasterMage, 1),
                 ME.has(Zone::Graveyard, EATER, 1),
             ]),
+        Scenario::new("Preparing Adventurous Eater again leaves just one Have a Bite")
+            .interaction(&[Card::SkycoachWaypoint])
+            .hand(P0, &[CARD_NAME, Card::SkycoachWaypoint])
+            .battlefield(P0, &[SWAMP; 6])
+            .actions(&[
+                ME.casts(EATER),
+                Resolve,
+                ME.has(Zone::Exile, BITE, 1),
+                ME.plays(Card::SkycoachWaypoint),
+                ME.activates(Card::SkycoachWaypoint, 1),
+                Resolve,
+                ME.has(Zone::Exile, BITE, 1),
+            ]),
+        Scenario::new("A creature without a prepare spell creates no copy at Skycoach Waypoint")
+            .interaction(&[Card::SkycoachWaypoint])
+            .battlefield(P0, &[Card::SkycoachWaypoint, SWAMP, SWAMP, SWAMP, OTHER])
+            .actions(&[
+                ME.activates(Card::SkycoachWaypoint, 1),
+                Resolve,
+                ME.has_cards(Zone::Exile, 0),
+                ME.controls(OTHER, 1),
+            ]),
     ];
 }

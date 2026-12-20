@@ -514,6 +514,13 @@
       "Worldgorger Dragon: when ~ leaves the battlefield , return the {+cards+} exiled [-cards-] {+with ~+} to the battlefield under their owners' control ."
     ]
   },
+  "Boldwyr Intimidator": {
+    "reason": "wording",
+    "note": "Oracle says Cowards cannot block Warriors. The renderer says Warriors cannot be blocked by Cowards. Both exclude the same pairs of attackers and blockers.",
+    "diff": [
+      "Boldwyr Intimidator: [-cowards-] {+warriors+} can't [-block Warriors-] {+be blocked by Cowards+} ."
+    ]
+  },
   "Bruna, the Fading Light": {
     "reason": "wording",
     "note": "Oracle prints the cast trigger before the \"Flying, vigilance\" line; the renderer prints keywords first. The trigger's text is the same.",
