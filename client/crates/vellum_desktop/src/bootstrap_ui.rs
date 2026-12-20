@@ -1,6 +1,6 @@
 //! Native first-launch progress UI while a thin desktop installer downloads the latest release.
 //!
-//! Respects [`crate::dialog::NO_DIALOG`] and `--offscreen`, running the download headlessly when
+//! Respects [`vellum_dialog::NO_DIALOG`] and `--offscreen`, running the download headlessly when
 //! either is set so automated tests and `just smoke` never open a window.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use vellum_update::fetch::Ureq;
 use vellum_update::{BootstrapConfig, BootstrapError, BootstrapStage, bootstrap};
 
-use crate::dialog::NO_DIALOG;
+use vellum_dialog::NO_DIALOG;
 
 /// Runs [`bootstrap`] with a native progress window when interactive, or headlessly when
 /// `VELLUM_NO_DIALOG` or `offscreen` is set.

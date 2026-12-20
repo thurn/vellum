@@ -30,6 +30,7 @@ members = [
     "client/crates/vellum_host",
     "client/crates/vellum_pad",
     "client/crates/vellum_gamepad",
+    "client/crates/vellum_dialog",
     "client/crates/vellum_preferences",
     "client/crates/vellum_inspect",
     "client/crates/vellum_pictures",
@@ -101,6 +102,8 @@ kit_base = { path = "client/crates/kit_base" }
 vellum_pad = { path = "client/crates/vellum_pad" }
 # The controller reader both desktop hosts share.
 vellum_gamepad = { path = "client/crates/vellum_gamepad" }
+# The native startup error dialog both desktop hosts show.
+vellum_dialog = { path = "client/crates/vellum_dialog" }
 # The system language and reduce-motion preference both desktop hosts read.
 vellum_preferences = { path = "client/crates/vellum_preferences" }
 # Shaping, line breaking, glyph requests.

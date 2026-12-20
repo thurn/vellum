@@ -54,6 +54,8 @@ arboard = { version = "3.4.1", default-features = false, features = ["wayland-da
 vellum_gamepad.workspace = true
 # The controller event types the reader sends.
 vellum_pad.workspace = true
+# The native startup error dialog, shared with the developer host in place of a copy here.
+vellum_dialog.workspace = true
 # The system language and reduce-motion preference, read as the developer host reads them, in
 # place of a copy of the platform calls here.
 vellum_preferences.workspace = true

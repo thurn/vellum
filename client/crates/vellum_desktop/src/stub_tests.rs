@@ -108,7 +108,7 @@ fn a_missing_card_store_is_reported_as_a_damaged_installation() {
         "the library's error: {error}"
     );
     assert_eq!(
-        crate::dialog::friendly(&error),
+        vellum_dialog::friendly(&error),
         "Vellum's installation is damaged. Reinstall Vellum."
     );
 }

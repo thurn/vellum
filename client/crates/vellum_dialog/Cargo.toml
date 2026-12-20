@@ -1,0 +1,27 @@
+[package]
+name = "vellum_dialog"
+version = "0.1.0"
+description = "The native startup error dialog that both desktop hosts show"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# The native modal alert (`NSAlert`) and app activation before a window exists, in place of
+# hand-written Objective-C message sends. The releases both hosts already link.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAlert", "NSApplication", "NSRunningApplication"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString"] }
+
+# The native modal alert (`MessageBoxW`), in place of hand-written declarations of the Win32
+# function. The release both hosts already link.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+# Unifies shared dependency features so building this package's tests alone reuses the
+# workspace's build (client_workspace_hack).
+client_workspace_hack.workspace = true

@@ -7646,12 +7646,24 @@ dependencies = [
  "objc2-quartz-core 0.3.2",
  "serde_json",
  "sha2",
+ "vellum_dialog",
  "vellum_gamepad",
  "vellum_pad",
  "vellum_preferences",
  "vellum_update",
  "windows-sys 0.61.2",
  "winit",
+]
+
+[[package]]
+name = "vellum_dialog"
+version = "0.1.0"
+dependencies = [
+ "client_workspace_hack",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7718,6 +7730,7 @@ dependencies = [
  "vellum_assets",
  "vellum_card_records",
  "vellum_card_store",
+ "vellum_dialog",
  "vellum_gamepad",
  "vellum_host",
  "vellum_preferences",

@@ -14,7 +14,8 @@ mod cache_maintenance;
 #[cfg(all(feature = "winit", not(any(target_os = "ios", target_os = "android"))))]
 mod clipboard;
 mod data_watch;
-pub mod dialog;
+#[cfg(all(feature = "winit", not(any(target_os = "ios", target_os = "android"))))]
+pub use vellum_dialog as dialog;
 #[cfg(all(feature = "winit", not(any(target_os = "ios", target_os = "android"))))]
 mod display;
 #[cfg(feature = "drive")]

@@ -10,6 +10,10 @@
 /// agent's run never waits on a modal nobody can dismiss. Tests and `just smoke` set it.
 pub const NO_DIALOG: &str = "VELLUM_NO_DIALOG";
 
+/// What the desktop app says before it closes because the GPU device was lost or failed.
+pub const DEVICE_LOST: &str =
+    "The graphics device was lost. Vellum will close; your game is saved.";
+
 /// Shows `text` in a native modal alert titled `title` and returns when the player dismisses
 /// it. Prints `title: text` to standard error instead when `NO_DIALOG` is set, when this is
 /// not the main thread (`AppKit` allows windows only there), or on a platform with no dialog.
@@ -22,8 +26,9 @@ pub fn error(title: &str, text: &str) {
 
 /// One short sentence for each error that stops the app before it has a window, and
 /// `Vellum could not start.` followed by the error for any other.
+#[must_use]
 pub fn friendly(error: &str) -> String {
-    // The prefixes of the errors `vellum_render::surface` and `winit_host` return.
+    // The prefixes of the errors `vellum_render::surface`, `winit_host` and `vellum_desktop` return.
     let sentence = if error.starts_with("no window") {
         "Vellum could not open a window."
     } else if error.starts_with("no GPU adapter") {
@@ -81,7 +86,7 @@ fn show(title: &str, text: &str) -> bool {
     windows::show(title, text)
 }
 
-#[cfg(not(any(any(target_os = "macos", target_os = "linux"), windows)))]
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 fn show(_title: &str, _text: &str) -> bool {
     false
 }
@@ -147,96 +152,12 @@ mod windows {
 mod tests {
     use super::friendly;
 
-    /// One start tag of the manifest: its name, its attributes, and the text that follows it.
-    struct Element {
-        name: String,
-        attributes: Vec<(String, String)>,
-        text: String,
-    }
-
-    impl Element {
-        fn attribute(&self, name: &str) -> Option<&str> {
-            let found = self.attributes.iter().find(|(key, _)| key == name);
-            found.map(|(_, value)| value.as_str())
-        }
-    }
-
-    /// Reads every start tag of an XML document in order, skipping the prolog, end tags and
-    /// comments. The manifest has no entities or CDATA, so this is enough to check it.
-    fn parse(xml: &str) -> Vec<Element> {
-        let mut elements: Vec<Element> = Vec::new();
-        let mut rest = xml;
-        while let Some(open) = rest.find('<') {
-            if let Some(last) = elements.last_mut() {
-                last.text.push_str(rest[..open].trim());
-            }
-            let close = rest[open..].find('>').expect("unterminated tag") + open;
-            let tag = rest[open + 1..close].trim_end_matches('/').trim();
-            rest = &rest[close + 1..];
-            if tag.starts_with(['?', '/', '!']) {
-                continue;
-            }
-            let (name, mut attrs) = tag.split_once(char::is_whitespace).unwrap_or((tag, ""));
-            let mut attributes = Vec::new();
-            while let Some((key, after)) = attrs.split_once("=\"") {
-                let (value, after) = after.split_once('"').expect("unterminated attribute");
-                attributes.push((key.trim().to_owned(), value.to_owned()));
-                attrs = after;
-            }
-            elements.push(Element {
-                name: name.to_owned(),
-                attributes,
-                text: String::new(),
-            });
-        }
-        elements
-    }
-
-    fn only<'a>(elements: &'a [Element], name: &str) -> &'a Element {
-        let mut matching = elements.iter().filter(|element| element.name == name);
-        let found = matching.next().unwrap_or_else(|| panic!("no <{name}>"));
-        assert!(matching.next().is_none(), "more than one <{name}>");
-        found
-    }
-
     #[test]
-    fn manifest_declares_what_the_host_needs() {
-        let xml = include_str!("../app.manifest");
-        let elements = parse(xml);
-        let level = only(&elements, "requestedExecutionLevel");
-        assert_eq!(level.attribute("level"), Some("asInvoker"));
-        // Windows 10 and 11 support, so Windows does not apply compatibility shims.
-        let os = only(&elements, "supportedOS");
+    fn a_lost_device_says_the_app_closes_and_the_game_is_saved() {
         assert_eq!(
-            os.attribute("Id"),
-            Some("{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}")
+            super::DEVICE_LOST,
+            "The graphics device was lost. Vellum will close; your game is saved."
         );
-        assert!(elements.iter().any(|e| e.name == "compatibility"));
-        let long_paths = only(&elements, "longPathAware");
-        assert_eq!(long_paths.text, "true");
-        assert_eq!(
-            long_paths.attribute("xmlns"),
-            Some("http://schemas.microsoft.com/SMI/2016/WindowsSettings")
-        );
-        let code_page = only(&elements, "activeCodePage");
-        assert_eq!(code_page.text, "UTF-8");
-        assert_eq!(
-            code_page.attribute("xmlns"),
-            Some("http://schemas.microsoft.com/SMI/2019/WindowsSettings")
-        );
-        // Common Controls 6, so the startup error dialog uses the current visual style.
-        let identity = only(&elements, "assemblyIdentity");
-        assert_eq!(
-            identity.attribute("name"),
-            Some("Microsoft.Windows.Common-Controls")
-        );
-        assert_eq!(identity.attribute("version"), Some("6.0.0.0"));
-        assert_eq!(
-            identity.attribute("publicKeyToken"),
-            Some("6595b64144ccf1df")
-        );
-        // DPI awareness is left to winit, which sets it at run time.
-        assert!(!xml.contains("dpiAware"));
     }
 
     #[test]
@@ -258,6 +179,10 @@ mod tests {
             (
                 "no surface for the window: invalid",
                 "Vellum could not draw into its window.",
+            ),
+            (
+                "could not download Vellum: timed out",
+                "Vellum could not download the latest update. Check your internet connection and try again.\n\ncould not download Vellum: timed out",
             ),
             (
                 "could not read card store /x/seed/card-store.tsv: No such file (os error 2)",

@@ -37,7 +37,6 @@ mod collect;
 #[path = "collect_tests.rs"]
 mod collect_tests;
 mod crash_monitor;
-mod dialog;
 mod display;
 mod events;
 mod ffi;
@@ -60,6 +59,8 @@ mod macos_invite;
 mod macos_motion;
 #[cfg(any(target_os = "macos", test))]
 mod macos_uninstall;
+#[cfg(test)]
+mod manifest_tests;
 #[cfg(feature = "test-hooks")]
 mod memory;
 mod offscreen;
@@ -271,12 +272,12 @@ fn main() -> ExitCode {
             let message = if passthrough {
                 error
             } else {
-                dialog::friendly(&error)
+                vellum_dialog::friendly(&error)
             };
             if cfg!(feature = "test-hooks") && std::env::args_os().any(|arg| arg == "--offscreen") {
                 eprintln!("vellum: {message}");
             } else {
-                dialog::error("Vellum", &message);
+                vellum_dialog::error("Vellum", &message);
             }
             ExitCode::FAILURE
         }

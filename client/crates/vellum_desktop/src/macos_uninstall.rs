@@ -269,7 +269,7 @@ mod appkit {
     /// Shows a native confirmation alert before uninstalling. Returns `true` only if the user
     /// explicitly confirms `Uninstall`.
     pub(crate) fn confirm() -> bool {
-        if std::env::var_os(crate::dialog::NO_DIALOG).is_some() {
+        if std::env::var_os(vellum_dialog::NO_DIALOG).is_some() {
             return false;
         }
         let Some(mtm) = MainThreadMarker::new() else {
