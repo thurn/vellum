@@ -4,6 +4,7 @@
 //! started with no recording plays a live game, whose first view wakes the host, and whose frame
 //! log is summarized when the app is suspended, since a phone's app never exits by itself.
 
+mod lobby_discovery;
 mod text_entry;
 
 use std::ffi::{CStr, CString, c_char, c_void};
