@@ -1,15 +1,15 @@
-//! A signed Linux release served over loopback. Only the library probes are
-//! simulated so the installer can also run on a macOS build worker.
+//! A signed Linux release served through the updater's HTTP interface. The
+//! library probes are simulated so the installer can also run on macOS.
 
 use std::fmt::Write as _;
 use std::fs;
-use std::io::{BufRead, BufReader, Write};
-use std::net::{TcpListener, TcpStream};
+use std::io::{self, Cursor};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
 use sha2::{Digest, Sha256};
+use vellum_update::fetch::{Http, Request, Response};
 use vellum_update::host_replace::{HOST_VERSION, HostVersion};
 
 use crate::config::{Config, default_dir};
@@ -151,46 +151,38 @@ fn file_path(content: &[u8]) -> String {
     path
 }
 
-fn serve(listener: &TcpListener, host: &[u8], signature: &[u8]) {
-    let executable = file_path(HOST);
-    let library = file_path(GAME);
-    for connection in listener.incoming() {
-        let mut stream = connection.unwrap();
-        let mut lines = BufReader::new(&stream).lines();
-        let Some(request) = lines.next() else { return };
-        let request = request.unwrap();
-        for line in lines {
-            if line.unwrap().is_empty() {
-                break;
-            }
-        }
-        let path = request.split_whitespace().nth(1).unwrap();
+const ORIGIN: &str = "https://release.example";
+
+struct Release<'a> {
+    host: &'a [u8],
+    signature: &'a [u8],
+}
+
+impl Http for Release<'_> {
+    fn get(&self, request: &Request<'_>) -> io::Result<Response> {
+        let path = request.url.strip_prefix(ORIGIN).unwrap();
         let body = match path {
             "/channel/public/linux-x64.json" => MANIFEST,
-            "/channel/public/linux-x64.json.sig" => signature,
-            _ if path == executable => host,
-            _ if path == library => GAME,
+            "/channel/public/linux-x64.json.sig" => self.signature,
+            _ if path == file_path(HOST) => self.host,
+            _ if path == file_path(GAME) => GAME,
             _ => panic!("unexpected request {path}"),
         };
-        write!(
-            stream,
-            "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
-            body.len()
-        )
-        .unwrap();
-        stream.write_all(body).unwrap();
+        Ok(Response {
+            status: 200,
+            etag: None,
+            body: Box::new(Cursor::new(body.to_vec())),
+        })
     }
 }
 
 fn run(folder: &Folder, host: &[u8], signature: &[u8]) -> Result<Vec<Progress>, String> {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let addr = listener.local_addr().unwrap();
     let key = folder.0.join("key");
     fs::write(&key, KEY).unwrap();
     let options = Options::parse(vec![
         "--headless".into(),
         "--origin".into(),
-        format!("http://{addr}").into(),
+        ORIGIN.into(),
         "--data-dir".into(),
         folder.0.clone().into(),
         "--config-dir".into(),
@@ -199,17 +191,16 @@ fn run(folder: &Folder, host: &[u8], signature: &[u8]) -> Result<Vec<Progress>, 
         key.into(),
     ])
     .unwrap();
-    std::thread::scope(|scope| {
-        scope.spawn(move || serve(&listener, host, signature));
-        let mut events = Vec::new();
-        let result = options.prepare(
+    let mut events = Vec::new();
+    options
+        .prepare(
+            |_| Release { host, signature },
             |_| true,
             &AtomicBool::new(false),
             |event| events.push(event),
-        );
-        drop(TcpStream::connect(addr).unwrap());
-        result.map(|_| events).map_err(|error| error.to_string())
-    })
+        )
+        .map_err(|error| error.to_string())?;
+    Ok(events)
 }
 
 #[test]
@@ -265,6 +256,7 @@ fn installs_signed_release_then_starts_offline_with_arguments() {
     let output = Options::parse(args.clone())
         .unwrap()
         .prepare(
+            crate::launcher::http,
             |_| panic!("unnecessary probe"),
             &cancel,
             |_| panic!("unexpected download"),
@@ -279,7 +271,7 @@ fn installs_signed_release_then_starts_offline_with_arguments() {
         flags.push(flag.into());
         let command = Options::parse(flags)
             .unwrap()
-            .prepare(|_| false, &cancel, |_| {})
+            .prepare(crate::launcher::http, |_| false, &cancel, |_| {})
             .unwrap();
         assert!(
             command
@@ -291,7 +283,7 @@ fn installs_signed_release_then_starts_offline_with_arguments() {
     assert!(
         Options::parse(args)
             .unwrap()
-            .prepare(|_| false, &cancel, |_| {})
+            .prepare(crate::launcher::http, |_| false, &cancel, |_| {})
             .is_err()
     );
 }

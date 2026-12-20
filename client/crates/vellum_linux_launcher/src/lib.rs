@@ -32,6 +32,7 @@ pub fn launch() -> std::process::ExitCode {
             return options.interactive();
         }
         options.prepare(
+            launcher::http,
             preflight::available,
             &std::sync::atomic::AtomicBool::new(false),
             |_| {},

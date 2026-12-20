@@ -24,11 +24,9 @@ serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
-# Permits HTTP on loopback for the signed test release.
-vellum_update = { path = "../vellum_update", features = ["test-hooks"] }
 # Matches dependency features with the rest of the client test build.
 client_workspace_hack.workspace = true
-# Addresses the mock server's files by digest, in place of hard-coded URL tables.
+# Addresses the test release's files by digest, in place of hard-coded URL tables.
 sha2 = "0.11.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]

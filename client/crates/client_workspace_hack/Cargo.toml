@@ -191,7 +191,7 @@ proc-macro2 = { version = "1.0.107", default-features = false, features = ["defa
 quote = { version = "1.0.47", default-features = false, features = ["default", "proc-macro"] }
 regex-automata = { version = "0.4.18", default-features = false, features = ["alloc", "dfa-search", "meta", "nfa-pikevm", "nfa-thompson", "std", "syntax", "unicode-perl", "unicode-word-boundary"] }
 regex-syntax = { version = "0.8.11", default-features = false, features = ["default", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
-rustix_1 = { package = "rustix", version = "1.1.6", default-features = false, features = ["alloc", "default", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
+rustix_1 = { package = "rustix", version = "1.1.6", default-features = false, features = ["alloc", "default", "event", "fs", "mm", "net", "pipe", "process", "shm", "std", "system", "time"] }
 rustls-pki-types = { version = "1.16.0", default-features = false, features = ["alloc", "default", "std"] }
 serde = { version = "1.0.229", default-features = false, features = ["alloc", "default", "derive", "rc", "serde_derive", "std"] }
 serde_core = { version = "1.0.229", default-features = false, features = ["alloc", "rc", "result", "std"] }
@@ -199,7 +199,6 @@ serde_json = { version = "1.0.154", default-features = false, features = ["defau
 sha2 = { version = "0.11.1", default-features = false, features = ["alloc", "default", "oid"] }
 signature = { version = "3.0.0", default-features = false, features = ["alloc", "rand_core"] }
 simd-adler32 = { version = "0.3.10", default-features = false, features = ["const-generics", "default", "std"] }
-simdutf8 = { version = "0.1.5", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 slotmap = { version = "1.1.1", default-features = false, features = ["default", "std"] }
 smallvec = { version = "1.16.5", default-features = false, features = ["const_generics", "const_new", "union"] }
 syn_2 = { package = "syn", version = "2.0.119", default-features = false, features = ["clone-impls", "default", "derive", "extra-traits", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"] }
@@ -208,8 +207,11 @@ thiserror_2 = { package = "thiserror", version = "2.0.21", default-features = fa
 tinystr = { version = "0.8.5", default-features = false, features = ["alloc", "default", "zerovec"] }
 tracing = { version = "0.1.44", default-features = false, features = ["attributes", "default", "log", "std", "tracing-attributes"] }
 tracing-core = { version = "0.1.36", default-features = false, features = ["once_cell", "std"] }
+ureq = { version = "3.5.2", default-features = false, features = ["_ring", "_rustls", "_tls", "native-tls", "native-tls-no-default", "native-tls-webpki-roots", "rustls", "rustls-no-provider", "rustls-webpki-roots"] }
 uuid = { version = "1.29.2", default-features = false, features = ["default", "rng", "serde", "std", "v4"] }
 wayland-sys = { version = "0.31.11", default-features = false, features = ["client", "dlopen", "egl", "once_cell"] }
+x11rb = { version = "0.13.2", default-features = false, features = ["allow-unsafe-code", "as-raw-xcb-connection", "dl-libxcb", "libc", "libloading", "once_cell", "randr", "render", "resource_manager", "shape", "shm", "xfixes", "xinput", "xkb"] }
+x11rb-protocol = { version = "0.13.2", default-features = false, features = ["randr", "render", "resource_manager", "shape", "shm", "std", "xfixes", "xinput", "xkb"] }
 yoke = { version = "0.8.4", default-features = false, features = ["alloc", "default", "derive", "zerofrom"] }
 zerocopy = { version = "0.8.63", default-features = false, features = ["derive", "simd", "zerocopy-derive"] }
 zeroize = { version = "1.9.1", default-features = false, features = ["alloc", "default", "derive", "zeroize_derive"] }
@@ -255,7 +257,7 @@ proc-macro2 = { version = "1.0.107", default-features = false, features = ["defa
 quote = { version = "1.0.47", default-features = false, features = ["default", "proc-macro"] }
 regex-automata = { version = "0.4.18", default-features = false, features = ["alloc", "dfa-search", "meta", "nfa-pikevm", "nfa-thompson", "std", "syntax", "unicode-perl", "unicode-word-boundary"] }
 regex-syntax = { version = "0.8.11", default-features = false, features = ["default", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
-rustix_1 = { package = "rustix", version = "1.1.6", default-features = false, features = ["alloc", "default", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
+rustix_1 = { package = "rustix", version = "1.1.6", default-features = false, features = ["alloc", "default", "event", "fs", "mm", "net", "pipe", "process", "shm", "std", "system", "time"] }
 rustls-pki-types = { version = "1.16.0", default-features = false, features = ["alloc", "default", "std"] }
 serde = { version = "1.0.229", default-features = false, features = ["alloc", "default", "derive", "rc", "serde_derive", "std"] }
 serde_core = { version = "1.0.229", default-features = false, features = ["alloc", "rc", "result", "std"] }
@@ -263,7 +265,6 @@ serde_json = { version = "1.0.154", default-features = false, features = ["defau
 sha2 = { version = "0.11.1", default-features = false, features = ["alloc", "default", "oid"] }
 signature = { version = "3.0.0", default-features = false, features = ["alloc", "rand_core"] }
 simd-adler32 = { version = "0.3.10", default-features = false, features = ["const-generics", "default", "std"] }
-simdutf8 = { version = "0.1.5", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 slotmap = { version = "1.1.1", default-features = false, features = ["default", "std"] }
 smallvec = { version = "1.16.5", default-features = false, features = ["const_generics", "const_new", "union"] }
 syn_2 = { package = "syn", version = "2.0.119", default-features = false, features = ["clone-impls", "default", "derive", "extra-traits", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"] }
@@ -272,8 +273,11 @@ thiserror_2 = { package = "thiserror", version = "2.0.21", default-features = fa
 tinystr = { version = "0.8.5", default-features = false, features = ["alloc", "default", "zerovec"] }
 tracing = { version = "0.1.44", default-features = false, features = ["attributes", "default", "log", "std", "tracing-attributes"] }
 tracing-core = { version = "0.1.36", default-features = false, features = ["once_cell", "std"] }
+ureq = { version = "3.5.2", default-features = false, features = ["_ring", "_rustls", "_tls", "native-tls", "native-tls-no-default", "native-tls-webpki-roots", "rustls", "rustls-no-provider", "rustls-webpki-roots"] }
 uuid = { version = "1.29.2", default-features = false, features = ["default", "rng", "serde", "std", "v4"] }
 wayland-sys = { version = "0.31.11", default-features = false, features = ["client", "dlopen", "egl", "once_cell"] }
+x11rb = { version = "0.13.2", default-features = false, features = ["allow-unsafe-code", "as-raw-xcb-connection", "dl-libxcb", "libc", "libloading", "once_cell", "randr", "render", "resource_manager", "shape", "shm", "xfixes", "xinput", "xkb"] }
+x11rb-protocol = { version = "0.13.2", default-features = false, features = ["randr", "render", "resource_manager", "shape", "shm", "std", "xfixes", "xinput", "xkb"] }
 yoke = { version = "0.8.4", default-features = false, features = ["alloc", "default", "derive", "zerofrom"] }
 zerocopy = { version = "0.8.63", default-features = false, features = ["derive", "simd", "zerocopy-derive"] }
 zeroize = { version = "1.9.1", default-features = false, features = ["alloc", "default", "derive", "zeroize_derive"] }

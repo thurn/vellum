@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
 
-use vellum_update::fetch::Ureq;
+use vellum_update::fetch::{Http, Ureq};
 use vellum_update::{BootstrapConfig, Keys, Layout, PUBLIC_CHANNEL, UPDATE_HOST, installed_base};
 
 use crate::config::{self, Config};
@@ -88,8 +88,9 @@ impl Options {
         Ok(Keys::compiled())
     }
 
-    pub fn prepare(
+    pub fn prepare<H: Http>(
         &self,
+        http: impl FnOnce(&str) -> H,
         available: impl Fn(&str) -> bool,
         cancel: &AtomicBool,
         progress: impl FnMut(Progress),
@@ -100,7 +101,7 @@ impl Options {
             if !report.ready() {
                 return Err(report.to_string().into());
             }
-            self.install(&config, cancel, progress)?;
+            self.install(&config, &http(&self.origin), cancel, progress)?;
         }
         Ok(self.command(&config))
     }
@@ -125,7 +126,7 @@ impl Options {
                 let config = Config {
                     install_dir: path.expect("installer chose a directory"),
                 };
-                self.install(&config, cancel, report)
+                self.install(&config, &http(&self.origin), cancel, report)
                     .map_err(|error| vellum_update::BootstrapError::Failed(error.to_string()))?;
                 Ok(self.command(&config))
             },
@@ -136,6 +137,7 @@ impl Options {
     fn install(
         &self,
         config: &Config,
+        http: &dyn Http,
         cancel: &AtomicBool,
         progress: impl FnMut(Progress),
     ) -> Result<()> {
@@ -150,13 +152,22 @@ impl Options {
             keys: Keys::compiled(),
             layout: Layout::new(&self.data),
         };
-        let commit = option_env!("VELLUM_COMMIT").unwrap_or("launcher");
-        #[cfg(any(test, feature = "test-hooks"))]
-        let http = Ureq::for_test_origin(commit, &self.origin);
-        #[cfg(not(any(test, feature = "test-hooks")))]
-        let http = Ureq::new(commit);
-        install::install(config, &update, &http, cancel, progress)?;
+        install::install(config, &update, http, cancel, progress)?;
         config.save(&self.config)?;
         Ok(())
+    }
+}
+
+/// Construct the HTTP client only when a download is needed.
+pub fn http(origin: &str) -> Ureq {
+    let commit = option_env!("VELLUM_COMMIT").unwrap_or("launcher");
+    #[cfg(feature = "test-hooks")]
+    {
+        Ureq::for_test_origin(commit, origin)
+    }
+    #[cfg(not(feature = "test-hooks"))]
+    {
+        let _ = origin;
+        Ureq::new(commit)
     }
 }
