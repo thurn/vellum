@@ -216,23 +216,34 @@ def test_a_manifest_from_before_the_lint_split_still_lists_its_three_checks(
     ]
 
 
-def test_fuzz_batches_never_overlap(tmp_path: Path) -> None:
-    state = tmp_path / "state" / "fuzz.json"
-    batches: list[list[tuple[int, int]]] = []
+def test_fuzz_batches_never_overlap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state = tmp_path / "ignite" / "fuzz.json"
+    starts: list[int] = []
     for _ in range(3):
-        batch = [adapter.parse_fuzz(c["check"]) for c in adapter.next_fuzz(state)]
-        assert {target for target, _, _ in batch} == set(adapter.FUZZ_TARGETS)
-        batches.append([(first, first + games) for _, first, games in batch])
-    # A batch's checks start at one seed, and the next batch starts after all of them.
-    for earlier, later in zip(batches, batches[1:]):
-        assert max(end for _, end in earlier) <= min(first for first, _ in later)
-    assert batches[0][0][0] % 4 == 0 and adapter.WIDTH % 4 == 0
-    # The state is kept on disk: a later process continues where the last batch ended.
-    again = adapter.next_fuzz(state)
-    assert adapter.parse_fuzz(again[0]["check"])[1] == batches[-1][0][0] + adapter.WIDTH
+        names = [check["check"] for check in adapter.next_fuzz(state)]
+        assert len(names) == len(set(names)) == 12
+        batch = [adapter.parse_fuzz(name) for name in names]
+        first = batch[0][1]
+        starts.append(first)
+        assert set(batch) == {
+            (target, first + offset, games)
+            for offset in (0, 200, 400)
+            for target, (_, games) in adapter.FUZZ_TARGETS.items()
+        }
+    assert starts[0] % 4 == 0
+    assert starts == [starts[0] + offset for offset in (0, 600, 1200)]
+
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path))
+    output = subprocess.check_output(
+        [sys.executable, "-m", "vellum_tools.ignite.rest", "next", "fuzz"], text=True
+    )
+    first_check = json.loads(output.splitlines()[0])["check"]
+    assert adapter.parse_fuzz(first_check)[1] == starts[-1] + 600
 
 
-def test_no_fuzz_batch_plays_more_seeds_than_it_reserved() -> None:
+def test_no_fuzz_group_plays_more_seeds_than_it_reserved() -> None:
     assert max(games for _, games in adapter.FUZZ_TARGETS.values()) <= adapter.WIDTH
 
 
@@ -353,9 +364,14 @@ def test_exhaust_yields_a_pool_batch_over_fresh_seeds(tmp_path: Path) -> None:
     assert all(pool and pool[1] == adapter.POOL_GAMES for pool in pools)
     starts = [pool[0] for pool in pools if pool]
     # Each batch starts after the last one's games, and fuzz batches share the reservation.
-    assert all(b - a >= adapter.POOL_GAMES for a, b in zip(starts, starts[1:]))
+    assert all(b - a == adapter.POOL_GAMES for a, b in zip(starts, starts[1:]))
     fuzz = adapter.parse_fuzz(adapter.next_fuzz(state)[0]["check"])
-    assert fuzz[1] >= starts[-1] + adapter.POOL_GAMES
+    assert fuzz[1] == starts[-1] + adapter.POOL_GAMES
+    pool = adapter.parse_pool(adapter.next_exhaust(tmp_path, state)[-1]["check"])
+    pool_start = fuzz[1] + 600
+    assert pool == (pool_start, adapter.POOL_GAMES)
+    after_pool = adapter.parse_fuzz(adapter.next_fuzz(state)[0]["check"])
+    assert after_pool[1] == pool_start + adapter.POOL_GAMES
 
 
 def test_a_regression_family_has_no_next(tmp_path: Path) -> None:

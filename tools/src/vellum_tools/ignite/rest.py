@@ -83,8 +83,8 @@ ROLLOUTS = "counts:champion"
 # --- fuzz ---
 
 # The searches of `just fuzz`: each is a name, the cargo arguments that select its tests and the
-# games it plays in a batch. A game of the shrinking searches costs a second or more, so they
-# play fewer; the batch's seeds are reserved for the widest.
+# games it plays per check. A game of the shrinking searches costs a second or more, so they
+# play fewer. Each group reserves enough seeds for its widest search.
 FUZZ_TARGETS: dict[str, tuple[list[str], int]] = {
     "games": (["-p", "vellum_search", "--test", "all", "games::"], 200),
     "families": (["-p", "vellum_search", "--test", "all", "families::"], 24),
@@ -93,9 +93,11 @@ FUZZ_TARGETS: dict[str, tuple[list[str], int]] = {
 }
 # What the session harness prints for a search's first failing game, before it shrinks it.
 FIRST_FAILURE = "first failure fuzz::"
-# Seeds reserved per batch. A multiple of 4, since the engine fuzzer plays every fourth game in
-# the large layout and a batch must start on the same phase as any other.
+# Seeds reserved per group. The engine fuzzer uses the large layout every fourth game, so
+# each group starts on the same phase.
 WIDTH = 200
+# Workers that finish a search early can take another check from the same batch.
+FUZZ_GROUPS = 3
 # The first seed a machine plays is a random multiple of this, so two machines play different
 # seeds, all far above the 0 to a few thousand of the checks that run on every landing.
 REGION = 1 << 20
@@ -261,10 +263,12 @@ def fuzz_state() -> Path:
 
 
 def next_fuzz(state: Path) -> list[dict[str, Any]]:
-    """One batch: a check for each search, over the seeds the batch reserved."""
-    first = take_seeds(state, WIDTH)
+    """Reserves one range and yields a check for each search at each group's start."""
+    count = FUZZ_GROUPS * WIDTH
+    first = take_seeds(state, count)
     return [
-        {"check": f"fuzz:{target}/{first}+{games}", "inputs": []}
+        {"check": f"fuzz:{target}/{start}+{games}", "inputs": []}
+        for start in range(first, first + count, WIDTH)
         for target, (_, games) in FUZZ_TARGETS.items()
     ]
 

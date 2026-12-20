@@ -2695,5 +2695,10 @@
     "label": "Phase measurement reports can be merged from disjoint card manifests that share a crate. The merge checks the exact requested names against the expected manifest, so the coordinator can reconcile independently finished batches without rerunning a crate to reconstruct its totals.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Nightly random-game workers ran one check each and waited for the slowest check before the next batch. Each batch now queues three checks per search so workers can pick up another check as soon as they finish.",
+    "metric": "machine.cores-in-use",
+    "expect": "up"
   }
 ]

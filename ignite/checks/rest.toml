@@ -111,7 +111,8 @@ inputs = [
 ]
 
 # Random-game fuzzing: `next` reserves a batch of seeds on this machine that no earlier batch
-# used and yields one check per search, `fuzz:<target>/<first seed>+<games>`. The targets are the
+# used and yields one check per search at each of three starts spaced 200 seeds apart.
+# A check is named `fuzz:<target>/<first seed>+<games>`. The targets are the
 # engine's games, the games that shrink to a few choices, the keystone families' games and the
 # session's games with every script checked (the four searches of `just fuzz`).
 [family.fuzz]
