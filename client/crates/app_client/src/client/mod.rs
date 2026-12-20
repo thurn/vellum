@@ -48,6 +48,7 @@ use std::sync::Arc;
 
 mod actions;
 mod analytics;
+mod assets;
 mod idle;
 mod input;
 mod input_section;
