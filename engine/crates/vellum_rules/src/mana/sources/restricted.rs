@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Groups eligible sources for the mana planner.
 
+use super::production::RestrictedSlot;
 use super::{CLASS_RESTRICTED, CLASS_RIDER, CLASSES, Class, NO_TWIN, RESTRICTED_RANK};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
@@ -11,16 +12,15 @@ use crate::mana::remembered::{self, Paying};
 use crate::state::State;
 use crate::table::GameTable;
 
-/// Adds to `classes` a class of its own for each source `player` controls, but those in
-/// `exclude`, whose restricted mana `paying` accepts ([`super::remembered`]), and says
-/// whether it added one.
+/// Adds a class for each candidate whose restricted mana `paying` accepts
+/// ([`super::remembered`]) and says whether it added one.
 #[cold]
 #[inline(never)]
 pub(super) fn restricted_classes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    restricted_slots: &[L::Slot],
+    restricted_slots: &[RestrictedSlot<L::Slot>],
     paying: Paying<L>,
     classes: &mut L::Queue<Class<L>, CLASSES>,
 ) -> Result<bool, Full> {
@@ -28,7 +28,8 @@ pub(super) fn restricted_classes<L: Layout>(
     // A `Small` payment holds this many restricted sources, and one more is [`Full`]: the
     // game goes on in a larger layout, whose queue grows.
     let mut found: L::Queue<L::Slot, { remembered::RESTRICTED }> = Default::default();
-    for &slot in restricted_slots {
+    for &candidate in restricted_slots {
+        let slot = candidate.slot();
         let Some(r) = remembered::restricted_of_slot(s, t, player, slot, s.derived(slot)) else {
             continue;
         };

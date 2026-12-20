@@ -16,6 +16,7 @@ pub(crate) use alternative::is_alternative;
 use alternative::may_sacrifice_for_mana;
 pub(in crate::mana) use alternative::{abilities_if, alternative_ability, sacrifice_alternative};
 pub use production::mana_contribution;
+use production::{Production, SourceScan};
 pub(super) use production::{
     amount_alternatives, may_have_rich_mana, needs_change_scan, sacrifice_without_tap, source,
     source_unless_changed,
@@ -33,7 +34,6 @@ use crate::state::{Derived, State};
 use crate::table::{Capability, FaceFacts, GameTable};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::changes::ChangeScan;
 use super::remembered::{self, Paying};
 use super::rich::Extra;
 use super::solver::PlanRef;
@@ -346,11 +346,8 @@ impl<L: Layout> Sources<L> {
         // Built in place: a copy of its classes costs every payment.
         let mut out = Sources::<L>::default();
         let alternatives = t.can(Capability::SacrificeAlternative);
-        let rich_mana = t.can_either(Capability::PricedMana, Capability::ManaChanges);
-        let live_changes = rich_mana && s.has_mana_changes();
-        let change_scan = ChangeScan::new();
-        let reads_restrictions = paying.reads_restrictions(t);
-        let mut restricted_slots: L::Queue<L::Slot, 16> = Default::default();
+        let scan = SourceScan::new(s, t, player, paying);
+        let mut restricted_slots: L::Queue<_, 16> = Default::default();
         let mut twins = false;
         let mut any_costly = false;
         let mut rich_activations = Vec::new();
@@ -370,36 +367,29 @@ impl<L: Layout> Sources<L> {
             if exclude.stops(slot, d) {
                 continue;
             }
-            let plain = source_unless_changed(s, t, player, slot, d, |mana| {
-                live_changes
-                    && needs_change_scan(s, t, slot, d, mana)
-                    && change_scan.matches(s, t, slot)
-            });
-            if plain.is_none() && rich_mana && may_have_rich_mana(s, t, slot) {
-                let changes = live_changes.then(|| change_scan.matching(s, t, slot));
-                out.memory |= super::rich::collect_extra(
-                    s,
-                    t,
-                    player,
-                    slot,
-                    d,
-                    paying,
-                    changes,
-                    &mut out.extras,
-                    &mut rich_activations,
-                )?;
-                // The sequence already includes any eligible restricted ability of this
-                // permanent (see [CR 107.5](https://yawgatog.com/resources/magic-rules/#R1075)):
-                // "A permanent that's already tapped can't be tapped again to pay the cost."
-                continue;
-            }
-            if reads_restrictions
-                && s.definition(slot).facts(t).has_restricted_mana
-                && can_tap(s, player, slot, d)
-                && !(rich_mana && super::rich::has_extra_mana(s, t, slot))
-            {
-                restricted_slots.push(slot)?;
-            }
+            let plain = match scan.classify(slot, d) {
+                Production::Sequence => {
+                    let changes = scan.changes.as_ref().map(|c| c.matching(s, t, slot));
+                    out.memory |= super::rich::collect_extra(
+                        s,
+                        t,
+                        player,
+                        slot,
+                        d,
+                        paying,
+                        changes,
+                        &mut out.extras,
+                        &mut rich_activations,
+                    )?;
+                    continue;
+                }
+                Production::Classes { plain, restricted } => {
+                    if let Some(candidate) = restricted {
+                        restricted_slots.push(candidate)?;
+                    }
+                    plain
+                }
+            };
             let Some((kinds, amount, other, consumed)) = plain else {
                 continue;
             };
@@ -525,7 +515,7 @@ impl<L: Layout> Sources<L> {
                 any_costly |= costly;
             }
         }
-        if reads_restrictions {
+        if scan.reads_restrictions {
             if !restricted_slots.is_empty() {
                 out.restricted = restricted::restricted_classes(
                     s,
@@ -573,7 +563,7 @@ impl<L: Layout> Sources<L> {
                 out.rider_remembered |= 1 << i;
             }
         }
-        if rich_mana {
+        if scan.rich_mana {
             out.has_consumed |= out
                 .extras
                 .iter()

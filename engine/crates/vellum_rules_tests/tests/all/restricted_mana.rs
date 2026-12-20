@@ -10,6 +10,7 @@ use vellum_card::{
 };
 
 use super::cast::{Game, cast};
+use super::outlet_payment::PRICED_CREATURE;
 use crate::facade::card::{
     Ability, CardDef, Colors, Cost, Face, FaceIx, Keywords, LayerSpec, ManaColor, ManaSet,
     Modification, Objects, Types,
@@ -181,7 +182,7 @@ fn activate(slot: Slot, index: u8) -> Opt {
 }
 
 /// A source of two restricted mana pays two of a colorless Eldrazi spell's cost, and none of
-/// another spell's. The Temple's unrestricted {C} still pays one of anything.
+/// another spell's.
 #[test]
 fn two_restricted_mana_pay_two_of_a_matching_spell_and_none_of_another() {
     let mut g = game();
@@ -200,14 +201,36 @@ fn two_restricted_mana_pay_two_of_a_matching_spell_and_none_of_another() {
     assert!(g.s.object(pair).is_tapped());
     assert!(g.s.player(g.me).remembered_mana().is_empty());
     assert_eq!(g.s.player(g.me).mana().amounts(), [0; 6]);
+}
 
-    let mut g = game();
-    g.give(g.me, TEMPLE.name, Zone::Battlefield);
-    let eldrazi = g.give(g.me, SPAWNER.name, Zone::Hand);
-    let construct = g.give(g.me, CONSTRUCT.name, Zone::Hand);
-    assert_eq!(pays_casting(&mut g, generic(2), eldrazi), Ok(true));
-    assert_eq!(pays_casting(&mut g, generic(2), construct), Ok(false));
-    assert_eq!(pays_casting(&mut g, generic(1), construct), Ok(true));
+/// Even when a priced ability enables the sequence search, both abilities of the Temple
+/// are available but share one tap. Spending its restricted mana leaves no second tap.
+#[test]
+fn restricted_and_unrestricted_mana_share_one_tap() {
+    static SOURCES: CardTable = CardTable::new(&[&TEMPLE, &SPAWNER, &CONSTRUCT, &PRICED_CREATURE]);
+    let deck = [
+        (6, TEMPLE.name),
+        (6, SPAWNER.name),
+        (6, CONSTRUCT.name),
+        (1, PRICED_CREATURE.name),
+    ];
+    for (cards, deck) in [(&CARDS, DECK), (&SOURCES, &deck[..])] {
+        let mut g = Game::with(cards, deck, Profile::EXACT);
+        let temple = g.give(g.me, TEMPLE.name, Zone::Battlefield);
+        let eldrazi = g.give(g.me, SPAWNER.name, Zone::Hand);
+        let construct = g.give(g.me, CONSTRUCT.name, Zone::Hand);
+        assert_eq!(pays_casting(&mut g, generic(2), eldrazi), Ok(true));
+        assert_eq!(pays_casting(&mut g, generic(3), eldrazi), Ok(false));
+        assert_eq!(pays_casting(&mut g, generic(2), construct), Ok(false));
+        assert_eq!(pays_casting(&mut g, generic(1), construct), Ok(true));
+
+        g.pick(cast(eldrazi));
+        finish_payment(&mut g);
+        assert_eq!(g.s.object(eldrazi).zone(), Zone::Stack);
+        assert!(g.s.object(temple).is_tapped());
+        assert_eq!(g.s.player(g.me).mana().amounts(), [0; 6]);
+        assert!(g.s.player(g.me).remembered_mana().is_empty());
+    }
 }
 
 /// A payment that spends one of the two restricted mana leaves the other floating, and it

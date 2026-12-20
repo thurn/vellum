@@ -16,8 +16,9 @@ fixed in the same session. Newest first.
 - **One Powerstone could appear to pay for two mana.** In a game with a priced
   mana ability, `Sources::of` could add the Powerstone to both the restricted
   mana classes and the sequence search. Each entry represented the same tap
-  ability. A permanent visited by the sequence search now supplies mana through
-  that search alone. The regression
+  ability. `SourceScan::classify` now chooses between sequences and classes for
+  each permanent. Only the classes variant of `Production` can supply a
+  `RestrictedSlot` to the restricted mana queue. The regression
   `a_restricted_source_is_counted_once_in_sequence_payments` checks that the
   engine recognizes an affordable cost and produces no plan for a cost above
   what the permanent can produce.

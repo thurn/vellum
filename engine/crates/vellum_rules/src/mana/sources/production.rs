@@ -1,4 +1,4 @@
-//! Mana that fits in the plain solver's source classes.
+//! Which mana abilities the solver can group into classes and which it must plan in sequence.
 //!
 //! Implements: none. Classifies the production of available mana abilities.
 
@@ -11,8 +11,75 @@ use crate::table::{
     is_simple,
 };
 
-use super::super::changes;
-use super::{allowed, can_tap};
+use super::super::{changes, rich};
+use super::{Paying, allowed, can_tap};
+
+/// The sequence search includes the permanent's restricted abilities. Only a source
+/// assigned to classes can also supply a separate restricted class (see [CR 107.5]):
+/// "A permanent that's already tapped can't be tapped again to pay the cost."
+///
+/// [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
+pub(super) enum Production<S> {
+    Sequence,
+    Classes {
+        plain: Option<(u8, u8, bool, bool)>,
+        restricted: Option<RestrictedSlot<S>>,
+    },
+}
+
+/// A candidate for a restricted class. It may share a tap with a plain class.
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
+pub(super) struct RestrictedSlot<S>(S);
+
+impl<S> RestrictedSlot<S> {
+    pub(super) fn slot(self) -> S {
+        self.0
+    }
+}
+
+pub(super) struct SourceScan<'a, L: Layout> {
+    s: &'a State<L>,
+    t: &'a GameTable,
+    player: Seat,
+    pub(super) rich_mana: bool,
+    pub(super) reads_restrictions: bool,
+    pub(super) changes: Option<changes::ChangeScan<L>>,
+}
+
+impl<'a, L: Layout> SourceScan<'a, L> {
+    pub(super) fn new(s: &'a State<L>, t: &'a GameTable, player: Seat, paying: Paying<L>) -> Self {
+        let rich_mana = t.can_either(Capability::PricedMana, Capability::ManaChanges);
+        Self {
+            s,
+            t,
+            player,
+            rich_mana,
+            reads_restrictions: paying.reads_restrictions(t),
+            changes: (rich_mana && s.has_mana_changes()).then(changes::ChangeScan::new),
+        }
+    }
+
+    #[inline]
+    pub(super) fn classify(&self, slot: L::Slot, d: &Derived<L>) -> Production<L::Slot> {
+        let (s, t, player) = (self.s, self.t, self.player);
+        let plain = source_unless_changed(s, t, player, slot, d, |mana| {
+            self.changes.as_ref().is_some_and(|scan| {
+                needs_change_scan(s, t, slot, d, mana) && scan.matches(s, t, slot)
+            })
+        });
+        if plain.is_none() && self.rich_mana && may_have_rich_mana(s, t, slot) {
+            return Production::Sequence;
+        }
+        let restricted = self.reads_restrictions
+            && s.definition(slot).facts(t).has_restricted_mana
+            && can_tap(s, player, slot, d)
+            && !(self.rich_mana && rich::has_extra_mana(s, t, slot));
+        Production::Classes {
+            plain,
+            restricted: restricted.then_some(RestrictedSlot(slot)),
+        }
+    }
+}
 
 /// What a source `player` controls makes, if the permanent in `slot`, whose derived
 /// characteristics are `d`, is one: the kinds of mana, how much, whether it has another
