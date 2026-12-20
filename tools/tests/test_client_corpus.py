@@ -498,9 +498,9 @@ def test_coverage_batches_multiple_crates_and_attributes_missing_and_faults(
     monkeypatch.setattr(
         corpus, "cards_by_crate", lambda: corpus.Cards(cards, {}, set())
     )
-    baseline_pack = tmp_path / "baseline.bin"
+    baseline_pack: Path = tmp_path / "baseline.bin"
     baseline_pack.write_bytes(encode([("opening", 0, "[]")]))
-    batch_pack = tmp_path / "batch.bin"
+    batch_pack: Path = tmp_path / "batch.bin"
     batch_pack.write_bytes(encode([("alpha-bolt/cast", 0, "[]")]))
     record_calls: list[tuple[str, ...]] = []
     inspect_calls: list[tuple[str, ...]] = []
