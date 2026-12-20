@@ -93,6 +93,14 @@ pub fn agents(seed: u64) -> [RandomAgent; 2] {
     [RandomAgent::new(seed * 2), RandomAgent::new(seed * 2 + 1)]
 }
 
+/// A random agent for each of `seats` seats, seeded from the game's seed.
+pub fn agents_for(seed: u64, seats: usize) -> Vec<RandomAgent> {
+    assert!(seats <= Seat::MAX, "at most {} seats, not {seats}", Seat::MAX);
+    (0..seats)
+        .map(|i| RandomAgent::new(seed.wrapping_mul(Seat::MAX as u64).wrapping_add(i as u64)))
+        .collect()
+}
+
 /// Plays a game to the end with `agents`, calling `watch` at every decision before it is
 /// answered.
 pub fn play<L: Layout>(
@@ -100,9 +108,27 @@ pub fn play<L: Layout>(
     s: &mut State<L>,
     x: &mut Scratch<L>,
     agents: &mut [impl Agent<L>; 2],
+    watch: impl FnMut(&State<L>, &Decision<L>),
+) -> Outcome {
+    play_seats(t, s, x, agents.as_mut_slice(), watch)
+}
+
+/// Plays a game of any seat count (up to [`Seat::MAX`]) to the end with `agents`, calling
+/// `watch` at every decision before it is answered.
+pub fn play_seats<L: Layout>(
+    t: &GameTable,
+    s: &mut State<L>,
+    x: &mut Scratch<L>,
+    agents: &mut [impl Agent<L>],
     mut watch: impl FnMut(&State<L>, &Decision<L>),
 ) -> Outcome {
-    let mut asked = [AgentDecision(0); 2];
+    assert!(
+        agents.len() <= Seat::MAX && agents.len() == usize::from(t.seats()),
+        "expected {} agents, got {}",
+        t.seats(),
+        agents.len()
+    );
+    let mut asked = [AgentDecision(0); Seat::MAX];
     loop {
         match next(s, t, x, &mut Replay) {
             Step::Over(outcome) => return outcome,

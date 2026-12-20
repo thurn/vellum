@@ -1,0 +1,187 @@
+//! Random four-seat Commander games over the test-bed decks and the keystone pool: fuzzing
+//! with the invariants and reference checks after every decision. `VELLUM_FUZZ_GAMES=<n>` plays
+//! more games from the seed `VELLUM_FUZZ_FIRST_SEED` names (0 if unset); `just fuzz <n>` does
+//! that in an optimized build that keeps debug assertions on.
+
+use std::collections::HashMap;
+
+use crate::common::{GameSeed, agents_for, games, play_seats, seeds};
+use vellum_card_names::decks::{COMMANDER_DECKS, named};
+use vellum_cards::decks::pool_deck;
+use vellum_cards::{CARDS, names};
+use vellum_engine::{
+    Decision, DecisionKind, Decklist, Format, GameTable, Large, Observation, Outcome, Profile,
+    SameState, Scratch, StallReason, State,
+};
+
+const SEATS: usize = 4;
+
+const COMMANDERS: [&str; SEATS] = [
+    names::ADELINE_RESPLENDENT_CATHAR,
+    names::URZA_LORD_HIGH_ARTIFICER,
+    names::REKI_THE_HISTORY_OF_KAMIGAWA,
+    names::GRISELBRAND,
+];
+
+/// Builds a four-seat Commander table for `seed`, alternating between the four prebuilt
+/// Commander test-bed decks (with seats rotated by seed) and four-seat `pool_deck` decks led by
+/// the same four commanders.
+fn commander_table(seed: u64) -> GameTable {
+    let shift = usize::try_from(seed % SEATS as u64).expect("seat offset");
+    if seed.is_multiple_of(2) {
+        let decks: Vec<_> = (0..SEATS)
+            .map(|i| {
+                let key = COMMANDER_DECKS[(i + shift) % COMMANDER_DECKS.len()];
+                let deck = named(key).expect("commander test-bed deck");
+                (deck.list, [(1u8, deck.commander.expect("commander"))])
+            })
+            .collect();
+        let lists: Vec<&Decklist> = decks.iter().map(|(list, _)| *list).collect();
+        let leaders: Vec<&Decklist> = decks.iter().map(|(_, leader)| leader.as_slice()).collect();
+        GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leaders, &[])
+            .expect("prebuilt commander table")
+    } else {
+        let decks: Vec<_> = (0..SEATS)
+            .map(|i| {
+                let deck_seed = seed.wrapping_add((i as u64) << 32);
+                let commander = COMMANDERS[(i + shift) % COMMANDERS.len()];
+                (pool_deck(deck_seed), [(1u8, commander)])
+            })
+            .collect();
+        let lists: Vec<&Decklist> = decks.iter().map(|(list, _)| list.as_slice()).collect();
+        let leaders: Vec<&Decklist> = decks.iter().map(|(_, leader)| leader.as_slice()).collect();
+        GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leaders, &[])
+            .expect("pool commander table")
+    }
+}
+
+/// Plays a four-seat Commander game from `seed` in [`Large`] under `Profile::EXACT` on even
+/// seeds and `Profile::SMART` on odd ones, checking `SameState`, non-empty decisions, and
+/// `check_references` at every decision. Debug assertions check engine invariants every step.
+fn fuzz_commander(
+    t: &GameTable,
+    seed: u64,
+    kinds: &mut HashMap<String, u64>,
+    mut extra: impl FnMut(&State<Large>, &Decision<Large>),
+) -> (Outcome, Option<vellum_engine::fixed::Full>) {
+    let _game = GameSeed(seed);
+    let profile = if seed.is_multiple_of(2) {
+        Profile::EXACT
+    } else {
+        Profile::SMART
+    };
+    let mut s = State::<Large>::deal(t, seed, profile).expect("deal four-seat commander game");
+    let mut x = Scratch::<Large>::new();
+    let mut same_state = SameState::default();
+    let mut players = agents_for(seed, SEATS);
+    let outcome = play_seats(t, &mut s, &mut x, &mut players, |s, d| {
+        if let Err(count) = same_state.observe(s.canonical_hash()) {
+            panic!(
+                "commander::commander_games_keep_the_invariants, seed {seed}: {count} consecutive decisions left the state unchanged\n\
+                 repeat: VELLUM_FUZZ_FIRST_SEED={seed} VELLUM_FUZZ_GAMES=1 cargo test -p vellum_search --test all commander::commander_games_keep_the_invariants -- --exact --ignored"
+            );
+        }
+        *kinds.entry(format!("{:?}", d.kind)).or_default() += 1;
+        assert!(!d.is_empty(), "seed {seed}: {d:?}");
+        if let Err(v) = vellum_engine::check_references(s, t) {
+            panic!("seed {seed}: a reference: {v:?}");
+        }
+        extra(s, d);
+    });
+    (outcome, x.capacity_stall())
+}
+
+/// Plays `games(8)` seeded four-seat Commander games in [`Large`], alternating between the
+/// prebuilt test-bed decks and `pool_deck` decks and between `Profile::EXACT` and
+/// `Profile::SMART`. The nightly `fuzz` check and `just fuzz` run it at length.
+#[test]
+#[ignore = "random four-seat Commander games: `just fuzz` plays them"]
+fn commander_games_keep_the_invariants() {
+    let n = games(8);
+    let mut stalls = Vec::new();
+    let mut kinds: HashMap<String, u64> = HashMap::new();
+    for seed in seeds(n) {
+        let t = commander_table(seed);
+        let (outcome, ran_out) = fuzz_commander(&t, seed, &mut kinds, |_, _| {});
+        match outcome {
+            Outcome::Stalled(StallReason::Turns) => stalls.push((seed, StallReason::Turns)),
+            Outcome::Stalled(
+                reason @ (StallReason::DecisionsPerTurn
+                | StallReason::StateBasedIterations
+                | StallReason::Capacity),
+            ) => {
+                panic!(
+                    "seed {seed}: stalled on {reason:?} ({ran_out:?})\n\
+                     repeat: VELLUM_FUZZ_FIRST_SEED={seed} VELLUM_FUZZ_GAMES=1 cargo test -p vellum_search --test all commander::commander_games_keep_the_invariants -- --exact --ignored"
+                );
+            }
+            Outcome::Win(_) | Outcome::Draw => {}
+        }
+    }
+    if std::env::var_os("VELLUM_FUZZ_GAMES").is_some() {
+        println!("{n} four-seat Commander games, {} stalled: {stalls:?}", stalls.len());
+    }
+}
+
+/// A fast non-ignored check that a seeded four-seat Commander game passes `SameState`,
+/// non-empty decisions, `check_references`, and debug invariants throughout.
+#[test]
+fn a_four_seat_commander_game_checks_references_and_invariants() {
+    let t = commander_table(0);
+    let mut kinds = HashMap::new();
+    let (outcome, ran_out) = fuzz_commander(&t, 0, &mut kinds, |_, _| {});
+    assert!(
+        !matches!(
+            outcome,
+            Outcome::Stalled(
+                StallReason::DecisionsPerTurn
+                    | StallReason::StateBasedIterations
+                    | StallReason::Capacity
+            )
+        ),
+        "stalled on {outcome:?} ({ran_out:?})"
+    );
+    assert!(kinds.values().sum::<u64>() > 0);
+}
+
+/// Reaches four-seat combat with `Propaganda` on the battlefield under a defending player so
+/// `vellum_engine::check_references` exercises multiplayer attack-cost pricing directly.
+#[test]
+fn four_seat_commander_combat_with_propaganda_checks_references() {
+    let attackers: &Decklist = &[(20, names::ISLAND), (20, names::MEMNITE)];
+    let propagator: &Decklist = &[(20, names::ISLAND), (20, names::PROPAGANDA)];
+    let bystanders: &Decklist = &[(40, names::PLAINS)];
+    let lists: [&Decklist; SEATS] = [attackers, propagator, bystanders, bystanders];
+    let leaders: Vec<_> = COMMANDERS.iter().map(|&c| [(1u8, c)]).collect();
+    let leader_slices: Vec<&Decklist> = leaders.iter().map(|l| l.as_slice()).collect();
+    let t = GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leader_slices, &[])
+        .expect("propaganda commander table");
+
+    let mut saw_propaganda_attack = false;
+    for seed in 0..8 {
+        let mut kinds = HashMap::new();
+        let _ = fuzz_commander(&t, seed, &mut kinds, |s, d| {
+            if !matches!(d.kind, DecisionKind::Attacker | DecisionKind::AttackTarget) {
+                return;
+            }
+            let active = s.turn().active();
+            let obs = Observation::new(s, active);
+            let propaganda_defends = obs.battlefield().iter().any(|&slot| {
+                obs.controller(slot) != active
+                    && obs
+                        .card(slot)
+                        .is_some_and(|card| t.def(card).name == names::PROPAGANDA)
+            });
+            if propaganda_defends {
+                saw_propaganda_attack = true;
+            }
+        });
+        if saw_propaganda_attack {
+            break;
+        }
+    }
+    assert!(
+        saw_propaganda_attack,
+        "expected a four-seat DeclareAttackers decision while Propaganda defends"
+    );
+}

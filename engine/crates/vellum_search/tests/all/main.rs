@@ -11,6 +11,7 @@ mod calibrate;
 mod card_names;
 mod card_shapes;
 mod casting_and_combat;
+mod commander;
 mod crowded;
 mod deadguy_ale;
 mod deadline;
