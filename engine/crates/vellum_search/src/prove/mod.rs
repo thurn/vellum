@@ -16,7 +16,9 @@ pub(crate) mod threat;
 
 use vellum_engine::card::ShortcutDef;
 use vellum_engine::state::StackEntry;
-use vellum_engine::{Choice, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat, State};
+use vellum_engine::{
+    Choice, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat, State, StepPosition,
+};
 
 use search::Attempt;
 pub(crate) use search::passive;
@@ -89,6 +91,11 @@ pub struct Planned<L: Layout> {
     pub(crate) when: (u16, vellum_engine::TurnStep),
     /// How many spells and abilities on the stack other players controlled then.
     pub opposed: usize,
+    /// When this decision occurred, so a replay can recognize a priority
+    /// window that closed without the player having a choice.
+    pub step: StepPosition,
+    /// The number of stack entries at that decision.
+    pub depth: usize,
 }
 
 impl<L: Layout> Planned<L> {
@@ -101,6 +108,8 @@ impl<L: Layout> Planned<L> {
             kind: d.kind,
             when: (s.turn().number(), s.turn().step()),
             opposed: opposed(s.stack(), d.decider),
+            step: s.step_position(),
+            depth: s.stack().len(),
         }
     }
 

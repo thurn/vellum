@@ -17,6 +17,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use serde::{Deserialize, Serialize};
 
+use vellum_engine::state::Pending;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, Layout, Observation, Opt, Scratch, Seat, SlotId,
     State, TurnStep, Zone, interchangeable,
@@ -77,6 +78,20 @@ impl<L: Layout> Plan<L> {
     /// none if `d` does not look like the decision the answer was planned at
     /// ([`Planned::fits`]) or no candidate is that answer.
     pub(super) fn follow(&mut self, obs: Observation<'_, L>, d: &Decision<L>) -> Option<Choice> {
+        // Losing a mana source can leave no legal response. Skip passes
+        // the engine made automatically once their step or stack entry has
+        // passed. During a choice in resolution the committed stack still
+        // includes the resolving entry, but priority on it has already ended.
+        let step = obs.shown().step_position();
+        let resolving = matches!(obs.shown().pending(), Pending::Resolving(_));
+        let depth = obs.stack().len().saturating_sub(usize::from(resolving));
+        while self.rest.last().is_some_and(|p| {
+            p.kind == DecisionKind::Priority
+                && p.answer == Answer::Option(Opt::Pass)
+                && (p.step < step || (p.step == step && p.depth > depth))
+        }) {
+            self.rest.pop();
+        }
         let next = self.rest.last()?;
         // An attack or spell can give us priority before the planned draw.
         // Keep waiting if we can only activate abilities reserved for later.

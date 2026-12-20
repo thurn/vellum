@@ -308,10 +308,10 @@ fn after_tutoring() -> Scenario {
         .library(P1, &[ISLAND; 20])
 }
 
-fn challenger(t: &GameTable) -> LongSearch<Small> {
+fn challenger(t: &GameTable, seed: u64) -> LongSearch<Small> {
     let mut settings = goldfish_settings();
     settings.work = 3_000_000;
-    LongSearch::new(t, settings, 16)
+    LongSearch::new(t, settings, seed)
 }
 
 #[test]
@@ -319,7 +319,7 @@ fn goldfish_keeps_ritual_for_the_pile_and_blue_for_the_win() {
     let scenario = after_tutoring();
     let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
     s.count_land_played(P0);
-    let mut agent = challenger(&t);
+    let mut agent = challenger(&t, 16);
     let mut x = Scratch::new();
     let mut at = AgentDecision(0);
     let mut plays = Vec::new();
@@ -366,7 +366,7 @@ fn goldfish_holds_the_pile_spell_without_a_second_blue_source() {
     let scenario = two_blue_sources().battlefield(P0, &[UNDERGROUND_SEA, SWAMP, SWAMP]);
     let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
     let mut x = Scratch::new();
-    let mut agent = challenger(&t);
+    let mut agent = challenger(&t, 16);
     let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
         panic!("expected priority");
     };
@@ -377,4 +377,124 @@ fn goldfish_holds_the_pile_spell_without_a_second_blue_source() {
     assert_eq!(agent.prover_stats().attempts, 1);
     assert_eq!(agent.prover_stats().proofs, 0);
     assert_eq!(d.candidates.option(c), Some(Opt::Pass));
+}
+
+/// Fix the fetch before asking the champion to plan. It can otherwise
+/// fetch a basic Swamp, which Wasteland cannot destroy.
+fn before_wasteland(spare_mana: bool) -> (GameTable, State) {
+    use vellum_engine::{Slot, Zone, ZoneKey, event::Sink};
+    const HAND: [&str; 8] = [
+        BRAINSTORM,
+        THASSAS_ORACLE,
+        FLOW_STATE,
+        POLLUTED_DELTA,
+        UNDERGROUND_SEA,
+        DOOMSDAY,
+        DOOMSDAY,
+        DARK_RITUAL,
+    ];
+    let mut library = rest_of(LEGACY_DOOMSDAY, &HAND);
+    if !spare_mana {
+        library.retain(|&card| !matches!(card, LOTUS_PETAL | LIONS_EYE_DIAMOND));
+    }
+    let scenario = Scenario::new("Doomsday with the win in hand before Wasteland")
+        .at(2, P0, TurnStep::PrecombatMain)
+        .hand(P0, &HAND)
+        .library(P0, library.leak())
+        .battlefield(P1, &[BLOODSTAINED_MIRE])
+        .hand(P1, &[WASTELAND, GUIDE_OF_SOULS, CABAL_THERAPY])
+        .library(
+            P1,
+            &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, SCRUBLAND],
+        );
+    let mut live = Live::new(&CARDS, &scenario).unwrap();
+    for action in [
+        ME.plays(POLLUTED_DELTA),
+        ME.activates(POLLUTED_DELTA, 0),
+        Resolve,
+        ME.picks_up_to(UNDERGROUND_SEA),
+    ] {
+        live.act(action).unwrap();
+    }
+    let mut s = *live.state();
+    // Every sampled world tests the land and its activation.
+    let held = s.zone(ZoneKey::Of(P1, Zone::Hand));
+    for slot in Slot::all().filter(|&slot| held.contains(slot)) {
+        s.reveal(&mut Sink::off(), P1, slot);
+    }
+    (live.table().clone(), s)
+}
+
+#[test]
+fn rejects_the_pile_without_replacement_mana() {
+    let (t, mut s) = before_wasteland(false);
+    let mut x = Scratch::new();
+    let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+        panic!("expected priority after fetching");
+    };
+    let mut agent = challenger(&t, 22);
+    agent.choose(observe(&s, &t, &mut x, P0), &d, AgentDecision(0));
+    let stats = agent.prover_stats();
+    assert_eq!(stats.proofs, 1);
+    assert!(stats.worlds >= 8);
+    assert_eq!(stats.adopted, 0);
+}
+
+/// Wasteland takes the first Sea. The second Sea and a Petal must pay
+/// for the Oracle before Therapy can take it on turn five.
+#[test]
+fn wins_after_wasteland_before_discard() {
+    use vellum_engine::{Choice, DecisionKind, Outcome};
+    let (t, mut s) = before_wasteland(true);
+    let mut agent = challenger(&t, 22);
+    let mut x = Scratch::new();
+    let mut at = AgentDecision(0);
+    // Play and activate Wasteland targeting the Sea, then fetch Scrubland
+    // and cast the Guide. Let each ability resolve before the next play.
+    let mut actions = [
+        WASTELAND,
+        WASTELAND,
+        UNDERGROUND_SEA,
+        BLOODSTAINED_MIRE,
+        SCRUBLAND,
+        GUIDE_OF_SOULS,
+    ]
+    .into_iter()
+    .peekable();
+    loop {
+        let d = match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Over(outcome) => {
+                assert_eq!(outcome, Outcome::Win(P0));
+                assert_eq!(actions.next(), None);
+                assert_eq!(agent.prover_stats().completed, 1);
+                return;
+            }
+            Step::Decide(d) => d,
+        };
+        assert!(s.turn().number() <= 4);
+        let obs = observe(&s, &t, &mut x, d.decider);
+        let c = if d.decider == P0 {
+            let c = agent.choose(obs, &d, at);
+            if at == AgentDecision(0) {
+                assert!(agent.follows_plan(), "{:?}", agent.prover_stats());
+            }
+            at = at.next();
+            c
+        } else if s.turn().number() == 3
+            && s.turn().step() == TurnStep::PrecombatMain
+            && (d.kind != DecisionKind::Priority || s.stack().is_empty())
+            && let Some(c) = (0..d.len()).map(Choice::at).find(|&c| {
+                d.candidates
+                    .object(c)
+                    .or_else(|| d.candidates.option(c)?.object_named(&s))
+                    .is_some_and(|slot| Some(&s.definition_name(&t, slot)) == actions.peek())
+            })
+        {
+            actions.next();
+            c
+        } else {
+            vellum_search::PassAgent.choose(obs, &d, at)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
 }

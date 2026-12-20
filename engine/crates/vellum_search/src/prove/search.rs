@@ -18,8 +18,8 @@
 //! - **No empty main-phase pass.** At the player's own priority in their first main phase with
 //!   an empty stack and no creature they control, passing only reaches the second main phase
 //!   with nothing changed, so ordinary iterative deepening skips it.
-//! - **Fetch lands.** When a land can search for a permanent, first try fetching flexible
-//!   untapped sources in succession. See [`Attempt::try_order`].
+//! - **Mana sources.** Try a line that fetches flexible lands and plays the sources
+//!   drawn from a pile before spending mana from hand. See [`Attempt::try_order`].
 //! - **Saving life.** Once a win gives opponents a turn to attack, try waiting for
 //!   the next draw to save life even when the first play and pile are the same.
 //! - **Top-first piles.** A choice of objects for a search that offers library cards is a pile
@@ -203,7 +203,9 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             return None;
         }
         self.order = match self.found.as_slice() {
-            [] if self.fetch(root, d).is_some() => Order::FetchFirst,
+            [] if self.fetch(root, d).is_some() || self.holds_pile_and_win(root) => {
+                Order::FetchFirst
+            }
             [proof] => {
                 let life = proof.win.life?;
                 if life >= root.player(self.me).life().quantity() {
@@ -227,6 +229,28 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             Found::Won(proof) => Some(proof),
             Found::Abort | Found::No => None,
         }
+    }
+
+    /// A shorter proof can spend all available mana and skip a land drop.
+    /// When both the pile spell and the win are in hand, also try playing
+    /// the sources first, even if the player has already fetched.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the castable faces of known cards in hand"
+    )]
+    fn holds_pile_and_win(&self, s: &State<L>) -> bool {
+        if !self.t.win_goal(self.me).contains(Quantities::OWN_LIBRARY) {
+            return false;
+        }
+        let hand = s.zone(ZoneKey::Of(self.me, Zone::Hand)) & s.knowledge()[self.me.index()];
+        hand.any(|slot| crate::values::library_win_on_entry(s.definition(slot).face(self.t)))
+            && hand.any(|slot| {
+                s.definition(slot)
+                    .face(self.t)
+                    .abilities
+                    .iter()
+                    .any(|a| matches!(a.body(), Behavior::Data(e) if e.empties_own_library()))
+            })
     }
 
     fn own_main(&self, s: &State<L>) -> bool {
@@ -482,7 +506,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         let all = (0..d.len()).map(Choice::at);
         match role {
             Role::Pick if self.picks.len() - ctx.open >= ctx.free => {
-                order.extend(all.min_by_key(|&c| self.rank(s, d, c)));
+                order.extend(all.min_by_key(|&c| self.rank(s, d, c, role)));
                 return;
             }
             Role::Arrange => {
@@ -524,7 +548,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                 true
             });
         }
-        order.sort_by_key(|&c| self.rank(s, d, c));
+        order.sort_by_key(|&c| self.rank(s, d, c, role));
         if matches!(self.order, Order::SaveLife(_)) && d.kind == DecisionKind::Priority {
             // After the first play, try waiting for the draw. Draw before
             // playing a land so we can spend its mana before losing it.
@@ -597,6 +621,9 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                 !try_now,
                 s.turn().number() < self.last_turn && option != Some(Opt::Pass),
                 Reverse(picked),
+                // Make the land drop before casting from hand so the line
+                // can still pay after losing a source.
+                !matches!(option, Some(Opt::PlayLand(_))),
             )
         });
     }
@@ -618,7 +645,8 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         s: &State<L>,
         d: &Decision<L>,
         c: Choice,
-    ) -> (bool, Reverse<u8>, Option<L::Card>) {
+        role: Role,
+    ) -> (bool, Reverse<u8>, bool, Option<L::Card>) {
         let slot = d
             .candidates
             .object(c)
@@ -628,8 +656,24 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         (
             d.candidates.option(c) == Some(Opt::Pass),
             Reverse(relevance),
+            role == Role::Pick && slot.is_some_and(|slot| self.redundant_win(s, slot)),
             card,
         )
+    }
+
+    /// With a library win in hand, draw into equally relevant cards such as
+    /// a mana source before another copy of the win. A source can replace
+    /// one the opponent destroys before our next turn.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the face of the card offered for the pile"
+    )]
+    fn redundant_win(&self, s: &State<L>, slot: L::Slot) -> bool {
+        let def = s.definition(slot);
+        s.knows(self.me, slot)
+            && s.zone(ZoneKey::Of(self.me, Zone::Hand))
+                .any(|held| s.knows(self.me, held) && s.definition(held).key() == def.key())
+            && crate::values::library_win_on_entry(def.face(self.t))
     }
 
     /// The transposition key of `s` with the open picks of `ctx`: also its number of free

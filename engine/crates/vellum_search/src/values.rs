@@ -251,10 +251,7 @@ fn derive(def: &CardDef) -> CardInfo {
         wins_instead: abilities().any(vellum_engine::wins_instead_of_drawing),
         empties_own: abilities().any(|a| effect(a).is_some_and(Effect::empties_own_library)),
         wins: abilities().any(|a| effect(a).is_some_and(Effect::wins_game)),
-        library_win_on_entry: front.abilities.iter().any(|a| {
-            a.trigger().is_some_and(|t| t.is_this(TriggerEvent::Enters))
-                && effect(a).is_some_and(|e| e.win_reads().contains(Quantities::OWN_LIBRARY))
-        }),
+        library_win_on_entry: library_win_on_entry(front),
     }
 }
 
@@ -271,6 +268,14 @@ fn one_shot_mana(a: &Ability, e: &Effect) -> bool {
         }
         _ => false,
     }
+}
+
+/// Whether entering with this face checks the size of the library for a win.
+pub(crate) fn library_win_on_entry(front: &Face) -> bool {
+    front.abilities.iter().any(|a| {
+        a.trigger().is_some_and(|t| t.is_this(TriggerEvent::Enters))
+            && effect(a).is_some_and(|e| e.win_reads().contains(Quantities::OWN_LIBRARY))
+    })
 }
 
 /// An optional return of another creature whose only payoff is indestructibility for its source.
