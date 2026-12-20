@@ -5208,8 +5208,8 @@ fixed in the same session. Newest first.
   asking whether the unit still paid anything, so a plan with more restricted
   mana than the cost left took generic mana from zero. The fix in `5ed0193dde`
   skipped surplus units. In `f520cfe011`, `pay_unit` gained `#[must_use]` and
-  began returning false without changing the cost for surplus units. The guard in
-  `mana::rich::walk` now uses `each_restricted` to count and spend the same
+  began returning false without changing the cost for surplus units. The guard
+  in `mana::rich::walk` now uses `each_restricted` to count and spend the same
   sources in the same order. One loop applies `pay_unit` to every source and
   stops when the next unit of that kind pays nothing. The regression test
   `the_game_that_overpaid_a_cost_replays` in
