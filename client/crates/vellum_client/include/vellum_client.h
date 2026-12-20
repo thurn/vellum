@@ -45,7 +45,8 @@
 /* Since 2.14 the library exports vellum_client_invite. */
 /* Since 2.15 VellumConfig has device_model and memory_bytes, and vellum_client_lifecycle
  * takes the VELLUM_THERMAL_ states. */
-#define VELLUM_INTERFACE_MINOR 15
+/* Since 2.16 a host can opt into drawing the active text control. */
+#define VELLUM_INTERFACE_MINOR 16
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -138,6 +139,10 @@ typedef struct {
     /* The device's physical memory in bytes, or 0 when the host does not say. A desktop
      * host leaves it 0, since the library reads the memory itself there. */
     uint64_t memory_bytes;
+    /* Since 2.16. Set to 1 to draw and edit the focused field in a native control.
+     * Send its whole contents through vellum_client_text after each change.
+     * A zero or missing field keeps the library's editor visible. */
+    uint32_t native_text_entry;
 } VellumConfig;
 
 /* The parts of the surface that system bars or a notch cover, in points. */
@@ -349,6 +354,12 @@ enum {
     /* Since 2.14. Share `text`, a link: a phone opens its share sheet with it, and a desktop
      * copies it to the clipboard. */
     VELLUM_REQUEST_SHARE_TEXT = 15,
+    /* Since 2.16. */
+    VELLUM_REQUEST_UPDATE_TEXT_ENTRY = 16,
+};
+
+enum {
+    VELLUM_TEXT_ENTRY_MULTILINE = 1,
 };
 
 enum {
@@ -380,6 +391,12 @@ enum {
     VELLUM_CURSOR_HIDDEN = 6,
 };
 
+/* With native_text_entry enabled, BEGIN_TEXT_ENTRY creates the control or replaces
+ * its text. UPDATE_TEXT_ENTRY moves or resizes it, preserving text and selection.
+ * Both give the content box in logical window points. In haptic, bit 0 indicates
+ * multiline and bits 8 through 23 give tenths of a logical point for the font size.
+ * The library draws the placeholder when empty. END_TEXT_ENTRY removes the control.
+ * The debug console handles its own editing and sends no control requests. */
 /* Something the app asks of the platform. For BEGIN_TEXT_ENTRY, the rectangle is
  * the edited field's, in points, and one field is edited at a time. `text` is the
  * field's contents, the path to share, the URL, the text to put on the clipboard

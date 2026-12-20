@@ -50,6 +50,7 @@ fn client() -> Client {
             elements: 64,
             draws: 64,
             name_bytes: 1024,
+            native_text_entry: false,
         },
     )
 }
@@ -196,6 +197,7 @@ fn enhanced_ambient_vfx_keeps_live_ticks_running_until_paused_or_ended() {
             elements: 256,
             draws: 1024,
             name_bytes: 8192,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {

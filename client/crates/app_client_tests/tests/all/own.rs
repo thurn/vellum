@@ -26,6 +26,7 @@ fn client() -> Client {
             elements: 512,
             draws: 2048,
             name_bytes: 16_384,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {

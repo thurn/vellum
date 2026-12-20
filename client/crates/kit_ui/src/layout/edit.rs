@@ -28,7 +28,9 @@ const DOUBLE_CLICK_POINTS: f32 = 4.0;
 #[derive(Default)]
 pub(super) struct TextFields {
     values: Fields,
-    entry: Option<ElementId>,
+    native_text_entry: Option<fn(&str) -> bool>,
+    /// The field and geometry last sent to the host.
+    entry: Option<TextEntry>,
     last_down: Option<(u64, Vec2)>,
 }
 
@@ -39,16 +41,32 @@ pub struct FieldChange {
     pub text: String,
 }
 
-/// A change to the field the host provides native text entry for.
+/// The focused field's position and type size in logical window points.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TextEntry {
-    pub end: bool,
-    pub begin: Option<(ElementId, Rect, String)>,
+    pub field: ElementId,
+    pub rect: Rect,
+    pub multiline: bool,
+    pub font_size: f32,
+}
+
+/// What the host should do after a focus, text or layout change.
+pub enum EntryChange {
+    Begin {
+        entry: TextEntry,
+        text: String,
+        end_previous: bool,
+    },
+    Update(TextEntry),
+    End,
 }
 
 /// The field being edited.
 pub(super) struct Editing {
     pub(super) id: ElementId,
     editor: PlainEditor<u16>,
+    /// The screen replaced the editor's text since the host last received it.
+    replaced: bool,
     /// The field's text as its element last gave it, so that a new text from the screen
     /// replaces the editor's and an echo of the editor's own change does not.
     given: String,
@@ -64,6 +82,10 @@ pub(super) struct Editing {
 }
 
 impl Editing {
+    pub(super) fn empty(&self) -> bool {
+        self.editor.raw_text().is_empty()
+    }
+
     /// The text the field shows while it is edited, its placeholder when it is empty: what its
     /// block was shaped from (`edit_block`).
     pub(super) fn shown<'a>(&'a self, node: &'a Node) -> &'a str {
@@ -178,32 +200,76 @@ impl Layer {
         Some(FieldChange { name, text })
     }
 
-    /// Returns a text-entry change the host has yet to receive.
-    pub fn text_entry(&mut self) -> Option<TextEntry> {
-        let edited = self.edited_id();
-        if edited == self.text_fields.entry {
-            return None;
-        }
-        let end = self.text_fields.entry.is_some();
-        self.text_fields.entry = edited;
+    /// Selects the fields the host draws. Other fields stay entirely in the layer.
+    pub fn set_native_text_entry(&mut self, draws: fn(&str) -> bool) {
+        self.text_fields.native_text_entry = Some(draws);
+    }
+
+    pub(super) fn native_field(&self, node: &Node) -> bool {
+        self.text_fields
+            .native_text_entry
+            .is_some_and(|draws| draws(&node.element.name))
+    }
+
+    /// A host with an overlay needs the content box. Hosts that only position an input
+    /// method keep receiving the whole field, including its border and padding.
+    #[must_use]
+    pub fn text_entry(&self) -> Option<TextEntry> {
+        let field = self.edited_id()?;
+        let node = self.find(field)?;
+        let bounds = match self.text_fields.native_text_entry {
+            Some(_) if self.native_field(node) => node.content,
+            Some(_) => return None,
+            None => node.rect,
+        };
+        let origin = self.origin_of(field)? + node.offset();
         Some(TextEntry {
-            end,
-            begin: self.edited(),
+            field,
+            rect: super::write::moved(bounds, origin),
+            multiline: node.element.multiline,
+            font_size: self.text.scaled_font_size(node.element.style.text),
         })
     }
 
-    /// The edited field, its box on the window and its text, if the focus is on a text field.
+    /// Whether to reveal the newly focused field before measuring its window rectangle.
     #[must_use]
-    pub fn edited(&self) -> Option<(ElementId, Rect, String)> {
-        let editing = self.editing.as_ref()?;
-        let node = self.find(editing.id)?;
-        let origin = self.origin_of(editing.id)? + node.offset();
-        let rect = Rect {
-            x: origin.x + node.rect.x,
-            y: origin.y + node.rect.y,
-            ..node.rect
+    pub fn starting_text_entry(&self) -> bool {
+        self.edited_id().is_some_and(|id| {
+            self.text_fields.entry.map(|entry| entry.field) != Some(id)
+                && self
+                    .text_fields
+                    .native_text_entry
+                    .is_none_or(|draws| self.name_of(id).is_some_and(draws))
+        })
+    }
+
+    /// Reports focus changes to every host. Only a host that draws the control needs
+    /// geometry updates and programmatic replacements while focus stays in the field.
+    pub fn take_entry_change(&mut self) -> Option<EntryChange> {
+        let previous = self.text_fields.entry;
+        if self.edited_id() == previous.map(|entry| entry.field)
+            && self.text_fields.native_text_entry.is_none()
+        {
+            return None;
+        }
+        self.text_fields.entry = self.text_entry();
+        let Some(entry) = self.text_fields.entry else {
+            return previous.map(|_| EntryChange::End);
         };
-        Some((editing.id, rect, committed(&editing.editor)))
+        let editing = self.editing.as_mut()?;
+        let replaced = std::mem::take(&mut editing.replaced);
+        let changed = previous.map(|old| old.field) != Some(entry.field);
+        if changed || replaced {
+            Some(EntryChange::Begin {
+                entry,
+                text: committed(&editing.editor),
+                end_previous: changed && previous.is_some(),
+            })
+        } else if previous != Some(entry) {
+            Some(EntryChange::Update(entry))
+        } else {
+            None
+        }
     }
 
     /// The text field being edited, if the focus is on one.
@@ -282,6 +348,7 @@ impl Layer {
                     if committed(&editing.editor) != field.text {
                         // `set_text` puts the caret at the start, so the given caret is put back.
                         editing.editor.set_text(&field.text);
+                        editing.replaced = self.text_fields.native_text_entry.is_some();
                         place = true;
                     }
                 }
@@ -309,6 +376,7 @@ impl Layer {
                     self.editing = Some(Editing {
                         id,
                         editor,
+                        replaced: false,
                         given: field.text.clone(),
                         given_caret: (field.caret, field.selection.clone()),
                         marks: Marks::default(),

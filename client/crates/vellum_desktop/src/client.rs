@@ -153,6 +153,7 @@ impl Client {
                 .map_or(std::ptr::null(), |text| text.as_ptr()),
             device_model: std::ptr::null(),
             memory_bytes: 0,
+            native_text_entry: 0,
         };
         let language =
             vellum_preferences::system_language().map(|tag| CString::new(tag).unwrap_or_default());

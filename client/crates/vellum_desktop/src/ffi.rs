@@ -23,7 +23,7 @@ pub const INTERFACE_MAJOR: u32 = 2;
 
 /// The interface minor this host was built against, which it reports to the library in
 /// `VellumConfig.host_interface` so that a later library knows what this host can do.
-pub const INTERFACE_MINOR: u32 = 15;
+pub const INTERFACE_MINOR: u32 = 16;
 
 pub const VELLUM_STATUS_FAILED: u32 = 1;
 
@@ -184,6 +184,9 @@ pub const VELLUM_REQUEST_ATTENTION: u32 = 12;
 pub const VELLUM_REQUEST_SET_TITLE: u32 = 13;
 pub const VELLUM_REQUEST_USE_VERSION: u32 = 14;
 pub const VELLUM_REQUEST_SHARE_TEXT: u32 = 15;
+pub const VELLUM_REQUEST_UPDATE_TEXT_ENTRY: u32 = 16;
+#[cfg(test)]
+pub const VELLUM_TEXT_ENTRY_MULTILINE: u32 = 1;
 
 /// Added in minor 7: the pointer shapes `VELLUM_REQUEST_SET_CURSOR` carries in `haptic`.
 pub const VELLUM_CURSOR_DEFAULT: u32 = 0;
@@ -252,6 +255,8 @@ pub struct VellumConfig {
     /// the machine itself.
     pub device_model: *const c_char,
     pub memory_bytes: u64,
+    /// Added in minor 16. Set to 1 if the host draws the focused text control.
+    pub native_text_entry: u32,
 }
 
 #[repr(C)]
@@ -642,6 +647,11 @@ mod tests {
                 .unwrap()
         };
         let ours = [
+            (
+                "VELLUM_REQUEST_UPDATE_TEXT_ENTRY",
+                VELLUM_REQUEST_UPDATE_TEXT_ENTRY,
+            ),
+            ("VELLUM_TEXT_ENTRY_MULTILINE", VELLUM_TEXT_ENTRY_MULTILINE),
             ("VELLUM_STATUS_FAILED", VELLUM_STATUS_FAILED),
             ("VELLUM_MODE_COMPUTER", VELLUM_MODE_COMPUTER),
             ("VELLUM_WAKE_NEVER", VELLUM_WAKE_NEVER),
@@ -722,7 +732,7 @@ mod tests {
     #[test]
     fn the_structs_have_the_headers_sizes() {
         // Sizes on a 64-bit target, as the header's fields lay out in C.
-        assert_eq!(size_of::<VellumConfig>(), 184);
+        assert_eq!(size_of::<VellumConfig>(), 192);
         assert_eq!(size_of::<VellumWake>(), 24);
         assert_eq!(size_of::<VellumWindowSettings>(), 12);
         assert_eq!(size_of::<VellumPadTuning>(), 24);

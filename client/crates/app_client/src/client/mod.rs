@@ -83,7 +83,7 @@ enum Platform {
     Handheld,
 }
 
-/// The sizes the client sets at startup.
+/// Frame capacities and host capabilities set at startup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Config {
     /// The most resolved elements a frame holds.
@@ -92,6 +92,8 @@ pub struct Config {
     pub draws: usize,
     /// The most bytes of element names a frame holds.
     pub name_bytes: usize,
+    /// The host draws a visible control over the focused field.
+    pub native_text_entry: bool,
 }
 
 impl Config {
@@ -100,6 +102,7 @@ impl Config {
         elements: frame::ELEMENTS,
         draws: frame::DRAWS,
         name_bytes: frame::NAME_BYTES,
+        native_text_entry: false,
     };
 }
 
@@ -149,7 +152,10 @@ impl Client {
     #[must_use]
     pub fn new(data: Arc<Data>, config: Config) -> Self {
         let window = data.profiles.resolve_window(Window::default());
-        let layer = Layer::with_icons(data.flat, Some(game_hud::mana_icons::icon));
+        let mut layer = Layer::with_icons(data.flat, Some(game_hud::mana_icons::icon));
+        if config.native_text_entry {
+            layer.set_native_text_entry(|name| name != console::CONSOLE_INPUT_FIELD);
+        }
         let mut frame = Frame::with_capacity(config.elements, config.draws, config.name_bytes);
         frame.labels = &game_hud::labels::GAME_LABELS;
         let table = Table::new(data, window);

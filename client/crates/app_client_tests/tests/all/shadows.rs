@@ -59,6 +59,7 @@ fn offscreen_contact_shadows_are_omitted() {
             elements: 2048,
             draws: 2048,
             name_bytes: 65_536,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {

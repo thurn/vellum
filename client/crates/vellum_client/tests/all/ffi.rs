@@ -4,6 +4,8 @@
 //! started with no recording plays a live game, whose first view wakes the host, and whose frame
 //! log is summarized when the app is suspended, since a phone's app never exits by itself.
 
+mod text_entry;
+
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::path::PathBuf;
 use std::sync::mpsc::{Sender, channel};
@@ -18,15 +20,15 @@ use vellum_client::ffi::{
     VELLUM_MODE_MOBILE, VELLUM_PHASE_MAGNIFY, VELLUM_PHASE_ROTATE, VELLUM_PHASE_WHEEL,
     VELLUM_POINTER_MOUSE, VELLUM_REQUEST_ATTENTION, VELLUM_REQUEST_BEGIN_TEXT_ENTRY,
     VELLUM_REQUEST_RELOAD, VELLUM_REQUEST_SET_CURSOR, VELLUM_REQUEST_SET_TITLE,
-    VELLUM_STATUS_FAILED, VELLUM_STATUS_OK, VELLUM_SUSPENDED, VELLUM_WAKE_NEVER,
-    VELLUM_WHEEL_LINES, VellumClient, VellumConfig, VellumKey, VellumKeyCode, VellumPointer,
-    VellumRequest, field, panic_on_next_call, reduced_motion, shows, vellum_client_close,
-    vellum_client_file_dropped, vellum_client_frame, vellum_client_handoff, vellum_client_invite,
-    vellum_client_key, vellum_client_key_code, vellum_client_lifecycle, vellum_client_new,
-    vellum_client_next_request, vellum_client_offscreen, vellum_client_open_console,
-    vellum_client_paste, vellum_client_pointer_wheel, vellum_client_reduce_motion,
-    vellum_client_status, vellum_client_text_insert, vellum_client_text_preedit,
-    vellum_interface_version,
+    VELLUM_REQUEST_UPDATE_TEXT_ENTRY, VELLUM_STATUS_FAILED, VELLUM_STATUS_OK, VELLUM_SUSPENDED,
+    VELLUM_TEXT_ENTRY_MULTILINE, VELLUM_WAKE_NEVER, VELLUM_WHEEL_LINES, VellumClient, VellumConfig,
+    VellumKey, VellumKeyCode, VellumPointer, VellumRequest, field, panic_on_next_call,
+    reduced_motion, shows, vellum_client_close, vellum_client_file_dropped, vellum_client_frame,
+    vellum_client_handoff, vellum_client_invite, vellum_client_key, vellum_client_key_code,
+    vellum_client_lifecycle, vellum_client_new, vellum_client_next_request,
+    vellum_client_offscreen, vellum_client_open_console, vellum_client_paste,
+    vellum_client_pointer_wheel, vellum_client_reduce_motion, vellum_client_status,
+    vellum_client_text_insert, vellum_client_text_preedit, vellum_interface_version,
 };
 use vellum_client::fixture;
 use vellum_client::frame_log::{self, InputLine};
@@ -211,6 +213,11 @@ fn the_constants_added_since_minor_7_are_the_headers() {
         ("VELLUM_PHASE_ROTATE", VELLUM_PHASE_ROTATE),
         ("VELLUM_BUTTON_BACK", VELLUM_BUTTON_BACK),
         ("VELLUM_BUTTON_FORWARD", VELLUM_BUTTON_FORWARD),
+        (
+            "VELLUM_REQUEST_UPDATE_TEXT_ENTRY",
+            VELLUM_REQUEST_UPDATE_TEXT_ENTRY,
+        ),
+        ("VELLUM_TEXT_ENTRY_MULTILINE", VELLUM_TEXT_ENTRY_MULTILINE),
         ("VELLUM_REQUEST_SET_CURSOR", VELLUM_REQUEST_SET_CURSOR),
         ("VELLUM_REQUEST_ATTENTION", VELLUM_REQUEST_ATTENTION),
         ("VELLUM_REQUEST_SET_TITLE", VELLUM_REQUEST_SET_TITLE),
@@ -318,6 +325,7 @@ fn replay_config(data_dir: &CString) -> VellumConfig {
         recovery_reason: std::ptr::null(),
         device_model: std::ptr::null(),
         memory_bytes: 0,
+        native_text_entry: 0,
     }
 }
 
@@ -603,7 +611,18 @@ pub(super) unsafe fn press(app: *mut VellumClient, code: u32) {
 /// `app` must come from `vellum_client_new` and not be closed.
 #[allow(unsafe_code)]
 unsafe fn request_kinds(app: *mut VellumClient) -> Vec<u32> {
-    let mut kinds = Vec::new();
+    // SAFETY: the caller's promise.
+    unsafe { requests(app, |out| out.kind) }
+}
+
+/// Copies the parts the host needs before the next call invalidates the text pointer.
+///
+/// # Safety
+///
+/// `app` must be live on this thread.
+#[allow(unsafe_code)]
+unsafe fn requests<T>(app: *mut VellumClient, mut read: impl FnMut(&VellumRequest) -> T) -> Vec<T> {
+    let mut results = Vec::new();
     let mut out = VellumRequest {
         kind: 0,
         haptic: 0,
@@ -615,187 +634,9 @@ unsafe fn request_kinds(app: *mut VellumClient) -> Vec<u32> {
     };
     // SAFETY: the caller's promise, and `out` is a writable request.
     while unsafe { vellum_client_next_request(app, &raw mut out) } {
-        kinds.push(out.kind);
+        results.push(read(&out));
     }
-    kinds
-}
-
-/// The gallery's story search field's text, as the app holds it.
-///
-/// # Safety
-///
-/// `app` must come from `vellum_client_new` and not be closed.
-#[allow(unsafe_code)]
-unsafe fn search(app: *mut VellumClient) -> String {
-    // SAFETY: the caller's promise.
-    unsafe { field(app, SEARCH) }
-        .expect("the app has not failed")
-        .text
-}
-
-/// The gallery's search field, which takes typing as soon as the gallery opens.
-/// The Multiplayer page's Join game field.
-const INVITE: &str = app_screens::screens::start::INVITE;
-
-const SEARCH: &str = app_screens::screens::gallery::SEARCH;
-
-#[test]
-#[allow(unsafe_code)]
-fn a_vellum_link_the_host_gives_opens_the_join_card_with_its_code() {
-    let _hook = super::write_failures::hook_lock();
-    let dir = tempfile::tempdir().expect("a temporary home");
-    let path = CString::new(dir.path().to_string_lossy().as_bytes()).expect("no NUL in the path");
-    let (sender, woke) = channel::<u64>();
-    let config = VellumConfig {
-        fixture: std::ptr::null(),
-        mode: VELLUM_MODE_COMPUTER,
-        wake: Some(woken),
-        context: std::ptr::from_ref(&sender).cast_mut().cast(),
-        ..replay_config(&path)
-    };
-    // SAFETY: the config's strings live for the call, and the callback's sender outlives the
-    // app, which is closed below.
-    let app = unsafe { vellum_client_new(&raw const config) };
-    assert!(!app.is_null(), "the app starts with no recording");
-    // Only a hang reaches this limit: the session's first view comes within a second.
-    woke.recv_timeout(Duration::from_secs(120))
-        .expect("the start screen's first view wakes the host");
-    let mut now = 1_000_000_000;
-    // SAFETY: `app` came from `vellum_client_new` and is used on this thread only, and each
-    // string lives for its call.
-    unsafe {
-        assert_eq!(vellum_client_offscreen(app, 1600, 900), VELLUM_STATUS_OK);
-        let mut frame = || {
-            now += 16_666_667;
-            vellum_client_frame(app, now);
-        };
-        frame();
-        assert!(!shows(app, INVITE), "the main menu has no Join game field");
-        assert_eq!(
-            vellum_client_invite(app, c"vellum://j/abc-123".as_ptr()),
-            VELLUM_STATUS_OK
-        );
-        frame();
-        assert!(
-            shows(app, INVITE),
-            "the Multiplayer page's Join card is open"
-        );
-        assert_eq!(
-            field(app, INVITE).expect("the app has not failed").text,
-            "abc-123",
-            "the field holds the link's code"
-        );
-        vellum_client_close(app);
-    }
-}
-
-#[test]
-#[allow(unsafe_code)]
-fn a_computer_host_types_composes_and_pastes_into_the_gallerys_search_field() {
-    // An older library handed off the gallery, whose search takes typing as soon as it opens.
-    // Only a live host can verify that the restored field requests text input.
-    let _hook = super::write_failures::hook_lock();
-    let legacy = br#"{"screen":"gallery"}"#;
-    let dir = tempfile::tempdir().expect("a temporary home");
-    let path = CString::new(dir.path().to_string_lossy().as_bytes()).expect("no NUL in the path");
-    let (sender, woke) = channel::<u64>();
-    let config = VellumConfig {
-        fixture: std::ptr::null(),
-        mode: VELLUM_MODE_COMPUTER,
-        handoff: legacy.as_ptr(),
-        handoff_len: u32::try_from(legacy.len()).unwrap(),
-        wake: Some(woken),
-        context: std::ptr::from_ref(&sender).cast_mut().cast(),
-        ..replay_config(&path)
-    };
-    // SAFETY: the config's strings live for the call, and the callback's sender outlives the
-    // app, which is closed below.
-    let app = unsafe { vellum_client_new(&raw const config) };
-    assert!(!app.is_null(), "the app starts with no recording");
-    // Only a hang reaches this limit: the session's first view comes within a second.
-    woke.recv_timeout(Duration::from_secs(120))
-        .expect("the start screen's first view wakes the host");
-    let mut now = 1_000_000_000;
-    // SAFETY: `app` came from `vellum_client_new` and is used on this thread only, and each
-    // string lives for its call.
-    unsafe {
-        assert_eq!(vellum_client_offscreen(app, 1600, 900), VELLUM_STATUS_OK);
-        let mut frame = || {
-            now += 16_666_667;
-            vellum_client_frame(app, now);
-        };
-        frame();
-        while !shows(app, SEARCH) {
-            woke.recv_timeout(Duration::from_secs(120))
-                .expect("the session wakes the host");
-            frame();
-        }
-        assert!(request_kinds(app).contains(&VELLUM_REQUEST_BEGIN_TEXT_ENTRY));
-        let restored: serde_json::Value = serde_json::from_slice(&handoff_of(app)).unwrap();
-        assert_eq!(restored["screen"], "gallery");
-
-        assert_eq!(
-            vellum_client_text_insert(app, c"12".as_ptr()),
-            VELLUM_STATUS_OK
-        );
-        frame();
-        assert_eq!(search(app), "12", "typed text is inserted at the caret");
-
-        assert_eq!(
-            vellum_client_text_preedit(app, c"3".as_ptr()),
-            VELLUM_STATUS_OK
-        );
-        frame();
-        assert_eq!(
-            search(app),
-            "12",
-            "composing text is not yet part of the field's text"
-        );
-        press(app, key_value(KeyCode::Backspace));
-        frame();
-        assert_eq!(
-            search(app),
-            "12",
-            "while an input method composes, its keys are its own"
-        );
-        assert_eq!(
-            vellum_client_text_preedit(app, c"".as_ptr()),
-            VELLUM_STATUS_OK
-        );
-        press(app, key_value(KeyCode::Backspace));
-        frame();
-        assert_eq!(
-            search(app),
-            "1",
-            "an empty preedit ends composing, so Backspace deletes again"
-        );
-
-        assert_eq!(vellum_client_paste(app, c"45".as_ptr()), VELLUM_STATUS_OK);
-        frame();
-        assert_eq!(search(app), "145", "pasted text is inserted at the caret");
-
-        let wheel = VellumPointer {
-            kind: VELLUM_POINTER_MOUSE,
-            phase: VELLUM_PHASE_WHEEL,
-            x: 800.0,
-            y: 450.0,
-            button: VELLUM_BUTTON_NONE,
-            wheel_y: 1.0,
-            ..VellumPointer::default()
-        };
-        assert_eq!(
-            vellum_client_pointer_wheel(app, wheel, VELLUM_WHEEL_LINES),
-            VELLUM_STATUS_OK
-        );
-        frame();
-        assert_eq!(
-            search(app),
-            "145",
-            "a wheel turn leaves the field's text alone"
-        );
-        assert_eq!(vellum_client_status(app), VELLUM_STATUS_OK);
-        vellum_client_close(app);
-    }
+    results
 }
 
 #[test]

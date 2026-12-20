@@ -53,6 +53,7 @@ fn client() -> Client {
             elements: 64,
             draws: 64,
             name_bytes: 1024,
+            native_text_entry: false,
         },
     )
 }

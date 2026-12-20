@@ -23,6 +23,8 @@ pub const VELLUM_REQUEST_SET_TITLE: u32 = 13;
 pub const VELLUM_REQUEST_USE_VERSION: u32 = 14;
 /// Offer `text` to the share sheet (a phone), or copy it to the clipboard (a desktop).
 pub const VELLUM_REQUEST_SHARE_TEXT: u32 = 15;
+pub const VELLUM_REQUEST_UPDATE_TEXT_ENTRY: u32 = 16;
+pub const VELLUM_TEXT_ENTRY_MULTILINE: u32 = 1;
 
 pub const VELLUM_HAPTIC_LIGHT: u32 = 0;
 pub const VELLUM_HAPTIC_MEDIUM: u32 = 1;

@@ -174,6 +174,7 @@ impl App {
             recovery_reason: std::ptr::null(),
             device_model: std::ptr::null(),
             memory_bytes: 0,
+            native_text_entry: 0,
         };
         // SAFETY: the config's strings live for the call, and the wake context is boxed and
         // outlives the app, which `Drop` closes.

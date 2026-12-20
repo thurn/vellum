@@ -50,6 +50,7 @@ fn computer_client(name: &str) -> *mut VellumClient {
         recovery_reason: std::ptr::null(),
         device_model: std::ptr::null(),
         memory_bytes: 0,
+        native_text_entry: 0,
     };
     // SAFETY: the config's strings live for the call.
     let app = unsafe { vellum_client_new(&raw const config) };

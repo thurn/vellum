@@ -35,6 +35,8 @@ fn each_request_crosses_with_its_kind_rectangle_and_text() {
             height: 4.0,
         },
         text: "héllo".to_owned(),
+        multiline: true,
+        font_size: 16.26,
     })
     .expect("crosses");
     assert_eq!(
@@ -42,6 +44,25 @@ fn each_request_crosses_with_its_kind_rectangle_and_text() {
         (VELLUM_REQUEST_BEGIN_TEXT_ENTRY, 1.0, 2.0, 30.0, 4.0)
     );
     assert_eq!(text.as_deref(), Some("héllo"));
+
+    assert_eq!(begin.haptic, (163 << 8) | VELLUM_TEXT_ENTRY_MULTILINE);
+    let (update, text) = convert(&Request::UpdateTextEntry {
+        field: ElementId(7),
+        rect: Rect {
+            x: 3.0,
+            y: 7.0,
+            width: 40.0,
+            height: 25.0,
+        },
+        multiline: false,
+        font_size: 12.0,
+    })
+    .expect("crosses");
+    assert_eq!(
+        (update.kind, update.x, update.y, update.width, update.height),
+        (VELLUM_REQUEST_UPDATE_TEXT_ENTRY, 3.0, 7.0, 40.0, 25.0)
+    );
+    assert_eq!((update.haptic, text), (120 << 8, None));
 
     let (end, text) = convert(&Request::EndTextEntry).expect("crosses");
     assert_eq!((end.kind, text), (VELLUM_REQUEST_END_TEXT_ENTRY, None));

@@ -60,6 +60,7 @@ impl Rig {
                 elements: 4096,
                 draws: 4096,
                 name_bytes: 131_072,
+                native_text_entry: false,
             },
         );
         client.handle(Input::Device(DeviceInput::Platform {

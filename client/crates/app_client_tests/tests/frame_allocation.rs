@@ -135,6 +135,7 @@ fn client() -> Client {
             elements: 256,
             draws: 1024,
             name_bytes: 4096,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {
@@ -304,6 +305,7 @@ fn a_frame_of_255_attackers_allocates_nothing() {
             elements: 512,
             draws: 1024,
             name_bytes: 16_384,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {
@@ -523,6 +525,7 @@ fn a_rising_hand_card_allocates_nothing() {
             elements: 256,
             draws: 1024,
             name_bytes: 4096,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {
@@ -698,6 +701,7 @@ fn a_scrolling_row_allocates_nothing() {
             elements: 512,
             draws: 2048,
             name_bytes: 8192,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {

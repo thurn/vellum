@@ -500,6 +500,7 @@ fn a_script_played_while_a_row_scrolls_ends_where_placement_rests_each_card() {
             elements: 4096,
             draws: 4096,
             name_bytes: 1 << 18,
+            native_text_entry: false,
         },
     );
     client.record();

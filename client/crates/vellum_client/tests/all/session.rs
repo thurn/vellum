@@ -140,6 +140,7 @@ fn the_frame_loop_draws_every_tick_while_the_session_is_busy() {
             elements: 64,
             draws: 64,
             name_bytes: 1024,
+            native_text_entry: false,
         },
     );
     let mut frames = FrameLoop::new(client, NoTicks);
@@ -188,6 +189,7 @@ fn a_fair_start_judged_on_the_session_thread_leaves_the_frame_loop_drawing() {
             elements: 64,
             draws: 64,
             name_bytes: 1024,
+            native_text_entry: false,
         },
     );
     let mut frames = FrameLoop::new(client, NoTicks);

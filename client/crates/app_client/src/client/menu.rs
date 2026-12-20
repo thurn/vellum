@@ -192,7 +192,12 @@ impl Client {
             },
         );
         self.update_start(&start::Message::Invite(code.to_owned()));
-        if !self.game_in_progress() && self.features.sheet.is_none() {
+        // Reopening the same page would move focus from the invite field to the
+        // first menu item before the host could receive the replacement code.
+        if !self.game_in_progress()
+            && self.features.sheet.is_none()
+            && self.menu_page() != Some(Page::Multiplayer)
+        {
             self.features.screen = Screen::Start;
             self.begin_menu(Page::Multiplayer);
         }

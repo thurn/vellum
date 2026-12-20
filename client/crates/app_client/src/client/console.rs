@@ -651,10 +651,12 @@ impl Client {
     }
 
     fn sync_console_text_entry(&mut self) {
-        if let Some((field, rect, _)) = self.layer.edited() {
+        if let Some(entry) = self.layer.text_entry() {
             self.requests.push_back(Request::BeginTextEntry {
-                field,
-                rect,
+                field: entry.field,
+                rect: entry.rect,
+                multiline: entry.multiline,
+                font_size: entry.font_size,
                 text: self.console_buffer().to_owned(),
             });
         }

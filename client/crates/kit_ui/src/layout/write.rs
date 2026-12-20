@@ -344,6 +344,15 @@ impl Layer {
         camera: &ScreenPlane,
     ) {
         let edited = (self.editing.as_ref()).filter(|editing| editing.id == node.id);
+        // The host draws the text and all editing marks. Keep the layer's placeholder
+        // when empty so the host never has to copy or translate it.
+        if let Some(editing) = edited.filter(|_| self.native_field(node)) {
+            if editing.empty() {
+                self.write_text(node, index, state, shown, builder, camera);
+            }
+            self.write_shown(node, index, state, shown, builder, camera);
+            return;
+        }
         if let Some(editing) = edited {
             write_marks(node, &editing.marks, true, shown, builder, camera);
         }

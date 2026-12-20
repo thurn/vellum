@@ -21,7 +21,7 @@ pub(super) fn carry_out(
     request: Request,
 ) -> Option<Input> {
     match request {
-        Request::BeginTextEntry { rect, .. } => {
+        Request::BeginTextEntry { rect, .. } | Request::UpdateTextEntry { rect, .. } => {
             window.set_ime_allowed(true);
             window.set_ime_cursor_area(
                 LogicalPosition::new(rect.x, rect.y),

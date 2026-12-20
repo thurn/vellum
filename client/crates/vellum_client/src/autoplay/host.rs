@@ -36,6 +36,7 @@ pub(super) fn client(data: &Arc<Data>, size: Size) -> Client {
             elements: 4096,
             draws: 8192,
             name_bytes: 131_072,
+            native_text_entry: false,
         },
     );
     client.record();

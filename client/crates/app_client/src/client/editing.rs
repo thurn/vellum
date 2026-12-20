@@ -5,7 +5,7 @@ use crate::command::Request;
 use kit_ui::input::Input as DeviceInput;
 
 use kit_ui::input::{Key, KeyCode, Pointer, TextChange};
-use kit_ui::layout::Edit;
+use kit_ui::layout::{Edit, EntryChange};
 use kit_ui::widgets::FieldState;
 
 impl Client {
@@ -104,23 +104,41 @@ impl Client {
     /// the desktop it turns the input method on or off. A field that takes the focus first
     /// scrolls into view, so the host's field goes where the player can see it.
     pub(super) fn follow_entry(&mut self) {
-        let Some(entry) = self.layer.text_entry() else {
-            return;
-        };
-        if entry.end {
-            self.requests.push_back(Request::EndTextEntry);
-        }
-        if entry.begin.is_some() {
+        if self.layer.starting_text_entry() {
             self.reveal_edited();
         }
-        if let Some((field, rect, text)) = self.layer.edited().filter(|_| entry.begin.is_some()) {
-            let text = if self.console_open() {
-                self.console_buffer().to_owned()
-            } else {
-                text
-            };
-            self.requests
-                .push_back(Request::BeginTextEntry { field, rect, text });
+        let Some(change) = self.layer.take_entry_change() else {
+            return;
+        };
+        match change {
+            EntryChange::End => self.requests.push_back(Request::EndTextEntry),
+            EntryChange::Begin {
+                entry,
+                text,
+                end_previous,
+            } => {
+                if end_previous {
+                    self.requests.push_back(Request::EndTextEntry);
+                }
+                let text = if self.console_open() {
+                    self.console_buffer().to_owned()
+                } else {
+                    text
+                };
+                self.requests.push_back(Request::BeginTextEntry {
+                    field: entry.field,
+                    rect: entry.rect,
+                    multiline: entry.multiline,
+                    font_size: entry.font_size,
+                    text,
+                });
+            }
+            EntryChange::Update(entry) => self.requests.push_back(Request::UpdateTextEntry {
+                field: entry.field,
+                rect: entry.rect,
+                multiline: entry.multiline,
+                font_size: entry.font_size,
+            }),
         }
     }
 

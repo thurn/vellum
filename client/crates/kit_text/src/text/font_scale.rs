@@ -21,6 +21,12 @@ impl Text {
         changed
     }
 
+    /// The font size in logical points, including for a field with no text to shape.
+    #[must_use]
+    pub fn scaled_font_size(&self, style: TypeStyle) -> f32 {
+        scaled_style(style, self.font_scale).size
+    }
+
     /// Rescales an existing editor without replacing its text, selection or composition.
     /// The editor refreshes its layout when next used.
     pub fn scale_editor(&self, editor: &mut PlainEditor<u16>, style: TypeStyle) {

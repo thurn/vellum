@@ -72,6 +72,7 @@ fn frames_that_keep_missing_120_hz_step_the_display_to_60_hz() {
             elements: 64,
             draws: 64,
             name_bytes: 1024,
+            native_text_entry: false,
         },
     );
     let mut frames = FrameLoop::new(client, Platform::default()).paced(120.0, Chosen::BASELINE);

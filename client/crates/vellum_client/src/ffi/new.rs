@@ -36,6 +36,7 @@ pub(super) struct Start {
     /// app: the tier probe, the platform's keys and the desktop's folders. Either kind of host
     /// has the player's saved settings and audio at their levels in a live game a person plays.
     pub(super) computer: bool,
+    pub(super) client_config: Config,
     /// The host executable can start a separate process to serve the native crash monitor.
     pub(super) watch_crashes: bool,
     pub(super) staged: bool,
@@ -96,6 +97,7 @@ impl VellumClient {
             data_dir,
             version_dir,
             computer,
+            client_config,
             watch_crashes,
             staged,
             language,
@@ -131,7 +133,7 @@ impl VellumClient {
         );
         let in_recovery = recovery.is_some();
         let data = crate::data::embedded()?;
-        let mut client = Client::new(Arc::clone(&data), Config::LARGEST);
+        let mut client = Client::new(Arc::clone(&data), client_config);
         client.set_build_commit(env!("VELLUM_COMMIT"));
         client.handle(app_client::Input::Stories(app_client::stories::embedded()));
         let handoff = if in_recovery {
@@ -552,6 +554,10 @@ pub(super) unsafe fn start_from_config(
             data_dir: data_dir.map(PathBuf::from),
             version_dir: version_dir.map(PathBuf::from),
             computer: config.mode == VELLUM_MODE_COMPUTER,
+            client_config: Config {
+                native_text_entry: config.native_text_entry == 1,
+                ..Config::LARGEST
+            },
             watch_crashes,
             staged,
             // SAFETY: the host's language string lives for the call.
@@ -642,6 +648,21 @@ mod tests {
         assert_eq!(read.host_interface, 2 << 16 | 6, "earlier fields are read");
         assert!(read.device_model.is_null());
         assert_eq!(read.memory_bytes, 0);
+    }
+
+    #[test]
+    #[allow(unsafe_code)]
+    fn native_entry_requires_the_appended_config_field() {
+        let commit = CString::new("commit").unwrap();
+        let mut config = full(&commit);
+        config.native_text_entry = 1;
+        // SAFETY: the whole config lives for both reads.
+        unsafe {
+            assert_eq!(read_config(&raw const config).unwrap().native_text_entry, 1);
+            config.size =
+                u32::try_from(std::mem::offset_of!(VellumConfig, native_text_entry)).unwrap();
+            assert_eq!(read_config(&raw const config).unwrap().native_text_entry, 0);
+        }
     }
 
     #[test]

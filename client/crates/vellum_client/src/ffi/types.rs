@@ -9,7 +9,7 @@ use super::request_kinds::{
     VELLUM_REQUEST_END_TEXT_ENTRY, VELLUM_REQUEST_HAPTIC, VELLUM_REQUEST_OPEN_URL,
     VELLUM_REQUEST_PASTE, VELLUM_REQUEST_QUIT, VELLUM_REQUEST_RELOAD, VELLUM_REQUEST_SET_CURSOR,
     VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SHARE_TEXT, VELLUM_REQUEST_SWAP,
-    VELLUM_REQUEST_USE_VERSION,
+    VELLUM_REQUEST_UPDATE_TEXT_ENTRY, VELLUM_REQUEST_USE_VERSION, VELLUM_TEXT_ENTRY_MULTILINE,
 };
 use std::ffi::{CString, c_char, c_void};
 
@@ -25,7 +25,7 @@ use kit_ui::input::{
 pub const VELLUM_INTERFACE_MAJOR: u32 = 2;
 /// The interface's minor version: raised for each new function. A host looks up every function
 /// added after minor 0 by name, so it works with a library of a higher minor.
-pub const VELLUM_INTERFACE_MINOR: u32 = 15;
+pub const VELLUM_INTERFACE_MINOR: u32 = 16;
 
 /// Returned by a function that did what it was asked.
 pub const VELLUM_STATUS_OK: u32 = 0;
@@ -133,6 +133,8 @@ pub struct VellumConfig {
     /// Added in minor 15. The device's physical memory in bytes, or 0 when the host does not
     /// say. Analytics events carry it as `memory_gb` where the library cannot read it itself.
     pub memory_bytes: u64,
+    /// Added in minor 16. Set to 1 if the host draws the focused text control.
+    pub native_text_entry: u32,
 }
 
 /// The parts of the surface that system bars or a notch cover, in points.
@@ -520,6 +522,22 @@ fn key_phase(phase: u32) -> Option<KeyPhase> {
     }
 }
 
+/// Bit zero marks a multiline field. Bits 8 through 23 hold tenths of a logical point.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "rounded and limited to the unsigned 16-bit range"
+)]
+fn text_entry_flags(multiline: bool, font_size: f32) -> u32 {
+    let tenths = (font_size * 10.0).round().clamp(0.0, 65_535.0) as u32;
+    (tenths << 8)
+        | if multiline {
+            VELLUM_TEXT_ENTRY_MULTILINE
+        } else {
+            0
+        }
+}
+
 /// `request` as the header's struct, with its text put in `text`, which the struct points
 /// into. `None` for a request the platform does not carry out (saving settings, music and
 /// sound levels), which the app will handle itself.
@@ -539,13 +557,19 @@ pub fn request_to_c(request: &Request, text: &mut CString) -> Option<VellumReque
         text.as_ptr()
     };
     match request {
-        Request::BeginTextEntry { rect, text, .. } => {
-            out.kind = VELLUM_REQUEST_BEGIN_TEXT_ENTRY;
+        Request::BeginTextEntry { rect, multiline, font_size, .. }
+        | Request::UpdateTextEntry { rect, multiline, font_size, .. } => {
+            if let Request::BeginTextEntry { text, .. } = request {
+                out.kind = VELLUM_REQUEST_BEGIN_TEXT_ENTRY;
+                out.text = set_text(text);
+            } else {
+                out.kind = VELLUM_REQUEST_UPDATE_TEXT_ENTRY;
+            }
+            out.haptic = text_entry_flags(*multiline, *font_size);
             out.x = rect.x;
             out.y = rect.y;
             out.width = rect.width;
             out.height = rect.height;
-            out.text = set_text(text);
         }
         Request::EndTextEntry => out.kind = VELLUM_REQUEST_END_TEXT_ENTRY,
         Request::Share { path } => {

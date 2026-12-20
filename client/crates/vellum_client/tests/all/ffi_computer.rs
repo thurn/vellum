@@ -360,6 +360,7 @@ pub(super) fn computer_config(
         recovery_reason: std::ptr::null(),
         device_model: std::ptr::null(),
         memory_bytes: 0,
+        native_text_entry: 0,
     }
 }
 

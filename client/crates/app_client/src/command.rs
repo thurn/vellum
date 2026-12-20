@@ -139,6 +139,15 @@ pub enum Request {
         field: ElementId,
         rect: Rect,
         text: String,
+        multiline: bool,
+        font_size: f32,
+    },
+    /// Move or restyle the native control without replacing its text or selection.
+    UpdateTextEntry {
+        field: ElementId,
+        rect: Rect,
+        multiline: bool,
+        font_size: f32,
     },
     EndTextEntry,
     /// Put this text on the platform's clipboard.

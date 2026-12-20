@@ -293,6 +293,7 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_create(
             data_dir: Some(PathBuf::from(data_dir)),
             version_dir: None,
             computer: false,
+            client_config: app_client::Config::LARGEST,
             watch_crashes: false,
             staged: false,
             language: None,

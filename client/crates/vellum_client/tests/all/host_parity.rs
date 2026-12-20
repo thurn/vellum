@@ -17,6 +17,7 @@ use HandledBy::{DeveloperHost, Interface, Library};
 fn request(request: &Request) -> HandledBy {
     match request {
         Request::BeginTextEntry { .. } => Interface("VELLUM_REQUEST_BEGIN_TEXT_ENTRY"),
+        Request::UpdateTextEntry { .. } => Interface("VELLUM_REQUEST_UPDATE_TEXT_ENTRY"),
         Request::EndTextEntry => Interface("VELLUM_REQUEST_END_TEXT_ENTRY"),
         Request::Copy(_) => Interface("VELLUM_REQUEST_COPY"),
         Request::Paste => Interface("VELLUM_REQUEST_PASTE"),

@@ -80,6 +80,7 @@ fn client_with(
             elements: 256,
             draws: 1024,
             name_bytes: 4096,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {
@@ -854,6 +855,7 @@ fn the_turn_banner_stands_down_when_the_inspector_crosses_its_band() {
             elements: 256,
             draws: 1024,
             name_bytes: 4096,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {

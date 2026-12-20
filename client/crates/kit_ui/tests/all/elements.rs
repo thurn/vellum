@@ -171,6 +171,41 @@ fn layer() -> Layer {
 }
 
 #[test]
+fn a_native_field_follows_scroll_without_starting_text_entry_again() {
+    use kit_ui::layout::EntryChange;
+    use kit_ui::widgets::{FieldState, field};
+
+    let mut layer = layer();
+    layer.set_native_text_entry(|_| true);
+    layer.set_font_scale(1.25);
+    let input = field("notes", &FieldState::default());
+    let size = input.style.text.size * 1.25;
+    layer.show(Some(
+        column()
+            .name("box")
+            .overflow(Overflow::Scroll)
+            .height(200.0)
+            .child(region("above").height(80.0).shrink(0.0))
+            .child(input)
+            .child(region("below").height(400.0).shrink(0.0)),
+    ));
+    let scroller = find(&write(&mut layer), Role::Region, "box").0;
+    layer.focus_field("notes");
+    let Some(EntryChange::Begin { entry, .. }) = layer.take_entry_change() else {
+        panic!("the empty field starts text entry");
+    };
+    assert!(close(entry.font_size, size));
+    assert!(layer.take_entry_change().is_none());
+    assert!(layer.scroll(scroller, Vec2::new(0.0, 40.0)));
+    let Some(EntryChange::Update(moved)) = layer.take_entry_change() else {
+        panic!("scrolling moves the host control");
+    };
+    assert_eq!(moved.field, entry.field);
+    assert!(close(entry.rect.y - moved.rect.y, 40.0));
+    assert!(layer.take_entry_change().is_none());
+}
+
+#[test]
 fn scrolling_moves_the_rows_without_layout_and_only_the_visible_ones_take_presses() {
     let mut layer = layer();
     let rows = (0..30).map(|index| text(&format!("Row {index}")).on_press(1_u8));

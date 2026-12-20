@@ -16,7 +16,7 @@ use crate::ffi::{
     VELLUM_REQUEST_HAPTIC, VELLUM_REQUEST_OPEN_URL, VELLUM_REQUEST_PASTE, VELLUM_REQUEST_QUIT,
     VELLUM_REQUEST_RELOAD, VELLUM_REQUEST_SET_CURSOR, VELLUM_REQUEST_SET_TITLE,
     VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SHARE_TEXT, VELLUM_REQUEST_SWAP,
-    VELLUM_REQUEST_USE_VERSION, VellumRequest,
+    VELLUM_REQUEST_UPDATE_TEXT_ENTRY, VELLUM_REQUEST_USE_VERSION, VellumRequest,
 };
 
 /// The pointer's shape on screen.
@@ -90,6 +90,7 @@ pub enum Request {
         width: f32,
         height: f32,
     },
+    UpdateTextEntry,
     EndTextEntry,
     /// Show this file in the system's file browser.
     Share(PathBuf),
@@ -137,6 +138,7 @@ impl Request {
                 width: raw.width,
                 height: raw.height,
             },
+            VELLUM_REQUEST_UPDATE_TEXT_ENTRY => Request::UpdateTextEntry,
             VELLUM_REQUEST_END_TEXT_ENTRY => Request::EndTextEntry,
             VELLUM_REQUEST_SHARE => Request::Share(PathBuf::from(text()?)),
             VELLUM_REQUEST_SHARE_TEXT => Request::ShareText(text()?),
@@ -215,7 +217,7 @@ pub fn carry_out(
         Request::Swap(commit) => return Outcome::Swap(commit),
         Request::Reload(reason) => return Outcome::Reload(reason),
         Request::UseVersion(target) => return Outcome::UseVersion(target),
-        Request::Haptic => {}
+        Request::Haptic | Request::UpdateTextEntry => {}
         Request::SetCursor(cursor) => {
             if let Some(window) = window {
                 match cursor {

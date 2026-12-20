@@ -55,6 +55,7 @@ pub(super) fn client_in(update: GameUpdate, size: Size, safe_area: Insets) -> Cl
             elements: 2048,
             draws: 4096,
             name_bytes: 65_536,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {

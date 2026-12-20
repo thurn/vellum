@@ -27,6 +27,7 @@ pub fn counting(acts: Vec<Act>) -> (Client, Vec<(u64, u64)>) {
             elements: 256,
             draws: 1024,
             name_bytes: 4096,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {

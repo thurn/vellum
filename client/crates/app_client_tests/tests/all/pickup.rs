@@ -119,15 +119,14 @@ fn update(view: PlayerView) -> Input {
     }))
 }
 
-/// A client drawing the scry prompt, settled: the client and the Island's slot.
-pub(super) fn at_scry() -> (Client, ObjectId) {
-    let (builder, view, island) = scry_view(2);
+fn split_client() -> Client {
     let mut client = Client::new(
         crate::test_data::data(),
         Config {
             elements: 2048,
             draws: 2048,
             name_bytes: 65_536,
+            native_text_entry: false,
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {
@@ -138,6 +137,13 @@ pub(super) fn at_scry() -> (Client, ObjectId) {
         scale: 1.0,
         safe_area: Insets::default(),
     }));
+    client
+}
+
+/// A client drawing the scry prompt, settled: the client and the Island's slot.
+pub(super) fn at_scry() -> (Client, ObjectId) {
+    let (builder, view, island) = scry_view(2);
+    let mut client = split_client();
     client.handle(Input::Update(Box::new(builder.update())));
     client.frame(0);
     client.handle(update(view));
@@ -351,22 +357,7 @@ fn at_fan_split() -> (Client, ObjectId) {
             refused: Vec::new(),
         },
     };
-    let mut client = Client::new(
-        crate::test_data::data(),
-        Config {
-            elements: 2048,
-            draws: 2048,
-            name_bytes: 65_536,
-        },
-    );
-    client.handle(Input::Device(DeviceInput::Surface {
-        size: Size {
-            width: 1440.0,
-            height: 900.0,
-        },
-        scale: 1.0,
-        safe_area: Insets::default(),
-    }));
+    let mut client = split_client();
     client.handle(Input::Update(Box::new(builder.update())));
     client.frame(0);
     client.handle(update(view));

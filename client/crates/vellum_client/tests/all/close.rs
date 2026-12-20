@@ -321,6 +321,7 @@ fn closing_a_person_client_spools_its_analytics_and_marks_a_clean_exit() {
         recovery_reason: std::ptr::null(),
         device_model: std::ptr::null(),
         memory_bytes: 0,
+        native_text_entry: 0,
     };
     let marker = app_dir.join("telemetry").join("running");
     let spool = Spool::new(&app_dir, Caps::default());
