@@ -206,7 +206,10 @@
     {
       "published_at": "2024-09-20",
       "hash": "bfb32079a8a1",
-      "failing": "Vellum offers the four-mana morph cost of a manifested Exalted Angel under Dress Down, but only its six-mana manifest option should remain."
+      "scenario": [
+        "Dress Down removes the morph option from a manifested Exalted Angel",
+        "A manifested Exalted Angel turns face up for six mana under Dress Down"
+      ]
     },
     {
       "published_at": "2024-09-20",

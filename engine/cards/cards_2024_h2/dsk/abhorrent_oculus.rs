@@ -277,6 +277,47 @@ pub mod scenarios {
                 ME.tapped(Card::Plains, 4),
                 ME.pt(Card::ExaltedAngel, 4, 5),
             ]),
+        Scenario::new("Dress Down removes the morph option from a manifested Exalted Angel")
+            .interaction(&[Card::ExaltedAngel, Card::DressDown])
+            .permanents(P0, &[Permanent::new(Card::ExaltedAngel).manifested()])
+            .battlefield(
+                P0,
+                &[
+                    Card::DressDown,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P0, &[Card::Forest])
+            .actions(&[
+                // Four mana would pay for morph. Paying the mana cost needs six.
+                ME.deciding(DecisionKind::Priority, 2),
+            ]),
+        Scenario::new("A manifested Exalted Angel turns face up for six mana under Dress Down")
+            .interaction(&[Card::ExaltedAngel, Card::DressDown])
+            .permanents(P0, &[Permanent::new(Card::ExaltedAngel).manifested()])
+            .battlefield(
+                P0,
+                &[
+                    Card::DressDown,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .actions(&[
+                Action::TurnFaceUp {
+                    player: P0,
+                    card: Card::ExaltedAngel,
+                },
+                ME.tapped(Card::Plains, 6),
+                ME.pt(Card::ExaltedAngel, 4, 5),
+            ]),
         Scenario::new(
             "A tapped manifested creature turns face up under Dress Down and stays tapped",
         )

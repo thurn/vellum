@@ -10,6 +10,7 @@ use vellum_card::{
 };
 
 use super::LAND;
+use super::ability_removal::HUMBLE;
 use super::cast::{Game, cast, index_of, object_index};
 use crate::facade::card::{Castings, FaceIx};
 use crate::facade::ids::Slot;
@@ -80,6 +81,16 @@ static DISGUISER: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// A noncreature with morph is only a creature while face down.
+static MORPH_LAND: CardDef = vellum_card::definition::card(
+    "Test Morph Land",
+    &[Face {
+        types: Types::LAND,
+        casting: &[CastingOption::Morph(Cost::mana(W))],
+        ..Face::EMPTY
+    }],
+);
+
 /// A free instant: "Destroy target creature."
 static KILL: CardDef = vellum_card::definition::card(
     "Test Face Down Kill",
@@ -96,8 +107,16 @@ static KILL: CardDef = vellum_card::definition::card(
     }],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &MORPH_BEAR, &MEGA, &EVEN_MEGA, &DISGUISER, &KILL]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &MORPH_BEAR,
+    &MEGA,
+    &EVEN_MEGA,
+    &DISGUISER,
+    &KILL,
+    &HUMBLE,
+    &MORPH_LAND,
+]);
 
 fn game() -> Game {
     let mut g = Game::with(
@@ -109,6 +128,8 @@ fn game() -> Game {
             (2, EVEN_MEGA.name),
             (2, DISGUISER.name),
             (2, KILL.name),
+            (1, HUMBLE.name),
+            (1, MORPH_LAND.name),
         ],
         Profile::EXACT,
     );
@@ -194,6 +215,27 @@ fn equal_manifest_and_megamorph_costs_offer_one_route_which_pays_megamorph() {
     let mega = face_down(&mut g, EVEN_MEGA.name, true, 1);
     assert!(!turn_up(&mut g, mega, 0), "one route");
     assert_eq!(plus_ones(&g, mega), 1);
+}
+
+#[test]
+fn manifest_does_not_pay_an_equal_megamorph_cost_the_creature_lost() {
+    let mut g = game();
+    g.give(g.me, HUMBLE.name, Zone::Battlefield);
+    let mega = face_down(&mut g, EVEN_MEGA.name, true, 1);
+    assert!(!turn_up(&mut g, mega, 0));
+    assert_eq!(g.s.object(mega).face(), FaceIx::FRONT);
+    assert_eq!(plus_ones(&g, mega), 0);
+}
+
+#[test]
+fn losing_creature_abilities_stops_disguise_but_a_land_keeps_morph_face_up() {
+    let mut g = game();
+    g.give(g.me, HUMBLE.name, Zone::Battlefield);
+    let creature = face_down(&mut g, DISGUISER.name, true, 1);
+    let land = face_down(&mut g, MORPH_LAND.name, true, 0);
+    let d = g.current();
+    assert!(index_of(&d, Opt::TurnFaceUp(creature)).is_none(), "{d:?}");
+    assert!(index_of(&d, Opt::TurnFaceUp(land)).is_some(), "{d:?}");
 }
 
 #[test]
