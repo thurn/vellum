@@ -228,13 +228,17 @@ impl Trees {
         let held = kept.is_some();
         let (tree, _reset_guard) = match kept {
             Some(tree) => (tree, None),
-            None => match self.take_free_landing(holder, owner, tip, keep_free, products, priority)? {
-                Some((tree, guard)) => (tree, Some(guard)),
-                None => match self.take_from_idle(holder, owner, tip, keep_free, products, priority)? {
+            None => {
+                match self.take_free_landing(holder, owner, tip, keep_free, products, priority)? {
                     Some((tree, guard)) => (tree, Some(guard)),
-                    None => return Ok(None),
-                },
-            },
+                    None => match self
+                        .take_from_idle(holder, owner, tip, keep_free, products, priority)?
+                    {
+                        Some((tree, guard)) => (tree, Some(guard)),
+                        None => return Ok(None),
+                    },
+                }
+            }
         };
         let path = PathBuf::from(self.row(&tree)?.path);
         let branch = park_branch(&tree);

@@ -244,11 +244,12 @@ fn a_tip_round_yields_a_released_tree_to_a_waiting_replay_even_after_reserve_wai
     )
     .unwrap();
 
-    assert!(replay_done.get(), "tip must not take the tree before the replay");
-    assert_eq!(got.tree, held_b.tree);
     assert!(
-        clock.now().seconds_since(Timestamp::from_millis(0)) >= RESERVE_WAIT_S + 15.0
+        replay_done.get(),
+        "tip must not take the tree before the replay"
     );
+    assert_eq!(got.tree, held_b.tree);
+    assert!(clock.now().seconds_since(Timestamp::from_millis(0)) >= RESERVE_WAIT_S + 15.0);
     drop(held_a);
 }
 

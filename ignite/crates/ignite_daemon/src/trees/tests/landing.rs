@@ -145,7 +145,12 @@ fn a_queued_replay_gets_a_released_tree_ahead_of_background_requests() {
 
     // One tree frees: fresh background requests (even with keep_free = 0) yield it.
     f.trees.release_landing(&second.tree, Some(&tip)).unwrap();
-    assert!(f.trees.lease_landing("tip round 2", &tip).unwrap().is_none());
+    assert!(
+        f.trees
+            .lease_landing("tip round 2", &tip)
+            .unwrap()
+            .is_none()
+    );
     assert!(
         f.trees
             .lease_landing_for_products("tip round 2", None, &tip, &["deps".to_owned()], 0)
@@ -248,10 +253,7 @@ fn a_stopped_dead_or_stale_replay_waiter_does_not_block_verification() {
     f.clock
         .advance(crate::trees::landing::LANDING_WAITER_TTL_S + 1.0);
     assert!(
-        f.trees
-            .lease_landing("tip 5", &tip)
-            .unwrap()
-            .is_some(),
+        f.trees.lease_landing("tip 5", &tip).unwrap().is_some(),
         "stale replay waiter expires on fake clock"
     );
 }
