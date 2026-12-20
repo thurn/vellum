@@ -5206,11 +5206,11 @@ fixed in the same session. Newest first.
   `after_restricted` in `engine/crates/vellum_rules/src/mana/rich/walk.rs` paid
   every unit of remembered and restricted-class mana against the cost without
   asking whether the unit still paid anything, so a plan with more restricted
-  mana than the cost left took generic mana from zero. It now skips a unit that
-  helps no part of the cost, as it already did for the units of priced steps.
-  Guard: `pay_unit` in `engine/crates/vellum_rules/src/mana/units.rs` no longer
-  has a precondition. It returns whether the unit paid anything, leaves the cost
-  unchanged when nothing takes it, and is `#[must_use]`, so every caller has to
-  handle a unit that pays nothing. The separate `helps` check before each call
-  is gone. `the_game_that_overpaid_a_cost_replays` in
+  mana than the cost left took generic mana from zero. The fix in `5ed0193dde`
+  skipped surplus units. In `f520cfe011`, `pay_unit` gained `#[must_use]` and
+  began returning false without changing the cost for surplus units. The guard in
+  `mana::rich::walk` now uses `each_restricted` to count and spend the same
+  sources in the same order. One loop applies `pay_unit` to every source and
+  stops when the next unit of that kind pays nothing. The regression test
+  `the_game_that_overpaid_a_cost_replays` in
   `engine/crates/vellum_session_tests/tests/fuzz.rs` replays the game.

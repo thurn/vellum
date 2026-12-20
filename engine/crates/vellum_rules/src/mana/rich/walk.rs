@@ -349,7 +349,7 @@ impl<'a, L: Layout> Walk<'a, L> {
             return (enough_colors && total >= self.cost.exact_total).then_some(pool);
         }
         let mut units = if memory {
-            restricted_units(self.sources, ch)
+            restricted_units(self.sources, ch, &[0; KINDS])
         } else {
             RichSupply::NONE
         };
@@ -386,72 +386,83 @@ pub(super) fn unrestricted<L: Layout>(
     Some(made)
 }
 
-/// The units of the mana `ch` chose that pays only the cost: the remembered mana, the mana of
-/// restricted classes, and the restricted mana of any chosen extra steps.
-pub(super) fn restricted_units<L: Layout>(sources: &Sources<L>, ch: &Chosen<L>) -> RichSupply {
-    let mut units = RichSupply::NONE;
+/// A plan records how much restricted mana it spent from activation steps separately
+/// from the remembered mana and plain sources it chose.
+#[derive(Clone, Copy)]
+enum RestrictedOrigin {
+    RememberedOrPlain,
+    Step,
+}
+
+/// Visit the same restricted mana when testing a plan and when paying its cost.
+/// Order matters because a unit can pay a matching symbol or a generic one.
+fn each_restricted<L: Layout>(
+    sources: &Sources<L>,
+    ch: &Chosen<L>,
+    extra_restricted: &[u32; KINDS],
+    mut visit: impl FnMut(RestrictedOrigin, usize, u64),
+) {
     for (ri, &(_, kind, _)) in sources.remembered().iter().enumerate() {
         if ch.rem_used & (1 << ri) != 0 {
-            units.add(1 << kind, 1_u8.into());
+            visit(RestrictedOrigin::RememberedOrPlain, usize::from(kind), 1);
         }
     }
     for &(ci, color) in &ch.plain {
         let c = &sources.classes()[usize::from(ci)];
         if c.is_restricted() {
-            units.add(1 << color, c.amount.into());
+            visit(
+                RestrictedOrigin::RememberedOrPlain,
+                usize::from(color),
+                c.amount.into(),
+            );
         }
     }
     for step in &ch.steps {
         for (k, &n) in step.restricted_made.iter().enumerate() {
             if !n.is_zero() {
-                units.add(1 << k, n.to_i64());
-            }
-        }
-    }
-    units
-}
-
-/// `cost` less what the mana `ch` chose (plus any `extra_restricted` from priced steps) that pays
-/// only the cost pays of it, together with how much restricted mana from steps was spent.
-pub(super) fn after_restricted<L: Layout>(
-    cost: ManaCost<u64, u64>,
-    sources: &Sources<L>,
-    ch: &Chosen<L>,
-    extra_restricted: [u32; KINDS],
-) -> (ManaCost<u64, u64>, [u32; KINDS]) {
-    let mut cost = cost;
-    for (ri, &(_, kind, _)) in sources.remembered().iter().enumerate() {
-        // Restricted mana that is more than the cost still owes pays no part of it: the unit is
-        // spent on nothing, as the extra units of the steps below are.
-        if ch.rem_used & (1 << ri) != 0 {
-            let _ = pay_unit(&mut cost, usize::from(kind));
-        }
-    }
-    for &(ci, color) in &ch.plain {
-        let c = &sources.classes()[usize::from(ci)];
-        if c.is_restricted() {
-            for _ in 0..c.amount {
-                let _ = pay_unit(&mut cost, usize::from(color));
-            }
-        }
-    }
-    let mut step_spend = [0u32; KINDS];
-    for step in &ch.steps {
-        for (k, &n) in step.restricted_made.iter().enumerate() {
-            for _ in 0..n.to_u64() {
-                if pay_unit(&mut cost, k) {
-                    step_spend[k] += 1;
-                }
+                visit(RestrictedOrigin::Step, k, n.to_u64());
             }
         }
     }
     for (k, &n) in extra_restricted.iter().enumerate() {
-        for _ in 0..n {
-            if pay_unit(&mut cost, k) {
-                step_spend[k] += 1;
-            }
+        if n != 0 {
+            visit(RestrictedOrigin::Step, k, n.into());
         }
     }
+}
+
+/// Mana available only for the final cost, including what the priced steps produced.
+pub(super) fn restricted_units<L: Layout>(
+    sources: &Sources<L>,
+    ch: &Chosen<L>,
+    extra_restricted: &[u32; KINDS],
+) -> RichSupply {
+    let mut units = RichSupply::NONE;
+    each_restricted(sources, ch, extra_restricted, |_, kind, amount| {
+        units.add(1 << kind, amount.to_i64());
+    });
+    units
+}
+
+/// Returns the unpaid cost and how much restricted mana the activation steps spent.
+pub(super) fn after_restricted<L: Layout>(
+    mut cost: ManaCost<u64, u64>,
+    sources: &Sources<L>,
+    ch: &Chosen<L>,
+    extra_restricted: &[u32; KINDS],
+) -> (ManaCost<u64, u64>, [u32; KINDS]) {
+    let mut step_spend = [0u32; KINDS];
+    each_restricted(sources, ch, extra_restricted, |origin, kind, amount| {
+        for _ in 0..amount {
+            // Once a unit pays nothing, no more of this kind can help.
+            if !pay_unit(&mut cost, kind) {
+                break;
+            }
+            if matches!(origin, RestrictedOrigin::Step) {
+                step_spend[kind] += 1;
+            }
+        }
+    });
     (cost, step_spend)
 }
 

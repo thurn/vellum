@@ -500,17 +500,14 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
         steps: &[Step<L::Mana>],
     ) -> bool {
         let (rest, restricted_spend) = if self.sources.has_memory() {
-            let mut units = restricted_units(self.sources, ch);
-            for (k, &n) in extra_restricted.iter().enumerate() {
-                units.add(1 << k, n.to_i64());
-            }
+            let mut units = restricted_units(self.sources, ch, &extra_restricted);
             for (k, &n) in pool.iter().enumerate() {
                 units.add(1 << k, n.to_i64());
             }
             if !units.pays(self.cost) {
                 return false;
             }
-            after_restricted(self.cost, self.sources, ch, extra_restricted)
+            after_restricted(self.cost, self.sources, ch, &extra_restricted)
         } else {
             (self.cost, [0; KINDS])
         };
