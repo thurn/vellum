@@ -53,9 +53,34 @@ pub(super) fn ability_neighbours(
     at: &str,
     valid: &Placed,
 ) -> Vec<(String, Kind, String, Ability)> {
+    let source = carries_source(ability, siblings);
     super::targets::targeting(ability.targets(), || {
-        own_neighbours(ability, siblings, face, at, valid)
+        operands::carrying_source(source, || {
+            own_neighbours(ability, siblings, face, at, valid)
+        })
     })
+}
+
+/// Whether every instruction that creates `ability` as a delayed ability carries the object
+/// that creates it, as decayed's attack trigger carries the attacking token: the carried
+/// object is then the delayed ability's source too.
+fn carries_source(ability: &Ability, siblings: &[Ability]) -> bool {
+    let Some(index) = siblings.iter().position(|a| std::ptr::eq(a, ability)) else {
+        return false;
+    };
+    let carried = std::cell::RefCell::new(Vec::new());
+    for effect in siblings.iter().flat_map(Ability::data_effects) {
+        effect.any(&|e| {
+            if let Effect::Delay { ability, object, .. } = *e
+                && ability.index() == index
+            {
+                carried.borrow_mut().push(object);
+            }
+            false
+        });
+    }
+    let carried = carried.into_inner();
+    !carried.is_empty() && carried.iter().all(|&o| o == Some(vellum_card::Objects::This))
 }
 
 /// [`ability_neighbours`], with the ability's targets known to the code that names them.
@@ -167,8 +192,10 @@ fn own_neighbours(
     out
 }
 
-/// The neighbours of each mode of a modal ability: each part of its targets' filters, and each
-/// node of its effect, with the mode's own targets as the ones its instructions can name.
+/// The neighbours of each mode of a modal ability: the objects its instructions name, with the
+/// mode's own targets as the ones they can name. A mode's other nodes, and its targets'
+/// filters, have no neighbour yet, as no generated play picks each mode under the witness that
+/// would tell one from the card, so each records a site with none ([`objects_only`]).
 fn mode_neighbours(
     ability: &Ability,
     modal: &'static Modal,
@@ -187,11 +214,7 @@ fn mode_neighbours(
             }))
         };
         let at = format!("{at}, mode {m}");
-        for (field, kind, name, changed) in target_neighbours(&mode.ability(), &at) {
-            let targets = changed.targets();
-            let changed = with_mode(Mode { targets, ..*mode });
-            out.push((format!("{at}, {field}"), kind, name, changed));
-        }
+        let since = super::recorded_count();
         let mut effects = Vec::new();
         let mode = *mode;
         let check = instruction_check(valid, move |effect| with_mode(Mode { effect, ..mode }));
@@ -200,11 +223,27 @@ fn mode_neighbours(
                 effects::effect_neighbours(mode.effect, &at, &mut effects);
             });
         });
+        objects_only(since);
+        let objects = [Kind::EffectObjects, Kind::DamageRecipients];
         for (node, kind, neighbour, changed) in effects {
+            if !objects.contains(&kind) {
+                continue;
+            }
             let effect = leak(changed);
             out.push((node, kind, neighbour, with_mode(Mode { effect, ..mode })));
         }
     }
+}
+
+/// Records no neighbour for each site recorded since the `since`th but those of objects.
+fn objects_only(since: usize) {
+    super::SITES.with_borrow_mut(|sites| {
+        for site in sites.iter_mut().flatten().skip(since) {
+            if !site.what.starts_with("Objects") {
+                site.found = super::roles::Coverage::Count(0);
+            }
+        }
+    });
 }
 
 fn after_mana(

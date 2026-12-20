@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::{Kind, at as at_node, leak, leak_slice, noted, operands};
-use vellum_card::{Effect, Stop};
+use vellum_card::{Effect, Objects, Stop};
 
 /// Whether an instruction put in place of the one being examined leaves a definition that
 /// the definition check accepts.
@@ -13,6 +13,23 @@ thread_local! {
     /// The check for the instruction being examined, or `None` where nothing places it in a
     /// whole definition, and every replacement is kept.
     static VALID: RefCell<Option<Valid>> = const { RefCell::new(None) };
+    /// The objects the instruction before the one being examined acted on, which
+    /// [`vellum_card::Objects::Those`] names too.
+    static BEFORE: std::cell::Cell<Option<Objects>> = const { std::cell::Cell::new(None) };
+}
+
+/// Runs `f` with the objects step `i - 1` of `steps` acted on as [`before`]'s.
+fn following<R>(steps: &[Effect], i: usize, f: impl FnOnce() -> R) -> R {
+    let previous = i.checked_sub(1).and_then(|j| steps[j].operands().objects);
+    let outer = BEFORE.replace(previous.copied());
+    let out = f();
+    BEFORE.set(outer);
+    out
+}
+
+/// The objects the step before the one being examined acted on, if it named them.
+pub(super) fn before() -> Option<Objects> {
+    BEFORE.get()
 }
 
 /// Runs `f` with `valid` as the check for the instruction being examined.
@@ -62,11 +79,12 @@ pub(super) fn effect_neighbours(
     match *effect {
         Effect::Sequence(effects) => {
             for (i, step) in effects.iter().enumerate() {
-                child(step, format!("{at}, step {i}"), Rc::new(move |changed| {
+                let rebuild = Rc::new(move |changed: &'static Effect| {
                     let mut steps = effects.to_vec();
                     steps[i] = *changed;
                     Effect::Sequence(leak_slice(steps))
-                }));
+                });
+                following(effects, i, || child(step, format!("{at}, step {i}"), rebuild));
             }
         }
         Effect::If {

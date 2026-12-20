@@ -181,7 +181,6 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             for (name, player) in chooser(player) {
                 add(Kind::EffectPlayers, name, Effect::LookAt { player, cards });
             }
-            objects_of(cards, |cards| Effect::LookAt { player, cards }, &mut add);
         }
         Effect::CounterInto { spells, zone } => {
             objects_of(spells, |spells| Effect::CounterInto { spells, zone }, &mut add);

@@ -608,7 +608,7 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         }
         Effect::Keyword(KeywordEffect::CreateAttached { .. }) => out.push(&ROLE_ON_CREATURE),
         Effect::Keyword(KeywordEffect::Incubate { .. }) => out.push(&MANA_TO_TRANSFORM),
-        Effect::Proliferate => out.push(&COUNTERS),
+        Effect::Proliferate | Effect::RemoveAllCounters(_) => out.push(&COUNTERS),
         effect if stuns(effect) => out.push(&TAPPED_CREATURE),
         _ => {}
     }
@@ -776,10 +776,8 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
     if plays_library_top(def) {
         found.borrow_mut().extend(LIBRARY_TOPS.iter());
     }
-    for ability in abilities.filter(|a| resolves(a)) {
-        let Behavior::Data(effect) = ability.body() else {
-            continue;
-        };
+    // A modal ability's instructions are its modes'.
+    for effect in abilities.filter(|a| resolves(a)).flat_map(Ability::data_effects) {
         effect.any(&|instruction| {
             let mut found = found.borrow_mut();
             let life = paid_life(instruction).map(payer_life);

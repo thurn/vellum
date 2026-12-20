@@ -282,7 +282,16 @@ pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
             players: who,
             filter,
         } => {
-            let mut out: Neighbours<Objects> = players(*who)
+            // A card off the battlefield is controlled by its owner (CR 108.4a), so this card's
+            // owner and its controller name the same zone.
+            let same = zone != Zone::Battlefield
+                && matches!(who, Players::OwnerOf(Objects::This) | Players::ControllerOf(Objects::This));
+            let others = if same {
+                here("Players", who, Vec::new())
+            } else {
+                players(*who)
+            };
+            let mut out: Neighbours<Objects> = others
                 .into_iter()
                 .map(|(name, p)| {
                     (
@@ -349,8 +358,14 @@ pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
 fn sets(which: Objects) -> Neighbours<Objects> {
     match which {
         // "Each creature" for "each other creature", and the set's own neighbours.
+        // A single object is "other" than the source only when it is the source, which a card
+        // that says "another" grants or gives what the source already has, as backup does.
         Objects::Other(inner) => {
-            let mut out = vec![("not other".to_owned(), *inner)];
+            let mut out = if is_set(*inner) {
+                vec![("not other".to_owned(), *inner)]
+            } else {
+                Vec::new()
+            };
             out.extend(
                 other_objects(*inner)
                     .into_iter()
@@ -360,26 +375,31 @@ fn sets(which: Objects) -> Neighbours<Objects> {
         }
         // The whole set, the objects the instruction before acted on included.
         Objects::ExceptThose(inner) => vec![("not except those".to_owned(), *inner)],
-        Objects::LibraryTop { players: who, count } => {
-            let mut out: Neighbours<Objects> = players(*who)
-                .into_iter()
-                .map(|(name, p)| {
-                    let players = leak(p);
-                    (name, Objects::LibraryTop { players, count })
-                })
-                .collect();
-            out.extend(amounts(*count).into_iter().map(|(name, n)| {
-                let count = leak(n);
-                (name, Objects::LibraryTop { players: who, count })
-            }));
-            out
-        }
+        // How many cards it is has no neighbour here: one more or one fewer changes only which
+        // cards a later choice can take, and no generated library puts one there.
+        Objects::LibraryTop { players: who, count } => players(*who)
+            .into_iter()
+            .map(|(name, p)| (name, Objects::LibraryTop { players: leak(p), count }))
+            .collect(),
         Objects::DrawnThisTurn(who) => players(*who)
             .into_iter()
             .map(|(name, p)| (name, Objects::DrawnThisTurn(leak(p))))
             .collect(),
         _ => Vec::new(),
     }
+}
+
+thread_local! {
+    /// Whether the delayed ability whose neighbours are being made carries its own source.
+    static CARRIES_SOURCE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` with `carries` saying whether the ability being examined carries its own source.
+pub(super) fn carrying_source<R>(carries: bool, f: impl FnOnce() -> R) -> R {
+    let outer = CARRIES_SOURCE.replace(carries);
+    let out = f();
+    CARRIES_SOURCE.set(outer);
+    out
 }
 
 /// The objects an instruction could have named instead of one it names one at a time:
@@ -395,15 +415,36 @@ fn references(which: Objects) -> Neighbours<Objects> {
         Objects::Those | Objects::TriggeredOn | Objects::Each => {
             let mut out = vec![named(Objects::This)];
             out.extend(other_targets(None));
+            // What the instruction before acted on is "those" too.
+            let before = super::effects::before();
+            if which == Objects::Those {
+                out.retain(|&(_, o)| Some(o) != before);
+            }
             out
         }
         Objects::LastOfThose => vec![named(Objects::Those)],
-        Objects::TriggeredOnIn(_) => vec![named(Objects::TriggeredOn)],
-        Objects::AttachedTo => vec![named(Objects::This)],
-        Objects::Carried => vec![named(Objects::CarriedYouControl)],
-        Objects::CarriedYouControl => vec![named(Objects::Carried)],
+        // The carried objects with "you control" and without differ only after a change of
+        // control between the two abilities, so the source stands in for them.
+        Objects::Carried | Objects::CarriedYouControl if CARRIES_SOURCE.get() => Vec::new(),
+        Objects::AttachedTo | Objects::Carried | Objects::CarriedYouControl => {
+            vec![named(Objects::This)]
+        }
+        // The object the trigger was about, wherever it is, is the same object while it is in
+        // the zone the trigger names, and a new one with nothing of it elsewhere (CR 400.7).
         _ => Vec::new(),
     }
+}
+
+/// Whether `which` is a set read anew from what is in it, not one object named once.
+fn is_set(which: Objects) -> bool {
+    matches!(
+        which,
+        Objects::All { .. }
+            | Objects::InZoneOf { .. }
+            | Objects::CardsIn { .. }
+            | Objects::Everywhere(_)
+            | Objects::Matching(..)
+    )
 }
 
 /// The neighbours of the objects an instruction names, as `build` puts each in the

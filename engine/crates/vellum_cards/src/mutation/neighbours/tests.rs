@@ -149,13 +149,21 @@ fn a_self_entry_has_no_player_to_change() {
     );
 }
 
-/// Knowledge Pool's entry has two occurrences of `EachPlayer`. Its instruction still
-/// needs a neighbour for the player whose library supplies the exiled cards.
+/// Knowledge Pool's entry has two occurrences of `EachPlayer`. Its instruction gets a
+/// neighbour of its own for the players whose libraries supply the exiled cards.
 #[test]
 fn an_entry_placeholder_does_not_cover_the_same_player_in_its_effect() {
-    let found = unmutated(card("Knowledge Pool"));
+    let def = card("Knowledge Pool");
+    assert!(mutants(def).iter().any(|m| matches!(
+        m.def.faces[0].abilities[0].body(),
+        Behavior::Data(Effect::ExileLinked(Objects::LibraryTop {
+            players: Players::You,
+            ..
+        }))
+    )));
+    let found = unmutated(def);
     assert!(
-        found.contains(&"ability 0: Players::EachPlayer".to_owned()),
+        !found.contains(&"ability 0: Players::EachPlayer".to_owned()),
         "{found:?}"
     );
 }
@@ -539,4 +547,80 @@ fn repeated_filter_leaf_preserves_genuine_zero() {
         found.contains(&"ability 0: Players::MostLife".to_owned()),
         "{found:?}"
     );
+}
+
+/// Heartless Act's two modes each target a creature of their own. Each mode's instruction can
+/// name another object in place of its target, and the check accepts the change.
+#[test]
+fn a_modal_target_has_an_alternative() {
+    let def = card("Heartless Act");
+    let all = mutants(def);
+    for m in 0..2 {
+        let node = format!("ability 0, mode {m}");
+        assert!(
+            all.iter()
+                .any(|x| x.node.starts_with(&node) && x.kind == super::Kind::EffectObjects),
+            "{node}"
+        );
+    }
+    let found = unmutated(def);
+    assert!(
+        !found.iter().any(|line| line.ends_with("Objects::Target")),
+        "{found:?}"
+    );
+}
+
+/// Kashi-Tribe Warriors taps the creature it dealt combat damage to and keeps it tapped. Either
+/// instruction can name the Warriors instead.
+#[test]
+fn what_a_trigger_was_about_can_be_the_source_instead() {
+    let def = card("Kashi-Tribe Warriors");
+    let to_source = mutants(def)
+        .into_iter()
+        .filter(|m| {
+            matches!(
+                m.def.faces[0].abilities[0].body(),
+                Behavior::Data(Effect::Sequence(steps))
+                    if steps.iter().any(|s| matches!(
+                        s,
+                        Effect::Tap(Objects::This) | Effect::SkipNextUntap(Objects::This)
+                    ))
+            )
+        })
+        .count();
+    assert_eq!(to_source, 2);
+    let found = unmutated(def);
+    assert!(
+        !found.iter().any(|line| line.contains("Objects::")),
+        "{found:?}"
+    );
+}
+
+/// A spell with no target that exiles what it milled can name the spell itself instead, but
+/// never a target it does not have, and every alternative it gets passes the check.
+#[test]
+fn a_prior_result_is_never_replaced_by_an_unbound_target() {
+    use vellum_card::{Ability, Face};
+    const ABILITIES: &[Ability] = &[Ability::spell().effect(&Effect::Sequence(&[
+        Effect::Mill {
+            player: Players::You,
+            count: Amount::Fixed(2),
+        },
+        Effect::Exile(Objects::Those),
+    ]))];
+    let base = card("Dark Ritual");
+    let def = super::with_face(
+        base,
+        0,
+        Face {
+            abilities: ABILITIES,
+            ..base.faces[0]
+        },
+    );
+    let objects: Vec<String> = mutants(def)
+        .into_iter()
+        .filter(|m| m.kind == super::Kind::EffectObjects)
+        .map(|m| m.neighbour)
+        .collect();
+    assert_eq!(objects, vec!["Objects::This".to_owned()]);
 }

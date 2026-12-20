@@ -110,6 +110,18 @@ pub mod scenarios {
             ME.controls(CREATURE, 2),
             ME.has(Zone::Hand, CREATURE, 0),
         ]),
+        Scenario::new("Tooth and Nail puts creature cards only from its caster's hand")
+            .hand(P0, &[TOOTH, CREATURE])
+            .hand(P1, &[Prop::GreenCreature])
+            .battlefield(P0, &[Card::Forest; 7])
+            .actions(&[
+                ME.casts(TOOTH),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+                Resolve,
+                ME.picks_up_to(CREATURE),
+                ME.controls(CREATURE, 1),
+                THEM.has(Zone::Hand, Prop::GreenCreature, 1),
+            ]),
         Scenario::new("Tooth and Nail finds the one creature card there is")
             .hand(P0, &[TOOTH])
             .library(P0, &[CREATURE, Card::Island])

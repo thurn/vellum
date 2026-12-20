@@ -49,6 +49,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "The card build gives this kindred instant every creature type from its Oracle text. Dropping the display keyword leaves those subtypes intact, so Dragonlord's Servant still reduces its cost.",
     ),
     (
+        "Phantasmal Image",
+        "granted ability 0",
+        "Objects::This",
+        "the granted ability triggers when the Image itself becomes the target, so the object it triggered on and the object it is on are the same permanent",
+    ),
+    (
         "Mindslaver",
         "ability 0",
         "Players::EachPlayer",
