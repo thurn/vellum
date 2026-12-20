@@ -1,0 +1,18 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Kor Line-Slinger {1}{W}
+//! Creature — Kor Scout, 0/1
+//!
+//! {T}: Tap target creature with power 3 or less.
+// End of the generated card header.
+// Phase draft b05bba7f5708: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::KorLineSlinger
+    .abilities(&[Ability::activated(Cost::TAP)
+        .target(&TargetSpec::one(
+            TargetKind::Permanent,
+            Filter::All(&[Filter::Types(Types::CREATURE), power_at_most(3)]),
+        ))
+        .effect(&Effect::Tap(target()))])
+    .card();
