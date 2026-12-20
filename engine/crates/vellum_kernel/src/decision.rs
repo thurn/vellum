@@ -79,7 +79,18 @@ impl Choice {
         }
     }
 
-    /// The index of an enumerated answer.
+    /// The candidate index of an enumerated answer, or `None` for a numeric answer.
+    #[inline]
+    pub fn as_index(self) -> Option<usize> {
+        match self {
+            Self::Index(index) => Some(usize::from(index)),
+            Self::Number(_) => None,
+        }
+    }
+
+    /// The index of an enumerated answer. Panics on [`Choice::Number`]; only for search and CLI
+    /// callers whose choices are always indexed. Rules and view code read [`Candidates::option`],
+    /// [`Candidates::object`] or [`Choice::as_index`] instead.
     pub fn index(self) -> u16 {
         match self {
             Self::Index(index) => index,
@@ -652,5 +663,18 @@ pub struct Replay;
 impl<L: Layout> Answers<L> for Replay {
     fn answer(&mut self, _obs: Observation<'_, L>, _d: &Decision<L>) -> Option<Choice> {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Choice;
+
+    #[test]
+    fn as_index_returns_none_for_numeric_answers() {
+        assert_eq!(Choice::Index(0).as_index(), Some(0));
+        assert_eq!(Choice::Index(42).as_index(), Some(42));
+        assert_eq!(Choice::Number(0).as_index(), None);
+        assert_eq!(Choice::Number(42).as_index(), None);
     }
 }

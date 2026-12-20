@@ -102,7 +102,8 @@ impl Damage {
             .filter_map(|(i, &option)| Some((i, kind(option)?)))
             .collect();
         let suggested = preferred_damage(s, table.t, d)
-            .and_then(|(choice, _)| kind(*options.get(usize::from(choice.index()))?));
+            .and_then(|(choice, _)| d.candidates.option(choice))
+            .and_then(&mut kind);
         let left = Left {
             offered: offered.iter().map(|&(_, kind)| kind).collect(),
             ends: options.contains(&Opt::Done),

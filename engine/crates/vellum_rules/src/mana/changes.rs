@@ -191,7 +191,12 @@ impl<S: SlotId> MatchingChanges<S> {
                     Prompt::new(Purpose::Replace),
                 );
                 let choice = crate::replacement::answer(s, sink, &d)?;
-                candidates[usize::from(choice.index())]
+                let chosen = d.candidates.option(choice);
+                d.candidates
+                    .options()
+                    .position(|option| Some(option) == chosen)
+                    .and_then(|i| candidates.get(i).copied())
+                    .unwrap_or((first, next))
             };
             unused.remove(i);
             product = next;

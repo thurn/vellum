@@ -330,8 +330,9 @@ fn choose_destination<L: Layout>(
         };
         options.push(Opt::Object(shown))?;
     }
+    let first = destinations.as_slice()[0].expect("a competing replacement");
     let Some(player) = s.controller_or_owner(slot) else {
-        return Ok(destinations.as_slice()[0].expect("a competing replacement"));
+        return Ok(first);
     };
     let decision = Decision::options(
         player,
@@ -339,8 +340,10 @@ fn choose_destination<L: Layout>(
         options,
         Prompt::new(Purpose::Replace),
     );
-    let index = answer(s, sink, &decision)?.index();
-    Ok(destinations.as_slice()[usize::from(index)].expect("a chosen replacement"))
+    let chosen = answer(s, sink, &decision)?
+        .as_index()
+        .and_then(|i| destinations.as_slice().get(i).copied().flatten());
+    Ok(chosen.unwrap_or(first))
 }
 
 /// Where an entry of the Effects store puts an object that would be put into `to`, if it

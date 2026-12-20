@@ -244,14 +244,17 @@ fn choose_draw_replacement<L: Layout>(
             candidates.push(Opt::Object(r.permanent.slot()))?;
         }
     }
+    let first = firsts.as_slice()[0].expect("a candidate");
     let d = Decision::options(
         player,
         DecisionKind::ChooseObject,
         candidates,
         Prompt::new(Purpose::Replace),
     );
-    let chosen = usize::from(answer(game.state, game.sink, &d)?.index());
-    Ok(firsts.as_slice()[chosen].expect("a candidate"))
+    let chosen = answer(game.state, game.sink, &d)?
+        .as_index()
+        .and_then(|i| firsts.as_slice().get(i).copied().flatten());
+    Ok(chosen.unwrap_or(first))
 }
 
 /// Whether a replacement of `player`'s draws that replaces those `draws` replaces the one they
