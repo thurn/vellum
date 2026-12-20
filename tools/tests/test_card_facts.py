@@ -203,6 +203,18 @@ def test_a_grant_can_be_replayed_when_a_land_type_change_removes_printed_mana() 
     )
 
 
+def test_select_the_sacrifice_ability_even_when_both_can_make_white() -> None:
+    tap = mana(0, "White")
+    spend = mana(1, "White", "Blue", "Black", "Red", "Green", parts=[TAP, SACRIFICE])
+    text = "{T}, Sacrifice this land: Add one mana of any color"
+    cards = Cards(
+        {"Gadget": card(tap, spend)}, {"Gadget": f"{{T}}: Add {{W}}.\n{text}."}
+    )
+    assert cards.priced_activation_text("Gadget", "Own", 1) == "{T}, Sacrifice"
+    made: Json = {"source": "Gadget", "color": "White", "restricted": False}
+    assert cards.priced_made_text("Gadget", [made]) is None
+
+
 def test_made_text_distinguishes_mana_amount() -> None:
     # A depletion land like Svyelunite Temple makes {U} on {T} or {U}{U} on {T}, Sacrifice:
     # made_text matches only the {T} ability when amount is 1, and None when amount is 2.

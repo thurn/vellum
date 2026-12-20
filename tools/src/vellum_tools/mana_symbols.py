@@ -112,7 +112,9 @@ def untapped_counter_mana(abilities: list[Json]) -> bool:
     )
 
 
-def priced_ability_text(ability: Json, paragraphs: list[str]) -> str | None:
+def priced_ability_text(
+    ability: Json, paragraphs: list[str], *, payment: bool = False
+) -> str | None:
     if ability["kind"] != "Mana":
         return None
     cost = cast(Json, ability.get("cost", {}))
@@ -123,6 +125,12 @@ def priced_ability_text(ability: Json, paragraphs: list[str]) -> str | None:
     # counter, so XMage is told which ability to activate as for a mana price.
     removes = removes_counter(cost)
     if not cost.get("mana") and not removes:
+        # An explicit activation names the ability. A payment trace names only
+        # the mana, which the same land may also produce without sacrificing it.
+        if not payment and parts == [tap, sacrifice]:
+            prefix = "{T}, Sacrifice"
+            if sum(p.startswith(prefix) for p in paragraphs) == 1:
+                return prefix
         return None
     if not removes and parts not in ([tap], [tap, sacrifice]):
         return None
@@ -165,7 +173,7 @@ def priced_made_text(
     )
     matches = []
     for ability in abilities:
-        text = priced_ability_text(ability, paragraphs)
+        text = priced_ability_text(ability, paragraphs, payment=True)
         if text is None:
             continue
         production = text.partition(": Add ")[2]
