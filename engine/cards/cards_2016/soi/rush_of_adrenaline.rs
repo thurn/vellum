@@ -1,0 +1,22 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Rush of Adrenaline {R}
+//! Instant
+//!
+//! Target creature gets +2/+1 and gains trample until end of turn.
+// End of the generated card header.
+// Phase draft 7db027b586ec: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::RushOfAdrenaline
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&modify(
+            target(),
+            &[
+                Modification::ModifyPt(2, 1),
+                Modification::AddKeywords(Keywords::TRAMPLE),
+            ],
+            Duration::EndOfTurn,
+        ))])
+    .card();

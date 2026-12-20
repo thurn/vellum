@@ -1,0 +1,17 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Priest of Urabrask {2}{R}
+//! Creature — Phyrexian Human Cleric, 2/1
+//!
+//! When this creature enters, add {R}{R}{R}.
+// End of the generated card header.
+// Phase draft 6728c77dde7a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::PriestOfUrabrask
+    .abilities(&[when_enters(&add_mana_of_kind(
+        you(),
+        ManaColor::Red,
+        Amount::Fixed(3),
+    ))])
+    .card();

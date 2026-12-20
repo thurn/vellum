@@ -1,0 +1,13 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Purple-Crystal Crab {1}{U}
+//! Creature — Crab, 1/1
+//!
+//! When this creature dies, draw a card.
+// End of the generated card header.
+// Phase draft 9fd61c93398d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::PurpleCrystalCrab
+    .abilities(&[Ability::triggered(&Trigger::DIES).effect(&draw(you(), 1))])
+    .card();

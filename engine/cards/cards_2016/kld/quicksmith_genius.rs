@@ -1,0 +1,23 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Quicksmith Genius {2}{R}
+//! Creature — Human Artificer, 3/2
+//!
+//! Whenever an artifact you control enters, you may discard a card. If you do, draw a card.
+// End of the generated card header.
+// Phase draft d566cdad961a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+const TRIGGER_0: Trigger = Trigger::of(
+    vellum_card::TriggerEvent::Enters,
+    vellum_card::Subject::A(Filter::All(&[
+        Filter::Types(Types::ARTIFACT),
+        Filter::Whose(&Players::You),
+    ])),
+);
+
+pub static CARD: CardDef = Printed::QuicksmithGenius
+    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+        may(you(), &discard(you(), 1)),
+        if_then(Condition::Did, &draw(you(), 1)),
+    ]))])
+    .card();
