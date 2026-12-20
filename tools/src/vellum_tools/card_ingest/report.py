@@ -52,6 +52,8 @@ class InfrastructureError(RuntimeError):
         self.step = step
         self.bucket = bucket
         self.detail = detail
+
+
 @dataclass
 class Report:
     crates: list[str]
