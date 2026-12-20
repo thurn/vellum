@@ -390,6 +390,30 @@ impl Table {
         }
     }
 
+    /// Waits for both clients to receive their views of the room's game. The guest's
+    /// Welcome comes before its first Update, whether the host sends a cached view or
+    /// publishes one as the game resumes. A host that stayed up can keep its own view.
+    fn game_views(&mut self, session: SessionId) {
+        let deadline = Instant::now() + WAIT;
+        let delivered = |app: &App| app.update.as_ref().is_some_and(|u| u.session == session);
+        while !(delivered(&self.host) && delivered(&self.guest)) {
+            assert!(
+                Instant::now() < deadline,
+                "game {session:?} did not reach both seats: host {:?}, guest {:?}",
+                self.host
+                    .update
+                    .as_ref()
+                    .map(|u| (u.session, &u.view.status)),
+                self.guest
+                    .update
+                    .as_ref()
+                    .map(|u| (u.session, &u.view.status)),
+            );
+            self.host.pump(STEP);
+            self.guest.pump(STEP);
+        }
+    }
+
     /// Reads both apps' inputs until neither is shown a new view for `QUIET`.
     fn settle(&mut self) {
         let mut quiet = Instant::now();
@@ -441,18 +465,21 @@ impl Table {
     /// A guest whose app survived redials by itself.
     fn crash(&mut self, crash: Crash) {
         let in_game = self.host.update.is_some();
-        // Views from before the crash must not pass for views after it: the host's room must
-        // show the guest back, and a guest whose app survived must be sent its views again.
+        // Keep a surviving guest off the network until it has read the last inputs from
+        // its old link. A room or game update from that link cannot mark recovery complete.
+        self.net.down.store(true, Ordering::SeqCst);
         self.host.room = None;
-        self.guest.room = None;
-        self.guest.update = None;
         if crash != Crash::Host {
             self.guest = guest_app(&self.guest_data, &self.net, 1);
         }
         if crash != Crash::Guest {
             self.host = host_app(&self.host_data, &self.net);
         }
-        self.net.down.store(false, Ordering::SeqCst);
+        if crash == Crash::Host {
+            self.guest_room(|room| !room.seats[1].connected);
+            self.guest.room = None;
+            self.guest.update = None;
+        }
         if crash != Crash::Guest {
             assert_eq!(self.host.launch().0, Some(Continuable::Hosted), "{crash:?}");
             // Launch already resumes an unfinished hosted game. Only a lobby still needs
@@ -462,6 +489,7 @@ impl Table {
                 assert_eq!(reply, Reply::Done(Ok(())), "{crash:?}");
             }
         }
+        self.net.down.store(false, Ordering::SeqCst);
         if crash != Crash::Host {
             let host = Continuable::Joined { host: "Ada".into() };
             assert_eq!(self.guest.launch().0, Some(host), "{crash:?}");
@@ -472,7 +500,13 @@ impl Table {
             assert_eq!(reply, Reply::Done(Ok(())), "{crash:?}");
         }
         self.host_room(|room| room.seats[1].connected);
-        self.settle();
+        self.guest_room(|room| room.seats[1].connected);
+        if in_game {
+            let RoomState::Playing { session } = self.host.room.as_ref().unwrap().state else {
+                panic!("the host's room should be playing after {crash:?}");
+            };
+            self.game_views(session);
+        }
     }
 
     /// Plays some decisions, then the guest concedes, and both seats are shown the end.
@@ -586,7 +620,7 @@ fn between_games(crash: Crash) {
     let rejoin = SessionCommand::Rejoin { name: "Bo".into() };
     assert_eq!(table.guest.live.run(rejoin), Reply::Done(Ok(())));
     table.host_room(|room| room.seats[1].connected);
-    table.settle();
+    table.game_views(table.host.update.as_ref().unwrap().session);
     assert_eq!(table.seen(), before);
     assert_eq!(
         table.host.live.run(SessionCommand::PlayAgain),
@@ -620,7 +654,7 @@ fn a_guest_on_a_new_device_takes_the_reopened_seat_and_plays_on() {
     };
     assert_eq!(table.guest.live.run(join), Reply::Done(Ok(())));
     table.host_room(|room| room.seats[1].connected);
-    table.settle();
+    table.game_views(table.host.update.as_ref().unwrap().session);
     assert_eq!(table.seen(), before);
     table.finish();
 }
