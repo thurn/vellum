@@ -53,6 +53,11 @@ CLOUD_DIR: str = "/run/ignite-cloud"
 # Mirrors `SESSION_FILE` in `ignite_core::protocol::cloud`.
 SESSION_FILE: str = "session.json"
 CLOUD_PREFIX: str = "/cloud/v1"
+DEFAULT_SETUP_RECORD: str = "/var/lib/vellum/setup.json"
+SETUP_DIAGNOSTIC_CHARS: int = 400
+TOKEN_RE: re.Pattern[str] = re.compile(
+    r"(?:igc[a-z]_[A-Za-z0-9_-]+|sk-[A-Za-z0-9_-]+|Bearer\s+\S+|(?i:(?:token|secret|password)\s*[=:]\s*\S+))"
+)
 
 # The hook's timeout in `.claude/settings.json` is 5 s; stay under it.
 DEADLINE_SECONDS: float = 4.0
@@ -96,10 +101,13 @@ class Deadline:
 class Settings:
     """Where to post and as whom, from the cloud directory."""
 
-    def __init__(self, hub: str, token: str, session: str) -> None:
+    def __init__(
+        self, hub: str, token: str, session: str, work_token: str = ""
+    ) -> None:
         self.hub: str = hub
         self.token: str = token
         self.session: str = session
+        self.work_token: str = work_token
 
 
 def read_file(path: Path) -> str:
@@ -138,7 +146,8 @@ def settings(env: Mapping[str, str], claude_session: str = "") -> Settings | Non
         return None
     if "://" not in hub:
         hub = f"https://{hub}"
-    return Settings(hub.rstrip("/"), token, session)
+    work_token = text(tokens.get("work_token"))
+    return Settings(hub.rstrip("/"), token, session, work_token=work_token)
 
 
 def find_transcript(session: str, home: Path) -> Path | None:
@@ -163,6 +172,7 @@ def load_state(path: Path) -> dict[str, object]:
         "calls": {},
         "usage": [],
         "transcript": False,
+        "setup_diagnostic": False,
     }
     try:
         saved = json.loads(path.read_text(encoding="utf-8"))
@@ -391,6 +401,55 @@ def session_ended(lines: list[str]) -> bool:
     return False
 
 
+def scrub_tokens(value: str) -> str:
+    return TOKEN_RE.sub("[redacted]", value)
+
+
+def setup_oracle_diagnostic(record_path: Path) -> str | None:
+    """A bounded, token-free diagnostic when `setup.json` shows the container could not supply
+    promised oracles, or None when the `oracles` step succeeded or no record is readable.
+    """
+    try:
+        data = json.loads(record_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    raw_steps = data.get("steps")
+    if not isinstance(raw_steps, list):
+        return None
+    steps = {
+        str(step.get("name")): step
+        for step in raw_steps
+        if isinstance(step, dict) and isinstance(step.get("name"), str)
+    }
+    oracle_step = steps.get("oracles")
+    if isinstance(oracle_step, dict) and oracle_step.get("outcome") == "ok":
+        return None
+    outcome = (
+        text(oracle_step.get("outcome")) if isinstance(oracle_step, dict) else ""
+    ) or "missing"
+    detail = (
+        scrub_tokens(" ".join(text(oracle_step.get("detail")).split()))
+        if isinstance(oracle_step, dict)
+        else ""
+    )
+    key = scrub_tokens(text(data.get("oracle_key")).strip())
+    key_text = f"oracles-{key}" if key else "unknown"
+    earlier = [
+        f"{name} {text(steps[name].get('outcome')) or 'missing'}"
+        for name in ("ignite", "system packages")
+        if name in steps and steps[name].get("outcome") != "ok"
+    ]
+    reason = detail or "no detail recorded"
+    suffix = f" (earlier non-ok steps: {', '.join(earlier)})" if earlier else ""
+    note = (
+        f"Cloud setup did not supply promised oracles: step `oracles` {outcome}"
+        f" (key {key_text}): {reason}{suffix}."
+    )
+    return cut(note, SETUP_DIAGNOSTIC_CHARS)
+
+
 def send(
     settings_: Settings,
     deadline: Deadline,
@@ -398,14 +457,16 @@ def send(
     route: str,
     body: bytes,
     content_type: str,
+    token: str | None = None,
 ) -> int:
     """One request to the hub; its status, or 0 when the hub could not be reached."""
+    bearer = settings_.token if token is None else token
     request = urllib.request.Request(
         f"{settings_.hub}{CLOUD_PREFIX}{route}",
         data=body,
         method=method,
         headers={
-            "Authorization": f"Bearer {settings_.token}",
+            "Authorization": f"Bearer {bearer}",
             "Content-Type": content_type,
         },
     )
@@ -422,10 +483,17 @@ def send(
 
 
 def post_json(
-    settings_: Settings, deadline: Deadline, route: str, payload: dict[str, object]
+    settings_: Settings,
+    deadline: Deadline,
+    route: str,
+    payload: dict[str, object],
+    token: str | None = None,
 ) -> bool:
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    return send(settings_, deadline, "POST", route, body, "application/json") == 200
+    return (
+        send(settings_, deadline, "POST", route, body, "application/json", token=token)
+        == 200
+    )
 
 
 def report(
@@ -435,9 +503,24 @@ def report(
     state: dict[str, object],
     save: object,
     deadline: Deadline,
+    setup_record: Path | None = None,
 ) -> None:
     """Posts what is new in `transcript`, saving `state` after each post the hub accepted."""
     assert callable(save)
+    if (
+        not state["setup_diagnostic"]
+        and setup_record is not None
+        and setup_record.is_file()
+    ):
+        note = setup_oracle_diagnostic(setup_record)
+        if note is None:
+            state["setup_diagnostic"] = True
+            save()
+        elif settings_.work_token and post_json(
+            settings_, deadline, "/comments", {"text": note}, token=settings_.work_token
+        ):
+            state["setup_diagnostic"] = True
+            save()
     lines = whole_lines(transcript)
     done = int(state["lines"])  # type: ignore[call-overload]
     calls = dict(state["calls"])  # type: ignore[call-overload]
@@ -527,6 +610,7 @@ def run(
     path = state_path(found.session, state_dir)
     state = load_state(path)
     name = event.get("hook_event_name")
+    setup_record = Path(env.get("SETUP_RECORD") or DEFAULT_SETUP_RECORD)
     try:
         report(
             found,
@@ -535,6 +619,7 @@ def run(
             state,
             lambda: save_state(path, state),
             deadline,
+            setup_record=setup_record,
         )
     except (TimeoutError, OSError, ValueError, KeyError, TypeError):
         pass

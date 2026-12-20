@@ -31,12 +31,26 @@ BIN=${SETUP_BIN:-/usr/local/bin}
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 RECORD=${SETUP_RECORD:-/var/lib/vellum/setup.json}
 RECORDS=()
+ORACLE_KEY=""
+STEP_DETAIL=""
+if [ -f "$REPO/tools/src/vellum_tools/oracle_pack.py" ]; then
+  ORACLE_KEY=$(python3 -I "$REPO/tools/src/vellum_tools/oracle_pack.py" key 2> /dev/null || true)
+fi
 # The record names the version of this script that wrote it, so that
 # `tools/cloud/session_start.sh` can tell a snapshot built by an older version and run this one.
 SCRIPT_HASH=$(sha256sum "${BASH_SOURCE[0]}" | cut -d ' ' -f 1)
 
 log() { echo "setup: $*"; }
 left() { echo $(( BUDGET - ($(date +%s) - START) )); }
+json_escape() {
+  local s=$1
+  s=${s//$'\r'/ }
+  s=${s//$'\n'/ }
+  s=${s//$'\t'/ }
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf '%.240s' "$s"
+}
 # Runs a command under `timeout`, limited to what is left of the budget, or to $1 seconds when
 # that is smaller. Fails without running it when fewer than 5 seconds are left, because
 # `timeout 0` would run it with no limit and a negative limit is an error.
@@ -49,25 +63,46 @@ bounded() {
   timeout "$limit" "$@"
 }
 write_record() {
-  local IFS=,
+  local IFS=, key_field=""
+  [ -n "$ORACLE_KEY" ] && key_field="\"oracle_key\":\"$(json_escape "$ORACLE_KEY")\","
   mkdir -p "$(dirname "$RECORD")" \
-    && printf '{"script":"%s","budget":%s,"seconds":%s,"steps":[%s]}\n' \
-      "$SCRIPT_HASH" "$BUDGET" "$(( $(date +%s) - START ))" "${RECORDS[*]}" > "$RECORD"
+    && printf '{"script":"%s","budget":%s,"seconds":%s,%s"steps":[%s]}\n' \
+      "$SCRIPT_HASH" "$BUDGET" "$(( $(date +%s) - START ))" "$key_field" "${RECORDS[*]}" > "$RECORD"
 }
 # `step <name> <minimum seconds> <function>`: runs the function when at least the minimum is
-# left of the budget, and records its outcome either way.
+# left of the budget, and records its outcome either way. Exit code 2 from a step function
+# records `skipped` (with `STEP_DETAIL` as its reason), distinct from a real failure.
 step() {
-  local name=$1 minimum=$2 began outcome
+  local name=$1 minimum=$2 began outcome status detail=""
   shift 2
+  STEP_DETAIL=""
   began=$(date +%s)
   if [ "$(left)" -lt "$minimum" ]; then
     outcome=skipped
+    detail="budget skip: $(left) s left, needs $minimum s"
     log "$name skipped: $(left) s left, needs $minimum"
   else
     log "$name"
-    if "$@"; then outcome=ok; else outcome=failed; log "$name failed (continuing)"; fi
+    if "$@"; then
+      outcome=ok
+    else
+      status=$?
+      if [ "$status" -eq 2 ]; then
+        outcome=skipped
+        detail=${STEP_DETAIL:-"budget skip: $(left) s left"}
+        log "$name skipped: $detail"
+      else
+        outcome=failed
+        detail=${STEP_DETAIL:-"exit $status"}
+        log "$name failed (continuing)"
+      fi
+    fi
   fi
-  RECORDS+=("{\"name\":\"$name\",\"outcome\":\"$outcome\",\"seconds\":$(( $(date +%s) - began ))}")
+  if [ -n "$detail" ]; then
+    RECORDS+=("{\"name\":\"$name\",\"outcome\":\"$outcome\",\"seconds\":$(( $(date +%s) - began )),\"detail\":\"$(json_escape "$detail")\"}")
+  else
+    RECORDS+=("{\"name\":\"$name\",\"outcome\":\"$outcome\",\"seconds\":$(( $(date +%s) - began ))}")
+  fi
   write_record
 }
 
@@ -262,30 +297,42 @@ fetch_mirrored() {
 # the step with its reason. The record keeps it, and `tools/cloud/session_start.sh` runs setup
 # again and puts the reason in the line that the worker reads before its first command.
 #
-# The step needs about 45 s: on cygnus the 1 GiB download took 26 s, the install 5 s and the
-# probe 2 s, and a container's 4 cores are slower (a whole step took 43 s on 2026-12-19). Started
-# with less left, it could only fail part way, so it is skipped, and the first oracle check
-# fetches the archive itself (`oracle_pack.fetch_missing`).
+# Checking an already-installed archive (`oracle_pack.py check`) takes about 11 s, so the step
+# starts whenever at least 15 s are left. Downloading and installing a fresh archive needs about
+# 45 s (on cygnus the 1 GiB download took 26 s, the install 5 s and the probe 2 s, and a
+# container's 4 cores took 43 s on 2026-12-19). When no valid cache is in place and less than
+# 45 s remain, `fetch_oracles` returns 2 (`skipped`) with a budget-skip reason instead of
+# starting a partial download, and the first oracle check fetches the archive itself
+# (`oracle_pack.fetch_missing`).
 fetch_oracles() {
-  local url key cache why pack="$REPO/tools/src/vellum_tools/oracle_pack.py"
+  local url key cache why probe_why="" pack="$REPO/tools/src/vellum_tools/oracle_pack.py"
   url=$(artifacts_url)
   if ! key=$(python3 -I "$pack" key); then
+    STEP_DETAIL="key error: cannot compute the archive's key"
     log "oracles: cannot compute the archive's key; the oracles cannot run in this container"
     return 1
   fi
+  ORACLE_KEY=$key
   # The default is Linux's, from `default_cache` in tools/src/vellum_tools/paths.py.
   cache=${VELLUM_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/vellum}/oracles
-  mkdir -p "$cache" || return 1
+  mkdir -p "$cache" || { STEP_DETAIL="cannot create oracle cache $cache"; return 1; }
   if [ -f "$cache/.oracles-$key" ]; then
     why=$(bounded 120 python3 -I "$pack" check "$cache" 2>&1) && return 0
-    log "oracles: the installed oracles-$key fails its probe, so it is installed again:" \
-      "${why:-the probe timed out}"
+    probe_why=${why:-the probe timed out}
+    log "oracles: the installed oracles-$key fails its probe, so it is installed again: $probe_why"
+  fi
+  if [ "$(left)" -lt 45 ]; then
+    STEP_DETAIL="budget skip: $(left) s left, needs 45 s to install oracles-$key"
+    [ -n "$probe_why" ] && STEP_DETAIL="$STEP_DETAIL (after probe failed: $probe_why)"
+    return 2
   fi
   local archive="$cache/oracles-$key.tar.zst"
   if ! fetch_mirrored "oracles-$key.tar.zst" "$archive"; then
     rm -f "$archive"
     if [ -z "$url" ] || ! bounded 600 curl -fsSL -o "$archive" "$url/oracles-$key.tar.zst"; then
       rm -f "$archive"
+      STEP_DETAIL="archive missing: oracles-$key.tar.zst not found on mirror or hub"
+      [ -n "$probe_why" ] && STEP_DETAIL="$STEP_DETAIL (after probe failed: $probe_why)"
       log "oracles: no oracles-$key archive on the mirror or the hub; the oracles cannot" \
         "run in this container until a fleet machine runs \`vl oracle-pack\` and" \
         "\`ignite artifact put\`"
@@ -296,6 +343,7 @@ fetch_oracles() {
   local status=$?
   rm -f "$archive"
   if [ "$status" -ne 0 ]; then
+    STEP_DETAIL="probe failed for oracles-$key: ${why:-the install timed out}"
     log "oracles: the oracles cannot run in this container: ${why:-the install timed out}"
     return 1
   fi
@@ -436,7 +484,7 @@ step "uv" 10 install_uv
 step "cargo-nextest" 10 install_nextest
 step "ignite" 60 build_ignite
 step "system packages" 30 install_packages
-step "oracles" 45 fetch_oracles
+step "oracles" 15 fetch_oracles
 step "gungraun-runner" 10 install_gungraun
 step "fonts" 15 fetch_fonts
 step "cargo fetch" 15 fetch_cargo

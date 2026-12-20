@@ -253,3 +253,71 @@ def test_the_transcript_path_of_the_hook_input_is_read(
     event = {"hook_event_name": "PostToolUse", "transcript_path": str(moved)}
     assert cloud_report.run(event, env, session.home, session.state) == 0
     assert hub.posted("/digest")
+
+
+def test_setup_oracle_failure_is_commented_once_without_tokens(
+    session: Session, hub: FakeHub, tmp_path: Path
+) -> None:
+    """When `setup.json` shows `oracles` failed or was skipped, the hook posts one bounded,
+    token-free diagnostic comment to the session's ticket using `work_token`."""
+    record = tmp_path / "setup.json"
+    record.write_text(
+        json.dumps(
+            {
+                "script": "abc",
+                "budget": 300,
+                "seconds": 280,
+                "oracle_key": "0e50f46d84b1",
+                "steps": [
+                    {"name": "ignite", "outcome": "ok", "seconds": 268},
+                    {"name": "system packages", "outcome": "ok", "seconds": 10},
+                    {
+                        "name": "oracles",
+                        "outcome": "skipped",
+                        "seconds": 0,
+                        "detail": (
+                            "budget skip: 22 s left, needs 45 s; "
+                            "leak igcw_secret123 Bearer tok_abc"
+                        ),
+                    },
+                ],
+            }
+        )
+    )
+    session.env["SETUP_RECORD"] = str(record)
+    assert session.call() == 0
+    assert session.call() == 0
+    comments = [
+        (auth, json.loads(body))
+        for _, route, auth, body in hub.requests
+        if route == "/cloud/v1/comments"
+    ]
+    assert len(comments) == 1
+    auth, payload = comments[0]
+    assert auth == "Bearer igcw_work"
+    body = str(payload["text"])
+    assert "oracles-0e50f46d84b1" in body
+    assert "step `oracles` skipped" in body
+    assert "budget skip: 22 s left" in body
+    assert "igcw_secret123" not in body and "tok_abc" not in body
+    assert len(body) <= cloud_report.SETUP_DIAGNOSTIC_CHARS
+
+
+def test_setup_oracle_ok_posts_no_diagnostic_comment(
+    session: Session, hub: FakeHub, tmp_path: Path
+) -> None:
+    record = tmp_path / "setup.json"
+    record.write_text(
+        json.dumps(
+            {
+                "script": "abc",
+                "budget": 300,
+                "seconds": 250,
+                "oracle_key": "0e50f46d84b1",
+                "steps": [{"name": "oracles", "outcome": "ok", "seconds": 11}],
+            }
+        )
+    )
+    session.env["SETUP_RECORD"] = str(record)
+    assert session.call() == 0
+    assert hub.posted("/comments") == []

@@ -1286,3 +1286,103 @@ def test_setup_installs_the_oracles_and_drops_a_marker_whose_probe_fails(
     done = container.run_setup()
     assert oracle_outcome(container) == "failed"
     assert "missing artifact" in done.stdout and not marker.exists()
+
+
+def test_stale_snapshot_transition_checks_existing_oracles_under_tight_budget(
+    container: Container,
+) -> None:
+    """A stale snapshot whose script hash changed still verifies an already-installed oracle
+    pack when 40 s remain (under the 45 s download minimum, above the 15 s check minimum),
+    and reports no oracle failure."""
+    container.serve(container.commits[0])
+    cache = serve_oracles(container)
+    done = container.run_setup()
+    assert oracle_outcome(container) == "ok", done.stdout
+    # Simulate an older snapshot: matching steps on disk, but a different setup.sh hash.
+    record = json.loads(container.record.read_text())
+    record["script"] = "0" * 64
+    container.record.write_text(json.dumps(record) + "\n")
+    container.extra_env["SETUP_BUDGET_SECONDS"] = "40"
+    said = container.run_hook()
+    assert "THE ORACLES" not in said, said
+    assert oracle_outcome(container) == "ok"
+    assert list(cache.glob(".oracles-*"))
+
+
+def test_stale_snapshot_with_broken_oracles_and_tight_budget_skips_without_marker(
+    container: Container,
+) -> None:
+    """When a stale snapshot's installed oracles fail their probe and fewer than 45 s remain
+    for a fresh download, setup drops the false success marker, records a budget skip with the
+    oracle key and reason, and session_start distinguishes it from a probe-only failure.
+    """
+    container.serve(container.commits[0])
+    cache = serve_oracles(container)
+    done = container.run_setup()
+    assert oracle_outcome(container) == "ok", done.stdout
+    (marker,) = cache.glob(".oracles-*")
+    (cache / "m2/ok").unlink()
+    record = json.loads(container.record.read_text())
+    record["script"] = "0" * 64
+    container.record.write_text(json.dumps(record) + "\n")
+    container.extra_env["SETUP_BUDGET_SECONDS"] = "40"
+    said = container.run_hook()
+    assert not marker.exists()
+    data = json.loads(container.record.read_text())
+    step = next(s for s in data["steps"] if s["name"] == "oracles")
+    assert step["outcome"] == "skipped"
+    assert "budget skip" in step["detail"] and "missing artifact" in step["detail"]
+    assert data["oracle_key"]
+    assert "THE ORACLES WERE SKIPPED AT SETUP" in said
+    assert f"oracles-{data['oracle_key']}" in said
+    assert "budget skip" in said
+
+
+def test_simulated_oracle_failure_distinguishes_missing_archive_from_probe_error_and_retries(
+    container: Container,
+) -> None:
+    """Missing archives and failing probes record distinct diagnostics with the oracle key,
+    never keep a false success marker, and a retry after fixing the archive succeeds."""
+    container.serve(container.commits[0])
+    container.fake("cargo", "exit 0")
+    cache = serve_oracles(container)
+    mirror = container.root / "mirror"
+    (parts_file,) = list(mirror.glob("oracles-*.parts"))
+    parts_content = parts_file.read_text()
+    # 1. Missing archive on mirror and hub.
+    parts_file.unlink()
+    said = container.run_hook()
+    data = json.loads(container.record.read_text())
+    step = next(s for s in data["steps"] if s["name"] == "oracles")
+    assert step["outcome"] == "failed"
+    assert "archive missing" in step["detail"]
+    assert "THE ORACLES CANNOT RUN IN THIS CONTAINER" in said
+    assert f"oracles-{data['oracle_key']}" in said
+    assert "archive missing" in said
+    assert not list(cache.glob(".oracles-*"))
+
+    # 2. Archive present, but its probe fails (simulated broken m2).
+    parts_file.write_text(parts_content)
+    stage = container.root / "oracles"
+    (stage / "m2/ok").unlink()
+    subprocess.run(
+        ["tar", "-cf", str(mirror / "o.part"), "-C", str(stage), "."],
+        check=True,
+    )
+    said = container.run_hook()
+    data = json.loads(container.record.read_text())
+    step = next(s for s in data["steps"] if s["name"] == "oracles")
+    assert step["outcome"] == "failed"
+    assert "probe failed" in step["detail"] and "missing artifact" in step["detail"]
+    assert "probe failed" in said and not list(cache.glob(".oracles-*"))
+
+    # 3. Retry once the archive is fixed: succeeds and writes the marker.
+    (stage / "m2/ok").write_text("")
+    subprocess.run(
+        ["tar", "-cf", str(mirror / "o.part"), "-C", str(stage), "."],
+        check=True,
+    )
+    said = container.run_hook()
+    assert "and finished" in said and "THE ORACLES" not in said
+    assert oracle_outcome(container) == "ok"
+    assert list(cache.glob(".oracles-*"))
