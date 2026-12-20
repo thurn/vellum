@@ -1,0 +1,17 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Damnation {2}{B}{B}
+//! Sorcery
+//!
+//! Destroy all creatures. They can't be regenerated.
+// End of the generated card header.
+// Phase draft ac258ad139d5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::Damnation
+    .abilities(&[
+        Ability::spell().effect(&destroy_without_regeneration(permanents(Filter::Types(
+            Types::CREATURE,
+        )))),
+    ])
+    .card();
