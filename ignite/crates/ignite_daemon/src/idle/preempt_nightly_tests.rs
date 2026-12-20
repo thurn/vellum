@@ -619,3 +619,144 @@ fn a_nightly_batch_plays_its_failures_again_at_the_newer_master() {
     assert_eq!(replays.last().unwrap(), &["seeds:s3"], "{replays:?}");
     assert_restored(&lease);
 }
+
+struct PassingThenMissing {
+    clock: Arc<FakeClock>,
+    seeds: Arc<super::super::Seeds>,
+    advance_s: f64,
+    batch: AtomicUsize,
+}
+
+impl Launcher for PassingThenMissing {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        if spec.args.get(1).map(String::as_str) == Some("next") {
+            let n = self.batch.fetch_add(1, Ordering::SeqCst);
+            *self.seeds.next.lock().unwrap() = if n == 0 {
+                (0..8)
+                    .map(|i| format!(r#"{{"check": "seeds:p{i}", "inputs": ["src/**"]}}"#))
+                    .collect()
+            } else {
+                vec![format!(
+                    r#"{{"check": "seeds:miss_{n}", "inputs": ["src/**"]}}"#
+                )]
+            };
+            return self.seeds.run(spec);
+        }
+        if spec.args.get(1).map(String::as_str) != Some("run") {
+            return self.seeds.run(spec);
+        }
+        self.clock.advance(self.advance_s);
+        let checks = &spec.args[2..];
+        if checks.iter().any(|c| c.starts_with("seeds:miss_")) {
+            return RunResult {
+                exit: None,
+                output: PathBuf::from("hung.log"),
+                usage: Usage {
+                    cpu_s: 20.,
+                    ..Usage::default()
+                },
+                hung: true,
+            };
+        }
+        let mut result = self.seeds.run(spec);
+        result.usage.cpu_s = checks.len() as f64;
+        result
+    }
+}
+
+#[test]
+fn nightly_continuation_after_recovered_miss_distinguishes_charged_and_result_cpu() {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 2);
+    let (mut verb, lease, pin) = nightly(&f, &trees);
+    let mut idle = Arc::into_inner(verb.idle).unwrap();
+    idle.settings.shared_cores = 1;
+    verb = AuditVerb {
+        idle: Arc::new(idle),
+    };
+    script_nightly_jobs(&f.hub, &pin, f.clock.now(), 10..=12);
+
+    let mut ctx = f.ctx.clone();
+    ctx.tree = Some(lease.tree.clone());
+    ctx.launcher = Arc::new(PassingThenMissing {
+        clock: f.clock.clone(),
+        seeds: f.seeds.clone(),
+        advance_s: 40.0 * 60.0,
+        batch: AtomicUsize::new(0),
+    });
+
+    let reply = verb.run(&ctx, &request("audit", &["--nightly", "T.1"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply
+            .text
+            .starts_with("Unfinished: 1 batches with a result (0 with failures) used 8 CPU seconds; 1 run without a result used 20 CPU seconds (the command was stopped at its time limit before any of its 1 checks finished), 28 CPU seconds charged total.")
+            && reply.text.contains("ignite audit --nightly T.1"),
+        "{}",
+        reply.text
+    );
+    let finished: Vec<_> = f
+        .hub
+        .audit_work_requests()
+        .into_iter()
+        .filter_map(|req| match req {
+            AuditRequest::Finish(done) => Some(done),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(finished.len(), 2);
+    assert_eq!(finished[0].outcome, Some(Outcome::Pass));
+    assert!((finished[0].cpu_s - 8.0).abs() < 1e-8);
+    assert_eq!(finished[1].outcome, None);
+    assert!((finished[1].cpu_s - 20.0).abs() < 1e-8);
+}
+
+#[test]
+fn nightly_no_result_exit_includes_terminal_and_recovered_misses_in_tally() {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 2);
+    let (mut verb, lease, pin) = nightly(&f, &trees);
+    let mut idle = Arc::into_inner(verb.idle).unwrap();
+    idle.settings.shared_cores = 1;
+    verb = AuditVerb {
+        idle: Arc::new(idle),
+    };
+    script_nightly_jobs(&f.hub, &pin, f.clock.now(), 10..=13);
+
+    let mut ctx = f.ctx.clone();
+    ctx.tree = Some(lease.tree.clone());
+    ctx.launcher = Arc::new(PassingThenMissing {
+        clock: f.clock.clone(),
+        seeds: f.seeds.clone(),
+        advance_s: 10.0 * 60.0,
+        batch: AtomicUsize::new(0),
+    });
+
+    let reply = verb.run(&ctx, &request("audit", &["--nightly", "T.1"]));
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(
+        reply.text.starts_with("No result:")
+            && reply
+                .text
+                .contains("1 batches with a result (0 with failures) used 8 CPU seconds; 3 runs without a result used 60 CPU seconds (the command was stopped at its time limit before any of its 1 checks finished")
+            && reply.text.contains("68 CPU seconds charged total"),
+        "{}",
+        reply.text
+    );
+    let finished: Vec<_> = f
+        .hub
+        .audit_work_requests()
+        .into_iter()
+        .filter_map(|req| match req {
+            AuditRequest::Finish(done) => Some(done),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(finished.len(), 4);
+    assert_eq!(finished[0].outcome, Some(Outcome::Pass));
+    assert!((finished[0].cpu_s - 8.0).abs() < 1e-8);
+    for done in &finished[1..] {
+        assert_eq!(done.outcome, None);
+        assert!((done.cpu_s - 20.0).abs() < 1e-8);
+    }
+}

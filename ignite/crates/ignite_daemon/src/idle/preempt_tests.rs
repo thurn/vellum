@@ -727,6 +727,16 @@ fn nightly_exploration_continues_past_a_failing_batch_and_a_timed_out_batch() {
     };
     let reply = verb.run(&ctx, &super::request("audit", &["--nightly", "T.1"]));
     assert_eq!(reply.exit, super::Exit::Success, "{}", reply.text);
+    assert!(
+        reply
+            .text
+            .contains("2 batches with a result (1 with failures) used 35 CPU seconds")
+            && reply.text.contains(
+                "1 run without a result used 20 CPU seconds (the command was stopped at its time limit before any of its 1 checks finished), 55 CPU seconds charged total"
+            ),
+        "{}",
+        reply.text
+    );
 
     let finished: Vec<_> = f
         .hub
@@ -740,13 +750,16 @@ fn nightly_exploration_continues_past_a_failing_batch_and_a_timed_out_batch() {
     assert_eq!(finished.len(), 3, "expected all three batches to finish");
     assert_eq!(finished[0].id, 11);
     assert_eq!(finished[0].outcome, Some(Outcome::Fail));
+    assert!((finished[0].cpu_s - 30.0).abs() < 1e-8);
     assert_eq!(finished[0].finds.len(), 1);
     assert_eq!(finished[0].finds[0].check.as_str(), "seeds:s0");
     assert_eq!(finished[1].id, 12);
     assert_eq!(finished[1].outcome, None);
+    assert!((finished[1].cpu_s - 20.0).abs() < 1e-8);
     assert!(finished[1].finds.is_empty());
     assert_eq!(finished[2].id, 13);
     assert_eq!(finished[2].outcome, Some(Outcome::Pass));
+    assert!((finished[2].cpu_s - 5.0).abs() < 1e-8);
     assert!(finished[2].finds.is_empty());
 
     // Batch 2 ran the single leftover check alone and received the full 1800s allowance.

@@ -28,6 +28,7 @@ mod audit;
 mod backoff;
 mod explore;
 mod launch;
+mod nightly_tally;
 mod scheduled;
 pub(crate) use scheduled::audit_options;
 mod rebuild;

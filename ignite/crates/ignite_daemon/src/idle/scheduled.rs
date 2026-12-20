@@ -36,15 +36,12 @@ const NIGHTLY_WALL_S: f64 = 75.0 * 60.0;
 /// rather than burning its allowance on a broken environment.
 const MAX_CONSECUTIVE_NO_RESULT: usize = 3;
 
+/// How many missing-run reasons to keep in a nightly summary, and the longest each may be.
 /// What one scheduled audit run did.
 pub(crate) struct Ran {
-    /// CPU seconds its supervised commands and builds used.
     pub cpu_s: f64,
-    /// `None` when the run has no result, such as a failed build or a stopped command.
     pub outcome: Option<Outcome>,
-    /// Why it has no result, when the reason is known.
     pub why: Option<String>,
-    /// Whether the machine asked to stop this run from outside.
     pub stopped: bool,
 }
 
@@ -164,19 +161,18 @@ impl Idle {
             ticket: ticket.clone(),
         };
         let started = self.clock.now();
-        let (mut executed, mut batches, mut failing, mut consecutive_no_result) = (0., 0, 0, 0);
+        let mut tally = super::nightly_tally::NightlyTally::default();
+        let mut consecutive_no_result = 0;
         loop {
-            let tally = format!(
-                "{batches} batches with a result ({failing} with failures) used {executed:.0} CPU seconds"
-            );
             if crate::steps::stop_requested() {
-                return Ok((false, format!("Stopped: {tally}.")));
+                return Ok((false, format!("Stopped: {}.", tally.summary())));
             }
             if self.clock.now().seconds_since(started) >= NIGHTLY_WALL_S {
                 return Ok((
                     true,
                     format!(
-                        "Unfinished: {tally}. The command stops asking for batches after {} minutes so that it ends before the 2-hour limit on a cloud command. Run `ignite audit --nightly {}` again to continue.",
+                        "Unfinished: {}. The command stops asking for batches after {} minutes so that it ends before the 2-hour limit on a cloud command. Run `ignite audit --nightly {}` again to continue.",
+                        tally.summary(),
                         NIGHTLY_WALL_S / 60.,
                         ticket
                     ),
@@ -185,23 +181,25 @@ impl Idle {
             let reply = ctx.hub.audit_work(&request)?;
             let Some(job) = reply.assigned else {
                 if let Some(why) = reply.declined {
-                    return Ok((false, format!("Not run: {why}. {tally}.")));
+                    return Ok((false, format!("Not run: {why}. {}.", tally.summary())));
                 }
                 return Ok((
                     true,
                     format!(
-                        "Finished: nothing is left of this allocation. {tally}. The fleet has {:.0} CPU seconds of the nightly budget unspent.",
+                        "Finished: nothing is left of this allocation. {}. The fleet has {:.0} CPU seconds of the nightly budget unspent.",
+                        tally.summary(),
                         reply.nightly_shortfall_s
                     ),
                 ));
             };
             crate::steps::step(format!(
-                "batch {} of {} starting ({executed:.0} CPU seconds so far)",
-                batches + 1,
-                job.family
+                "batch {} of {} starting ({:.0} CPU seconds charged so far)",
+                tally.batches + 1,
+                job.family,
+                tally.charged_s
             ));
             let ran = self.run_assignment(ctx, &job, Some(checkout))?;
-            executed += ran.cpu_s;
+            tally.record(&ran);
             let Some(outcome) = ran.outcome else {
                 if job.matrix.is_none() && !ran.stopped {
                     consecutive_no_result += 1;
@@ -218,25 +216,26 @@ impl Idle {
                 return Ok((
                     false,
                     format!(
-                        "No result: a batch of {} ended without a result after {:.0} CPU seconds: {}. {tally}.",
+                        "No result: a batch of {} ended without a result after {:.0} CPU seconds: {}. {}.",
                         job.family,
                         ran.cpu_s,
-                        ran.why.as_deref().unwrap_or("no reason recorded")
+                        ran.why.as_deref().unwrap_or("no reason recorded"),
+                        tally.summary()
                     ),
                 ));
             };
             consecutive_no_result = 0;
-            batches += 1;
-            failing += usize::from(outcome == Outcome::Fail);
             crate::steps::step(format!(
-                "batch {batches} of {}: {}, {:.0} CPU seconds; {executed:.0} CPU seconds so far",
+                "batch {} of {}: {}, {:.0} CPU seconds; {:.0} CPU seconds charged so far",
+                tally.batches,
                 job.family,
                 if outcome == Outcome::Fail {
                     "failures found"
                 } else {
                     "passed"
                 },
-                ran.cpu_s
+                ran.cpu_s,
+                tally.charged_s
             ));
         }
     }
