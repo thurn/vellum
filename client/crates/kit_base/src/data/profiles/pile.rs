@@ -13,6 +13,10 @@ pub struct PileGeometry {
     /// being on the pile.
     #[serde(deserialize_with = "nonnegative")]
     pub top_tolerance: f32,
+    /// A pile that reaches this fraction of the window height from the top
+    /// needs clearance from the mechanisms along the upper edge.
+    #[serde(deserialize_with = "fraction")]
+    pub upper_edge_fraction: f32,
     /// The height of a hidden pile above the table, in card layers.
     #[serde(deserialize_with = "fraction")]
     pub hidden_pile_layer: f32,

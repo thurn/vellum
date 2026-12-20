@@ -32,6 +32,7 @@
     "cloth": { "size": 4000, "depth": 0.5 },
     "pile": {
       "top_tolerance": 4,
+      "upper_edge_fraction": 0.16,
       "hidden_pile_layer": 0.25,
       "rim_shade_layer": 0.25,
       "rim_stage": [1600, 900],

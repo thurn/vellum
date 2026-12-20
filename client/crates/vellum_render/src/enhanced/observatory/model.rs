@@ -256,7 +256,7 @@ impl Movement {
         self.slide = 2.;
         // The central wheel drives two smaller pinions. Each reverses
         // the motion again at a wheel near the end of the window.
-        let hub = pt((start + end) * 0.5, -14., -19.);
+        let hub = pt(start.midpoint(end), -14., -19.);
         self.bearing(hub);
         self.gear(hub, CROWN, 8);
         let axle = hub + Vec3::Z * 7.;
@@ -406,18 +406,7 @@ impl Movement {
         );
     }
 
-    // All gears share the rack pitch. A tooth on the large wheel faces
-    // a gap in each pinion at zero travel.
-    fn gear(&mut self, center: Vec3, teeth: i32, arms: i32) {
-        let radius = teeth as f32 * MODULE / 2.;
-        let reversed = matches!(teeth, PINION | TRANSFER | IDLER);
-        let ratio = if reversed { -1. } else { 1. };
-        let (rack, clock) = match teeth {
-            CLOCK => (0., center.x.signum()),
-            CROWN | TRANSFER | OUTER => (ratio / radius, ratio * CROWN as f32 / teeth as f32),
-            _ => (ratio / radius, 0.),
-        };
-        self.joint = [center.x, center.y, rack, clock];
+    fn gear_teeth(&mut self, center: Vec3, teeth: i32, radius: f32, reversed: bool) {
         let pitch = TAU / teeth as f32;
         let phase = if reversed { 0.5 } else { 0. };
         let contact = if center.y >= 0. {
@@ -453,6 +442,21 @@ impl Movement {
                 );
             }
         }
+    }
+
+    // All gears share the rack pitch. A tooth on the large wheel faces
+    // a gap in each pinion at zero travel.
+    fn gear(&mut self, center: Vec3, teeth: i32, arms: i32) {
+        let radius = teeth as f32 * MODULE / 2.;
+        let reversed = matches!(teeth, PINION | TRANSFER | IDLER);
+        let ratio = if reversed { -1. } else { 1. };
+        let (rack, clock) = match teeth {
+            CLOCK => (0., center.x.signum()),
+            CROWN | TRANSFER | OUTER => (ratio / radius, ratio * CROWN as f32 / teeth as f32),
+            _ => (ratio / radius, 0.),
+        };
+        self.joint = [center.x, center.y, rack, clock];
+        self.gear_teeth(center, teeth, radius, reversed);
         let inner = radius * 0.78 - 1.;
         self.turn(
             center,

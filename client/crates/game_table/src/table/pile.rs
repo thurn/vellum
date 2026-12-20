@@ -354,6 +354,7 @@ impl Table {
         let mut inset = 0_f32;
         let camera = self.camera();
         let size = camera.window.size;
+        let upper_edge = size.height * self.layout().pile.upper_edge_fraction;
         for (side, region) in self.layout().regions.iter() {
             if !region.turned() || !self.layout().shows(side) {
                 continue;
@@ -378,7 +379,7 @@ impl Table {
                     continue;
                 }
                 for corners in [camera.card_corners(base.transform()), top] {
-                    if corners.iter().all(|p| p.y > size.height * 0.16) {
+                    if corners.iter().all(|p| p.y > upper_edge) {
                         continue;
                     }
                     for point in corners {
