@@ -723,3 +723,100 @@ fn goldfish_keeps_the_pile_spell_after_three_mulligans() {
         apply(&mut s, &t, &mut x, &mut Replay, c);
     }
 }
+
+/// In seed 17 the player waited until the opponent's turn to use all three fetch lands.
+/// Cycling a Street Wraith accounts for the extra draw and the two life already spent.
+fn fetch_position(lands: &'static [&'static str]) -> Scenario {
+    const HAND: [&str; 7] = [
+        THOUGHTSEIZE,
+        PONDER,
+        PONDER,
+        EDGE_OF_AUTUMN,
+        BRAINSTORM,
+        DOOMSDAY,
+        FORCE_OF_WILL,
+    ];
+    let mut owned = HAND.to_vec();
+    owned.extend(lands);
+    owned.push(STREET_WRAITH);
+    Scenario::new("Fetching black mana for Doomsday on turn six")
+        .at(6, P1, TurnStep::PrecombatMain)
+        .life(P1, 18)
+        .battlefield(P1, lands)
+        .hand(P1, &HAND)
+        .graveyard(P1, &[STREET_WRAITH])
+        .library(P1, rest_of(LEGACY_DOOMSDAY, &owned).leak())
+        .library(P0, &[ISLAND; 20])
+}
+
+#[test]
+fn goldfish_fetches_to_cast_doomsday_before_passing() {
+    let scenario = fetch_position(&[POLLUTED_DELTA, POLLUTED_DELTA, MARSH_FLATS]);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    let mut x = Scratch::new();
+    s.count_land_played(P1);
+    let mut agent = LongSearch::<Small>::new(&t, goldfish_settings(), 17);
+    let mut at = AgentDecision(0);
+    let mut sources = 0;
+    let mut cast = false;
+    loop {
+        let d = match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Over(outcome) => {
+                assert_eq!(outcome, vellum_engine::Outcome::Win(P1));
+                assert!(cast);
+                assert_eq!(agent.prover_stats().completed, 1);
+                return;
+            }
+            Step::Decide(d) => d,
+        };
+        assert!(s.turn().number() <= 8);
+        let obs = observe(&s, &t, &mut x, d.decider);
+        let c = if d.decider == P1 {
+            let c = agent.choose(obs, &d, at);
+            if at == AgentDecision(0) {
+                assert!(agent.follows_plan(), "{:?}", agent.prover_stats());
+                assert!(agent.prover_stats().worlds > 0);
+            }
+            if let Some(Opt::Object(slot)) = d.candidates.option(c)
+                && d.prompt.purpose == vellum_engine::card::Purpose::Search
+            {
+                assert!(matches!(
+                    s.definition_name(&t, slot),
+                    UNDERGROUND_SEA | SWAMP
+                ));
+                sources += 1;
+            }
+            if let Some(Opt::Cast { slot, .. }) = d.candidates.option(c)
+                && s.definition_name(&t, slot) == DOOMSDAY
+            {
+                assert_eq!(s.turn().number(), 6);
+                assert_eq!(sources, 3);
+                cast = true;
+            }
+            at = at.next();
+            c
+        } else {
+            vellum_search::PassAgent.choose(obs, &d, at)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
+}
+
+#[test]
+fn goldfish_does_not_plan_doomsday_with_only_two_black_sources() {
+    let scenario = fetch_position(&[POLLUTED_DELTA, ISLAND, MARSH_FLATS]);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    s.count_land_played(P1);
+    let mut x = Scratch::new();
+    let mut agent = LongSearch::<Small>::new(&t, goldfish_settings(), 17);
+    let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+        panic!("expected priority");
+    };
+    let c = agent.choose(observe(&s, &t, &mut x, P1), &d, AgentDecision(0));
+    assert_eq!(agent.prover_stats().attempts, 1);
+    assert_eq!(agent.prover_stats().proofs, 0);
+    assert!(
+        !matches!(d.candidates.option(c), Some(Opt::Cast { slot, .. })
+        if s.definition_name(&t, slot) == DOOMSDAY)
+    );
+}

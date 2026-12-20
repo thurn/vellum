@@ -17,7 +17,9 @@
 //!   to win within some depth is not searched again at that depth or less, across rounds.
 //! - **No empty main-phase pass.** At the player's own priority in their first main phase with
 //!   an empty stack and no creature they control, passing only reaches the second main phase
-//!   with nothing changed, so it is not tried.
+//!   with nothing changed, so ordinary iterative deepening skips it.
+//! - **Fetch lands.** When a land can search for a permanent, first try fetching flexible
+//!   untapped sources in succession. See [`Attempt::with_sources`].
 //! - **Top-first piles.** A choice of objects for a search that offers library cards is a pile
 //!   pick. The first `free` picks of a resolution are tried freely, and each later pick takes
 //!   the most relevant candidate. Which filler is sound either way, since the pile is part of
@@ -37,8 +39,11 @@ use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use vellum_engine::card::{Purpose, ShortcutDef, Types};
+use vellum_engine::card::{
+    Behavior, Effect, Found as Destination, ObjectAbility, Purpose, Replacement, ShortcutDef, Types,
+};
 use vellum_engine::profile::Limits;
+use vellum_engine::table::ManaFace;
 use vellum_engine::{
     Bitboard, Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Opt, Outcome, Profile,
     Replay, Scratch, Seat, StallReason, State, Step, TurnStep, Zone, ZoneKey, apply, next,
@@ -76,6 +81,8 @@ pub(super) struct Attempt<'a, 't, L: Layout> {
     /// Whether a state's key includes the line's first answer, which it must once a proof
     /// has been found: a state that fails under one first answer may win under another.
     keyed_by_first: bool,
+    /// Whether the search is trying to fetch mana before casting spells.
+    fetch_first: bool,
 }
 
 /// What a node's search found.
@@ -138,6 +145,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             found: Vec::new(),
             aborted: false,
             keyed_by_first: false,
+            fetch_first: false,
         }
     }
 
@@ -172,8 +180,134 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         (self.found, self.aborted)
     }
 
+    /// A fetch can cost three decisions before the next spell becomes legal. Trying every
+    /// order of activations, responses and lands can spend the budget before the search
+    /// reaches that spell. Try one depth-first search with the usual pile filler and at
+    /// most a quarter of the steps, leaving the rest for ordinary iterative deepening.
+    fn with_sources(&mut self, root: &State<L>, d: &Decision<L>) -> Option<Proof<L>> {
+        if d.kind != DecisionKind::Priority || !self.own_main(root) {
+            return None;
+        }
+        self.fetch(root, d)?;
+        let steps = self.settings.steps;
+        self.settings.steps /= 4;
+        self.fetch_first = true;
+        let found = self.search(
+            root,
+            d,
+            self.settings.max_depth,
+            Ctx { open: 0, free: 0 },
+            0,
+        );
+        self.fetch_first = false;
+        self.settings.steps = steps;
+        // A failure with these restricted choices says nothing about other lines.
+        self.failed.clear();
+        let Found::Won(mut line) = found else {
+            return None;
+        };
+        line.reverse();
+        Some(Proof {
+            line,
+            pile: std::mem::take(&mut self.picks),
+        })
+    }
+
+    fn own_main(&self, s: &State<L>) -> bool {
+        s.stack().is_empty()
+            && s.turn().active() == self.me
+            && matches!(
+                s.turn().step(),
+                TurnStep::PrecombatMain | TurnStep::PostcombatMain
+            )
+    }
+
+    /// In this search let each activation or spell resolve, and take priority actions
+    /// only in our main phases. The plan check still tries the opponents' responses.
+    fn fetch_choice(&self, s: &State<L>, d: &Decision<L>) -> Option<Choice> {
+        match d.kind {
+            DecisionKind::Priority if !self.own_main(s) => Some(passive(d)),
+            DecisionKind::Priority => self.fetch(s, d),
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Search => self.source(s, d),
+            _ => None,
+        }
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the printed ability offered by the land"
+    )]
+    fn fetch(&self, s: &State<L>, d: &Decision<L>) -> Option<Choice> {
+        (0..d.len()).map(Choice::at).find(|&c| {
+            let Some(Opt::Activate {
+                slot,
+                ability: ObjectAbility::Own(i),
+            }) = d.candidates.option(c)
+            else {
+                return false;
+            };
+            if s.object(slot).zone() != Zone::Battlefield
+                || !s.derived(slot).types.contains(Types::LAND)
+            {
+                return false;
+            }
+            let face = s.definition(slot).face(self.t);
+            face.abilities.get(i.index()).is_some_and(|a| {
+                matches!(
+                    a.body(),
+                    Behavior::Data(Effect::Search {
+                        found: Destination::OntoBattlefield | Destination::ThatCardOntoBattlefield,
+                        ..
+                    })
+                )
+            })
+        })
+    }
+
+    /// Prefer a land that can tap immediately and makes the most kinds of mana.
+    /// The engine decides what it can actually pay for after it enters.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the face the chosen card would enter with"
+    )]
+    fn source(&self, s: &State<L>, d: &Decision<L>) -> Option<Choice> {
+        (0..d.len())
+            .map(Choice::at)
+            .filter_map(|c| {
+                let Opt::Object(slot) = d.candidates.option(c)? else {
+                    return None;
+                };
+                if !s.knows(self.me, slot) {
+                    return None;
+                }
+                let def = s.definition(slot);
+                let ManaFace::Plain { kinds, .. } = def.facts(self.t).mana else {
+                    return None;
+                };
+                let face = def.face(self.t);
+                if !face.types.contains(Types::LAND) {
+                    return None;
+                }
+                let tapped = face
+                    .abilities
+                    .iter()
+                    .any(|a| a.replacement() == Some(&Replacement::ENTERS_TAPPED));
+                Some((
+                    (tapped, Reverse(kinds.count_ones()), def.record(self.t).0),
+                    c,
+                ))
+            })
+            .min_by_key(|&(rank, _)| rank)
+            .map(|(_, c)| c)
+    }
+
     /// The first proof not yet found, deepening for each number of free picks in turn.
     fn deepen(&mut self, root: &State<L>, d: &Decision<L>) -> Option<Proof<L>> {
+        if self.found.is_empty()
+            && let Some(proof) = self.with_sources(root, d)
+        {
+            return Some(proof);
+        }
         let mut free = 0;
         loop {
             for depth in 1..=self.settings.max_depth {
@@ -233,7 +367,9 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             ctx.open = self.picks.len();
         }
         self.allowed(s, d, ctx, role, order);
-        let branches = order.len() > 1;
+        // Charge even a preferred activation against the depth limit. A land can
+        // fetch another land with an activation of its own.
+        let branches = order.len() > 1 || (self.fetch_first && role == Role::Other);
         if branches && depth == 0 {
             return Found::No;
         }
@@ -320,6 +456,12 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         order: &mut Vec<Choice>,
     ) {
         order.clear();
+        if self.fetch_first
+            && let Some(c) = self.fetch_choice(s, d)
+        {
+            order.push(c);
+            return;
+        }
         let all = (0..d.len()).map(Choice::at);
         match role {
             Role::Pick if self.picks.len() - ctx.open >= ctx.free => {
@@ -336,7 +478,8 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             }
             Role::Pick | Role::Other => {}
         }
-        let skip_pass = d.kind == DecisionKind::Priority && self.idle_main(s);
+        // After fetching, passing can preserve a source that cycling would sacrifice.
+        let skip_pass = !self.fetch_first && d.kind == DecisionKind::Priority && self.idle_main(s);
         order.extend(all.filter(|&c| !(skip_pass && d.candidates.option(c) == Some(Opt::Pass))));
         if d.kind == DecisionKind::ChooseObject {
             let library = s.zone(ZoneKey::Of(self.me, Zone::Library));
@@ -365,6 +508,20 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             });
         }
         order.sort_by_key(|&c| self.rank(s, d, c));
+        // Try waiting for the draw before spending a source to draw now. Then play
+        // the deepest card reached in the pile first, before unrelated cards in hand.
+        if self.fetch_first && d.kind == DecisionKind::Priority && !self.picks.is_empty() {
+            order.sort_by_key(|&c| {
+                let option = d.candidates.option(c);
+                let picked = option
+                    .and_then(|o| o.object_named(s))
+                    .and_then(|slot| self.picks.iter().rposition(|&p| p == slot));
+                (
+                    s.turn().number() < self.last_turn && option != Some(Opt::Pass),
+                    Reverse(picked),
+                )
+            });
+        }
     }
 
     /// Whether `s` is in the player's own first main phase with an empty stack and no
