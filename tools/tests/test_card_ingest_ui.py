@@ -366,25 +366,96 @@ def test_baseline_builds_clean_client_and_reports_failures(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     snapshot = tmp_path / "signatures.bin"
-    built = [0]
+    built: list[str] = []
     monkeypatch.setattr(
-        ui.client_cli, "shared_build", lambda: built.__setitem__(0, 1) or 0
+        ui.client_cli, "scoped_build", lambda name: built.append(name) or 0
     )
     monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
     monkeypatch.setattr(corpus, "baseline", lambda inspector, recorder, temp: snapshot)
     assert ui.baseline() == snapshot
-    assert built == [1]
+    assert built == ["client"]
 
-    monkeypatch.setattr(ui.client_cli, "shared_build", lambda: 1)
+    monkeypatch.setattr(ui.client_cli, "scoped_build", lambda _name: 1)
     assert ui.baseline() == "the client's recorder and inspector did not build"
 
-    monkeypatch.setattr(ui.client_cli, "shared_build", lambda: 0)
+    monkeypatch.setattr(ui.client_cli, "scoped_build", lambda _name: 0)
 
     def broken_baseline(inspector: Path, recorder: Path, temp: Path) -> Path:
         raise ValueError('corpus.txt names 1 unknown recording, first "x/y"')
 
     monkeypatch.setattr(corpus, "baseline", broken_baseline)
     assert ui.baseline() == 'corpus.txt names 1 unknown recording, first "x/y"'
+
+
+def test_build_compiles_engine_cli_and_client_replay_tools(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    commands: list[list[str]] = []
+    built: list[str] = []
+
+    def fake_command(args: list[str]) -> subprocess.CompletedProcess[str]:
+        commands.append(args)
+        return subprocess.CompletedProcess[str](args, 0, "", "")
+
+    monkeypatch.setattr(ui.card_check, "command", fake_command)
+    monkeypatch.setattr(
+        ui.client_cli, "scoped_build", lambda name: built.append(name) or 0
+    )
+    assert ui.build() == ""
+    assert commands == [ui.BUILD_CLI]
+    assert built == ["client"]
+
+    monkeypatch.setattr(ui.client_cli, "scoped_build", lambda _name: 1)
+    assert ui.build() == "the client's recorder and inspector did not build"
+
+    built.clear()
+    monkeypatch.setattr(
+        ui.card_check,
+        "command",
+        lambda args: subprocess.CompletedProcess[str](
+            args, 1, "", "error[E0425]: cannot find value\n"
+        ),
+    )
+    assert ui.build() == "error[E0425]: cannot find value"
+    assert built == []
+
+
+def test_ui_builds_request_only_inspector_and_recorder_without_tests_or_examples(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cargo_calls: list[list[str]] = []
+    monkeypatch.setattr(
+        ui.card_check,
+        "command",
+        lambda args: subprocess.CompletedProcess[str](args, 0, "", ""),
+    )
+    monkeypatch.setattr(
+        ui.client_cli.cargo,
+        "build",
+        lambda args: cargo_calls.append(args) or 0,
+    )
+    monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
+    snapshot = tmp_path / "signatures.bin"
+    monkeypatch.setattr(corpus, "baseline", lambda inspector, recorder, temp: snapshot)
+
+    assert ui.baseline() == snapshot
+    assert ui.build() == ""
+    assert len(cargo_calls) == 2
+    for args in cargo_calls:
+        assert "--tests" not in args
+        assert "--examples" not in args
+        assert "--bins" not in args
+        assert "--profile" in args
+        assert args[args.index("--profile") + 1] == "test"
+        bins = {args[i + 1] for i, arg in enumerate(args) if arg == "--bin"}
+        assert bins == {"client", "record"}
+        features = set(args[args.index("--features") + 1].split(","))
+        assert features == {
+            "game_play/driver",
+            "vellum_host/drive",
+            "tools",
+            "windows-sys/Win32_Graphics_Gdi",
+        }
 
 
 def test_swept_reuses_provided_baseline_and_reports_card_faults(

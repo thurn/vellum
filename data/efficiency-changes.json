@@ -2730,5 +2730,10 @@
     "label": "Phase card ingest reuses completed checkpoints when Ignite changes the Rust test thread count between runs.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Card ingest's UI step (`baseline()` and `build()` in `tools/src/vellum_tools/card_ingest/steps/ui.py`) now calls `client_cli.scoped_build(\"client\")` instead of `client_cli.shared_build()`, so clean and draft UI preparation compile only the `client` inspector and `record` recorder with the shared test-profile features and omit workspace `--tests`, other `--bins`, and `--examples`. On Dec 20, 2026 in `tree-01`, `scoped_build(\"client\")` built both tools in 100.85 s (warm 0.39 s), whereas `shared_build()` spent an extra 43.50 s afterward (warm 0.48 s) compiling unused workspace tests, binaries, and examples. Sweeping the `Island` fixture returned `recordings=9`, `tests=36`, `faults=0`, and `missing=0`.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

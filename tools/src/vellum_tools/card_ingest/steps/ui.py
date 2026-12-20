@@ -121,7 +121,7 @@ def build() -> str:
     done = card_check.command(BUILD_CLI)
     if done.returncode:
         return card_check.first_error(done.stdout + done.stderr)
-    if client_cli.shared_build():
+    if client_cli.scoped_build("client"):
         return "the client's recorder and inspector did not build"
     return ""
 
@@ -149,7 +149,7 @@ def ran(checks: list[str]) -> dict[str, Result]:
 def baseline() -> Path | str:
     """Builds the clean client recorder and inspector and snapshots the corpus signatures,
     or returns the error when building or snapshotting fails."""
-    if client_cli.shared_build():
+    if client_cli.scoped_build("client"):
         return "the client's recorder and inspector did not build"
     inspector = client_cli.program("client")
     recorder = client_cli.program("record")
