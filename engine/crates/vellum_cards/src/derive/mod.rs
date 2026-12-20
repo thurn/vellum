@@ -283,6 +283,9 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
     }
     generator.followed_positions();
     generator.late_openings();
+    for opening in witness::effect_openings(def) {
+        generator.play_recipe(&opening);
+    }
     generated
 }
 

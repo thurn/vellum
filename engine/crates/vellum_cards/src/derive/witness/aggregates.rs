@@ -52,7 +52,39 @@ const ARBOR_AND_FOREST: Witness = Witness {
     prelude: &[],
 };
 
-/// The witnesses of the greatest and distinct amounts `def` reads, each once.
+/// Two Grizzly Bears (2/2) under player 0's control: count is 2, while distinct powers and
+/// distinct names are each 1, and any multiplied count is above zero.
+const TWO_SAME_POWER: Witness = Witness {
+    words: "with two 2/2 creatures of the same name",
+    mine: &[
+        Permanent::new(names::GRIZZLY_BEARS),
+        Permanent::new(names::GRIZZLY_BEARS),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Three creatures of player 0's so that halving their count rounds up to 2 and down to 1.
+const ODD_CREATURES: Witness = Witness {
+    words: "with three creatures",
+    mine: &[
+        Permanent::new(names::EAGER_CADET),
+        Permanent::new(names::GRIZZLY_BEARS),
+        Permanent::new(names::SAVANNAH_LIONS),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// The witnesses of the greatest and distinct-land-type amounts `def` reads, each once.
 pub(super) fn aggregate_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let (mut greatest, mut domain) = (false, false);
     def.walk(&mut |node| match node {
@@ -68,6 +100,33 @@ pub(super) fn aggregate_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     }
     if domain {
         found.push(&ARBOR_AND_FOREST);
+    }
+    found
+}
+
+/// Later aggregate witnesses played after the standard openings so existing scenario numbers
+/// stay unchanged: distinct powers or names, scaled counts and halved odd amounts.
+pub(super) fn late_aggregate_witnesses(def: &CardDef) -> Vec<&'static Witness> {
+    let (mut same_power_or_name, mut halved) = (false, false);
+    def.walk(&mut |node| match node {
+        Node::Amount(Amount::Distinct(Quality::Power | Quality::Name, _)) => {
+            same_power_or_name = true;
+        }
+        Node::Amount(Amount::Times(_, of) | Amount::Plus(_, of))
+            if matches!(of, Amount::Count(_)) =>
+        {
+            same_power_or_name = true;
+        }
+        Node::Amount(Amount::Half { .. }) => halved = true,
+        _ => {}
+    });
+    let mut found = Vec::new();
+    if same_power_or_name {
+        found.push(&TWO_SAME_POWER);
+    }
+    if halved {
+        found.push(&ODD_CREATURES);
+        found.push(&super::PAYER_EXACT[19]);
     }
     found
 }

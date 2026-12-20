@@ -32,6 +32,7 @@ mod aggregates;
 mod combat;
 mod damage;
 mod devotion;
+mod effects;
 mod entry;
 mod evidence;
 mod followed;
@@ -45,6 +46,7 @@ mod regeneration;
 mod trigger;
 
 pub(in crate::derive) use combat::blocks_only_flying;
+pub(super) use effects::effect_openings;
 pub(super) use trigger::trigger_openings;
 
 use combat::FIGHT_PAIR;

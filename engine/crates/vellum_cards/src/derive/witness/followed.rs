@@ -5,8 +5,8 @@ use vellum_engine::card::{AbilityKind, Behavior, CardDef, Effect};
 use vellum_scenario::Action;
 use vellum_scenario_types::ME;
 
+use super::regeneration::{target_shields, DESTROY_ALL_CREATURES};
 use super::Witness;
-use super::regeneration::{DESTROY_ALL_CREATURES, target_shields};
 use crate::names;
 
 /// A position to play some of a card's openings from again, and what player 0 does after each.
@@ -61,5 +61,14 @@ pub(in crate::derive) fn followed(def: &'static CardDef) -> Vec<Followed> {
         only: None,
         then: None,
     }));
+    out.extend(
+        super::aggregates::late_aggregate_witnesses(def)
+            .into_iter()
+            .map(|witness| Followed {
+                witness,
+                only: None,
+                then: None,
+            }),
+    );
     out
 }

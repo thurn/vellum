@@ -198,6 +198,42 @@ fn assert_no_generated_survivors(cases: &[(&str, Kind)]) {
     }
 }
 
+#[test]
+fn effect_amounts_counters_and_sequence_steps_regressions() {
+    let cases = [
+        // Winning a clash distinguishes omitting the clash, the won-clash condition, and the may.
+        ("Whirlpool Whelm", Kind::SequenceStep),
+        ("Whirlpool Whelm", Kind::EffectCondition),
+        ("Whirlpool Whelm", Kind::May),
+        // Sacrificing another creature triggers the sacrifice ability and exposes its amounts and steps.
+        ("Fleshtaker", Kind::Amount),
+        ("Fleshtaker", Kind::SequenceStep),
+        // Evolve with larger creatures exposes the counter amount and +1/+1 vs -1/-1 kind.
+        ("Experiment One", Kind::Amount),
+        ("Experiment One", Kind::PlacedCounter),
+    ];
+    for (card, kind) in cases {
+        let def = CARDS.get(card).expect("regression card has a definition");
+        let scenarios: Vec<_> = generated_for(card).collect();
+        let baseline = expected(scenarios.clone());
+        assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
+        let matching: Vec<_> = mutants(def)
+            .into_iter()
+            .filter(|m| m.kind == kind)
+            .collect();
+        assert!(!matching.is_empty(), "{card}: expected {kind:?} mutants");
+        let survivors: Vec<_> = matching
+            .into_iter()
+            .filter(|m| !killed_as(m.def, &baseline, Seen::ByOracles))
+            .map(|m| format!("{}: {}", m.node, m.neighbour))
+            .collect();
+        assert!(
+            survivors.is_empty(),
+            "{card}: surviving {kind:?} mutants in generated scenarios alone: {survivors:?}"
+        );
+    }
+}
+
 /// A regeneration shield changes nothing a snapshot shows until something destroys what it
 /// protects, and a shield on a creature never meets "destroy target Equipment". Each mutant here
 /// survived every generated scenario until the generator played its card again from a position
