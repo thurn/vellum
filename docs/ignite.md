@@ -6033,13 +6033,20 @@ While the hub cannot be reached:
 
 ### Dashboard actions
 
-The dashboard's settings menu (the gear at the right of the header) can hold
-buttons that run a command on one machine, such as building the app and
-installing it on a phone paired with that machine. `[actions]` in `ignite.toml`
-lists them: each `[[actions.run]]` has an `id`, a `label`, the `machine` that
-runs it, the `command` (a program and its arguments, read by no shell), the
-`steps` the command goes through, and `limit_minutes`, after which the command
-is ended and the run counts as failed (60 when unset).
+The dashboard gear opens three dialogs. Settings holds the theme choice. Builds
+installs the app on a device or publishes an update or installer. Debug links to
+Fleet and Checks and runs scheduled commands on demand. The hub lists commands
+only on its private listener.
+
+The Builds dialog groups buttons under the `heading` from `[actions]` unless an
+action specifies its own `group`. An optional `confirm` question asks the user
+before the browser requests a run. Both publish buttons ask for confirmation
+because they update the public channel.
+
+`[actions]` in `ignite.toml` lists them: each `[[actions.run]]` has an `id`, a
+`label`, the `machine` that runs it, the `command` (a program and its arguments,
+read by no shell), the `steps` the command goes through, and `limit_minutes`,
+after which the command is ended and the run counts as failed (60 when unset).
 
 An action may also run on a schedule, as if someone pressed its button:
 
