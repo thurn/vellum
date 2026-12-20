@@ -23,7 +23,7 @@ use vellum_engine::card::{AbilityKind, ObjectAbility};
 use vellum_engine::profile::Limits;
 use vellum_engine::{
     Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Outcome, Profile, Replay,
-    Scratch, Seat, StallReason, State, Step, apply, next,
+    Scratch, Seat, StallReason, State, Step, StepPosition, apply, next,
 };
 
 use super::plan::{PLAN_TURNS, Plan};
@@ -164,19 +164,60 @@ enum Mode {
     Branching,
     /// The opponent played a land. Try spells and activations, but no more land plays.
     AfterLand,
+    /// The opponent made a response at this stack depth. Pass the extra priority
+    /// windows it opens without consuming answers planned for after it.
+    Responding {
+        step: StepPosition,
+        depth: usize,
+        passes: u8,
+    },
     /// Passes: the branch's one response is made.
     Passive,
 }
 
+impl Mode {
+    // A response such as cycling opens priority while it is on the stack. When
+    // it resolves, players who passed before the response get priority again.
+    // Neither window should consume the proof's next answer. Some windows pass
+    // automatically, so we may already be at the next step or down the stack.
+    fn extra_priority<L: Layout>(&mut self, s: &State<L>, d: &Decision<L>) -> bool {
+        let Self::Responding {
+            step,
+            depth,
+            passes,
+        } = *self
+        else {
+            return false;
+        };
+        if s.step_position() != step || s.stack().len() < depth {
+            *self = Self::Passive;
+        } else if d.kind == DecisionKind::Priority {
+            if s.stack().len() > depth || s.turn().passes() < passes {
+                return true;
+            }
+            *self = Self::Passive;
+        }
+        false
+    }
+}
+
 impl<L: Layout> Check<'_, L> {
     /// Plays `plan` on from `d` in `s` to the end of the game or the plan, in `mode`.
-    fn play(&mut self, s: &mut State<L>, mut plan: Plan<L>, d: Decision<L>, mode: Mode) -> Verdict {
+    fn play(
+        &mut self,
+        s: &mut State<L>,
+        mut plan: Plan<L>,
+        d: Decision<L>,
+        mut mode: Mode,
+    ) -> Verdict {
         let mut d = d;
         loop {
             if self.x.counts.decision_work() >= self.limit {
                 return Verdict::Out;
             }
-            let c = if d.decider == self.me {
+            let c = if mode.extra_priority(s, &d) {
+                passive(&d)
+            } else if d.decider == self.me {
                 if d.len() < 2 {
                     Choice(0)
                 } else if off_plan(d.kind) {
@@ -191,7 +232,9 @@ impl<L: Layout> Check<'_, L> {
                     }
                 }
             } else {
-                if !matches!(mode, Mode::Passive) && d.kind == DecisionKind::Priority {
+                if matches!(mode, Mode::Branching | Mode::AfterLand)
+                    && d.kind == DecisionKind::Priority
+                {
                     match self.responses(s, &plan, &d, mode) {
                         Verdict::Held => {}
                         v => return v,
@@ -250,7 +293,11 @@ impl<L: Layout> Check<'_, L> {
             let after = if matches!(d.candidates.option(c), Some(Opt::PlayLand(_))) {
                 Mode::AfterLand
             } else {
-                Mode::Passive
+                Mode::Responding {
+                    step: s.step_position(),
+                    depth: s.stack().len(),
+                    passes: s.turn().passes(),
+                }
             };
             let mut branch = s.clone();
             self.x.counts.copied();

@@ -11,7 +11,7 @@ use crate::combat;
 use crate::rollout::RolloutPolicy;
 use crate::trees::{Kept, passes_own_stack, passes_quiet_main};
 use crate::{Agent, AgentDecision, ExpertAgent, Search};
-use vellum_engine::card::Purpose;
+use vellum_engine::card::{Purpose, Quantities};
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Zone,
 };
@@ -122,6 +122,44 @@ impl<L: Layout> LongSearch<L> {
         }
     }
 
+    /// The answer at a decision the agent can settle without searching once
+    /// it has checked for a proven win.
+    fn direct_answer(&self, obs: Observation<'_, L>, d: &Decision<L>) -> Option<Choice> {
+        let options = self.settings.family.options;
+        // A rollout cannot build a pile, so its result cannot tell us whether
+        // to put the pile spell back or mulligan a hand that can cast it.
+        let library_goal = || {
+            options.goals
+                && self
+                    .table
+                    .win_goal(d.player)
+                    .contains(Quantities::OWN_LIBRARY)
+        };
+        let opening = (d.kind == DecisionKind::KeepOrMulligan
+            || d.prompt.purpose == Purpose::PutOnBottom)
+            && library_goal();
+        if options.sure
+            && (opening
+                || d.kind == DecisionKind::ChooseUpTo
+                || (d.kind == DecisionKind::YesNo && d.prompt.purpose == Purpose::MaySearch))
+        {
+            return Some(self.root().choose(&self.table, obs, d));
+        }
+        if passes_quiet_main(obs, d) {
+            // Passing in the first main phase normally commits us to passing here.
+            // Rollouts that cannot build a pile can overvalue waiting even with a
+            // land available. Take the last land drop before giving up the turn.
+            if library_goal() {
+                let c = self.root().choose(&self.table, obs, d);
+                if matches!(d.candidates.option(c), Some(Opt::PlayLand(_))) {
+                    return Some(c);
+                }
+            }
+            return Some(Choice(0));
+        }
+        passes_own_stack(obs, d).then_some(Choice(0))
+    }
+
     /// The answer to `d` past the prover: the shortcuts and the search. `held`, an answer the
     /// threat check found to stop an opponent's proven win, is the anchor's default answer,
     /// and the guard holds it against every other answer of the search.
@@ -140,14 +178,8 @@ impl<L: Layout> LongSearch<L> {
         {
             return c;
         }
-        if self.settings.family.options.sure
-            && (d.kind == DecisionKind::ChooseUpTo
-                || (d.kind == DecisionKind::YesNo && d.prompt.purpose == Purpose::MaySearch))
-        {
-            return self.root().choose(&self.table, obs, d);
-        }
-        if passes_own_stack(obs, d) || passes_quiet_main(obs, d) {
-            return Choice(0);
+        if let Some(c) = self.direct_answer(obs, d) {
+            return c;
         }
         let method = self.settings.family.method;
         if matches!(method, Method::Turn | Method::TurnBudget)

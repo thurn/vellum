@@ -111,7 +111,8 @@ pub struct Rules {
     /// empties its caster's library ([`crate::CardInfo::empties_own`]), whose payoff a
     /// rollout cannot plan, pick the cards most relevant to a win when a search reaches
     /// beyond the library, and count a spell that wins or empties its caster's library as
-    /// worth countering.
+    /// worth countering. Keep a pile spell and its mana in the opening hand,
+    /// and save an enters trigger that wins on library size for a short library.
     pub goals: bool,
 }
 

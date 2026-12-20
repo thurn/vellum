@@ -16,257 +16,8 @@ use vellum_search::{
     Rules, Settings,
 };
 
-fn prove(scenario: &Scenario) {
-    vellum_scenario::run(&CARDS, scenario).unwrap_or_else(|error| panic!("{error}"));
-}
-
-/// Picks the five cards of a pile, then orders them top first.
-const fn pile(cards: [&'static str; 5]) -> [Action; 9] {
-    [
-        ME.picks(cards[0]),
-        ME.picks(cards[1]),
-        ME.picks(cards[2]),
-        ME.picks(cards[3]),
-        ME.picks(cards[4]),
-        ME.picks(cards[0]),
-        ME.picks(cards[1]),
-        ME.picks(cards[2]),
-        ME.picks(cards[3]),
-    ]
-}
-
-const FILLER: [&str; 5] = [PLAINS, MOUNTAIN, FOREST, TUNDRA, COUNTERSPELL];
-
-#[test]
-fn doomsday_flow_state_takes_two_of_the_top_three_with_an_instant_and_a_sorcery() {
-    const PILE: [Action; 9] = pile(FILLER);
-    const TWO: Scenario = Scenario::new("Ritual, Doomsday, a second Ritual, then Flow State")
-        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, ISLAND, ISLAND])
-        .hand(P0, &[DARK_RITUAL, DARK_RITUAL, DOOMSDAY, FLOW_STATE])
-        .library(P0, &FILLER)
-        .actions(&[
-            ME.casts(DARK_RITUAL),
-            Resolve,
-            ME.casts(DOOMSDAY),
-            Resolve,
-            PILE[0],
-            PILE[1],
-            PILE[2],
-            PILE[3],
-            PILE[4],
-            PILE[5],
-            PILE[6],
-            PILE[7],
-            PILE[8],
-            ME.has_cards(Zone::Library, 5),
-            ME.has(Zone::Graveyard, DOOMSDAY, 1),
-            ME.casts(DARK_RITUAL),
-            Resolve,
-            ME.has(Zone::Graveyard, DARK_RITUAL, 1),
-            ME.casts(FLOW_STATE),
-            Resolve,
-            ME.picks(PLAINS),
-            ME.picks(MOUNTAIN),
-            ME.has(Zone::Hand, PLAINS, 1),
-            ME.has(Zone::Hand, MOUNTAIN, 1),
-            ME.has_cards(Zone::Library, 3),
-        ]);
-    prove(&TWO);
-}
-
-#[test]
-fn doomsday_flow_state_takes_what_is_left_of_a_short_library() {
-    const SHORT: Scenario = Scenario::new("Flow State with two cards left and both types")
-        .battlefield(P0, &[ISLAND, ISLAND])
-        .hand(P0, &[FLOW_STATE])
-        .graveyard(P0, &[DARK_RITUAL, DOOMSDAY])
-        .library(P0, &[PLAINS, MOUNTAIN])
-        .actions(&[
-            ME.casts(FLOW_STATE),
-            Resolve,
-            ME.has(Zone::Hand, PLAINS, 1),
-            ME.has(Zone::Hand, MOUNTAIN, 1),
-            ME.has_cards(Zone::Library, 0),
-        ]);
-    prove(&SHORT);
-}
-
-#[test]
-fn doomsday_zero_mana_cyclers_empty_the_pile_and_thassas_oracle_wins() {
-    const CRACK: Scenario =
-        Scenario::new("Cycle five cards with the Oracle's trigger on the stack")
-            .battlefield(P0, &[ISLAND, ISLAND, SWAMP, SWAMP])
-            .hand(
-                P0,
-                &[
-                    THASSAS_ORACLE,
-                    STREET_WRAITH,
-                    STREET_WRAITH,
-                    STREET_WRAITH,
-                    EDGE_OF_AUTUMN,
-                    EDGE_OF_AUTUMN,
-                ],
-            )
-            .library(P0, &[ISLAND; 5])
-            .actions(&[
-                ME.casts(THASSAS_ORACLE),
-                Resolve,
-                ME.activates(STREET_WRAITH, 0),
-                ME.activates(STREET_WRAITH, 0),
-                ME.activates(STREET_WRAITH, 0),
-                ME.life(14),
-                ME.activates(EDGE_OF_AUTUMN, 1),
-                ME.picks(SWAMP),
-                ME.activates(EDGE_OF_AUTUMN, 1),
-                ME.picks(SWAMP),
-                Resolve,
-                Resolve,
-                Resolve,
-                Resolve,
-                Resolve,
-                ME.has_cards(Zone::Library, 0),
-                Resolve,
-                wins(ME),
-            ]);
-    const FIZZLE: Scenario = Scenario::new("Edge of Autumn cast with five lands finds nothing")
-        .battlefield(P0, &[FOREST; 5])
-        .hand(P0, &[EDGE_OF_AUTUMN])
-        .library(P0, &[PLAINS, ISLAND])
-        .actions(&[
-            ME.casts(EDGE_OF_AUTUMN),
-            Resolve,
-            ME.has_cards(Zone::Battlefield, 5),
-            ME.has_cards(Zone::Library, 2),
-        ]);
-    prove(&CRACK);
-    prove(&FIZZLE);
-}
-
-#[test]
-fn doomsday_personal_tutor_puts_doomsday_on_top_and_consider_keeps_or_bins_it() {
-    const LIBRARY: [&str; 4] = [PLAINS, DOOMSDAY, MOUNTAIN, FOREST];
-    const KEEP: Scenario = Scenario::new("Consider keeps the tutored Doomsday and draws it")
-        .battlefield(P0, &[ISLAND, ISLAND])
-        .hand(P0, &[PERSONAL_TUTOR, CONSIDER])
-        .library(P0, &LIBRARY)
-        .actions(&[
-            ME.casts(PERSONAL_TUTOR),
-            Resolve,
-            ME.picks_up_to(DOOMSDAY),
-            ME.library_top(&[DOOMSDAY]),
-            ME.casts(CONSIDER),
-            Resolve,
-            ME.done_picking(),
-            ME.has(Zone::Hand, DOOMSDAY, 1),
-        ]);
-    const BIN: Scenario = Scenario::new("Consider bins the tutored Doomsday")
-        .battlefield(P0, &[ISLAND, ISLAND])
-        .hand(P0, &[PERSONAL_TUTOR, CONSIDER])
-        .library(P0, &LIBRARY)
-        .actions(&[
-            ME.casts(PERSONAL_TUTOR),
-            Resolve,
-            ME.picks_up_to(DOOMSDAY),
-            ME.casts(CONSIDER),
-            Resolve,
-            ME.picks_up_to(DOOMSDAY),
-            ME.has(Zone::Graveyard, DOOMSDAY, 1),
-            ME.has_cards(Zone::Hand, 1),
-        ]);
-    prove(&KEEP);
-    prove(&BIN);
-}
-
-#[test]
-fn doomsday_flusterstorm_with_three_spells_before_it_makes_four_taxes() {
-    const WAR: Scenario = Scenario::new("Flusterstorm copies tax Force of Negation")
-        .battlefield(P0, &[SWAMP, SWAMP, ISLAND])
-        .hand(P0, &[DARK_RITUAL, DOOMSDAY, FLUSTERSTORM])
-        .library(P0, &FILLER)
-        .battlefield(P1, &[ISLAND; 7])
-        .hand(P1, &[FORCE_OF_NEGATION])
-        .actions(&[
-            ME.casts(DARK_RITUAL),
-            Resolve,
-            ME.casts(DOOMSDAY),
-            ME.passes(),
-            THEM.casts(FORCE_OF_NEGATION),
-            ME.casts(FLUSTERSTORM),
-            ME.targets(FORCE_OF_NEGATION),
-            Resolve,
-            ME.targets(FORCE_OF_NEGATION),
-            ME.targets(FORCE_OF_NEGATION),
-            ME.targets(FORCE_OF_NEGATION),
-            stack(6),
-            Resolve,
-            THEM.no(),
-            THEM.has(Zone::Graveyard, FORCE_OF_NEGATION, 1),
-        ]);
-    prove(&WAR);
-}
-
-#[test]
-fn doomsday_voice_of_victory_stops_every_counterspell_on_the_controllers_turn() {
-    const VOICE: &str = VOICE_OF_VICTORY;
-    const PILE: [Action; 9] = pile(FILLER);
-    const LOCK: Scenario = Scenario::new("The opponent cannot answer Doomsday on our turn")
-        .battlefield(P0, &[VOICE, SWAMP, SWAMP])
-        .hand(P0, &[DARK_RITUAL, DOOMSDAY])
-        .library(P0, &FILLER)
-        .battlefield(P1, &[ISLAND; 4])
-        .hand(P1, &[FORCE_OF_WILL, FORCE_OF_NEGATION, FLUSTERSTORM])
-        .actions(&[
-            ME.casts(DARK_RITUAL),
-            // Nobody can respond, so the opponent is never given priority with the spell.
-            Resolve,
-            ME.has(Zone::Graveyard, DARK_RITUAL, 1),
-            ME.casts(DOOMSDAY),
-            Resolve,
-            PILE[0],
-            PILE[1],
-            PILE[2],
-            PILE[3],
-            PILE[4],
-            PILE[5],
-            PILE[6],
-            PILE[7],
-            PILE[8],
-            ME.has(Zone::Graveyard, DOOMSDAY, 1),
-        ]);
-    const UNLOCK: Scenario = Scenario::new("The opponent answers on their own turn")
-        .at(2, P1, TurnStep::PrecombatMain)
-        .battlefield(P0, &[VOICE, ISLAND, ISLAND])
-        .hand(P0, &[FLUSTERSTORM])
-        .battlefield(P1, &[ISLAND, ISLAND])
-        .hand(P1, &[PONDER])
-        .actions(&[
-            THEM.casts(PONDER),
-            ME.casts(FLUSTERSTORM),
-            ME.targets(PONDER),
-            Resolve,
-            THEM.no(),
-            THEM.has(Zone::Graveyard, PONDER, 1),
-        ]);
-    const BEATDOWN: Scenario =
-        Scenario::new("Voice of Victory's Warriors are sacrificed at the end")
-            .battlefield(P0, &[VOICE])
-            .actions(&[
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(VOICE),
-                Resolve,
-                ME.attacking(WARRIOR_TOKEN, 2),
-                advance_to(1, TurnStep::End),
-                Resolve,
-                ME.controls(WARRIOR_TOKEN, 0),
-                THEM.life(17),
-            ]);
-    prove(&LOCK);
-    prove(&UNLOCK);
-    prove(&BEATDOWN);
-}
-
-const WARRIOR_TOKEN: &str = "Warrior Token";
+mod cards;
+mod plans;
 
 /// A decklist as owned entries.
 type Cards = Vec<(u8, &'static str)>;
@@ -353,18 +104,22 @@ fn doomsday_seeded_mainboard_and_sideboarded_games_finish() {
     }
 }
 
-/// Whether the Doomsday mirror of game `seed`, dealt as `just play greedy greedy --deck
-/// legacy-doomsday` deals it and played by the rollout policy with `rules` on both seats,
-/// casts Doomsday before it ends or reaches 3,000 decisions.
-fn mirror_casts_doomsday(seed: u64, rules: Rules) -> bool {
+fn mirror_table() -> GameTable {
     let deck = named("legacy-doomsday").unwrap();
-    let t = GameTable::with_sideboards(
+    GameTable::with_sideboards(
         Format::CONSTRUCTED,
         &CARDS,
         [deck.list, deck.list],
         [deck.sideboard, deck.sideboard],
     )
-    .unwrap();
+    .unwrap()
+}
+
+/// Whether the Doomsday mirror of game `seed`, dealt as `just play greedy greedy --deck
+/// legacy-doomsday` deals it and played by the rollout policy with `rules` on both seats,
+/// casts Doomsday before it ends or reaches 3,000 decisions.
+fn mirror_casts_doomsday(seed: u64, rules: Rules) -> bool {
+    let t = mirror_table();
     let policy = RolloutPolicy::with_rules(&t, Knowledge::Tuned, rules);
     let mut s = State::<Small>::deal(&t, seed, Profile::SMART).unwrap();
     let mut x = Scratch::new();
@@ -733,4 +488,181 @@ fn the_guard_holds_a_land_play_against_passing() {
     }
 }
 
-mod plans;
+fn goldfish_settings() -> Settings {
+    Settings {
+        family: Family {
+            options: Options {
+                prove: true,
+                goals: true,
+                ..DEEP_SEARCHER.options
+            },
+            ..DEEP_SEARCHER
+        },
+        // Enough for the prover's sixteenth and the plan check's replays in sixteen worlds.
+        work: 200_000,
+        threads: 1,
+        miniature: None,
+    }
+}
+
+/// In seed 6 the agent held two Forces while trying to win with Ritual and Doomsday.
+/// A cycler in the opposing hand gives it another chance to respond, even though
+/// cycling does nothing to the pile. Give every sampled hand that response.
+#[test]
+fn goldfish_can_build_the_pile_past_an_opponents_cycling() {
+    const HAND: [&str; 5] = [DARK_RITUAL, DOOMSDAY, FORCE_OF_WILL, FORCE_OF_WILL, ISLAND];
+    const OUT: [&str; 2] = [UNDERCITY_SEWERS, UNDERGROUND_SEA];
+    let mut owned = HAND.to_vec();
+    owned.extend(OUT);
+    let scenario = Scenario::new("Ritual into Doomsday against a cycler")
+        .battlefield(P0, &OUT)
+        .hand(P0, &HAND)
+        .library(P0, rest_of(LEGACY_DOOMSDAY, &owned).leak())
+        .hand(P1, &[STREET_WRAITH])
+        .library(P1, &[STREET_WRAITH; 4]);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    let mut x = Scratch::new();
+    let mut settings = goldfish_settings();
+    // Replay cycling at every priority over two turns, as in the benchmark.
+    settings.work = 3_000_000;
+    settings.miniature = Some(vellum_search::Miniature {
+        pimc_worlds: 1,
+        scoring_worlds: 1,
+    });
+    let mut agent = LongSearch::<Small>::new(&t, settings, 6);
+    let mut at = AgentDecision(0);
+    let first = s.turn().number();
+    loop {
+        let d = match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Over(outcome) => {
+                assert_eq!(outcome, vellum_engine::Outcome::Win(P0));
+                assert_eq!(agent.prover_stats().completed, 1);
+                return;
+            }
+            Step::Decide(d) => d,
+        };
+        assert!(s.turn().number() <= first + 2);
+        let obs = observe(&s, &t, &mut x, d.decider);
+        let c = if d.decider == P0 {
+            let c = agent.choose(obs, &d, at);
+            if at == AgentDecision(0) {
+                assert_eq!(agent.prover_stats().proofs, 1);
+                assert!(agent.follows_plan(), "{:?}", agent.prover_stats());
+            }
+            at = at.next();
+            c
+        } else {
+            vellum_search::PassAgent.choose(obs, &d, at)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
+}
+
+/// Seed 18 passed with a freshly drawn Island as its only play, twice.
+#[test]
+fn goldfish_plays_the_island_after_a_quiet_first_main() {
+    const POSITION: Scenario = Scenario::new("Island after Brainstorm")
+        .at(14, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SWAMP).tapped(),
+                Permanent::new(UNDERGROUND_SEA).tapped(),
+            ],
+        )
+        .hand(
+            P0,
+            &[
+                PERSONAL_TUTOR,
+                CONSIDER,
+                FORCE_OF_WILL,
+                ISLAND,
+                THASSAS_ORACLE,
+            ],
+        )
+        .library(P0, &[DOOMSDAY; 20])
+        .library(P1, &[ISLAND; 20]);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &POSITION).unwrap();
+    let mut x = Scratch::new();
+    let mut agent = LongSearch::<Small>::new(&t, goldfish_settings(), 18);
+    loop {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended before the second main phase");
+        };
+        assert_eq!(s.turn().active(), P0);
+        let obs = observe(&s, &t, &mut x, d.decider);
+        if d.decider == P0 && s.turn().step() == TurnStep::PostcombatMain {
+            let c = agent.choose(obs, &d, AgentDecision(0));
+            assert!(matches!(d.candidates.option(c), Some(Opt::PlayLand(_))));
+            return;
+        }
+        let pass = vellum_search::PassAgent.choose(obs, &d, AgentDecision(0));
+        apply(&mut s, &t, &mut x, &mut Replay, pass);
+    }
+}
+
+/// Seeds 0 and 23 spent the payoff as a creature while the library was still full.
+#[test]
+fn goldfish_saves_the_oracle_for_a_short_library() {
+    for (library, cast) in [(&[ISLAND; 48][..], false), (&[ISLAND; 2][..], true)] {
+        let scenario = Scenario::new("An Oracle and two blue sources")
+            .battlefield(P0, &[UNDERGROUND_SEA, UNDERGROUND_SEA])
+            .hand(P0, &[THASSAS_ORACLE])
+            .library(P0, library);
+        let mut live = Live::new(&CARDS, &scenario).unwrap();
+        let Step::Decide(d) = live.position(ME.casts(THASSAS_ORACLE)).unwrap() else {
+            panic!("the player has priority");
+        };
+        let t = live.table();
+        let policy = RolloutPolicy::with_rules(t, Knowledge::Tuned, goals());
+        let c = policy.choose(t, observe_of(&live), &d);
+        assert_eq!(
+            matches!(d.candidates.option(c), Some(Opt::Cast { .. })),
+            cast
+        );
+    }
+}
+
+/// Replay seed 0 up to the bottom picks. The champion put Dark Ritual and
+/// Doomsday back, then played Thassa's Oracle on turn two and won by damage.
+#[test]
+fn goldfish_keeps_the_pile_spell_after_three_mulligans() {
+    let t = mirror_table();
+    let mut s = State::<Small>::deal(&t, 0, Profile::SMART).unwrap();
+    let mut x = Scratch::new();
+    let mut agent = LongSearch::new(&t, goldfish_settings(), 0);
+    let mut picks = 0;
+    let mut mulligans = 0;
+    while picks < 3 {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("expected a mulligan decision");
+        };
+        let obs = observe(&s, &t, &mut x, d.decider);
+        let c = if d.decider != P0 {
+            vellum_search::PassAgent.choose(obs, &d, AgentDecision(0))
+        } else if d.kind == vellum_engine::DecisionKind::ChooseObject {
+            assert!(
+                d.object_candidates()
+                    .any(|slot| s.definition_name(&t, slot) == DOOMSDAY)
+            );
+            let c = agent.choose(obs, &d, AgentDecision(picks));
+            let name = s.definition_name(&t, d.candidates.object(c).unwrap());
+            assert_ne!(name, DOOMSDAY);
+            assert_ne!(name, DARK_RITUAL);
+            picks += 1;
+            c
+        } else {
+            let answer = match d.kind {
+                vellum_engine::DecisionKind::PlayOrDraw => Opt::Play,
+                vellum_engine::DecisionKind::KeepOrMulligan if mulligans < 3 => {
+                    mulligans += 1;
+                    Opt::Mulligan
+                }
+                vellum_engine::DecisionKind::KeepOrMulligan => Opt::Keep,
+                _ => panic!("unexpected opening decision"),
+            };
+            vellum_engine::Choice::at(d.candidates.options().position(|o| o == answer).unwrap())
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
+}

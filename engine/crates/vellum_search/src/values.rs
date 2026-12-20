@@ -7,7 +7,7 @@
 
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CardDef, CardShape, Condition, Duration, Effect, Face,
-    Keywords, Modification, Objects, Players, SpecIx, TriggerEvent, Types,
+    Keywords, Modification, Objects, Players, Quantities, SpecIx, TriggerEvent, Types,
 };
 use vellum_engine::query::DefinitionKey;
 use vellum_engine::{CardId, CardIx, GameTable, LargeCardIx, Zone};
@@ -54,6 +54,9 @@ pub struct CardInfo {
     pub empties_own: bool,
     /// Whether an ability of a face of it can win the game ([`Effect::wins_game`]).
     pub wins: bool,
+    /// Whether the front face has an enters trigger that checks its controller's
+    /// library for a win. Casting it early spends the trigger.
+    pub library_win_on_entry: bool,
 }
 
 impl CardInfo {
@@ -240,6 +243,10 @@ fn derive(def: &CardDef) -> CardInfo {
         wins_instead: abilities().any(vellum_engine::wins_instead_of_drawing),
         empties_own: abilities().any(|a| effect(a).is_some_and(Effect::empties_own_library)),
         wins: abilities().any(|a| effect(a).is_some_and(Effect::wins_game)),
+        library_win_on_entry: front.abilities.iter().any(|a| {
+            a.trigger().is_some_and(|t| t.is_this(TriggerEvent::Enters))
+                && effect(a).is_some_and(|e| e.win_reads().contains(Quantities::OWN_LIBRARY))
+        }),
     }
 }
 

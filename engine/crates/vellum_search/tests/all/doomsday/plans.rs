@@ -37,20 +37,7 @@ fn first_play(scenario: &Scenario) -> (Opt<Small>, ProverStats) {
         panic!("the game is over before it starts");
     };
     assert_eq!(d.decider, P0);
-    let settings = Settings {
-        family: Family {
-            options: Options {
-                prove: true,
-                goals: true,
-                ..DEEP_SEARCHER.options
-            },
-            ..DEEP_SEARCHER
-        },
-        // Enough for the prover's sixteenth and the plan check's replays in sixteen worlds.
-        work: 200_000,
-        threads: 1,
-        miniature: None,
-    };
+    let settings = goldfish_settings();
     let mut agent = LongSearch::new(&t, settings, 3);
     let choice = agent.choose(observe(&s, &t, &mut x, P0), &d, AgentDecision(0));
     (d.candidates.option(choice).unwrap(), agent.prover_stats())

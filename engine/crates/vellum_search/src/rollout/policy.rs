@@ -5,7 +5,7 @@ use std::cell::Cell;
 
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CastingOption, Castings, CostPart, Effect, Face, FaceIx,
-    Keywords, ObjectAbility, Objects, Players, TriggerEvent, Types,
+    Keywords, ObjectAbility, Objects, Players, Quantities, TriggerEvent, Types,
 };
 use vellum_engine::filter::Filter;
 use vellum_engine::layout::Queue;
@@ -29,6 +29,9 @@ mod sacrifice;
 mod special;
 pub(super) mod untap;
 pub(super) use special::special_choice;
+
+/// The keep score of a land while mana is scarce.
+const SCARCE_LAND: i32 = 80;
 
 /// Decisions one turn may have made before the policy stops casting spells and activating
 /// abilities, so a loop it keeps choosing (Aluren recasting a creature that returns to its hand)
@@ -122,6 +125,26 @@ impl<L: Layout> Policy<'_, L> {
         reason = "the policy's card knowledge reads the printed front face of a card it may play"
     )]
     pub(crate) fn in_hand(&self, slot: L::Slot) -> i32 {
+        // A rollout never casts a pile spell. Keep it for the prover, along
+        // with the mana to cast it. Its payoff can start in the library.
+        if self.rules.goals
+            && self.t.win_goal(self.me).contains(Quantities::OWN_LIBRARY)
+            && let Some(card) = self.obs.card(slot)
+        {
+            let info = self.values.get(card);
+            if info.empties_own
+                || (info.library_win_on_entry && self.obs.library(self.me).len() <= LIBRARY_LOW)
+            {
+                return self.value(slot).max(SCARCE_LAND);
+            }
+            if self.obs.turn().number() == 0
+                && let Some(a) = self.t.def(card).front().spell_ability()
+                && let Behavior::Data(e) = a.body()
+                && e.changes().contains(Quantities::MANA)
+            {
+                return self.value(slot).max(SCARCE_LAND - 1);
+            }
+        }
         if !self.is_land(slot) {
             return self.value(slot);
         }
@@ -136,7 +159,7 @@ impl<L: Layout> Policy<'_, L> {
         let lands = (mine(Zone::Hand) | mine(Zone::Battlefield))
             .filter(|s| self.is_land(s))
             .count();
-        let land = if lands > 5 { 5 } else { 80 };
+        let land = if lands > 5 { 5 } else { SCARCE_LAND };
         if spell {
             land.max(self.value(slot))
         } else {
@@ -311,7 +334,13 @@ impl<L: Layout> Policy<'_, L> {
         };
         let info = self.values.get(card);
         let f = self.t.def(card).face(face);
+        // Save a one-shot library win until the library is low. The prover can
+        // still play it earlier whenever it finds a winning line.
         if self.rules.never_casts(info)
+            || (self.rules.goals
+                && face == FaceIx::FRONT
+                && info.library_win_on_entry
+                && self.obs.library(self.me).len() > LIBRARY_LOW)
             || (info.wheel && self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count() > 3)
         {
             return 0;

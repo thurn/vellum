@@ -110,7 +110,9 @@ pub struct Options {
     /// Try unvisited children in descending order of their greedy scores, including at the root.
     pub order: bool,
     /// With the anchor, let the rollout policy answer choices of up to a number of
-    /// objects and offers to search a library without planting a tree.
+    /// objects and offers to search a library without planting a tree. With
+    /// `goals`, also let it keep opening hands and choose mulligan bottoms
+    /// when a win depends on the size of the player's library.
     pub sure: bool,
     /// Check a tree's guarded challenger against the default in fresh worlds with paired rollouts.
     pub paired: bool,

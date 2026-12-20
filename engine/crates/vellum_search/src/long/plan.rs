@@ -93,7 +93,7 @@ impl<L: Layout> Plan<L> {
         let choice = if let Some(c) = find(d, &answer) {
             c
         } else {
-            let (c, other) = alike(obs, d, &answer)?;
+            let (c, other) = alike(obs, d, &answer, &self.found)?;
             // The copy given stands for the one the line named, and that one for it.
             if let Some((key, real)) = real {
                 for (_, r) in &mut self.found {
@@ -146,18 +146,27 @@ fn candidate_slot<L: Layout>(d: &Decision<L>, c: Choice) -> Option<L::Slot> {
 /// ([`interchangeable`]), with that slot. Of interchangeable cards the engine offers one, the
 /// first, which need not be the copy the line named: three Street Wraiths of a pile, one
 /// picked from the graveyard and two from the library, are one candidate when the pile is put
-/// in order.
+/// in order. When the last copies are all alike the engine orders them without
+/// asking. A different copy can then be in hand, with the one we expected still
+/// in the library. Swap the mappings of those two known copies too.
 fn alike<L: Layout>(
     obs: Observation<'_, L>,
     d: &Decision<L>,
     answer: &Answer<L>,
+    found: &[(Named<L>, L::Slot)],
 ) -> Option<(Choice, L::Slot)> {
     let slot = answer.slot()?;
     (0..d.len()).find_map(|i| {
         let c = Choice::at(i);
         let other = candidate_slot(d, c)?;
         let fits = other != slot
-            && interchangeable(obs.shown(), slot, other)
+            && (interchangeable(obs.shown(), slot, other)
+                || (obs.object(slot).zone() == Zone::Library
+                    && obs.object(other).zone() == Zone::Hand
+                    && obs.object(slot).owner() == obs.object(other).owner()
+                    && obs.card(slot).is_some()
+                    && obs.card(slot) == obs.card(other)
+                    && found.iter().any(|&(_, real)| real == other)))
             && find(d, &retarget(answer, other)) == Some(c);
         fits.then_some((c, other))
     })
