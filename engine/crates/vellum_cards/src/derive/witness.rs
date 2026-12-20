@@ -34,6 +34,7 @@ mod damage;
 mod devotion;
 mod entry;
 mod evidence;
+mod followed;
 mod keyed;
 mod keywords;
 mod library;
@@ -47,6 +48,7 @@ pub(in crate::derive) use combat::blocks_only_flying;
 pub(super) use trigger::trigger_openings;
 
 use combat::FIGHT_PAIR;
+pub(super) use followed::followed;
 use keywords::{
     CHANGED_TOUGHNESS, MANA_TO_TRANSFORM, ONE_CREATURE_TOKEN, ROLE_ON_CREATURE, TIED_CREATURES,
     TWO_CREATURE_TOKENS,

@@ -19,7 +19,7 @@ use super::play::Stimulus;
 use super::witness::Witness;
 use crate::{names, props};
 
-mod partners;
+pub(super) mod partners;
 pub(super) mod targets;
 
 pub(super) use partners::printed;

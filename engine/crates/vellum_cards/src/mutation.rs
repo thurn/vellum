@@ -93,12 +93,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
          target is optional",
     ),
     (
-        "Woodfall Primus",
-        "ability 0",
-        "Regeneration::Forbidden",
-        "it destroys a noncreature permanent, and the only regeneration shields in the pool come from Death Ward, which targets a creature, so no noncreature permanent ever has a shield for \"can't be regenerated\" to remove",
-    ),
-    (
         "Trove Tracker",
         "ability 1",
         "Players::You",

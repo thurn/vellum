@@ -281,6 +281,7 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
     {
         generator.play_recipe(&opening);
     }
+    generator.followed_positions();
     generated
 }
 
@@ -372,6 +373,43 @@ impl Generator<'_> {
                 {
                     let label = format!("{label} {} with {detail}", place.words());
                     self.opening(place, &start, &[], &label, &stimuli, &mut seen);
+                }
+                self.generated.failures.truncate(failures);
+            }
+        }
+    }
+
+    /// Play openings again from each position of [`witness::followed`] with filter partners:
+    /// those it names, or every one, each followed by what it says player 0 does next.
+    fn followed_positions(&mut self) {
+        let def = self.def;
+        for followed in witness::followed(def) {
+            let witness = followed.witness;
+            if witness.cards().any(|card| card == def.name) {
+                continue;
+            }
+            for place in Place::of(def) {
+                if matches!(place, Place::Mana(..)) || early(def, place) {
+                    continue;
+                }
+                // The filter partners pay a cost such as "Sacrifice a Goblin" and give a target
+                // filter candidates the witness lacks.
+                let start = start(def, place, Some(witness));
+                let start = with_filter_partners(def, place, &start).unwrap_or(start);
+                // As in `target_positions`, a run that the added objects make unplayable says
+                // nothing about the card.
+                let failures = self.generated.failures.len();
+                let mut seen = BTreeSet::new();
+                let preamble = preamble(def, place);
+                for (label, mut stimuli) in
+                    openings(self.cards, def, place, &start, witness.prelude, &preamble)
+                {
+                    if (followed.only.as_ref()).is_some_and(|only| !only.contains(&label)) {
+                        continue;
+                    }
+                    stimuli.extend(followed.then.map(play::Stimulus::Try));
+                    let label = format!("{label} {} {}", place.words(), witness.words);
+                    self.opening(place, &start, witness.prelude, &label, &stimuli, &mut seen);
                 }
                 self.generated.failures.truncate(failures);
             }

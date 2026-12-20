@@ -192,6 +192,52 @@ fn trigger_event_subject_and_frequency_regressions() {
     }
 }
 
+/// A regeneration shield changes nothing a snapshot shows until something destroys what it
+/// protects, and a shield on a creature never meets "destroy target Equipment". Each mutant here
+/// survived every generated scenario until the generator played its card again from a position
+/// that shows it: Day of Judgment after the regeneration ability, and Reknit on the Equipment.
+/// Only scenarios from those positions kill it, in a way the oracles see.
+#[test]
+fn generated_scenarios_use_regeneration_shields() {
+    use crate::names;
+    for (card, neighbour, position) in [
+        // "Regenerate this creature" shielding the creature it is attached to: nothing.
+        (
+            names::DRUDGE_SKELETONS,
+            "Objects::AttachedTo",
+            "then destroy all creatures",
+        ),
+        // "Regenerate target artifact" shielding the Mender itself.
+        (
+            names::LOXODON_MENDER,
+            "Objects::This",
+            "then destroy all creatures",
+        ),
+        (
+            names::TURN_TO_DUST,
+            "Regeneration::Forbidden",
+            "with a regeneration shield on a filter partner",
+        ),
+    ] {
+        let def = CARDS.get(card).expect("the card has a definition");
+        let all = mutants(def);
+        let mutant = (all.iter())
+            .find(|m| m.neighbour == neighbour)
+            .unwrap_or_else(|| {
+                let names: Vec<&str> = all.iter().map(|m| m.neighbour.as_str()).collect();
+                panic!("{card} has no mutant {neighbour}, only {names:?}")
+            });
+        let killers: Vec<&str> = generated_for(card)
+            .filter(|&s| killed_as(mutant.def, &expected(vec![s]), Seen::ByOracles))
+            .map(|s| s.name)
+            .collect();
+        assert!(
+            !killers.is_empty() && killers.iter().all(|name| name.contains(position)),
+            "{card}: {neighbour} should die only in scenarios {position}: {killers:?}"
+        );
+    }
+}
+
 /// Counts actual kills, excluding hand-written scenarios and equivalences from the score.
 #[test]
 #[ignore = "reports generated-scenario mutation coverage for a developer measurement"]

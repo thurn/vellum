@@ -347,7 +347,7 @@ fn sides(filter: Filter) -> impl Iterator<Item = Seat> {
         .filter(move |seat| control_only || ownership[seat.index()] != Some(false))
 }
 
-pub(super) fn matches(
+pub(in crate::derive) fn matches(
     filter: Filter,
     seat: Seat,
     printed: &impl Fn(Filter) -> Option<bool>,
@@ -461,6 +461,25 @@ pub(in crate::derive) fn printed(
         | Filter::Not(_)
         | Filter::All(_)
         | Filter::AnyOf(_) => return None,
+    })
+}
+
+/// A permanent that `filter` accepts, tapped if it must be, whose name `used` refuses, with the
+/// player who controls it: player 1 where the filter lets either player control it. For a
+/// position that needs one more object an instruction of `source` can take.
+pub(in crate::derive) fn candidate(
+    source: &CardDef,
+    filter: Filter,
+    used: &impl Fn(&str) -> bool,
+) -> Option<(Seat, Permanent)> {
+    let seats: Vec<Seat> = sides(filter).collect();
+    seats.into_iter().rev().find_map(|seat| {
+        let accepts = |&(permanent, face): &(Permanent, &Face)| {
+            matches(filter, seat, &|part| {
+                printed(part, permanent, face, Zone::Battlefield)
+            }) == Some(true)
+        };
+        pick(source, used, true, accepts).map(|(permanent, _)| (seat, permanent))
     })
 }
 
