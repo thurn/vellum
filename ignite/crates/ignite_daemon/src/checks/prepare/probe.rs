@@ -1,5 +1,4 @@
-//! The landing gate's look at a family's newest listing before it builds a product to list the
-//! family afresh.
+//! Look at a family's newest listing before building a product to list the family afresh.
 //!
 //! A family whose listing reads a built product (`list_needs`, or `needs` without it) has to
 //! build that product before it can be listed, and only the listing says which checks exist and
@@ -13,16 +12,24 @@
 //! `ignite test` asks the same of the checks it names: in the week to 2026-12-18, agents' check
 //! commands built about 170 core-hours of products for families they then answered from the
 //! cache or did not run. A family whose named checks are all in its newest listing, each with a
-//! passing cached result, is taken from that listing and builds nothing to be listed. Each build
-//! left out this way is recorded as `build-skipped`, so the saving can be read in the build
-//! report.
+//! passing cached result, is taken from that listing and builds nothing to be listed.
+//!
+//! Tip and release-train rounds do the same when a family's listing inputs (`sources` and any
+//! `digest_inputs`) did not change since its newest listing, every required witness is still
+//! present, and every runnable check already has a fresh passing verdict. A tip round also
+//! keeps that listing under the tree's listing key so peer platforms reading foreign listings
+//! do not wait on a build. Each build left out this way is recorded as `build-skipped`, so the
+//! saving can be read in the build report.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-use ignite_core::ids::CheckName;
+use ignite_core::ids::{CheckName, InputHash};
+use ignite_core::inputs;
+use ignite_core::manifest::Adapter;
+use ignite_core::protocol::hub::{CheckState, ListingKey};
 use ignite_core::protocol::{Class, Outcome};
 
-use super::super::listings::{Listing, Origin};
+use super::super::listings::{Kept, Listing, Origin};
 use super::{CheckRun, Checks, Context, Family, OpenTree, Prepared, RunOptions};
 
 impl Checks {
@@ -37,6 +44,7 @@ impl Checks {
         ctx: &Context,
         tree: &OpenTree,
         among: &mut Vec<(&str, &Family)>,
+        hashes: &HashMap<String, InputHash>,
         options: &RunOptions,
         run: &mut CheckRun,
         only: Option<&HashSet<CheckName>>,
@@ -48,10 +56,22 @@ impl Checks {
                 return true;
             }
             match self.answered_by_newest_listing(ctx, tree, (name, family), options, only) {
-                Some(prepared) => {
+                Some((prepared, kept)) => {
                     let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
                     self.record_skipped_builds(ctx, tree, name, needs, options);
                     run.listings_kept += 1;
+                    if options.class == Class::Tip && only.is_none() {
+                        self.note_listed(name, &kept.checks);
+                        if let Some(hash) = hashes.get(name) {
+                            self.keep(
+                                ListingKey {
+                                    family: name.to_owned(),
+                                    hash: hash.clone(),
+                                },
+                                kept,
+                            );
+                        }
+                    }
                     answered.push(prepared);
                     false
                 }
@@ -61,31 +81,35 @@ impl Checks {
         answered
     }
 
-    /// The checks of `name` from its newest listing, when the landing gate would otherwise build
-    /// a product only to list them and that listing shows every check already passed at its
-    /// current inputs. `None` sends the family down the ordinary path: listed afresh, building
-    /// what its listing needs.
+    /// The checks of `name` from its newest listing, when preparing it would otherwise build a
+    /// product only to list them and that listing shows every runnable check already passed at
+    /// its current inputs. `None` sends the family down the ordinary path: listed afresh,
+    /// building what its listing needs.
     ///
     /// The newest listing may predate the change, so it is used only where a stale one cannot
-    /// make the gate run less than a fresh listing would:
+    /// skip an affected or newly added check:
     ///
     /// - Its sources hash must match the tree: no check's own inputs, nor any file in a
     ///   directory holding one, has changed since it was made. An edited, added or deleted check
     ///   file therefore always lists afresh.
-    /// - Every check must have a passing cached result for its key at the tree. One check left
-    ///   to run needs the product anyway, and then listing afresh costs only the listing. With
-    ///   `only` (the checks `ignite test` named), this holds for the family's named checks
-    ///   alone, and each of them must be in the listing: a name it lacks may be a new check.
+    /// - If any listed check carries a `digest`, the family must declare `digest_inputs` and
+    ///   their hash must match the tree, so an edit that can change a digest always lists
+    ///   afresh.
+    /// - A whole `nextest` family without `only` relies on per-package reuse instead (which
+    ///   hashes every package's own files, since `nextest` checks carry no per-check `inputs`).
+    /// - A family with `list_inputs` under `zero_extra_builds` whose exact listing hash missed
+    ///   had its `list_inputs` change, so it lists afresh when `only` is `None`.
+    /// - Every runnable check must have a passing cached result for its key at the tree (with
+    ///   exact key match in release-train mode). One check left to run needs the product
+    ///   anyway, and then listing afresh costs only the listing. With `only` (the checks
+    ///   `ignite test` named), this holds for the family's named checks alone, and each of them
+    ///   must be in the listing: a name it lacks may be a new check.
+    /// - In a tip or train round without `only`, every required witness or open regression in
+    ///   `tree.signals.required` for this family must still appear in the newest listing;
+    ///   otherwise the round lists afresh to decide authoritatively whether it was deleted.
     /// - Families whose listing is a sample or a subset are left out: a family listed per stage
-    ///   (`stage_history`), one the gate lists for the changed paths alone, and one whose listing
-    ///   depends on the machine (`machine_relative`). Their newest listing may hold fewer checks
-    ///   than this gate's listing would.
-    ///
-    /// - A tip round lists afresh, since it shares its listings with other machines.
-    ///
-    /// The listing is not kept under the tree's listing key, nor counted as authoritative, so a
-    /// later command that needs the family's exact checks, such as the candidate's tip round,
-    /// still lists it afresh.
+    ///   (`stage_history`), one the gate lists for the changed paths alone, and one whose
+    ///   listing depends on the machine (`machine_relative`).
     pub(super) fn answered_by_newest_listing(
         &self,
         ctx: &Context,
@@ -93,14 +117,17 @@ impl Checks {
         (name, family): (&str, &Family),
         options: &RunOptions,
         only: Option<&HashSet<CheckName>>,
-    ) -> Option<Prepared> {
+    ) -> Option<(Prepared, Kept)> {
         let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
         if options.rerun
-            || options.class == Class::Tip
             || needs.is_empty()
             || family.stage_history
             || family.machine_relative
             || tree.gate_paths.get(name).is_some()
+            || (family.adapter == Adapter::Nextest && only.is_none())
+            || (ctx.config.gate.zero_extra_builds
+                && !family.list_inputs.is_empty()
+                && only.is_none())
             || needs
                 .iter()
                 .all(|product| ctx.builds.current(&tree.id, product, &[]))
@@ -118,17 +145,34 @@ impl Checks {
         }) {
             return None;
         }
+        if options.class == Class::Tip
+            && only.is_none()
+            && tree
+                .signals
+                .required
+                .iter()
+                .filter(|c| c.family() == name)
+                .any(|c| !newest.checks.iter().any(|l| l.check == *c))
+        {
+            return None;
+        }
         if newest.checks.is_empty()
             || ctx.config.family_shares()
                 && super::retirement::check(self, name, &newest.checks).is_err()
         {
             return None;
         }
+        if newest.checks.iter().any(|c| c.digest.is_some()) {
+            let current = Self::digest_inputs_hash(ctx, tree, family)?;
+            if newest.digest_inputs.as_ref() != Some(&current) {
+                return None;
+            }
+        }
         let listing = Listing {
             partial: false,
-            checks: newest.checks,
+            checks: newest.checks.clone(),
             origin: Origin::Made { key: None },
-            reads: newest.reads,
+            reads: newest.reads.clone(),
         };
         let (keyed, broken, sources) = self.key_listing(ctx, tree, (name, family), &listing, None);
         if !broken.is_empty() || sources.as_ref() != Some(&newest.sources) {
@@ -139,17 +183,82 @@ impl Checks {
             keyed,
             broken,
         };
-        let hits = self.lookup(std::slice::from_ref(&prepared), options);
+        self.all_needed_checks_cached(
+            ctx,
+            tree,
+            (name, family),
+            &prepared,
+            options,
+            named.as_deref(),
+        )
+        .then_some((prepared, newest))
+    }
+
+    fn all_needed_checks_cached(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        (name, family): (&str, &Family),
+        prepared: &Prepared,
+        options: &RunOptions,
+        named: Option<&[&CheckName]>,
+    ) -> bool {
+        let hits = self.lookup(std::slice::from_ref(prepared), options);
+        let train = options.class == Class::Tip && ctx.config.effective_train().is_some();
+        let states = (options.class == Class::Tip && named.is_none())
+            .then(|| self.check_states(name).ok())
+            .flatten();
+        let is_off = |check: &CheckName| -> bool {
+            let Some(states) = states.as_ref() else {
+                return false;
+            };
+            if states.get(check) != Some(&CheckState::Off) {
+                return false;
+            }
+            !(train
+                && !family.builds
+                && (family.always
+                    || ctx.config.rules.is_protected(check.as_str())
+                    || tree.signals.required.contains(check)))
+        };
         prepared
             .keyed
             .iter()
             .zip(&hits)
             .filter(|(keyed, _)| {
-                named
-                    .as_ref()
-                    .is_none_or(|named| named.contains(&&keyed.listed.check))
+                named.is_none_or(|named| named.contains(&&keyed.listed.check))
+                    && (!train
+                        || named.is_some()
+                        || family.train_required()
+                        || tree.signals.required.contains(&keyed.listed.check))
+                    && !is_off(&keyed.listed.check)
             })
-            .all(|(_, hit)| hit.as_ref().is_some_and(|hit| hit.outcome == Outcome::Pass))
-            .then_some(prepared)
+            .all(|(keyed, hit)| {
+                hit.as_ref().is_some_and(|hit| {
+                    hit.outcome == Outcome::Pass && (!train || hit.key == keyed.key)
+                })
+            })
+    }
+
+    /// The hash of a family's `digest_inputs` in `tree`, or `None` when the family declares
+    /// none or they cannot be read.
+    pub(crate) fn digest_inputs_hash(
+        ctx: &Context,
+        tree: &OpenTree,
+        family: &Family,
+    ) -> Option<InputHash> {
+        if family.digest_inputs.is_empty() {
+            return None;
+        }
+        let paths =
+            inputs::resolve(&family.digest_inputs, None, &tree.graph, &tree.tracked).ok()?;
+        let ids = if paths.is_empty() {
+            Vec::new()
+        } else {
+            inputs::object_ids(ctx.git.as_ref(), &tree.path, &paths).ok()?
+        };
+        let mut ids = Self::listing_ids(ctx, tree, family, ids);
+        ids.sort();
+        Some(Self::sources_hash(&ids))
     }
 }

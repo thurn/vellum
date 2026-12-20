@@ -978,3 +978,137 @@ fn a_checking_round_stops_starting_families_when_superseded_by_a_revert() {
         "second family should not start once a revert superseded the candidate: {ran:?}"
     );
 }
+
+const CACHED_AND_EDITED_MANIFEST: &str = r#"
+[product.cached-lister]
+build = "make cached-lister"
+inputs = ["game_rules"]
+outputs = ["out-cached-lister"]
+
+[product.cached-deps]
+build = "make cached-deps"
+inputs = ["src/a.py"]
+outputs = ["out-cached-deps"]
+
+[product.edited-deps]
+build = "make edited-deps"
+inputs = ["data/core.json"]
+outputs = ["out-edited-deps"]
+
+[family.cached]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+needs = ["cached-deps"]
+list_needs = ["cached-lister"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["src/a.py"]
+
+[family.edited]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+needs = ["edited-deps"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["data/core.json"]
+"#;
+
+/// On a follow-up round whose diff touches only one family while another family's listing
+/// product moved, `TipVerifier` with `CheckTipWork` skips building the cached family's
+/// `tip-candidate` product while still building and verifying the affected family's checks.
+#[test]
+fn a_tip_round_skips_cached_family_listing_builds_while_verifying_affected_checks() {
+    use ignite_core::ids::{Oid, TreeId};
+    use ignite_core::traits::BuildResult;
+
+    use crate::checks::tip_test_world;
+    use crate::land::TestTrees;
+    use crate::land::env::GateTree;
+    use crate::tip::work::{CheckTipWork, RoundTree, TreeWait};
+
+    let (ctx, checks, git, hub, builds) = tip_test_world(
+        CACHED_AND_EDITED_MANIFEST,
+        &["src/a.py", "data/core.json"],
+        "{\"check\": \"cached:a\"}\n{\"check\": \"edited:b\"}\n",
+    );
+    git.set_tip("master", commit("aaaa000"));
+    git.set_object("game_rules", Oid::new("1".repeat(40)).unwrap());
+    git.set_object("src/a.py", Oid::new("a".repeat(40)).unwrap());
+    git.set_object("data/core.json", Oid::new("b".repeat(40)).unwrap());
+
+    let tree_id = TreeId::new("tree-01").unwrap();
+    let trees = TestTrees::default();
+    trees.landing.lock().unwrap().push(GateTree {
+        tree: tree_id.clone(),
+        path: PathBuf::from("/ignite-test-trees/tree-01"),
+    });
+    let work = Arc::new(CheckTipWork {
+        checks,
+        trees: Arc::new(trees),
+        landing_trees: 1,
+        tree_wait: TreeWait::default(),
+        round_tree: RoundTree::default(),
+    });
+    let mut verifier = TipVerifier::new(work, "m-1".to_owned());
+
+    // Round 1: verify `first` so both families are listed and cached.
+    let first = commit("bbbb000");
+    git.set_tip("staging", first.clone());
+    assert_eq!(verifier.verify(&ctx, &first).unwrap(), TipOutcome::Verified);
+    assert_eq!(git.tip("master").unwrap(), first);
+
+    // Round 2: a follow-up commit edits only `data/core.json` and moves `cached-lister`'s
+    // inputs (`game_rules`), leaving `cached`'s check inputs untouched and cached.
+    let second = commit("cccc000");
+    git.set_tip("staging", second.clone());
+    git.set_object("game_rules", Oid::new("2".repeat(40)).unwrap());
+    git.set_object("data/core.json", Oid::new("c".repeat(40)).unwrap());
+    for product in ["cached-lister", "cached-deps", "edited-deps"] {
+        builds.script(
+            &tree_id,
+            product,
+            BuildResult::Built {
+                usage: Usage::default(),
+                units: vec![],
+            },
+        );
+    }
+    let before_builds = builds.requests().len();
+    let before_records = hub.stored_records().len();
+
+    assert_eq!(
+        verifier.verify(&ctx, &second).unwrap(),
+        TipOutcome::Verified
+    );
+    assert_eq!(git.tip("master").unwrap(), second);
+
+    let all_builds = builds.requests();
+    let round_builds: Vec<_> = all_builds[before_builds..]
+        .iter()
+        .map(|(_, product, _)| product.as_str())
+        .collect();
+    assert!(
+        !round_builds.contains(&"cached-lister"),
+        "cached family's listing product must not be built: {round_builds:?}"
+    );
+    assert!(
+        !round_builds.contains(&"cached-deps"),
+        "cached family's run product must not be built: {round_builds:?}"
+    );
+    assert!(
+        round_builds.contains(&"edited-deps"),
+        "affected family's product must still be built: {round_builds:?}"
+    );
+    assert!(
+        hub.stored_records()[before_records..].iter().any(|r| {
+            r.verb == "build-skipped"
+                && r.family.as_deref() == Some("cached-lister")
+                && r.build_reason.as_deref() == Some("tip-candidate")
+        }),
+        "expected build-skipped record for cached-lister"
+    );
+}

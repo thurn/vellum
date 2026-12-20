@@ -70,6 +70,7 @@ fn large_native_listings_are_returned_in_request_order_with_missing_slots() {
             checks,
             reads: None,
             packages: None,
+            digest_inputs: None,
         })
         .unwrap()
     };

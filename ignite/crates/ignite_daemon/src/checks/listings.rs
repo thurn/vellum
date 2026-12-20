@@ -82,6 +82,11 @@ pub(crate) struct Kept {
     /// tree's inputs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub packages: Option<BTreeMap<String, InputHash>>,
+    /// For a family declaring `digest_inputs`, the hash of those inputs in the tree the
+    /// listing was made in. A newest-listing reuse refuses to reuse digested checks when
+    /// this hash is absent or differs in the current tree.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub digest_inputs: Option<InputHash>,
 }
 
 /// Where a family's checks came from.

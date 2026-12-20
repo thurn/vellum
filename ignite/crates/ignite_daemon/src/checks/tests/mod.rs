@@ -490,6 +490,23 @@ pub(crate) fn tip_test_runner() -> (Context, Arc<Checks>) {
     (world.ctx, world.checks)
 }
 
+#[allow(clippy::type_complexity)]
+pub(crate) fn tip_test_world(
+    manifest: &str,
+    tracked: &[&str],
+    listing: &str,
+) -> (
+    Context,
+    Arc<Checks>,
+    Arc<FakeGit>,
+    Arc<FakeHub>,
+    Arc<FakeBuilds>,
+) {
+    let world = world(manifest, tracked, FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = listing.to_owned();
+    (world.ctx, world.checks, world.git, world.hub, world.builds)
+}
+
 fn name(text: &str) -> CheckName {
     CheckName::new(text).unwrap()
 }

@@ -480,3 +480,285 @@ fn ignite_test_of_cached_checks_builds_nothing_unless_one_may_be_new() {
     });
     assert!(built.contains(&"lister".to_owned()), "{built:?}");
 }
+
+/// A tip round whose family misses its kept listing (for example after a shared listing
+/// product moves) skips building that `tip-candidate` product when the newest listing's
+/// sources still match and every runnable check already has a fresh passing verdict. It
+/// records `build-skipped` with `tip-candidate` and keeps the listing under the new key so
+/// peer platforms reading foreign listings do not wait on a build.
+#[test]
+fn a_tip_round_whose_checks_are_all_cached_skips_tip_candidate_listing_builds() {
+    let manifest = LISTED_BY_A_PRODUCT.replace("\"tools\"", "\"game_rules\"");
+    let world = world(&manifest, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\": \"unit:a\"}\n{\"check\": \"unit:b\"}\n".to_owned();
+    world
+        .git
+        .set_object("game_rules", Oid::new("b".repeat(40)).unwrap());
+    let tree = TreeId::new("tree-01").unwrap();
+    let first = world
+        .checks
+        .gate(&world.ctx, &tree, &ticket_options("check"));
+    assert!(first.run.passed(), "{first:?}");
+    world
+        .git
+        .set_object("game_rules", Oid::new("c".repeat(40)).unwrap());
+    world.builds.script(
+        &tree,
+        "lister",
+        BuildResult::Built {
+            usage: Usage::default(),
+            units: vec![],
+        },
+    );
+    let mut set = None;
+    let (built, launched, records) = after(&world, || {
+        set = Some(world.checks.regression_checks(&world.ctx, &tree).unwrap());
+    });
+    let set = set.unwrap();
+    assert_eq!(built, Vec::<String>::new(), "nothing was built");
+    assert_eq!(launched, 0, "the family was neither listed nor run");
+    assert!(set.unlisted.is_empty(), "{:?}", set.unlisted);
+    let listed: Vec<_> = set.checks.iter().map(|c| c.check.as_str()).collect();
+    assert_eq!(listed, ["unit:a", "unit:b"]);
+    let skipped: Vec<_> = records
+        .iter()
+        .filter(|r| r.verb == "build-skipped")
+        .map(|r| {
+            (
+                r.family.as_deref(),
+                r.build_reason.as_deref(),
+                r.build_for.as_deref(),
+                r.class,
+            )
+        })
+        .collect();
+    assert_eq!(
+        skipped,
+        [(
+            Some("lister"),
+            Some("tip-candidate"),
+            Some("unit"),
+            Class::Tip
+        )]
+    );
+
+    // The listing was kept under the tree's new listing key, so a second tip round hits the
+    // kept listing directly without even recording another skipped build.
+    let (built_again, launched_again, records_again) = after(&world, || {
+        let again = world.checks.regression_checks(&world.ctx, &tree).unwrap();
+        assert_eq!(again.checks.len(), 2);
+    });
+    assert!(built_again.is_empty());
+    assert_eq!(launched_again, 0);
+    assert!(
+        !records_again.iter().any(|r| r.verb == "build-skipped"),
+        "kept listing should serve directly: {records_again:?}"
+    );
+}
+
+/// In a release train round, skipping a listing build must never drop an affected check or an
+/// unaccounted-for witness: when a check's inputs change (uncached) or a required witness is
+/// absent from the newest listing, `ignite_daemon` builds the listing product and lists afresh.
+#[test]
+fn a_train_round_rebuilds_when_a_check_is_uncached_or_witness_is_missing() {
+    // Case 1: a required witness is absent from the newest listing -> must build and list.
+    let (mut world, tree) = passed_then_lister_moved();
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    world.hub.set_open_regressions(Vec::new());
+    let missing_witness: std::collections::BTreeSet<_> = [name("unit:c")].into();
+    let (built, launched, _) = after(&world, || {
+        let _ = world
+            .checks
+            .regression_with_witnesses(
+                &world.ctx,
+                &tree,
+                crate::tip::ListingPhase::All,
+                &missing_witness,
+                &std::collections::BTreeSet::new(),
+            )
+            .unwrap();
+    });
+    assert!(built.contains(&"lister".to_owned()), "{built:?}");
+    assert!(launched > 0, "expected fresh listing for missing witness");
+
+    // Case 2: a check's inputs changed (so it has no cached verdict) -> must build and list.
+    let (mut world, tree) = passed_then_lister_moved();
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    world.hub.set_open_regressions(Vec::new());
+    world
+        .git
+        .set_object("src", Oid::new("d".repeat(40)).unwrap());
+    let (built, launched, _) = after(&world, || {
+        let _ = world
+            .checks
+            .regression_with_witnesses(
+                &world.ctx,
+                &tree,
+                crate::tip::ListingPhase::All,
+                &std::collections::BTreeSet::new(),
+                &std::collections::BTreeSet::new(),
+            )
+            .unwrap();
+    });
+    assert!(built.contains(&"lister".to_owned()), "{built:?}");
+    assert!(launched > 0, "expected fresh listing for uncached check");
+}
+
+/// For a family whose checks carry a `digest` derived from `digest_inputs`, a tip round skips
+/// building its listing product when `digest_inputs` did not change and every check is cached,
+/// and rebuilds and lists afresh as soon as a file in `digest_inputs` changes.
+#[test]
+fn a_tip_round_rebuilds_digested_family_when_digest_inputs_change() {
+    let manifest = r#"
+[product.lister]
+build = "make lister"
+inputs = ["tools"]
+outputs = ["out-lister"]
+
+[product.deps]
+build = "make deps"
+inputs = ["src"]
+outputs = ["out-deps"]
+
+[family.ui]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+needs = ["deps"]
+list_needs = ["lister"]
+digest_inputs = ["data/core.json"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+    let world = world(manifest, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\": \"ui:a\", \"digest\": \"d1\"}\n".to_owned();
+    world
+        .git
+        .set_object("tools", Oid::new("1".repeat(40)).unwrap());
+    world
+        .git
+        .set_object("data/core.json", Oid::new("2".repeat(40)).unwrap());
+    let tree = TreeId::new("tree-01").unwrap();
+    let first = world
+        .checks
+        .gate(&world.ctx, &tree, &ticket_options("check"));
+    assert!(first.run.passed(), "{first:?}");
+
+    // Move `tools` (the listing product) while leaving `digest_inputs` untouched -> skip build.
+    world
+        .git
+        .set_object("tools", Oid::new("3".repeat(40)).unwrap());
+    world.builds.script(
+        &tree,
+        "lister",
+        BuildResult::Built {
+            usage: Usage::default(),
+            units: vec![],
+        },
+    );
+    let (built, launched, _) = after(&world, || {
+        let set = world.checks.regression_checks(&world.ctx, &tree).unwrap();
+        assert_eq!(set.checks.len(), 1);
+    });
+    assert!(
+        built.is_empty(),
+        "unchanged digest_inputs should skip: {built:?}"
+    );
+    assert_eq!(launched, 0);
+
+    // Now edit `data/core.json` (in `digest_inputs`) and move `tools` again -> must rebuild.
+    world
+        .git
+        .set_object("data/core.json", Oid::new("4".repeat(40)).unwrap());
+    world
+        .git
+        .set_object("tools", Oid::new("5".repeat(40)).unwrap());
+    world.builds.script(
+        &tree,
+        "lister",
+        BuildResult::Built {
+            usage: Usage::default(),
+            units: vec![],
+        },
+    );
+    let (built, launched, _) = after(&world, || {
+        let set = world.checks.regression_checks(&world.ctx, &tree).unwrap();
+        assert_eq!(set.checks.len(), 1);
+    });
+    assert!(
+        built.contains(&"lister".to_owned()),
+        "changed digest_inputs must rebuild: {built:?}"
+    );
+    assert!(launched > 0);
+}
+
+/// A switched-off (`CheckState::Off`) check that a tip round will not run does not force the
+/// round to build the family's listing product when every runnable check is already cached.
+#[test]
+fn a_tip_round_ignores_switched_off_checks_when_deciding_to_skip_listing_builds() {
+    let mut history = FakeHistory::default();
+    history.replies.insert(
+        "unit".into(),
+        CheckStatsReply {
+            startup_billions: None,
+            startup_cpu_s: None,
+            family: "unit".into(),
+            family_rate: 0.0,
+            runs: None,
+            checks: vec![CheckStats {
+                check: name("unit:b"),
+                family: "unit".into(),
+                state: CheckState::Off,
+                last_result: None,
+                areas: Vec::new(),
+                median_cost: None,
+                unit: "instructions".into(),
+            }],
+        },
+    );
+    let world = world(LISTED_BY_A_PRODUCT, &["src/a.py"], history);
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\": \"unit:a\"}\n{\"check\": \"unit:b\"}\n".to_owned();
+    world
+        .git
+        .set_object("tools", Oid::new("b".repeat(40)).unwrap());
+    let tree = TreeId::new("tree-01").unwrap();
+    // Run only `unit:a` (and populate the newest listing); `unit:b` stays uncached and Off.
+    let run_a = world.checks.run(
+        &world.ctx,
+        &tree,
+        &[name("unit:a")],
+        &ticket_options("test"),
+    );
+    assert!(run_a.passed(), "{run_a:?}");
+
+    world
+        .git
+        .set_object("tools", Oid::new("c".repeat(40)).unwrap());
+    world.builds.script(
+        &tree,
+        "lister",
+        BuildResult::Built {
+            usage: Usage::default(),
+            units: vec![],
+        },
+    );
+    let (built, launched, _) = after(&world, || {
+        let set = world.checks.regression_checks(&world.ctx, &tree).unwrap();
+        let runnable: Vec<_> = set.checks.iter().map(|c| c.check.as_str()).collect();
+        assert_eq!(runnable, ["unit:a"]);
+    });
+    assert!(
+        built.is_empty(),
+        "off check must not force a build: {built:?}"
+    );
+    assert_eq!(launched, 0);
+}

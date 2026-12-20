@@ -74,6 +74,7 @@ fn setup(os: Os) -> World {
         sources: ignite_core::ids::InputHash::new("0".repeat(64)).unwrap(),
         reads: None,
         packages: None,
+        digest_inputs: None,
     };
     let text = serde_json::to_string(&base_kept).unwrap();
     w.hub

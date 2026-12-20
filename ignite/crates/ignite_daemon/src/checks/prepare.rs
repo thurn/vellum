@@ -248,13 +248,24 @@ impl Checks {
             .collect();
         run.slow(ctx, "comparing newest listings by package", reusing);
         let mut among = among.to_vec();
-        // `ignite test` (`only`) may also answer a family it scopes to the named checks' packages.
-        let answered = if gate.is_some() || only.is_some() {
-            self.answer_by_newest_listings(ctx, tree, &mut among, options, run, only, |name| {
-                kept.contains_key(name)
-                    || reuse.contains_key(name)
-                    || only.is_none() && scopes.contains_key(name)
-            })
+        // The landing gate, `ignite test` (`only`), and tip/train rounds can answer a family
+        // from its newest listing without building its listing products when its listing inputs
+        // did not change and every required check already has a passing cached verdict.
+        let answered = if gate.is_some() || only.is_some() || options.class == Class::Tip {
+            self.answer_by_newest_listings(
+                ctx,
+                tree,
+                &mut among,
+                &hashes,
+                options,
+                run,
+                only,
+                |name| {
+                    kept.contains_key(name)
+                        || reuse.contains_key(name)
+                        || only.is_none() && scopes.contains_key(name)
+                },
+            )
         } else {
             Vec::new()
         };
@@ -493,6 +504,7 @@ impl Checks {
                     checks: listing.checks,
                     reads: listing.reads,
                     packages: None,
+                    digest_inputs: Self::digest_inputs_hash(ctx, tree, family),
                 };
                 kept.packages = self.packages_of(ctx, tree, family, &kept);
                 if family.machine_relative {
@@ -513,6 +525,7 @@ impl Checks {
                     checks: listing.checks,
                     reads: listing.reads,
                     packages: None,
+                    digest_inputs: Self::digest_inputs_hash(ctx, tree, family),
                 };
                 kept.packages = self.packages_of(ctx, tree, family, &kept);
                 self.keep_names(name, &kept);

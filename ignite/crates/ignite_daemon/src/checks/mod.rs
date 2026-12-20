@@ -86,7 +86,7 @@ mod why_record;
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]
-pub(crate) use tests::tip_test_runner;
+pub(crate) use tests::{tip_test_runner, tip_test_world};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
