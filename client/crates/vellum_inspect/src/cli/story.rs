@@ -29,6 +29,12 @@ pub(super) fn from(options: &Options) -> Result<Printed, Usage> {
     scene
         .seek(&Moment::At(Duration(time)))
         .map_err(|error| Usage(error.to_string()))?;
+    let feature = options.value("--feature");
+    // A standalone Settings story saves the resulting controls. Replays instead save the
+    // actions to perform when they reach this moment.
+    if feature == Some("settings") {
+        super::act(&mut scene, options)?;
+    }
     let Scene::Recording(mut page) = scene else {
         unreachable!("the command opens a recording");
     };
@@ -36,7 +42,6 @@ pub(super) fn from(options: &Options) -> Result<Printed, Usage> {
         size_class: options.size_class,
         window: options.size,
     };
-    let feature = options.value("--feature");
     let source_profile = if stories::is_story(options.name()) {
         let source = stories::open(options.name()).map_err(Usage)?;
         match source.as_ref() {

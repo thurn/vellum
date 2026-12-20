@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use kit_base::geometry::Insets;
 use kit_probe::story::{Header, parse_header};
-use kit_scene::rebinds::Overrides;
+use kit_scene::rebinds::{Device, Overrides};
 use vellum_protocol::ipc::FixtureMessage;
 use vellum_protocol::protocol::Side;
 
@@ -31,7 +31,8 @@ pub struct SettingsStory {
     pub effects: Option<u8>,
     pub muted: Option<bool>,
     pub full_control: Option<bool>,
-    pub graphics: Option<String>,
+    /// The cell waiting for a key, a controller button or confirmation of a conflict.
+    pub edit: Option<InputEdit>,
     pub enhanced_available: Option<bool>,
     pub fps_monitor: Option<bool>,
     pub master: Option<u8>,
@@ -67,13 +68,52 @@ pub const SETTINGS_CHOICES: &[(&str, &[&str])] = &[
     ("reduce-motion", &["system", "on", "off"]),
     // The kind of device the story's host is, which the Settings page reads to leave out rows the
     // operating system decides.
-    ("host", &["desktop", "handheld"]),
-    // Transient Input-tab capture and conflict states.
-    (
-        "input-state",
-        &["capture-key", "capture-button", "conflict"],
-    ),
+    ("host", &["desktop", "handheld", "non-mac"]),
 ];
+
+/// An active binding edit. The proposed binding is present only while another action owns it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InputEdit {
+    pub action: String,
+    pub device: Device,
+    pub conflict: Option<String>,
+}
+
+impl InputEdit {
+    fn parse(value: &str) -> Result<Self, String> {
+        // Short authored examples edit Inspect and try the default key for Primary.
+        let words: Vec<_> = value.split_whitespace().collect();
+        let (device, action, conflict) = match words.as_slice() {
+            ["capture-key"] => (Device::Keyboard, "inspect", None),
+            ["capture-button"] => (Device::Controller, "inspect", None),
+            ["conflict"] => (Device::Keyboard, "inspect", Some("Space")),
+            ["capture-key", action] => (Device::Keyboard, *action, None),
+            ["capture-button", action] => (Device::Controller, *action, None),
+            ["conflict", action, key] => (Device::Keyboard, *action, Some(*key)),
+            ["conflict-button", action, button] => (Device::Controller, *action, Some(*button)),
+            _ => return Err("input-state takes capture-key or capture-button [action], or conflict or conflict-button <action> <binding>".into()),
+        };
+        Ok(Self {
+            action: action.into(),
+            device,
+            conflict: conflict.map(str::to_owned),
+        })
+    }
+
+    fn write(&self, text: &mut String) {
+        let kind = match (self.device, self.conflict.is_some()) {
+            (Device::Keyboard, false) => "capture-key",
+            (Device::Controller, false) => "capture-button",
+            (Device::Keyboard, true) => "conflict",
+            (Device::Controller, true) => "conflict-button",
+        };
+        let _ = write!(text, "input-state {kind} {}", self.action);
+        if let Some(binding) = &self.conflict {
+            let _ = write!(text, " {binding}");
+        }
+        text.push('\n');
+    }
+}
 
 /// Whether `value` is `<width>x<height>`, each a whole number above zero.
 fn is_size(value: &str) -> bool {
@@ -416,9 +456,6 @@ impl SettingsStory {
     /// The value the story gives the one-of-a-few-words setting `key`, such as `fps-limit`.
     #[must_use]
     pub fn choice(&self, key: &str) -> Option<&str> {
-        if key == "graphics" {
-            return self.graphics.as_deref();
-        }
         self.choices
             .iter()
             .find(|(name, _)| name == key)
@@ -465,11 +502,11 @@ impl SettingsStory {
                 let _ = writeln!(text, "{key} {value}");
             }
         }
-        if let Some(graphics) = &self.graphics {
-            let _ = writeln!(text, "graphics {graphics}");
-        }
         for (key, value) in &self.choices {
             let _ = writeln!(text, "{key} {value}");
+        }
+        if let Some(edit) = &self.edit {
+            edit.write(&mut text);
         }
         for (key, bindings) in [
             ("key-binding", &self.input.keyboard),
@@ -543,6 +580,7 @@ impl SettingsStory {
             "collect-crash-reports" => self.collect_crash_reports = Some(boolean()?),
             "collect-gameplay-logs" => self.collect_gameplay_logs = Some(boolean()?),
             "colourblind" => self.colourblind = Some(boolean()?),
+            "input-state" => self.edit = Some(InputEdit::parse(value)?),
             "key-binding" => set_binding(&mut self.input.keyboard, key, value)?,
             "button-binding" => set_binding(&mut self.input.controller, key, value)?,
             _ => {
@@ -556,12 +594,8 @@ impl SettingsStory {
                 if !words.is_empty() && !words.contains(&value) {
                     return Err(format!("{key} takes one of {}", words.join(", ")));
                 }
-                if key == "graphics" {
-                    self.graphics = Some(value.to_owned());
-                } else {
-                    self.choices.retain(|(name, _)| name != key);
-                    self.choices.push((key.to_owned(), value.to_owned()));
-                }
+                self.choices.retain(|(name, _)| name != key);
+                self.choices.push((key.to_owned(), value.to_owned()));
             }
         }
         Ok(())

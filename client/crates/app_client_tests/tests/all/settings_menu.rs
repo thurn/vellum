@@ -252,3 +252,93 @@ fn the_controller_backs_out_of_the_resolution_list_before_leaving_settings() {
     press(&mut page, PadButton::East);
     focused(&mut page, "Settings");
 }
+
+// Frame checks see either a live sheet or a story. Only a capture followed by playback
+// can show that the same controls, values and binding prompts survive the file.
+fn check_story(page: &mut Page) {
+    use game_probe::story::{Body, Story};
+    use kit_base::data::profiles::SizeClass;
+    use kit_probe::story::Header;
+    use kit_ui::element::Element;
+    use kit_ui::input::Window;
+
+    fn controls(element: &Element, out: &mut Vec<String>) {
+        if element.press.is_some() {
+            out.push(format!("{} selected={}", element.name, element.selected));
+        }
+        if let Some(text) = &element.text {
+            out.push(text.clone());
+        }
+        for child in &element.children {
+            controls(child, out);
+        }
+    }
+
+    let header = Header {
+        size_class: SizeClass::Regular,
+        window: page.size(),
+    };
+    let source = page.settings_story().write(header, None);
+    let story = Story::parse(&source).unwrap();
+    let Body::Settings(settings) = story.body else {
+        panic!("expected settings")
+    };
+    let window = Window {
+        size: story.header.window,
+        scale: settings.scale.unwrap(),
+        ..Window::default()
+    };
+    let replay = app_client::driver::settings_element(&settings, window, page.data());
+    let mut before = Vec::new();
+    let mut after = Vec::new();
+    controls(&page.feature_element("settings").unwrap(), &mut before);
+    controls(&replay, &mut after);
+    assert!(!before.is_empty());
+    assert_eq!(before, after, "{source}");
+}
+
+#[test]
+fn a_settings_story_preserves_the_host_at_the_same_window_size() {
+    use kit_ui::input::Input as DeviceInput;
+
+    let mut page = page();
+    for (mac, handheld) in [(true, false), (false, true), (false, false)] {
+        page.give_input(app_client::Input::Device(DeviceInput::Platform {
+            mac,
+            handheld,
+        }));
+        page.still();
+        check_story(&mut page);
+    }
+}
+
+#[test]
+fn a_settings_story_preserves_the_binding_cell_and_conflicting_key() {
+    let mut page = page();
+    page.key_to(KeyCode::Tab, "Move up (Keyboard)");
+    page.nav(Nav::Confirm);
+    page.still();
+    page.find("text \"Press a key\"");
+    check_story(&mut page);
+    page.key(KeyCode::ArrowDown);
+    page.still();
+    page.find("text \"Move down uses ArrowDown. Press again to take it.\"");
+    check_story(&mut page);
+}
+
+#[test]
+fn a_settings_story_preserves_a_controller_edit() {
+    use kit_ui::input::{PadButton, PadEvent};
+
+    let mut page = page();
+    page.key_to(KeyCode::Tab, "Move up (Keyboard)");
+    page.nav(Nav::Right);
+    page.nav(Nav::Confirm);
+    page.still();
+    page.find("text \"Press a button\"");
+    check_story(&mut page);
+    page.pad(PadEvent::Down(PadButton::DPadDown));
+    page.pad(PadEvent::Up(PadButton::DPadDown));
+    page.still();
+    check_story(&mut page);
+}

@@ -49,7 +49,7 @@ impl Client {
         } = std::mem::take(&mut self.features.input_section)
             && pending == target
         {
-            self.commit_input_binding(&target, &binding);
+            self.commit_input_binding(target, &binding);
         } else {
             self.features.input_section = InputSectionState::Capturing(target);
         }
@@ -90,7 +90,7 @@ impl Client {
         let Some(binding) = binding_for(&key, self.mac()) else {
             return true;
         };
-        self.apply_captured_input(target.clone(), binding);
+        self.apply_captured_input(target.clone(), &binding);
         true
     }
 
@@ -107,43 +107,24 @@ impl Client {
                 return true;
             }
             if target.device == Device::Controller {
-                self.apply_captured_input(target.clone(), button.name().to_owned());
+                self.apply_captured_input(target.clone(), button.name());
             }
         }
         true
     }
 
-    fn apply_captured_input(&mut self, target: BindingTarget, binding: String) {
-        let mac = self.mac();
-        let owner_label = if let Some(context) = self
-            .data()
-            .input
-            .actions
-            .iter()
-            .find(|action| action.id == target.action)
-            .map(|action| action.context.clone())
+    fn apply_captured_input(&mut self, target: BindingTarget, binding: &str) {
+        if let Some(conflict) =
+            binding_conflict(&self.rebinds(), &target, binding, self.words(), self.mac())
         {
-            let rebinds = self.rebinds();
-            rebinds
-                .owner(&context, target.device, &binding, mac)
-                .filter(|owner| *owner != target.action)
-                .and_then(|owner| self.input_action_label(owner))
+            self.features.input_section = conflict;
         } else {
-            self.clear_input_section();
-            self.show_screen();
-            return;
-        };
-        if let Some(owner_label) = owner_label {
-            self.features.input_section =
-                InputSectionState::conflict(target, binding, &owner_label, self.words(), mac);
-            self.show_screen();
-            return;
+            self.commit_input_binding(target, binding);
         }
-        self.commit_input_binding(&target, &binding);
         self.show_screen();
     }
 
-    fn commit_input_binding(&mut self, target: &BindingTarget, binding: &str) {
+    fn commit_input_binding(&mut self, target: BindingTarget, binding: &str) {
         let mac = self.mac();
         let displaced = if self
             .data()
@@ -158,6 +139,7 @@ impl Client {
             self.settings.input = rebinds.into_overrides();
             displaced
         } else {
+            self.clear_input_section();
             return;
         };
         self.requests
@@ -171,7 +153,7 @@ impl Client {
                 .map_or_else(Msg::screen_input_saved, Msg::screen_input_lost),
         );
         self.features.input_section = InputSectionState::Saved {
-            action: target.action.clone(),
+            action: target.action,
             notice,
         };
     }
@@ -184,4 +166,26 @@ impl Client {
             .find(|action| action.id == id)
             .map(|action| action.label.clone())
     }
+}
+
+/// Both live and replayed edits name the action that currently owns the proposed binding.
+pub(super) fn binding_conflict(
+    bindings: &Rebinds<'_>,
+    target: &BindingTarget,
+    binding: &str,
+    words: &game_table::words::Words,
+    mac: bool,
+) -> Option<InputSectionState> {
+    let action = |id: &str| bindings.actions().iter().find(|action| action.id == id);
+    let context = &action(&target.action)?.context;
+    let owner = bindings
+        .owner(context, target.device, binding, mac)
+        .filter(|owner| *owner != target.action)?;
+    Some(InputSectionState::conflict(
+        target.clone(),
+        binding.to_owned(),
+        &action(owner)?.label,
+        words,
+        mac,
+    ))
 }

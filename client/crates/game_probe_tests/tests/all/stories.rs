@@ -102,7 +102,7 @@ fn a_settings_story_round_trips_editable_feature_inputs() {
             screen: Some("game".to_owned()),
             music: Some(19),
             muted: Some(true),
-            graphics: Some("enhanced".to_owned()),
+            choices: vec![("graphics".to_owned(), "enhanced".to_owned())],
             enhanced_available: Some(false),
             input: kit_scene::rebinds::Overrides {
                 keyboard: [("confirm".to_owned(), None)].into(),
@@ -169,6 +169,8 @@ fn a_settings_story_round_trips_every_setting() {
         "locale klingon",
         "window-size 0x720",
         "fps-limit 45",
+        "input-state conflict move_up",
+        "input-state capture-button inspect extra",
         "tab unknown",
         "languages-open maybe",
     ] {

@@ -12,52 +12,10 @@ use game_hud::hud::placement_scene::PlacementScene;
 impl Client {
     /// The settings shown on the settings sheet, with the active language resolved from the
     /// saved choice or the host's system language.
-    fn screen_settings(&self) -> app_screens::settings::ScreenSettings {
+    pub(in crate::client) fn screen_settings(&self) -> app_screens::settings::ScreenSettings {
         let mut screen = self.settings.screen();
         screen.locale = self.locale();
         screen
-    }
-
-    #[cfg(feature = "stories")]
-    pub(crate) fn settings_story(&self) -> game_probe::story::SettingsStory {
-        use crate::settings::Named;
-
-        let settings = self.screen_settings();
-        let sheet = self.features.settings_state();
-        let choices = [
-            ("locale", settings.locale.name()),
-            ("fps-limit", settings.fps_limit.name()),
-            ("window-mode", settings.window_mode.name()),
-            ("render-scale", settings.render_scale.name()),
-            ("window-size", settings.window_size.name()),
-            ("font-scale", settings.font_scale.name()),
-            ("reduce-motion", settings.reduce_motion.name()),
-        ];
-        game_probe::story::SettingsStory {
-            scale: Some(self.window.scale),
-            screen: Some(self.features.screen.name().to_owned()),
-            info: sheet.info.map(|info| info.name().to_owned()),
-            master: Some(settings.master),
-            music: Some(settings.music),
-            effects: Some(settings.effects),
-            muted: Some(settings.muted),
-            mute_in_background: Some(settings.mute_in_background),
-            full_control: Some(settings.full_control),
-            auto_tap: Some(settings.auto_tap),
-            auto_order: Some(settings.auto_order),
-            auto_replacement: Some(settings.auto_replacement),
-            collect_crash_reports: Some(settings.collect_crash_reports),
-            collect_gameplay_logs: Some(settings.collect_gameplay_logs),
-            colourblind: Some(settings.colourblind),
-            fps_monitor: Some(settings.fps_monitor),
-            enhanced_available: Some(!sheet.enhanced_unavailable),
-            graphics: Some(settings.graphics.name()),
-            input: self.settings.input.clone(),
-            choices: choices
-                .into_iter()
-                .map(|(key, value)| (key.to_owned(), value))
-                .collect(),
-        }
     }
 
     pub(super) fn with_mounted_inputs<T>(

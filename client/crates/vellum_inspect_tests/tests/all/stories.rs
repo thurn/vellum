@@ -242,10 +242,24 @@ fn screen_captures_replay_their_saved_story_catalog() {
 
 #[test]
 fn a_settings_feature_story_draws_the_card_on_its_own() {
-    let path = capture(&["screen/settings", "--at", "end"], Some("settings"));
+    let path = capture(
+        &[
+            "screen/settings",
+            "--at",
+            "end",
+            "--do",
+            "press button \"Settings\"",
+            "--do",
+            "still",
+            "--do",
+            "press toggle \"Auto Tap\"",
+        ],
+        Some("settings"),
+    );
     let source = std::fs::read_to_string(&path).unwrap();
     assert!(source.contains("\nfeature settings\n"));
     assert!(source.contains("\nscreen start\n"));
+    assert!(source.contains("\nauto-tap false\n"), "{source}");
     let tree = tree_body(&[&path]);
     std::fs::remove_file(path).unwrap();
     assert!(tree.contains("\"menu body\""));

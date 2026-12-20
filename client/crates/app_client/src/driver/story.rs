@@ -98,29 +98,20 @@ impl Page {
     }
 }
 
-pub use playback::{settings_element, settings_element_with_words, settings_story_font_scale};
+pub use crate::client::settings_story::{
+    settings_element, settings_element_with_words, settings_story_font_scale,
+};
 
 mod playback {
-    use std::sync::Arc;
-
-    use app_screens::screens::{
-        Screen,
-        settings::{self, SettingsSheet},
-    };
     #[cfg(feature = "stories")]
-    use game_probe::story::Capture;
-    use game_probe::story::SettingsStory;
-    use game_table::profiles::Profile;
-    use kit_base::{data::Data, geometry::Window};
+    use game_probe::story::{Capture, SettingsStory};
     #[cfg(feature = "stories")]
     use kit_probe::agent::Judged;
-    use kit_scene::Feature;
     use kit_ui::element::Element;
 
     use crate::driver::Page;
     #[cfg(feature = "stories")]
     use crate::driver::{Checked, Duration, Moment};
-    use crate::settings::{Named, Settings};
 
     impl Page {
         /// A portable capture of the current instant, including the client inputs that led to it.
@@ -230,120 +221,6 @@ mod playback {
         #[cfg(feature = "stories")]
         pub fn settings_story(&self) -> SettingsStory {
             self.client.settings_story()
-        }
-    }
-
-    /// Draws an authored settings story using the registered settings feature's view function.
-    #[must_use]
-    pub fn settings_element(input: &SettingsStory, window: Window, data: &Arc<Data>) -> Element {
-        settings_element_with_words(input, window, data, game_table::words::english())
-    }
-
-    /// Reads the interface font scale recorded in a settings story.
-    #[must_use]
-    pub fn settings_story_font_scale(input: &SettingsStory) -> crate::settings::FontScale {
-        input
-            .choice("font-scale")
-            .and_then(crate::settings::FontScale::from_name)
-            .unwrap_or_default()
-    }
-
-    /// Draws an authored settings story formatting its labels with `words`.
-    #[must_use]
-    pub fn settings_element_with_words(
-        input: &SettingsStory,
-        window: Window,
-        data: &Arc<Data>,
-        words: game_table::words::Words,
-    ) -> Element {
-        fn chosen<T: Named>(input: &SettingsStory, key: &str, default: T) -> T {
-            input.choice(key).and_then(T::from_name).unwrap_or(default)
-        }
-        let mut settings = Settings::default().screen();
-        for (value, given) in [
-            (&mut settings.master, input.master),
-            (&mut settings.music, input.music),
-            (&mut settings.effects, input.effects),
-        ] {
-            *value = given.unwrap_or(*value);
-        }
-        for (value, given) in [
-            (&mut settings.muted, input.muted),
-            (&mut settings.mute_in_background, input.mute_in_background),
-            (&mut settings.full_control, input.full_control),
-            (&mut settings.auto_tap, input.auto_tap),
-            (&mut settings.auto_order, input.auto_order),
-            (&mut settings.auto_replacement, input.auto_replacement),
-            (
-                &mut settings.collect_crash_reports,
-                input.collect_crash_reports,
-            ),
-            (
-                &mut settings.collect_gameplay_logs,
-                input.collect_gameplay_logs,
-            ),
-            (&mut settings.colourblind, input.colourblind),
-            (&mut settings.fps_monitor, input.fps_monitor),
-        ] {
-            *value = given.unwrap_or(*value);
-        }
-        settings.graphics = chosen(input, "graphics", settings.graphics);
-        settings.locale = chosen(input, "locale", settings.locale);
-        settings.fps_limit = chosen(input, "fps-limit", settings.fps_limit);
-        settings.window_mode = chosen(input, "window-mode", settings.window_mode);
-        settings.render_scale = chosen(input, "render-scale", settings.render_scale);
-        settings.window_size = chosen(input, "window-size", settings.window_size);
-        settings.font_scale = settings_story_font_scale(input);
-        settings.reduce_motion = chosen(input, "reduce-motion", settings.reduce_motion);
-        let screen = Screen::ALL
-            .into_iter()
-            .find(|screen| Some(screen.name()) == input.screen.as_deref())
-            .unwrap_or(Screen::Game);
-        let input_section = settings_story_input_section(input, &words);
-        SettingsSheet::view(
-            &settings::State {
-                dropdown: None,
-                enhanced_unavailable: input.enhanced_available == Some(false),
-                info: input.info.as_deref().and_then(settings::Info::from_name),
-                build: None,
-            },
-            settings::Inputs {
-                window,
-                words,
-                screen,
-                settings,
-                layout: settings::Layout::new(Profile::for_window(&data.profiles, window)),
-                data: Arc::clone(data),
-                input: input.input.clone(),
-                input_section,
-                mac: true,
-                handheld: input.choice("host") == Some("handheld"),
-            },
-        )
-    }
-
-    fn settings_story_input_section(
-        input: &SettingsStory,
-        words: &game_table::words::Words,
-    ) -> settings::InputSectionState {
-        use kit_scene::rebinds::Device;
-        use settings::{BindingTarget, InputSectionState};
-
-        let inspect = |device| BindingTarget {
-            action: "inspect".into(),
-            device,
-        };
-        match input.choice("input-state") {
-            Some("capture-key") => InputSectionState::Capturing(inspect(Device::Keyboard)),
-            Some("capture-button") => InputSectionState::Capturing(inspect(Device::Controller)),
-            Some("conflict") => InputSectionState::conflict(
-                inspect(Device::Keyboard),
-                "Space".into(),
-                "Primary",
-                words,
-                true,
-            ),
-            _ => InputSectionState::Idle,
         }
     }
 }
