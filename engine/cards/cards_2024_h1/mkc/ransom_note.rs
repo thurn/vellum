@@ -98,6 +98,8 @@ pub mod scenarios {
                 mode(1),
                 ME.has(Zone::Graveyard, NOTE, 1),
                 THEM.controls(BEARS, 1),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
                 advance_to(2, TurnStep::PostcombatMain),
                 ME.life(18),
             ]),
