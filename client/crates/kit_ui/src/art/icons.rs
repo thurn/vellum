@@ -4,11 +4,11 @@ use kit_base::atlas::IconId;
 use kit_base::atlas::artwork::{Artwork, Fill, Outline, Shape};
 
 use crate::widgets::icons::{
-    ACCESSIBILITY, BOOK, BUG, BUTTON_SIDE, CARDS, CHAIN, CLOSE, D20, D20_SIDE, EARTHBEND, EXIT,
-    FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD, LOCK, LOCK_SIDE, LOG,
-    MENU, MINUS, MONITOR, MONSTROUS, PASS_ON, PHASE_SIDE, PHASES, PLUS, SADDLED, SCROLL_ARROWS,
-    SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP,
-    WHOLE, WRENCH,
+    ACCESSIBILITY, BOOK, BUG, BUTTON_SIDE, CARDS, CHAIN, CHIP, CLOSE, CROWN, D20, D20_SIDE,
+    EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD, LOCK,
+    LOCK_SIDE, LOG, MENU, MINUS, MONITOR, MONSTROUS, PASS_ON, PERSON, PHASE_SIDE, PHASES, PLUS,
+    SADDLED, SCROLL_ARROWS, SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED,
+    STUN, UNDO, VOLUME, WARP, WHOLE, WRENCH,
 };
 
 /// The view box of the web's 24-unit icons.
@@ -161,7 +161,7 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
 }
 
 /// The widgets' icons, in ID order.
-const WIDGETS: [Artwork; 63] = [
+const WIDGETS: [Artwork; 66] = [
     // `Gear`, game/Corner.tsx: filled even-odd, its hole left empty (`.gear`, table.css).
     button(
         GEAR,
@@ -744,5 +744,26 @@ const WIDGETS: [Artwork; 63] = [
             stroked("M20.93 8.28 A4.5 4.5 0 1 1 15.72 3.07", 2.2),
             filled("M12.26 9.62 L14.38 11.74 L5.06 21.06 A1.5 1.5 0 0 1 2.94 18.94 Z"),
         ],
+    ),
+    button(
+        CROWN,
+        &[stroked(
+            "M2 6 L7 10 L12 3 L17 10 L22 6 L19 17 H5 Z M5 20 H19",
+            1.6,
+        )],
+    ),
+    button(
+        PERSON,
+        &[stroked(
+            "M16 7 A4 4 0 1 1 8 7 A4 4 0 1 1 16 7 Z M4 21 C4 12 20 12 20 21 Z",
+            1.6,
+        )],
+    ),
+    button(
+        CHIP,
+        &[stroked(
+            "M5 5 H19 V19 H5 Z M8 2 V5 M12 2 V5 M16 2 V5 M8 19 V22 M12 19 V22 M16 19 V22 M2 8 H5 M2 12 H5 M2 16 H5 M19 8 H22 M19 12 H22 M19 16 H22",
+            1.6,
+        )],
     ),
 ];

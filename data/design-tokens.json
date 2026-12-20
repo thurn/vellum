@@ -630,6 +630,10 @@
         "value": 40,
         "note": "The shortest side of a compact control."
       },
+      "AMETHYST_COMPACT_HEIGHT": {
+        "value": 36,
+        "note": "The height of a desktop control in a compact form."
+      },
       "AMETHYST_BUTTON_HEIGHT": {
         "value": 44,
         "note": "The height of a menu card's ordinary button, such as a dialog's answer or the Reset at the foot of Settings > Input. Main menu actions are taller."
@@ -1251,6 +1255,14 @@
       "AMETHYST_GLASS_TINT": {
         "value": "rgb(65 77 79 / 15%)",
         "note": "A translucent layer on the preferences panel."
+      },
+      "AMETHYST_GROUP": {
+        "value": "#272b3c",
+        "note": "The raised surface behind a group of related controls."
+      },
+      "AMETHYST_GROUP_RIM": {
+        "value": "#4c5167",
+        "note": "The quiet edge of a group inside the menu card."
       },
       "AMETHYST_PANEL": {
         "value": "#171d28",

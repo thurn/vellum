@@ -4,6 +4,7 @@
 mod chrome;
 mod controls;
 mod dialog;
+pub mod form;
 mod options;
 pub mod preferences;
 

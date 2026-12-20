@@ -66,9 +66,13 @@ pub const D20_SIDE: u16 = 48;
 pub const SADDLED: IconId = IconId(61);
 /// A wrench, the About page's button that opens the developer tools.
 pub const WRENCH: IconId = IconId(62);
+/// Outline marks for a host, a player and a computer opponent.
+pub const CROWN: IconId = IconId(63);
+pub const PERSON: IconId = IconId(64);
+pub const CHIP: IconId = IconId(65);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = WRENCH.0 + 1;
+const PAD_FIRST: u16 = CHIP.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 

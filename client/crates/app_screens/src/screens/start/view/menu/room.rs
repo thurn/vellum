@@ -1,13 +1,9 @@
-//! The room's card, which the host and each guest see before the game: one row per seat with
-//! its player's name. The player's own row holds their name in a text field. A guest's row is
-//! ticked once the guest is ready, and dimmed while the guest is disconnected. The host gets an
-//! X on each seat it may remove, Add seat and Add AI under the seats, Copy invite link (Share on
-//! a phone) and Start, or Play again after the game. Each player picks only their own deck, and
-//! a guest says it is ready; a guest leaves with the card's close button.
+//! The player's name and deck share a panel. The host can fill the first
+//! open seat or add another seat. Guests can mark themselves ready.
 
 use kit_base::tokens::{color, size, space, type_style};
 use kit_ui::element::{Action, Align, Element, Justify, row, text};
-use kit_ui::widgets::amethyst::{self, Card, preferences};
+use kit_ui::widgets::amethyst::{self, Card, form};
 use kit_ui::widgets::{FieldState, MenuRow, icon_button, icons};
 use vellum_messages::Msg;
 use vellum_protocol::multiplayer::{RoomState, RoomView, SeatPlayer, SeatView};
@@ -35,60 +31,51 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> Element {
     };
     let host = room.you == 0;
     let gathering = room.state == RoomState::Gathering;
-    let mut body = card
-        .body()
-        .gap(0.0)
-        .child(caption(&format_title(words, &room.format)));
-    for (at, seat) in room.seats.iter().enumerate() {
-        let at = u8::try_from(at).unwrap_or(u8::MAX);
-        body = body
-            .child(seat_row(input, room, (at, seat), host && gathering))
-            .child(preferences::rule());
+    let mut body = card.body().gap(space::L);
+    let spare = room.seats.len() == 2 && gathering;
+    if spare {
+        body = body.child(row().grow(1.0));
     }
-    if host && gathering {
-        body = body.child(seat_buttons(card, words, room));
+    let open = room
+        .seats
+        .iter()
+        .position(|seat| seat.player == SeatPlayer::Open);
+    for (index, seat) in room.seats.iter().enumerate() {
+        let at = u8::try_from(index).unwrap_or(u8::MAX);
+        let panel = if at == room.you && gathering {
+            own_seat(card, input, room, seat, state.open == Some(Side::Own))
+        } else {
+            let player = seat_row(input, room, (at, seat), host && gathering);
+            if gathering && host && Some(index) == open {
+                form::group()
+                    .child(player)
+                    .child(invitations(card, state, input, room))
+            } else {
+                player.min_height(size::AMETHYST_TARGET)
+            }
+        };
+        body = body.child(panel.name(SEAT_NAMES.get(index).copied().unwrap_or("seat")));
     }
-    if gathering && let Some(you) = room.seats.get(usize::from(room.you)) {
-        if room.format != DANDAN {
-            body = body
-                .child(deck_picker(
-                    card,
-                    words,
-                    room,
-                    you,
-                    state.open == Some(Side::Own),
-                ))
-                .child(preferences::rule());
+    if gathering && host {
+        if open.is_none() {
+            body = body.child(invitations(card, state, input, room));
         }
-        if !host {
-            body = body.child(card.preference_toggle(
-                &words.format(&Msg::screen_ready()),
-                you.ready,
-                None,
-                Action::new(Message::Room(RoomMessage::Ready(!you.ready))),
-            ));
+        let range = seat_range(room);
+        if range.start() != range.end() {
+            body = body.child(
+                card.text_action(icons::PLUS, &words.format(&Msg::screen_add_seat()))
+                    .enabled(room.seats.len() < *range.end())
+                    .on_press(Message::Room(RoomMessage::AddSeat { agent: false })),
+            );
         }
     }
-    body = body.child(row().grow(1.0).min_height(space::L));
-    // The invite is empty until the host's endpoint has opened, which waits for a relay.
-    let invite = match (input.column.is_some(), state.multiplayer.copied) {
-        _ if room.invite.is_empty() => Msg::screen_connecting(),
-        (true, _) => Msg::screen_share(),
-        (false, true) => Msg::screen_copied(),
-        (false, false) => Msg::screen_copy_invite(),
-    };
-    let invite = card
-        .button(&words.format(&invite))
-        .enabled(!room.invite.is_empty())
-        .on_press(Message::Room(RoomMessage::Invite));
     let foot: Vec<Element> = match (&room.state, host) {
         (RoomState::Gathering, true) => vec![
-            invite.margin([0.0, 0.0, space::M, 0.0]),
             card.primary_button(&words.format(&Msg::screen_start()))
                 .enabled(startable(room))
                 .on_press(Message::Room(RoomMessage::Start)),
         ],
-        (RoomState::Gathering, false) => vec![invite],
+        (RoomState::Gathering, false) => vec![invite_button(card, state, input, room)],
         (RoomState::Playing { .. }, _) => vec![
             card.primary_button(&words.format(&Msg::screen_return_to_game()))
                 .on_press(Message::Open(Screen::Game)),
@@ -99,7 +86,35 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> Element {
         ],
         (RoomState::Over, false) => Vec::new(),
     };
-    body.children(foot)
+    body.children(foot.into_iter().map(|button| card.compact_control(button)))
+        .children(spare.then(|| row().grow(1.0)))
+}
+
+fn invite_button(card: Card, state: &State, input: &Inputs, room: &RoomView) -> Element {
+    let words = input.words;
+    // The invite is empty until the host's endpoint has opened, which waits for a relay.
+    let invite = match (input.column.is_some(), state.multiplayer.copied) {
+        _ if room.invite.is_empty() => Msg::screen_connecting(),
+        (true, _) => Msg::screen_share(),
+        (false, true) => Msg::screen_copied(),
+        (false, false) => Msg::screen_copy_invite(),
+    };
+    card.marked_button(icons::CHAIN, &words.format(&invite))
+        .enabled(!room.invite.is_empty())
+        .on_press(Message::Room(RoomMessage::Invite))
+}
+
+fn invitations(card: Card, state: &State, input: &Inputs, room: &RoomView) -> Element {
+    let available = room.seats.len() < *seat_range(room).end()
+        || room
+            .seats
+            .iter()
+            .any(|seat| seat.player == SeatPlayer::Open);
+    let ai = card
+        .marked_button(icons::CHIP, &input.words.format(&Msg::screen_add_ai()))
+        .enabled(available)
+        .on_press(Message::Room(RoomMessage::AddSeat { agent: true }));
+    card.form_pair(invite_button(card, state, input, room), ai)
 }
 
 /// Whether the host can start: every guest is connected and ready, as the host's room
@@ -121,7 +136,7 @@ fn seat_range(room: &RoomView) -> std::ops::RangeInclusive<usize> {
     }
 }
 
-/// The room's format over its seats, as "Commander".
+/// The localized format name shown in the list of open games.
 pub(super) fn format_title(words: &game_table::words::Words, format: &str) -> String {
     words.format(&match format {
         DANDAN => Msg::screen_dandan(),
@@ -130,36 +145,64 @@ pub(super) fn format_title(words: &game_table::words::Words, format: &str) -> St
     })
 }
 
-/// One seat on one line: the player's name, a tick once a guest is ready, and the host's X
-/// for a seat it may remove. The player's own name is a text field.
+fn own_seat(card: Card, input: &Inputs, room: &RoomView, seat: &SeatView, open: bool) -> Element {
+    let words = input.words;
+    let host = room.you == 0;
+    let state = FieldState {
+        placeholder: words.format(&Msg::screen_player_name()),
+        ..input.fields.get(NAME)
+    };
+    let name = form::labeled(
+        &words.format(&Msg::screen_room_name()),
+        card.compact_control(amethyst::text_field(NAME, &state)),
+    );
+    let fields = if room.format == DANDAN {
+        name
+    } else {
+        let deck = form::labeled(
+            &words.format(&Msg::screen_room_deck()),
+            card.compact_control(deck_picker(card, words, room, seat, open)),
+        );
+        card.form_pair(name, deck)
+    };
+    let mut panel = form::group();
+    if host {
+        panel = panel.child(
+            row()
+                .align_items(Align::Center)
+                .gap(space::M)
+                .child(form::mark(icons::CROWN, size::AMETHYST_CHECK))
+                .child(label(&words.format(&Msg::screen_room_host()))),
+        );
+    }
+    panel = panel.child(fields);
+    if !host {
+        panel = panel.child(card.preference_toggle(
+            &words.format(&Msg::screen_ready()),
+            seat.ready,
+            None,
+            Action::new(Message::Room(RoomMessage::Ready(!seat.ready))),
+        ));
+    }
+    panel
+}
+
+/// An open seat or another player, with a ready mark and an optional remove action.
 fn seat_row(input: &Inputs, room: &RoomView, (at, seat): (u8, &SeatView), host: bool) -> Element {
     let words = input.words;
-    let own = at == room.you && room.state == RoomState::Gathering;
-    let name = if own {
-        let state = FieldState {
-            placeholder: words.format(&Msg::screen_player_name()),
-            ..input.fields.get(NAME)
-        };
-        amethyst::text_field(NAME, &state)
-            .min_width(0.0)
-            .grow(1.0)
-            .basis(0.0)
-    } else {
-        let (name, tint) = match &seat.player {
-            SeatPlayer::Host { name } | SeatPlayer::Guest { name } => {
-                (shown_name(words, name), color::AMETHYST_TEXT)
-            }
-            SeatPlayer::Open => (
-                words.format(&Msg::screen_open_seat()),
-                color::AMETHYST_SILVER,
-            ),
-            SeatPlayer::Agent => (words.format(&Msg::screen_ai_seat()), color::AMETHYST_TEXT),
-        };
-        let mut name = label(&name).color(tint).grow(1.0).basis(0.0);
-        if !seat.connected && matches!(seat.player, SeatPlayer::Guest { .. }) {
-            name.style.opacity = DISCONNECTED_OPACITY;
-        }
-        name
+    let name = match &seat.player {
+        SeatPlayer::Host { name } | SeatPlayer::Guest { name } => shown_name(words, name),
+        SeatPlayer::Open => words.format(&Msg::screen_open_seat()),
+        SeatPlayer::Agent => words.format(&Msg::screen_ai_seat()),
+    };
+    let mut name = label(&name).grow(1.0).basis(0.0);
+    if !seat.connected && matches!(seat.player, SeatPlayer::Guest { .. }) {
+        name.style.opacity = DISCONNECTED_OPACITY;
+    }
+    let icon = match seat.player {
+        SeatPlayer::Host { .. } => icons::CROWN,
+        SeatPlayer::Agent => icons::CHIP,
+        _ => icons::PERSON,
     };
     let ready = matches!(seat.player, SeatPlayer::Guest { .. }) && seat.ready;
     let tick = ready.then(|| {
@@ -182,42 +225,14 @@ fn seat_row(input: &Inputs, room: &RoomView, (at, seat): (u8, &SeatView), host: 
         icon_button(icons::CLOSE, &words.format(&Msg::screen_remove_seat()))
             .on_press(Message::Room(RoomMessage::RemoveSeat(at)))
     });
-    let mut seat = row()
-        .name(SEAT_NAMES.get(usize::from(at)).copied().unwrap_or("seat"))
+    row()
         .shrink(0.0)
         .align_items(Align::Center)
         .gap(space::M)
-        .min_height(size::AMETHYST_ROW - size::AMETHYST_HAIRLINE)
+        .child(form::mark(icon, size::AMETHYST_CHECK))
         .child(name)
         .children(tick)
-        .children(remove);
-    seat.style.padding = [space::S, 0.0, space::S, 0.0];
-    seat
-}
-
-/// The host's Add seat and Add AI, side by side under the seats. A room at its most seats can
-/// still have the AI play an open seat, and Dandân's two seats are fixed, so it has no Add
-/// seat.
-fn seat_buttons(card: Card, words: &game_table::words::Words, room: &RoomView) -> Element {
-    let range = seat_range(room);
-    let roomy = room.seats.len() < *range.end();
-    let open = (room.seats.iter()).any(|seat| seat.player == SeatPlayer::Open);
-    let button = |words_of: &str, agent: bool| {
-        card.button(words_of)
-            .grow(1.0)
-            .basis(0.0)
-            .min_width(0.0)
-            .on_press(Message::Room(RoomMessage::AddSeat { agent }))
-    };
-    let add_seat = (range.start() != range.end())
-        .then(|| button(&words.format(&Msg::screen_add_seat()), false).enabled(roomy));
-    let add_ai = button(&words.format(&Msg::screen_add_ai()), true).enabled(roomy || open);
-    row()
-        .shrink(0.0)
-        .gap(space::M)
-        .margin([space::M, 0.0, space::M, 0.0])
-        .children(add_seat)
-        .child(add_ai)
+        .children(remove)
 }
 
 /// The player's own deck dropdown: the decks of the room's format, and a random one outside
@@ -260,14 +275,11 @@ fn deck_picker(
         |key| deck_title(words, key),
     );
     let legend = words.format(&Msg::screen_deck_legend());
-    card.row(
+    card.dropdown(
         &legend,
-        card.dropdown(
-            &legend,
-            &chosen,
-            open.then_some(rows.as_slice()),
-            Action::new(Message::Dropdown(Side::Own)),
-        ),
+        &chosen,
+        open.then_some(rows.as_slice()),
+        Action::new(Message::Dropdown(Side::Own)),
     )
 }
 
@@ -296,8 +308,4 @@ pub(super) fn label(words: &str) -> Element {
         .style(type_style::AMETHYST_CAPTION)
         .color(color::AMETHYST_TEXT)
         .min_width(0.0)
-}
-
-fn caption(words: &str) -> Element {
-    label(words).margin([space::S, 0.0, space::S, 0.0])
 }

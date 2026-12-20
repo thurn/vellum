@@ -479,6 +479,12 @@ screen-resume = Resume
 
 # Composed: the title of the room's card, where the host and the guests gather before a game.
 screen-room = Room
+# Composed: the heading above the host's name and deck in the room.
+screen-room-host = Host
+# Composed: the label above the player's editable name in the room.
+screen-room-name = Your name
+# Composed: the label above the player's deck selector in the room.
+screen-room-deck = Your deck
 
 # Composed: the name of a seat of the room that no player has taken yet.
 screen-open-seat = Open seat
