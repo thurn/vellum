@@ -1,4 +1,4 @@
-use super::{COMMANDS, file_name, run};
+use super::{COMMANDS, file_name, open, run, seek_and_act};
 use vellum_inspect::cli::Options;
 
 // The layout checks use stub glyphs, so render the PNG to catch missing script
@@ -34,6 +34,59 @@ fn the_menu_picture_draws_the_replay_font() {
         .filter(|pixel| pixel.0.into_iter().all(|value| value > 210))
         .count();
     assert!(ink > 100, "the Japanese label drew {ink} pale pixels");
+}
+
+#[test]
+fn png_do_holds_the_frame_under_the_bug_report_overlay() {
+    let png = COMMANDS
+        .iter()
+        .find(|command| command.name == "png")
+        .expect("the PNG command");
+    let args = [
+        "verbs-zones",
+        "--at",
+        "start",
+        "--size",
+        "1600x900",
+        "--do",
+        "key Cmd+B",
+        "--do",
+        "still",
+        "--do",
+        "press 800,450",
+        "--do",
+        "still",
+    ]
+    .map(str::to_owned);
+    let options = Options::parse(png.name, &args, png.spec).expect("the options parse");
+    let mut head = open(&options).unwrap_or_else(|_| panic!("open the recording"));
+    seek_and_act(&mut head, &options, &options.at).expect("seek and open the bug report");
+    let frame = head.frame();
+    assert!(
+        frame.over_under(),
+        "the bug report frame draws only its overlay"
+    );
+    let under = frame
+        .under
+        .as_deref()
+        .expect("png --do settles assets before acting so Frame::under is held");
+    assert!(
+        under.undrawn.is_empty() && !under.draws.is_empty(),
+        "the held frame beneath the report is complete"
+    );
+    assert!(
+        frame.undrawn.is_empty(),
+        "the bug report overlay has all of its glyphs and icons"
+    );
+    let pixels = head.pixels();
+    let (width, height) = head.size();
+    assert_eq!(pixels.len(), (width * height * 4) as usize);
+    let (chunks, _) = pixels.as_chunks::<4>();
+    let first = chunks[0];
+    assert!(
+        chunks.iter().any(|&pixel| pixel != first),
+        "render_over_under painted the overlay over the held frame"
+    );
 }
 
 #[test]

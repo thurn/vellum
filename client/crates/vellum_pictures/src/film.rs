@@ -8,7 +8,7 @@ use kit_frame::frame::StateBits;
 use kit_probe::agent::tree::locator_of;
 use vellum_inspect::cli::{self, Options, Usage};
 
-use super::{Error, Region, crop_of, cut, file_name, font, open, out_dir};
+use super::{Error, Region, crop_of, cut, file_name, font, open, out_dir, seek_and_act};
 
 /// The most frames a film holds.
 const MOST_FRAMES: u64 = 24;
@@ -141,7 +141,7 @@ fn walk(
     times: &[u64],
     mut visit: impl FnMut(&mut SceneHost, u64, usize) -> Result<(), Error>,
 ) -> Result<(), Error> {
-    cli::seek_and_act(head.page(), options, from)?;
+    seek_and_act(head, options, from)?;
     for (index, &time) in times.iter().enumerate() {
         let now = head.page().now();
         head.page().step(Duration(time.saturating_sub(now)));

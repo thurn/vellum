@@ -20,6 +20,7 @@ use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use game_probe::driver::{Duration, Moment};
 use kit_probe::agent::{TreeOptions, tree};
 use kit_scene::hit::is_within;
 use kit_ui::input::Rect;
@@ -337,6 +338,28 @@ pub(crate) fn crop_of(head: &mut SceneHost, locator: &str, scale: f32) -> Result
     Ok(around(element.rect(), scale, size))
 }
 
+/// Seeks `head` to `moment` and runs each `--do` action in order, settling glyphs, icons and
+/// scans before each action so the frame it acts on matches a live host. Without that settle,
+/// an overlay that holds the frame beneath it (`Frame::under`, as Report bug does) would see
+/// `Frame::undrawn` entries and skip holding the frame.
+pub(crate) fn seek_and_act(
+    head: &mut SceneHost,
+    options: &Options,
+    moment: &Moment,
+) -> Result<(), Usage> {
+    let time = cli::time_of(head.page(), options, moment)?;
+    head.page()
+        .seek(&Moment::At(Duration(time)))
+        .map_err(|error| Usage(error.to_string()))?;
+    for action in &options.actions {
+        head.frame();
+        head.page()
+            .try_act(action)
+            .map_err(|error| Usage(format!("--do: {error}")))?;
+    }
+    Ok(())
+}
+
 fn png(options: &Options) -> Result<String, Error> {
     let mut head = open(options)?;
     let only = options.value("--only");
@@ -344,7 +367,7 @@ fn png(options: &Options) -> Result<String, Error> {
         // Only a looking frame knows which element each of its records belongs to.
         head.page().set_looking(true);
     }
-    cli::seek_and_act(head.page(), options, &options.at)?;
+    seek_and_act(&mut head, options, &options.at)?;
     let (width, height) = head.size();
     let region = match (options.value("--crop"), options.value("--region")) {
         (Some(_), Some(_)) => {

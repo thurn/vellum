@@ -1,7 +1,7 @@
 //! A frame that holds only an overlay, drawn over the frame held beneath it (`Frame::under`), as
-//! the Report bug window is drawn over the screen that was showing when it opened. The app
-//! draws that window this way, but `just client png --do` does not hold the frame beneath, so
-//! no picture of a story checks this path.
+//! the Report bug window is drawn over the screen that was showing when it opened. This test
+//! isolates the renderer's `render_over_under` pass on a minimal synthetic frame; `vellum_pictures`
+//! covers the same path end-to-end through `just client png --do`.
 
 use glam::{Mat4, Vec2};
 use kit_base::atlas::Tier;

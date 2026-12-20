@@ -71,8 +71,8 @@ impl Client {
     /// the picture shows while it is open. A frame that still waits for
     /// glyphs or icons (`Frame::undrawn`) is not held, and the report draws over the table
     /// built afresh as before: held, it would lack them for as long as the report is open. Only
-    /// a page whose host has not drawn yet, as in `just client png --do`, opens the report
-    /// over such a frame.
+    /// a page whose host has not delivered assets yet (such as a client test with no host) opens
+    /// the report over such a frame.
     fn keep_bug_picture_under(&mut self) {
         if !self.frame.draws.is_empty() && self.frame.undrawn.is_empty() {
             let mut held = self.frame.clone();
