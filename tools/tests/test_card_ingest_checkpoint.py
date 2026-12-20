@@ -234,6 +234,7 @@ def test_reuse_ends_at_the_first_changed_input(
     calls: list[tuple[str, list[str]]],
 ) -> None:
     args.measure = True
+    monkeypatch.delenv("VELLUM_FUZZ_SINGLES", raising=False)
     first = run(args, sources)
     expected = calls.copy()
     calls.clear()
@@ -253,8 +254,10 @@ def test_reuse_ends_at_the_first_changed_input(
         == packet(first)["start_commit"]
         != packet(changed)["start_commit"]
     )
-    monkeypatch.setenv("VELLUM_FUZZ_SEED", "42")
+    calls.clear()
+    monkeypatch.setenv("VELLUM_FUZZ_SINGLES", "1")
     assert decisions(run(args, sources))["executed"] == ["fuzz"]
+    assert calls == expected[-1:]
     monkeypatch.setattr(checkpoint_inputs, "oracle_inputs", lambda: "repaired")
     assert decisions(run(args, sources))["executed"] == ["oracles", "ui", "fuzz"]
 
@@ -289,12 +292,14 @@ def test_reuse_ends_at_the_first_changed_input(
         ),
         ("CARGO_BUILD_JOBS", "2", "4"),
         ("CARGO_TERM_COLOR", "always", "never"),
+        ("RUST_TEST_THREADS", "4", "2"),
     ],
 )
-def test_resume_reuses_prefix_when_transient_cargo_env_changes(
+def test_resume_reuses_prefix_when_transient_env_changes(
     args: argparse.Namespace,
     sources: card.Sources,
     monkeypatch: pytest.MonkeyPatch,
+    calls: list[tuple[str, list[str]]],
     name: str,
     initial: str,
     resumed: str,
@@ -302,8 +307,10 @@ def test_resume_reuses_prefix_when_transient_cargo_env_changes(
     args.measure = True
     monkeypatch.setenv(name, initial)
     first = run(args, sources)
+    expected_fuzz = calls[-1:]
     (cache() / "fuzz.json").unlink()
 
+    calls.clear()
     monkeypatch.setenv(name, resumed)
     result = run(args, sources)
 
@@ -311,6 +318,7 @@ def test_resume_reuses_prefix_when_transient_cargo_env_changes(
         STAGES[:-1], packet(first)["start_commit"]
     )
     assert decisions(result)["executed"] == ["fuzz"]
+    assert calls == expected_fuzz
     assert comparable(result) == comparable(first)
 
 

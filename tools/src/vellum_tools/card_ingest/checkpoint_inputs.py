@@ -170,9 +170,14 @@ def snapshot(sources: card.Sources, release: str) -> dict[str, str]:
     shared["catalog"] = files(sources.cards)
     shared["phase_release"] = release or uuid.uuid4().hex
     for key, value in os.environ.items():
-        # Jobserver handles and job counts can change between runs, and color
-        # only affects diagnostics. None changes the result of a stage.
-        if key in ("CARGO_MAKEFLAGS", "CARGO_BUILD_JOBS", "CARGO_TERM_COLOR"):
+        # Cargo scheduling and diagnostic color do not change stage results.
+        # Rust test threads only affect test scheduling. Ingest fuzz runs one test.
+        if key in (
+            "CARGO_MAKEFLAGS",
+            "CARGO_BUILD_JOBS",
+            "CARGO_TERM_COLOR",
+            "RUST_TEST_THREADS",
+        ):
             continue
         if key.startswith(
             ("CARGO_", "RUST", "VELLUM_", "JAVA_", "JDK_", "MAVEN_", "RAYON_")

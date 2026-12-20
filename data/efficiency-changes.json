@@ -2725,5 +2725,10 @@
     "label": "Card ingest resumes at the first unverified stage when Ignite changes Cargo's jobserver handle or worker count between runs.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Phase card ingest reuses completed checkpoints when Ignite changes the Rust test thread count between runs.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
