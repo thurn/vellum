@@ -551,6 +551,24 @@ fn the_game_that_read_an_invalid_face_replays() {
     replay(&game);
 }
 
+/// A game the fuzzer once panicked in, with `assertion failed: !remaining.generic.is_zero()`
+/// while paying a cost with a unit of mana that paid no part of it.
+#[test]
+fn the_game_that_overpaid_a_cost_replays() {
+    let game = Fuzz {
+        seed: 4_086_093_036,
+        deck: pool_deck,
+        shared: false,
+        choices: vec![
+            0, 0, 0, 1, 0, 0, 3, 3, 0, 1, 3, 0, 0, 1, 1, 0, 1, 1, 2, 2, 2, 1, 1, 2, 1, 0, 1, 0, 0,
+            1, 5, 5, 2, 1, 0, 0, 0, 0, 2, 5, 3, 1, 0, 0, 1, 1, 0, 0, 3, 6, 3, 4, 0, 3, 0, 0, 1, 2,
+            2, 1, 0, 2, 0, 2, 1, 0, 0, 4, 1, 1, 2, 0, 0, 2, 0, 3, 3, 1, 1, 0, 1, 1, 1, 4, 1, 0, 0,
+            0, 0, 1, 0, 0,
+        ],
+    };
+    replay(&game);
+}
+
 /// A game the fuzzer once failed in: a player Forked a Time Stop, and the copy ended the turn.
 /// The rules exiled the spells on the stack before they removed an ability there, so the
 /// script credited that ability's removal to the copy, which had already ceased to exist.

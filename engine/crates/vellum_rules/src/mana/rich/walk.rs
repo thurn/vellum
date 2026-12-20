@@ -420,7 +420,9 @@ pub(super) fn after_restricted<L: Layout>(
 ) -> (ManaCost<u64, u64>, [u32; KINDS]) {
     let mut cost = cost;
     for (ri, &(_, kind, _)) in sources.remembered().iter().enumerate() {
-        if ch.rem_used & (1 << ri) != 0 {
+        // Restricted mana that is more than the cost still owes pays no part of it: the unit is
+        // spent on nothing, as the extra units of the steps below are.
+        if ch.rem_used & (1 << ri) != 0 && super::super::pool::helps(cost, usize::from(kind)) {
             super::super::pool::pay_unit(&mut cost, usize::from(kind));
         }
     }
@@ -428,7 +430,9 @@ pub(super) fn after_restricted<L: Layout>(
         let c = &sources.classes()[usize::from(ci)];
         if c.is_restricted() {
             for _ in 0..c.amount {
-                super::super::pool::pay_unit(&mut cost, usize::from(color));
+                if super::super::pool::helps(cost, usize::from(color)) {
+                    super::super::pool::pay_unit(&mut cost, usize::from(color));
+                }
             }
         }
     }

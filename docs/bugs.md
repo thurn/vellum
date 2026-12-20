@@ -5175,3 +5175,14 @@ fixed in the same session. Newest first.
   `a_saver_that_started_while_another_held_the_lock_saves_after_it_closes` in
   `client/crates/vellum_client/tests/all/write_failures.rs`. No lint can find a
   stored error that outlives its cause, so the test is the guard.
+
+- A fuzz game with restricted mana (mana that can pay only part of a cost, such as
+  remembered mana) panicked with `assertion failed: !remaining.generic.is_zero()`
+  in `pay_unit`. `after_restricted` in `engine/crates/vellum_rules/src/mana/rich/walk.rs`
+  paid every unit of remembered and restricted-class mana against the cost without
+  asking whether the unit still paid anything, so a plan with more restricted mana than
+  the cost left took generic mana from zero. It now skips a unit that helps no part of
+  the cost, as it already did for the units of priced steps. Guard:
+  `the_game_that_overpaid_a_cost_replays` in
+  `engine/crates/vellum_session_tests/tests/fuzz.rs`, which fails on the debug assertion.
+  No lint can see that a helper's precondition holds, so the replay is the guard.
