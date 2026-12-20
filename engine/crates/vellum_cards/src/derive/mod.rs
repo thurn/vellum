@@ -283,13 +283,6 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
     }
     generator.followed_positions();
     generator.late_openings();
-    for opening in witness::effect_openings(def) {
-        generator.play_recipe(&opening);
-    }
-    generator.graveyard_target_positions();
-    for opening in recipe::token_activation_openings(def) {
-        generator.play_recipe(&opening);
-    }
     generated
 }
 
@@ -424,10 +417,9 @@ impl Generator<'_> {
         }
     }
 
-    /// Play the openings added after the scenarios whose numbers the exporter gaps name: a
-    /// rule's openings that no ordinary position tells apart from its neighbours
-    /// (`recipe::rule_openings`), and the openings built for an event played on past where a
-    /// temporary modification that a triggered ability makes ends.
+    /// Play the openings added after the scenarios whose numbers the exporter gaps name:
+    /// rule openings (`recipe::rule_openings`), triggered temporary modifications played past
+    /// expiry, effect openings, graveyard-target triggers, and created-token activations.
     fn late_openings(&mut self) {
         let def = self.def;
         for opening in recipe::rule_openings(def) {
@@ -444,6 +436,13 @@ impl Generator<'_> {
                     ..opening
                 });
             }
+        }
+        for opening in witness::effect_openings(def) {
+            self.play_recipe(&opening);
+        }
+        self.graveyard_target_positions();
+        for opening in recipe::token_activation_openings(def) {
+            self.play_recipe(&opening);
         }
     }
 
