@@ -86,6 +86,11 @@ fn shared() -> &'static BTreeSet<&'static str> {
     })
 }
 
+/// Whether any scenario may name this card without an interaction declaration.
+pub(crate) fn is_shared(name: &str) -> bool {
+    shared().contains(name)
+}
+
 /// The strings in a scenario's setup and actions.
 fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
     fn walk(value: &Value, into: &mut BTreeSet<String>) {

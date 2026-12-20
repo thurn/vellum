@@ -11,7 +11,7 @@ use vellum_scenario_types::ME;
 use super::{CombatAction, Recipe, on, players};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN, preamble, printed, start};
-use crate::{CARDS, names, props};
+use crate::{CARDS, names, props, scenario_names};
 
 mod mana;
 mod unblocked;
@@ -93,7 +93,7 @@ impl Opening {
     }
 
     pub(in crate::derive) fn admit(&mut self, def: &CardDef, card: &'static str) {
-        if card != def.name && !props::ALL.iter().any(|prop| prop.card == card) {
+        if card != def.name && !scenario_names::is_shared(card) {
             self.start.interaction = Vec::leak([self.start.interaction, &[card]].concat());
         }
     }
