@@ -462,6 +462,13 @@ fn gather_controls(boxes: &mut Vec<Rect>, frame: &Frame, layer: &Layer) -> u64 {
     if let Some(monitor) = layer.float_rect(floats::FRAME_RATES) {
         boxes.push(monitor);
     }
+    // A mana pool is a readout with no button. Use its current size at the
+    // table's anchor so a newly shown pool also clears the inspector.
+    for pool in floats::POOL {
+        if let Some(rect) = layer.float_rect_now(pool, |to| frame.anchor_bounds(to)) {
+            boxes.push(rect);
+        }
+    }
     let mut hash = std::hash::DefaultHasher::new();
     for rect in boxes.iter() {
         for value in [rect.x, rect.y, rect.width, rect.height] {

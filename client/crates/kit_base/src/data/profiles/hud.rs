@@ -351,9 +351,9 @@ impl Inspector {
             .collect();
         let min_edge = (crate::tokens::space::S * per_point).min(self.edge);
         let margin = crate::tokens::space::S * per_point;
-        // Never shrink a single panel below least_width, and never shrink a dual panel below
-        // 160 logical points per card so body text words still fit.
-        let min_panel = (160.0 * per_point).min(self.least_width);
+        // Prefer at least 160 logical points per face so words in the body text fit.
+        let readable = 160.0;
+        let min_panel = (readable * per_point).min(self.least_width);
         let floor_width = if dual {
             (2.0 * min_panel + gap).min(least_width)
         } else {
@@ -377,7 +377,17 @@ impl Inspector {
             .try_width_range(sides, least_width, narrow_step)
             .or_else(|| search.try_narrow(sides, least_width, floor_width, narrow_step))
             .or_else(|| search.try_vertical(sides, least_width, narrow_step))
-            .or_else(|| search.try_vertical(sides, floor_width, narrow_step));
+            .or_else(|| search.try_vertical(sides, floor_width, narrow_step))
+            .or_else(|| {
+                // On a short window even the narrowest pair can cover fixed HUD
+                // controls or readouts. Try scaling the pair with the stage before
+                // covering one.
+                let scaled_floor = 2.0 * readable + gap;
+                if !dual || scaled_floor >= floor_width {
+                    return None;
+                }
+                search.try_narrow(sides, floor_width, scaled_floor, narrow_step)
+            });
         let (place, on_left) = chosen.unwrap_or_else(|| {
             search.best.map_or(
                 (sides[0], fits_with_edge && sides[0] == left),
