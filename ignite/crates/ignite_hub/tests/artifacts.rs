@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
+use std::sync::mpsc;
 use std::time::{Duration, SystemTime};
 
 use ignite_core::config::{Config, MirrorConfig};
@@ -214,11 +215,7 @@ fn an_upload_past_the_budget_is_refused_and_leaves_nothing() {
     files
         .write("a-1.tar.gz", &mut &b"1234567890"[..], None)
         .unwrap();
-    let names: Vec<String> = fs::read_dir(&dir)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    assert_eq!(names, ["a-1.tar.gz"]);
+    assert_eq!(dir_names(&dir), ["a-1.tar.gz"]);
     let _ = fs::remove_dir_all(dir);
 }
 
@@ -229,12 +226,7 @@ fn upkeep_keeps_the_newest_three_of_each_kind() {
     let start = SystemTime::UNIX_EPOCH + Duration::from_hours(500_000);
     let put = |name: &str, minutes: u64| {
         files.write(name, &mut &b"x"[..], Some(1)).unwrap();
-        fs::File::options()
-            .append(true)
-            .open(dir.join(name))
-            .unwrap()
-            .set_modified(start + Duration::from_mins(minutes))
-            .unwrap();
+        set_mtime(&dir.join(name), start + Duration::from_mins(minutes));
     };
     for (minutes, key) in [(1, "a"), (5, "e"), (2, "b"), (4, "d"), (3, "c")] {
         put(&format!("oracles-{key}.tar.zst"), minutes);
@@ -255,9 +247,8 @@ fn upkeep_keeps_the_newest_three_of_each_kind() {
         deleted,
         [".upload-1-0", "oracles-a.tar.zst", "oracles-b.tar.zst"]
     );
-    let kept: Vec<String> = files.list().unwrap().into_iter().map(|a| a.name).collect();
     assert_eq!(
-        kept,
+        artifact_names(&files),
         [
             "forge-z.tar.gz",
             "oracles-c.tar.zst",
@@ -399,25 +390,15 @@ fn artifact_keep_deletes_the_oldest_of_a_kind_with_its_marker() {
         let name = format!("cloud-target-{key}.tar.zst");
         files.write(&name, &mut &b"x"[..], Some(1)).unwrap();
         files.wait_for_mirror();
-        fs::File::options()
-            .append(true)
-            .open(store.join(&name))
-            .unwrap()
-            .set_modified(start + Duration::from_mins(minutes))
-            .unwrap();
+        set_mtime(&store.join(&name), start + Duration::from_mins(minutes));
     }
     // Another kind is not limited by it.
     files
         .write("oracles-z.tar.zst", &mut &b"x"[..], Some(1))
         .unwrap();
     files.wait_for_mirror();
-    let mut names: Vec<String> = fs::read_dir(&store)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    names.sort();
     assert_eq!(
-        names,
+        dir_names(&store),
         [
             ".mirrored-cloud-target-b.tar.zst",
             ".mirrored-cloud-target-c.tar.zst",
@@ -439,12 +420,7 @@ fn an_upload_that_artifact_keep_makes_room_for_is_not_refused() {
     for (minutes, key) in [(1, "a"), (2, "b")] {
         let name = format!("cloud-target-{key}.tar.zst");
         files.write(&name, &mut &b"1234"[..], Some(4)).unwrap();
-        fs::File::options()
-            .append(true)
-            .open(dir.join(&name))
-            .unwrap()
-            .set_modified(start + Duration::from_mins(minutes))
-            .unwrap();
+        set_mtime(&dir.join(&name), start + Duration::from_mins(minutes));
     }
     // 8 of 10 bytes are used, but the keep rule deletes `a` once `c` is stored, so the
     // upload needs only `b`'s 4 bytes beside it.
@@ -454,12 +430,10 @@ fn an_upload_that_artifact_keep_makes_room_for_is_not_refused() {
     // A kind without a keep rule still counts every other artifact.
     let other = files.write("oracles-z.tar.zst", &mut &b"1"[..], Some(1));
     assert!(matches!(other, Err(Refused::Full(_))), "{other:?}");
-    let mut names: Vec<String> = fs::read_dir(&dir)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    names.sort();
-    assert_eq!(names, ["cloud-target-b.tar.zst", "cloud-target-c.tar.zst"]);
+    assert_eq!(
+        dir_names(&dir),
+        ["cloud-target-b.tar.zst", "cloud-target-c.tar.zst"]
+    );
     let _ = fs::remove_dir_all(dir);
 }
 
@@ -510,19 +484,12 @@ fn a_pack_that_fits_the_budget_still_needs_room_beside_the_previous_pack() {
     // A stream without Content-Length can also reach the limit while replacing a pack.
     let streamed = tight.write(previous, &mut &b"newpak"[..], None);
     assert!(matches!(streamed, Err(Refused::Full(message)) if message.contains("filesystem")));
-    let (mut pack, size) = tight.open(previous).unwrap();
-    let mut contents = Vec::new();
-    pack.read_to_end(&mut contents).unwrap();
-    assert_eq!(size, 7);
-    assert_eq!(contents, b"oldpack");
-    drop(pack);
+    assert_eq!(read_artifact(&tight, previous), b"oldpack");
     assert_eq!(fs::read_dir(dir.join("artifacts")).unwrap().count(), 1);
 
     // Once there is room, a retry can publish the new pack and retire the old one.
     files.write(incoming, &mut &b"newpak"[..], Some(6)).unwrap();
-    let artifacts = files.list().unwrap();
-    assert_eq!(artifacts.len(), 1);
-    assert_eq!(artifacts[0].name, incoming);
+    assert_eq!(artifact_names(&files), [incoming]);
     let _ = fs::remove_dir_all(dir);
 }
 
@@ -549,12 +516,7 @@ fn shedding_deletes_old_artifacts_but_keeps_the_newest_of_each_kind() {
         (0, "oracles-z.tar.zst"),
     ] {
         files.write(name, &mut &b"1234"[..], Some(4)).unwrap();
-        fs::File::options()
-            .append(true)
-            .open(dir.join(name))
-            .unwrap()
-            .set_modified(start + Duration::from_hours(hours))
-            .unwrap();
+        set_mtime(&dir.join(name), start + Duration::from_hours(hours));
     }
 
     let deleted = files.shed(now, 86_400.0).unwrap();
@@ -565,15 +527,273 @@ fn shedding_deletes_old_artifacts_but_keeps_the_newest_of_each_kind() {
         deleted,
         ["cloud-target-a.tar.zst", "cloud-target-b.tar.zst"]
     );
-    let mut kept: Vec<String> = files.list().unwrap().into_iter().map(|a| a.name).collect();
-    kept.sort();
     assert_eq!(
-        kept,
+        artifact_names(&files),
         [
             "cloud-target-c.tar.zst",
             "cloud-target-d.tar.zst",
             "oracles-z.tar.zst"
         ]
+    );
+    let _ = fs::remove_dir_all(dir);
+}
+
+/// Yields `first`, then once `io::copy` has written it and asks for more, signals `started`
+/// and blocks on `release` before yielding `rest` (or EOF).
+struct BlockingReader {
+    first: Vec<u8>,
+    rest: Vec<u8>,
+    started: Option<mpsc::Sender<()>>,
+    release: Option<mpsc::Receiver<()>>,
+}
+
+impl BlockingReader {
+    fn new(first: &[u8], rest: &[u8]) -> (Self, mpsc::Receiver<()>, mpsc::Sender<()>) {
+        let (started_tx, started_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        let reader = Self {
+            first: first.to_vec(),
+            rest: rest.to_vec(),
+            started: Some(started_tx),
+            release: Some(release_rx),
+        };
+        (reader, started_rx, release_tx)
+    }
+}
+
+impl Read for BlockingReader {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let source = if self.first.is_empty() {
+            if let Some(started) = self.started.take() {
+                let _ = started.send(());
+            }
+            if let Some(release) = self.release.take() {
+                let _ = release.recv();
+            }
+            &mut self.rest
+        } else {
+            &mut self.first
+        };
+        let n = source.len().min(buf.len());
+        buf[..n].copy_from_slice(&source[..n]);
+        source.drain(..n);
+        Ok(n)
+    }
+}
+
+fn read_artifact(files: &ArtifactFiles, name: &str) -> Vec<u8> {
+    let (mut file, size) = files.open(name).unwrap();
+    let mut contents = Vec::new();
+    file.read_to_end(&mut contents).unwrap();
+    assert_eq!(contents.len() as u64, size);
+    contents
+}
+
+fn artifact_names(files: &ArtifactFiles) -> Vec<String> {
+    files.list().unwrap().into_iter().map(|a| a.name).collect()
+}
+
+fn dir_names(dir: &std::path::Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+fn set_mtime(path: &std::path::Path, time: SystemTime) {
+    fs::File::options()
+        .append(true)
+        .open(path)
+        .unwrap()
+        .set_modified(time)
+        .unwrap();
+}
+
+#[test]
+fn small_upload_succeeds_during_overlapping_pack_replacement() {
+    let dir = temp("overlap-rotation");
+    let store = dir.join("artifacts");
+    let files = ArtifactFiles::new(store.clone(), 16)
+        .with_mirror(&mirror_script(&dir), &dir)
+        .with_keep(BTreeMap::from([("cloud-target".to_owned(), 1)]));
+    let (old_pack, new_pack) = ("cloud-target-a.tar.zst", "cloud-target-b.tar.zst");
+    let start = SystemTime::UNIX_EPOCH + Duration::from_hours(400_000);
+    files
+        .write(old_pack, &mut &b"oldpack"[..], Some(7))
+        .unwrap();
+    files.wait_for_mirror();
+    set_mtime(&store.join(old_pack), start);
+    files
+        .write("other-base.tar.zst", &mut &b"x"[..], Some(1))
+        .unwrap();
+
+    // Replacing the 7-byte pack with a 9-byte pack puts 16 physical bytes on disk once 8
+    // bytes of the temp file arrive, plus 1 byte still to write (17 > 16 budget).
+    let (mut reader, started, release) = BlockingReader::new(b"12345678", b"9");
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let address = server.server_addr().to_ip().unwrap();
+    std::thread::scope(|scope| {
+        let replacing = scope.spawn(|| files.write(new_pack, &mut reader, Some(9)));
+        started.recv().unwrap();
+        assert_eq!(read_artifact(&files, old_pack), b"oldpack");
+
+        // A small report fits beside either version (max(7, 9) + 1 + 2 = 12 <= 16) and
+        // succeeds through the HTTP route without manual resubmission.
+        let route = scope.spawn(|| {
+            let mut req = server.recv().unwrap();
+            let res = ignite_hub::routes::artifacts::stream(
+                &mut req,
+                "phase-report-1.tar.zst",
+                true,
+                |_| true,
+                &files,
+            );
+            req.respond(res).unwrap();
+        });
+        let (status, _) = send(
+            address,
+            "PUT",
+            "/artifacts/phase-report-1.tar.zst",
+            None,
+            b"ok",
+        );
+        route.join().unwrap();
+        assert_eq!(status, 200);
+
+        // Exceeding the budget beside the incoming 9-byte pack is refused (9 + 1 + 2 + 5 > 16).
+        let too_big = files.write("phase-report-big.tar.zst", &mut &b"12345"[..], Some(5));
+        assert!(matches!(too_big, Err(Refused::Full(_))), "{too_big:?}");
+
+        // Disk checks still count all physical bytes, including the 1 byte left to write.
+        let tight = files.clone().with_space_probe(|_| Ok(2));
+        let disk_full = tight.write("phase-report-disk.tar.zst", &mut &b"12"[..], Some(2));
+        assert!(
+            matches!(disk_full, Err(Refused::Full(ref m)) if m.contains("filesystem")),
+            "{disk_full:?}"
+        );
+        release.send(()).unwrap();
+        assert_eq!(replacing.join().unwrap().unwrap(), 9);
+    });
+    files.wait_for_mirror();
+    assert_eq!(
+        artifact_names(&files),
+        [
+            "cloud-target-b.tar.zst",
+            "other-base.tar.zst",
+            "phase-report-1.tar.zst"
+        ]
+    );
+    assert!(!store.join(old_pack).exists());
+    assert!(!store.join(".mirrored-cloud-target-a.tar.zst").exists());
+    assert!(store.join(".mirrored-cloud-target-b.tar.zst").exists());
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn interrupted_replacement_keeps_previous_pack_and_releases_reservation() {
+    let dir = temp("overlap-interrupted");
+    let files = ArtifactFiles::new(dir.clone(), 10)
+        .with_keep(BTreeMap::from([("cloud-target".to_owned(), 1)]));
+    let (old_pack, new_pack) = ("cloud-target-a.tar.zst", "cloud-target-b.tar.zst");
+    files.write(old_pack, &mut &b"oldpak"[..], Some(6)).unwrap();
+
+    let (mut reader, started, release) = BlockingReader::new(b"12345", b"");
+    std::thread::scope(|scope| {
+        let replacing = scope.spawn(|| files.write(new_pack, &mut reader, Some(9)));
+        started.recv().unwrap();
+        files
+            .write("phase-report-1.tar.zst", &mut &b"a"[..], Some(1))
+            .unwrap();
+        let blocked = files.write("phase-report-2.tar.zst", &mut &b"b"[..], Some(1));
+        assert!(matches!(blocked, Err(Refused::Full(_))), "{blocked:?}");
+        release.send(()).unwrap();
+        let result = replacing.join().unwrap();
+        assert!(
+            matches!(
+                result,
+                Err(Refused::Short {
+                    expected: 9,
+                    received: 5
+                })
+            ),
+            "{result:?}"
+        );
+    });
+    assert_eq!(read_artifact(&files, old_pack), b"oldpak");
+    files
+        .write("phase-report-2.tar.zst", &mut &b"123"[..], Some(3))
+        .unwrap();
+    assert_eq!(
+        dir_names(&dir),
+        [
+            "cloud-target-a.tar.zst",
+            "phase-report-1.tar.zst",
+            "phase-report-2.tar.zst"
+        ]
+    );
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn concurrent_admissions_and_truly_full_storage_keep_the_hard_budget() {
+    // 1. Truly full storage without replacement credit rejects a small upload.
+    let dir = temp("concurrent-full");
+    let files = ArtifactFiles::new(dir.clone(), 10);
+    files
+        .write("oracles-a.tar.zst", &mut &b"123456"[..], Some(6))
+        .unwrap();
+    let (mut reader, started, release) = BlockingReader::new(b"12", b"34");
+    std::thread::scope(|scope| {
+        let uploading = scope.spawn(|| files.write("oracles-b.tar.zst", &mut reader, Some(4)));
+        started.recv().unwrap();
+        let refused = files.write("phase-report-1.tar.zst", &mut &b"x"[..], Some(1));
+        assert!(matches!(refused, Err(Refused::Full(_))), "{refused:?}");
+        release.send(()).unwrap();
+        assert_eq!(uploading.join().unwrap().unwrap(), 4);
+    });
+    let _ = fs::remove_dir_all(dir);
+
+    // 2. Concurrent uploads without Content-Length are re-checked at commit.
+    let dir = temp("concurrent-race");
+    let files = ArtifactFiles::new(dir.clone(), 10);
+    let (mut streamed, started, release) = BlockingReader::new(b"12", b"34");
+    std::thread::scope(|scope| {
+        let unmeasured = scope.spawn(|| files.write("other-a.tar.zst", &mut streamed, None));
+        started.recv().unwrap();
+        files
+            .write("other-b.tar.zst", &mut &b"1234567"[..], Some(7))
+            .unwrap();
+        release.send(()).unwrap();
+        let outcome = unmeasured.join().unwrap();
+        assert!(matches!(outcome, Err(Refused::Full(_))), "{outcome:?}");
+    });
+    assert_eq!(artifact_names(&files), ["other-b.tar.zst"]);
+    let _ = fs::remove_dir_all(dir);
+
+    // 3. Concurrent keep-2 replacements cannot race past the budget.
+    let dir = temp("concurrent-keep2");
+    let files = ArtifactFiles::new(dir.clone(), 10)
+        .with_keep(BTreeMap::from([("cloud-target".to_owned(), 2)]));
+    let start = SystemTime::UNIX_EPOCH + Duration::from_hours(400_000);
+    for (minutes, key) in [(1, "a"), (2, "b")] {
+        let name = format!("cloud-target-{key}.tar.zst");
+        files.write(&name, &mut &b"1234"[..], Some(4)).unwrap();
+        set_mtime(&dir.join(&name), start + Duration::from_mins(minutes));
+    }
+    let (mut reader, started, release) = BlockingReader::new(b"123", b"456");
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| files.write("cloud-target-c.tar.zst", &mut reader, Some(6)));
+        started.recv().unwrap();
+        let second = files.write("cloud-target-d.tar.zst", &mut &b"123456"[..], Some(6));
+        assert!(matches!(second, Err(Refused::Full(_))), "{second:?}");
+        release.send(()).unwrap();
+        assert_eq!(first.join().unwrap().unwrap(), 6);
+    });
+    assert_eq!(
+        artifact_names(&files),
+        ["cloud-target-b.tar.zst", "cloud-target-c.tar.zst"]
     );
     let _ = fs::remove_dir_all(dir);
 }
