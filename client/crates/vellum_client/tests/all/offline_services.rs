@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use vellum_art::{ArtCache, ArtError, Origins};
 use vellum_link::{Invite, LinkError};
-use vellum_link_iroh::{Identity, IrohLink, Network};
+use vellum_link_iroh::{Identity, IrohLink, Network, probe_peer};
 use vellum_net::Limits;
 use vellum_telemetry::{Consent, Headers, Kind, Options, Senders, Telemetry, Urls};
 use vellum_update::fetch::{Http, Request, Ureq};
@@ -29,6 +29,7 @@ type Adapter = fn(port: u16);
 const ADAPTERS: &[(&str, Adapter)] = &[
     ("images", images),
     ("multiplayer", multiplayer),
+    ("probe", probe),
     ("updates", updates),
     ("telemetry", telemetry),
 ];
@@ -122,6 +123,17 @@ fn multiplayer(port: u16) {
         matches!(answer, Err(LinkError::Io(_))),
         "multiplayer: {answer:?}"
     );
+}
+
+/// A lobby probe with no remembered relay tries the configured loopback relay and reports that
+/// it could not reach the peer.
+fn probe(port: u16) {
+    let dir = tempfile::tempdir().unwrap();
+    let guest = Identity::open(dir.path().join("guest.key")).unwrap();
+    let peer = Identity::open(dir.path().join("peer.key")).unwrap();
+    let network = Network::LoopbackRelays(vec![format!("http://127.0.0.1:{port}")]);
+    let answer = probe_peer(guest, peer.public_key(), None, network, TEST_LIMITS).map(|_| ());
+    assert!(matches!(answer, Err(LinkError::Io(_))), "probe: {answer:?}");
 }
 
 /// The updater's manifest request to the closed port.
