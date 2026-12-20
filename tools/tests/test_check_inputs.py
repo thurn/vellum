@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
+
+import pytest
 
 from vellum_tools import check_inputs
 
@@ -146,3 +150,56 @@ def test_ignite_literals_are_not_matched_but_its_manifest_dir_reads_are(
     assert found == [
         "ignite/crates/a/tests/reads.rs:3: opens the checkout through CARGO_MANIFEST_DIR"
     ]
+
+
+@pytest.mark.parametrize("stage", ["candidate", "legacy"])
+def test_interface_rows_preserve_card_inputs_and_variant_allowances(
+    stage: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from vellum_tools.ignite import client
+
+    directory = tmp_path / "data/client/profiles"
+    directory.mkdir(parents=True)
+    conditions = []
+    for profile, width in [("landscape", 800), ("phone", 375), ("desktop", 1440)]:
+        matrix = {"usual_window": 0, "windows": [[width, 900, 1]]}
+        (directory / f"{profile}.json").write_text(
+            json.dumps({"name": profile, "test_matrix": matrix})
+        )
+        conditions.append([profile, None, None, False, None])
+
+    base = "spec/example/you/1440x900"
+    names = [
+        base,
+        "screen/you/1440x900",
+        *(f"{base}/{v}" for v in client.INTERFACE_VARIANTS),
+    ]
+    faults = {f"client:{base}/japanese": {"reachable": 2}}
+    cards = ["engine/cards/a/lea/counterspell.rs"]
+    monkeypatch.setattr(client.paths, "REPO", tmp_path)
+    monkeypatch.setattr(client, "build", lambda **kwargs: 0)
+    monkeypatch.setattr(client, "pack_path", lambda: tmp_path)
+    monkeypatch.setattr(client, "test_names", lambda: names)
+    monkeypatch.setattr(client, "cards_by_recording", lambda: {"spec/example": cards})
+    monkeypatch.setattr(client, "load_test_faults", lambda: faults)
+    monkeypatch.delenv("IGNITE_STAGE_HISTORY", raising=False)
+
+    assert client.main(["client-interface", "list", "--stage", stage]) == 0
+    expected = []
+    for name in names:
+        layout = {"name": "desktop", "test_matrix": {"usual_window": 0}}
+        data = [faults.get(f"client:{name}"), "desktop", layout, conditions]
+        payload = json.dumps(data, sort_keys=True, separators=(",", ":")).encode()
+        row: dict[str, object] = {"check": f"client-interface:{name}"}
+        if name.startswith("spec/") or stage == "candidate":
+            row["inputs"] = cards if name.startswith("spec/") else []
+        row["digest"] = hashlib.sha256(payload).hexdigest()
+        if stage == "candidate":
+            row["candidate_required"] = True
+        expected.append(row)
+    assert [
+        json.loads(line) for line in capsys.readouterr().out.splitlines()
+    ] == expected

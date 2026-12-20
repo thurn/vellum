@@ -91,3 +91,28 @@ def test_client_clippy_rechecks_only_compile_inputs() -> None:
         "docs/sample-decks/legacy-jeskai-control.txt",
     ]:
         assert not any(PurePath(path).match(pattern) for pattern in inputs), path
+
+
+def test_interface_names_keep_the_inspectors_variant_order_and_windows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from vellum_tools.ignite import client
+
+    # A story may have no pseudo-locale tests. A variant may use fewer windows.
+    names: list[str] = [
+        "story/example/view/you/1440x900",
+        "sample/you/1440x900",
+        "sample/you/375x647",
+        "sample/you/375x647/doubled",
+        "sample/you/375x647/japanese",
+        "sample/you/1440x900/@150",
+    ]
+    calls: list[list[str]] = []
+
+    def listing(arguments: list[str]) -> str:
+        calls.append(arguments)
+        return "".join(f"client:{name}\n" for name in names)
+
+    monkeypatch.setattr(client, "client_text", listing)
+    assert client.test_names() == names
+    assert calls == [["test", "--list", "--variants", "doubled,japanese,@150"]]

@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite lists all client interface variants in one process so they share recording seat counts, and reuses each window’s digest for tests without fault allowances.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Client Clippy reuses package results when a landing replay changes only data read at runtime, such as recording lists, fixtures and sample decks.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -2652,12 +2657,12 @@
     "expect": "down"
   },
   {
-    "label": "Client-interface frame checks share more spatial, focus, and pointer-route queries within one immutable frame: `covered_at_least` records per-cell centre reachability for `uncovered_point` and skips redundant target-containment tests in `PickTable`, unblocked cards record their free box so `reachable` skips `has_free_rect_in`, `Grid::search_by` breaks dead columns and rows early, `focus_search::nearest_each` and `navigable::reached_targets` skip inactive directions and already-reached groups, `pointer_route` reuses the frame's overlap index while `Layer::pointer_target_ids` defers `tooltip_of` and shrinks remaining points, `covers` measures coverage only for eligible cards touched by a control, and standalone story checks reuse `Listing` and `Overlaps`. On every 70th listed check (3,069 of 214,809 checks), two interleaved single-thread pairs on Dec 19, 2026 dropped mean user CPU from 75.57 s to 71.32 s (-5.6%; clean P-core pair 74.67 s to 66.90 s, -10.4%, and 1,000.7B to 917.1B retired instructions, -8.4%) with identical normalized JSON verdicts and faults. Expected saving: about 10.7 to 16.0 core-hours a week on client-interface's 190 core-hour weekly baseline.",
+    "label": "Tip and release-train rounds reuse a family's newest listing without building its `tip-candidate` listing products when its `sources` and `digest_inputs` did not change, every required witness is still listed, and every runnable check already has a fresh passing verdict in the cache, keeping the listing under the tree's new key so peer platforms do not wait on a build. Expected saving: about 27 core-hours a week of tip build CPU.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
-    "label": "Tip and release-train rounds reuse a family's newest listing without building its `tip-candidate` listing products when its `sources` and `digest_inputs` did not change, every required witness is still listed, and every runnable check already has a fresh passing verdict in the cache, keeping the listing under the tree's new key so peer platforms do not wait on a build. Expected saving: about 27 core-hours a week of tip build CPU.",
+    "label": "Client-interface frame checks share more spatial, focus, and pointer-route queries within one immutable frame: `covered_at_least` records per-cell centre reachability for `uncovered_point` and skips redundant target-containment tests in `PickTable`, unblocked cards record their free box so `reachable` skips `has_free_rect_in`, `Grid::search_by` breaks dead columns and rows early, `focus_search::nearest_each` and `navigable::reached_targets` skip inactive directions and already-reached groups, `pointer_route` reuses the frame's overlap index while `Layer::pointer_target_ids` defers `tooltip_of` and shrinks remaining points, `covers` measures coverage only for eligible cards touched by a control, and standalone story checks reuse `Listing` and `Overlaps`. On every 70th listed check (3,069 of 214,809 checks), two interleaved single-thread pairs on Dec 19, 2026 dropped mean user CPU from 75.57 s to 71.32 s (-5.6%; clean P-core pair 74.67 s to 66.90 s, -10.4%, and 1,000.7B to 917.1B retired instructions, -8.4%) with identical normalized JSON verdicts and faults. Expected saving: about 10.7 to 16.0 core-hours a week on client-interface's 190 core-hour weekly baseline.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   }

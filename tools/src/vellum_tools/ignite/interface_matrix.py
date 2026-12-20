@@ -128,25 +128,23 @@ def select(
     only_cards: bool = bool(changed) and all(
         p.startswith("engine/cards/") and p.endswith(".rs") for p in changed
     )
-    represented: set[str] = {
-        name.split("/")[1] for name in names if name.startswith("story/")
-    }
-
-    def mandatory(name: str) -> bool:
-        recording, _, window = split(name)[0].rsplit("/", 2)
-        return stage == "candidate" and (
-            (recording, window) in recent or key(window) in edited
-        )
+    if only_features:
+        represented = {
+            name.split("/")[1] for name in names if name.startswith("story/")
+        }
+        only_features = crates <= represented
 
     def include(name: str) -> bool:
-        recording, _, window = split(name)[0].rsplit("/", 2)
         if f"client-interface:{name}" in history.required:
             return True
-        if mandatory(name):
+        recording, _, window = split(name)[0].rsplit("/", 2)
+        if stage == "candidate" and (
+            (recording, window) in recent or key(window) in edited
+        ):
             return True
         if key(window) not in chosen:
             return False
-        if only_features and crates <= represented:
+        if only_features:
             return name.startswith("story/") and name.split("/")[1] in crates
         if only_cards:
             return not changed.isdisjoint(cards.get(recording, []))

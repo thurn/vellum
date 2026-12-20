@@ -313,7 +313,12 @@ const COMMANDS: &[Command] = &[
         ],
         spec: Spec {
             recording: false,
-            values: &[test::STOP_AFTER, options::PROFILE, test::TESTS_FILE],
+            values: &[
+                test::STOP_AFTER,
+                options::PROFILE,
+                test::TESTS_FILE,
+                test::VARIANTS,
+            ],
             switches: &[
                 test::EVERY_TICK,
                 test::UPDATE,
@@ -361,6 +366,10 @@ const COMMANDS: &[Command] = &[
             (
                 "--list",
                 "print the names of the tests it would play, one a line, and play none",
+            ),
+            (
+                "--variants <suffixes>",
+                "with --list, append each variant in order (for example doubled,japanese,@150)",
             ),
         ],
         run: test::test,

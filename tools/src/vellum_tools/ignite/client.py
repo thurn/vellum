@@ -212,22 +212,10 @@ INTERFACE_VARIANTS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _list_tests(extra: tuple[str, ...] = ()) -> list[str]:
-    done = run_out([str(exe(DEBUG / "client")), "test", "--list", *extra])
-    if done.returncode != 0:
-        raise SystemExit(
-            done.stderr.strip() or f"client test --list: exit {done.returncode}"
-        )
-    return [line.removeprefix("client:") for line in done.stdout.split()]
-
-
 def test_names() -> list[str]:
-    """Every interface test's name, including each pseudo-locale and font-scale variant."""
-    return [
-        name
-        for flags in ((), *INTERFACE_VARIANTS.values())
-        for name in _list_tests(flags)
-    ]
+    """List variants together so they share the inspector's recording seat counts."""
+    output = client_text(["test", "--list", "--variants", ",".join(INTERFACE_VARIANTS)])
+    return [name.removeprefix("client:") for name in output.split()]
 
 
 def split_variant(test: str) -> tuple[str, tuple[str, ...]]:
@@ -266,17 +254,18 @@ def interface_list(
     cards = cards_by_recording()
     faults = load_test_faults()
     profiles = ProfileDigests(paths.REPO / "data/client/profiles")
-    return [
-        Replay(
-            f"{family}:{t}",
-            cards.get(recording_of(t), []),
-            digest=profiles.digest(
-                split_variant(t)[0].rsplit("/", 1)[1], faults.get(f"client:{t}")
-            ),
-            candidate_required=required,
+    rows: list[Listed] = []
+    for name, required in select(test_names(), stage, paths.REPO, split_variant, cards):
+        recording, _, window = split_variant(name)[0].rsplit("/", 2)
+        rows.append(
+            Replay(
+                f"{family}:{name}",
+                cards.get(recording, []),
+                digest=profiles.digest(window, faults.get(f"client:{name}")),
+                candidate_required=required,
+            )
         )
-        for t, required in select(test_names(), stage, paths.REPO, split_variant, cards)
-    ]
+    return rows
 
 
 def frame_limits_list() -> list[Listed]:

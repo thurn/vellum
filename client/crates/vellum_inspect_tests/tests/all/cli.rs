@@ -577,3 +577,22 @@ fn default_interface_run_lists_the_corpus_and_standalone_scenes() {
         assert!(names(&prefix_listing).contains(omitted));
     }
 }
+
+#[test]
+fn listing_variants_matches_separate_interface_listings() {
+    let combined = ok(&[
+        "test",
+        RECORDING,
+        "--list",
+        "--variants",
+        "doubled,japanese,@150",
+    ]);
+    let separate = [
+        ok(&["test", RECORDING, "--list"]),
+        ok(&["test", RECORDING, "--list", "--locale", "doubled"]),
+        ok(&["test", RECORDING, "--list", "--locale", "japanese"]),
+        ok(&["test", RECORDING, "--list", "--font-scale", "150"]),
+    ];
+    assert_eq!(combined, separate.concat());
+    assert!(refused(&["test", "--variants", "doubled"]).contains("--list"));
+}

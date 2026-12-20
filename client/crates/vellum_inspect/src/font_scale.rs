@@ -138,6 +138,11 @@ pub(crate) fn locale_tests(
         .collect();
     let mut tests = Vec::new();
     for (recording, seat) in names {
+        // Skip unrelated recordings before decompressing them to count seats.
+        let stem = format!("{}{recording}/", crate::runner::PREFIX);
+        if !stem.starts_with(filter) && !filter.starts_with(&stem) {
+            continue;
+        }
         // A recording with more players than a profile seats is left out of its windows.
         let seated = match crate::recordings::seats(&recording, seat) {
             2 => recording_windows.clone(),

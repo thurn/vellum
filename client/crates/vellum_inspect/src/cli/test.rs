@@ -51,6 +51,9 @@ pub(super) const COMPACT_ONLY: &str = "--phone-only";
 /// a line, and plays none.
 pub(super) const LIST: &str = "--list";
 
+/// Additional locale and font-scale suffixes to list after the default tests.
+pub(super) const VARIANTS: &str = "--variants";
+
 /// The switch that runs the full pack.
 pub(super) const ALL: &str = "--all";
 
@@ -95,6 +98,12 @@ pub(super) fn test(options: &Options) -> Result<Printed, Usage> {
         }
         reject_with_tests_file(options)?;
     }
+    if options.value(VARIANTS).is_some() && (!options.switch(LIST) || options.switch(FRAME_LIMITS))
+    {
+        return Err(Usage(format!(
+            "{VARIANTS} needs {LIST} without {FRAME_LIMITS}"
+        )));
+    }
     if options.switch(FRAME_LIMITS) {
         frame_limits(options, prefix)
     } else {
@@ -128,10 +137,30 @@ fn audit(options: &Options, prefix: &str) -> Result<Printed, Usage> {
     let stop = stop(options)?;
     let all = options.switch(ALL);
     let named = options.value(TESTS_FILE);
-    let tests = match named {
+    if options.value(VARIANTS).is_some()
+        && (named.is_some() || locale != Locale::English || font_scale != FontScale::Normal)
+    {
+        return Err(Usage(format!(
+            "{VARIANTS} needs the default variant without {TESTS_FILE}"
+        )));
+    }
+    let mut tests = match named {
         Some(path) => named_tests(path)?,
         None => selected_tests(prefix, windows, all, locale, font_scale)?,
     };
+    if let Some(variants) = options.value(VARIANTS) {
+        for suffix in variants.split(',') {
+            let (language, scale) = if let Some(percent) = suffix.strip_prefix('@') {
+                (
+                    Locale::English,
+                    crate::font_scale::parse(percent).map_err(Usage)?,
+                )
+            } else {
+                (Locale::parse(suffix).map_err(Usage)?, FontScale::Normal)
+            };
+            tests.extend(selected_tests(prefix, windows, all, language, scale)?);
+        }
+    }
     if options.switch(LIST) {
         return Ok(list_tests(&tests));
     }

@@ -68,8 +68,12 @@ class ProfileDigests:
         self.names_by_window: dict[bytes, str] = names_by_window
         self.insets_by_window: dict[bytes, list[float]] = insets_by_window
         self.names_by_label: dict[str, tuple[str, bytes]] = {}
+        self.unlisted: dict[str, str] = {}
 
     def digest(self, window: str, allowance: object) -> str:
+        # Most replays have no fault allowance and share a digest for the entire window.
+        if allowance is None and window in self.unlisted:
+            return self.unlisted[window]
         known = self.names_by_label.get(window)
         if known is None:
             size, _, scale = window.partition("@")
@@ -82,6 +86,9 @@ class ProfileDigests:
             known = (self.names_by_window[key], prefix)
             self.names_by_label[window] = known
         name, prefix = known
-        return hashlib.sha256(
+        digest = hashlib.sha256(
             prefix + b"[" + canonical_json(allowance) + b"," + self.suffixes[name]
         ).hexdigest()
+        if allowance is None:
+            self.unlisted[window] = digest
+        return digest

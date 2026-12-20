@@ -106,7 +106,8 @@ impl ParsedCache {
 /// when it could not be recorded.
 pub fn find(name: &str, seat: Seat) -> Result<Arc<Recording>, String> {
     let opened = opened()?;
-    let at = entry_index(&opened.entries, name, seat)?;
+    let entries = &opened.entries;
+    let at = entry_index(entries, name, seat).ok_or_else(|| missing(entries, name, seat))?;
     let parsed = || {
         opened
             .parsed
@@ -118,21 +119,21 @@ pub fn find(name: &str, seat: Seat) -> Result<Arc<Recording>, String> {
     }
     // Parsed with the lock released, so that the interface tests' threads parse different
     // recordings at once. Two threads may parse the same one; the first to finish keeps it.
-    let messages = Arc::new(Recording(pack::messages(&opened.entries[at])?));
+    let messages = Arc::new(Recording(pack::messages(&entries[at])?));
     Ok(parsed().insert(at, messages))
 }
 
 /// Reads a recording whose decoded messages can be dropped when its page closes.
 pub(crate) fn decode(name: &str, seat: Seat) -> Result<Recording, String> {
     let entries = entries()?;
-    let at = entry_index(entries, name, seat)?;
+    let at = entry_index(entries, name, seat).ok_or_else(|| missing(entries, name, seat))?;
     pack::messages(&entries[at]).map(Recording)
 }
 
-fn entry_index(entries: &[Entry<'_>], name: &str, seat: Seat) -> Result<usize, String> {
+fn entry_index(entries: &[Entry<'_>], name: &str, seat: Seat) -> Option<usize> {
     entries
         .binary_search_by(|entry| (entry.name, entry.seat).cmp(&(name, seat.get())))
-        .map_err(|_| missing(entries, name, seat))
+        .ok()
 }
 
 /// The pack's entries in name and seat order, without decoding their messages.
@@ -176,24 +177,25 @@ pub(crate) fn standalone(name: &str) -> bool {
     stories::recording_story(name).is_some() || name.starts_with(stories::PREFIX)
 }
 
-/// How many players sit at the table in the recording `name` sent to `seat`: the seats in its
-/// first view. A scene the pack does not hold (a stress board, a screen or a story), a
-/// recording that failed, and one with no view all count as two, the game every one of them
-/// shows. Reads the messages without keeping them or building whole views, so that listing
-/// the interface tests stays cheap.
+/// Count the players in the first view sent to `seat` once per pack entry, without keeping
+/// decoded messages. Standalone scenes, failed recordings and missing views count as two.
 #[must_use]
 pub fn seats(name: &str, seat: Seat) -> usize {
-    let Ok(entries) = entries() else {
+    let Ok(pack) = opened() else {
         return 2;
     };
-    entries
-        .binary_search_by(|e| (e.name, e.seat).cmp(&(name, seat.get())))
-        .ok()
-        .and_then(|at| entries[at].messages.ok())
-        .and_then(|deflated| miniz_oxide::inflate::decompress_to_vec(deflated).ok())
-        .and_then(|json| serde_json::from_slice::<FirstSeats>(&json).ok())
-        .and_then(|first| first.0)
-        .unwrap_or(2)
+    let Some(at) = entry_index(&pack.entries, name, seat) else {
+        return 2;
+    };
+    *pack.seats[at].get_or_init(|| {
+        pack.entries[at]
+            .messages
+            .ok()
+            .and_then(|deflated| miniz_oxide::inflate::decompress_to_vec(deflated).ok())
+            .and_then(|json| serde_json::from_slice::<FirstSeats>(&json).ok())
+            .and_then(|first| first.0)
+            .unwrap_or(2)
+    })
 }
 
 /// Whether the layout profile that a window of `size` selects can seat every player of the
@@ -220,10 +222,7 @@ pub fn weight(name: &str, seat: Seat) -> usize {
     let Ok(opened) = opened() else {
         return 0;
     };
-    opened
-        .entries
-        .binary_search_by(|e| (e.name, e.seat).cmp(&(name, seat.get())))
-        .ok()
+    entry_index(&opened.entries, name, seat)
         .and_then(|at| opened.entries[at].messages.ok())
         .map_or(0, <[u8]>::len)
 }
@@ -361,6 +360,8 @@ fn length(entry: &Entry) -> Option<u64> {
 /// The pack for the present sources, built first if it is missing, as read on the first call.
 struct Opened {
     entries: Vec<Entry<'static>>,
+    /// Variants of an interface test share the seat count from the same pack entry.
+    seats: Vec<OnceLock<usize>>,
     /// Recently decoded recordings, by their index in `entries`.
     parsed: Mutex<ParsedCache>,
 }
@@ -449,6 +450,7 @@ fn open() -> Result<Opened, String> {
     let bytes: &'static [u8] = Vec::leak(bytes);
     let entries = pack::read(bytes).map_err(|why| format!("{}: {why}", path.display()))?;
     Ok(Opened {
+        seats: vec![OnceLock::new(); entries.len()],
         entries,
         parsed: Mutex::new(ParsedCache::default()),
     })
