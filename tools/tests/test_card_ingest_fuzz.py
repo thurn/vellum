@@ -9,7 +9,7 @@ import pytest
 
 from vellum_tools import card_check, draft, paths
 from vellum_tools.card_ingest.driver import Card
-from vellum_tools.card_ingest.report import Report
+from vellum_tools.card_ingest.report import InfrastructureError, Report
 from vellum_tools.card_ingest.steps import fuzz
 
 NAMES = ["Ant", "Bee", "Cat", "Doe", "Elk"]
@@ -171,11 +171,29 @@ def test_clean_games_pass_every_card_and_note_the_widened_ones(
     }
 
 
-def test_a_run_that_writes_no_report_rejects_every_card(
+def test_a_run_that_writes_no_report_raises_infrastructure_error(
     cards: list[Card], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     games = Games([], broken=set())
     games.fail_build = True
-    passed, report = run(cards, games, monkeypatch)
-    assert passed == []
-    assert {str(f[0]["bucket"]) for f in report.failures.values()} == {"fuzz:no-report"}
+    with pytest.raises(InfrastructureError) as exc:
+        run(cards, games, monkeypatch)
+    assert exc.value.step == "fuzz"
+    assert exc.value.bucket == "fuzz:no-report"
+
+
+def test_an_empty_or_incomplete_fuzz_report_raises_infrastructure_error(
+    cards: list[Card], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    empty = Games([], broken=set())
+    with pytest.raises(InfrastructureError) as exc:
+        run(cards, empty, monkeypatch)
+    assert exc.value.step == "fuzz"
+    assert exc.value.bucket == "fuzz:no-report"
+
+    partial = Games([line([["Ant", "Bee"], ["Cat"]])], broken=set())
+    with pytest.raises(InfrastructureError) as exc:
+        run(cards, partial, monkeypatch)
+    assert exc.value.step == "fuzz"
+    assert exc.value.bucket == "fuzz:incomplete"
+    assert "Doe" in exc.value.detail

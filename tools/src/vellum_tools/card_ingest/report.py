@@ -42,6 +42,16 @@ INCOMPLETE_BUCKETS: frozenset[str] = WHOLE_RUN_BUCKETS | {
 }
 
 
+class InfrastructureError(RuntimeError):
+    """A shared verification step failed for the whole run (missing report, setup error,
+    incomplete sweep, or unattributed build failure) rather than rejecting individual cards.
+    """
+
+    def __init__(self, step: str, bucket: str, detail: str) -> None:
+        super().__init__(f"{step} ({bucket}): {detail}")
+        self.step = step
+        self.bucket = bucket
+        self.detail = detail
 @dataclass
 class Report:
     crates: list[str]
@@ -59,6 +69,23 @@ class Report:
     selection: dict[str, object] = field(default_factory=dict)
     # None for crate reports, which predate completion tracking.
     complete: bool | None = None
+    # Set when a shared check failed for the whole run; an incomplete run never counts as a
+    # completed measurement and keeps no files.
+    infrastructure_failure: dict[str, str] | None = None
+
+    @property
+    def completed(self) -> bool:
+        """Whether the run completed without a shared infrastructure failure."""
+        return self.infrastructure_failure is None
+
+    def fail_infrastructure(self, error: InfrastructureError) -> None:
+        """Records a shared infrastructure failure that stopped the run."""
+        self.complete = False
+        self.infrastructure_failure = {
+            "step": error.step,
+            "bucket": error.bucket,
+            "detail": error.detail,
+        }
 
     def add(self, name: str) -> None:
         """Lists a card the run looks at, with no failure yet."""
@@ -141,6 +168,12 @@ class Report:
             "phase_release": self.phase_release,
             "measure": self.measure,
             "start_commit": self.start_commit,
+            "completed": self.completed,
+            "infrastructure_failure": (
+                dict(self.infrastructure_failure)
+                if self.infrastructure_failure is not None
+                else None
+            ),
             "counts": self.counts(),
             "old_rule": self.old_rule(),
             "cards": {
@@ -185,6 +218,12 @@ class Report:
         """What the command prints: the counts and the largest buckets."""
         out = [f"{outcome}: {n}" for outcome, n in sorted(self.counts().items())]
         out.append(f"old_rule: {self.old_rule()}")
+        if self.infrastructure_failure is not None:
+            failure = self.infrastructure_failure
+            out.append(
+                f"infrastructure_failure: {failure['step']} "
+                f"({failure['bucket']}): {failure['detail']}"
+            )
         return out + self.bucket_lines()
 
     def bucket_lines(self) -> list[str]:
@@ -226,6 +265,9 @@ def load(path: Path) -> Report:
     complete = packet.get("complete")
     if isinstance(complete, bool):
         report.complete = complete
+    infra = packet.get("infrastructure_failure")
+    if isinstance(infra, dict):
+        report.infrastructure_failure = {str(k): str(v) for k, v in infra.items()}
     return report
 
 
@@ -333,6 +375,13 @@ def merge(
     """
     if not reports:
         raise ValueError("no reports to merge")
+    for one in reports:
+        if not one.completed:
+            failure = one.infrastructure_failure or {}
+            raise ValueError(
+                f"cannot merge incomplete report with infrastructure failure in "
+                f"{failure.get('step', 'unknown')}: {failure.get('detail', '')}"
+            )
     first = reports[0]
     mode = first.selection.get("mode", "crate")
     if mode not in ("crate", "manifest"):

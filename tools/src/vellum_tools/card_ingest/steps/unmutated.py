@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, cast
 
+from ..report import InfrastructureError
 from . import generated
 
 if TYPE_CHECKING:
@@ -37,7 +38,7 @@ class Unmutated:
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         if not cards:
             return []
-        done = generated.results(cards)
+        done = generated.results(cards, step=self.name)
         passed: list[Card] = []
         for card in cards:
             if card in done.crashed:
@@ -45,7 +46,13 @@ class Unmutated:
                     card, "generated", done.crashed[card], "generated:crashed"
                 )
                 continue
-            entry = done.found.get(card.name) or {}
+            entry = done.found.get(card.name)
+            if entry is None:
+                raise InfrastructureError(
+                    self.name,
+                    "generated:no-report",
+                    done.error or f"missing generated report for {card.name}",
+                )
             entries = cast(list[str], entry.get("unmutated", []))
             by_what: dict[str, list[str]] = {}
             for line in entries:

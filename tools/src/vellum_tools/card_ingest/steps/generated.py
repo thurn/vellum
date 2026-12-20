@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 from ... import card_check, card_store, progress
+from ..report import InfrastructureError
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -84,10 +85,11 @@ class Run:
 _last: list[Run] = []
 
 
-def results(cards: list[Card]) -> Run:
+def results(cards: list[Card], step: str = "generated") -> Run:
     """The lines of `cards`, from the last run when that run covered them all."""
     if _last and all(any(c is d for d in _last[0].cards) for c in cards):
         return _last[0]
+    _last.clear()
     found: dict[str, Json] = {}
     crashed: dict[Card, str] = {}
     error = ""
@@ -95,12 +97,26 @@ def results(cards: list[Card]) -> Run:
     while remaining:
         progress.say(f"ingest generated: playing {len(remaining)} cards")
         result = card_check.command(command([c.name for c in remaining]))
-        found.update(lines(result.stdout))
-        error = card_check.first_error(result.stdout + result.stderr)
+        output = result.stdout + result.stderr
+        try:
+            found.update(lines(result.stdout))
+        except (ValueError, KeyError) as parse_error:
+            raise InfrastructureError(
+                step,
+                "generated:no-report",
+                f"malformed generated output: {parse_error}",
+            ) from parse_error
+        error = card_check.first_error(output)
         missing = [c for c in remaining if c.name not in found]
-        if not missing or result.returncode == 0:
+        if not missing:
             break
-        crashed[missing[0]] = crash(result.stdout + result.stderr)
+        if result.returncode == 0 or "panicked at" not in output:
+            detail = (
+                error
+                or f"vellum_scenario generated omitted {len(missing)} card(s), first {missing[0].name}"
+            )
+            raise InfrastructureError(step, "generated:no-report", detail)
+        crashed[missing[0]] = crash(output)
         missing[0].remove()
         remaining = missing[1:]
     _last[:] = [Run(list(cards), found, crashed, error)]
@@ -121,7 +137,11 @@ class Generated:
             if card in crashed:
                 report.reject(card, "generated", crashed[card], "generated:crashed")
             elif entry is None:
-                report.reject(card, "generated", error, "generated:no-report")
+                raise InfrastructureError(
+                    self.name,
+                    "generated:no-report",
+                    error or f"missing generated report for {card.name}",
+                )
             elif "failures" in entry:
                 failures = cast(list[str], entry["failures"])
                 report.reject(

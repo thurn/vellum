@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from ... import card_check, card_store, paths
+from ..report import InfrastructureError
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -94,11 +95,14 @@ def play(names: list[str], singles: bool) -> list[Json] | str:
         result = card_check.command(COMMAND, env=env)
         if result.returncode != 0 or not report.is_file():
             return card_check.first_error(result.stdout + result.stderr)
-        return [
-            cast(Json, json.loads(line))
-            for line in report.read_text().splitlines()
-            if line.strip()
-        ]
+        try:
+            return [
+                cast(Json, json.loads(line))
+                for line in report.read_text().splitlines()
+                if line.strip()
+            ]
+        except ValueError as error:
+            return f"malformed fuzz report: {error}"
 
 
 def deck_names(line: Json) -> list[str]:
@@ -132,9 +136,19 @@ class Fuzz:
         by_name = {card.name: card for card in cards}
         pools = play(list(by_name), singles=False)
         if isinstance(pools, str):
-            for card in cards:
-                report.reject(card, "fuzz", pools, "fuzz:no-report")
-            return []
+            raise InfrastructureError(self.name, "fuzz:no-report", pools)
+        if not pools:
+            raise InfrastructureError(
+                self.name, "fuzz:no-report", "fuzz pool run wrote no games"
+            )
+        covered_pools = {name for game in pools for name in deck_names(game)}
+        missing_pools = sorted(set(by_name) - covered_pools)
+        if missing_pools:
+            raise InfrastructureError(
+                self.name,
+                "fuzz:incomplete",
+                f"fuzz pool report omitted {len(missing_pools)} card(s), first {missing_pools[0]}",
+            )
         failing = [game for game in pools if not game["ok"]]
         suspects = sorted(
             {name for game in failing for name in deck_names(game) if name in by_name}
@@ -142,10 +156,16 @@ class Fuzz:
         singles = play(suspects, singles=True) if suspects else []
         rejected: set[str] = set()
         if isinstance(singles, str):
-            for name in suspects:
-                report.reject(by_name[name], "fuzz", singles, "fuzz:no-report")
-                rejected.add(name)
-            singles = []
+            raise InfrastructureError(self.name, "fuzz:no-report", singles)
+        if suspects:
+            covered_singles = {str(game.get("card")) for game in singles}
+            missing_singles = sorted(set(suspects) - covered_singles)
+            if missing_singles:
+                raise InfrastructureError(
+                    self.name,
+                    "fuzz:incomplete",
+                    f"fuzz singles report omitted {len(missing_singles)} card(s), first {missing_singles[0]}",
+                )
         for game in singles:
             name = str(game.get("card"))
             if game["ok"] or name in rejected or name not in by_name:

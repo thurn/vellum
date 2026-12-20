@@ -23,6 +23,7 @@ import re
 from typing import TYPE_CHECKING
 
 from ... import card_check, progress
+from ..report import InfrastructureError
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -231,10 +232,7 @@ class Build:
             if failures
             else card_check.first_error(output)
         )
-        for card in alive:
-            report.reject(card, "build", error, "build:unattributed")
-            card.remove()
-        return []
+        raise InfrastructureError(self.name, "build:unattributed", error)
 
 
 STEP = Build()

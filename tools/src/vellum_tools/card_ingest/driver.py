@@ -68,7 +68,7 @@ from .. import (
     store_cards,
 )
 from . import marker
-from .report import Report, load, summary_path
+from .report import InfrastructureError, Report, load, summary_path
 from .report import merge as merge_reports
 from .steps import agree, build, fuzz, generated, oracles, render, ui, unmutated
 
@@ -143,8 +143,12 @@ def verify(
         if measure and step.name in CLEAN_ONLY:
             given = [c for c in alive if not report.failed(c)]
         progress.say(f"ingest step {i}/{len(STEPS)} {step.name}: {len(given)} cards")
-        with Timer(report, step.name):
-            passed = step.run(given, report, measure)
+        try:
+            with Timer(report, step.name):
+                passed = step.run(given, report, measure)
+        except InfrastructureError as error:
+            report.fail_infrastructure(error)
+            raise
         if not measure or step.name in STOPPING:
             alive = passed
         else:
@@ -431,6 +435,15 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
     except ValueError as error:
         print(f"card ingest: {error}")
         return 1
+    except InfrastructureError as error:
+        if report.completed:
+            report.fail_infrastructure(error)
+        print(
+            f"card ingest: infrastructure failure in {error.step} "
+            f"({error.bucket}): {error.detail}"
+        )
+        finish(report, destination)
+        return 1
     return finish(report, destination)
 
 
@@ -502,12 +515,12 @@ def run(
         progress.say("ingest: snapshotting the clean client corpus baseline")
         baseline = ui.baseline()
         if isinstance(baseline, str):
-            cards = [
-                Card(engine_name(record), Path(), "", proposal, record)
-                for record, proposal in selection.chosen
-            ]
-            ui.Ui.unset(cards, baseline, report, set())
-            return
+            for record, _ in selection.chosen:
+                report.add(engine_name(record))
+            report.note("ui_setup", baseline)
+            error = InfrastructureError("ui", "ui:setup", baseline)
+            report.fail_infrastructure(error)
+            raise error
         signatures = baseline
     written: list[Card] = []
     try:
@@ -550,7 +563,7 @@ def finish(report: Report, destination: Path) -> int:
         minutes, rest = divmod(int(seconds["total"]), 60)
         print(f"card ingest: took {minutes} min {rest} s")
     print(f"card ingest: wrote {destination} and {summary_path(destination).name}")
-    return 0
+    return 0 if report.completed else 1
 
 
 def merge(args: argparse.Namespace) -> int:

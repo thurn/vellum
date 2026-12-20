@@ -81,9 +81,21 @@ class Commands:
         out, err, code = "", "", 0
         if "batch::" in args:
             # The fuzz games: none fails (`test_card_ingest_fuzz.py` covers failures).
-            listed = Path((env or {})["VELLUM_FUZZ_CARDS"]).read_text()
-            self.fuzzed.append(listed.splitlines())
-            Path((env or {})["VELLUM_FUZZ_REPORT"]).write_text("")
+            listed = Path((env or {})["VELLUM_FUZZ_CARDS"]).read_text().splitlines()
+            self.fuzzed.append(listed)
+            game = {
+                "pass": 0,
+                "game": 0,
+                "seed": 1,
+                "decks": [listed, listed],
+                "ok": True,
+                "failure": None,
+                "widened": [],
+                "decisions": 10,
+            }
+            Path((env or {})["VELLUM_FUZZ_REPORT"]).write_text(
+                json.dumps(game) + "\n" if listed else ""
+            )
         elif "build" in args:
             broken = [n for n in BROKEN if self.path(n).is_file()]
             if broken:
@@ -658,7 +670,9 @@ def test_an_oracle_panic_rejects_only_the_cards_whose_own_run_panics(
             return subprocess.CompletedProcess[str](args, 101, "", err)
         full = tmp_path / f"oracle-{len(runs)}.json"
         played = [{"card": n, "name": "a", "status": "pass"} for n in names]
-        full.write_text(json.dumps({"xmage": {"scenarios": played}}))
+        full.write_text(
+            json.dumps({"xmage": {"scenarios": played}, "forge": {"scenarios": played}})
+        )
         out = json.dumps({"report": str(full)}) + "\n"
         return subprocess.CompletedProcess[str](args, 0, out, "")
 
@@ -783,8 +797,9 @@ def test_dump_panics_are_isolated_before_one_combined_playback(
 def test_an_oracle_run_that_fails_without_a_panic_is_not_split(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A failure no card causes, such as a build error, fails every card in one run."""
-    from vellum_tools.card_ingest.report import Report
+    """A failure no card causes, such as a build error, stops as an infrastructure failure in
+    one run without splitting."""
+    from vellum_tools.card_ingest.report import InfrastructureError, Report
     from vellum_tools.card_ingest.steps import oracles
 
     cards = [
@@ -801,11 +816,12 @@ def test_an_oracle_run_that_fails_without_a_panic_is_not_split(
 
     monkeypatch.setattr(card_check, "command", fake)
     report = Report(["cards_1993"])
-    assert oracles.STEP.run(cards, report, measure=False) == []
+    with pytest.raises(InfrastructureError) as exc:
+        oracles.STEP.run(cards, report, measure=False)
     assert len(runs) == 1
-    assert {str(f["bucket"]) for found in report.failures.values() for f in found} == {
-        "oracle:could not run"
-    }
+    assert exc.value.step == "oracles"
+    assert exc.value.bucket == "oracle:could not run"
+    assert report.failures == {}
 
 
 @pytest.mark.parametrize(
@@ -953,23 +969,42 @@ def test_clean_baseline_failure_stops_before_writing_or_checking_drafts(
     commands: Commands,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     stale = (
         'corpus.txt names 25 unknown recordings, first "floodfarm-verge/generated-1"'
     )
     monkeypatch.setattr(ui, "baseline", lambda: stale)
 
-    report = ingest(sources, tmp_path)
+    report_path = tmp_path / "report.json"
+    args = argparse.Namespace(
+        crate=["cards_1993"],
+        limit=None,
+        dry_run=False,
+        measure=False,
+        expect_start_commit=None,
+        report=str(report_path),
+    )
+    assert driver.ingest(args, sources) == 1
+    output = capsys.readouterr().out
+    assert "infrastructure failure in ui (ui:setup)" in output
+    assert stale in output
     assert lea(sources) == ["written_bear.rs"]
     assert commands.ran == []
+    report = json.loads(report_path.read_text())
+    assert report["completed"] is False
+    assert report["infrastructure_failure"] == {
+        "step": "ui",
+        "bucket": "ui:setup",
+        "detail": stale,
+    }
     notes = report["notes"]
     assert isinstance(notes, dict)
     assert notes["ui_setup"] == stale
-    assert report["buckets"] == {"ui:setup": {"cards": len(ALL), "alone": None}}
     cards = report["cards"]
     assert isinstance(cards, dict)
     assert {name: entry["outcome"] for name, entry in cards.items()} == {
-        name: "ui" for name in ALL
+        name: "pending" for name in ALL
     }
 
 
@@ -1207,3 +1242,80 @@ def test_manifest_generation_partitions_deterministically_without_verification(
         driver.generate_manifests(mixed, batch_size=0)
     with pytest.raises(ValueError, match="--limit"):
         driver.generate_manifests(mixed, limit=0)
+
+
+@pytest.mark.parametrize(
+    ("fault", "expected_step", "expected_bucket"),
+    [
+        ("exporter-loss", "oracles", "oracle:incomplete"),
+        ("incomplete-inspection", "ui", "layout:incomplete"),
+        ("missing-fuzz", "fuzz", "fuzz:no-report"),
+        ("unattributed-build", "build", "build:unattributed"),
+        ("missing-generated", "unmutated", "generated:no-report"),
+    ],
+)
+def test_shared_infrastructure_failures_stop_with_diagnostics_and_no_kept_files(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    fault: str,
+    expected_step: str,
+    expected_bucket: str,
+) -> None:
+    def wrapped_command(
+        args: list[str],
+        cwd: Path = paths.ENGINE,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        if fault == "unattributed-build" and "build" in args:
+            return subprocess.CompletedProcess[str](
+                args, 101, "", "error: linker `cc` not found\n"
+            )
+        if fault == "missing-generated" and "generated" in args:
+            return subprocess.CompletedProcess[str](args, 0, "", "")
+        if fault == "exporter-loss" and "oracle" in args:
+            names = args[args.index("oracle") + 1 : args.index("--no-sim")]
+            full = {
+                "xmage": {
+                    "scenarios": [s for n in names for s in commands.played(n, "xmage")]
+                }
+            }
+            commands.report.write_text(json.dumps(full))
+            out = "Built.\n" + json.dumps({"report": str(commands.report)}) + "\n"
+            return subprocess.CompletedProcess[str](args, 0, out, "")
+        if fault == "missing-fuzz" and "batch::" in args:
+            Path((env or {})["VELLUM_FUZZ_REPORT"]).write_text("")
+            return subprocess.CompletedProcess[str](args, 0, "", "")
+        return commands(args, cwd, env)
+
+    monkeypatch.setattr(card_check, "command", wrapped_command)
+    if fault == "incomplete-inspection":
+        monkeypatch.setattr(
+            ui,
+            "swept",
+            lambda names, signatures=None: ui.Layout(
+                corpus.Sweep([], [], 0), len(names)
+            ),
+        )
+
+    report_path = tmp_path / f"{fault}.json"
+    args = argparse.Namespace(
+        crate=["cards_1993"],
+        limit=None,
+        dry_run=False,
+        measure=False,
+        expect_start_commit=None,
+        report=str(report_path),
+    )
+    assert driver.ingest(args, sources) == 1
+    output = capsys.readouterr().out
+    assert f"infrastructure failure in {expected_step} ({expected_bucket})" in output
+    # No generated card file is kept on infrastructure failure.
+    assert lea(sources) == ["written_bear.rs"]
+    report = json.loads(report_path.read_text())
+    assert report["completed"] is False
+    assert report["infrastructure_failure"]["step"] == expected_step
+    assert report["infrastructure_failure"]["bucket"] == expected_bucket
+    assert "kept" not in report["counts"]

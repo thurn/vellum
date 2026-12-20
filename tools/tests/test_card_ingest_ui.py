@@ -12,7 +12,7 @@ import pytest
 
 from vellum_tools import draft
 from vellum_tools.card_ingest import driver
-from vellum_tools.card_ingest.report import Report
+from vellum_tools.card_ingest.report import InfrastructureError, Report
 from vellum_tools.card_ingest.steps import ui
 from vellum_tools.client import corpus
 
@@ -116,7 +116,7 @@ def test_measure_records_every_card(tmp_path: Path, fakes: Fakes) -> None:
     assert fakes.recorded == [sorted([PASSING, SCRIPTED, CRAMPED])]
 
 
-def test_a_fault_no_card_owns_rejects_them_all(
+def test_a_fault_no_card_owns_raises_infrastructure_error(
     tmp_path: Path, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
@@ -127,17 +127,51 @@ def test_a_fault_no_card_owns_rejects_them_all(
         ),
     )
     report = Report(["cards_1993"])
-    assert ui.STEP.run([card(tmp_path, PASSING)], report, measure=False) == []
-    assert failures(report) == {PASSING: ["layout:unowned"]}
+    with pytest.raises(InfrastructureError) as exc:
+        ui.STEP.run([card(tmp_path, PASSING)], report, measure=False)
+    assert exc.value.step == "ui"
+    assert exc.value.bucket == "layout:unowned"
+    assert failures(report) == {}
 
 
-def test_a_failed_build_rejects_every_card(
+def test_a_failed_build_raises_infrastructure_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(ui, "build", lambda: "error[E0425]: cannot find value")
     report = Report(["cards_1993"])
-    assert ui.STEP.run([card(tmp_path, PASSING)], report, measure=False) == []
-    assert failures(report) == {PASSING: ["ui:build"]}
+    with pytest.raises(InfrastructureError) as exc:
+        ui.STEP.run([card(tmp_path, PASSING)], report, measure=False)
+    assert exc.value.step == "ui"
+    assert exc.value.bucket == "ui:build"
+    assert failures(report) == {}
+
+
+def test_incomplete_script_verdict_raises_infrastructure_error(
+    tmp_path: Path, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ui, "ran", lambda checks: {})
+    report = Report(["cards_1993"])
+    with pytest.raises(InfrastructureError) as exc:
+        ui.STEP.run([card(tmp_path, PASSING)], report, measure=False)
+    assert exc.value.step == "ui"
+    assert exc.value.bucket == "script:incomplete"
+    assert failures(report) == {}
+
+
+def test_incomplete_layout_inspection_raises_infrastructure_error(
+    tmp_path: Path, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        ui,
+        "swept",
+        lambda names, signatures=None: ui.Layout(corpus.Sweep([], [], 0), 2),
+    )
+    report = Report(["cards_1993"])
+    with pytest.raises(InfrastructureError) as exc:
+        ui.STEP.run([card(tmp_path, PASSING)], report, measure=False)
+    assert exc.value.step == "ui"
+    assert exc.value.bucket == "layout:incomplete"
+    assert failures(report) == {}
 
 
 def test_drafts_are_sampled_one_in_eight() -> None:
@@ -298,12 +332,14 @@ def test_a_sweep_failing_for_every_card_is_one_setup_failure(
     monkeypatch.setattr(ui, "swept", swept)
     names = [PASSING, CRAMPED, "Other Bear", "Fourth Bear"]
     report = Report(["cards_1993"])
-    passed = ui.STEP.run([card(tmp_path, n) for n in names], report, measure=False)
-    assert passed == []
-    assert failures(report) == {n: ["ui:setup"] for n in names}
+    with pytest.raises(InfrastructureError) as exc:
+        ui.STEP.run([card(tmp_path, n) for n in names], report, measure=False)
+    assert exc.value.step == "ui"
+    assert exc.value.bucket == "ui:setup"
+    assert exc.value.detail == stale
+    assert failures(report) == {}
     assert len(sweeps) == 2
     assert report.notes["ui_setup"] == stale
-    assert report.buckets()["ui:setup"] == {"cards": 4, "alone": None}
 
 
 def test_a_crashing_recorder_is_a_setup_failure_whatever_its_arguments(
@@ -317,8 +353,12 @@ def test_a_crashing_recorder_is_a_setup_failure_whatever_its_arguments(
     monkeypatch.setattr(ui, "swept", swept)
     names = [PASSING, "Other Bear"]
     report = Report(["cards_1993"])
-    ui.STEP.run([card(tmp_path, n) for n in names], report, measure=False)
-    assert failures(report) == {n: ["ui:setup"] for n in names}
+    with pytest.raises(InfrastructureError) as exc:
+        ui.STEP.run([card(tmp_path, n) for n in names], report, measure=False)
+    assert exc.value.step == "ui"
+    assert exc.value.bucket == "ui:setup"
+    assert exc.value.detail == "record exited 101"
+    assert failures(report) == {}
     assert report.notes["ui_setup"] == "record exited 101"
 
 

@@ -12,7 +12,7 @@ import pytest
 
 from vellum_tools.card_ingest import register
 from vellum_tools.card_ingest import report as reports
-from vellum_tools.card_ingest.report import Report
+from vellum_tools.card_ingest.report import InfrastructureError, Report
 
 
 def shard(
@@ -266,3 +266,23 @@ def test_manifest_merge_rejects_incomplete_shards(outcome: str) -> None:
         made.complete = None
     with pytest.raises(ValueError, match="incomplete manifest run"):
         reports.merge([made], expected_names=["A"])
+
+
+def test_infrastructure_failure_round_trips_and_blocks_merge(tmp_path: Path) -> None:
+    broken = shard("cards_a", {"A": []})
+    broken.fail_infrastructure(
+        InfrastructureError("oracles", "oracle:incomplete", "missing forge")
+    )
+    assert not broken.completed
+    path = tmp_path / "broken.json"
+    broken.write(path)
+    loaded = reports.load(path)
+    assert not loaded.completed
+    assert loaded.packet() == broken.packet()
+    assert loaded.infrastructure_failure == {
+        "step": "oracles",
+        "bucket": "oracle:incomplete",
+        "detail": "missing forge",
+    }
+    with pytest.raises(ValueError, match="incomplete report"):
+        reports.merge([loaded, shard("cards_b", {"B": []})])

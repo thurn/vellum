@@ -48,6 +48,7 @@ from ...client import corpus, pack
 from ...client import cli as client_cli
 from ...ignite import script
 from ...split_runs import split
+from ..report import InfrastructureError
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -183,7 +184,11 @@ def swept(names: list[str], signatures: Path | None = None) -> Layout:
             WINDOWS,
         )
         body = corpus.output(done, (0, 1))
-        return Layout(corpus.Sweep(**json.loads(body)), recordings)
+        try:
+            sweep = corpus.Sweep(**json.loads(body))
+        except (ValueError, TypeError) as error:
+            raise ValueError(f"malformed inspector output: {error}") from error
+        return Layout(sweep, recordings)
 
 
 def owner(check: str) -> str:
@@ -225,9 +230,7 @@ class Ui:
             return []
         error = build()
         if error:
-            for card in cards:
-                report.reject(card, "ui", error, "ui:build")
-            return []
+            raise InfrastructureError(self.name, "ui:build", error)
         started = cpu_seconds()
         failed: set[str] = set()
         moments = self.scripted(cards, report, failed)
@@ -251,25 +254,44 @@ class Ui:
         by_slug = {script.slug(c.name): c for c in cards}
         try:
             checks = listed(list(by_slug))
-        except (RuntimeError, ValueError) as error:
-            for card in cards:
-                report.reject(card, "ui", str(error), "script:listing")
-                failed.add(card.name)
-            return 0
-        results = ran(checks) if checks else {}
+        except (
+            RuntimeError,
+            ValueError,
+            OSError,
+            subprocess.CalledProcessError,
+        ) as error:
+            raise InfrastructureError(Ui.name, "script:listing", str(error)) from error
+        try:
+            results = ran(checks) if checks else {}
+        except (
+            RuntimeError,
+            ValueError,
+            OSError,
+            subprocess.CalledProcessError,
+        ) as error:
+            raise InfrastructureError(
+                Ui.name, "script:incomplete", str(error)
+            ) from error
+        incomplete = [
+            check
+            for check in checks
+            if check not in results or results[check].outcome not in ("pass", "fail")
+        ]
+        if incomplete:
+            raise InfrastructureError(
+                Ui.name,
+                "script:incomplete",
+                f"{len(incomplete)} script check(s) reached no verdict, first {incomplete[0]}",
+            )
         found: dict[str, dict[str, list[str]]] = {slug: {} for slug in by_slug}
         for check in checks:
-            result = results.get(check, Result("incomplete", "no verdict"))
+            result = results[check]
             if result.outcome == "pass":
                 continue
             card = by_slug.get(owner(check))
             if card is None:
                 continue
-            bucket = (
-                script_bucket(result.message, card)
-                if result.outcome == "fail"
-                else "script:incomplete"
-            )
+            bucket = script_bucket(result.message, card)
             found[script.slug(card.name)].setdefault(bucket, []).append(
                 f"{check}: {result.message}"
             )
@@ -305,18 +327,28 @@ class Ui:
         else:
             alone = sweep(cards[:1])
             if alone == whole:
-                Ui.unset(cards, whole, report, failed)
-                return None
+                report.note("ui_setup", whole)
+                raise InfrastructureError(self.name, "ui:setup", whole)
             # The first card has had its own sweep, so only the others are split.
             found = split(cards[1:], sweep)
             if isinstance(alone, str):
                 found.crashed.insert(0, (cards[0], alone))
             else:
                 found.finished.insert(0, (cards[:1], alone))
+        if found.failed:
+            error = found.failed[0][1]
+            report.note("ui_setup", error)
+            raise InfrastructureError(self.name, "ui:setup", error)
         for card, error in found.crashed:
             report.reject(card, "ui", error, "layout:crashed")
             failed.add(card.name)
         for group, result in found.finished:
+            if result.recordings > 0 and result.sweep.tests == 0:
+                raise InfrastructureError(
+                    self.name,
+                    "layout:incomplete",
+                    f"inspector ran 0 tests for {result.recordings} recording(s)",
+                )
             Ui.faulted(group, result, report, failed)
         if not found.finished:
             return None
@@ -330,17 +362,6 @@ class Ui:
         )
 
     @staticmethod
-    def unset(cards: list[Card], error: str, report: Report, failed: set[str]) -> None:
-        """Rejects every card for a sweep that fails whatever cards it records, so that the
-        report shows one setup failure instead of a `layout:crashed` rejection per card.
-        """
-        print(f"card ingest: the interface sweep cannot run for any card: {error}")
-        report.note("ui_setup", error)
-        for card in cards:
-            report.reject(card, "ui", error, "ui:setup")
-            failed.add(card.name)
-
-    @staticmethod
     def faulted(
         cards: list[Card], result: Layout, report: Report, failed: set[str]
     ) -> None:
@@ -349,12 +370,10 @@ class Ui:
         found: dict[str, dict[str, list[str]]] = {}
         for fault in result.sweep.faults:
             slug = owner(fault)
-            named = [slug] if slug in by_slug else list(by_slug)
-            bucket = (
-                f"layout:{layout_rule(fault)}" if slug in by_slug else "layout:unowned"
-            )
-            for each in named:
-                found.setdefault(each, {}).setdefault(bucket, []).append(fault)
+            if slug not in by_slug:
+                raise InfrastructureError(Ui.name, "layout:unowned", fault)
+            bucket = f"layout:{layout_rule(fault)}"
+            found.setdefault(slug, {}).setdefault(bucket, []).append(fault)
         for slug, buckets in found.items():
             for bucket, lines in buckets.items():
                 report.reject(by_slug[slug], "ui", "\n".join(lines[:20]), bucket)
