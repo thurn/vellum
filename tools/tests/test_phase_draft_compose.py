@@ -173,7 +173,7 @@ def test_a_choose_target_head_adds_its_target_and_no_effect() -> None:
     expression, build = read("scavenged brawler")
     assert expression.startswith(
         'Ability::activated(Cost::of(mana("{5}"), &[CostPart::This(CostAction::Exile)]))'
-        ".as_a_sorcery().target(&TargetSpec::creature())"
+        ".as_a_sorcery().in_graveyard().target(&TargetSpec::creature())"
         ".effect(&sequence(&[add_counters(target(), CounterKind::PlusOne, 4), "
     )
     assert build.targets == ["TargetSpec::creature()"]
