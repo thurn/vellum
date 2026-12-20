@@ -158,6 +158,7 @@ def check_music_swap(
             "--after-music",
         ],
         target,
+        label="music swap",
     )
     if result.returncode != 0:
         raise SwapCheckError(

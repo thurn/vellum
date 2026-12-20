@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -147,6 +148,8 @@ def run_host(
     args: list[str],
     target: Target = NATIVE,
     timeout_s: int = PROCESS_TIMEOUT_S,
+    *,
+    label: str = "",
 ) -> RunResult:
     """Starts `vellum_desktop` with `home` as `HOME` (or `APPDATA` on Windows) and parses its
     `test-hooks` output lines. Raises `SwapCheckError` if the runner's deadline expires.
@@ -161,8 +164,9 @@ def run_host(
             env.pop("XDG_DATA_HOME", None)
     env["VELLUM_NO_DIALOG"] = "1"
 
+    command = target.command(host, home, args)
     process = subprocess.Popen(
-        target.command(host, home, args),
+        command,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -181,8 +185,11 @@ def run_host(
         partial = error.stdout or ""
         if isinstance(partial, bytes):
             partial = partial.decode("utf-8", errors="replace")
+        name = f"host ({label})" if label else "host"
         raise SwapCheckError(
-            f"host timed out after {timeout_s}s:\n{partial}{rest or ''}\n"
+            f"{name} timed out after {timeout_s}s:\n"
+            f"command: {shlex.join(command)}\n"
+            f"{partial}{rest or ''}\n"
             f"host stacks at the deadline:\n{stacks}"
         ) from error
 

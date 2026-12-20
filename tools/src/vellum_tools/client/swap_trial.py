@@ -38,6 +38,7 @@ def check_clean_quit_on_trial(
         home,
         ["--public-key", str(public_key_path), "--offscreen", "--for", str(run_ms)],
         target,
+        label="clean quit on trial relaunch",
     )
     if relaunch.returncode != 0:
         raise SwapCheckError(

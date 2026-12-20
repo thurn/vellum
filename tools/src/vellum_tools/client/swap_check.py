@@ -347,7 +347,7 @@ def check_happy_swap(
         "--start-handoff",
         json.dumps({"screen": "start", "start": START_FORM}),
     ]
-    result = run_host(host, home, args, target)
+    result = run_host(host, home, args, target, label=f"{label} swap")
     if result.returncode != 0:
         raise SwapCheckError(
             f"{label} swap exited with status {result.returncode}:\n{result.output}"
@@ -459,7 +459,7 @@ def check_null_start(
         "--after-frames",
         str(AFTER_FRAMES),
     ]
-    result = run_host(host, home, args, target)
+    result = run_host(host, home, args, target, label="null-start")
     if result.returncode != 0:
         raise SwapCheckError(
             f"null-start case exited with status {result.returncode}:\n{result.output}"
@@ -537,6 +537,7 @@ def check_abort_recovery(
             str(AFTER_FRAMES),
         ],
         target,
+        label="abort crash",
     )
     if crash.returncode == 0:
         raise SwapCheckError(
@@ -559,6 +560,7 @@ def check_abort_recovery(
             str(RECOVERY_RUN_MS),
         ],
         target,
+        label="abort recovery",
     )
     if recovery.returncode != 0:
         raise SwapCheckError(
@@ -634,6 +636,7 @@ def check_tampered_swap(
             str(AFTER_FRAMES),
         ],
         target,
+        label="tampered swap",
     )
     if result.returncode != 0:
         raise SwapCheckError(

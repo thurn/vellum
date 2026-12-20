@@ -393,6 +393,7 @@ def launch(install: Install, for_ms: int) -> tuple[int, ...]:
             install.home,
             ["--data-dir", str(install.data), "--offscreen", "--for", str(for_ms)],
             timeout_s=for_ms // 1000 + swap_run.PROCESS_TIMEOUT_S,
+            label="canary",
         ).swap_mss
     except swap_run.SwapCheckError as e:
         raise CanaryError(str(e)) from None

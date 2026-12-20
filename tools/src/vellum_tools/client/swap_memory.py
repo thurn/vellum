@@ -79,6 +79,7 @@ def run() -> None:
             ],
             target,
             TIMEOUT_S,
+            label="memory swap",
         )
     if result.returncode != 0:
         raise SwapCheckError(
