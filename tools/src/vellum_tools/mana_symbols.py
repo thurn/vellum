@@ -43,6 +43,16 @@ def has_priced_mana(abilities: list[Json]) -> bool:
     )
 
 
+def has_variable_mana_tap(abilities: list[Json]) -> bool:
+    """Whether the source's sole mana ability costs only a tap and has no fixed product."""
+    mana = [a for a in abilities if a["kind"] == "Mana"]
+    return (
+        len(mana) == 1
+        and mana[0].get("cost") == {"parts": [{"action": "Tap", "of": "This"}]}
+        and cast(Json, mana[0]["produces"])["amount"] == 0
+    )
+
+
 def priced_mana_text(abilities: list[Json], paragraphs: list[str]) -> str | None:
     """The Oracle text prefix of a card's single priced or multi-term mana ability, for XMage's `tapSource`."""
     mana = [a for a in abilities if a["kind"] == "Mana"]

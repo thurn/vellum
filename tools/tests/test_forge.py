@@ -1204,6 +1204,36 @@ def test_a_payment_names_the_mana_sources_vellum_tapped() -> None:
     assert forge.taps(activate, actions, trace, 0, cards, set()) == ["Mine"]
 
 
+def test_payment_replays_a_tap_with_variable_mana_output() -> None:
+    # Ugin's Labyrinth makes one or two colorless mana. The dump records what this
+    # tap made even though the card facts cannot give the ability a fixed product.
+    land = "Ugin's Labyrinth"
+    ability = {
+        "kind": "Mana",
+        "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+        "produces": {"colors": [], "amount": 0},
+    }
+    cards = Cards({land: {"faces": [{"name": land, "abilities": [ability]}]}})
+    activation: Json = {
+        "action": "Activate",
+        "player": 1,
+        "card": "Talon Gates of Madara",
+    }
+    actions: list[Json] = [activation, {"action": "Resolve"}]
+    trace: list[Json] = [
+        {},
+        {
+            "taps": [land],
+            "mana": [
+                {"source": land, "color": "Colorless", "amount": 1, "restricted": False}
+            ],
+        },
+    ]
+    assert forge.taps(activation, actions, trace, 0, cards, {land}) == [
+        {"card": land, "color": "C", "restricted": False}
+    ]
+
+
 def test_a_source_of_restricted_mana_is_tapped_for_the_mana_vellum_made() -> None:
     # A land like Cavern of Souls makes {C}, or restricted mana of any color: the trace
     # says which it made, so the harness activates the same ability for the same color, and

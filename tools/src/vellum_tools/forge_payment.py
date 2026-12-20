@@ -13,7 +13,7 @@ from .card_facts import (
     SYMBOLS,
     Unsupported,
 )
-from .mana_symbols import SELF_REFERENCE, made_for_taps
+from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps
 
 JsonObject = dict[str, object]
 
@@ -386,6 +386,18 @@ def taps(
             tapped.append(tap)
         elif name in lands and cards.replaced_mana_source_text(name) is not None:
             tapped.append({"card": name, "printed_tap": True})
+        elif (
+            len(produced) == 1
+            and name not in cards.modal_back
+            and has_variable_mana_tap(cards.abilities(name))
+        ):
+            # The trace gives the color for a tap whose product depends on the game state.
+            # If the tap is omitted, Forge may use a different source to finish paying.
+            made = produced[0]
+            color = SYMBOLS[cast(str, made["color"])].strip("{}")
+            tapped.append(
+                {"card": name, "color": color, "restricted": made["restricted"]}
+            )
         elif (
             cards.taps_for_one_mana(name)
             # Replay a single fixed-output tap when the trace confirms what it made.

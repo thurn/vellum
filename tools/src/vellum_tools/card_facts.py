@@ -20,6 +20,7 @@ from .mana_symbols import (
     SELF_REFERENCE,
     SYMBOLS,
     cost_text,
+    has_variable_mana_tap,
     limit_prefix,
     priced_ability_text,
     priced_made_text,
@@ -207,13 +208,10 @@ class Cards:
             return None
         source = self.written_on(card, how)
         tap_add = [p for p in self.paragraphs(source) if p.startswith("{T}: Add ")]
-        product = cast(Json, ability["produces"])
         if (
             how == "Own"
-            and product["amount"] == 0
-            and ability.get("cost") == {"parts": [{"action": "Tap", "of": "This"}]}
             and len(tap_add) == 1
-            and sum(a["kind"] == "Mana" for a in self.abilities(card)) == 1
+            and has_variable_mana_tap(self.abilities(card))
         ):
             return "{T}: Add"
         text = tap_text(ability)
