@@ -2,10 +2,11 @@
 
 Nothing used to delete from the cache, so it grew to 88 GB and filled the volume it shares with
 the hub's database. `prune` removes, oldest first, the cache entries whose name carries a content
-hash (each is rebuilt on demand) until the cache is under the ceiling, and always removes those
-untouched for `MAX_AGE_DAYS`. The expensive trees (`publish/`, `oracles/`, `llvm/`) are never
-evicted for size, only when an entry in them has gone untouched for `MAX_AGE_DAYS`. A phone build
-directory whose lock is held by a running build is never removed.
+hash (each is rebuilt on demand) and the per-run client outputs under `b3d/` (`out/`, `frames/`,
+`match/`, `phone/`, `motion-film/`) until the cache is under the ceiling, and always removes
+those untouched for `MAX_AGE_DAYS`. The expensive trees (`publish/`, `oracles/`, `llvm/`) are
+never evicted for size, only when an entry in them has gone untouched for `MAX_AGE_DAYS`. A phone
+build directory whose lock is held by a running build is never removed.
 """
 
 from __future__ import annotations
@@ -28,9 +29,12 @@ PRUNE_INTERVAL_S = 3600
 STAMP = "prune.stamp"
 # Directories under the cache root whose entries are expensive to rebuild: removed by age only.
 AGE_ONLY = ("publish", "oracles", "llvm")
+# Subdirectories of `b3d/` whose children are per-run disposable outputs (rendered pictures,
+# frame traces, match comparisons, phone smoke runs, motion filmstrips).
+DISPOSABLE_DIRS = ("out", "frames", "match", "phone", "motion-film")
 # Entries of `b3d/` whose name is a content hash or a checkout-path hash.
 HASHED: re.Pattern[str] = re.compile(
-    r"^(ignite-cards-recordings-.+|recordings-.+|corpus-.+|build-[0-9a-f]{16}(\.lock)?)$"
+    r"^(ignite-cards-recordings-.+|recordings-.+|corpus-.+|web-timelines-.+|build-[0-9a-f]{16}(\.lock)?)$"
 )
 BUILD_DIR: re.Pattern[str] = re.compile(r"^build-[0-9a-f]{16}$")
 
@@ -94,11 +98,15 @@ def in_use(path: Path) -> bool:
 
 
 def disposable_paths(root: Path) -> list[Path]:
-    return [
+    b3d = root / "b3d"
+    found = [
         child
-        for child in sorted((root / "b3d").glob("*"))
+        for child in sorted(b3d.glob("*"))
         if HASHED.match(child.name) and not child.name.endswith(".lock")
     ]
+    for name in DISPOSABLE_DIRS:
+        found.extend(sorted((b3d / name).glob("*")))
+    return found
 
 
 def entries(root: Path) -> list[Entry]:

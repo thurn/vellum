@@ -133,3 +133,29 @@ def test_phone_build_reports_remaining_shortage_and_keeps_protected_cache_entrie
         assert all(path.exists() for path in (cargo, cargo_lock, phone, phone_lock))
     assert not disposable.exists()
     assert all(path.exists() for path in (*expensive, other))
+
+
+def test_evicts_disposable_b3d_output_subdirs_and_web_timelines(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    b3d = tmp_path / "b3d"
+    old_png: Path = make(b3d / "out" / "shot-old.png", 400_000, 15)
+    old_frame: Path = make(b3d / "frames" / "trace.jsonl", 400_000, 10)
+    old_timeline: Path = make(b3d / "web-timelines-abc123.jsonl", 400_000, 5)
+    new_png: Path = make(b3d / "out" / "shot-new.png", 400_000, 1)
+
+    def disk_usage(root: Path) -> SimpleNamespace:
+        assert root == tmp_path
+        reclaimed = sum(
+            1 for path in (old_png, old_frame, old_timeline) if not path.exists()
+        )
+        return SimpleNamespace(free=(18 + reclaimed) * 10**9)
+
+    monkeypatch.setattr(cache_prune.shutil, "disk_usage", disk_usage)
+    cache_prune.require_free_space(tmp_path)
+    assert not old_png.exists() and not old_frame.exists()
+    assert old_timeline.exists() and new_png.exists()
+
+    removed = cache_prune.prune(tmp_path, 500_000, now=NOW)
+    assert [e.path for e in removed] == [old_timeline]
+    assert not old_timeline.exists() and new_png.exists()
