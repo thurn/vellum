@@ -1400,7 +1400,11 @@ def test_clippy_names_the_cargo_home_proxy_as_its_workspace_wrapper(
     monkeypatch.setenv("CARGO_HOME", str(alias))
     monkeypatch.setenv("RUSTUP_HOME", str(tmp_path / "elsewhere"))
     assert rust._clippy_prefix() == ["cargo", "clippy", "--locked"]
-    driver = alias / "bin" / ("clippy-driver.exe" if sys.platform == "win32" else "clippy-driver")
+    driver = (
+        alias
+        / "bin"
+        / ("clippy-driver.exe" if sys.platform == "win32" else "clippy-driver")
+    )
     driver.parent.mkdir(parents=True)
     driver.write_text("")
     assert rust._clippy_prefix() == [
@@ -1416,13 +1420,20 @@ def _clippy_units(
     crate: Path, alias: Path, monkeypatch: pytest.MonkeyPatch, verbose: bool = False
 ) -> tuple[set[str], str]:
     """Runs the clippy command's prefix with `CARGO_HOME` at `alias` over the one-crate
-    workspace `crate` with lints capped, and returns its unit files and Cargo's output."""
+    workspace `crate` with lints capped, and returns its unit files and Cargo's output.
+    """
     from vellum_tools.ignite import rust
 
     monkeypatch.setenv("CARGO_HOME", str(alias))
     prefix = rust._clippy_prefix()
     assert prefix[1] == "check"
-    command = [*prefix, "--target-dir", "t", "--config", 'build.rustflags=["--cap-lints=warn"]']
+    command = [
+        *prefix,
+        "--target-dir",
+        "t",
+        "--config",
+        'build.rustflags=["--cap-lints=warn"]',
+    ]
     run = subprocess.run(
         [*command, *(["-v"] if verbose else [])],
         cwd=crate,
@@ -1449,12 +1460,21 @@ def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an
     (crate / "Cargo.toml").write_text('[package]\nname = "tiny"\nversion = "0.1.0"\n')
     shutil.copyfile(REPO / "rust-toolchain.toml", crate / "rust-toolchain.toml")
     (crate / "src/lib.rs").write_text("pub fn f() -> u8 { 1 }\n")
-    subprocess.run(["cargo", "generate-lockfile"], cwd=crate, check=True, capture_output=True)
+    subprocess.run(
+        ["cargo", "generate-lockfile"], cwd=crate, check=True, capture_output=True
+    )
     sysroot = subprocess.run(
-        ["rustc", "--print", "sysroot"], cwd=crate, capture_output=True, text=True, check=True
+        ["rustc", "--print", "sysroot"],
+        cwd=crate,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout.strip()
     producer, container = tmp_path / "producer", tmp_path / "container"
-    for side, driver in ((producer, proxy), (container, Path(sysroot) / "bin/clippy-driver")):
+    for side, driver in (
+        (producer, proxy),
+        (container, Path(sysroot) / "bin/clippy-driver"),
+    ):
         (side / "bin").mkdir(parents=True)
         (side / "bin/clippy-driver").symlink_to(driver)
     alias = tmp_path / "pack-cargo-home"

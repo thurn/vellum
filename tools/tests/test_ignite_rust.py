@@ -260,7 +260,12 @@ def test_clippy_build_and_run_scope_to_requested_packages(
     ]
     assert "--workspace" not in seen[0][0]
     start = len(rust._CLIPPY_PREFIX)
-    assert seen[0][0][start : start + 4] == ["-p", "vellum_kernel", "-p", "vellum_rules"]
+    assert seen[0][0][start : start + 4] == [
+        "-p",
+        "vellum_kernel",
+        "-p",
+        "vellum_rules",
+    ]
 
     # Without explicit scope arguments, clippy build still checks the full engine side.
     seen.clear()
@@ -300,7 +305,12 @@ def test_clippy_build_and_run_scope_to_requested_packages(
     assert len(run_commands) == 1
     assert "--workspace" not in run_commands[0]
     start = len(rust._CLIPPY_PREFIX)
-    assert run_commands[0][start : start + 4] == ["-p", "vellum_kernel", "-p", "vellum_rules"]
+    assert run_commands[0][start : start + 4] == [
+        "-p",
+        "vellum_kernel",
+        "-p",
+        "vellum_rules",
+    ]
     assert results == [
         ignite.Result("clippy:vellum_kernel", "pass"),
         ignite.Result(

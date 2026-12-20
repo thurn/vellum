@@ -65,6 +65,7 @@ CLIPPY_FLAGS: str = (
     )
 )
 
+
 # Clippy runs as `cargo check` with `clippy-driver` as the workspace wrapper, which is all that
 # `cargo clippy` does, so that the wrapper's path can be chosen. Cargo mixes that path into the
 # hash of every workspace package's unit (checked with Cargo 1.98: `cargo check` with the
@@ -79,9 +80,12 @@ CLIPPY_FLAGS: str = (
 def _clippy_prefix() -> list[str]:
     """`cargo check` with rustup's `clippy-driver` proxy in `CARGO_HOME` as the workspace
     wrapper, or `cargo clippy` where that proxy is missing (a toolchain rustup does not
-    manage). `CARGO_HOME` is used as given, never resolved, since the pack's is a symlink."""
+    manage). `CARGO_HOME` is used as given, never resolved, since the pack's is a symlink.
+    """
     home = os.environ.get("CARGO_HOME") or str(Path.home() / ".cargo")
-    driver = Path(home) / "bin" / f"clippy-driver{'.exe' if sys.platform == 'win32' else ''}"
+    driver = (
+        Path(home) / "bin" / f"clippy-driver{'.exe' if sys.platform == 'win32' else ''}"
+    )
     if not driver.is_file() or "'" in str(driver):
         return ["cargo", "clippy", "--locked"]
     # A TOML literal string, so that a Windows path needs no escapes.
