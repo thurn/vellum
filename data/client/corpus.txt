@@ -6828,6 +6828,7 @@ venerated-rotpriest/a-blocked-toxic-creature-gives-no-poison-counter
 venerated-rotpriest/an-ability-targeting-your-creature-gives-no-poison-counter
 venerated-rotpriest/an-opponents-spell-targeting-your-creature-gives-them-a-poison-counter
 venerated-rotpriest/combat-damage-from-toxic-1-gives-a-poison-counter
+venerated-rotpriest/targeting-a-creature-card-in-your-graveyard-does-not-trigger-rotpriest
 venerated-rotpriest/your-spell-targeting-another-creature-of-yours-gives-a-poison-counter
 venerated-rotpriest/your-spell-targeting-your-creature-gives-the-opponent-a-poison-counter
 venom-sliver/an-opponents-sliver-does-not-gain-deathtouch
