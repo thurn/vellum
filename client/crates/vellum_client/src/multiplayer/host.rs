@@ -17,6 +17,7 @@
 //! that lock to send a guest its view, and a command waits on the game's thread.
 
 mod answer;
+mod handle;
 mod own;
 mod room;
 
@@ -33,7 +34,7 @@ use vellum_protocol::protocol::Status;
 use vellum_protocol::{GameUpdate, SessionError, SessionId};
 use vellum_session::{Seat, Sessions, StartGame};
 
-use answer::answer;
+use handle::handle;
 pub(crate) use room::Room;
 pub use room::{CONSTRUCTED, DANDAN};
 use room::{Key, Place, Player, Reopened};
@@ -159,7 +160,7 @@ struct Linked {
 }
 
 /// What a guest's thread does after a message.
-enum Flow {
+pub(super) enum Flow {
     Go,
     Leave,
     Bad(&'static str),
@@ -688,97 +689,43 @@ fn admit(
     outbox: &Outbox<Message>,
     generation: u64,
 ) -> Result<(u8, Option<SessionId>), Refusal> {
-    let mut state = shared.lock();
-    if state.removed.contains(&key) {
-        return Err(Refusal::Full);
-    }
-    let seat = state.room.admit(key, name)?;
-    let at = usize::from(seat);
-    let replaced = state.links[at].replace(Linked {
-        generation,
-        outbox: outbox.clone(),
-    });
-    if let Some(old) = replaced {
-        old.outbox.close();
-    }
-    let room = state.view(shared, seat);
-    let _ = outbox.send(&Message::Welcome { seat, room });
-    let playing = match state.room.state() {
-        RoomState::Playing { session } => Some(session),
-        RoomState::Gathering | RoomState::Over => None,
-    };
-    // After the game, until Play again clears it, the latest view shows the game's end, which
-    // a guest that reconnects then is shown again as it was before it dropped.
-    let shown = playing.is_some() || state.room.state() == RoomState::Over;
-    if shown && let Some(view) = &state.latest[at] {
-        let _ = outbox.send(&Message::Update(view.clone()));
-    }
-    let handed = std::mem::take(&mut state.room.seats[at].handed);
-    state.broadcast(shared, Some(seat));
-    Ok((seat, playing.filter(|_| handed)))
-}
-
-/// Acts on one message of the guest whose link is numbered `generation`. A message from a
-/// link that no longer holds a seat ends it.
-fn handle(shared: &Shared, generation: u64, message: Message, outbox: &Outbox<Message>) -> Flow {
-    // A change the guest asks for in its own seat, which every guest sees when it is made and
-    // which the asking guest is told was not made by the room as it was.
-    let change = |change: &dyn Fn(&mut Room, u8) -> bool| {
+    let (seat, take_back) = {
         let mut state = shared.lock();
-        let Some(seat) = state.seat_of_link(generation) else {
-            return Flow::Leave;
+        if state.removed.contains(&key) {
+            return Err(Refusal::Full);
+        }
+        let seat = state.room.admit(key, name)?;
+        let at = usize::from(seat);
+        let replaced = state.links[at].replace(Linked {
+            generation,
+            outbox: outbox.clone(),
+        });
+        if let Some(old) = replaced {
+            old.outbox.close();
+        }
+        if let Some(data) = &shared.data
+            && let Player::Guest { name, .. } = &state.room.seats[at].player
+            && let Err(error) = super::peers::Peers::record(data, key.0, name, None)
+        {
+            warn("the peer history could not be saved", &error);
+        }
+        let room = state.view(shared, seat);
+        let _ = outbox.send(&Message::Welcome { seat, room });
+        let playing = match state.room.state() {
+            RoomState::Playing { session } => Some(session),
+            RoomState::Gathering | RoomState::Over => None,
         };
-        if change(&mut state.room, seat) {
-            state.broadcast(shared, None);
-        } else {
-            let _ = outbox.send(&Message::Room(state.view(shared, seat)));
+        // After the game, until Play again clears it, the latest view shows the game's end, which
+        // a guest that reconnects then is shown again as it was before it dropped.
+        let shown = playing.is_some() || state.room.state() == RoomState::Over;
+        if shown && let Some(view) = &state.latest[at] {
+            let _ = outbox.send(&Message::Update(view.clone()));
         }
-        Flow::Go
+        let handed = std::mem::take(&mut state.room.seats[at].handed);
+        state.broadcast(shared, Some(seat));
+        (seat, playing.filter(|_| handed))
     };
-    match message {
-        Message::PickDeck { deck } => change(&|room, seat| room.pick_deck(seat, &deck)),
-        Message::Ready(ready) => change(&|room, seat| room.ready(seat, ready)),
-        Message::Rename { name } => change(&|room, seat| room.rename(seat, &name)),
-        Message::Leave => {
-            let mut state = shared.lock();
-            if let Some(seat) = state.seat_of_link(generation)
-                && state.room.vacate(seat)
-            {
-                state.links[usize::from(seat)] = None;
-                state.broadcast(shared, None);
-            }
-            Flow::Leave
-        }
-        Message::Command { n, command } => {
-            let (seat, game) = {
-                let state = shared.lock();
-                let Some(seat) = state.seat_of_link(generation) else {
-                    return Flow::Leave;
-                };
-                let game = match state.room.state() {
-                    RoomState::Playing { session } => Some(session),
-                    RoomState::Gathering | RoomState::Over => None,
-                };
-                (seat, game)
-            };
-            let reply = answer(
-                &shared.sessions,
-                Seat::ALL[usize::from(seat)],
-                game,
-                &command,
-            );
-            let _ = outbox.send(&Message::Reply { n, reply });
-            Flow::Go
-        }
-        Message::Hello { .. } => Flow::Bad("a guest said Hello twice"),
-        Message::Welcome { .. }
-        | Message::Refused(_)
-        | Message::Room(_)
-        | Message::Reply { .. }
-        | Message::Update(_)
-        | Message::Ping { .. }
-        | Message::Pong { .. } => Flow::Bad("a guest sent a message only a host sends"),
-    }
+    Ok((seat, take_back))
 }
 
 fn close(outbox: &Outbox<Message>, reason: &str) {
@@ -786,7 +733,7 @@ fn close(outbox: &Outbox<Message>, reason: &str) {
     outbox.close();
 }
 
-fn warn(what: &str, error: &dyn std::fmt::Display) {
+pub(super) fn warn(what: &str, error: &dyn std::fmt::Display) {
     vellum_session::journal::warn(
         "multiplayer",
         what,

@@ -546,7 +546,7 @@ fn room_json_reopens_a_hosted_game_for_its_guest() {
     drop(guest);
     host.live.end();
     let keys = host.keys.lock().unwrap().clone();
-    assert_eq!(keys, [data.path().join("multiplayer").join("host-1.key")]);
+    assert_eq!(keys, [data.path().join("multiplayer").join("identity.key")]);
     assert!(Last::read(data.path()).is_none());
 
     // The player quit on purpose, so the launch only offers the hosted game.

@@ -85,19 +85,39 @@ pub fn open_endpoint(key: &Path) -> Result<Endpoint, LinkError> {
     })
 }
 
-/// A guest that dials over iroh with the install's one guest key,
-/// `<data>/multiplayer/guest.key`. Without a data folder it has no key file and cannot dial.
-/// `Joining` sets its name from the command.
+/// The file name of this install's unified multiplayer identity key under `<data>/multiplayer/`.
+pub const IDENTITY_KEY_FILE: &str = "identity.key";
+
+/// Returns `<data>/multiplayer/identity.key`, migrating an existing `<data>/multiplayer/guest.key`
+/// into it when `identity.key` does not yet exist so existing installs keep their key.
+#[must_use]
+pub fn identity_key_path(data: &Path) -> PathBuf {
+    let folder = data.join("multiplayer");
+    let identity = folder.join(IDENTITY_KEY_FILE);
+    if !identity.exists() {
+        let legacy = folder.join("guest.key");
+        if legacy.exists() {
+            let _ = std::fs::create_dir_all(&folder);
+            if std::fs::rename(&legacy, &identity).is_err() {
+                let _ = std::fs::copy(&legacy, &identity);
+            }
+        }
+    }
+    identity
+}
+
+/// A guest that dials over iroh with the install's unified identity key,
+/// `<data>/multiplayer/identity.key` (migrating any legacy `guest.key`). Without a data folder
+/// it has no key file and cannot dial. `Joining` sets its name from the command.
 pub fn guest(data: Option<PathBuf>) -> Guest {
-    let key = data
-        .as_ref()
-        .map(|data| data.join("multiplayer").join("guest.key"));
+    let data_for_dial = data.clone();
     let dial: Dial = Box::new(move |invite| {
-        let key = key.as_ref().ok_or(LinkError::Closed)?;
+        let data = data_for_dial.as_ref().ok_or(LinkError::Closed)?;
+        let key = identity_key_path(data);
         if let Some(folder) = key.parent() {
             std::fs::create_dir_all(folder).map_err(|e| LinkError::Io(e.to_string()))?;
         }
-        let link = IrohLink::connect(Identity::open(key)?, invite)?;
+        let link = IrohLink::connect(Identity::open(&key)?, invite)?;
         Ok(Box::new(link) as Box<dyn Link>)
     });
     Guest::new(String::new(), data, dial)

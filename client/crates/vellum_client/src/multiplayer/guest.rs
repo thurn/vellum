@@ -569,8 +569,10 @@ impl Reader {
                     }));
                     return Ok(());
                 }
-                // What only a guest sends, which a host never should: ignored.
+                // What only a guest sends, or probe traffic, which a seated guest ignores.
                 Message::Hello { .. }
+                | Message::Probe { .. }
+                | Message::Lobby(_)
                 | Message::PickDeck { .. }
                 | Message::Ready(_)
                 | Message::Rename { .. }
@@ -602,7 +604,7 @@ impl Reader {
             .unwrap_or_default();
         let mut last = Last {
             invite: self.invite.code(),
-            host,
+            host: host.clone(),
             updated: String::new(),
             over: room.state == RoomState::Over,
         };
@@ -610,6 +612,15 @@ impl Reader {
             vellum_session::journal::warn(
                 "multiplayer",
                 "the last invite could not be saved",
+                serde_json::json!({ "error": error.to_string() }),
+            );
+        }
+        if let Err(error) =
+            super::peers::Peers::record(&data, self.invite.key, &host, Some(self.invite.relay))
+        {
+            vellum_session::journal::warn(
+                "multiplayer",
+                "the peer history could not be saved",
                 serde_json::json!({ "error": error.to_string() }),
             );
         }

@@ -265,6 +265,38 @@ fn the_multiplayer_client_keeps_its_fifteen_second_connect_limit() {
     assert_eq!(limits.connect, Duration::from_secs(15));
 }
 
+#[test]
+fn probe_peer_connects_on_loopback_with_probe_limits() {
+    let limits = vellum_net::registered("probe").expect("probe is registered");
+    assert_eq!(limits, Limits::PROBE);
+    let (_directory, host_key, guest_key) = identities();
+    let host_public = host_key.public_key();
+    let guest_public = guest_key.public_key();
+    let (host, _invite) = IrohHost::open_on(host_key, Network::Loopback(0), SHORT).unwrap();
+    let port = host.port().unwrap();
+    let (probed, accepted) = thread::scope(|scope| {
+        let accepting = scope.spawn(|| host.accept());
+        let probed = vellum_link_iroh::probe_peer(
+            guest_key,
+            host_public,
+            None,
+            Network::Loopback(port),
+            Limits::PROBE,
+        );
+        if probed.is_err() {
+            host.clone().close().unwrap();
+        }
+        (probed, accepting.join().unwrap())
+    });
+    let (mut client, relay) = probed.unwrap();
+    let mut server = accepted.unwrap();
+    assert_eq!(relay, 0);
+    assert_eq!(client.peer().key, Some(host_public));
+    assert_eq!(server.peer().key, Some(guest_public));
+    client.send(b"probe").unwrap();
+    assert_eq!(server.receive().unwrap(), b"probe");
+}
+
 /// Two endpoints connect through n0's production relays. Ignored because it needs the internet:
 /// run it with `--ignored` to check that `RELAYS` and the pinned iroh still reach each other.
 #[test]

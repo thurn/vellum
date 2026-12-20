@@ -70,6 +70,10 @@ impl Limits {
     /// `total` bounds opening the endpoint and connecting, together.
     pub const MULTIPLAYER: Self = Self::new(15, 15, 30);
 
+    /// A lobby discovery probe (`vellum_link_iroh::probe_peer`). Short limits so an offline peer
+    /// fails quickly and leaves room for a relay fallback within `total`.
+    pub const PROBE: Self = Self::new(3, 3, 5);
+
     /// The updater (`vellum_update`). `total` bounds only the wait for a response's headers, not
     /// reading its body: a new version's files take minutes to download, and `read` already ends
     /// a body that stalls. `read` is one second because closing the app joins the updater
@@ -99,6 +103,10 @@ pub const CLIENTS: &[Client] = &[
     Client {
         name: "multiplayer",
         limits: Limits::MULTIPLAYER,
+    },
+    Client {
+        name: "probe",
+        limits: Limits::PROBE,
     },
     Client {
         name: "updates",

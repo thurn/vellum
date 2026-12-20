@@ -113,6 +113,16 @@ fn messages() -> Vec<Message> {
             version: None,
             name: String::new(),
         },
+        Message::Probe {
+            wire: "9c41e07ab2d35f18".into(),
+        },
+        Message::Lobby(Some(vellum_protocol::multiplayer::LobbySummary {
+            host: "Ari".into(),
+            format: "constructed".into(),
+            open_seats: 1,
+            seats: 2,
+        })),
+        Message::Lobby(None),
         Message::Welcome {
             seat: 1,
             room: room(),

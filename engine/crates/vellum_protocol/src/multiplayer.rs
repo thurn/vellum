@@ -28,6 +28,13 @@ pub enum Message {
         version: Option<String>,
         name: String,
     },
+    /// Peer to host, first (in place of `Hello`): asks whether this host currently has a
+    /// joinable room open.
+    Probe {
+        wire: String,
+    },
+    /// Host to peer, in reply to [`Message::Probe`], after which the host closes the link.
+    Lobby(Option<LobbySummary>),
     /// Host to guest: the guest holds `seat`.
     Welcome {
         seat: u8,
@@ -68,6 +75,27 @@ pub enum Message {
     Pong {
         n: u64,
     },
+}
+
+/// A joinable room a host advertises in reply to [`Message::Probe`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub struct LobbySummary {
+    pub host: String,
+    pub format: String,
+    pub open_seats: u8,
+    pub seats: u8,
+}
+
+/// A discovered joinable room from a known peer, ready to display on the Multiplayer page.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub struct LobbyOffer {
+    pub invite: String,
+    pub host: String,
+    pub format: String,
+    pub open_seats: u8,
+    pub seats: u8,
 }
 
 /// Why the host refused a guest.

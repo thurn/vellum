@@ -41,7 +41,17 @@ impl IrohLink {
     /// Dial the host named by `invite` through n0's relays, within the multiplayer client's
     /// registered limits.
     pub fn connect(identity: Identity, invite: &Invite) -> Result<Self, LinkError> {
-        Self::connect_on(identity, invite, Network::Relays, Limits::MULTIPLAYER)
+        Self::connect_with_limits(identity, invite, Limits::MULTIPLAYER)
+    }
+
+    /// Dial the host named by `invite` through n0's relays, waiting on the network at most as
+    /// long as `limits` says.
+    pub fn connect_with_limits(
+        identity: Identity,
+        invite: &Invite,
+        limits: Limits,
+    ) -> Result<Self, LinkError> {
+        Self::connect_on(identity, invite, Network::Relays, limits)
     }
 
     /// Dial the host named by `invite` on `network`, waiting on the network at most as long as
@@ -74,14 +84,7 @@ impl IrohLink {
         wait_within(&runtime, limits, async move {
             // The guest binds any free port: on loopback the invite's port is the host's.
             let endpoint = bind(identity, &network, &relays, 0).await?;
-            tokio::time::timeout(limits.connect, async {
-                let connection = endpoint.connect(address, ALPN).await.map_err(io_error)?;
-                let (mut send, receive) = connection.open_bi().await.map_err(io_error)?;
-                send.write_all(&STREAM_MARKER).await.map_err(io_error)?;
-                Ok(Self::new(link_runtime, endpoint, connection, send, receive))
-            })
-            .await
-            .map_err(|_| LinkError::Io("The Vellum host did not answer.".into()))?
+            dial_addr(&endpoint, address, link_runtime, limits).await
         })
     }
 
@@ -119,6 +122,98 @@ impl IrohLink {
             runtime,
         }
     }
+}
+
+/// Dial `address` on `endpoint`, open the bidirectional stream and write its marker, within
+/// `limits.connect`.
+async fn dial_addr(
+    endpoint: &Endpoint,
+    address: EndpointAddr,
+    link_runtime: Arc<OwnedRuntime>,
+    limits: Limits,
+) -> Result<IrohLink, LinkError> {
+    tokio::time::timeout(limits.connect, async {
+        let connection = endpoint.connect(address, ALPN).await.map_err(io_error)?;
+        let (mut send, receive) = connection.open_bi().await.map_err(io_error)?;
+        send.write_all(&STREAM_MARKER).await.map_err(io_error)?;
+        Ok(IrohLink::new(
+            link_runtime,
+            endpoint.clone(),
+            connection,
+            send,
+            receive,
+        ))
+    })
+    .await
+    .map_err(|_| LinkError::Io("The Vellum host did not answer.".into()))?
+}
+
+/// Dial the peer whose public key is `key` to probe for an open lobby, within `limits`.
+///
+/// On [`Network::Relays`] and [`Network::LoopbackRelays`], tries `preferred_relay` first if it
+/// names a relay in the network's list, then falls back across the remaining relays in parallel
+/// and returns the first connection that succeeds along with its working relay index. On
+/// [`Network::Loopback`], dials that loopback port directly and returns relay index `0`.
+pub fn probe_peer(
+    identity: Identity,
+    key: [u8; 32],
+    preferred_relay: Option<u8>,
+    network: Network,
+    limits: Limits,
+) -> Result<(IrohLink, u8), LinkError> {
+    let endpoint_id = EndpointId::from_bytes(&key)
+        .map_err(|_| LinkError::Refused("This peer's key is invalid.".into()))?;
+    if matches!(network, Network::Loopback(_)) {
+        let invite = Invite { relay: 0, key };
+        let link = IrohLink::connect_on(identity, &invite, network, limits)?;
+        return Ok((link, 0));
+    }
+    let relays = relay_urls(&network)?;
+    if relays.is_empty() {
+        return Err(LinkError::Refused("No relays are configured.".into()));
+    }
+    let runtime = OwnedRuntime::acquire()?;
+    let link_runtime = Arc::clone(&runtime);
+    wait_within(&runtime, limits, async move {
+        let endpoint = bind(identity, &network, &relays, 0).await?;
+        let preferred = preferred_relay.filter(|&r| usize::from(r) < relays.len());
+        let mut last_error = None;
+        if let Some(relay_idx) = preferred {
+            let address = EndpointAddr::new(endpoint_id)
+                .with_relay_url(relays[usize::from(relay_idx)].clone());
+            match dial_addr(&endpoint, address, Arc::clone(&link_runtime), limits).await {
+                Ok(link) => return Ok((link, relay_idx)),
+                Err(error) => last_error = Some(error),
+            }
+        }
+        let mut tasks = tokio::task::JoinSet::new();
+        for (index, relay_url) in relays.into_iter().enumerate() {
+            let Ok(relay_idx) = u8::try_from(index) else {
+                continue;
+            };
+            if Some(relay_idx) == preferred {
+                continue;
+            }
+            let endpoint = endpoint.clone();
+            let link_runtime = Arc::clone(&link_runtime);
+            let address = EndpointAddr::new(endpoint_id).with_relay_url(relay_url);
+            tasks.spawn(async move {
+                let link = dial_addr(&endpoint, address, link_runtime, limits).await?;
+                Ok::<_, LinkError>((link, relay_idx))
+            });
+        }
+        while let Some(joined) = tasks.join_next().await {
+            match joined {
+                Ok(Ok(result)) => {
+                    tasks.abort_all();
+                    return Ok(result);
+                }
+                Ok(Err(error)) => last_error = Some(error),
+                Err(_) => {}
+            }
+        }
+        Err(last_error.unwrap_or_else(|| LinkError::Io("The Vellum host did not answer.".into())))
+    })
 }
 
 /// A guest's connection and stream, accepted by the host, after the stream marker.

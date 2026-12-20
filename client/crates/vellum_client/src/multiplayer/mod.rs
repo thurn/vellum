@@ -4,6 +4,7 @@
 pub mod connect;
 pub mod guest;
 pub mod host;
+pub mod peers;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -15,9 +16,10 @@ use vellum_host::Inbox;
 use vellum_protocol::{GameUpdate, SessionId};
 use vellum_session::{Seat, Sessions};
 
-pub use connect::{connect, connect_iroh};
+pub use connect::{IDENTITY_KEY_FILE, connect, connect_iroh, identity_key_path};
 pub use guest::{Dial, Guest, JoinedWatch, Last, Remote, Timing};
 pub use host::{Accept, Endpoint, Hosting, Open};
+pub use peers::{MAX_PEERS, Peer, Peers};
 
 use crate::session::{Live, Session};
 use host::Room;
@@ -97,10 +99,6 @@ impl Live {
 pub(crate) struct Hosts {
     open: Option<Open>,
     current: Option<Hosting>,
-    /// The lowest key file number not yet handed to a room in this run. A room's thread makes
-    /// its key file only once it opens the endpoint, so the folder alone cannot say which
-    /// numbers a room still opening has taken.
-    next_key: u32,
     watch: Watch,
     timing: host::Timing,
     /// The release commit a guest's must match, when both name one.
@@ -115,7 +113,6 @@ impl Default for Hosts {
         Self {
             open: None,
             current: None,
-            next_key: 1,
             watch: Watch::default(),
             timing: host::Timing::default(),
             version: option_env!("VELLUM_COMMIT").map(str::to_owned),
@@ -356,15 +353,12 @@ impl Live {
         (self.recovery_data_dir().map(Path::to_owned)).ok_or(SessionError::NotHost)
     }
 
-    /// Opens a room on a new endpoint key, closing any room hosted before.
+    /// Opens a room on the install's unified identity key, closing any room hosted before.
     fn open_room(&mut self, open: &OpenRoom) -> Result<(), SessionError> {
         let data = self.data()?;
-        let folder = data.join("multiplayer");
-        let (number, key_file) = (self.hosting.next_key..=u32::MAX)
-            .map(|n| (n, format!("host-{n}.key")))
-            .find(|(_, name)| !folder.join(name).exists())
-            .ok_or(SessionError::Disconnected)?;
-        self.hosting.next_key = number.saturating_add(1);
+        // Migrate any legacy `guest.key` to `identity.key` before opening the host endpoint.
+        let _ = connect::identity_key_path(&data);
+        let key_file = connect::IDENTITY_KEY_FILE.to_owned();
         let name = if open.name.trim().is_empty() {
             "Player"
         } else {

@@ -10,7 +10,7 @@ mod identity;
 mod transport;
 
 pub use identity::Identity;
-pub use transport::IrohLink;
+pub use transport::{IrohLink, probe_peer};
 
 use std::{
     future::Future,
