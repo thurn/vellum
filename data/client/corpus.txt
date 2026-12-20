@@ -6643,7 +6643,7 @@ ulvenwald-captive/it-and-six-lands-transform-it-into-a-46-pass
 ulvenwald-captive/its-green-pays-for-a-green-spell
 ulvenwald-captive/its-green-pays-for-a-green-spell-pass
 undercity-room
-undercity-sewers/generated-9-spend-black-mana-on-deaths-shadow-on-the-battlefield
+undercity-sewers/generated-9-spend-black-mana-on-cabal-trainee-on-the-battlefield
 undercity-theirs
 undercity/lost-well-scries-two-cards
 undercity/lost-well-stash-and-catacombs-ask-4
