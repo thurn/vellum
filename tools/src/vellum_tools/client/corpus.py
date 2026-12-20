@@ -17,7 +17,8 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from itertools import groupby
 from pathlib import Path
 
 from .. import card_files, paths, progress, system
@@ -53,6 +54,8 @@ SHARED = (
 )
 # A part sweeps one draft in this many (`sampled`).
 DRAFT_SAMPLE = 8
+# Amortize recorder and inspector startup across roughly a hundred recordings.
+_SWEEP_CHUNK = 16
 
 
 @dataclass(frozen=True)
@@ -338,6 +341,81 @@ def cards_by_crate() -> Cards:
     return found
 
 
+def _chunks(cards: list[str]) -> list[list[str]]:
+    """Keep all seats and moments of a recording together, in native pack order."""
+    if len(cards) <= _SWEEP_CHUNK:
+        return [sorted(cards)]
+
+    # The slash matters when one slug is a prefix of another, e.g. "a-b/" precedes "a/".
+    def prefix(name: str) -> str:
+        return slug(name) + "/"
+
+    chunks: list[list[str]] = [[]]
+    for _, group in groupby(sorted(cards, key=prefix), prefix):
+        names = list(group)
+        if chunks[-1] and len(chunks[-1]) + len(names) > _SWEEP_CHUNK:
+            chunks.append([])
+        chunks[-1].extend(names)
+    return chunks
+
+
+def _save(path: Path, body: str) -> None:
+    try:
+        system.write_atomic_text(path, body)
+    except PermissionError:
+        if not (system.WINDOWS and path.is_file()):
+            raise
+
+
+def _inspect_part(
+    part: Part,
+    cards: list[str],
+    signatures: Path,
+    inspector: Path,
+    recorder: Path,
+    kept: Path,
+) -> Sweep:
+    chunks = _chunks(cards)
+    checkpoint: Path | None = None
+    results: list[Sweep] = []
+    if len(chunks) > 1:
+        # The snapshot name covers the baseline pack, inspector and measurement inputs.
+        # Keep one prefix per selection. The usual corpus-* eviction covers abandoned runs.
+        key = json.dumps([part.digest, signatures.name, chunks]).encode()
+        checkpoint = kept.with_name(
+            f"corpus-progress-{hashlib.sha256(key).hexdigest()}.json"
+        )
+        try:
+            saved = json.loads(checkpoint.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            pass
+        else:
+            results = [Sweep(**row) for row in saved]
+
+    for chunk in chunks[len(results) :]:
+        selected = pack.record(recorder, "--cards", *chunk)
+        done = inspect(inspector, selected, "--against", str(signatures))
+        results.append(Sweep(**json.loads(output(done, (0, 1)))))
+        if checkpoint is not None and len(results) < len(chunks):
+            _save(checkpoint, json.dumps([asdict(row) for row in results]))
+            progress.say(f"{part.crate}: {len(results)}/{len(chunks)} chunks")
+
+    # Native corpus --against checks each recording against the same fixed set of
+    # signatures. It emits all measurement errors first, then runner::Test errors
+    # and excess faults (prefixed with "client:"), each phase in pack order.
+    faults = [fault for row in results for fault in row.faults]
+    faults.sort(key=lambda fault: fault.startswith("client:"))
+    result = Sweep(
+        [name for row in results for name in row.missing],
+        faults,
+        sum(row.tests for row in results),
+    )
+    _save(kept, json.dumps(asdict(result)))
+    if checkpoint is not None:
+        checkpoint.unlink(missing_ok=True)
+    return result
+
+
 def sweep(
     pending: Iterable[Part], inspector: Path, recorder: Path
 ) -> Iterable[tuple[Part, Sweep]]:
@@ -362,15 +440,7 @@ def sweep(
             cards = found.audited.get(part.crate, []) + [
                 name for name in found.drafts.get(part.crate, []) if sampled(part, name)
             ]
-            selected = pack.record(recorder, "--cards", *sorted(cards))
-            done = inspect(inspector, selected, "--against", str(signatures))
-            body = output(done, (0, 1))
-            result = Sweep(**json.loads(body))
-            try:
-                system.write_atomic_text(kept, body)
-            except PermissionError:
-                if not (system.WINDOWS and kept.is_file()):
-                    raise
+            result = _inspect_part(part, cards, signatures, inspector, recorder, kept)
             progress.say(f"{part.crate}: {result.tests} tests")
             yield part, without_drafts(result, drafted)
 

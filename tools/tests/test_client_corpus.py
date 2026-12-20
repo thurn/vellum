@@ -595,3 +595,108 @@ def test_coverage_reuses_snapshot_published_while_waiting(
     monkeypatch.setattr(corpus.system, "file_lock", another_batch_finishes)
     assert corpus.baseline(inspector, recorder, tmp_path).read_bytes() == b"snapshot"
     assert snapshots == [first]
+
+
+@pytest.mark.parametrize("change", ["none", "digest", "snapshot", "cards"])
+def test_interrupted_sweep_reuses_only_matching_chunks(
+    change: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Native packs order "Bear Cub" before "Bear" because '-' sorts before '/'.
+    # Put those recordings on opposite sides of a chunk boundary.
+    audited = ["Bear", "Bear Cub", *(f"Ant {i}" for i in range(15))]
+    part: corpus.Part = corpus.Part("cards_a", "before")
+    snapshot: Path = tmp_path / "corpus-signatures-first.bin"
+    cache: Path = tmp_path / "resumed"
+    reports = tmp_path / "reports"
+    monkeypatch.setenv("IGNITE_RESULTS", str(reports))
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: cache)
+    monkeypatch.setattr(corpus, "baseline", lambda *_: snapshot)
+    monkeypatch.setattr(corpus, "parts", lambda _: [part])
+    # Both digests sample the same draft, so only the digest changes on that retry.
+    drafts = ["Z Draft 11"]
+    found: corpus.Cards = corpus.Cards(
+        {"cards_a": audited}, {"cards_a": drafts}, {"z-draft-11"}
+    )
+    monkeypatch.setattr(corpus, "cards_by_crate", lambda: found)
+    recorded: list[list[str]] = []
+    inspected: list[list[str]] = []
+    interrupt: bool = True
+
+    def record(_binary: Path, switch: str, *names: str) -> Path:
+        assert switch == "--cards"
+        recorded.append(list(names))
+        selected = tmp_path / "pack"
+        entries: list[tuple[str, int, str | None]] = [
+            (f"{name}/cast", 0, "[]") for name in map(corpus.slug, names)
+        ]
+        entries.sort()
+        selected.write_bytes(encode(entries))
+        return selected
+
+    def inspect(
+        _binary: Path, selected: Path, operation: str, baseline: str
+    ) -> subprocess.CompletedProcess[str]:
+        assert (operation, baseline) == ("--against", str(snapshot))
+        names = [e.name for e in pack.read(selected.read_bytes())]
+        inspected.append(names)
+        if len(inspected) == 2 and interrupt:
+            return subprocess.CompletedProcess[str]([], 2, "", "interrupted")
+        faults = [f"{n} seat 0: failed" for n in names if n == "bear/cast"]
+        faults.extend(
+            f"client:{n}/you/1x1: fault"
+            for n in names
+            if n in ("bear-cub/cast", "z-draft-11/cast")
+        )
+        body = {"missing": names, "faults": faults, "tests": 3 * len(names)}
+        return subprocess.CompletedProcess[str]([], 1, json.dumps(body), "")
+
+    monkeypatch.setattr(pack, "record", record)
+    monkeypatch.setattr(corpus, "inspect", inspect)
+    args = ["run", "client-corpus:cards_a"]
+    assert client_corpus.main(args, tmp_path) == 1
+    assert not reports.exists()
+    assert not (cache / "corpus-before.json").exists()
+    first, interrupted = inspected
+    assert "bear-cub/cast" in first and "bear/cast" in interrupted
+
+    if change == "digest":
+        part = corpus.Part("cards_a", "after")
+    elif change == "snapshot":
+        snapshot = tmp_path / "corpus-signatures-second.bin"
+    elif change == "cards":
+        audited.append("Yak")
+    interrupt = False
+    recorded.clear()
+    inspected.clear()
+    assert client_corpus.main(args, tmp_path) == 1
+    if change == "none":
+        assert inspected == [interrupted]
+        assert recorded == [["Bear", "Z Draft 11"]]
+        assert not list(cache.glob("corpus-progress-*.json"))
+    else:
+        assert inspected[0] == first
+        assert sorted(n for batch in recorded for n in batch) == sorted(
+            audited + drafts
+        )
+    [(completed, resumed)] = corpus.sweep([part], tmp_path, tmp_path)
+    assert completed == part
+    assert [json.loads(line) for line in reports.read_text().splitlines()] == [
+        {"check": args[1], "outcome": "fail", "message": resumed.message()}
+    ]
+
+    # The original sweep made one sorted selection and one comparison.
+    cache = tmp_path / "clean"
+    monkeypatch.setattr(corpus, "_SWEEP_CHUNK", 100)
+    recorded.clear()
+    inspected.clear()
+    [(_, clean)] = corpus.sweep([part], tmp_path, tmp_path)
+    assert recorded == [sorted(audited + drafts)]
+    assert len(inspected) == 1
+    assert resumed == clean
+    assert resumed.tests == 3 * (len(audited) + 1)
+    assert len(resumed.missing) == len(audited)
+    assert resumed.faults == [
+        "bear/cast seat 0: failed",
+        "client:bear-cub/cast/you/1x1: fault",
+        "client:z-draft-11/cast/you/1x1: fault",
+    ]

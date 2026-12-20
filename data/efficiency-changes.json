@@ -2785,5 +2785,10 @@
     "label": "The startup and frame counts keep incremental release builds of app_client, vellum_inspect and vellum_client in the guest, reducing a three-crate fixture rebuild after a dependency edit from 3.36 seconds to 2.01 seconds.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Interrupted client corpus sweeps reuse completed groups of cards in large crates so retries replay fewer recordings.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
