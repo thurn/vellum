@@ -298,6 +298,85 @@ fn rule_and_modification_regressions() {
     ]);
 }
 
+/// Each mutant here changes who an effect reaches, drops a choice, or narrows a shield to one
+/// class of recipient, and survived every generated scenario until the generator played its
+/// card from a position that shows it: a sorcery card in the graveyard for a trigger that
+/// returns one ("may" answered both ways), the created Food activated, and damage to every
+/// player or every creature after a shield. Only scenarios from those positions kill it, in a
+/// way the oracles see, and one of them is exported to the oracles.
+#[test]
+fn generated_scenarios_show_recipients_and_optional_actions() {
+    use crate::names;
+    for (card, node, neighbour, position) in [
+        // The opponent, not the controller, chooses whether to return the sorcery.
+        (
+            names::ANARCHIST,
+            "ability 0",
+            "Players::EachOpponent",
+            "with a graveyard target",
+        ),
+        // The sorcery comes back whether or not the controller wants it.
+        (
+            names::ANARCHIST,
+            "ability 0",
+            "without the may",
+            "with a graveyard target",
+        ),
+        // Food's 3 life goes to the opponent.
+        (
+            names::MINTSTROSITY,
+            "Food Token: ability 0",
+            "Players::EachOpponent",
+            "activate its ability 0",
+        ),
+        // The shield moves from the targeted player to the opponent.
+        (
+            names::ALABASTER_WALL,
+            "ability 0",
+            "Players::EachOpponent",
+            "then deal 4 damage to each player",
+        ),
+        // A shield on a targeted creature that covers only players.
+        (
+            names::ALABASTER_WALL,
+            "ability 0",
+            "only players",
+            "then deal 2 damage to each creature",
+        ),
+        // A shield on a targeted player that covers only permanents.
+        (
+            names::ALABASTER_WALL,
+            "ability 0",
+            "only permanents",
+            "then deal 4 damage to each player",
+        ),
+    ] {
+        let def = CARDS.get(card).expect("the card has a definition");
+        let all = mutants(def);
+        let mutant = (all.iter())
+            .find(|m| m.node == node && m.neighbour == neighbour)
+            .unwrap_or_else(|| {
+                let names: Vec<String> = all
+                    .iter()
+                    .map(|m| format!("{}: {}", m.node, m.neighbour))
+                    .collect();
+                panic!("{card} has no mutant {node}: {neighbour}, only {names:?}")
+            });
+        let killers: Vec<&str> = generated_for(card)
+            .filter(|&s| killed_as(mutant.def, &expected(vec![s]), Seen::ByOracles))
+            .map(|s| s.name)
+            .collect();
+        assert!(
+            !killers.is_empty() && killers.iter().all(|name| name.contains(position)),
+            "{card}: {neighbour} should die only in scenarios {position}: {killers:?}"
+        );
+        let exported = super::witnesses(def);
+        assert!(
+            killers.iter().any(|name| exported.contains(name)),
+            "{card}: no exported scenario kills {neighbour}: {exported:?}"
+        );
+    }
+}
 /// Counts actual kills, excluding hand-written scenarios and equivalences from the score.
 #[test]
 #[ignore = "reports generated-scenario mutation coverage for a developer measurement"]

@@ -6,6 +6,7 @@ use vellum_scenario::Action;
 use vellum_scenario_types::ME;
 
 use super::Witness;
+use super::damage::prevention_followed;
 use super::regeneration::{DESTROY_ALL_CREATURES, target_shields};
 use crate::names;
 
@@ -20,7 +21,7 @@ pub(in crate::derive) struct Followed {
 
 /// The labels of the openings that play an ability of `def` with an instruction `wanted`
 /// accepts: "cast" for a spell, "activate ability <i>" for an activated ability.
-fn openings_with(def: &CardDef, wanted: &impl Fn(&Effect) -> bool) -> Vec<String> {
+pub(super) fn openings_with(def: &CardDef, wanted: &impl Fn(&Effect) -> bool) -> Vec<String> {
     let mut out = Vec::new();
     for face in def.faces {
         for (i, ability) in face.abilities.iter().enumerate() {
@@ -44,8 +45,9 @@ fn openings_with(def: &CardDef, wanted: &impl Fn(&Effect) -> bool) -> Vec<String
 }
 
 /// The positions the generator plays `def`'s openings from again after every other: Day of
-/// Judgment after each ability that regenerates, and a shield on each object a destroy
-/// instruction may take that the ordinary witnesses leave unshielded.
+/// Judgment after each ability that regenerates, a shield on each object a destroy
+/// instruction may take that the ordinary witnesses leave unshielded, and damage to every
+/// player or creature after each ability that prevents damage to one.
 pub(in crate::derive) fn followed(def: &'static CardDef) -> Vec<Followed> {
     let mut out = Vec::new();
     let regenerating = openings_with(def, &|e| matches!(e, Effect::Regenerate(_)));
@@ -70,5 +72,6 @@ pub(in crate::derive) fn followed(def: &'static CardDef) -> Vec<Followed> {
                 then: None,
             }),
     );
+    out.extend(prevention_followed(def));
     out
 }

@@ -365,6 +365,14 @@ ambitious-assault/pumps-your-creatures-and-draws-with-an-equipped-creature-2
 ammit-eternal/deals-3-damage-unblocked-and-removes-both-1-1-counters
 ammit-eternal/makes-the-defending-player-lose-3-life-once-before-combat-damage
 ammit-eternal/shrinks-when-an-opponent-casts-lightning-bolt
+anarchist/generated-1-cast-from-hand
+anarchist/generated-2-play-a-land-on-the-battlefield
+anarchist/generated-3-play-another-permanent-beside-enters-trigger-on-the-battlefield
+anarchist/generated-4-cast-from-hand-with-a-graveyard-target
+anarchist/generated-4-cast-from-hand-with-a-graveyard-target-0
+anarchist/generated-4-cast-from-hand-with-a-graveyard-target-no-1
+anarchist/generated-5-cast-from-hand-with-a-graveyard-target
+anarchist/generated-5-cast-from-hand-with-a-graveyard-target-yes-1
 ancient-cornucopia/colorless-artifact-spell-does-not-trigger
 ancient-cornucopia/countered-spell-still-gives-life-from-its-last-known-colors
 ancient-cornucopia/countered-spell-still-gives-life-from-its-last-known-colors-ask-2
@@ -4263,6 +4271,7 @@ mindslaver/the-last-player-controlling-effect-works-2
 mindslaver/the-last-player-controlling-effect-works-next-turn
 mindslaver/the-last-player-controlling-effect-works-pass
 mindslaver/waits-for-a-turn-after-time-vault-skips-the-extra-turn
+mintstrosity/a-tapped-food-cannot-be-sacrificed-for-life
 miren-the-moaning-well/generated-1-play-from-hand
 miren-the-moaning-well/generated-3-cast-wetland-sambar-paying-beside-island
 miren-the-moaning-well/generated-3-cast-wetland-sambar-paying-beside-island-next-turn
@@ -4971,6 +4980,10 @@ pyroblast/counters-a-blue-spell
 pyroblast/counters-a-blue-spell-1
 pyroblast/destroys-a-blue-permanent
 pyroblast/destroys-a-blue-permanent-0
+pyroclasm/generated-1-cast-from-hand
+pyroclasm/generated-2-cast-from-hand-with-a-shield-counter
+pyroclasm/generated-3-cast-from-hand-with-a-creature-of-toughness-10
+pyroclasm/generated-4-cast-from-hand-with-filter-partners
 quantum-riddler/a-flickered-warped-quantum-riddler-stays-on-the-battlefield
 quantum-riddler/a-flickered-warped-quantum-riddler-stays-on-the-battlefield-0
 quantum-riddler/a-flickered-warped-quantum-riddler-stays-on-the-battlefield-ways-0

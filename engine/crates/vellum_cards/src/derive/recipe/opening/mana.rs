@@ -323,14 +323,70 @@ fn payment(ability: &Ability, others: &[Ability]) -> Option<(ManaColor, u8)> {
         .min_by_key(|&(_, amount)| amount)
 }
 
-/// Play the ability that creates the token. A token in the initial setup
-/// would need the oracles to recognize its definition outside that ability.
+/// Play the ability that creates the token, then spend the mana it makes.
 fn token_opening(
     def: &'static CardDef,
     token: &CardDef,
     double: bool,
     color: ManaColor,
 ) -> Option<Opening> {
+    let label = format!("create {} and spend its mana", token.name);
+    let lands = |cost| maker_lands(cost, double, color);
+    let mut out = make_token(def, token, label, &lands, usize::from(double), &[])?;
+    if double {
+        reflect(&mut out, def);
+    }
+    Some(out)
+}
+
+/// For each activated ability of a token the card creates that costs a fixed amount of mana,
+/// play the ability that creates the token with the lands to pay for both, then activate the
+/// token's ability. Nothing else ever activates such a token, so nothing showed what its
+/// ability costs, who it affects or how much it does: Food's "{2}, {T}, Sacrifice this token:
+/// You gain 3 life", whose life total the snapshot shows.
+pub(in crate::derive) fn token_activation_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut openings = Vec::new();
+    for &token in def.tokens {
+        for (index, ability) in token.front().abilities.iter().enumerate() {
+            let price = ability.cost().mana;
+            if ability.kind() != AbilityKind::Activated
+                || !ability.zones().contains(Zone::Battlefield)
+                || price.x != 0
+            {
+                continue;
+            }
+            let Some(extra) = lands_for_mana_spent(price, ManaCost::NONE) else {
+                continue;
+            };
+            let Ok(index) = u8::try_from(index) else {
+                continue;
+            };
+            let label = format!("create {} and activate its ability {index}", token.name);
+            let lands = |cost| maker_lands(cost, false, ManaColor::White);
+            let Some(mut out) = make_token(def, token, label, &lands, 0, &extra) else {
+                continue;
+            };
+            out.stimuli
+                .push(Stimulus::Try(Action::activate(P0, token.name, index)));
+            openings.push(out);
+        }
+    }
+    openings
+}
+
+/// Play the ability of `def` that creates `token`, funded by `lands` for its cost, with
+/// `extra` beside them. A token in the initial setup would need the oracles to recognize its
+/// definition outside that ability. `saved` is how many of the two Plains that pay for
+/// removal on a creature that makes the token as it dies are left out.
+fn make_token(
+    def: &'static CardDef,
+    token: &CardDef,
+    label: String,
+    lands: &dyn Fn(ManaCost) -> Option<Vec<Permanent>>,
+    saved: usize,
+    extra: &[Permanent],
+) -> Option<Opening> {
+    let with_extra = |lands: &[Permanent]| [lands, extra].concat();
     let face = def.front();
     let (index, maker) = face.abilities.iter().enumerate().find(|(_, a)| {
         let Behavior::Data(effect) = a.body() else {
@@ -340,26 +396,25 @@ fn token_opening(
             &|e| matches!(e, Effect::CreateTokens { token: made, .. } if made.name == token.name),
         )
     })?;
-    let label = format!("create {} and spend its mana", token.name);
     let battlefield = Place::Battlefield(FaceIx::FRONT);
-    let mut out = match (maker.kind(), maker.trigger().map(|t| (t.event, t.subject))) {
+    let out = match (maker.kind(), maker.trigger().map(|t| (t.event, t.subject))) {
         (AbilityKind::Spell, _) | (_, Some((TriggerEvent::Enters, Subject::This))) => {
             let mut out = Opening::new(def, Place::Hand, label);
-            out.fund(def, &maker_lands(face.cost, double, color)?);
+            out.fund(def, &with_extra(&lands(face.cost)?));
             out.cast(def, P0, def.name);
             out
         }
         (_, Some((TriggerEvent::Dies | TriggerEvent::Leaves, Subject::This))) => {
             let mut out = Opening::new(def, battlefield, label);
             let plains = [Permanent::new(names::PLAINS); 2];
-            out.fund(def, &plains[usize::from(double)..]);
+            out.fund(def, &with_extra(&plains[saved..]));
             out.cast(def, P0, names::GET_LOST);
             out.aim(P0, def.name);
             out
         }
         (AbilityKind::Activated, _) => {
             let mut out = Opening::new(def, battlefield, label);
-            out.fund(def, &maker_lands(maker.cost().mana, double, color)?);
+            out.fund(def, &with_extra(&lands(maker.cost().mana)?));
             out.stimuli.push(Stimulus::Try(Action::activate(
                 P0,
                 def.name,
@@ -375,7 +430,7 @@ fn token_opening(
                     .iter()
                     .enumerate()
                     .find(|(_, a)| a.is_equip())?;
-                out.fund(def, &maker_lands(ability.cost().mana, double, color)?);
+                out.fund(def, &with_extra(&lands(ability.cost().mana)?));
                 out.permanent(P0, props::VANILLA.card);
                 out.stimuli.push(Stimulus::Try(Action::activate(
                     P0,
@@ -383,7 +438,7 @@ fn token_opening(
                     u8::try_from(equip).ok()?,
                 )));
             } else {
-                out.fund(def, &[]);
+                out.fund(def, extra);
             }
             out.stimuli
                 .push(Stimulus::PassUntil(TURN, TurnStep::PostcombatMain));
@@ -391,9 +446,6 @@ fn token_opening(
         }
         _ => return None,
     };
-    if double {
-        reflect(&mut out, def);
-    }
     Some(out)
 }
 

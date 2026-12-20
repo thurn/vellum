@@ -1,15 +1,16 @@
 //! Scenario recipes and setups that satisfy graveyard conditions.
 
 use vellum_card::{
-    Amount, CardDef, Castings, Comparison, Condition, FaceIx, Filter, Modification, Objects,
-    Players, Subject, Trigger, Types,
+    AbilityKind, Amount, CardDef, Castings, Comparison, Condition, FaceIx, Filter, Modification,
+    Objects, Players, Subject, TargetKind, Trigger, TriggerEvent, Types,
 };
 use vellum_engine::Zone;
-use vellum_scenario::{Action, P0, P1};
+use vellum_scenario::{Action, P0, P1, Scenario};
 
 use super::opening::{Opening, matches};
 use super::{Recipe, on};
 use crate::derive::play::Stimulus;
+use crate::derive::position::Place;
 use crate::{CARDS, names, props};
 
 /// The recipes of a static ability's parts that give cards in a graveyard a way to be cast
@@ -187,6 +188,51 @@ impl Opening {
         setup.graveyard = Vec::leak(graveyard);
         Some(())
     }
+}
+
+/// The start with a card in a graveyard for each graveyard card that a triggered ability of
+/// `def` targets and that an opening from `place` can fire: an ability that triggers when the
+/// card itself enters, from its hand, where the openings cast it; any other ability of a face,
+/// from the battlefield. The ordinary starts leave the graveyards bare, so such an ability
+/// never had a target, nor a choice of whether to use it, and nothing showed whose graveyard
+/// or which card it reads. `None` when no such target is missing.
+pub(in crate::derive) fn with_trigger_graveyard_targets(
+    def: &'static CardDef,
+    place: Place,
+    start: &Scenario,
+) -> Option<Scenario> {
+    let entering = |trigger: &Trigger| {
+        trigger.event == TriggerEvent::Enters && matches!(trigger.subject, Subject::This)
+    };
+    let abilities = match place {
+        Place::Hand => def.front().abilities,
+        Place::Battlefield(face) => def.face(face).abilities,
+        Place::Graveyard | Place::Exile | Place::Mana(..) => return None,
+    };
+    let mut out = Opening {
+        label: String::new(),
+        start: *start,
+        place,
+        stimuli: Vec::new(),
+    };
+    let mut added = false;
+    for ability in abilities {
+        let Some(trigger) = ability.trigger() else {
+            continue;
+        };
+        if ability.kind() != AbilityKind::Triggered
+            || trigger.delayed
+            || entering(trigger) != matches!(place, Place::Hand)
+        {
+            continue;
+        }
+        for target in ability.targets() {
+            if target.kind == TargetKind::GraveyardCard {
+                added |= out.graveyard_target(def, target.filter);
+            }
+        }
+    }
+    added.then_some(out.start)
 }
 
 /// A graveyard arrival can follow a permanent dying, a discard, or a batch of cards milled.

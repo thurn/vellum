@@ -286,6 +286,10 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
     for opening in witness::effect_openings(def) {
         generator.play_recipe(&opening);
     }
+    generator.graveyard_target_positions();
+    for opening in recipe::token_activation_openings(def) {
+        generator.play_recipe(&opening);
+    }
     generated
 }
 
@@ -443,6 +447,29 @@ impl Generator<'_> {
         }
     }
 
+    /// Play the openings again with a card in a graveyard for each triggered ability that
+    /// targets one there ([`recipe::with_trigger_graveyard_targets`]), so the ability has a
+    /// target, and the walk answers its choices both ways.
+    fn graveyard_target_positions(&mut self) {
+        let def = self.def;
+        for place in Place::of(def) {
+            let base = start(def, place, None);
+            let Some(start) = recipe::with_trigger_graveyard_targets(def, place, &base) else {
+                continue;
+            };
+            // As in `target_positions`, a run that the added card makes unplayable says
+            // nothing about the card.
+            let failures = self.generated.failures.len();
+            let mut seen = BTreeSet::new();
+            for (label, stimuli) in
+                openings(self.cards, def, place, &start, &[], &preamble(def, place))
+            {
+                let label = format!("{label} {} with a graveyard target", place.words());
+                self.opening(place, &start, &[], &label, &stimuli, &mut seen);
+            }
+            self.generated.failures.truncate(failures);
+        }
+    }
     fn play_recipe(&mut self, opening: &recipe::Opening) {
         self.opening(
             opening.place,
