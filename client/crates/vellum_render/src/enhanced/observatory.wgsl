@@ -226,7 +226,10 @@ fn instrument_baseline(input: SurfacePoint) -> @location(0) vec4<f32> {
 
 fn instrument_color(input: SurfacePoint, shadow: f32) -> vec4<f32> {
     let p = input.point.xy / lit.shade.y;
-    let pixel = max(0.23,fwidth(p.x));
+    // A horizontal pixel spans two divided by the target width in clip space.
+    // Project it onto the dial at this depth so the grain filter stays stable
+    // even when neighbouring fragments round their positions differently.
+    let pixel = max(0.23,2. / (input.clip.w*u.target_size.x*abs(u.view_projection[0].x)*lit.shade.y));
     let grain = fleck(floor(input.local*1.9))-0.5;
     let v = normalize(lit.eye.xyz-input.point);
     let l = normalize(lit.key.xyz);
