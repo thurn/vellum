@@ -202,7 +202,7 @@ fn a_crash_after_recording_a_turn_starts_it_once() {
     let f = Fixture::new("recorded");
     let mut conn = f.database();
     // The daemon recorded turn 1 and died before starting its supervisor.
-    cli_slots::record_turn_start(&mut conn, &f.turn(1), &[]).unwrap();
+    cli_slots::record_turn_start(&mut conn, &f.turn(1), &[], &[]).unwrap();
     assert_eq!(recover(&f.home, &f.session, 1), Recovery::NotStarted);
 
     let restarted = f.launcher();

@@ -16,12 +16,16 @@ const EXCERPTS_PER_TURN: usize = 4;
 impl CliDaemon {
     /// The next turn and IDs of the messages it will deliver. Both are recorded together
     /// before launch so recovery starts with the same prompt.
-    pub(super) fn next_turn(&self, row: &CliSlot) -> Result<Option<(CliTurn, Vec<i64>)>> {
+    pub(super) fn next_turn(
+        &self,
+        row: &CliSlot,
+        runs: &[String],
+    ) -> Result<Option<(CliTurn, Vec<i64>)>> {
         let session = row.session.clone().unwrap_or_default();
         let (waiting, results) = self.database(|conn| {
             Ok((
                 store::undelivered(conn, &session)?,
-                result_prompts(conn, row, &session)?,
+                result_prompts(conn, row, &session, runs)?,
             ))
         })?;
         let planned = row.next_prompt.clone().unwrap_or_default();
@@ -76,6 +80,7 @@ fn result_prompts(
     conn: &Connection,
     row: &CliSlot,
     session: &str,
+    runs: &[String],
 ) -> ignite_store::Result<Option<String>> {
     let mut results = cli_verb_results::replies(conn, session, row.turn)?;
     // A command can outlive its caller before it hands a handle back. The slot still knows
@@ -95,13 +100,21 @@ fn result_prompts(
             );
         results.push((handle.clone(), verb, reply));
     }
-    let prompts: Vec<_> = results
-        .into_iter()
-        .enumerate()
-        .map(|(index, (id, verb, reply))| {
-            result_prompt(&id, &verb, &reply, index < EXCERPTS_PER_TURN)
-        })
-        .collect();
+    // The command may finish between the live snapshot and this read. Its handoff goes
+    // to the new turn either way, so only that turn can collect or report the result.
+    let mut prompts: Vec<_> = runs.iter().map(|id| format!(
+        "Ignite did not stop your detached run {id}. Check it with `ignite --detach wait {id}` \
+         or stop it with `ignite stop {id}`."
+    )).collect();
+    prompts.extend(
+        results
+            .into_iter()
+            .filter(|(id, _, _)| !runs.contains(id))
+            .enumerate()
+            .map(|(index, (id, verb, reply))| {
+                result_prompt(&id, &verb, &reply, index < EXCERPTS_PER_TURN)
+            }),
+    );
     Ok((!prompts.is_empty()).then(|| prompts.join("\n\n")))
 }
 

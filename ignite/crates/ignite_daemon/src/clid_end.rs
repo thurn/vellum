@@ -16,7 +16,7 @@
 //! - `Release`: the ticket is given back through [`crate::dispatchd::Host::release`] with the
 //!   note, then as `Free`.
 //! - `Resume`: the next turn starts now with the prompt.
-//! - `WaitForVerb`: the slot waits until no `ignite` verb of the session runs.
+//! - `WaitForVerb`: the slot waits for its verbs unless an urgent message wakes it during a run.
 //! - `BackOff`: the slot starts its next turn at the time given.
 //! - `Hold`: the app goes on a CLI hold through [`super::Effects::hold`] and the slot is parked
 //!   with its ticket held.
@@ -125,7 +125,7 @@ impl CliDaemon {
                 r.handoff_note = Some(note.to_owned());
             })?;
             self.effects.handoff(&slot, note, false);
-            return self.start_next(&next);
+            return self.start_next(&next, &[]);
         }
         let facts = self.facts(row, turn, &end, events)?;
         if credit_failure && (facts.ending_ticket || !facts.running_verbs.is_empty()) {
@@ -303,7 +303,7 @@ impl CliDaemon {
                     r.next_prompt = Some(prompt.clone());
                     r.resume_at = Some(now);
                 })?;
-                self.start_next(&next)?;
+                self.start_next(&next, &[])?;
             }
             Action::WaitForVerb { handle, prompt } => {
                 self.close(row, turn, end, exit, SlotState::WaitingVerb, |r| {

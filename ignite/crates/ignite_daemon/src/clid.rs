@@ -529,7 +529,18 @@ impl CliDaemon {
             }
             SlotState::Running => self.watch(row),
             SlotState::WaitingVerb => {
-                if self.host.ending_ticket(&session) || !self.verbs_of(&session).is_empty() {
+                if self.host.ending_ticket(&session) {
+                    return Ok(());
+                }
+                let verbs = self.verbs_of(&session);
+                if !verbs.is_empty()
+                    && (!messages::can_wake(&verbs)
+                        || !self.database(|conn| {
+                            Ok(store::undelivered(conn, session.as_str())?
+                                .iter()
+                                .any(|message| message.urgent != 0))
+                        })?)
+                {
                     return Ok(());
                 }
                 if slot
@@ -539,7 +550,13 @@ impl CliDaemon {
                 {
                     return self.retire_slot(row, &session);
                 }
-                self.start_next(row)
+                let runs: Vec<_> = verbs
+                    .into_iter()
+                    .filter_map(|verb| verb.handle)
+                    .filter(|handle| !self.host.verb_finished(handle))
+                    .map(|handle| handle.to_string())
+                    .collect();
+                self.start_next(row, &runs)
             }
             SlotState::BackingOff => {
                 let due = row
@@ -547,7 +564,11 @@ impl CliDaemon {
                     .as_deref()
                     .and_then(|t| Timestamp::parse(t).ok())
                     .is_none_or(|at| at <= self.now());
-                if due { self.start_next(row) } else { Ok(()) }
+                if due {
+                    self.start_next(row, &[])
+                } else {
+                    Ok(())
+                }
             }
             SlotState::Parked => self.free_if_released(row),
             SlotState::Free => Ok(()),

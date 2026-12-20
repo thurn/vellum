@@ -8,11 +8,11 @@ use super::*;
 use crate::server::{Registry, Server, Verb};
 use crate::steps::Steps;
 
-struct GatedTest(Mutex<mpsc::Receiver<()>>);
+struct GatedVerb(&'static str, Mutex<mpsc::Receiver<()>>);
 
-impl Verb for GatedTest {
+impl Verb for GatedVerb {
     fn name(&self) -> &'static str {
-        "test"
+        self.0
     }
 
     fn needs_the_tree_lease(&self) -> bool {
@@ -20,7 +20,7 @@ impl Verb for GatedTest {
     }
 
     fn run(&self, _ctx: &Context, _req: &Request) -> Reply {
-        lock(&self.0).recv().unwrap();
+        let _ = lock(&self.1).recv();
         Reply::text(Exit::Success, "passed")
     }
 }
@@ -46,15 +46,22 @@ fn request(rig: &Rig, session: &SessionId, verb: &str, args: Vec<String>, wait_s
     }
 }
 
-fn finish_detached_test(rig: &Rig, session: &SessionId) -> Handle {
+pub(super) fn detached(
+    rig: &Rig,
+    session: &SessionId,
+    verb: &'static str,
+) -> (Server, Handle, mpsc::Sender<()>) {
     let (finish, gate) = mpsc::channel();
     let mut registry = Registry::default();
-    registry.register(Box::new(GatedTest(Mutex::new(gate))));
+    registry.register(Box::new(GatedVerb(verb, Mutex::new(gate))));
     let server = server(rig, registry);
-    let detached = server.handle(&request(rig, session, "test", Vec::new(), 0));
+    let detached = server.handle(&request(rig, session, verb, Vec::new(), 0));
     assert_eq!(detached.exit, Exit::Running);
-    let handle = detached.handle.unwrap();
+    (server, detached.handle.unwrap(), finish)
+}
 
+fn finish_detached_test(rig: &Rig, session: &SessionId) -> Handle {
+    let (server, handle, finish) = detached(rig, session, "test");
     finish.send(()).unwrap();
     // Confirm the result is ready without collecting it on behalf of the worker.
     assert_eq!(

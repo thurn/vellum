@@ -4,7 +4,7 @@
 //! The holder's daemon may be on another machine, so the daemon that answers `--now` cannot see
 //! what it did. The holder's daemon records that in the ticket's metadata key `tell_now_did`
 //! (see [`acknowledge`]), and `ignite tell --now` waits on the hub's feed for the record and
-//! reports it. Without one it says that it does not know whether the turn ended.
+//! reports it. Without one it says that it does not know how the message was delivered.
 
 use std::collections::BTreeMap;
 
@@ -56,8 +56,7 @@ impl Verb for TellVerb {
                     }
                     None => format!(
                         "told     {ticket} and its session {session}; its daemon has not said \
-                         within {} s whether it ended the running turn, so the message may wait \
-                         for the turn to end",
+                         within {} s how it handled the message",
                         ACK_ROUNDS * ACK_WAIT_S
                     ),
                 };

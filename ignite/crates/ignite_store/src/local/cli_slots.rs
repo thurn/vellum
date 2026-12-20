@@ -228,23 +228,26 @@ pub fn by_reservation(conn: &Connection, ticket: &str, code: &str) -> Result<Opt
     Ok(slot)
 }
 
-/// Records `turn` as starting and marks the messages `deliver` as carried by it, in one
-/// transaction: the turn's row is inserted, the slot of its session takes its number with the
-/// state `starting` and no pending prompt, and each message not yet delivered gets the turn's
-/// number. Fails, changing nothing, when the session already has a row for that turn.
-pub fn record_turn_start(conn: &mut Connection, turn: &CliTurn, deliver: &[i64]) -> Result<()> {
+/// Records the turn and its messages once. Transfers the runs omitted from this prompt
+/// even if they finished since it was built.
+pub fn record_turn_start(
+    conn: &mut Connection,
+    turn: &CliTurn,
+    deliver: &[i64],
+    runs: &[String],
+) -> Result<()> {
     let transaction = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     record_in(&transaction, turn, deliver)?;
     super::cli_verb_results::end_turn(&transaction, &turn.session, turn.turn - 1)?;
+    for run in runs {
+        super::cli_verb_results::hand_off(&transaction, run, &turn.session, turn.turn)?;
+    }
     transaction.commit()?;
     Ok(())
 }
 
-/// Gives the slot `slot` names (by app and number) to its session unless another session holds
-/// it, and with `first`, records the slot's first turn as [`record_turn_start`] does, all in one
-/// transaction. Returns whether the slot was free. Two hand-offs that chose the same free slot
-/// cannot both take it, and the `ignite-cli` loop never sees the slot before its turn is
-/// recorded, so it cannot record the same turn first.
+/// Claims a free slot and records its first turn together so neither another claimant nor
+/// the CLI loop can start the turn first. Returns whether the slot was free.
 pub fn claim(
     conn: &mut Connection,
     slot: &CliSlot,
@@ -601,7 +604,7 @@ mod tests {
         let second = queue_message(&conn, &message(session, "two")).unwrap();
         assert_eq!(undelivered(&conn, session).unwrap().len(), 2);
 
-        record_turn_start(&mut conn, &turn(session, 1), &[first]).unwrap();
+        record_turn_start(&mut conn, &turn(session, 1), &[first], &[]).unwrap();
         let stored = by_session(&conn, session).unwrap().unwrap();
         assert_eq!(
             (stored.turn, stored.state.as_str(), stored.next_prompt),
@@ -611,7 +614,7 @@ mod tests {
         assert_eq!(waiting.iter().map(|m| m.id).collect::<Vec<_>>(), [second]);
 
         // Recording the same turn again fails and changes nothing.
-        assert!(record_turn_start(&mut conn, &turn(session, 1), &[second]).is_err());
+        assert!(record_turn_start(&mut conn, &turn(session, 1), &[second], &[]).is_err());
         assert_eq!(undelivered(&conn, session).unwrap().len(), 1);
         assert_eq!(turns(&conn, session).unwrap(), [turn(session, 1)]);
         assert_eq!(list(&conn).unwrap().len(), 1);
@@ -748,7 +751,7 @@ mod tests {
         let mut conn = open_in_memory().unwrap();
         verify_decodable(&conn).unwrap();
         put(&conn, &slot("cli-claude-0a1b2c3d")).unwrap();
-        record_turn_start(&mut conn, &turn("cli-claude-0a1b2c3d", 1), &[]).unwrap();
+        record_turn_start(&mut conn, &turn("cli-claude-0a1b2c3d", 1), &[], &[]).unwrap();
         queue_message(&conn, &message("cli-claude-0a1b2c3d", "hi")).unwrap();
         conn.execute_batch(
             "INSERT INTO cli_holds (app, reason) VALUES ('codex', 'not_logged_in');

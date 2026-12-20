@@ -7,7 +7,8 @@
 //!   output, which agents treat as data, so it does not carry the text.
 //! - An urgent message (`ignite tell --now`, or any tell from the holder of an incident or
 //!   justiciar ticket) ends the running turn's process group so the next turn starts with it.
-//!   While the session is landing, the message waits for the turn to end.
+//!   A worker waiting on a detached run resumes while the command continues. A message
+//!   sent during a landing waits for the landing to finish.
 //! - The turn that carries a message is recorded with `cli_slots::record_turn_start`, which
 //!   marks the message delivered in the same transaction. A turn that printed no line never
 //!   showed its prompt to the worker, so its messages are put back when it ends (see `end`).
@@ -29,7 +30,9 @@ pub enum Delivery {
     /// An urgent message found the turn running, but no process of it to end, as when its
     /// supervisor has not started the program yet. The message waits for the turn to end.
     NoProcess,
-    /// An urgent message found the session landing, so it waits for the turn to end.
+    /// The CLI loop can resume the worker without waiting for its detached run.
+    WakeQueued,
+    /// An urgent message found the session landing, so it waits for the landing to end.
     Landing,
     /// No turn was running (or the message was not urgent), so the message waits for the next
     /// turn. A session inside `ignite wait` had the wait ended.
@@ -44,9 +47,8 @@ impl Delivery {
             Delivery::NoProcess => {
                 "found no process of its running turn to end; the message opens the turn after it"
             }
-            Delivery::Landing => {
-                "left its turn running because it is landing; the message opens the turn after it"
-            }
+            Delivery::WakeQueued => "queued a wake-up without stopping its detached run",
+            Delivery::Landing => "queued the message and left the landing uninterrupted",
             Delivery::Queued => "found no running turn; the message opens its next turn",
         }
     }
@@ -56,6 +58,15 @@ impl Delivery {
 /// messages.
 pub fn prompt(messages: &[String]) -> Option<String> {
     (!messages.is_empty()).then(|| messages.join("\n\n"))
+}
+
+/// Only an ordinary run with a handle can safely continue alongside the worker.
+/// In particular, a second verb that needs the tree must finish first.
+pub(super) fn can_wake(verbs: &[ignite_core::cli::Verb]) -> bool {
+    !verbs.is_empty()
+        && verbs
+            .iter()
+            .all(|verb| verb.command == "run" && verb.handle.is_some())
 }
 
 impl CliDaemon {
@@ -82,8 +93,18 @@ impl CliDaemon {
         };
         self.database(|conn| store::queue_message(conn, &message))?;
         let slot = slot_of(&row);
-        let landing =
-            urgent && slot.state == SlotState::Running && self.host.ending_ticket(session);
+        let landing = urgent && self.host.ending_ticket(session);
+        if urgent && slot.state == SlotState::WaitingVerb {
+            // The CLI loop owns turn starts. The queued urgent message is its durable signal,
+            // even if the command finishes or the daemon restarts before the next step.
+            return Ok(if landing {
+                Delivery::Landing
+            } else if can_wake(&self.verbs_of(session)) {
+                Delivery::WakeQueued
+            } else {
+                Delivery::Queued
+            });
+        }
         if urgent && slot.state == SlotState::Running && !landing {
             return Ok(if self.turns.end(session, slot.turn)? {
                 super::lock(&self.cut).insert((session.clone(), slot.turn));

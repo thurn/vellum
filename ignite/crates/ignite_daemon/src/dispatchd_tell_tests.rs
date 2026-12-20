@@ -216,3 +216,31 @@ fn tell_now_to_a_desktop_session_is_refused() {
     assert_eq!(rig.tell(&["--all", "--now", "Stop."]).exit, Exit::Usage);
     assert!(rig.hub.batches().is_empty());
 }
+
+#[test]
+fn tell_now_reports_a_queued_wake_or_a_protected_landing() {
+    use crate::clid::messages::Delivery;
+
+    let rig = rig(&[]);
+    let (_fake, _) = cli_holder(&rig);
+    let ticket = ticket_id("T.1");
+    for (number, delivery, expected) in [
+        (
+            1,
+            Delivery::WakeQueued,
+            "queued a wake-up without stopping its detached run",
+        ),
+        (
+            2,
+            Delivery::Landing,
+            "queued the message and left the landing uninterrupted",
+        ),
+    ] {
+        tell::acknowledge(&rig.ctx, &ticket, number, &Ok(delivery));
+        assert_eq!(
+            tell::acknowledged(&rig.ctx, &ticket, number).as_deref(),
+            Some(expected)
+        );
+        assert_eq!(tell::acknowledged(&rig.ctx, &ticket, number - 1), None);
+    }
+}

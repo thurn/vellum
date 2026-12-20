@@ -220,14 +220,14 @@ impl CliDaemon {
     }
 
     /// Records and starts the next turn with its prompt and every undelivered message.
-    pub(super) fn start_next(&self, row: &CliSlot) -> Result<()> {
+    pub(super) fn start_next(&self, row: &CliSlot, runs: &[String]) -> Result<()> {
         if self.held(&row.app).is_some() || self.retire_if_claim_lost(row)? {
             return Ok(());
         }
-        let Some((turn, deliver)) = self.next_turn(row)? else {
+        let Some((turn, deliver)) = self.next_turn(row, runs)? else {
             return Ok(());
         };
-        self.database(|conn| store::record_turn_start(conn, &turn, &deliver))?;
+        self.database(|conn| store::record_turn_start(conn, &turn, &deliver, runs))?;
         let mut row = row.clone();
         row.turn = turn.turn;
         SlotState::Starting.as_str().clone_into(&mut row.state);
@@ -386,7 +386,7 @@ impl CliDaemon {
         for _ in 0..OPEN_ATTEMPTS {
             let first = match self.held(&row.app) {
                 Some(_) => None,
-                None => self.next_turn(&row)?,
+                None => self.next_turn(&row, &[])?,
             };
             let claimed = self.database(|conn| {
                 store::claim(conn, &row, first.as_ref().map(|(t, d)| (t, d.as_slice())))

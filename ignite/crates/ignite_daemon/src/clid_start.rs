@@ -255,7 +255,7 @@ impl TurnLauncher {
             .map_err(|e| Error::Invalid(format!("the turn's session: {e}")))?;
         let number = u32::try_from(turn.turn)
             .map_err(|_| Error::Invalid(format!("turn number {}", turn.turn)))?;
-        cli_slots::record_turn_start(conn, turn, deliver).map_err(|e| {
+        cli_slots::record_turn_start(conn, turn, deliver, &[]).map_err(|e| {
             Error::Conflict(format!(
                 "turn {number} of {session} is not recorded again: {e}"
             ))
