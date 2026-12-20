@@ -360,20 +360,27 @@ impl Table {
                 continue;
             }
             for zone in ZONES {
-                let pile = self.objects().piles[PileShown::index(Some(side), zone)];
-                if pile.count == 0 || !self.layout().pile_visible(zone) {
+                if !self.layout().pile_visible(zone) {
                     continue;
                 }
-                let card = camera.data.card;
-                let base = bottom_pose(card, pile.base, pile.scale, pile.tilt, pile.skew);
-                let top = Pile::vertical(card).pose(base, pile.count - 1);
-                for pose in [base, top] {
-                    let corners = camera.card_corners(pose.transform());
+                // A cached pile can still have a count after its last card has moved.
+                let Some((_, top)) = self.pile(Some(side), zone) else {
+                    continue;
+                };
+                let pile = self.objects().piles[PileShown::index(Some(side), zone)];
+                let base = bottom_pose(
+                    camera.data.card,
+                    pile.base,
+                    pile.scale,
+                    pile.tilt,
+                    pile.skew,
+                );
+                let right = camera.project(base.position).x > 0.;
+                let edge = &mut inset[usize::from(right)];
+                for corners in [camera.card_corners(base.transform()), top] {
                     if corners.iter().all(|p| p.y > size.height * 0.16) {
                         continue;
                     }
-                    let right = camera.project(pose.position).x > 0.;
-                    let edge = &mut inset[usize::from(right)];
                     for point in corners {
                         let x = size.ndc(point.x, point.y).x;
                         *edge = edge.max(if right { 1. - x } else { 1. + x });
