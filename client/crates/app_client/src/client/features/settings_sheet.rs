@@ -12,7 +12,7 @@ use crate::client::Client;
 
 impl Mounted for SettingsSheet {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
-        let input_section = features.input_section.view_state();
+        let input_section = features.input_section.clone();
         Some(features.slot::<Self>().view(settings::Inputs {
             screen: inputs.screen,
             window: inputs.window,

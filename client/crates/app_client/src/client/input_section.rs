@@ -1,7 +1,7 @@
 //! The Input section of Settings captures keys and controller buttons and restores defaults.
 //! Taking a binding from another action in the same context requires confirmation.
 
-use app_screens::screens::settings::{InputSectionState, describe_binding};
+use app_screens::screens::settings::{BindingTarget, InputSectionState};
 use kit_scene::binding::binding_for;
 use kit_scene::rebinds::{Device, Rebinds};
 use kit_ui::input::{Input as DeviceInput, Key, KeyCode, KeyPhase, PadButton, PadEvent};
@@ -10,71 +10,22 @@ use vellum_messages::Msg;
 use super::Client;
 use crate::command::Request;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Target {
-    action: String,
-    device: Device,
-}
-
-/// The Input section can edit only one binding at a time. A new edit
-/// replaces the previous prompt or notice.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) enum InputSection {
-    #[default]
-    Idle,
-    Capturing(Target),
-    Conflict {
-        target: Target,
-        binding: String,
-        notice: String,
-    },
-    Saved {
-        action: String,
-        notice: String,
-    },
-    Reset(String),
-}
-
-impl InputSection {
-    pub(super) fn view_state(&self) -> InputSectionState {
-        match self {
-            Self::Idle => InputSectionState::default(),
-            Self::Capturing(target) => InputSectionState {
-                capture: Some((target.action.clone(), target.device)),
-                ..Default::default()
-            },
-            Self::Conflict { target, notice, .. } => InputSectionState {
-                conflict: Some((target.action.clone(), target.device)),
-                notice_for: Some(target.action.clone()),
-                notice: Some(notice.clone()),
-                ..Default::default()
-            },
-            Self::Saved { action, notice } => InputSectionState {
-                notice_for: Some(action.clone()),
-                notice: Some(notice.clone()),
-                ..Default::default()
-            },
-            Self::Reset(notice) => InputSectionState {
-                notice: Some(notice.clone()),
-                ..Default::default()
-            },
-        }
-    }
-}
-
 impl Client {
     pub(super) fn capturing_input(&self) -> bool {
-        matches!(self.features.input_section, InputSection::Capturing(_))
+        matches!(self.features.input_section, InputSectionState::Capturing(_))
     }
 
     pub(super) fn binding_conflict(&self) -> bool {
-        matches!(self.features.input_section, InputSection::Conflict { .. })
+        matches!(
+            self.features.input_section,
+            InputSectionState::Conflict { .. }
+        )
     }
 
     /// A disconnected controller cannot complete its capture or confirm
     /// a conflict. Leave a keyboard capture alone.
     pub(super) fn cancel_controller_binding(&mut self) {
-        if let InputSection::Capturing(target) | InputSection::Conflict { target, .. } =
+        if let InputSectionState::Capturing(target) | InputSectionState::Conflict { target, .. } =
             &self.features.input_section
             && target.device == Device::Controller
         {
@@ -84,14 +35,14 @@ impl Client {
     }
 
     pub(super) fn clear_input_section(&mut self) {
-        self.features.input_section = InputSection::Idle;
+        self.features.input_section = InputSectionState::Idle;
     }
 
     /// Pressing the same cell again confirms the proposed binding.
     /// Pressing any other cell starts a fresh capture.
     pub(super) fn press_input_cell(&mut self, action: String, device: Device) -> bool {
-        let target = Target { action, device };
-        if let InputSection::Conflict {
+        let target = BindingTarget { action, device };
+        if let InputSectionState::Conflict {
             target: pending,
             binding,
             ..
@@ -100,7 +51,7 @@ impl Client {
         {
             self.commit_input_binding(&target, &binding);
         } else {
-            self.features.input_section = InputSection::Capturing(target);
+            self.features.input_section = InputSectionState::Capturing(target);
         }
         true
     }
@@ -115,14 +66,14 @@ impl Client {
         self.requests
             .push_back(Request::SaveSettings(self.settings.clone()));
         self.features.input_section =
-            InputSection::Reset(self.words().format(&Msg::screen_input_reset_notice()));
+            InputSectionState::Reset(self.words().format(&Msg::screen_input_reset_notice()));
         true
     }
 
     /// Escape cancels capture. Only a keyboard cell can take the key,
     /// but every key is consumed while capturing.
     pub(super) fn capture_key(&mut self, key: Key) -> bool {
-        let InputSection::Capturing(target) = &self.features.input_section else {
+        let InputSectionState::Capturing(target) = &self.features.input_section else {
             return false;
         };
         if key.phase != KeyPhase::Down {
@@ -146,7 +97,7 @@ impl Client {
     /// B cancels capture. Only a controller cell can take the button,
     /// but every navigation event is consumed while capturing.
     pub(super) fn capture_nav(&mut self, event: &DeviceInput) -> bool {
-        let InputSection::Capturing(target) = &self.features.input_section else {
+        let InputSectionState::Capturing(target) = &self.features.input_section else {
             return false;
         };
         if let DeviceInput::Pad(PadEvent::Down(button)) = *event {
@@ -162,7 +113,7 @@ impl Client {
         true
     }
 
-    fn apply_captured_input(&mut self, target: Target, binding: String) {
+    fn apply_captured_input(&mut self, target: BindingTarget, binding: String) {
         let mac = self.mac();
         let owner_label = if let Some(context) = self
             .data()
@@ -183,17 +134,8 @@ impl Client {
             return;
         };
         if let Some(owner_label) = owner_label {
-            let shown = describe_binding(self.words(), target.device, &binding, mac)
-                .unwrap_or_else(|| binding.clone());
-            let notice = self.words().format(&Msg::screen_input_conflict(
-                owner_label.as_str(),
-                shown.as_str(),
-            ));
-            self.features.input_section = InputSection::Conflict {
-                target,
-                binding,
-                notice,
-            };
+            self.features.input_section =
+                InputSectionState::conflict(target, binding, &owner_label, self.words(), mac);
             self.show_screen();
             return;
         }
@@ -201,7 +143,7 @@ impl Client {
         self.show_screen();
     }
 
-    fn commit_input_binding(&mut self, target: &Target, binding: &str) {
+    fn commit_input_binding(&mut self, target: &BindingTarget, binding: &str) {
         let mac = self.mac();
         let displaced = if self
             .data()
@@ -228,7 +170,7 @@ impl Client {
                 .as_deref()
                 .map_or_else(Msg::screen_input_saved, Msg::screen_input_lost),
         );
-        self.features.input_section = InputSection::Saved {
+        self.features.input_section = InputSectionState::Saved {
             action: target.action.clone(),
             notice,
         };

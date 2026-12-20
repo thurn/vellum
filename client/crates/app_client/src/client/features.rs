@@ -259,7 +259,7 @@ pub(super) struct Features {
     pub background: super::background::Background,
     pub hold: super::hold::Hold,
     /// Capture, conflict and notice state for the settings sheet's Input section.
-    pub input_section: super::input_section::InputSection,
+    pub input_section: settings::InputSectionState,
     /// Debug console overlay state.
     pub console: super::console::State,
     /// The supported language matching the host's system language (`DeviceInput::Language`),
@@ -309,7 +309,7 @@ impl Default for Features {
             motion: super::motion::Motion::default(),
             background: super::background::Background::default(),
             hold: super::hold::Hold::default(),
-            input_section: super::input_section::InputSection::default(),
+            input_section: settings::InputSectionState::default(),
             console: super::console::State::default(),
             system_locale: None,
             system_name: None,

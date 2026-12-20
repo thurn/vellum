@@ -327,23 +327,23 @@ mod playback {
         words: &game_table::words::Words,
     ) -> settings::InputSectionState {
         use kit_scene::rebinds::Device;
+        use settings::{BindingTarget, InputSectionState};
+
+        let inspect = |device| BindingTarget {
+            action: "inspect".into(),
+            device,
+        };
         match input.choice("input-state") {
-            Some("capture-key") => settings::InputSectionState {
-                capture: Some(("inspect".into(), Device::Keyboard)),
-                ..Default::default()
-            },
-            Some("capture-button") => settings::InputSectionState {
-                capture: Some(("inspect".into(), Device::Controller)),
-                ..Default::default()
-            },
-            Some("conflict") => settings::InputSectionState {
-                conflict: Some(("inspect".into(), Device::Keyboard)),
-                notice: Some(words.format(&vellum_messages::Msg::screen_input_conflict(
-                    "Primary", "Space",
-                ))),
-                ..Default::default()
-            },
-            _ => settings::InputSectionState::default(),
+            Some("capture-key") => InputSectionState::Capturing(inspect(Device::Keyboard)),
+            Some("capture-button") => InputSectionState::Capturing(inspect(Device::Controller)),
+            Some("conflict") => InputSectionState::conflict(
+                inspect(Device::Keyboard),
+                "Space".into(),
+                "Primary",
+                words,
+                true,
+            ),
+            _ => InputSectionState::Idle,
         }
     }
 }

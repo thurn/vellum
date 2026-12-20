@@ -1,7 +1,7 @@
 //! The Input section of the Settings card lists the current keyboard and controller bindings by
 //! context.
 
-use super::super::Message;
+use super::super::{BindingTarget, InputSectionState, Message};
 use super::{Inputs, compact};
 use game_table::words::{Words, describe_key};
 use kit_base::data::input::CONTEXTS;
@@ -71,9 +71,7 @@ pub(super) fn rows(input: &Inputs) -> Vec<Element> {
 fn with_notice(input: &Inputs, action: Option<&str>, control: Element) -> Element {
     let mut group = column().shrink(0.0).gap(space::S).child(control);
     group.role = kit_frame::frame::Role::Custom("setting");
-    if input.input_section.notice_for.as_deref() == action
-        && let Some(notice) = &input.input_section.notice
-    {
+    if let Some(notice) = input.input_section.notice_for(action) {
         group = group.child(
             text(notice)
                 .style(type_style::AMETHYST_HELP)
@@ -175,16 +173,10 @@ fn cell(
     device: Device,
     heading: &str,
 ) -> Element {
-    let capturing = input
-        .input_section
-        .capture
-        .as_ref()
-        .is_some_and(|(id, dev)| id == action_id && *dev == device);
-    let conflicted = input
-        .input_section
-        .conflict
-        .as_ref()
-        .is_some_and(|(id, dev)| id == action_id && *dev == device);
+    let here = |target: &BindingTarget| target.action == action_id && target.device == device;
+    let capturing = matches!(&input.input_section, InputSectionState::Capturing(t) if here(t));
+    let conflicted =
+        matches!(&input.input_section, InputSectionState::Conflict { target, .. } if here(target));
     let label = if capturing {
         let prompt = match device {
             Device::Keyboard => Msg::screen_input_press_key(),

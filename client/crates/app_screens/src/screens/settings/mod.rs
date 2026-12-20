@@ -3,7 +3,7 @@
 mod view;
 
 pub(super) use view::CREDITS;
-pub use view::{GEAR_INSET, corner, describe_binding};
+pub use view::{GEAR_INSET, corner};
 
 use std::sync::Arc;
 
@@ -112,17 +112,62 @@ pub enum Request {
     ResetInput,
 }
 
-/// Transient state of the Input section supplied by the client for rendering.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BindingTarget {
+    pub action: String,
+    pub device: Device,
+}
+
+/// The Input section can edit only one binding at a time. A new edit
+/// replaces the previous prompt or notice.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct InputSectionState {
-    /// The cell currently waiting for a key or controller button press.
-    pub capture: Option<(String, Device)>,
-    /// The cell with a pending conflict that a second press will confirm.
-    pub conflict: Option<(String, Device)>,
-    /// A conflict prompt or status notice below the affected row.
-    pub notice: Option<String>,
-    /// The command whose row shows the notice. Reset has no command.
-    pub notice_for: Option<String>,
+pub enum InputSectionState {
+    #[default]
+    Idle,
+    Capturing(BindingTarget),
+    Conflict {
+        target: BindingTarget,
+        binding: String,
+        notice: String,
+    },
+    Saved {
+        action: String,
+        notice: String,
+    },
+    Reset(String),
+}
+
+impl InputSectionState {
+    /// A second press on the same cell confirms taking the binding from its owner.
+    pub fn conflict(
+        target: BindingTarget,
+        binding: String,
+        owner_label: &str,
+        words: &Words,
+        mac: bool,
+    ) -> Self {
+        let shown = view::describe_binding(words, target.device, &binding, mac);
+        let notice = words.format(&Msg::screen_input_conflict(
+            owner_label,
+            shown.as_deref().unwrap_or(&binding),
+        ));
+        Self::Conflict {
+            target,
+            binding,
+            notice,
+        }
+    }
+
+    /// Reset has its own row after the actions.
+    fn notice_for(&self, row: Option<&str>) -> Option<&str> {
+        let (action, notice) = match self {
+            Self::Idle | Self::Capturing(_) => return None,
+            Self::Conflict { target, notice, .. } => (Some(target.action.as_str()), notice),
+            Self::Saved { action, notice } => (Some(action.as_str()), notice),
+            Self::Reset(notice) => (None, notice),
+        };
+        (action == row).then_some(notice)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
