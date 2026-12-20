@@ -150,8 +150,14 @@ fn check_layers<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), Violation>
 /// probes, as the prefilter, the cached funds and the solver say, against
 /// [`reference_pays`].
 fn check_payments<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Result<(), Violation> {
-    let Some(units) = unrestricted_units(s, t, player) else {
-        return Ok(());
+    let rich = uses_sequences(t);
+    let units = if rich {
+        Units::new()
+    } else {
+        let Some(units) = unrestricted_units(s, t, player) else {
+            return Ok(());
+        };
+        units
     };
     let at = Some(At::Player(player));
     let hand = s.hand_by_definition(player);
@@ -171,7 +177,6 @@ fn check_payments<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Resul
     let Ok(funds) = Funds::of(s, t, player) else {
         return Ok(());
     };
-    let rich = uses_sequences(t);
     // With an outlet, what pays is what the brute force over outlets finds; the solver's plans
     // activate none, so they are checked against the sequences of the other mana abilities.
     // The checks of spells' restricted mana and of convoke do not count outlets yet.

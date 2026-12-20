@@ -12,10 +12,11 @@ use crate::table::{Capability, GameTable, is_hand_mana};
 
 use super::{Units, controls, reference_pays, sequences, spendable};
 
-/// Games with priced mana abilities or mana changes need a sequence of activations
-/// to determine payability. In other games the mana units from each source are enough.
+/// A sequence can pay the prices of mana abilities, combine the terms of changed mana,
+/// or tap a permanent and then sacrifice it for mana.
 pub(super) fn uses_sequences(t: &GameTable) -> bool {
     t.can_either(Capability::PricedMana, Capability::ManaChanges)
+        || t.can(Capability::SacrificeAlternative)
 }
 
 /// Checks payment without outlets. Excluded permanents cannot make mana. The units

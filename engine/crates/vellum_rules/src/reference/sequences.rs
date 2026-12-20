@@ -11,9 +11,9 @@ use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityKind, CostAction, Keywords, ManaCost, Timing, Types};
 #[cfg(test)]
-use crate::card::{Amount, CostPart};
+use crate::card::Amount;
+use crate::card::{AbilityKind, CostAction, CostPart, Keywords, ManaCost, Timing, Types};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
@@ -92,6 +92,26 @@ impl Activation {
 
     fn is_priced(&self) -> bool {
         !self.price.is_zero()
+    }
+
+    /// A non-sacrificing tap can be followed immediately by a free self-sacrifice ability.
+    /// Only the tap's price needs to be paid before the two abilities add their mana.
+    fn include_free_sacrifices(&mut self, sacrifices: &[Self]) {
+        let mut combined = Vec::new();
+        for (tap_u, tap_r) in &self.makes {
+            combined.extend(
+                sacrifices
+                    .iter()
+                    .flat_map(|sacrifice| &sacrifice.makes)
+                    .map(|(sacrifice_u, sacrifice_r)| {
+                        (
+                            [tap_u.as_slice(), sacrifice_u.as_slice()].concat(),
+                            [tap_r.as_slice(), sacrifice_r.as_slice()].concat(),
+                        )
+                    }),
+            );
+        }
+        self.makes.extend(combined);
     }
 }
 
@@ -191,7 +211,9 @@ fn activations<L: Layout>(
         } else {
             0
         };
-        let mut options = intrinsic_activations(intrinsic, &changes)?;
+        let mut taps = intrinsic_activations(intrinsic, &changes)?;
+        let mut sacrifices = Vec::new();
+        let mut options = Vec::new();
         for (ability, a) in s.abilities(t, slot) {
             let words = s.ability_words(slot, ability);
             if a.kind() != AbilityKind::Mana
@@ -205,6 +227,9 @@ fn activations<L: Layout>(
             {
                 continue;
             }
+            let cost = a.cost();
+            let taps_source = cost.does(CostAction::Tap);
+            let sacrifices_source = cost.does(CostAction::Sacrifice);
             // A cost that removes a counter can be paid only while the source has one (see
             // CR 118.3), and without {T} once for each: each activation is a permanent of its
             // own here, used at most once.
@@ -213,7 +238,7 @@ fn activations<L: Layout>(
                 if n == 0 {
                     continue;
                 }
-                if !a.cost().does(CostAction::Tap) {
+                if !taps_source {
                     if n > UNITS as u64 {
                         return None;
                     }
@@ -224,8 +249,27 @@ fn activations<L: Layout>(
                     continue;
                 }
             }
-            options.push(activation_on(s, t, slot, a, &changes, words)?);
+            let activation = activation_on(s, t, slot, a, &changes, words)?;
+            if taps_source && !sacrifices_source {
+                taps.push(activation);
+            } else if matches!(cost.parts(), [CostPart::This(CostAction::Sacrifice)])
+                && !activation.is_priced()
+            {
+                sacrifices.push(activation);
+            } else {
+                options.push(activation);
+            }
         }
+        // Sacrifice moves the permanent away (see CR 701.21a: "To sacrifice a permanent, its
+        // controller moves it from the battlefield directly to its owner's graveyard."). A tap
+        // ability can go first if it leaves the permanent available for the sacrifice.
+        if !sacrifices.is_empty() {
+            for tap in &mut taps {
+                tap.include_free_sacrifices(&sacrifices);
+            }
+        }
+        options.extend(taps);
+        options.extend(sacrifices);
         // A stack of identical tokens is one permanent that stands for several, each with the
         // abilities (see CR 111.4 on tokens, and see CR 605.3a on activating each one). A stack
         // past the units the search holds gives up, as `sequences_pay_with` does for any other
@@ -267,9 +311,9 @@ fn activation(a: &crate::card::Ability) -> Option<Activation> {
 }
 
 /// Whether `cost` can be paid from the units of `pool` and those that the permanents'
-/// activations make, each permanent tapped for at most one of its activations, in an order in
-/// which each activation's price is paid from the units then in the pool: every order and every
-/// way of paying each price, tried. `None` as [`reference_sequences`] says.
+/// activation options make, one option per permanent. The search tries every order and every
+/// way of paying each option's price from the units then in the pool. `None` as
+/// [`reference_sequences`] says.
 #[cfg(test)]
 fn sequences_pay(pool: &[u8], permanents: &[Vec<Activation>], cost: ManaCost) -> Option<bool> {
     sequences_pay_with(pool, permanents, cost, &[])

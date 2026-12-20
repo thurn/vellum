@@ -25,7 +25,7 @@ use vellum_engine::{
     Stops, Zone, ZoneKey, apply, next,
 };
 use vellum_exhaust::{Check, invariants};
-use vellum_scenario::{Live, Scenario, answer, describe, script, setup_source, source};
+use vellum_scenario::{Action, Live, Scenario, answer, describe, script, setup_source, source};
 
 /// The scenario runner's profile: the exact profile, with forced questions stopping too.
 const TRACED: Profile = Profile {
@@ -130,12 +130,13 @@ impl Game {
         }
     }
 
-    /// The game as a scenario: from its first priority decision, where the active player
-    /// holds priority with nothing on the stack, each hand and library as the game dealt them
-    /// and every choice after as an action. What came before (the play-or-draw and the
+    /// The game as a scenario: from its first priority decision with nothing on the stack.
+    /// It records each hand and library as the game dealt them and each choice from that
+    /// decision on as an action. What came before (the play-or-draw and the
     /// mulligans) is in comments above it, and choices the vocabulary cannot name or the
-    /// runner makes by itself ([`forced`]) in comments among the actions. Its seed draws the randomness after the setup anew, so
-    /// a game that shuffles or flips a coin past its first priority may go another way.
+    /// runner makes by itself ([`forced`]) are in comments among the actions. It starts a new
+    /// random stream from the seed, so a game that shuffles or flips a coin after its first
+    /// priority may go another way.
     /// Returns the source and, when the game reached a first priority, the scenario.
     fn scenario(&self, check: Check, why: &str) -> (String, Option<Scenario>) {
         let mut opening = String::new();
@@ -183,9 +184,10 @@ impl Game {
     }
 }
 
-/// The first priority with an empty stack is where the printed setup begins.
+/// The first priority with an empty stack is where the printed setup begins. If the active
+/// player has no action in their first upkeep, the nonactive player can get the first decision.
 fn starts_scenario(s: &State, d: &Decision) -> bool {
-    d.kind == DecisionKind::Priority && d.player == s.turn().active() && s.stack().is_empty()
+    d.kind == DecisionKind::Priority && s.stack().is_empty()
 }
 
 /// Whether the scenario runner answers `d` by itself, so that no action may: a question with
@@ -365,6 +367,46 @@ fn pool_game(spec: &str) -> Game {
         format: Format::CONSTRUCTED,
         choices,
     }
+}
+
+#[test]
+fn a_scenario_can_start_with_the_nonactive_players_priority() {
+    const SEED: u64 = 335_561_008;
+    let game = Game {
+        seed: SEED,
+        deck: |seed| {
+            let card = if seed == SEED {
+                names::SWAMP
+            } else {
+                names::ONCE_UPON_A_TIME
+            };
+            vec![(12, card)]
+        },
+        format: Format::CONSTRUCTED,
+        choices: vec![0, 0, 0, 1],
+    };
+    let (text, scenario) = game.scenario(invariants, "the first upkeep");
+    let scenario = scenario.unwrap_or_else(|| panic!("{text}"));
+    assert_eq!(
+        scenario.setup.step,
+        vellum_engine::TurnStep::Upkeep,
+        "{text}"
+    );
+    let [action] = scenario.actions else {
+        panic!("expected one action\n{text}");
+    };
+    assert!(
+        matches!(
+            action,
+            Action::Cast {
+                player: Seat::P1,
+                card: names::ONCE_UPON_A_TIME,
+                ..
+            }
+        ),
+        "{text}"
+    );
+    Live::new(&CARDS, &scenario).unwrap().act(*action).unwrap();
 }
 
 /// A deliberately broken invariant, that no card is ever in a graveyard, shrinks to a game of

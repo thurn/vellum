@@ -6,6 +6,13 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **The payment reference reported a false failure when one creature made
+  mana twice.** An Eldrazi Spawn could tap for mana granted by Cryptolith Rite,
+  then sacrifice itself for colorless mana. The reference treated the two
+  abilities as alternatives. The sequence reference now checks the combined
+  activation, and the regression casts Lightning Greaves using only the Spawn,
+  both with and without a card that changes mana production in the deck.
+
 - **One Powerstone could appear to pay for two mana.** In a game with a priced
   mana ability, `Sources::of` could add the Powerstone to both the restricted
   mana classes and the sequence search. Each entry represented the same tap

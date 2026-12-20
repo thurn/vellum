@@ -5,7 +5,7 @@
 
 use vellum_cards::{CARDS, names};
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::prelude::{ME, P0, P1, Permanent, Scenario};
+use vellum_scenario::prelude::{ME, P0, P1, Permanent, Resolve, Scenario};
 use vellum_scenario::run;
 
 /// Eldrazi Temple's second ability makes {C}{C} for a colorless Eldrazi spell, such as Kozilek's
@@ -66,5 +66,29 @@ fn a_tapped_ooze_untaps_for_the_mana_it_borrows() {
             ],
         )
         .actions(&[ME.has(Zone::Hand, names::COUNTERSPELL, 1)]);
+    run(&CARDS, &BOARD).unwrap();
+}
+
+/// A Spawn can tap for mana granted by Cryptolith Rite, then sacrifice itself for {C}.
+#[test]
+fn a_spawn_can_tap_then_sacrifice_for_one_payment() {
+    const SPAWN: &str = "Eldrazi Spawn Token";
+    const BOARD: Scenario = Scenario::new("A Spawn pays for Lightning Greaves")
+        .hand(P0, &[names::LIGHTNING_GREAVES])
+        .library(P0, &[names::NEST_INVADER])
+        .battlefield(P0, &[names::CRYPTOLITH_RITE])
+        .permanents(P0, &[Permanent::token(SPAWN)])
+        .actions(&[
+            ME.casts(names::LIGHTNING_GREAVES),
+            Resolve,
+            ME.controls(names::LIGHTNING_GREAVES, 1),
+            ME.controls(SPAWN, 0),
+        ]);
+    // Mana Reflection in the library makes the game check the sequence reference.
+    run(
+        &CARDS,
+        &BOARD.library(P0, &[names::NEST_INVADER, names::MANA_REFLECTION]),
+    )
+    .unwrap();
     run(&CARDS, &BOARD).unwrap();
 }
