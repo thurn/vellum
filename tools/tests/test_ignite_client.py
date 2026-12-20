@@ -793,11 +793,19 @@ def test_a_pack_failure_stops_replay_before_check_results(
 
 
 @pytest.mark.parametrize(
-    "packages",
-    [["--workspace"], ["-p", "kit_ui"], ["-p", "kit_ui", "-p", "vellum_inspect_tests"]],
+    ("packages", "evicted_before_pin"),
+    [
+        (["--workspace"], False),
+        (["-p", "kit_ui"], False),
+        (["-p", "kit_ui", "-p", "vellum_inspect_tests"], False),
+        (["-p", "vellum_pictures"], True),
+    ],
 )
-def test_only_rust_packages_reading_the_pack_prepare_it(
-    packages: list[str], monkeypatch: pytest.MonkeyPatch
+def test_only_rust_packages_reading_the_pack_keep_one_for_the_run(
+    packages: list[str],
+    evicted_before_pin: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     readers = {
         name
@@ -809,17 +817,38 @@ def test_only_rust_packages_reading_the_pack_prepare_it(
     }
     assert readers == client_build.PACK_READERS
     command = ["cargo", "nextest", "run", *packages, "-E", "test(=some_test)"]
+    recorder: list[str] = [str(adapter.exe(adapter.DEBUG / "record"))]
+    source: Path = tmp_path / "recordings.bin"
     seen: list[list[str]] = []
+    pinned: Path | None = None
 
-    def run(args: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+    def run(
+        args: list[str], *, env: dict[str, str] | None = None, **_options: object
+    ) -> subprocess.CompletedProcess[str]:
+        nonlocal pinned
         seen.append(args)
-        return subprocess.CompletedProcess[str](args, 0, "path.pack", "")
+        if args == recorder:
+            if not evicted_before_pin or seen.count(recorder) > 1:
+                source.write_bytes(b"recordings")
+            return subprocess.CompletedProcess[str](args, 0, str(source), "")
+        if packages == ["-p", "kit_ui"]:
+            assert env is None
+        else:
+            assert env is not None
+            pinned = Path(env[pack.PACK_ENV])
+            assert pinned != source
+            source.unlink()
+            assert pinned.read_bytes() == b"recordings"
+        return subprocess.CompletedProcess[str](args, 0, "", "")
 
     monkeypatch.setattr(subprocess, "run", run)
     monkeypatch.setattr(pack.cache_prune, "prune_hourly", lambda: None)
     assert adapter.main(["tests", *command]) == 0
-    recorder = [str(adapter.exe(adapter.DEBUG / "record"))]
-    assert seen == ([command] if packages == ["-p", "kit_ui"] else [recorder, command])
+    if packages == ["-p", "kit_ui"]:
+        assert seen == [command]
+    else:
+        assert seen == [recorder] * (2 if evicted_before_pin else 1) + [command]
+        assert pinned is not None and not pinned.exists()
 
 
 @pytest.mark.skipif(WINDOWS, reason="the stub client is a shebang script")
