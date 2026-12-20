@@ -33,6 +33,16 @@
       "path": "vellum_cards/src/mutation/neighbours/targets.rs",
       "name": "thread_local!",
       "reason": "The mutation tester uses the current ability's targets to generate alternative target references. Only the tester reads them, and no game runs the tester."
+    },
+    {
+      "path": "vellum_cards/src/mutation/neighbours/effects.rs",
+      "name": "thread_local!",
+      "reason": "The mutation tester's check of whether a changed instruction leaves a definition the definition check accepts, and the objects the step before it acted on. Only the tester sets and reads them, and no game runs the tester."
+    },
+    {
+      "path": "vellum_cards/src/mutation/neighbours/operands.rs",
+      "name": "thread_local!",
+      "reason": "The mutation tester's note that the delayed ability it is changing carries its own source. Only the tester sets and reads it, and no game runs the tester."
     }
   ]
 }

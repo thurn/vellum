@@ -4,7 +4,8 @@ use vellum_card::{Condition, Effect, Regeneration};
 
 use super::super::continuous::rules;
 use super::super::operands::{
-    amounts, chooser, counters, objects, objects_in, objects_of, player_count, players, preparation, zones,
+    amounts, chooser, counters, objects, objects_in, objects_of, player_count, players,
+    preparation, zones,
 };
 use super::super::{Kind, LINKED, Neighbours, leak, leak_slice};
 

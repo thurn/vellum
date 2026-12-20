@@ -4,9 +4,9 @@ use std::rc::Rc;
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AbilityKind, CardDef, Modal, Mode, BasicLandTypes, Behavior, Condition, Cost, Dealing, DealtTo, Designation,
-    Effect, Face, Filter, ManaColor, ManaSet, Subject, Timing, Trigger, TriggerEvent, TurnStep,
-    ZoneSet,
+    Ability, AbilityKind, BasicLandTypes, Behavior, CardDef, Condition, Cost, Dealing, DealtTo,
+    Designation, Effect, Face, Filter, ManaColor, ManaSet, Modal, Mode, Subject, Timing, Trigger,
+    TriggerEvent, TurnStep, ZoneSet,
 };
 use vellum_kernel::listener::listens_to;
 use vellum_kernel::table::{is_sacrificed, is_simple};
@@ -71,7 +71,9 @@ fn carries_source(ability: &Ability, siblings: &[Ability]) -> bool {
     let carried = std::cell::RefCell::new(Vec::new());
     for effect in siblings.iter().flat_map(Ability::data_effects) {
         effect.any(&|e| {
-            if let Effect::Delay { ability, object, .. } = *e
+            if let Effect::Delay {
+                ability, object, ..
+            } = *e
                 && ability.index() == index
             {
                 carried.borrow_mut().push(object);
@@ -80,7 +82,10 @@ fn carries_source(ability: &Ability, siblings: &[Ability]) -> bool {
         });
     }
     let carried = carried.into_inner();
-    !carried.is_empty() && carried.iter().all(|&o| o == Some(vellum_card::Objects::This))
+    !carried.is_empty()
+        && carried
+            .iter()
+            .all(|&o| o == Some(vellum_card::Objects::This))
 }
 
 /// [`ability_neighbours`], with the ability's targets known to the code that names them.
@@ -174,7 +179,9 @@ fn own_neighbours(
         let mut effects = Vec::new();
         let base = *ability;
         let check = instruction_check(valid, move |changed| base.effect(changed));
-        effects::checking(Some(check), || effects::effect_neighbours(effect, at, &mut effects));
+        effects::checking(Some(check), || {
+            effects::effect_neighbours(effect, at, &mut effects)
+        });
         for (node, kind, neighbour, changed) in effects {
             let node = if neighbour.starts_with("rule ") && node == at {
                 format!("{at}, rule")
@@ -264,7 +271,9 @@ fn after_mana(
             mana_ability(&base, *base.cost(), base.produces(), &rest)
         });
         let at = format!("{at}, step {}", i + 1);
-        effects::checking(Some(check), || effects::effect_neighbours(step, &at, &mut effects));
+        effects::checking(Some(check), || {
+            effects::effect_neighbours(step, &at, &mut effects)
+        });
         for (node, kind, name, effect) in effects {
             let mut rest = ability.after_mana().to_vec();
             rest[i] = effect;

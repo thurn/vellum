@@ -43,7 +43,9 @@ pub(super) fn checking<R>(valid: Option<Valid>, f: impl FnOnce() -> R) -> R {
 /// Whether `changed`, in place of the instruction being examined, leaves a definition the check
 /// accepts. A mutant the check refuses is no mutant, so a site counts only those it accepts.
 pub(super) fn accepted(changed: Effect) -> bool {
-    VALID.with_borrow(Clone::clone).is_none_or(|valid| valid(changed))
+    VALID
+        .with_borrow(Clone::clone)
+        .is_none_or(|valid| valid(changed))
 }
 
 /// The check for an instruction that `rebuild` puts in place of a child of the one being
@@ -71,7 +73,9 @@ pub(super) fn effect_neighbours(
     let mut child =
         |child: &'static Effect, at: String, rebuild: Rc<dyn Fn(&'static Effect) -> Effect>| {
             let mut inner = Vec::new();
-            checking(nested(&rebuild), || effect_neighbours(child, &at, &mut inner));
+            checking(nested(&rebuild), || {
+                effect_neighbours(child, &at, &mut inner)
+            });
             for (node, kind, neighbour, changed) in inner {
                 out.push((node, kind, neighbour, rebuild(leak(changed))));
             }
@@ -84,7 +88,9 @@ pub(super) fn effect_neighbours(
                     steps[i] = *changed;
                     Effect::Sequence(leak_slice(steps))
                 });
-                following(effects, i, || child(step, format!("{at}, step {i}"), rebuild));
+                following(effects, i, || {
+                    child(step, format!("{at}, step {i}"), rebuild)
+                });
             }
         }
         Effect::If {
@@ -92,54 +98,69 @@ pub(super) fn effect_neighbours(
             then,
             otherwise,
         } => {
-            child(then, format!("{at}, then"), Rc::new(move |then| Effect::If {
-                condition,
+            child(
                 then,
-                otherwise,
-            }));
+                format!("{at}, then"),
+                Rc::new(move |then| Effect::If {
+                    condition,
+                    then,
+                    otherwise,
+                }),
+            );
             if let Some(otherwise) = otherwise {
-                child(otherwise, format!("{at}, otherwise"), Rc::new(move |otherwise| {
-                    Effect::If {
+                child(
+                    otherwise,
+                    format!("{at}, otherwise"),
+                    Rc::new(move |otherwise| Effect::If {
                         condition,
                         then,
                         otherwise: Some(otherwise),
-                    }
-                }));
+                    }),
+                );
             }
         }
         Effect::May { player, effect } => {
-            child(effect, format!("{at}, inside"), Rc::new(move |effect| Effect::May {
-                player,
+            child(
                 effect,
-            }));
+                format!("{at}, inside"),
+                Rc::new(move |effect| Effect::May { player, effect }),
+            );
         }
         Effect::Unless {
             effect,
             player,
             cost,
         } => {
-            child(effect, format!("{at}, inside"), Rc::new(move |effect| Effect::Unless {
+            child(
                 effect,
-                player,
-                cost,
-            }));
+                format!("{at}, inside"),
+                Rc::new(move |effect| Effect::Unless {
+                    effect,
+                    player,
+                    cost,
+                }),
+            );
         }
         Effect::ForEachPlayer { players, effect } => {
-            child(effect, format!("{at}, inside"), Rc::new(move |effect| {
-                Effect::ForEachPlayer { players, effect }
-            }));
+            child(
+                effect,
+                format!("{at}, inside"),
+                Rc::new(move |effect| Effect::ForEachPlayer { players, effect }),
+            );
         }
         Effect::ForEachObject { objects, effect } => {
-            child(effect, format!("{at}, inside"), Rc::new(move |effect| {
-                Effect::ForEachObject { objects, effect }
-            }));
+            child(
+                effect,
+                format!("{at}, inside"),
+                Rc::new(move |effect| Effect::ForEachObject { objects, effect }),
+            );
         }
         Effect::Repeat { player, body, stop } => {
-            child(body, format!("{at}, inside"), Rc::new(move |body| Effect::Repeat {
-                player,
+            child(
                 body,
-                stop,
-            }));
+                format!("{at}, inside"),
+                Rc::new(move |body| Effect::Repeat { player, body, stop }),
+            );
         }
         Effect::RollDie(vellum_card::Roll {
             player,
@@ -148,17 +169,21 @@ pub(super) fn effect_neighbours(
         }) => {
             for (row, result) in results.iter().enumerate() {
                 for (i, step) in result.effect.iter().enumerate() {
-                    child(step, format!("{at}, row {row} step {i}"), Rc::new(move |changed| {
-                        let mut steps = result.effect.to_vec();
-                        steps[i] = *changed;
-                        let mut rows = results.to_vec();
-                        rows[row].effect = leak_slice(steps);
-                        Effect::RollDie(vellum_card::Roll {
-                            player,
-                            sides,
-                            results: leak_slice(rows),
-                        })
-                    }));
+                    child(
+                        step,
+                        format!("{at}, row {row} step {i}"),
+                        Rc::new(move |changed| {
+                            let mut steps = result.effect.to_vec();
+                            steps[i] = *changed;
+                            let mut rows = results.to_vec();
+                            rows[row].effect = leak_slice(steps);
+                            Effect::RollDie(vellum_card::Roll {
+                                player,
+                                sides,
+                                results: leak_slice(rows),
+                            })
+                        }),
+                    );
                 }
             }
         }

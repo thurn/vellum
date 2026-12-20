@@ -777,7 +777,10 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
         found.borrow_mut().extend(LIBRARY_TOPS.iter());
     }
     // A modal ability's instructions are its modes'.
-    for effect in abilities.filter(|a| resolves(a)).flat_map(Ability::data_effects) {
+    for effect in abilities
+        .filter(|a| resolves(a))
+        .flat_map(Ability::data_effects)
+    {
         effect.any(&|instruction| {
             let mut found = found.borrow_mut();
             let life = paid_life(instruction).map(payer_life);

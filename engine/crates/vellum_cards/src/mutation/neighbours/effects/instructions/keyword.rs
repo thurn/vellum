@@ -24,7 +24,8 @@ pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, 
                 let changed = KeywordEffect::Connive { objects, count };
                 add(Kind::Amount, name, Effect::Keyword(leak(changed)));
             }
-            let connive = |objects| Effect::Keyword(leak(KeywordEffect::Connive { objects, count }));
+            let connive =
+                |objects| Effect::Keyword(leak(KeywordEffect::Connive { objects, count }));
             for (name, objects) in objects_in(objects, &connive) {
                 add(Kind::EffectObjects, name, connive(objects));
             }
@@ -94,7 +95,8 @@ pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, 
                 let changed = KeywordEffect::CreateAttached { player, token, to };
                 add(Kind::EffectPlayers, name, Effect::Keyword(leak(changed)));
             }
-            let attached = |to| Effect::Keyword(leak(KeywordEffect::CreateAttached { player, token, to }));
+            let attached =
+                |to| Effect::Keyword(leak(KeywordEffect::CreateAttached { player, token, to }));
             for (name, to) in objects_in(to, &attached) {
                 let changed = KeywordEffect::CreateAttached { player, token, to };
                 add(

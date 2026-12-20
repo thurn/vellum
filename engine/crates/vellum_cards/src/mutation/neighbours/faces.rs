@@ -1,6 +1,6 @@
 //! Neighbours of a face's keywords and casting costs.
 
-use vellum_card::{CastingOption, Cost, Face, Keywords};
+use vellum_card::{CastingOption, Cost, Face, Keywords, Node};
 
 use super::{Kind, at, costs, leak_slice, record, with};
 
@@ -118,4 +118,26 @@ fn keywords(face: &Face, prefix: &str) -> Vec<(String, Kind, String, Face)> {
         }
     }
     out
+}
+
+/// Calls `visit` with each node of `face` that [`vellum_card::CardDef::walk`] meets outside its abilities:
+/// its cast condition, the conditions of its alternative costs, and the parts of its
+/// additional cost and of its casting options.
+pub(super) fn face_walk(face: &Face, visit: &mut dyn FnMut(Node<'_>)) {
+    if let Some(condition) = face.cast_condition {
+        condition.walk(visit);
+    }
+    for option in face.casting {
+        if let vellum_card::CastingOption::Alternative {
+            condition: Some(condition),
+            ..
+        } = option
+        {
+            condition.walk(visit);
+        }
+    }
+    let options = face.casting.iter().flat_map(|option| option.parts());
+    for part in face.additional_cost.iter().chain(options) {
+        part.walk(visit);
+    }
 }

@@ -196,28 +196,6 @@ fn covered<R>(node: &str, walk: impl FnOnce(&mut dyn FnMut(Node<'_>)), f: impl F
     })
 }
 
-/// Calls `visit` with each node of `face` that [`CardDef::walk`] meets outside its abilities:
-/// its cast condition, the conditions of its alternative costs, and the parts of its
-/// additional cost and of its casting options.
-fn face_walk(face: &Face, visit: &mut dyn FnMut(Node<'_>)) {
-    if let Some(condition) = face.cast_condition {
-        condition.walk(visit);
-    }
-    for option in face.casting {
-        if let vellum_card::CastingOption::Alternative {
-            condition: Some(condition),
-            ..
-        } = option
-        {
-            condition.walk(visit);
-        }
-    }
-    let options = face.casting.iter().flat_map(|option| option.parts());
-    for part in face.additional_cost.iter().chain(options) {
-        part.walk(visit);
-    }
-}
-
 /// Runs `f` with each node it records starting with `prefix`.
 fn within<R>(prefix: &str, f: impl FnOnce() -> R) -> R {
     if !recording() {
@@ -538,7 +516,7 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
         };
         let found = covered(
             &format!("{face_name}face"),
-            |visit| face_walk(face, visit),
+            |visit| faces::face_walk(face, visit),
             || faces::neighbours(face, &face_name),
         );
         for (node, kind, neighbour, changed) in found {
@@ -586,10 +564,11 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
                     "ability"
                 };
                 let at = format!("{face_name}{what} {i}");
+                let valid = placed(def, f, granted, i);
                 let found = covered(
                     &at,
                     |visit| ability.walk(visit),
-                    || ability_neighbours(ability, list, (!granted).then_some(face), &at, &placed(def, f, granted, i)),
+                    || ability_neighbours(ability, list, (!granted).then_some(face), &at, &valid),
                 );
                 for (node, kind, neighbour, changed) in found {
                     if !reads_link && neighbour.starts_with(LINKED) {

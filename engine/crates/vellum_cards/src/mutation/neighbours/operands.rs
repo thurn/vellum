@@ -285,7 +285,10 @@ pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
             // A card off the battlefield is controlled by its owner (CR 108.4a), so this card's
             // owner and its controller name the same zone.
             let same = zone != Zone::Battlefield
-                && matches!(who, Players::OwnerOf(Objects::This) | Players::ControllerOf(Objects::This));
+                && matches!(
+                    who,
+                    Players::OwnerOf(Objects::This) | Players::ControllerOf(Objects::This)
+                );
             let others = if same {
                 here("Players", who, Vec::new())
             } else {
@@ -377,9 +380,20 @@ fn sets(which: Objects) -> Neighbours<Objects> {
         Objects::ExceptThose(inner) => vec![("not except those".to_owned(), *inner)],
         // How many cards it is has no neighbour here: one more or one fewer changes only which
         // cards a later choice can take, and no generated library puts one there.
-        Objects::LibraryTop { players: who, count } => players(*who)
+        Objects::LibraryTop {
+            players: who,
+            count,
+        } => players(*who)
             .into_iter()
-            .map(|(name, p)| (name, Objects::LibraryTop { players: leak(p), count }))
+            .map(|(name, p)| {
+                (
+                    name,
+                    Objects::LibraryTop {
+                        players: leak(p),
+                        count,
+                    },
+                )
+            })
             .collect(),
         Objects::DrawnThisTurn(who) => players(*who)
             .into_iter()
