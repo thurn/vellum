@@ -95,10 +95,7 @@ def forge_counters() -> dict[str, str]:
 FORGE_ENUM_COUNTERS: frozenset[str] = frozenset(
     {
         *(code for _, code in PT_COUNTERS.values()),
-        *(
-            kind.upper()
-            for kind in _SHARED_WORD_COUNTERS + _FORGE_ONLY_WORD_COUNTERS
-        ),
+        *(kind.upper() for kind in _SHARED_WORD_COUNTERS + _FORGE_ONLY_WORD_COUNTERS),
     }
 )
 
