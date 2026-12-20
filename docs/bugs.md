@@ -12,6 +12,15 @@ fixed in the same session. Newest first.
   player. The instruction now stops when a player's draws end the game. Jace's
   Timetwister scenario checks that the active player wins and the nonactive
   player's hand stays empty in both slot layouts.
+- **Dress Down let a manifested Exalted Angel turn face up for four mana.**
+  The engine offered the printed morph cost even when the creature would
+  lose morph face up. It now applies continuous effects to the face-up
+  permanent in a copy of the game state when abilities could be lost.
+  Two Abhorrent Oculus scenarios check that four Plains cannot pay for
+  morph and six still pay for manifest. The face-down rules tests also
+  check that a land keeps morph, a creature loses disguise and paying for
+  manifest gives no counter for a lost megamorph ability.
+  [Fix](https://github.com/thurn/vellum/commit/d494225d06f8d6509289cf8aacabd8088b2bc6c7).
 
 - **A permanent with both a `{T}` mana ability and a non-tapping self-sacrifice
   mana ability could only use one of them.** With Cryptolith Rite ("Creatures
