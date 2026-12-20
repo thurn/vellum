@@ -8,8 +8,9 @@
 //! from the agent's observation ([`super::paired`]), with the opponent passing priority as the
 //! prover assumed but attacking, blocking and making its other choices as the rollout policy
 //! does, and then once more for each single response the opponent could make at each of its
-//! priorities along the way. A plan survives a world when its replay wins and no response
-//! stops it.
+//! priorities along the way. A land play can enable a response, including an activation of
+//! the land itself, so the check also tries one response after a land play. A plan survives
+//! a world when its replay wins and no response stops it.
 //!
 //! The plan that survives the most worlds is followed if it survives at least [`ADOPT`] of
 //! them, over at least [`MIN_WORLDS`] worlds, the first proof found among equals. Otherwise the
@@ -39,7 +40,7 @@ pub(super) const PLANS: usize = 4;
 /// stays within the share of a decision's work it is given.
 const WORLDS: u64 = 16;
 
-/// The most responses tried at one opponent priority, in the rollout policy's order: the
+/// The cap at one priority for land plays and, separately, other responses. For the latter, the
 /// counterspells and discard that stop a plan rank high, and the many low-ranked activations a
 /// board can offer would multiply the check's cost without changing what it finds.
 const RESPONSES: usize = 8;
@@ -161,6 +162,8 @@ enum Verdict {
 enum Mode {
     /// Passes, and at each priority each of its responses is tried in a branch.
     Branching,
+    /// The opponent played a land. Try spells and activations, but no more land plays.
+    AfterLand,
     /// Passes: the branch's one response is made.
     Passive,
 }
@@ -188,8 +191,8 @@ impl<L: Layout> Check<'_, L> {
                     }
                 }
             } else {
-                if matches!(mode, Mode::Branching) && d.kind == DecisionKind::Priority {
-                    match self.responses(s, &plan, &d) {
+                if !matches!(mode, Mode::Passive) && d.kind == DecisionKind::Priority {
+                    match self.responses(s, &plan, &d, mode) {
                         Verdict::Held => {}
                         v => return v,
                     }
@@ -221,12 +224,12 @@ impl<L: Layout> Check<'_, L> {
 
     /// Each response of the opponent at `d`, their priority in `s`, tried in a branch that
     /// plays `plan` on: [`Verdict::Held`] if no response stops it.
-    fn responses(&mut self, s: &State<L>, plan: &Plan<L>, d: &Decision<L>) -> Verdict {
+    fn responses(&mut self, s: &State<L>, plan: &Plan<L>, d: &Decision<L>, mode: Mode) -> Verdict {
         let scores = self
             .policy
             .scores(self.t, Observation::new(s, d.decider), d);
         let mut tried: Vec<Choice> = (0..d.len())
-            .filter_map(|i| u16::try_from(i).ok().map(Choice))
+            .map(Choice::at)
             .filter(|&c| self.is_response(s, d, c))
             .collect();
         // The rollout policy's order, the first candidate among equals.
@@ -234,10 +237,24 @@ impl<L: Layout> Check<'_, L> {
             std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
         });
         tried.truncate(RESPONSES);
+        // Land plays have their own allowance so they never displace a direct response.
+        if matches!(mode, Mode::Branching) {
+            tried.extend(
+                (0..d.len())
+                    .map(Choice::at)
+                    .filter(|&c| matches!(d.candidates.option(c), Some(Opt::PlayLand(_))))
+                    .take(RESPONSES),
+            );
+        }
         for c in tried {
+            let after = if matches!(d.candidates.option(c), Some(Opt::PlayLand(_))) {
+                Mode::AfterLand
+            } else {
+                Mode::Passive
+            };
             let mut branch = s.clone();
             self.x.counts.copied();
-            let verdict = self.respond(&mut branch, plan.clone(), c);
+            let verdict = self.respond(&mut branch, plan.clone(), c, after);
             if verdict != Verdict::Held {
                 return verdict;
             }
@@ -247,7 +264,7 @@ impl<L: Layout> Check<'_, L> {
 
     /// Applies the response `c` in `s`, at the opponent's priority, and plays `plan` on after
     /// it.
-    fn respond(&mut self, s: &mut State<L>, plan: Plan<L>, c: Choice) -> Verdict {
+    fn respond(&mut self, s: &mut State<L>, plan: Plan<L>, c: Choice, mode: Mode) -> Verdict {
         if self.x.counts.decision_work() >= self.limit {
             return Verdict::Out;
         }
@@ -262,7 +279,7 @@ impl<L: Layout> Check<'_, L> {
             Step::Over(_) => return Verdict::Failed,
             Step::Decide(next) => next,
         };
-        self.play(s, plan, next, Mode::Passive)
+        self.play(s, plan, next, mode)
     }
 
     /// Whether candidate `c` of `d` is a response the check tries: a cast, or an activation

@@ -46,10 +46,12 @@ impl<L: Layout> LongSearch<L> {
         capture: Option<&mut Capture<L>>,
     ) -> Choice {
         let root = self.root_policy.as_ref().unwrap_or(&self.policy);
-        let default = self.expert.as_mut().map_or_else(
-            || root.choose(&self.table, obs, d),
-            |expert| expert.choose(obs, d, decision),
-        );
+        let default = self
+            .expert
+            .as_mut()
+            .map(|expert| expert.choose(obs, d, decision))
+            .filter(|&c| !self.needs_plan(obs, d, c))
+            .unwrap_or_else(|| root.choose(&self.table, obs, d));
         let options = self.settings.family.options;
         let (choice, report) = search(self, obs, d, decision, default, |choice| {
             options.anchor && guarded(&self.table, self.root(), obs, d, default, choice, options)
@@ -114,6 +116,11 @@ fn search<L: Layout>(
 
     let mean = |xs: &Vec<f64>| (!xs.is_empty()).then(|| xs.iter().sum::<f64>() / xs.len() as f64);
     let means: Vec<_> = rewards.iter().map(mean).collect();
+    // Keep the scores for every cast, but compare the best unplanned
+    // alternative with the default even when the pile scored highest.
+    if agent.settings.family.options.prove && agent.settings.family.options.goals {
+        roots.retain(|&c| !agent.needs_plan(obs, d, c));
+    }
     let best = best(&roots, &rewards, &means, default);
     let comparable = rewards[usize::from(default.index())].len()
         >= usize::from(least_worlds(agent))

@@ -17,6 +17,19 @@ use vellum_engine::{
 };
 
 impl<L: Layout> LongSearch<L> {
+    /// Rollouts with goals never build a pile, so passing is scored as forgoing
+    /// the pile forever. With the prover enabled, leave that commitment to a
+    /// plan that passed the response check. This only filters search answers.
+    pub(super) fn needs_plan(&self, obs: Observation<'_, L>, d: &Decision<L>, c: Choice) -> bool {
+        let options = self.settings.family.options;
+        options.prove
+            && options.goals
+            && d.kind == DecisionKind::Priority
+            && d.decider == d.player
+            && matches!(d.candidates.option(c), Some(Opt::Cast { slot, .. })
+                if obs.card(slot).is_some_and(|card| self.policy.values().get(card).empties_own))
+    }
+
     /// The default answer at the real decision: with `combat`, the combat planner's, else
     /// the live expert's or the root policy's ([`Family::root_policy`]).
     fn default_answer(
@@ -183,7 +196,7 @@ impl<L: Layout> LongSearch<L> {
             Some(check)
         });
         let mut choice = anchor.map_or(best, |a| a.played());
-        if crate::stop::starved(visits.iter().copied()) {
+        if crate::stop::starved(visits.iter().copied()) || self.needs_plan(obs, d, choice) {
             choice = self.root().choose(&self.table, obs, d);
         }
         if combat_default && default != Some(choice) {

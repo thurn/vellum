@@ -165,7 +165,7 @@ pub struct Options {
     /// Simulated play follows the table's win goals ([`Rules::goals`]): it never casts a
     /// spell that empties its caster's library, picks the cards most relevant to a win when a
     /// search reaches beyond the library, and counters spells that win or empty a library.
-    /// The root still offers and scores such a cast, and a proven plan still casts it.
+    /// The root still scores such a cast. With `prove`, only an adopted plan casts it.
     pub goals: bool,
 }
 
