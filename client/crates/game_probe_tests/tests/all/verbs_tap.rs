@@ -105,7 +105,7 @@ fn lands() -> (ViewBuilder, ObjectId) {
     (builder, first.expect("a land"))
 }
 
-fn tapping(view: &PlayerView, slot: ObjectId, tapped: bool) -> (PlayerView, Script) {
+pub(super) fn tapping(view: &PlayerView, slot: ObjectId, tapped: bool) -> (PlayerView, Script) {
     let mut after = view.clone();
     let object = after
         .objects

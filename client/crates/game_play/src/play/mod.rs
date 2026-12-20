@@ -24,7 +24,8 @@
 //!   interface checks, and a test can plant a fault in a script before it plays (`plant`).
 
 mod affect;
-pub(crate) mod compile;
+mod compile;
+mod compiled;
 mod counts;
 mod ended;
 mod history;
@@ -70,7 +71,8 @@ use vellum_protocol::script::{
     Act, Chain, OwnStep, StepTiming, Subject, Table as Played, Turn, Verb, own_timings,
 };
 
-use self::compile::{Compiled, bit, compile};
+use self::compile::{bit, compile};
+use self::compiled::Compiled;
 use self::hand_order::HandOrder;
 use self::playing::{Playing, Waiting, timings_of};
 use self::record::{Plant, ScriptRecord};
@@ -85,7 +87,6 @@ use game_table::words::Words;
 use kit_base::pose::Pose;
 use kit_frame::frame::FrameBuilder;
 use kit_fx::effects::{self, EffectRun};
-use kit_space::motion::carry_through;
 use kit_text::text::{Glyphs, Text};
 
 /// How many spans, streaks and effects the show holds before holding more allocates.
@@ -318,8 +319,7 @@ impl Show {
         // Each script given after the first is played from the table the one before ended with;
         // the first has no view before it either.
         let before = before.zip(from);
-        let steps = u32::try_from(timings.len()).unwrap_or(u32::MAX);
-        self.compiled.set(self.compiled.get().saturating_add(steps));
+        self.count_compiled(timings.len());
         let (mut compiled, played) =
             compile(before, &update.view, timings, &self.table, records, shown);
         for plant in plants {
@@ -713,57 +713,6 @@ impl Show {
         }
         if let Some(shown) = &self.shown {
             self.turn = Some(playing::turn_of(&shown.view));
-        }
-    }
-
-    /// Takes over the playing script compiled again for a new window: each segment under way at
-    /// `now` keeps the object where the old one had it, and each later one starts from there
-    /// (`carry_through`).
-    fn take_recompiled(&mut self, now: u64) {
-        let Some(mut compiled) = self.recompiled.take() else {
-            return;
-        };
-        let Some(playing) = &mut self.playing else {
-            return;
-        };
-        relay::follow(&mut compiled, &playing.compiled);
-        let t = playing.clock(now);
-        let old = &playing.compiled.tracks;
-        for (slot, track) in compiled.tracks.iter_mut().enumerate() {
-            let Some(was) = old.get(slot).filter(|old| !old.segments().is_empty()) else {
-                continue;
-            };
-            let pose = was.pose_at(t);
-            carry_through(track.segments_mut(), t, pose);
-            // The same segments in the record of the script's segments, in track order.
-            if compiled.segments.iter().any(|record| record.slot == slot) {
-                let mut order: Vec<usize> = (0..compiled.segments.len())
-                    .filter(|&index| compiled.segments[index].slot == slot)
-                    .collect();
-                order.sort_by_key(|&index| compiled.segments[index].segment.start);
-                let mut segments: Vec<_> = order
-                    .iter()
-                    .map(|&index| compiled.segments[index].segment)
-                    .collect();
-                carry_through(&mut segments, t, pose);
-                for (index, segment) in order.into_iter().zip(segments) {
-                    compiled.segments[index].segment = segment;
-                }
-            }
-        }
-        for (id, track) in &mut compiled.ability_tracks {
-            let Some(was) = ability_track(&playing.compiled.ability_tracks, *id)
-                .filter(|old| !old.segments().is_empty())
-            else {
-                continue;
-            };
-            carry_through(track.segments_mut(), t, was.pose_at(t));
-        }
-        let number = playing.number;
-        playing.compiled = compiled;
-        if let Some(playing) = self.playing.take() {
-            self.write_resized_record(number, &playing.compiled, t);
-            self.playing = Some(playing);
         }
     }
 

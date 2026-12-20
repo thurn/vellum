@@ -16,10 +16,10 @@
 
 use vellum_protocol::script::{self, Act, Script, StepTiming};
 
-use super::Show;
-use super::compile::{Compiled, nanoseconds};
+use super::nanoseconds;
 use super::playing::{Waiting, timings_of};
 use super::tray::about;
+use super::{Compiled, Show};
 use crate::beat::{Laid, lay};
 use crate::light::{ArrowSpan, Lit, MarkSpan, Span};
 use crate::verbs::{Follows, StepTime};

@@ -6,9 +6,8 @@ use vellum_protocol::protocol::{PlayerDesignation, Side};
 use vellum_protocol::script::{self, StepTiming, Table as Played, Turn};
 use vellum_protocol::{GameUpdate, PlayerView};
 
-use super::Show;
-use super::compile::Compiled;
 use super::part::Part;
+use super::{Compiled, Show};
 use crate::hud::counts::Counts;
 use crate::light::{Lit, StreakRun};
 use crate::verbs::Interval;

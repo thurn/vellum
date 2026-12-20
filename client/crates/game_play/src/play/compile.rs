@@ -13,135 +13,25 @@ use std::sync::Arc;
 
 use vellum_protocol::protocol::{LossReason, PlayerView};
 use vellum_protocol::script::{
-    Act, Edge, Script, SeenCards, Step, StepTiming, Stream, Subject, Table as Played, Tally, Verb,
-    mover_of,
+    Act, Edge, Script, Step, StepTiming, Stream, Subject, Table as Played, Tally, Verb, mover_of,
 };
 
+use super::Compiled;
 use super::affect::carried_colors;
 use super::ended::{ended, numbered};
-use super::record::{MoveKey, Plant, Planted, SegmentRecord, StepRecord};
+use super::record::{MoveKey, StepRecord};
 use super::relay::settle;
-use super::step::{Motion, add, numbers_of, restore_hidden};
+use super::step::{Motion, numbers_of, restore_hidden};
 use crate::beat::{Laid, beat};
 use crate::hud::counts::{Count, CountChange};
-use crate::light::{MarkSpan, Span, SpanChange, StreakRun};
 use crate::named_curve;
-use crate::notice::NoticeRun;
-use crate::play::{DesignationChange, TurnChange};
-use crate::sound::{SoundRun, Sounds};
-use crate::verbs::{self, Interval};
-use game_table::table::{FIRST_STACK_COUNT, Objects, PileCount, Table, Turn, ZoneChange};
+use crate::sound::Sounds;
+use crate::verbs;
+use game_table::table::{FIRST_STACK_COUNT, PileCount, Table, Turn, ZoneChange};
 use kit_base::data::effect::{Effects, Target};
 use kit_base::pose::Segment;
 use kit_fx::effects::EffectRun;
 use kit_space::motion::Track;
-
-/// A script laid out in time, ready to start.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct Compiled {
-    /// One track for each object that moves, by slot. An object whose track is empty stands at
-    /// its resting place in the view the table showed before the script.
-    pub tracks: Vec<Track>,
-    /// One track for each ability on the stack that moves, sorted by number.
-    pub ability_tracks: Vec<(u32, Track)>,
-    /// The scene objects at rest in the view the script leads to, which the table takes when
-    /// the script ends.
-    pub finals: Objects,
-    /// How long the script lasts on its own clock, in nanoseconds.
-    pub end: u64,
-    /// The verbs among its steps that are drawn as instant changes, one bit per verb in the order
-    /// of `Verb::ALL`.
-    pub unbuilt: u32,
-    /// Every verb among its steps, built or not, one bit per verb in the order of `Verb::ALL`,
-    /// for the host's log of late frames.
-    pub verbs: u32,
-    /// Every step, as it was laid out, for the interface checks.
-    pub steps: Vec<StepRecord>,
-    /// Every segment of `tracks`, in the order it was added, with the step that made it.
-    pub segments: Vec<SegmentRecord>,
-    /// How many of its steps the table played over could not take, each of which made the step
-    /// after it place the whole table instead of moving its objects.
-    pub unplaced: usize,
-    /// Whether it starts over from its view (`Script::reset`), which drops every span shown.
-    pub reset: bool,
-    /// Whether the table takes its steps at once, with no table before it or with a reset: only
-    /// a reset's announcements play (`lay_out`).
-    pub immediate: bool,
-    /// The spans its verbs begin and end, ordered by when each begins on its clock, and as its steps wrote them
-    /// where two begin together.
-    pub spans: Vec<SpanChange>,
-    /// The streaks its verbs play, ordered by when each begins on its clock, and as its steps wrote them
-    /// where two begin together.
-    pub streaks: Vec<StreakRun>,
-    /// The banners and pills its verbs show, ordered by when each begins on its clock, and as its steps wrote them
-    /// where two begin together.
-    pub notices: Vec<NoticeRun>,
-    /// The effects its steps begin (`StepTiming::effects`), ordered by when each begins on its
-    /// clock, and as its steps wrote them where two begin together.
-    pub effects: Vec<EffectRun>,
-    /// Timed HUD counts in playback order.
-    pub counts: Vec<CountChange>,
-    /// The steps of the turn its `set` steps begin, ordered by when each begins on its clock.
-    pub turn_changes: Vec<TurnChange>,
-    /// The designations its `set` steps give players, ordered by when each begins on its clock.
-    pub designation_changes: Vec<DesignationChange>,
-    /// The sounds its steps ask for, ordered by when each begins on its clock.
-    pub sounds: Vec<SoundRun>,
-    /// When cards show the record the script leads to, where a step says, ordered by time.
-    pub turns: Vec<Turn>,
-    pub pile_counts: Vec<PileCount>,
-    /// The zones its steps put cards in, ordered by slot and then time (`ZoneChange`).
-    pub zones: Vec<ZoneChange>,
-    /// When each of its steps plays, in order, as its beats were laid out; empty when it has no
-    /// steps to play (no script, or timings that do not match its steps).
-    pub laid: Vec<Laid>,
-    /// Each viewer-only pause and the index of its step in `laid`.
-    pub seen: Vec<(usize, SeenCards)>,
-    /// Room for laying every step out again as the script starts (`relay`), so that doing so
-    /// allocates nothing.
-    pub scratch: Vec<Laid>,
-    /// For each step, when what closed up after it has closed, in milliseconds on the script's
-    /// clock, if anything did: its beat lasts until then.
-    pub closes: Vec<Option<f64>>,
-    /// Whether `Show::relay` shifted this script's times when it started.
-    pub relayed: bool,
-}
-
-impl Compiled {
-    /// Changes the script to hold a fault a test plants, and lays its tracks out again from its
-    /// segments. Returns whether the script had a step to plant it on.
-    pub(crate) fn plant(&mut self, plant: &Plant) -> bool {
-        if !plant.apply(&mut self.steps, &mut self.segments) {
-            return false;
-        }
-        if plant.kind == Planted::Mark
-            && let Some(index) = plant.step(&self.steps)
-            && let Some(slot) = self.steps[index].subject
-        {
-            let step = &self.steps[index];
-            let slot = u16::try_from(slot).expect("a slot fits an object id");
-            self.spans.push(SpanChange {
-                span: Span::Mark(MarkSpan {
-                    mark: vellum_protocol::script::Mark::Selected,
-                    on: Subject::Object {
-                        slot: vellum_protocol::protocol::ObjectId(slot),
-                    },
-                }),
-                end: vellum_protocol::script::Span::Begin,
-                over: Interval {
-                    from: step.from,
-                    to: step.to,
-                },
-                step: index,
-            });
-        }
-        self.tracks.clear();
-        for record in &self.segments {
-            add(&mut self.tracks, record.slot, record.segment);
-        }
-        true
-    }
-}
 
 /// Lays out `after`'s script, played from `before`, the view the table shows when it starts,
 /// and `played`, the table the script before it ended with, with one timing per step in
@@ -155,7 +45,7 @@ impl Compiled {
 /// with timings that do not match the steps, nothing moves: the table takes `after` as it stands
 /// when the script ends. Of the first view's script, nothing plays, and of a reset's only its
 /// announcements, as on the web stage.
-pub(crate) fn compile<'a>(
+pub(super) fn compile<'a>(
     before: Option<(&'a PlayerView, &'a Played)>,
     after: &'a PlayerView,
     timings: &'a [StepTiming],
@@ -200,7 +90,7 @@ pub const COMPILE_FRAME: u64 = 16_666_667;
 /// spans, streaks, notices, counts, sounds, turns and pile counts, each list in the order
 /// compiling the whole script gives (`advance`). Its effects are kept in the order the steps
 /// wrote them until `finish`. Its `end` and `finals` are set by `finish`.
-pub(crate) struct Compiling<'a> {
+pub(super) struct Compiling<'a> {
     script: Option<&'a Script>,
     after: &'a PlayerView,
     timings: &'a [StepTiming],
@@ -232,7 +122,7 @@ pub(crate) struct Compiling<'a> {
 impl<'a> Compiling<'a> {
     /// `after`'s script, ready to compile, as `compile` describes, timed by `timings`, with
     /// `out` made ready to hold it.
-    pub(crate) fn new(
+    pub(super) fn new(
         before: Option<(&'a PlayerView, &'a Played)>,
         (after, timings): (&'a PlayerView, &'a [StepTiming]),
         table: &Table,
@@ -292,12 +182,12 @@ impl<'a> Compiling<'a> {
 
     /// Whether the script plays over a table, step by step, so that compiling it costs a step
     /// at a time: not the first view's, a reset's, or one whose timings do not match its steps.
-    pub(crate) fn moves(&self) -> bool {
+    pub(super) fn moves(&self) -> bool {
         self.motion.is_some()
     }
 
     /// Whether every step has been compiled.
-    pub(crate) fn done(&self) -> bool {
+    pub(super) fn done(&self) -> bool {
         self.ended.is_some()
             || self
                 .script
@@ -315,7 +205,7 @@ impl<'a> Compiling<'a> {
     /// Sorting a whole script's lists so gives the same order. A step compiled later begins
     /// later than every step compiled by `until`, so what it writes sorts after all that has
     /// begun by then.
-    pub(crate) fn advance(
+    pub(super) fn advance(
         &mut self,
         table: &Table,
         out: &mut Compiled,
@@ -562,7 +452,7 @@ impl<'a> Compiling<'a> {
     /// Compiles every step left into `out` and completes it: its end, its effects in the order
     /// they begin, and `finals`, the scene objects at rest in the view the script leads to.
     /// Returns the table the script ends with.
-    pub(crate) fn finish(&mut self, table: &Table, out: &mut Compiled) -> Played {
+    pub(super) fn finish(&mut self, table: &Table, out: &mut Compiled) -> Played {
         self.advance(table, out, (u64::MAX, 0));
         let after = self.after;
         let at_rest = |played: &Played| {
@@ -778,7 +668,7 @@ pub(super) fn subject_of(step: &Step) -> Option<usize> {
 }
 
 /// `verb`'s bit in `Compiled::unbuilt`.
-pub(crate) fn bit(verb: Verb) -> u32 {
+pub(super) fn bit(verb: Verb) -> u32 {
     let index = Verb::ALL
         .iter()
         .position(|other| *other == verb)

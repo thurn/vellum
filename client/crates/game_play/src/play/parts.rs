@@ -4,8 +4,9 @@
 use vellum_protocol::protocol::PlayerView;
 use vellum_protocol::script::Table as Played;
 
+use super::Compiled;
 pub use super::compile::STEPS_PER_ADVANCE;
-use super::compile::{Compiled, Compiling, compile};
+use super::compile::{Compiling, compile};
 use game_table::table::Table;
 use kit_base::pose::Pose;
 use kit_space::motion::Track;

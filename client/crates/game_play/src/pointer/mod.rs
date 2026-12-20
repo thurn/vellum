@@ -19,12 +19,11 @@ pub mod rows;
 use glam::{Mat3, Quat, Vec2};
 use vellum_protocol::protocol::{Side, ZoneName};
 
-use crate::play::compile::Compiled;
 use game_table::table::Place;
 use game_table::table::{Camera, Look, PILE_IDS};
 use held::{Fall, Heft, Held};
 use kit_base::data::pointer::PointerTuning;
-use kit_base::pose::{Pose, Segment, between};
+use kit_base::pose::{Pose, between};
 use kit_frame::frame::{ElementId, Frame, Lifted, Role, StateBits};
 use kit_scene::hit::hit;
 use kit_ui::input::{self, PointerKind, PointerPhase};
@@ -233,10 +232,29 @@ impl Pointer {
             .map(|fall| fall.slot)
     }
 
-    /// Whether the pointer holds a card, or one it let go is still falling back at `now`: a
-    /// script that starts then may take the card over from where it is (`hand_over`).
-    pub(crate) fn carries(&self, now: u64, fall_ms: f32) -> bool {
-        self.held().is_some() || self.fall.is_some_and(|fall| !fall.done(now, fall_ms))
+    /// The card a script can take from the pointer, while held or still falling back.
+    pub(crate) fn carried_slot(&self, now: u64, fall_ms: f32) -> Option<usize> {
+        self.held().or_else(|| {
+            self.fall
+                .filter(|fall| !fall.done(now, fall_ms))
+                .map(|fall| fall.slot)
+        })
+    }
+
+    /// Give the script the card's current pose and stop drawing it under the pointer.
+    pub(crate) fn hand_over(
+        &mut self,
+        slot: usize,
+        rest: &Pose,
+        clock: (u64, &Camera),
+        tuning: &PointerTuning,
+    ) -> Option<Pose> {
+        let from = self.carried(slot, rest, clock, tuning)?;
+        self.fall = None;
+        if self.held() == Some(slot) {
+            self.held = None;
+        }
+        Some(from)
     }
 
     /// The held card's lean, in radians: toward +x on the screen and toward +y (down it). It is
@@ -568,75 +586,6 @@ pub(crate) fn update(
         tuning,
     );
     pointer.reduce_motion && pointer.hovered != previous
-}
-
-/// Hands the card the pointer holds or let go over to `compiled`, a script that starts at
-/// `now`: if the script moves the card, it starts from where the pointer has the card then,
-/// instead of from where the card rests (`rest`), and the pointer lets the card go. Each of the
-/// card's first segments that starts from its resting place starts from there instead, and one
-/// that holds it there holds it where the pointer had it, so that the card waits where it was
-/// let go until the script carries it on, as the web interface's taken drop does. Returns the
-/// slot whose track took the card.
-pub(crate) fn hand_over(
-    pointer: &mut Pointer,
-    compiled: &mut Compiled,
-    rest: impl Fn(usize) -> Option<Pose>,
-    (now, camera): (u64, &Camera),
-    tuning: &PointerTuning,
-) -> Option<usize> {
-    let slot = pointer.held().or(pointer
-        .fall
-        .filter(|fall| !fall.done(now, tuning.fall_ms))
-        .map(|fall| fall.slot))?;
-    let track = compiled.tracks.get_mut(slot)?;
-    let resting = track.segments().first()?.from;
-    // A script that leaves the card where it rests (a card in a hand fan that is castable from
-    // the graveyard, discarded: it flies from the fan to the fan) does not move it, so the
-    // card stays with the pointer. Handing it over would hold the card where the pointer had it
-    // through the whole script, and it would end the script away from its resting place.
-    let last = track.segments().last()?.to;
-    if last.position.distance(resting.position) <= camera.data.card.width / 2.0 {
-        return None;
-    }
-    let from = rest(slot).and_then(|pose| pointer.carried(slot, &pose, (now, camera), tuning))?;
-    // The segments that begin together as the first to carry the card away (a slide in its hand
-    // and a flight that leaves it, in one step) all start from where it rests, and each takes
-    // over the pointer's pose: one left behind would start the card from its resting place as
-    // the others began from the pointer's, and it would jump.
-    let moved = |segment: &mut Segment, leaves: &mut Option<u64>| {
-        if segment.from != resting || leaves.is_some_and(|start| segment.start != start) {
-            return false;
-        }
-        segment.start_at(from);
-        let holds = segment.to == resting;
-        if holds {
-            segment.to = from;
-        } else {
-            *leaves = Some(segment.start);
-        }
-        true
-    };
-    let mut leaves = None;
-    for segment in track.segments_mut() {
-        if !moved(segment, &mut leaves) {
-            break;
-        }
-    }
-    let mut leaves = None;
-    for record in compiled
-        .segments
-        .iter_mut()
-        .filter(|record| record.slot == slot)
-    {
-        if !moved(&mut record.segment, &mut leaves) {
-            break;
-        }
-    }
-    pointer.fall = None;
-    if pointer.held() == Some(slot) {
-        pointer.held = None;
-    }
-    Some(slot)
 }
 
 /// Lets the cards drawn moving in `frame`, the frame just drawn, fall out of the pointer's

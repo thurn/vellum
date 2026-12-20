@@ -33,11 +33,11 @@ use vellum_protocol::GameUpdate;
 use vellum_protocol::protocol::PlayerView;
 use vellum_protocol::script::{StepTiming, Table as Played};
 
-use super::Show;
-use super::compile::{COMPILE_FRAME, Compiled, Compiling, STEPS_PER_ADVANCE};
+use super::compile::{COMPILE_FRAME, Compiling, STEPS_PER_ADVANCE};
 use super::ended::{ended, numbered};
 use super::playing::{Waiting, timings_of};
 use super::step::numbers_of;
+use super::{Compiled, Show};
 use game_table::table::{Objects, Table};
 
 /// What a script compiled in parts is compiled from: the view it is played from, its own
@@ -359,7 +359,10 @@ impl Show {
             .is_some_and(|(before, shown)| Rc::ptr_eq(before, shown));
         let whole = self.plants.iter().any(|plant| plant.script == number)
             || self.lays_out_again(timings_of(&update, timings.as_deref()))
-            || self.pointer.carries(now, self.table.data().pointer.fall_ms);
+            || self
+                .pointer
+                .carried_slot(now, self.table.data().pointer.fall_ms)
+                .is_some();
         if let (Some(before), Some(from), false) = (&before, &from, whole) {
             let inputs = Inputs {
                 before: Rc::clone(before),
@@ -419,7 +422,10 @@ impl Show {
             return false;
         };
         self.lays_out_again(timings_of(&waiting.update, waiting.timings.as_deref()))
-            || self.pointer.carries(now, self.table.data().pointer.fall_ms)
+            || self
+                .pointer
+                .carried_slot(now, self.table.data().pointer.fall_ms)
+                .is_some()
     }
 
     /// Whether a script timed by `timings` that starts next is laid out again as it starts

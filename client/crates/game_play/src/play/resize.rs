@@ -110,4 +110,19 @@ impl Show {
             self.played = Some(Rc::unwrap_or_clone(ended));
         }
     }
+
+    /// Switch to the new layout at the first frame after the resize or scroll.
+    pub(super) fn take_recompiled(&mut self, now: u64) {
+        let Some(mut compiled) = self.recompiled.take() else {
+            return;
+        };
+        let Some(mut playing) = self.playing.take() else {
+            return;
+        };
+        let t = playing.clock(now);
+        compiled.resume_from(&playing.compiled, t);
+        self.write_resized_record(playing.number, &compiled, t);
+        playing.compiled = compiled;
+        self.playing = Some(playing);
+    }
 }

@@ -5,9 +5,8 @@ use game_table::table::{Placement, ability_track};
 use vellum_protocol::protocol::{ObjectId, ZoneName};
 use vellum_protocol::script::Subject;
 
-use super::Show;
-use super::compile::Compiled;
 use super::record::{MotionRevision, Plant, ScriptRecord, StepRecord};
+use super::{Compiled, Show};
 
 impl Show {
     /// Whether a script that starts with many updates waiting plays faster (`rate_for`); on
