@@ -10,7 +10,7 @@ use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
 use super::press::pressable;
 use kit_frame::frame::{ElementId, Frame, Place, Role};
-use kit_scene::hit::{bounds, hit, is_within, visible_bounds};
+use kit_scene::hit::{Overlaps, bounds, hit, hit_with_overlaps, is_within, visible_bounds};
 
 /// Reachable, by the pointer's route: for every interactive flat-layer element that a hit test of
 /// `frame` at the centre of its visible part reaches, `route` at that centre (the element the
@@ -24,6 +24,18 @@ pub fn pointer_route(
     context: &Context,
     route: impl FnOnce(&[Vec2]) -> Vec<Option<ElementId>>,
 ) -> Vec<Fault> {
+    pointer_route_with_overlaps(frame, context, None, route)
+}
+
+/// [`pointer_route`], reusing a spatial overlap index already built for `frame` without lifting
+/// swaps.
+#[must_use]
+pub fn pointer_route_with_overlaps(
+    frame: &Frame,
+    context: &Context,
+    overlaps: Option<&Overlaps>,
+    route: impl FnOnce(&[Vec2]) -> Vec<Option<ElementId>>,
+) -> Vec<Fault> {
     let mut faults = Vec::new();
     let mut judged = Vec::new();
     let mut centres = Vec::new();
@@ -35,7 +47,11 @@ pub fn pointer_route(
         let rect = visible_bounds(element).unwrap_or_else(|| bounds(element));
         let center = rect.centre();
         // A control the frame itself leaves out of reach is the frame check's fault already.
-        if !hit(frame, center).is_some_and(|at| is_within(frame, at, index)) {
+        let reached = match overlaps {
+            Some(overlaps) => hit_with_overlaps(frame, overlaps, center),
+            None => hit(frame, center),
+        };
+        if !reached.is_some_and(|at| is_within(frame, at, index)) {
             continue;
         }
         judged.push(index);

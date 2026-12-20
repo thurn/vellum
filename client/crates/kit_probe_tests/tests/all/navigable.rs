@@ -114,3 +114,52 @@ fn the_entire_highlighted_row_must_fit_even_when_its_center_is_reachable() {
     assert!(fault.message.contains("Back"), "{fault:?}");
     assert!(clipped_focus(player.frame(), id, &context).is_none());
 }
+
+#[test]
+fn differing_initial_focus_and_overlapping_targets_match_with_and_without_overlaps() {
+    use kit_probe::agent::navigable::navigable_with_overlaps;
+    use kit_scene::focus_search::{Direction, nearest, nearest_each};
+    use kit_scene::hit::Overlaps;
+
+    // Two overlapping controls in the same group with slightly offset centres, a coincident pair,
+    // and a third control in a separate table group.
+    let story = concat!(
+        "story element 360x240 desktop\n",
+        "button \"Left\" #1 20,90 100x48 interactive | fill=#272b32ff\n",
+        "button \"Mid\" #2 70,90 100x48 interactive | fill=#333842ff\n",
+        "button \"Coincident\" #3 95,102 50x24 interactive | fill=#3d434fff\n",
+        "button \"Right\" #4 220,90 100x48 interactive | fill=#272b32ff\n",
+    );
+    let (mut player, context) = scene(story);
+    let frame = player.frame();
+    let mut targets = focus_targets(frame, Scope::Screen, &no_table);
+    assert_eq!(targets.len(), 4);
+    targets[3].group = Group::Table(1);
+
+    // `nearest_each` agrees with four individual `nearest` calls for every target, including
+    // overlapping and coincident controls across groups.
+    for target in &targets {
+        let each = nearest_each(&targets, target);
+        let single = Direction::ALL.map(|dir| nearest(&targets, Some(target), dir));
+        assert_eq!(each, single, "mismatch for target {:?}", target.id);
+    }
+
+    // `navigable_with_overlaps` agrees with `navigable` across every starting focus index.
+    let overlaps = Overlaps::new(frame);
+    for first in [None, Some(0), Some(1), Some(2), Some(3)] {
+        let without = navigable(frame, &targets, first, &context);
+        let with = navigable_with_overlaps(frame, &targets, first, &context, Some(&overlaps));
+        assert_eq!(with, without, "mismatch for initial={first:?}");
+    }
+
+    // Moving a press point under an overlapping control produces the same fault with and without
+    // the shared overlap index.
+    targets[0].press = glam::Vec2::new(80.0, 114.0);
+    for first in [None, Some(0), Some(3)] {
+        let without = navigable(frame, &targets, first, &context);
+        let with = navigable_with_overlaps(frame, &targets, first, &context, Some(&overlaps));
+        assert_eq!(with, without, "fault mismatch for initial={first:?}");
+        assert_eq!(with.len(), 1, "{with:#?}");
+        assert_eq!(with[0].rule, Rule::Navigable);
+    }
+}

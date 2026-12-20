@@ -176,6 +176,13 @@ impl Listing {
         &self.scratch.overlaps
     }
 
+    /// [`Self::overlaps`] when it matches the most recent frame passed to `focus_targets_into`,
+    /// including after a cache hit.
+    #[must_use]
+    pub fn overlaps_if_valid(&self) -> Option<&crate::hit::Overlaps> {
+        self.overlaps_valid.then_some(&self.scratch.overlaps)
+    }
+
     /// The spatial overlap index for `frame` with any lifted hand cards swapped to their resting
     /// poses, when the most recent `focus_targets_into` call built or reused that exact index.
     #[must_use]

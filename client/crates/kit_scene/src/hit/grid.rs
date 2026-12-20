@@ -402,7 +402,9 @@ impl Grid {
         open.clear();
         open.resize(rows, true);
         for left in 0..columns {
-            if cannot_beat(best, (self.xs[columns] - self.xs[left]) * full_height) {
+            if self.xs[columns] - self.xs[left] < min.width
+                || cannot_beat(best, (self.xs[columns] - self.xs[left]) * full_height)
+            {
                 break;
             }
             open.fill(true);
@@ -424,6 +426,10 @@ impl Grid {
                     break;
                 };
                 (low, high) = (first_open, last_open + 1);
+                if self.ys[high] - self.ys[low] < min.height {
+                    // Wider runs from `left` can only close more rows.
+                    break;
+                }
                 if width < min.width || cannot_beat(best, width * (self.ys[high] - self.ys[low])) {
                     continue;
                 }
@@ -521,19 +527,93 @@ impl Grid {
         whole: bool,
         free: &mut Vec<bool>,
     ) -> u64 {
+        self.free_cells_prepared_with_centres(frame, index, whole, &[], free)
+    }
+
+    /// [`Self::free_cells_prepared`], reusing per-cell centre reachability from `covered_at_least`
+    /// when `centre_state` is non-empty (`0` untested, `1` blocked, `2` reached).
+    pub(super) fn free_cells_prepared_with_centres(
+        &self,
+        frame: &Frame,
+        index: u32,
+        whole: bool,
+        centre_state: &[u8],
+        free: &mut Vec<bool>,
+    ) -> u64 {
         let mut probes = 0;
+        let columns = self.xs.len() - 1;
+        let rows = self.ys.len() - 1;
         free.clear();
-        free.reserve((self.xs.len() - 1) * (self.ys.len() - 1));
+        free.reserve(columns * rows);
         let mut last_blocker = None;
-        for row in 0..self.ys.len() - 1 {
-            for column in 0..self.xs.len() - 1 {
-                let (reached, tested) =
-                    self.cell_free(frame, index, column, row, whole, &mut last_blocker);
+        let has_centres = centre_state.len() == columns * rows;
+        for row in 0..rows {
+            for column in 0..columns {
+                let known = if has_centres {
+                    centre_state[row * columns + column]
+                } else {
+                    0
+                };
+                if known == 1 {
+                    free.push(false);
+                    continue;
+                }
+                let (reached, tested) = if known == 2 {
+                    self.cell_free_known_center(frame, index, column, row, whole, &mut last_blocker)
+                } else {
+                    self.cell_free(frame, index, column, row, whole, &mut last_blocker)
+                };
                 probes += tested;
                 free.push(reached);
             }
         }
         probes
+    }
+
+    /// [`Self::cell_free`] when the cell's centre is already known to reach `index`.
+    #[inline]
+    fn cell_free_known_center(
+        &self,
+        frame: &Frame,
+        index: u32,
+        column: usize,
+        row: usize,
+        whole: bool,
+        last_blocker: &mut Option<usize>,
+    ) -> (bool, u64) {
+        if !whole {
+            return (true, 0);
+        }
+        let xs = [self.xs[column], self.xs[column + 1]];
+        let ys = [self.ys[row], self.ys[row + 1]];
+        let center = Vec2::new(f32::midpoint(xs[0], xs[1]), f32::midpoint(ys[0], ys[1]));
+        let inset = 0.01_f32
+            .min((xs[1] - xs[0]) / 4.0)
+            .min((ys[1] - ys[0]) / 4.0);
+        let (left, right) = (xs[0] + inset, xs[1] - inset);
+        let (top, bottom) = (ys[0] + inset, ys[1] - inset);
+        let corners = [
+            Vec2::new(left, top),
+            Vec2::new(right, top),
+            Vec2::new(right, bottom),
+            Vec2::new(left, bottom),
+        ];
+        if self.pick_table.can_fast_path() {
+            let center = self.shear.to_screen(center);
+            let corners = corners.map(|corner| self.shear.to_screen(corner));
+            return self.pick_table.cell_reached_whole_with_center(
+                center,
+                corners,
+                true,
+                last_blocker,
+            );
+        }
+        let mut tested = 0;
+        let reached = corners.into_iter().all(|point| {
+            tested += 1;
+            self.reaches(frame, index, point)
+        });
+        (reached, tested)
     }
 
     /// Whether the cell in `column` and `row` is free (`free_cells`), and how many points it

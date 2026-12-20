@@ -77,13 +77,13 @@ pub fn covers(frame: &Frame, context: &Context) -> Vec<Fault> {
     let seen = |index: u32| opaque(frame, context, index);
     let lines = seen_lines(frame, context);
     let mut over = flat(frame, &seen);
-    over.extend(lines.iter().map(|&(index, rect)| (index, rect, Kind::Line)));
-    let under = table(frame, &seen);
     let controls: Vec<(u32, Rect)> = over
         .iter()
         .filter(|&&(_, _, kind)| kind == Kind::Control)
         .map(|&(index, rect, _)| (index, rect))
         .collect();
+    over.extend(lines.iter().map(|&(index, rect)| (index, rect, Kind::Line)));
+    let under = table(frame, &seen, &controls);
     let mut pairs = BTreeSet::new();
     for &(first, a, kind) in &over {
         let icon = kind == Kind::Icon;
@@ -221,7 +221,11 @@ fn flat(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect, Kind)> {
 
 /// The piles and cards on the table that are `seen` and at rest, each with its visible box and
 /// what it is. A card that moves, is held or is raised to be read, or is easing back from it, is not at rest.
-fn table(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect, Under)> {
+fn table(
+    frame: &Frame,
+    seen: &impl Fn(u32) -> bool,
+    controls: &[(u32, Rect)],
+) -> Vec<(u32, Rect, Under)> {
     let still = |index: u32| {
         let state = frame.resolved[index as usize].state;
         !state.has(StateBits::MOVING)
@@ -243,10 +247,16 @@ fn table(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect, Under)> 
                 return None;
             }
             let rect = shrunk(visible_bounds(element)?)?;
-            // `covered` measures a grid of the card, so it is asked last, of a card kept.
+            // `Under::Eligible` only differs from `Under::Card` when a flat control intersects
+            // the card, so measure coverage only for eligible cards a control actually touches.
             let under = if pile {
                 Under::Pile
-            } else if element.state.has(StateBits::ELIGIBLE) && covered(frame, index) < MOSTLY {
+            } else if element.state.has(StateBits::ELIGIBLE)
+                && controls
+                    .iter()
+                    .any(|&(_, control)| intersection(control, rect).is_some())
+                && covered(frame, index) < MOSTLY
+            {
                 Under::Eligible
             } else {
                 Under::Card

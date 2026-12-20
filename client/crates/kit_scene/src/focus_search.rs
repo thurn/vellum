@@ -72,14 +72,49 @@ pub fn nearest(targets: &[Target], from: Option<&Target>, direction: Direction) 
 /// every target of every frame it judges.
 #[must_use]
 pub fn nearest_each(targets: &[Target], from: &Target) -> [Option<usize>; 4] {
-    let mut searches = Direction::ALL.map(|direction| Nearest::new(from, direction));
+    let mut up = Nearest::new(from, Direction::Up);
+    let mut down = Nearest::new(from, Direction::Down);
+    let mut left = Nearest::new(from, Direction::Left);
+    let mut right = Nearest::new(from, Direction::Right);
+    let origin = up.origin;
+    let from_group = from.group;
+    let from_id = from.id;
+    let from_rect = from.rect;
     for (index, target) in targets.iter().enumerate() {
-        let at = centre(target);
-        for search in &mut searches {
-            search.offer(index, target, at);
+        if same(target, from) {
+            continue;
+        }
+        let delta = centre(target) - origin;
+        let (dx, dy) = (delta.x, delta.y);
+        if dx.is_nan() || dy.is_nan() {
+            continue;
+        }
+        let same_group = target.group == from_group;
+        let overlapping = same_group && target.id != from_id && overlap(target.rect, from_rect);
+        if overlapping && dx == 0.0 && dy == 0.0 {
+            if target.id > from_id {
+                down.offer_coincident(index, target.id);
+                right.offer_coincident(index, target.id);
+            } else {
+                up.offer_coincident(index, target.id);
+                left.offer_coincident(index, target.id);
+            }
+            continue;
+        }
+        let ax = dx.abs();
+        let ay = dy.abs();
+        if dy < 0.0 {
+            up.offer_directed(index, target, -dy, ax, same_group, overlapping);
+        } else if dy > 0.0 {
+            down.offer_directed(index, target, dy, ax, same_group, overlapping);
+        }
+        if dx < 0.0 {
+            left.offer_directed(index, target, -dx, ay, same_group, overlapping);
+        } else if dx > 0.0 {
+            right.offer_directed(index, target, dx, ay, same_group, overlapping);
         }
     }
-    searches.map(Nearest::finish)
+    [up.finish(), down.finish(), left.finish(), right.finish()]
 }
 
 impl Direction {
@@ -177,6 +212,79 @@ impl Nearest {
         keep_lowest(&mut self.anywhere, index, along + SIDEWAYS * sideways, key);
     }
 
+    #[inline]
+    fn offer_coincident(&mut self, index: usize, id: ElementId) {
+        let better = self
+            .overlapping
+            .is_none_or(|(_, best_along, best_sideways, best_id)| {
+                let order = if self.forward {
+                    id.cmp(&best_id)
+                } else {
+                    best_id.cmp(&id)
+                };
+                0.0_f32
+                    .total_cmp(&best_along)
+                    .then_with(|| 0.0_f32.total_cmp(&best_sideways))
+                    .then(order)
+                    .is_lt()
+            });
+        if better {
+            self.overlapping = Some((index, 0.0, 0.0, id));
+        }
+    }
+
+    /// Offers `target` when `along > 0.0` (and finite) and `same(target, &self.from)` is false.
+    #[inline]
+    fn offer_directed(
+        &mut self,
+        index: usize,
+        target: &Target,
+        along: f32,
+        sideways: f32,
+        same_group: bool,
+        overlapping: bool,
+    ) {
+        if overlapping && sideways <= along {
+            let better = self
+                .overlapping
+                .is_none_or(|(_, best_along, best_sideways, id)| {
+                    if along < best_along {
+                        true
+                    } else if along > best_along {
+                        false
+                    } else if sideways < best_sideways {
+                        true
+                    } else if sideways > best_sideways {
+                        false
+                    } else if self.forward {
+                        target.id < id
+                    } else {
+                        id < target.id
+                    }
+                });
+            if better {
+                self.overlapping = Some((index, along, sideways, target.id));
+            }
+        }
+        let key = (target.group, target.id);
+        let own = same_group
+            && if self.row_vertical {
+                sideways <= along
+                    || (shares_column(target, &self.from) && sideways < ROW_SLOPE * along)
+            } else {
+                sideways <= along
+            };
+        if own {
+            let weight = if self.row_vertical {
+                ROW_SIDEWAYS
+            } else {
+                SIDEWAYS
+            };
+            keep_lowest(&mut self.own, index, along + weight * sideways, key);
+        }
+        keep_lowest(&mut self.anywhere, index, along + SIDEWAYS * sideways, key);
+    }
+
     fn finish(self) -> Option<usize> {
         let index = |best: Option<(usize, f32, (Group, ElementId))>| best.map(|(at, ..)| at);
         (self.overlapping.map(|(at, ..)| at))
@@ -195,10 +303,13 @@ fn keep_lowest(
     key: (Group, ElementId),
 ) {
     let better = best.is_none_or(|(_, best_score, best_key)| {
-        score
-            .total_cmp(&best_score)
-            .then_with(|| key.cmp(&best_key))
-            .is_lt()
+        if score < best_score {
+            true
+        } else if score > best_score {
+            false
+        } else {
+            key < best_key
+        }
     });
     if better {
         *best = Some((index, score, key));

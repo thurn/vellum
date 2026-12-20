@@ -404,7 +404,8 @@ impl Page {
                     };
                     faults.extend(game_probe::agent::check_with(frame, &context, &mut reuse));
                     if !skip_reachable {
-                        self.check_pointer_route(&context, &mut faults);
+                        let overlaps = nav_listing.resting_overlaps(frame);
+                        self.check_pointer_route_with(&context, overlaps, &mut faults);
                         let had = faults[before_len..]
                             .iter()
                             .any(|f| f.rule == Rule::Reachable);
@@ -491,7 +492,7 @@ impl Page {
         {
             return prev_judged;
         }
-        let overlaps = (!listing.cache_hit()).then(|| listing.overlaps());
+        let overlaps = listing.overlaps_if_valid();
         let found = navigable::navigable_with_overlaps(frame, targets, initial, context, overlaps);
         let had_faults = !found.is_empty();
         faults.extend(found);

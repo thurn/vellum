@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
 use kit_frame::frame::{ElementId, Frame, Place, Role};
-use kit_scene::focus_search::{jump_group, nearest_each, next_group};
+use kit_scene::focus_search::nearest_each;
 use kit_scene::hit::{Overlaps, bounds, hit, hit_with_overlaps, is_within};
 use kit_scene::targets::{Group, Target};
 use kit_ui::input::Rect;
@@ -135,29 +135,70 @@ pub fn navigable_with_overlaps(
     faults
 }
 
-/// The targets reached by navigation starting with no focus.
-fn reached_targets(frame: &Frame, targets: &[Target], initial: Option<usize>) -> Vec<bool> {
-    // Each table group's targets with their places in `targets`, so that the key for one
-    // group looks only at that group's targets. In the same order, they give `jump_group` the
-    // same answer.
-    let mut groups = BTreeMap::<u8, (Vec<Target>, Vec<usize>)>::new();
+struct GroupBucket {
+    group: Group,
+    places: Vec<usize>,
+    unreached: usize,
+}
+
+fn group_targets(targets: &[Target]) -> (Vec<GroupBucket>, Vec<usize>) {
+    let mut groups: Vec<GroupBucket> = Vec::new();
     for (index, target) in targets.iter().enumerate() {
-        if let Group::Table(number) = target.group {
-            let (members, places) = groups.entry(number).or_default();
-            members.push(*target);
-            places.push(index);
+        match groups.binary_search_by_key(&target.group, |bucket| bucket.group) {
+            Ok(slot) => {
+                groups[slot].places.push(index);
+                groups[slot].unreached += 1;
+            }
+            Err(slot) => groups.insert(
+                slot,
+                GroupBucket {
+                    group: target.group,
+                    places: vec![index],
+                    unreached: 1,
+                },
+            ),
         }
     }
-    let keys = |from: Option<&Target>, out: &mut Vec<usize>| {
-        if let Some(from) = from {
-            out.extend(nearest_each(targets, from).into_iter().flatten());
+    let mut group_of = vec![0usize; targets.len()];
+    for (slot, bucket) in groups.iter().enumerate() {
+        for &place in &bucket.places {
+            group_of[place] = slot;
         }
-        out.extend(next_group(targets, from, true));
-        out.extend(next_group(targets, from, false));
-        out.extend(groups.iter().filter_map(|(&number, (members, places))| {
-            jump_group(members, from, number).map(|at| places[at])
-        }));
+    }
+    (groups, group_of)
+}
+
+fn enter_bucket(targets: &[Target], bucket: &GroupBucket, from: Option<&Target>) -> Option<usize> {
+    let Some(from) = from else {
+        return bucket.places.first().copied();
     };
+    let origin = from.rect.centre();
+    let mut best: Option<(usize, f32, (Group, ElementId))> = None;
+    for &place in &bucket.places {
+        let target = &targets[place];
+        let distance = target.rect.centre().distance(origin);
+        let key = (target.group, target.id);
+        let better = best.is_none_or(|(_, best_dist, best_key)| {
+            if distance < best_dist {
+                true
+            } else if distance > best_dist {
+                false
+            } else {
+                key < best_key
+            }
+        });
+        if better {
+            best = Some((place, distance, key));
+        }
+    }
+    best.map(|(place, ..)| place)
+}
+
+/// The targets reached by navigation starting with no focus.
+fn reached_targets(frame: &Frame, targets: &[Target], initial: Option<usize>) -> Vec<bool> {
+    // Group target indices in `Group` order so `next_group` and `jump_group` look only at one
+    // group's members and skip groups whose targets are all already reached.
+    let (mut groups, group_of) = group_targets(targets);
     let mut reached = vec![false; targets.len()];
     let lists: Vec<_> = targets
         .iter()
@@ -173,17 +214,31 @@ fn reached_targets(frame: &Frame, targets: &[Target], initial: Option<usize>) ->
     }
     // A target is marked reached when a key first lands on it, and the keys from it are worked
     // out when it leaves `queue`. Once every target is marked, the keys from those still queued
-    // can reach nothing new, so the search stops there. Each frame judged asks this of every
-    // target, and every key looks at every target.
+    // can reach nothing new, so the search stops there.
     let mut landed = Vec::new();
     landed.extend(initial);
-    keys(None, &mut landed);
+    // With nothing focused: next_group(true) enters the first group, next_group(false) enters the
+    // last group, and each table group key enters its first target.
+    if let Some(first) = groups.first() {
+        landed.extend(enter_bucket(targets, first, None));
+    }
+    if groups.len() > 1
+        && let Some(last) = groups.last()
+    {
+        landed.extend(enter_bucket(targets, last, None));
+    }
+    for bucket in &groups {
+        if matches!(bucket.group, Group::Table(_)) {
+            landed.extend(enter_bucket(targets, bucket, None));
+        }
+    }
     let mut queue = Vec::new();
     let mut unreached = targets.len();
     loop {
         for index in landed.drain(..) {
             if !std::mem::replace(&mut reached[index], true) {
                 unreached -= 1;
+                groups[group_of[index]].unreached -= 1;
                 queue.push(index);
             }
         }
@@ -193,7 +248,22 @@ fn reached_targets(frame: &Frame, targets: &[Target], initial: Option<usize>) ->
         let Some(index) = queue.pop() else {
             break;
         };
-        keys(Some(&targets[index]), &mut landed);
+        let from = &targets[index];
+        landed.extend(nearest_each(targets, from).into_iter().flatten());
+        let slot = group_of[index];
+        let next_slot = (slot + 1) % groups.len();
+        let prev_slot = (slot + groups.len() - 1) % groups.len();
+        for (bucket_slot, bucket) in groups.iter().enumerate() {
+            if bucket.unreached == 0 {
+                continue;
+            }
+            if bucket_slot == next_slot
+                || bucket_slot == prev_slot
+                || matches!(bucket.group, Group::Table(_))
+            {
+                landed.extend(enter_bucket(targets, bucket, Some(from)));
+            }
+        }
         // Up and Down wrap through a list's rows, scrolling where needed. Once any row or
         // the list itself is reached, all the listed rows are reachable. Expand the list once.
         if let Some(rows) = lists[index].and_then(|list| rows.remove(&list)) {

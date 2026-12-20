@@ -204,6 +204,8 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
     let prepared = (scratch.prepared.take())
         .filter(|&(at, _)| at == index)
         .map(|(_, stage)| stage);
+    let centre_valid = prepared == Some(Prepared::Cells) && scratch.centre_valid;
+    scratch.centre_valid = false;
     let element = &frame.resolved[index as usize];
     if let Some(area) = visible_bounds(element)
         && area.width > 0.0
@@ -214,6 +216,9 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
         if hit_with_overlaps(frame, &scratch.overlaps, centre)
             .is_some_and(|at| is_within(frame, at, index))
         {
+            if let Some(stage) = prepared {
+                scratch.last_free_rect = prepared_whole_free(frame, index, stage, &scratch.grid);
+            }
             return Some(centre);
         }
     }
@@ -234,6 +239,7 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
         if hit_with_overlaps(frame, &scratch.overlaps, centre)
             .is_some_and(|at| is_within(frame, at, index))
         {
+            scratch.last_free_rect = Some(area);
             return Some(centre);
         }
     }
@@ -253,9 +259,18 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
             .grid
             .build_cells_from_pick_table(frame, index, area, Shear::NONE);
     }
-    scratch.probes += scratch
-        .grid
-        .free_cells_prepared(frame, index, true, &mut scratch.free);
+    let centres = if centre_valid {
+        scratch.centre_state.as_slice()
+    } else {
+        &[]
+    };
+    scratch.probes += scratch.grid.free_cells_prepared_with_centres(
+        frame,
+        index,
+        true,
+        centres,
+        &mut scratch.free,
+    );
     if let Some(rect) =
         scratch
             .grid
@@ -284,6 +299,18 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
     None
 }
 
+/// Returns `grid_area(frame, index)` when the grid prepared by `covered_at_least` already proves
+/// the whole box is unobstructed and inside the element and its clip.
+fn prepared_whole_free(frame: &Frame, index: u32, stage: Prepared, grid: &Grid) -> Option<Rect> {
+    let grid_box = grid_area(frame, index);
+    let whole_free = grid.clear_whole(frame, index, grid_box)
+        || (stage >= Prepared::Picked
+            && grid.pick_table.can_fast_path()
+            && grid.pick_table.target_unblocked()
+            && Grid::clear_corners(frame, index, grid_box));
+    whole_free.then_some(grid_box)
+}
+
 /// The buffers `uncovered_in` measures an element in, kept between calls.
 #[derive(Default)]
 pub struct Scratch {
@@ -297,7 +324,11 @@ pub struct Scratch {
     /// Which columns of `grid` `Grid::first_free_rect` has tested.
     tested: Vec<bool>,
     open: Vec<bool>,
-    cells: Vec<(Vec2, f32)>,
+    cells: Vec<(usize, Vec2, f32)>,
+    /// Per-cell centre reachability recorded by `covered_at_least` (`0` untested, `1` blocked,
+    /// `2` reached) when `centre_valid` is true.
+    centre_state: Vec<u8>,
+    centre_valid: bool,
     pub(crate) last_free_rect: Option<Rect>,
     /// The element `covered_at_least` last measured and how far it built `grid` for it, which
     /// `uncovered_point` uses for the same element instead of building it again. Whoever lists
@@ -326,6 +357,7 @@ impl Scratch {
     /// Forgets the grid `covered_at_least` left, before measuring in another frame.
     pub(crate) fn forget_prepared(&mut self) {
         self.prepared = None;
+        self.centre_valid = false;
     }
 }
 

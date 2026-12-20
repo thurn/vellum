@@ -14,12 +14,31 @@ impl Page {
         context: &kit_probe::agent::Context,
         faults: &mut Vec<kit_probe::agent::Fault>,
     ) {
+        self.check_pointer_route_with(context, None, faults);
+    }
+
+    /// [`Self::check_pointer_route`], reusing a resting spatial overlap index when `frame.lifted`
+    /// is empty (so the resting index matches the unswapped frame).
+    pub(super) fn check_pointer_route_with(
+        &self,
+        context: &kit_probe::agent::Context,
+        resting_overlaps: Option<&kit_scene::hit::Overlaps>,
+        faults: &mut Vec<kit_probe::agent::Fault>,
+    ) {
         let frame = self.client.last_frame();
-        faults.extend(kit_probe::agent::pointer_route::pointer_route(
-            frame,
-            context,
-            |points| self.client.pointer_controls(points),
-        ));
+        let overlaps = frame
+            .lifted
+            .is_empty()
+            .then_some(resting_overlaps)
+            .flatten();
+        faults.extend(
+            kit_probe::agent::pointer_route::pointer_route_with_overlaps(
+                frame,
+                context,
+                overlaps,
+                |points| self.client.pointer_controls(points),
+            ),
+        );
     }
 
     /// The stories its host makes available to the gallery and testing screens.

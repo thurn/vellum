@@ -531,72 +531,90 @@ impl PickTable {
     /// `Frame::pick_from` bit-for-bit.
     #[must_use]
     pub fn pick(&self, point: Vec2) -> Option<u32> {
-        let first_pos = self.entries.iter().position(|e| e.contains(point))?;
+        self.pick_pos(point, None)
+            .map(|pos| self.entries[pos].index)
+    }
+
+    /// Like [`Self::pick`], returning the winning entry's position in `self.entries`. When
+    /// `known_inside` is `Some(pos)`, `self.entries[pos].contains(point)` is already known to be
+    /// true, so `entries[pos]` is not re-tested.
+    #[inline]
+    fn pick_pos(&self, point: Vec2, known_inside: Option<usize>) -> Option<usize> {
+        let first_pos = match known_inside {
+            Some(known) => self.entries[..known]
+                .iter()
+                .position(|e| e.contains(point))
+                .unwrap_or(known),
+            None => self.entries.iter().position(|e| e.contains(point))?,
+        };
         let first = &self.entries[first_pos];
         let Some(first_band) = first.card_band else {
-            return Some(first.index);
+            return Some(first_pos);
         };
         let band = first.paint_band;
         let rest = &self.entries[first_pos + 1..];
         let mut band_end = first_pos + 1;
         let mut second_hit = false;
-        let mut written: Option<(u32, u32, Reverse<u32>)> = None;
+        let mut written: Option<(u32, u32, Reverse<u32>, usize)> = None;
         let mut any_blended = !is_opaque(first_band);
 
         for (offset, entry) in rest.iter().enumerate() {
             if entry.paint_band != band {
                 break;
             }
-            band_end = first_pos + 1 + offset + 1;
+            let pos = first_pos + 1 + offset;
+            band_end = pos + 1;
             let Some(card_band) = entry.card_band else {
                 continue;
             };
-            if !entry.contains(point) {
+            if known_inside != Some(pos) && !entry.contains(point) {
                 continue;
             }
             if !second_hit {
                 second_hit = true;
                 if is_opaque(first_band) {
                     let plane = first.plane.expect("depth card has a plane");
-                    written = Some(plane.opaque_key(first.index, point));
+                    let (a, b, c) = plane.opaque_key(first.index, point);
+                    written = Some((a, b, c, first_pos));
                 }
             }
             if is_opaque(card_band) {
                 let plane = entry.plane.expect("depth card has a plane");
-                let key = plane.opaque_key(entry.index, point);
-                if written.is_none_or(|best| key < best) {
-                    written = Some(key);
+                let (a, b, c) = plane.opaque_key(entry.index, point);
+                if written.is_none_or(|(ba, bb, bc, _)| (a, b, c) < (ba, bb, bc)) {
+                    written = Some((a, b, c, pos));
                 }
             } else {
                 any_blended = true;
             }
         }
         if !second_hit {
-            return Some(first.index);
+            return Some(first_pos);
         }
         if !any_blended {
-            return Some(written.map_or(first.index, |(.., Reverse(index))| index));
+            return Some(written.map_or(first_pos, |(.., pos)| pos));
         }
-        let mut blended: Option<(Band, Reverse<u32>, u32)> = None;
-        for entry in &self.entries[first_pos..band_end] {
+        let mut blended: Option<(Band, Reverse<u32>, u32, usize)> = None;
+        for (offset, entry) in self.entries[first_pos..band_end].iter().enumerate() {
+            let pos = first_pos + offset;
             let Some(card_band) = entry.card_band else {
                 continue;
             };
-            if is_opaque(card_band) || !entry.contains(point) {
+            if is_opaque(card_band) || (known_inside != Some(pos) && !entry.contains(point)) {
                 continue;
             }
             let plane = entry.plane.expect("depth card has a plane");
             let depth = plane.depth(point);
             if written.is_none_or(|(limit, ..)| ordered(depth) <= limit) {
                 let key = (card_band, Reverse(plane.ordered_center), entry.index);
-                if blended.is_none_or(|best| key > best) {
-                    blended = Some(key);
+                if blended.is_none_or(|(ba, bb, bc, _)| key > (ba, bb, bc)) {
+                    blended = Some((key.0, key.1, key.2, pos));
                 }
             }
         }
         Some(blended.map_or_else(
-            || written.map_or(first.index, |(.., Reverse(index))| index),
-            |(.., index)| index,
+            || written.map_or(first_pos, |(.., pos)| pos),
+            |(.., pos)| pos,
         ))
     }
 
@@ -608,10 +626,30 @@ impl PickTable {
         let Some(target_pos) = self.target_pos else {
             return false;
         };
-        let target = &self.entries[target_pos];
-        if !target.contains(point) {
+        if !self.entries[target_pos].contains(point) {
             return false;
         }
+        self.target_reached_inside_pos(target_pos, point, last_blocker)
+    }
+
+    /// [`Self::target_reached_at`] when the caller already proved `point` lies inside the target's
+    /// quadrilateral and clip. Requires `self.can_fast_path()`.
+    #[must_use]
+    pub fn target_reached_inside(&self, point: Vec2, last_blocker: &mut Option<usize>) -> bool {
+        debug_assert!(self.can_fast_path);
+        let Some(target_pos) = self.target_pos else {
+            return false;
+        };
+        self.target_reached_inside_pos(target_pos, point, last_blocker)
+    }
+
+    #[inline]
+    fn target_reached_inside_pos(
+        &self,
+        target_pos: usize,
+        point: Vec2,
+        last_blocker: &mut Option<usize>,
+    ) -> bool {
         if self.entries.len() == 1 {
             return true;
         }
@@ -629,17 +667,14 @@ impl PickTable {
             }
             return true;
         }
-        let picked = self.pick(point);
-        if picked == Some(target.index) {
+        let Some(winner_pos) = self.pick_pos(point, Some(target_pos)) else {
+            return false;
+        };
+        if winner_pos == target_pos {
             return true;
         }
-        if let Some(winner) = picked
-            && let Some(pos) = self
-                .entries
-                .iter()
-                .position(|e| e.index == winner && e.relation == Relation::BlocksTarget)
-        {
-            *last_blocker = Some(pos);
+        if self.entries[winner_pos].relation == Relation::BlocksTarget {
+            *last_blocker = Some(winner_pos);
         }
         false
     }
@@ -653,19 +688,32 @@ impl PickTable {
         corners: [Vec2; 4],
         last_blocker: &mut Option<usize>,
     ) -> (bool, u64) {
+        self.cell_reached_whole_with_center(center, corners, false, last_blocker)
+    }
+
+    /// [`Self::cell_reached_whole`], skipping the centre probe when `center_reached` is true.
+    #[must_use]
+    pub fn cell_reached_whole_with_center(
+        &self,
+        center: Vec2,
+        corners: [Vec2; 4],
+        center_reached: bool,
+        last_blocker: &mut Option<usize>,
+    ) -> (bool, u64) {
         debug_assert!(self.can_fast_path);
         let Some(target_pos) = self.target_pos else {
-            return (false, 1);
+            return (false, u64::from(!center_reached));
         };
-        if !self.target_reached_at(center, last_blocker) {
+        if !center_reached && !self.target_reached_at(center, last_blocker) {
             return (false, 1);
         }
+        let base_probes = u64::from(!center_reached);
         let target = &self.entries[target_pos];
         if !corners.iter().all(|&corner| target.contains(corner)) {
-            return (false, 2);
+            return (false, base_probes + 1);
         }
         if self.entries.len() == 1 {
-            return (true, 1);
+            return (true, base_probes);
         }
         let min = corners.into_iter().fold(corners[0], Vec2::min);
         let max = corners.into_iter().fold(corners[0], Vec2::max);
@@ -681,15 +729,15 @@ impl PickTable {
                 }
                 if corners.iter().any(|&corner| entry.contains(corner)) {
                     *last_blocker = Some(pos);
-                    return (false, 2);
+                    return (false, base_probes + 1);
                 }
             }
-            return (true, 1);
+            return (true, base_probes);
         }
-        let mut tested = 1_u64;
+        let mut tested = base_probes;
         for corner in corners {
             tested += 1;
-            if !self.target_reached_at(corner, last_blocker) {
+            if !self.target_reached_inside_pos(target_pos, corner, last_blocker) {
                 return (false, tested);
             }
         }

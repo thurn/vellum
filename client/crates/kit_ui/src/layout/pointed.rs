@@ -184,29 +184,65 @@ impl Layer {
     pub fn pointer_target_ids(&self, points: &[Vec2], open: bool) -> Vec<Option<ElementId>> {
         let menu_only = self.menu_only(open);
         let mut found = vec![None; points.len()];
-        let mut left = points.len();
-        if left == 0 {
+        if points.is_empty() {
             return found;
         }
-        self.walk(open, None, &mut |area, (node, rect, branch)| {
+        let mut remaining: Vec<(usize, Vec2)> = points.iter().copied().enumerate().collect();
+        self.walk(open, None, &mut |area, (node, _, branch)| {
             // What the node gives a press does not depend on where in it the press lands.
             let mut target: Option<Option<ElementId>> = None;
-            for (&point, slot) in points.iter().zip(&mut found) {
-                if slot.is_some() || !area.contains(point) {
+            let mut i = 0;
+            while i < remaining.len() {
+                let (slot, point) = remaining[i];
+                if !area.contains(point) {
+                    i += 1;
                     continue;
                 }
-                let id = *target.get_or_insert_with(|| {
-                    self.pointer_target_of(menu_only, node, rect, branch)
-                        .map(|target| target.id)
-                });
+                let id = *target
+                    .get_or_insert_with(|| self.pointer_target_id_of(menu_only, node, branch));
                 if id.is_some() {
-                    *slot = id;
-                    left -= 1;
+                    found[slot] = id;
+                    remaining.swap_remove(i);
+                } else {
+                    break;
                 }
             }
-            left == 0
+            remaining.is_empty()
         });
         found
+    }
+
+    /// The id `pointer_target_of` would return for `node`, skipping `Element::press` clones and
+    /// deferring `tooltip_of` until every cheaper input check fails.
+    fn pointer_target_id_of(
+        &self,
+        menu_only: bool,
+        node: &Node,
+        branch: Branch,
+    ) -> Option<ElementId> {
+        if menu_only && !branch.menu {
+            return None;
+        }
+        let element = &node.element;
+        let menu = matches!(
+            element.anchor,
+            Some(Anchor::Menu(_) | Anchor::Submenu | Anchor::Dropdown)
+        );
+        let scrolls = branch.scroller.is_some_and(|(id, _)| id == node.id);
+        let shown = element.show.is_some();
+        let panel = !branch.passes
+            && !branch.control
+            && (element.role == Role::Player
+                || element.style.background.is_some_and(|color| color[3] > 0)
+                || !element.style.backdrop_filter.is_empty());
+        let takes_input = element.press.is_some()
+            || element.focus
+            || scrolls
+            || menu
+            || panel
+            || shown
+            || self.tooltip_of(&element.name, element.role).is_some();
+        takes_input.then_some(node.id)
     }
 
     /// Whether context menus and dropdown lists own presses within their bounds, including

@@ -3,7 +3,8 @@
 use kit_frame::frame::Frame;
 
 use kit_scene::focus_search::initial;
-use kit_scene::targets::{Group, Scope, focus_targets, no_table};
+use kit_scene::hit::Scratch;
+use kit_scene::targets::{Group, Listing, Scope, focus_targets_into, no_table};
 
 use crate::agent::{Checked, Context, Rule, checks, navigable};
 
@@ -26,6 +27,11 @@ impl Player {
         let mut context = context.clone();
         self.look(true);
         let mut kept = Vec::new();
+        let mut targets = Vec::new();
+        let mut listing = Listing::with_cache();
+        let mut reach_scratch = Scratch::default();
+        let mut prev_reachable: Option<(f32, bool)> = None;
+        let mut prev_nav: Option<(Option<usize>, bool)> = None;
         for time in times {
             self.seek(time);
             context.at = time;
@@ -35,14 +41,40 @@ impl Player {
             checked.judged.frame(frame, &context);
             checked.judged.lines(&kept, frame);
             // A story has no table and no modal scope, so every flat control is a target.
-            let targets = focus_targets(frame, Scope::Screen, &no_table);
+            focus_targets_into(frame, Scope::Screen, &no_table, &mut targets, &mut listing);
             let first = initial(&targets, Group::Edge, |_| true, None);
             checked
                 .judged
                 .add(Rule::Navigable, navigable::judged(frame, &targets));
-            for fault in checks::check(frame, &context)
+            let skip_reachable = listing.cache_hit()
+                && prev_reachable == Some((context.checks.target_points, false));
+            let mut reuse = checks::ReachableReuse {
+                skip_reachable,
+                overlaps: listing.resting_overlaps(frame),
+                free_rects: listing.resting_free_rects(frame),
+                scratch: &mut reach_scratch,
+            };
+            let frame_faults = checks::check_with(frame, &context, &mut reuse);
+            if !skip_reachable {
+                let had = frame_faults.iter().any(|f| f.rule == Rule::Reachable);
+                prev_reachable = Some((context.checks.target_points, had));
+            }
+            let nav_faults = if listing.cache_hit() && prev_nav == Some((first, false)) {
+                Vec::new()
+            } else {
+                let found = navigable::navigable_with_overlaps(
+                    frame,
+                    &targets,
+                    first,
+                    &context,
+                    listing.overlaps_if_valid(),
+                );
+                prev_nav = Some((first, !found.is_empty()));
+                found
+            };
+            for fault in frame_faults
                 .into_iter()
-                .chain(navigable::navigable(frame, &targets, first, &context))
+                .chain(nav_faults)
                 .chain(checks::lines_hold(&kept, frame, &context))
             {
                 if !checked.faults.iter().any(|previous| {
