@@ -97,6 +97,7 @@ mod tests {
             Pins {
                 machine: Some("host".to_owned()),
                 provider: Some("codex".to_owned()),
+                ..Pins::default()
             }
         );
         assert_eq!(

@@ -10,6 +10,7 @@ use ignite_core::config::Os;
 use ignite_core::dispatch::{ReadyTicket, RequiredFamily, SavedWork};
 use ignite_core::dispatch_pressure::{RESOURCE_DRAIN_WAIT, drain_paused};
 
+use ignite_core::protocol::cloud::CloudProvider;
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{meta, tickets};
@@ -152,6 +153,7 @@ impl Snapshot {
         if !self.enabled
             || t.pins.machine.is_some()
             || t.pins.provider.is_some()
+            || t.pins.refused_by(CloudProvider::Codex.as_str())
             || t.saved_work != SavedWork::None
             || class(&t.files) != "cards"
             || self.blocked(t, Some(Os::Linux), true).is_some()

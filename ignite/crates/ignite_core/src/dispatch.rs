@@ -231,6 +231,7 @@ impl ReadyTicket {
             && self.saved_files.is_empty()
             && self.pins.machine.is_none()
             && self.pins.provider.is_none()
+            && self.pins.refused.is_empty()
             && self.id.parent().is_some()
             && !self.explicit_families
             && !self.files.is_empty()

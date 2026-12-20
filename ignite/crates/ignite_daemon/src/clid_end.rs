@@ -112,6 +112,7 @@ impl CliDaemon {
         );
         if let Some(fallback) = &row.fallback_prompt
             && end != TurnEnd::Clean
+            && !matches!(end, TurnEnd::ContentRefused { .. })
             && !credit_failure
             && repeated.is_none()
         {
@@ -288,6 +289,7 @@ impl CliDaemon {
             Action::Release { note } => {
                 if let (Some(session), Some(ticket)) = (&slot.session, &slot.ticket) {
                     let cause = match end {
+                        TurnEnd::ContentRefused { .. } => ReleaseCause::ContentRefused,
                         TurnEnd::PlanLimit { .. } => ReleaseCause::PlanLimit,
                         TurnEnd::Hold { .. } => ReleaseCause::CliHold,
                         _ => ReleaseCause::TakenBack,

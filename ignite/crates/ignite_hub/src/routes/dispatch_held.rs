@@ -199,7 +199,7 @@ impl<'a> Fallback<'a> {
         let tier = label(&ticket.labels, "tier:");
         match providers {
             Providers::Reported { offers, loads } => {
-                mix::choose(loads, offers, tier, ticket.pins.provider.as_deref()).is_ok()
+                mix::choose(loads, offers, tier, &ticket.pins).is_ok()
             }
             Providers::Legacy(names) => names.iter().any(|name| {
                 ticket.pins.admits_provider(name)

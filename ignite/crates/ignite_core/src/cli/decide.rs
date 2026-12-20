@@ -13,8 +13,7 @@
 //!    [`BACK_OFF_SECONDS`]. For insufficient API credits, the daemon holds the provider before
 //!    deciding the turn, then releases the ticket once its commands finish. Other holds park
 //!    the slot with its ticket.
-//! 4. A clean, interrupted or plan-limit end after which the session no longer holds its ticket
-//!    frees the slot: the ticket was landed, released or closed.
+//! 4. For all remaining ends, a session that no longer holds its ticket frees the slot.
 //! 5. A clean end with the ticket held waits for the session's running `ignite` verb, else
 //!    resumes with uncollected results and waiting messages, if any. An idle end resumes once
 //!    with [`block_text`], and a second idle end releases the ticket with the last message.
@@ -23,6 +22,7 @@
 //!    between them, which releases the ticket. The daemon sends the justiciar report that goes with that release.
 //! 7. A plan-limit end releases the ticket. The daemon records the window's 100% sample for
 //!    Claude or starts a CLI hold for the affected provider.
+//! 8. A content refusal releases the ticket with the reason and leaves the app available.
 //!
 //! Two guards then apply to what the rules chose:
 //!
@@ -97,6 +97,9 @@ fn by_the_rules(slot: &Slot, end: &TurnEnd, facts: &Facts) -> Action {
         }
         TurnEnd::Hold { reason, message } => hold(*reason, message, facts),
         _ if !facts.ticket_held => Action::Free,
+        TurnEnd::ContentRefused { message } => Action::Release {
+            note: format!("The provider refused this ticket's content: {message}"),
+        },
         TurnEnd::Clean => clean(slot, facts),
         TurnEnd::Interrupted => interrupted(facts),
         TurnEnd::PlanLimit { window } => Action::Release {
@@ -256,6 +259,7 @@ fn slot_name(slot: &Slot) -> String {
 /// The end's kind, for reports.
 fn end_name(end: &TurnEnd) -> &'static str {
     match end {
+        TurnEnd::ContentRefused { .. } => "content refused",
         TurnEnd::Clean => "clean",
         TurnEnd::Interrupted => "interrupted",
         TurnEnd::PlanLimit { .. } => "plan limit",

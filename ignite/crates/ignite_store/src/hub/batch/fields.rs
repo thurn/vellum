@@ -246,9 +246,26 @@ pub(super) fn edits(
         next.retain(|label| !remove_labels.contains(label));
         next
     });
-    let metadata = (!set_meta.is_empty() || !unset_meta.is_empty()).then(|| {
+    let revised = ticket
+        .metadata
+        .contains_key(ignite_core::pins::CONTENT_REFUSALS)
+        && set.is_some_and(|fields| {
+            [
+                (&fields.title, &ticket.title),
+                (&fields.body, &ticket.body),
+                (&fields.acceptance, &ticket.acceptance),
+                (&fields.design, &ticket.design),
+                (&fields.notes, &ticket.notes),
+            ]
+            .iter()
+            .any(|(new, old)| new.as_ref().is_some_and(|value| value != *old))
+        });
+    let metadata = (revised || !set_meta.is_empty() || !unset_meta.is_empty()).then(|| {
         let base = set.and_then(|s| s.metadata.clone());
         let mut next = base.unwrap_or_else(|| ticket.metadata.clone());
+        if revised {
+            next.remove(ignite_core::pins::CONTENT_REFUSALS);
+        }
         next.extend(set_meta.clone());
         for key in unset_meta {
             next.remove(key);

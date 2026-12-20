@@ -432,12 +432,18 @@ fn has_usable_provider(loads: &[ProviderLoad], room: &Room) -> bool {
     if room.providers.is_empty() {
         return false;
     }
-    if ignite_core::mix::choose(loads, &room.providers, None, None).is_ok() {
+    if ignite_core::mix::choose(loads, &room.providers, None, &Pins::default()).is_ok() {
         return true;
     }
     room.providers.iter().any(|offer| {
         offer.tiers.iter().any(|tier| {
-            ignite_core::mix::choose(loads, &room.providers, Some(tier.as_str()), None).is_ok()
+            ignite_core::mix::choose(
+                loads,
+                &room.providers,
+                Some(tier.as_str()),
+                &Pins::default(),
+            )
+            .is_ok()
         })
     })
 }

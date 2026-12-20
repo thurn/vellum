@@ -686,3 +686,70 @@ fn a_counted_release_leaves_no_session_to_continue() {
     let (_, fresh) = post(&mut conn, "/next", &cygnus_asks(), at(20.0));
     assert_eq!(fresh["ticket"], id);
 }
+
+fn refuse_content(conn: &mut Connection, id: &str) {
+    let worker = "cli-codex-1234abcd";
+    assert_eq!(post(conn, "/claims", &claim(id, worker), at(1.0)).0, 200);
+    let mut body = release(id, worker);
+    body["cause"] = json!("content-refused");
+    body["reason"] = json!("flagged for possible cybersecurity risk");
+    assert_eq!(post(conn, "/release", &body, at(2.0)).0, 200);
+}
+
+#[test]
+fn a_content_refusal_skips_only_that_provider_without_counting_a_worker_failure() {
+    let mut conn = two_machines();
+    let id = file(&mut conn, &[("declined", &[], &[])]).remove(0);
+    let id = id.as_str();
+    refuse_content(&mut conn, id);
+    let ticket = tickets::load(&conn, id).unwrap().unwrap();
+    assert!(!ticket.metadata.contains_key("last_holder"));
+    assert!(hub::releases::of(&conn, id).unwrap().releases.is_empty());
+
+    let mut only_codex = jarvis_room();
+    only_codex["room"]["providers"]
+        .as_array_mut()
+        .unwrap()
+        .remove(0);
+    assert_eq!(
+        post(&mut conn, "/next", &only_codex, at(3.0)),
+        (200, Value::Null)
+    );
+    let legacy = free_app(&["local_codex"], "codex");
+    assert_eq!(
+        post(&mut conn, "/next", &legacy, at(4.0)),
+        (200, Value::Null)
+    );
+
+    let (_, next) = post(&mut conn, "/next", &jarvis_room(), at(5.0));
+    assert_eq!(next["ticket"], id, "{next}");
+    assert_eq!(next["provider"], "claude");
+    let other = file(&mut conn, &[("other", &[], &[])]).remove(0);
+    let (_, fresh) = post(&mut conn, "/next", &only_codex, at(6.0));
+    assert_eq!(fresh["ticket"], other.as_str(), "{fresh}");
+    assert_eq!(fresh["provider"], "codex");
+}
+
+#[test]
+fn a_provider_pin_waits_for_revised_content_after_a_refusal() {
+    let mut conn = two_machines();
+    let id = file(&mut conn, &[("declined", &[], &[])]).remove(0);
+    let id = id.as_str();
+    set(&conn, id, "labels", r#"["provider:codex"]"#);
+    refuse_content(&mut conn, id);
+    assert_eq!(
+        post(&mut conn, "/next", &jarvis_room(), at(3.0)),
+        (200, Value::Null)
+    );
+    let revised: BatchRequest = serde_json::from_value(json!({"ops": [
+        {"op": "update", "id": id, "set": {"body": "Revised task description"}},
+    ]}))
+    .unwrap();
+    assert!(matches!(
+        batch::apply(&mut conn, &revised, "planner", "m-1", at(4.0)).unwrap(),
+        batch::BatchOutcome::Applied(_)
+    ));
+    let (_, next) = post(&mut conn, "/next", &jarvis_room(), at(5.0));
+    assert_eq!(next["ticket"], id, "{next}");
+    assert_eq!(next["provider"], "codex");
+}

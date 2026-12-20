@@ -4,10 +4,15 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Ticket metadata listing the providers that refused the ticket's current text.
+pub const CONTENT_REFUSALS: &str = "content_refusals";
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Pins {
     pub machine: Option<String>,
     pub provider: Option<String>,
+    /// A refusal applies only to this ticket. Children do not inherit it.
+    pub refused: Vec<String>,
 }
 
 impl Pins {
@@ -17,10 +22,18 @@ impl Pins {
             .is_none_or(|pin| pin.eq_ignore_ascii_case(machine))
     }
 
+    pub fn refused_by(&self, provider: &str) -> bool {
+        self.refused
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(provider))
+    }
+
     pub fn admits_provider(&self, provider: &str) -> bool {
-        self.provider
-            .as_deref()
-            .is_none_or(|pin| pin.eq_ignore_ascii_case(provider))
+        !self.refused_by(provider)
+            && self
+                .provider
+                .as_deref()
+                .is_none_or(|pin| pin.eq_ignore_ascii_case(provider))
     }
 
     /// Whether the ticket is pinned to `provider` itself, not merely admitted by having no pin.
@@ -85,6 +98,7 @@ pub fn from_labels(labels: &[String]) -> Pins {
     Pins {
         machine: first_value(labels, "machine:"),
         provider: first_value(labels, "provider:"),
+        ..Pins::default()
     }
 }
 
@@ -106,7 +120,8 @@ mod tests {
             from_labels(&labels),
             Pins {
                 machine: Some("host".to_owned()),
-                provider: Some("codex".to_owned())
+                provider: Some("codex".to_owned()),
+                ..Pins::default()
             }
         );
         assert_eq!(from_labels(&["tier:opus".to_owned()]), Pins::default());

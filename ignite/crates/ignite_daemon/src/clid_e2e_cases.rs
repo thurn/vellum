@@ -308,6 +308,29 @@ fn cli_e2e_a_row_an_older_build_wrote_is_read_and_continued() {
 }
 
 #[test]
+fn cli_e2e_a_content_refusal_releases_immediately_without_holding_the_app() {
+    let rig = Rig::new("content-refused");
+    let message = "This content was flagged for possible cybersecurity risk.";
+    rig.script(
+        1,
+        &[
+            codex_init("refused"),
+            Emit(json!({"type": "turn.failed", "error": {"message": message}})),
+            ExitWith(1),
+        ],
+    );
+    let session = rig.begin_on("fake", "");
+    rig.wait_turn(&session, 1);
+    rig.daemon.step().unwrap();
+
+    assert!(matches!(rig.releases().as_slice(),
+        [(ReleaseCause::ContentRefused, note)] if note.contains(message)));
+    assert!(rig.daemon.slots("fake").is_empty());
+    assert!(rig.daemon.held("fake").is_none());
+    assert_eq!(rig.invocations(), 1);
+}
+
+#[test]
 fn cli_e2e_a_plan_limit_releases_the_ticket_and_starts_the_usage_hold() {
     let rig = Rig::new("limit");
     let resets = START / 1000 + 3600;

@@ -114,7 +114,7 @@ pub(super) fn choose<'a>(
         loads,
         &room.providers,
         label(&ticket.labels, "tier:"),
-        ticket.pins.provider.as_deref(),
+        &ticket.pins,
     )
 }
 

@@ -175,6 +175,8 @@ pub enum ReleaseCause {
     PlanLimit,
     /// The worker's app was put on hold on its machine, for example because it was logged out.
     CliHold,
+    /// The provider rejected this ticket's content. A different provider may take it.
+    ContentRefused,
     /// The worker's machine went offline.
     Offline,
     /// The machine is reporting, but the worker has no resumable slot.
@@ -251,6 +253,7 @@ impl ReleaseCause {
             ReleaseCause::TakenBack => "taken-back",
             ReleaseCause::PlanLimit => "plan-limit",
             ReleaseCause::CliHold => "cli-hold",
+            ReleaseCause::ContentRefused => "content-refused",
             ReleaseCause::Offline => "offline",
             ReleaseCause::WorkerGone => "worker-gone",
             ReleaseCause::Emergency => "emergency",
@@ -305,6 +308,7 @@ mod tests {
             ReleaseCause::TakenBack,
             ReleaseCause::PlanLimit,
             ReleaseCause::CliHold,
+            ReleaseCause::ContentRefused,
             ReleaseCause::Offline,
             ReleaseCause::WorkerGone,
             ReleaseCause::Emergency,
@@ -325,6 +329,7 @@ mod tests {
     #[test]
     fn a_cause_reads_back_as_written_and_an_unknown_one_is_not_counted() {
         for cause in [
+            ReleaseCause::ContentRefused,
             ReleaseCause::PlanLimit,
             ReleaseCause::TakenBack,
             ReleaseCause::LandingFreeze,

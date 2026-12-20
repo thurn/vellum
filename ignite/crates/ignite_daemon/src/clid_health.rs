@@ -750,7 +750,9 @@ fn hold_cause(end: &TurnEnd) -> (HoldReason, String) {
             HoldReason::NoFirstLine,
             "the probe turn printed no result".to_owned(),
         ),
-        TurnEnd::Unknown { why } => (HoldReason::ApiError, format!("probe turn: {why}")),
+        TurnEnd::ContentRefused { message: why } | TurnEnd::Unknown { why } => {
+            (HoldReason::ApiError, format!("probe turn: {why}"))
+        }
         TurnEnd::PlanLimit { .. } => (HoldReason::PlanLimit, PLAN_LIMIT_MESSAGE.to_owned()),
         TurnEnd::Clean => (
             HoldReason::ApiError,

@@ -338,13 +338,7 @@ impl Peer {
                     .build_space
                     .is_none_or(|space| space.free == 0));
         let tier = dispatch::label(&ticket.labels, "tier:");
-        let provider = mix::choose(
-            &self.loads,
-            &self.offers,
-            tier,
-            ticket.pins.provider.as_deref(),
-        )
-        .ok()?;
+        let provider = mix::choose(&self.loads, &self.offers, tier, &ticket.pins).ok()?;
         Some(MachineView {
             name: &self.name,
             os: self.os,

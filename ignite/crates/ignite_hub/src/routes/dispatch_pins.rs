@@ -42,6 +42,7 @@ pub(super) fn effective(
         let temporary_label =
             (reverted && affinity.added_label).then_some(affinity.machine_label.as_str());
         let mut pins = pins::of_excluding(conn, ticket.id.as_str(), temporary_label)?;
+        pins.refused = super::super::releasing::content_refusals(ticket);
         let live = heard.contains(&machine.to_ascii_lowercase())
             && (!(ticket.fallback || reverted)
                 || now.seconds_since(ready_since(conn, ticket)?) < BUSY_FALLBACK_SECONDS);
@@ -55,7 +56,7 @@ pub(super) fn effective(
             }
             return Ok(pins);
         }
-        if live {
+        if live && !pins.refused_by(&affinity.landing.provider) {
             pins.machine = Some(machine.to_owned());
             pins.provider = Some(affinity.landing.provider);
         } else {
@@ -66,6 +67,7 @@ pub(super) fn effective(
         return Ok(pins);
     }
     let mut pins = pins::of(conn, ticket.id.as_str())?;
+    pins.refused = super::super::releasing::content_refusals(ticket);
     if ticket.fallback
         && let Some(name) = pins.machine.as_deref()
         && !name.eq_ignore_ascii_case(CLOUD_MACHINE)

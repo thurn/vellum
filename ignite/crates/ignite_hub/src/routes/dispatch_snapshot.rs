@@ -123,7 +123,7 @@ fn project_next_start(
             &loads,
             offered,
             dispatch::label(&ticket.labels, "tier:"),
-            ticket.pins.provider.as_deref(),
+            &ticket.pins,
         )
         .map(|_| ())
     };

@@ -22,6 +22,7 @@ use ignite_core::dispatch::{self, RequiredFamily};
 use ignite_core::fleet::MachineState;
 use ignite_core::machine_speed::{LANDING_FASTER_BY as FASTER_BY, Speed};
 use ignite_core::mix;
+use ignite_core::pins::Pins;
 use ignite_core::protocol::hub::landing_move::{
     LandingMove, LandingMoveReply, MoveTarget, PassedOver,
 };
@@ -175,7 +176,7 @@ fn target(
             } else if report.build_space.is_none_or(|space| space.free == 0) {
                 Some("has no free build slot".to_owned())
             } else {
-                mix::choose(&loads, &offers, tier, None)
+                mix::choose(&loads, &offers, tier, &Pins::default())
                     .err()
                     .map(|why| format!("offers no provider for the ticket ({why})"))
             }

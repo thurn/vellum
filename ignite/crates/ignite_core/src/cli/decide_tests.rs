@@ -256,6 +256,17 @@ fn every_rule_and_boundary_chooses_its_action() {
             Parks,
         ),
         (
+            "a content refusal releases the ticket with the provider's reason",
+            running.clone(),
+            TurnEnd::ContentRefused {
+                message: "policy violation".into(),
+            },
+            facts(),
+            Is(Action::Release {
+                note: "The provider refused this ticket's content: policy violation".to_owned(),
+            }),
+        ),
+        (
             "plan limit: release naming the window",
             running.clone(),
             TurnEnd::PlanLimit {
@@ -408,6 +419,9 @@ fn every_rule_and_boundary_chooses_its_action() {
 fn every_end_in_every_state_returns_an_action() {
     let ends = [
         TurnEnd::Clean,
+        TurnEnd::ContentRefused {
+            message: "policy".into(),
+        },
         TurnEnd::Interrupted,
         TurnEnd::PlanLimit { window: None },
         TurnEnd::Hold {

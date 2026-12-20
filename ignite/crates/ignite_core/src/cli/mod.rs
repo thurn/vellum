@@ -237,6 +237,11 @@ pub enum TurnEnd {
     Interrupted,
     /// The plan's limit was reached in `window`, when the stream named one.
     PlanLimit { window: Option<String> },
+    /// The provider refused this ticket's content. Other tickets can still use the app.
+    ContentRefused {
+        #[serde(default)]
+        message: String,
+    },
     /// The failure is not the session's: the slot is parked and the app goes on a CLI hold.
     Hold {
         #[serde(default)]
@@ -403,7 +408,14 @@ mod tests {
     /// default when it is missing, and a variant with no other field reads from its tag alone.
     #[test]
     fn every_field_of_a_stored_turn_end_has_a_default() {
-        for kind in ["clean", "interrupted", "plan_limit", "hold", "unknown"] {
+        for kind in [
+            "clean",
+            "interrupted",
+            "plan_limit",
+            "content_refused",
+            "hold",
+            "unknown",
+        ] {
             let json = format!(r#"{{"kind":"{kind}"}}"#);
             serde_json::from_str::<TurnEnd>(&json)
                 .unwrap_or_else(|e| panic!("{json} does not read as a TurnEnd: {e}"));
@@ -414,6 +426,9 @@ mod tests {
             TurnEnd::Clean,
             TurnEnd::Interrupted,
             TurnEnd::PlanLimit { window: None },
+            TurnEnd::ContentRefused {
+                message: "policy".to_owned(),
+            },
             TurnEnd::Hold {
                 reason: HoldReason::default(),
                 message: String::new(),

@@ -139,6 +139,7 @@ impl Fastest {
             };
             let provider = &affinity.landing.provider;
             if ticket.pins.provider.is_none()
+                && ticket.pins.admits_provider(provider)
                 && self.is_affinity_machine(affinity)
                 && offered.iter().any(|app| app.eq_ignore_ascii_case(provider))
             {

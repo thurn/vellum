@@ -253,6 +253,15 @@ fn classify_failure(message: &str) -> TurnEnd {
         message: message.to_string(),
     };
     if has(&[
+        "flagged for possible cybersecurity risk",
+        "apply for daybreak access",
+        "content_policy_violation",
+        "violates our content policy",
+    ]) {
+        TurnEnd::ContentRefused {
+            message: message.to_owned(),
+        }
+    } else if has(&[
         "model_not_found",
         "model is not supported",
         "does not exist",
@@ -538,6 +547,24 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn a_policy_refusal_preserves_the_reason_even_inside_a_stream_error() {
+        for message in [
+            "stream disconnected: This content was flagged for possible cybersecurity risk.",
+            "Apply for Daybreak access before retrying.",
+            "content_policy_violation",
+            "This request violates our content policy.",
+        ] {
+            let output = serde_json::json!({"type": "turn.failed", "error": {"message": message}});
+            assert_eq!(
+                end(&output.to_string(), Some(1)),
+                TurnEnd::ContentRefused {
+                    message: message.to_owned()
+                }
+            );
+        }
     }
 
     #[test]

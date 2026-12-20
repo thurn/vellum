@@ -94,6 +94,7 @@ fn ineligible_machines_have_no_cost() {
     ready.pins = Pins {
         machine: Some("one".into()),
         provider: Some("codex".into()),
+        ..Pins::default()
     };
     let ticket = ticket(&ready);
     let room = CapacityReport {

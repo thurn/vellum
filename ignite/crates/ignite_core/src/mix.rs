@@ -3,6 +3,7 @@
 use std::cmp::Ordering;
 
 use crate::fleet::ProviderSetting;
+use crate::pins::Pins;
 use crate::plan_usage::{Hold, model_for_tier};
 use crate::protocol::hub::ProviderOffer;
 
@@ -22,7 +23,7 @@ pub fn choose<'a>(
     loads: &'a [ProviderLoad],
     offered: &[ProviderOffer],
     tier: Option<&str>,
-    pinned: Option<&str>,
+    pins: &Pins,
 ) -> Result<&'a str, String> {
     let mut best = None;
     let mut best_fallback = None;
@@ -34,7 +35,7 @@ pub fn choose<'a>(
         } else {
             &mut best
         };
-        match blocker(load, offer, tier, pinned) {
+        match blocker(load, offer, tier, pins) {
             Some(reason) => reasons.push(reason),
             None if slot.is_none_or(|other| compare(load, other).is_lt()) => *slot = Some(load),
             None => {}
@@ -68,14 +69,17 @@ fn blocker(
     load: &ProviderLoad,
     offer: Option<&ProviderOffer>,
     tier: Option<&str>,
-    pinned: Option<&str>,
+    pins: &Pins,
 ) -> Option<String> {
     let name = &load.name;
-    if pinned.is_some_and(|pin| !pin.eq_ignore_ascii_case(name)) {
+    if pins.refused_by(name) {
+        return Some(format!("{name} refused this ticket's content"));
+    }
+    if !pins.admits_provider(name) {
         return Some(format!("{name} is excluded by the provider pin"));
     }
     // A pin to another provider returned above, so a pin here names this provider.
-    if !load.setting.takes_ticket(pinned.is_some()) {
+    if !load.setting.takes_ticket(pins.provider.is_some()) {
         return Some(format!("{name} is {}", load.setting.state()));
     }
     let Some(offer) = offer else {
@@ -137,19 +141,36 @@ mod tests {
         // The fallback has fewer tickets per share, but a plan provider with room wins.
         let mut loads = [load("api", true, false), load("plan", false, false)];
         loads[1].in_progress = 5;
-        assert_eq!(choose(&loads, &offers, Some("light"), None), Ok("plan"));
+        assert_eq!(
+            choose(&loads, &offers, Some("light"), &Pins::default()),
+            Ok("plan")
+        );
 
         let loads = [load("api", true, false), load("plan", false, true)];
-        assert_eq!(choose(&loads, &offers, Some("light"), None), Ok("api"));
+        assert_eq!(
+            choose(&loads, &offers, Some("light"), &Pins::default()),
+            Ok("api")
+        );
 
         let loads = [load("api", true, true), load("plan", false, true)];
-        assert!(choose(&loads, &offers, Some("light"), None).is_err());
+        assert!(choose(&loads, &offers, Some("light"), &Pins::default()).is_err());
     }
 
     #[test]
     fn a_ticket_pinned_to_a_fallback_provider_goes_to_it() {
         let offers = [offer("api"), offer("plan")];
         let loads = [load("api", true, false), load("plan", false, false)];
-        assert_eq!(choose(&loads, &offers, None, Some("api")), Ok("api"));
+        assert_eq!(
+            choose(
+                &loads,
+                &offers,
+                None,
+                &Pins {
+                    provider: Some("api".into()),
+                    ..Pins::default()
+                }
+            ),
+            Ok("api")
+        );
     }
 }

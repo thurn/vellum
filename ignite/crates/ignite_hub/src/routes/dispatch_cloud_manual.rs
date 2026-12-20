@@ -222,6 +222,12 @@ pub(super) fn ready_refusal(
     {
         return Some(format!("{ticket} is pinned to machine {pin}"));
     }
+    if ready.pins.refused_by(provider.as_str()) {
+        return Some(format!(
+            "{} refused the content of {ticket}",
+            provider.as_str()
+        ));
+    }
     if let Some(pin) = &ready.pins.provider
         && !ready.pins.admits_provider(provider.as_str())
     {

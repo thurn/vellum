@@ -31,7 +31,7 @@ use ignite_core::config::Os;
 
 use ignite_core::dispatch::JUSTICIAR;
 use ignite_core::ids::{MachineId, SessionId, TicketId};
-use ignite_core::pins::machine_label;
+use ignite_core::pins::{CONTENT_REFUSALS, machine_label};
 use ignite_core::protocol::emergency::{Emergency, EmergencyScope};
 use ignite_core::protocol::hub::{LastHolder, Release, ReleaseCause};
 use ignite_core::protocol::tickets::{Operation, Status, Ticket, TicketFields};
@@ -52,6 +52,15 @@ use crate::upkeep::{freeze, justiciar, last_holder, regressions};
 
 /// The ticket's saved work was released after the daemon refused its landing.
 pub(super) const LANDING_RETRY: &str = "landing_retry";
+
+/// Providers that declined the ticket. A change to the ticket text clears this list.
+pub(super) fn content_refusals(ticket: &Ticket) -> Vec<String> {
+    ticket
+        .metadata
+        .get(CONTENT_REFUSALS)
+        .and_then(|value| serde_json::from_value(value.clone()).ok())
+        .unwrap_or_default()
+}
 
 pub(super) fn landing_freeze(
     conn: &Connection,
@@ -323,6 +332,27 @@ fn release_update(
         }
     }
     let (mut set_meta, mut unset_meta) = saved_work_metadata(ticket, release);
+    if release.cause == ReleaseCause::ContentRefused {
+        // The claim records the configured provider, which can differ from the CLI dialect.
+        let claimed: Option<String> = conn
+            .query_row(
+                "SELECT provider FROM tickets WHERE id = ?1",
+                [ticket.id.as_str()],
+                |row| row.get(0),
+            )
+            .map_err(sql_failure)?;
+        let mut refused = content_refusals(ticket);
+        if let Some(provider) = claimed
+            .as_deref()
+            .or_else(|| ignite_core::protocol::tickets::cli_provider(&release.session))
+            && !refused
+                .iter()
+                .any(|name| name.eq_ignore_ascii_case(provider))
+        {
+            refused.push(provider.to_owned());
+            set_meta.insert(CONTENT_REFUSALS.to_owned(), json!(refused));
+        }
+    }
     let (mark, unmark) = freeze_holds::metadata(ticket, held);
     set_meta.extend(mark);
     unset_meta.extend(unmark);
