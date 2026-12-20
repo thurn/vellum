@@ -30,13 +30,19 @@ fn table_in(renderer: &mut Renderer, scene: TableScene, tier: Tier, shake: Vec2)
 }
 
 #[test]
-fn both_tiers_draw_the_brass_wheels_and_the_enamel_on_the_same_device() {
+fn both_tiers_draw_the_brass_wheels_and_steel_dial_on_the_same_device() {
     for limits in BOTH {
         let mut renderer = renderer(limits);
         for tier in [Tier::Baseline, Tier::Enhanced, Tier::Baseline] {
             let still = table(&mut renderer, tier, Vec2::ZERO);
-            let [r, g, b] = still.at(160, 90);
-            assert!(b > r && r > g, "{limits:?} {tier:?} lost the enamel");
+            // Sample the plate away from the divider and the brass rims.
+            for (x, y) in [(96, 50), (160, 68), (224, 130)] {
+                let [r, g, b] = still.at(x, y);
+                assert!(
+                    r > 24 && r <= g && g <= b && b - r < 14,
+                    "{limits:?} {tier:?} expected gray steel at {x},{y}, saw {r},{g},{b}"
+                );
+            }
             let still = &still;
             for side in [0..50, 270..320] {
                 let brass = side

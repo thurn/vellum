@@ -1,4 +1,4 @@
-//! Sliding enamel leaves on toothed racks. The fixed deck hides their inner
+//! Sliding steel leaves on toothed racks. The fixed deck hides their inner
 //! ends. The clear coat is at zero and the gears sit below the leaves.
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
@@ -206,7 +206,7 @@ impl Movement {
 
     // A single window on the upper left leaves a solid plate under the
     // opponent's piles on the right. On layouts with piles on the left,
-    // an enamel shutter slides between the glass and the train.
+    // a steel shutter slides between the glass and the train.
     fn upper(&mut self) {
         self.slide = 2.;
         let (start, end, depth) = (179., 453., 68.);

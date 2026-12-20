@@ -81,9 +81,9 @@ impl Scene {
         let draw = frame.draws[..frame.opaque as usize]
             .iter()
             .find(|d| d.is_tabletop() && d.cradle().is_none());
-        // Use some of the extra width between the clock and the piles
-        // on wide screens, so the library need not cover the entire train.
-        let offset = (edge.x - 515.) * 0.60;
+        // Keep the upper train a fixed distance from the left edge as the
+        // table widens. The shutter still travels in the train's coordinates.
+        let offset = edge.x - model::POCKET - 30.;
         let cover = draw.map_or(0., |d| {
             if d.params[0] == 0. {
                 return 0.;

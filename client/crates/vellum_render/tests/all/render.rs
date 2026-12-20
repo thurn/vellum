@@ -534,7 +534,7 @@ fn twenty_cards_with_three_raised_draw_in_perspective() {
             let p = camera.to_screen(point);
             picture.at(p.x as u32, p.y as u32)
         };
-        // The green enamel stays visible beyond the cards and darkens under them.
+        // The steel dial stays visible beyond the cards and darkens under them.
         let cloth = pixel(cloth_point);
         assert!(
             cloth[1] > cloth[0] && cloth[2] > cloth[0],

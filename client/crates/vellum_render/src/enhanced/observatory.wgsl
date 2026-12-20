@@ -84,8 +84,26 @@ fn line_at(d: f32, width: f32, pixel: f32) -> f32 {
     return 1.0-smoothstep(max(0.,width-pixel*0.5),width+pixel*0.7,abs(d));
 }
 
-// Guilloche on the plate echoes the two apertures. The fine cuts disappear
-// at a distance and the gold leaf ends well short of the middle rows.
+// A sunburst brushing catches the softbox in two opposing fans. Filter
+// the fine radial cuts near the centre, where a pixel spans many grooves.
+fn brushed_steel(p: vec2<f32>, pixel: f32, grain: f32) -> vec3<f32> {
+    let distance = length(p);
+    let radial = p / max(distance,1.);
+    let angle = atan2(p.y,p.x);
+    let sheen = abs(dot(radial,vec2<f32>(-0.820,0.572)));
+    let bounce = abs(dot(radial,vec2<f32>(0.572,0.820)));
+    let grain_scale = distance / pixel;
+    let brush = (mottling(vec2<f32>(angle*152.,distance*0.019))-0.5)
+        * smoothstep(85.,240.,grain_scale)
+        + (mottling(vec2<f32>(angle*388.,distance*0.033))-0.5)
+        * smoothstep(260.,570.,grain_scale);
+    let polish = 0.046 + smoothstep(9.,135.,distance) *
+        (0.055*pow(sheen,10.)+0.025*pow(bounce,18.)+0.011*pow(sheen,68.));
+    let lathe = 0.022*cos(distance*2.7)*(1.-smoothstep(0.6,1.2,pixel));
+    return vec3<f32>(0.92,0.97,1.)*polish*(1.+0.16*brush+0.10*grain+lathe);
+}
+
+// The dial has a fine silver minute track around each winding wheel.
 fn dial(local: vec2<f32>, pixel: f32, grain: f32, leaf: bool) -> vec3<f32> {
     // Only the fixed plate grows between the two openings. Keep its grain at
     // the same pitch and measure the engraving from the nearer wheel.
@@ -95,16 +113,9 @@ fn dial(local: vec2<f32>, pixel: f32, grain: f32, leaf: bool) -> vec3<f32> {
     let a = atan2(q.y,q.x);
     let radius = lit.upper.w;
     let edge = 1.-smoothstep(radius,radius+112.,r);
-    let wave = 9.*cos(32.*a);
-    let lathe = cos(1.12*(r+wave))*cos(1.12*(r-wave));
-    let cloud = mottling(local*0.008) + 0.52*mottling(local*0.035)+0.23*mottling(local*0.14)-0.875;
-    let silk = 0.5+0.5*cos(0.8*p.y+sin(local.x*0.07)*1.6);
-    let enamel = mix(vec3<f32>(0.019,0.016,0.042),vec3<f32>(0.058,0.036,0.112),
-        clamp(0.38+cloud*0.58+0.27*sin(0.006*local.x+0.004*p.y),0.,1.));
-    let engraving = (0.045+0.22*edge)*lathe*(1.-smoothstep(0.72,1.55,pixel));
-    let body = enamel*(0.97+0.21*grain+0.35*cloud+engraving+0.044*silk);
-    // A burnished line in the fixed deck marks the slot. The nested
-    // arcs and the lozenges are cut into the moving leaf itself.
+    let body = brushed_steel(local,pixel,grain);
+    // A burnished line in the fixed deck marks the slot. The minute
+    // marks travel with the moving leaf.
     let slot = vec2<f32>(p.x-316.,abs(p.y)-radius);
     let rail = (line_at(slot.y-3.,0.55,pixel)+0.45*line_at(slot.y-6.,0.32,pixel))
         *smoothstep(-2.,26.,slot.x);
@@ -114,19 +125,21 @@ fn dial(local: vec2<f32>, pixel: f32, grain: f32, leaf: bool) -> vec3<f32> {
     let scroll = line_at(fan-18.,0.46,pixel)+0.58*line_at(fan-22.,0.34,pixel);
     let turn = smoothstep(0.,4.,max(-slot.x,slot.y))*smoothstep(-5.,1.,slot.y-slot.x+14.);
     let seam = line_at(p.x-315.,0.55,pixel)*(1.-smoothstep(radius-12.,radius+2.,abs(p.y)));
-    let gold = vec3<f32>(0.29,0.26,0.39)*(0.65+grain*0.19+0.22*cos(a*5.));
+    let silver = vec3<f32>(0.31,0.33,0.35)*(0.72+grain*0.15+0.21*cos(a*5.));
     if (!leaf) {
         let frame = 0.48*rail+0.72*stud+0.35*scroll*turn;
-        return body*(1.-0.14*edge-0.36*seam)+gold*frame;
+        return body*(1.-0.14*edge-0.36*seam)+silver*frame;
     }
-    let band = radius + 13.;
-    let scallop = band+3.*cos(16.*a);
-    let arc = line_at(r-radius-4.,0.65,pixel)+0.55*line_at(r-radius-6.,0.32,pixel);
-    let lace = line_at(r-scallop,0.38,pixel)+line_at(r-2.*band+scallop,0.38,pixel);
-    let lozenge = abs(r-band)+abs(sin(a*8.))*8.;
-    let leaf_gold = line_at(lozenge-3.,0.48,pixel)+0.68*line_at(lozenge,1.25,pixel);
-    let color = body*(0.72+0.28*smoothstep(radius,radius+47.,r));
-    return color + gold*(0.72*arc+0.24*lace+0.76*leaf_gold);
+    let arc = line_at(r-radius-4.,0.55,pixel)+0.52*line_at(r-radius-15.,0.35,pixel);
+    let index = round(a*60./6.2831853);
+    let major = index % 5. == 0.;
+    let tick = line_at((a-index*6.2831853/60.)*r,select(0.38,0.85,major),pixel)
+        *smoothstep(radius+5.,radius+6.,r)
+        *(1.-smoothstep(radius+select(9.,12.,major),radius+select(10.,13.,major),r))
+        *smoothstep(0.,2.,q.x);
+    let color = body*(0.68+0.32*smoothstep(radius,radius+47.,r));
+    return color + silver*(0.47*arc+select(0.43,0.95,major)*tick);
+
 }
 
 // One high, broad window, with a warm bounce off the bench. These lights
@@ -165,13 +178,13 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
     switch k {
         case 2u: { metal = vec3<f32>(0.93,0.614,0.23); rough = 0.31; }
         case 3u: { metal = vec3<f32>(0.22,0.088,0.036); rough = 0.5; }
-        case 4u: { metal = vec3<f32>(0.157,0.154,0.225); rough = 0.34; }
+        case 4u: { metal = vec3<f32>(0.163,0.17,0.18); rough = 0.34; }
         case 5u: { metal = vec3<f32>(0.28,0.08,0.60); rough = 0.21; }
         case 6u: {
             // Circular tooling on the dark back plate catches the window.
             let grooves = 0.14*cos(r*0.46) + 0.085*brush;
             let sheen = pow(abs(cos(a+0.84)),8.);
-            return vec3<f32>(0.010,0.008,0.022)*(0.71+0.28*aged+grooves+0.65*sheen);
+            return vec3<f32>(0.009,0.011,0.013)*(0.71+0.28*aged+grooves+0.65*sheen);
         }
         default: {}
     }
@@ -190,7 +203,7 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
     let sheen = pow(min(alignment,1.),12.)*max(n.z,0.);
     color += finish*(0.76*sheen+0.36*(1.-n.z))*occlusion;
     if (k == 4u) {
-        color += vec3<f32>(0.038,0.062,0.10)*occlusion;
+        color += vec3<f32>(0.045,0.051,0.057)*occlusion;
     }
     if (k == 5u) {
         let shine = pow(max(0.,dot(reflected,normalize(vec3<f32>(-0.22,0.55,0.83)))),52.);
@@ -221,7 +234,7 @@ fn instrument_color(input: SurfacePoint, shadow: f32) -> vec4<f32> {
     let pool = vec2<f32>(p.x/(515.+lit.wheels.x)+0.52,top-0.53);
     let window = exp(-dot(pool,pool)*1.36);
     let falloff = 1.-0.38*smoothstep(0.36,1.42,length(vec2<f32>(p.x/(515.+lit.wheels.x),top)));
-    let light = (vec3<f32>(0.78,0.87,1.)+vec3<f32>(0.85,0.79,0.94)*window)*falloff;
+    let light = (vec3<f32>(0.84,0.86,0.88)+vec3<f32>(0.75,0.74,0.73)*window)*falloff;
     var base: vec3<f32>;
     if (input.kind == 0u || input.kind == 7u) {
         let leaf = input.kind == 7u;
@@ -234,7 +247,7 @@ fn instrument_color(input: SurfacePoint, shadow: f32) -> vec4<f32> {
         let fade = 1.-smoothstep(270.,316.,abs(p.x)-lit.wheels.x);
         let groove = line_at(d,2.8,pixel);
         let thread = line_at(d,0.55,pixel);
-        base = base*(1.-0.46*groove*fade)+vec3<f32>(0.10,0.086,0.15)*thread*fade;
+        base = base*(1.-0.46*groove*fade)+vec3<f32>(0.12,0.13,0.14)*thread*fade;
     } else {
         base = metalwork(input,v,l,grain,pixel);
     }
@@ -258,7 +271,7 @@ fn crystal_fragment(input: SurfacePoint) -> @location(0) vec4<f32> {
     let band = (slope+0.92)*5.;
     let glint = exp(-band*band)+0.24*exp(-pow(abs(band-1.65)*2.,2.));
     let reflected = 0.012+0.052*glint+0.10*pow(1.-max(0.,v.z),3.);
-    var tint = vec3<f32>(0.83,0.76,1.)*reflected;
+    var tint = vec3<f32>(0.94,0.97,1.)*reflected;
     var opacity = reflected;
     if (lit.across.w > 0.) {
         let ray = vec3<f32>(-v.xy,v.z);
@@ -270,7 +283,7 @@ fn crystal_fragment(input: SurfacePoint) -> @location(0) vec4<f32> {
         let fade = lit.held.w*exp(-max(0.,t)/140.);
         let edge = exp(-abs(d)*14.)*fade;
         opacity += 0.17*fade*(1.-smoothstep(-0.14,0.13,d));
-        tint += vec3<f32>(0.098,0.067,0.21)*edge;
+        tint += vec3<f32>(0.12,0.13,0.14)*edge;
     }
     return vec4<f32>(tint,opacity);
 }
