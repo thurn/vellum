@@ -306,7 +306,9 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     let mut client_b = TestApp::start(&mesh, KEY_B, RELAY_B, dir_b.path());
 
     // 1. Client A hosts a room and Client B joins via invite link.
-    client_a.wait_for("Client A Multiplayer button", |app| app.shows("Multiplayer"));
+    client_a.wait_for("Client A Multiplayer button", |app| {
+        app.shows("Multiplayer")
+    });
     client_a.click("Multiplayer");
     client_a.wait_for("Client A Host game button", |app| app.shows("Host game"));
     client_a.click("Host game");
@@ -317,7 +319,9 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     });
     let invite = client_a.copy_invite();
 
-    client_b.wait_for("Client B Multiplayer button", |app| app.shows("Multiplayer"));
+    client_b.wait_for("Client B Multiplayer button", |app| {
+        app.shows("Multiplayer")
+    });
     client_b.open_invite(&invite);
     client_b.wait_for("Client B Join button", |app| app.shows("Join"));
     client_b.click("Join");
@@ -360,7 +364,9 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     let mut client_b = TestApp::start(&mesh, KEY_B, RELAY_B, dir_b.path());
     let mut client_a = TestApp::start(&mesh, KEY_A, RELAY_A, dir_a.path());
 
-    client_b.wait_for("Client B Multiplayer button", |app| app.shows("Multiplayer"));
+    client_b.wait_for("Client B Multiplayer button", |app| {
+        app.shows("Multiplayer")
+    });
     client_b.click("Multiplayer");
     client_b.wait_for("Client B Host game button", |app| app.shows("Host game"));
     client_b.click("Host game");
@@ -371,7 +377,9 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     });
 
     // 3. Client A opens Multiplayer, discovers Client B's lobby automatically, and clicks Join.
-    client_a.wait_for("Client A Multiplayer button", |app| app.shows("Multiplayer"));
+    client_a.wait_for("Client A Multiplayer button", |app| {
+        app.shows("Multiplayer")
+    });
     client_a.click("Multiplayer");
     let deadline = Instant::now() + WAIT;
     loop {
