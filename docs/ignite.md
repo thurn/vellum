@@ -5228,8 +5228,8 @@ journal.
 
 ### Unsticking a train
 
-A train that stops making progress without a failure is fixed with one of two
-remedies, never by editing the hub's database. Both are authenticated writes to
+A train that stops making progress without a failure is fixed with one of three
+remedies, never by editing the hub's database. Each is an authenticated write to
 the hub's train route from any registered machine, apply only while the train is
 verifying with no Git effect waiting for an observation, check that the train's
 head and generation have not changed since the request read them, and record the
@@ -5250,6 +5250,22 @@ machine and the reason in the journal.
   same inputs come back through result lookups, so only checks without a stored
   result run again. Use it when the recorded evidence itself is wrong for every
   platform.
+- `ignite train nominate <source> <receipt> --owner <ticket> --reason "<why>"`
+  names a landing already in the train's cut as the replacement for an earlier
+  train's deferred landing. A landing that an earlier train excluded but that
+  stayed on staging is in every later cut, so each later train must exclude it
+  again. When another ticket's later landing changed the same lines, the
+  exclusion's inverse patch conflicts. The hub then records the conflict on the
+  train, hands out no exclusion of that landing at that head, and raises the
+  deferred landing's owner ticket to priority 0, reopening it if it was closed,
+  with a comment that says how to resolve it. The owner either lands a fix,
+  which the next cut verifies as the replacement, or nominates the landing that
+  already fixed it. The hub refuses a nomination from anyone but the current
+  owner, of a receipt outside the cut or older than the deferred landing, of an
+  excluded receipt, or for a deferred landing that already has a replacement.
+  Every canonical verifier then runs the deferred landing's original failing
+  checks again at the same head, and the exclusion lifts only once all of them
+  pass. Use it when a later landing under another ticket fixed the failure.
 
 ### Emergencies and turning it off
 

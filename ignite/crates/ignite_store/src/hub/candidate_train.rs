@@ -258,6 +258,15 @@ fn require_claim(
             if plan.pending_staging || plan.operation().as_ref() != Some(operation) {
                 return Err(reject("this exclusion is not pending"));
             }
+            if let (Operation::Exclude(source), Some(conflict)) =
+                (operation, &record.exclusion_conflict)
+                && conflict.holds(&record.pin.head, source)
+            {
+                return Err(reject(&format!(
+                    "this exclusion already conflicted at this head, and {} owns its repair",
+                    conflict.owner
+                )));
+            }
             response.exclusions = plan.undo;
         }
     }
@@ -836,7 +845,7 @@ fn operator_remedy(
         // A verifier that finished this pin is asked to verify it again.
         state.status.completed.remove(os);
     }
-    train::remedies::apply(tx, pin, *remedy, machine, reason, now)?;
+    train::remedies::apply(tx, pin, remedy.clone(), machine, reason, now)?;
     Ok(())
 }
 
@@ -866,14 +875,23 @@ fn journal(
             )?;
             response.effect = train::effect(tx, &mutation.id())?;
         }
-        Action::ExclusionBlocked { lease, reason } => {
+        Action::ExclusionBlocked {
+            lease,
+            reason,
+            conflict,
+        } => {
             let (_, op) = train::authorize(tx, lease, now)?;
-            if !matches!(op, Operation::Exclude(_))
-                || train::unfinished(tx, record.pin.train)?.is_some()
-            {
+            let Operation::Exclude(source) = op else {
+                return Err(reject("only an unpushed exclusion can be blocked"));
+            };
+            if train::unfinished(tx, record.pin.train)?.is_some() {
                 return Err(reject("only an unpushed exclusion can be blocked"));
             }
-            train::set_blocked(tx, lease, Some(reason.clone()), now)?;
+            if *conflict {
+                train::nomination::conflicted(tx, lease, &source, reason, now)?;
+            } else {
+                train::set_blocked(tx, lease, Some(reason.clone()), now)?;
+            }
             train::release(tx, lease, now)?;
         }
         Action::Retain { lease, rejected_at } => {

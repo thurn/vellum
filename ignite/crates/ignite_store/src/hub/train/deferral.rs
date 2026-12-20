@@ -77,7 +77,12 @@ pub(crate) fn next(
         }
         let plan = super::restoration::plan(conn, pin.train)?;
         if !plan.pending_staging {
-            return Ok(plan.operation());
+            // An exclusion that conflicted at this head conflicts again. Its owner holds a
+            // priority 0 ticket that says how to resolve it.
+            return Ok(plan.operation().filter(|op| {
+                !matches!((op, &record.exclusion_conflict),
+                    (Operation::Exclude(source), Some(c)) if c.holds(&pin.head, source))
+            }));
         }
     }
     if record.phase == Phase::Repairing {

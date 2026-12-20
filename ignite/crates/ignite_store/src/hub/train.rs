@@ -23,6 +23,7 @@ pub(super) mod deferral;
 pub mod generations;
 pub(super) mod history;
 mod journal;
+pub mod nomination;
 pub mod partial;
 pub(crate) mod policy_hash;
 pub mod portable;
@@ -195,6 +196,7 @@ pub fn start(
         first_failure_at: None,
         defer_at: None,
         escalate_at: now.plus_seconds(6.0 * 3600.0),
+        exclusion_conflict: None,
     };
     tx.execute(
         "INSERT INTO train_records(id,record_json) VALUES(?1,?2)",

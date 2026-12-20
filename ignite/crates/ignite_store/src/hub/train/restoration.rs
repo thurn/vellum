@@ -112,7 +112,10 @@ pub(crate) fn plan(conn: &Connection, id: TrainId) -> Result<Plan> {
             .iter()
             .find(|g| Some(g.receipt.as_str()) == replacement.as_deref())
         {
-            if !g.tickets.iter().any(|(ticket, _)| ticket == &d.owner) {
+            // The owner landed the replacement, or nominated another ticket's landing.
+            if !g.tickets.iter().any(|(ticket, _)| ticket == &d.owner)
+                && !super::nomination::nominated(conn, &d.source, &g.receipt, &d.owner)?
+            {
                 return Err(reject("the replacement receipt lost its repair ticket"));
             }
             if !current

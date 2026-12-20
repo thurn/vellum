@@ -541,6 +541,9 @@ mod slices;
 #[path = "train_undo.rs"]
 mod undo;
 
+#[path = "train_nomination.rs"]
+mod nomination;
+
 #[path = "train_propagation.rs"]
 mod propagation;
 

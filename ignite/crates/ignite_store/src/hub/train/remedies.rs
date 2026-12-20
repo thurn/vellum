@@ -20,7 +20,7 @@ use crate::Result;
 
 /// Apply `remedy` to the train at `pin` and return the train as it now stands.
 ///
-/// Both remedies apply only while the train is verifying with no Git effect waiting for an
+/// Every remedy applies only while the train is verifying with no Git effect waiting for an
 /// observation, so neither can strand a push or restart a repair.
 pub fn apply(
     tx: &Transaction<'_>,
@@ -43,8 +43,13 @@ pub fn apply(
     if journal::unfinished(tx, train.pin.train)?.is_some() {
         return Err(reject("another train operation needs a remote observation"));
     }
-    match remedy {
-        Remedy::Relist(platform) => relist(tx, pin, platform, now)?,
+    match &remedy {
+        Remedy::Relist(platform) => relist(tx, pin, *platform, now)?,
+        Remedy::Nominate {
+            source,
+            receipt,
+            owner,
+        } => super::nomination::nominate(tx, &mut train, source, receipt, owner)?,
         Remedy::Recut => {
             // A new generation invalidates every lease and starts every platform's evidence
             // empty. The head, the cut and the repair window stay as they were.

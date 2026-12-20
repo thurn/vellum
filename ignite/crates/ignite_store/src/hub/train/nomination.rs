@@ -1,0 +1,220 @@
+//! An earlier train excluded a landing that stayed on staging, so every later cut contains it
+//! and must exclude it again. When a later landing changed the same lines, the inverse patch
+//! conflicts, and retrying at the same head can never succeed: release train 16 retried such an
+//! exclusion on every round and verified nothing. The hub instead records the conflict, stops
+//! handing out the exclusion at that head, and raises the deferred landing's owner to priority
+//! 0. The owner resolves it by landing a fix, which the next cut verifies, or by nominating a
+//! landing already in this cut that fixed the failure under another ticket. A nomination is an
+//! operator remedy, so it is journaled, and it lifts the exclusion only once every canonical
+//! verifier passes the original failing checks at this head (see `restoration::verified`).
+
+use std::collections::BTreeMap;
+
+use ignite_core::ids::{Commit, TicketId};
+use ignite_core::protocol::tickets::{BatchRequest, Operation as Edit, Status, TicketFields};
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::{
+    BranchDisposition::Removed, Disposition, ExclusionConflict, Lease, Record,
+};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use serde_json::json;
+
+use super::{authorize, dispositions, exclusions, groups, reject, save};
+use crate::Result;
+use crate::hub::{batch, tickets};
+
+/// The owner ticket's metadata key naming the conflict it was told about, so a repeated report
+/// adds no second comment.
+const KEY: &str = "exclusion_conflict";
+
+/// The exclusion of `source`, held by `lease`, conflicted with later work at the train's head.
+pub(crate) fn conflicted(
+    tx: &mut Transaction<'_>,
+    lease: &Lease,
+    source: &Commit,
+    reason: &str,
+    now: Timestamp,
+) -> Result<()> {
+    let (mut train, _) = authorize(tx, lease, now)?;
+    let deferred = earlier(tx, &train, source)?;
+    let owner = deferred.owner.clone();
+    notify(tx, &train, &deferred, reason, lease, now)?;
+    train.blocked = Some(format!(
+        "The exclusion of {source} conflicts with later work at {}. {owner} owns its repair: \
+         land a fix, or nominate the landing in this cut that fixed it with `ignite train \
+         nominate`.",
+        train.pin.head
+    ));
+    train.exclusion_conflict = Some(ExclusionConflict {
+        source: source.clone(),
+        head: train.pin.head.clone(),
+        owner,
+        reason: reason.to_owned(),
+    });
+    save(tx, &train)
+}
+
+/// Record `receipt` as the replacement for the deferred landing `source`. The caller checked
+/// the pin and the phase and journals the remedy.
+pub(super) fn nominate(
+    tx: &Transaction<'_>,
+    train: &mut Record,
+    source: &Commit,
+    receipt: &Commit,
+    owner: &TicketId,
+) -> Result<()> {
+    let deferred = earlier(tx, train, source)?;
+    if deferred.owner != *owner {
+        return Err(reject(&format!(
+            "{} owns the deferred landing {source}, not {owner}",
+            deferred.owner
+        )));
+    }
+    if tickets::load(tx, owner.as_str())?.is_none_or(|t| t.status == Status::Closed) {
+        return Err(reject("the owner of the deferred landing is closed"));
+    }
+    let members = groups(tx, train.pin.train)?;
+    let at = |c: &Commit| members.iter().position(|g| g.receipt == *c);
+    let Some(position) = at(receipt) else {
+        return Err(reject("the nominated receipt is not in this train's cut"));
+    };
+    if receipt == source || at(source).is_some_and(|original| original >= position) {
+        return Err(reject(
+            "the nominated receipt must land after the deferred landing",
+        ));
+    }
+    if exclusions(tx)?.iter().any(|d| d.source == *receipt)
+        || dispositions(tx, train.pin.train)?
+            .iter()
+            .any(|d| d.source == *receipt && matches!(d.train, Removed(_)))
+    {
+        return Err(reject("the nominated receipt is itself excluded"));
+    }
+    // The replacement lives on the row of the train that first excluded the source, where an
+    // owner's own landing records it too (`restoration::landed`).
+    let saved: Option<String> = tx
+        .query_row(
+            "SELECT replacement FROM train_dispositions WHERE source=?1 AND excluded
+             ORDER BY train LIMIT 1",
+            [source.as_str()],
+            |r| r.get(0),
+        )
+        .optional()?
+        .flatten();
+    if let Some(saved) = saved {
+        return Err(reject(&format!(
+            "the deferred landing {source} already has the replacement {saved}"
+        )));
+    }
+    tx.execute(
+        "UPDATE train_dispositions SET replacement=?1 WHERE source=?2 AND excluded
+         AND train=(SELECT min(train) FROM train_dispositions WHERE source=?2 AND excluded)",
+        params![receipt.as_str(), source.as_str()],
+    )?;
+    if train
+        .exclusion_conflict
+        .as_ref()
+        .is_some_and(|c| c.source == *source)
+    {
+        train.exclusion_conflict = None;
+        train.blocked = None;
+    }
+    save(tx, train)
+}
+
+/// Whether a journaled nomination by `owner` names `receipt` as the replacement for `source`.
+pub(super) fn nominated(
+    conn: &Connection,
+    source: &Commit,
+    receipt: &Commit,
+    owner: &TicketId,
+) -> Result<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM train_remedies
+           WHERE json_extract(remedy_json,'$.remedy.nominate.source')=?1
+             AND json_extract(remedy_json,'$.remedy.nominate.receipt')=?2
+             AND json_extract(remedy_json,'$.remedy.nominate.owner')=?3)",
+        params![source.as_str(), receipt.as_str(), owner.as_str()],
+        |r| r.get(0),
+    )?)
+}
+
+/// The latest decision of an earlier train that excluded `source`.
+fn earlier(conn: &Connection, train: &Record, source: &Commit) -> Result<Disposition> {
+    exclusions(conn)?
+        .into_iter()
+        .find(|d| d.source == *source && d.pin.train != train.pin.train)
+        .ok_or_else(|| reject("no earlier train excluded that receipt"))
+}
+
+/// Raise the owner to priority 0 with the ways to resolve the conflict, reopening it if it was
+/// closed. A ticket already told about this head and source is left as it is.
+fn notify(
+    tx: &mut Transaction<'_>,
+    train: &Record,
+    deferred: &Disposition,
+    reason: &str,
+    lease: &Lease,
+    now: Timestamp,
+) -> Result<()> {
+    let source = &deferred.source;
+    let head = &train.pin.head;
+    let owner = deferred.owner.as_str();
+    let marker = json!({"train": train.pin.train.0, "head": head, "source": source});
+    let ticket = tickets::load(tx, owner)?
+        .ok_or_else(|| reject("the deferred landing's owner ticket is missing"))?;
+    if ticket.metadata.get(KEY) == Some(&marker) {
+        return Ok(());
+    }
+    let checks = deferred
+        .evidence
+        .iter()
+        .map(|k| k.check.to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let text = format!(
+        "Release train {train_id} cannot exclude the deferred landing {source} at head {head}, \
+         because its inverse patch conflicts with later work. {reason}\n\n\
+         The train is held until this ticket resolves it. The original failure was {checks}.\n\
+         - If a landing already in the train's cut fixed that failure, nominate it with \
+         `ignite train nominate {source} <receipt> --owner {owner} --reason \"<why it fixes \
+         it>\"`. Every canonical verifier then runs {checks} again at this head, and the \
+         exclusion lifts only if they pass.\n\
+         - Otherwise land the fix under this ticket. The next train verifies it as the \
+         replacement.",
+        train_id = train.pin.train.0,
+    );
+    let mut ops = Vec::new();
+    let closed = ticket.status == Status::Closed;
+    if closed {
+        ops.push(Edit::Reopen {
+            id: owner.to_owned(),
+        });
+    }
+    ops.push(Edit::Update {
+        id: owner.to_owned(),
+        set: Some(TicketFields {
+            priority: Some(0),
+            assignee: closed.then_some(None),
+            ..TicketFields::default()
+        }),
+        add_labels: vec![],
+        remove_labels: vec![],
+        set_meta: BTreeMap::from([(KEY.to_owned(), marker)]),
+        unset_meta: vec![],
+    });
+    ops.push(Edit::Comment {
+        id: owner.to_owned(),
+        text,
+    });
+    let request = BatchRequest {
+        preconditions: vec![],
+        ops,
+    };
+    match batch::apply_automatic_in(tx, &request, "ignite", lease.writer.as_str(), now)? {
+        batch::BatchOutcome::Applied(_) => Ok(()),
+        batch::BatchOutcome::Conflict(_) => Err(reject(
+            "could not raise the owner of the conflicting exclusion",
+        )),
+    }
+}

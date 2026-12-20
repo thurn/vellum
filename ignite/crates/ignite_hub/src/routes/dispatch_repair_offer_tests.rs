@@ -78,6 +78,7 @@ fn early_repair(conn: &mut Connection) -> TicketId {
         first_failure_at: None,
         defer_at: None,
         escalate_at: at(21600.0),
+        exclusion_conflict: None,
     };
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)

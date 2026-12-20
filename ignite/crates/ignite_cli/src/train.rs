@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 use clap::Subcommand;
 
 use ignite_core::config::Os;
+use ignite_core::ids::Commit;
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
@@ -40,6 +41,21 @@ pub enum TrainCommand {
         #[arg(long)]
         reason: String,
     },
+    /// Name a landing already in the train's cut as the replacement for an earlier train's
+    /// deferred landing, when another ticket landed the fix. Every canonical verifier runs the
+    /// original failing checks again, and the exclusion lifts only if they pass.
+    Nominate {
+        /// The receipt of the deferred landing.
+        source: String,
+        /// The receipt of the landing in this cut that fixed it.
+        receipt: String,
+        /// The ticket that owns the deferred landing.
+        #[arg(long)]
+        owner: String,
+        /// Why the receipt fixes the failure, recorded in the train's journal.
+        #[arg(long)]
+        reason: String,
+    },
 }
 
 pub fn run(command: &TrainCommand) -> Reply {
@@ -59,6 +75,25 @@ pub fn execute(hub: &Hub, command: &TrainCommand) -> Result<Reply> {
         }
         TrainCommand::Relist { platform, reason } => (Remedy::Relist(os(platform)?), reason),
         TrainCommand::Recut { reason } => (Remedy::Recut, reason),
+        TrainCommand::Nominate {
+            source,
+            receipt,
+            owner,
+            reason,
+        } => {
+            let commit = |text: &str| {
+                text.parse::<Commit>()
+                    .map_err(|_| usage(format!("{text} is not a commit")))
+            };
+            let remedy = Remedy::Nominate {
+                source: commit(source)?,
+                receipt: commit(receipt)?,
+                owner: owner
+                    .parse()
+                    .map_err(|_| usage(format!("{owner} is not a ticket")))?,
+            };
+            (remedy, reason)
+        }
     };
     let (remedy, reason) = remedy;
     if reason.trim().is_empty() {
@@ -74,7 +109,7 @@ pub fn execute(hub: &Hub, command: &TrainCommand) -> Result<Reply> {
         hub,
         Action::Remedy {
             pin: pin.clone(),
-            remedy,
+            remedy: remedy.clone(),
             reason: reason.clone(),
         },
     )?;
@@ -92,6 +127,13 @@ pub fn execute(hub: &Hub, command: &TrainCommand) -> Result<Reply> {
                 .status
                 .active
                 .map_or(pin.generation + 1, |record| record.pin.generation)
+        ),
+        Remedy::Nominate {
+            source, receipt, ..
+        } => format!(
+            "Nominated {receipt} as the replacement for {source} in release train {}. The \
+             exclusion lifts once every canonical verifier passes the original failing checks.",
+            pin.train.0
         ),
     };
     Ok(answer(value, text))
@@ -241,9 +283,14 @@ fn effect_line(effect: &Effect) -> String {
 }
 
 fn remedy_line(entry: &RemedyEntry) -> String {
-    let what = match entry.remedy {
+    let what = match &entry.remedy {
         Remedy::Relist(platform) => format!("Relist {platform}"),
         Remedy::Recut => "Recut".to_owned(),
+        Remedy::Nominate {
+            source,
+            receipt,
+            owner,
+        } => format!("Nominate {receipt} for {source} owned by {owner}"),
     };
     format!(
         "{what} (generation {}) by {}: {}",

@@ -123,6 +123,31 @@ pub struct Record {
     pub first_failure_at: Option<Timestamp>,
     pub defer_at: Option<Timestamp>,
     pub escalate_at: Timestamp,
+    /// The inverse patch of an earlier train's exclusion would not apply at this head, because
+    /// later work changed the same lines. Retrying at the same head cannot succeed, so the hub
+    /// hands out no exclusion of this source until the head changes or its owner nominates a
+    /// replacement ([`Remedy::Nominate`]). An older hub leaves it out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exclusion_conflict: Option<ExclusionConflict>,
+}
+
+/// An exclusion that conflicted at a head, and the ticket that owns its repair.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExclusionConflict {
+    /// The receipt of the earlier train's deferred landing.
+    pub source: Commit,
+    /// The train head at which the inverse patch conflicted.
+    pub head: Commit,
+    /// The deferred landing's owner, raised to priority 0 with the ways to resolve it.
+    pub owner: TicketId,
+    pub reason: String,
+}
+
+impl ExclusionConflict {
+    /// Whether the exclusion of `source` already conflicted at `head`.
+    pub fn holds(&self, head: &Commit, source: &Commit) -> bool {
+        self.head == *head && self.source == *source
+    }
 }
 
 /// A verifier pauses after repeated conflicts while other platforms can continue.
@@ -258,7 +283,7 @@ pub struct RoundOutcome {
 
 /// An operator's remedy for a train that cannot make progress by itself. Each one replaces a
 /// hand edit to the hub's database and leaves a [`RemedyEntry`] in the train's journal.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Remedy {
     /// The platform's verifier lists the head again on its next round. Its recorded
@@ -268,6 +293,16 @@ pub enum Remedy {
     /// Start the next generation on the same head, so every platform's evidence restarts.
     /// Passes already stored for the same inputs come back through result lookups.
     Recut,
+    /// Name `receipt`, a landing already in this train's cut, as the replacement for the
+    /// earlier train's deferred landing `source`, when a ticket other than its owner landed the
+    /// fix. `owner` must be the deferred landing's current owner. The exclusion lifts only once
+    /// every canonical verifier passes the source's original failing checks at this head, and
+    /// the verifiers are told to run those checks again.
+    Nominate {
+        source: Commit,
+        receipt: Commit,
+        owner: TicketId,
+    },
 }
 
 /// One remedy in the train's journal: who asked for it, why, and the pin it applied to.
@@ -477,6 +512,10 @@ pub enum Action {
     ExclusionBlocked {
         lease: Lease,
         reason: String,
+        /// The inverse patch conflicts with later work at this head, so a retry at the same head
+        /// cannot succeed. An older daemon leaves it out, and the hub retries as before.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        conflict: bool,
     },
     Retain {
         lease: Lease,

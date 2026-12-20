@@ -4,7 +4,10 @@ use ignite_core::config::Os;
 use ignite_core::fakes::FakeClock;
 use ignite_core::ids::{CheckName, InputHash};
 use ignite_core::protocol::hub::ResultKey;
-use ignite_core::tipround::shared::train::{BranchDisposition, Disposition, Evidence, Mutation};
+use ignite_core::protocol::tickets::Status as TicketStatus;
+use ignite_core::tipround::shared::train::{
+    BranchDisposition, Disposition, Evidence, Mutation, Remedy,
+};
 use ignite_core::traits::Clock;
 use rusqlite::TransactionBehavior;
 use std::sync::Barrier;
@@ -553,4 +556,136 @@ fn exclusions_and_the_latest_missed_boundary_survive_reconciliation() {
     assert!(exclusions(&conn).unwrap().is_empty());
     assert_eq!(dispositions(&conn, pin.train).unwrap(), [original]);
     assert_eq!(dispositions(&conn, next.pin.train).unwrap(), [decision]);
+}
+
+/// Train 1 excluded `cccc`, which stayed on staging, and its owner `T3` closed. Train 2's cut
+/// holds `eeee`, a fix landed under another ticket, so its exclusion of `cccc` conflicts.
+fn conflicted_second_train(conn: &mut Connection) -> (Pin, Lease) {
+    let pin = write(conn, verifying).unwrap();
+    let decision = Disposition {
+        pin: pin.clone(),
+        source: sha("cccc"),
+        train: BranchDisposition::Removed(sha("dddd")),
+        staging: BranchDisposition::Retained,
+        owner: "T3".parse().unwrap(),
+        evidence: vec![key()],
+        verified_replacement: None,
+    };
+    write(conn, |tx| {
+        let lease = acquire(tx, &pin, &Operation::Exclude(sha("cccc")))?;
+        save_disposition(tx, &lease, &decision, true, NOW)?;
+        let verify = acquire(tx, &pin, &Operation::Verify(Os::Linux))?;
+        set_phase(tx, &verify, Phase::Promoting, NOW)?;
+        let mut promote = change(tx, &pin, Operation::Promote, Some(sha("aaaa")), "eeee")?;
+        promote.target = pin.head.clone();
+        finish(tx, &promote)?;
+        finish(
+            tx,
+            &change(tx, &pin, Operation::Reconcile, Some(sha("eeee")), "ffff")?,
+        )?;
+        tx.execute(
+            "INSERT INTO tickets(id,title,status,created_at,created_by,updated_at,version)
+             VALUES ('T3','Original','closed',?1,'agent',?1,1)",
+            [NOW.to_string()],
+        )?;
+        Ok(())
+    })
+    .unwrap();
+    let next = write(conn, |tx| {
+        let later = NOW.plus_seconds(30.0);
+        let members = [group("eeee"), group("ffff")];
+        let next = start(tx, &pin.head, later, &sha("ffff"), &members, later)?;
+        finish(tx, &change(tx, &next.pin, Operation::Cut, None, "ffff")?)?;
+        Ok(next.pin)
+    })
+    .unwrap();
+    let lease = write(conn, |tx| {
+        acquire(tx, &next, &Operation::Exclude(sha("cccc")))
+    })
+    .unwrap();
+    (next, lease)
+}
+
+#[test]
+fn a_conflicting_exclusion_reopens_its_owner_and_a_nomination_needs_the_original_pass() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let (pin, lease) = conflicted_second_train(&mut conn);
+    let conflict = |conn: &mut Connection| {
+        let mut tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .unwrap();
+        nomination::conflicted(&mut tx, &lease, &sha("cccc"), "src/a conflicts", NOW).unwrap();
+        tx.commit().unwrap();
+    };
+    conflict(&mut conn);
+    conflict(&mut conn);
+    let record = status(&conn).unwrap().active.unwrap();
+    assert_eq!(
+        record.exclusion_conflict.as_ref().unwrap().owner.as_str(),
+        "T3"
+    );
+    assert_eq!(
+        deferral::next(&conn, &record, Os::Linux, NOW).unwrap(),
+        None
+    );
+    let owner = crate::hub::tickets::load(&conn, "T3").unwrap().unwrap();
+    assert_eq!((owner.status, owner.priority), (TicketStatus::Open, 0));
+    assert_eq!(crate::hub::tickets::comments(&conn, "T3").unwrap().len(), 1);
+
+    let m = "m-1".parse().unwrap();
+    let nominate = |tx: &Transaction<'_>, pin: &Pin, receipt: &str, owner: &str| {
+        let remedy = Remedy::Nominate {
+            source: sha("cccc"),
+            receipt: sha(receipt),
+            owner: owner.parse().unwrap(),
+        };
+        remedies::apply(tx, pin, remedy, &m, "eeee rewrote it", NOW).map(|_| ())
+    };
+    let mut stale = pin.clone();
+    stale.generation += 1;
+    write(&mut conn, |tx| {
+        assert!(nominate(tx, &pin, "eeee", "T1").is_err());
+        assert!(nominate(tx, &pin, "abcd", "T3").is_err());
+        assert!(nominate(tx, &stale, "eeee", "T3").is_err());
+        nominate(tx, &pin, "eeee", "T3")?;
+        assert!(nominate(tx, &pin, "ffff", "T3").is_err());
+        Ok(())
+    })
+    .unwrap();
+    let record = status(&conn).unwrap().active.unwrap();
+    assert_eq!(
+        (record.exclusion_conflict.as_ref(), record.blocked.as_ref()),
+        (None, None)
+    );
+    assert_eq!(
+        restoration::plan(&conn, pin.train).unwrap().rechecks(),
+        [key()]
+    );
+
+    let evidence = |passed: Vec<ResultKey>| Evidence {
+        pin: pin.clone(),
+        platform: Os::Linux,
+        policy_hash: InputHash::new("c".repeat(64)).unwrap(),
+        listing_complete: true,
+        required: passed.clone(),
+        passed,
+        failed: vec![],
+        dropped_witnesses: vec![],
+        deferred: Vec::new(),
+        incomplete: Vec::new(),
+    };
+    let mut other = key();
+    other.check = CheckName::new("unit:other").unwrap();
+    write(&mut conn, |tx| {
+        assert!(restoration::verified(tx, &record, &[evidence(vec![other])]).is_err());
+        restoration::verified(tx, &record, &[evidence(vec![key()])])?;
+        // A second completion after a restart finds nothing left to credit.
+        restoration::verified(tx, &record, &[evidence(vec![key()])])
+    })
+    .unwrap();
+    let credited = dispositions(&conn, pin.train).unwrap();
+    assert_eq!(credited.len(), 1);
+    assert_eq!(credited[0].verified_replacement, Some(sha("eeee")));
+    assert_eq!(credited[0].owner.as_str(), "T3");
+    assert!(exclusions(&conn).unwrap().is_empty());
 }

@@ -640,6 +640,7 @@ fn train_repair(conn: &mut Connection) -> TicketId {
         first_failure_at: Some(start()),
         defer_at: Some(at(7200.0)),
         escalate_at: at(21600.0),
+        exclusion_conflict: None,
     };
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)

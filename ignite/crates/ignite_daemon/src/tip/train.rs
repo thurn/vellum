@@ -293,6 +293,15 @@ impl TipVerifier {
             (Phase::Repairing, None) => return Ok(self.sweep_target(ctx, &master)),
             _ => return Ok(None),
         }
+        // An exclusion that conflicted at this head holds verification until its owner resolves
+        // it. Verifying would only be refused, so the sweep may use the time.
+        if record
+            .exclusion_conflict
+            .as_ref()
+            .is_some_and(|c| c.head == record.pin.head)
+        {
+            return Ok(self.sweep_target(ctx, &master));
+        }
         super::work::check_cut(ctx, &response, &master, &history)?;
         let pin = &record.pin;
         if observed.as_ref() != Some(&pin.head) {

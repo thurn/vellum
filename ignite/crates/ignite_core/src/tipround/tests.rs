@@ -572,6 +572,31 @@ where
     assert_eq!(&serde_json::from_str::<T>(&json).unwrap(), value);
 }
 
+/// A repairing train whose earlier exclusion conflicted at its head.
+fn conflicted_record(pin: &shared::train::Pin) -> shared::train::Record {
+    use shared::train::*;
+    Record {
+        pin: pin.clone(),
+        expected_master: Commit::new("aaaa").unwrap(),
+        cutoff: Timestamp::EPOCH,
+        cut: pin.head.clone(),
+        started_at: Timestamp::EPOCH,
+        phase: Phase::Repairing,
+        blocked: Some("staging moved".into()),
+        verification_blocks: BTreeMap::new(),
+        broken_build: None,
+        first_failure_at: Some(Timestamp::EPOCH),
+        defer_at: Some(Timestamp::EPOCH.plus_seconds(7200.0)),
+        escalate_at: Timestamp::EPOCH.plus_seconds(21600.0),
+        exclusion_conflict: Some(ExclusionConflict {
+            source: Commit::new("bbbb").unwrap(),
+            head: pin.head.clone(),
+            owner: "T1".parse().unwrap(),
+            reason: "the inverse patch conflicts".into(),
+        }),
+    }
+}
+
 #[test]
 fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
     use shared::train::*;
@@ -603,20 +628,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
     assert_ne!(retry.id(), mutation.id());
 
     let status = Status {
-        active: Some(Record {
-            pin: pin.clone(),
-            expected_master: Commit::new("aaaa").unwrap(),
-            cutoff: Timestamp::EPOCH,
-            cut: pin.head.clone(),
-            started_at: Timestamp::EPOCH,
-            phase: Phase::Repairing,
-            blocked: Some("staging moved".into()),
-            verification_blocks: BTreeMap::new(),
-            broken_build: None,
-            first_failure_at: Some(Timestamp::EPOCH),
-            defer_at: Some(Timestamp::EPOCH.plus_seconds(7200.0)),
-            escalate_at: Timestamp::EPOCH.plus_seconds(21600.0),
-        }),
+        active: Some(conflicted_record(&pin)),
         pending_boundary: Some(Timestamp::EPOCH.plus_seconds(21600.0)),
         rollback: Some(Rollback::Draining),
     };

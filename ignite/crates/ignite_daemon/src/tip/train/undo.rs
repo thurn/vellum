@@ -32,6 +32,22 @@ struct Undo {
     sources: Vec<Commit>,
 }
 
+/// Why an exclusion could not be built. A conflict of the inverse patch with later work tells
+/// the hub that a retry at the same head cannot succeed.
+struct Blocked {
+    error: Error,
+    conflict: bool,
+}
+
+impl From<Error> for Blocked {
+    fn from(error: Error) -> Self {
+        Self {
+            error,
+            conflict: false,
+        }
+    }
+}
+
 impl TipVerifier {
     pub(in crate::tip) fn recover_train(
         &mut self,
@@ -106,7 +122,7 @@ impl TipVerifier {
             return claim.renewing(ctx, self.renew_every, || {
                 let target = match self.exclude(ctx, record, response, source) {
                     Ok(target) => target,
-                    Err(error) => {
+                    Err(Blocked { error, conflict }) => {
                         claim.with_lease(ctx, |lease| {
                             send(
                                 ctx,
@@ -115,6 +131,7 @@ impl TipVerifier {
                                     reason: format!(
                                         "Could not exclude {source} from the train. {error}"
                                     ),
+                                    conflict,
                                 },
                             )
                         })?;
@@ -157,21 +174,21 @@ impl TipVerifier {
         record: &Record,
         response: &Response,
         source: &Commit,
-    ) -> Result<Commit> {
+    ) -> std::result::Result<Commit, Blocked> {
         let base = &record.pin.head;
         if response.exclusions.first().map(|g| &g.receipt) != Some(source) {
-            return Err(Error::Conflict("missing original exclusion group".into()));
+            return Err(Error::Conflict("missing original exclusion group".into()).into());
         }
         let mut undone = Vec::new();
         let mut commits = Vec::new();
         for group in &response.exclusions {
             if group.commits.last() != Some(&group.receipt) || group.tickets.is_empty() {
-                return Err(Error::Conflict("incomplete deferred landing".into()));
+                return Err(Error::Conflict("incomplete deferred landing".into()).into());
             }
             let mut paths = Vec::new();
             for commit in &group.commits {
                 if !ctx.git.is_ancestor(commit, base)? || commits.contains(commit) {
-                    return Err(Error::Conflict(format!("invalid deferred commit {commit}")));
+                    return Err(Error::Conflict(format!("invalid deferred commit {commit}")).into());
                 }
                 paths.extend(ctx.git.commit_paths(commit)?);
                 commits.push(commit.clone());
@@ -196,12 +213,13 @@ impl TipVerifier {
         let RevertOutcome::Clean { commit } =
             ctx.git.revert(&ctx.repo, base, &commits, &message)?
         else {
-            return Err(Error::Conflict(
-                "the exclusion conflicts with later work".into(),
-            ));
+            return Err(Blocked {
+                error: Error::Conflict("the exclusion conflicts with later work".into()),
+                conflict: true,
+            });
         };
         if commit == *base {
-            return Err(Error::Conflict("no exclusion commit was produced".into()));
+            return Err(Error::Conflict("no exclusion commit was produced".into()).into());
         }
         let listing = self.candidate_checks(ctx, &commit, ListingPhase::All)?;
         self.record_preflight(ctx, &listing);
