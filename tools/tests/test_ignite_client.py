@@ -888,3 +888,59 @@ def test_replay_output_forwards_progress_while_running(
     assert "replayed 1/2" in seen
     assert still_running
     assert found == [{"tests": 2}]
+
+
+@pytest.mark.parametrize("warm", [False, True])
+def test_source_gate_catches_a_new_spell_chosen_for_another_cards_recording(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, warm: bool
+) -> None:
+    monkeypatch.setattr(adapter.paths, "REPO", tmp_path)
+    history = tmp_path / "history.json"
+    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
+    corpus = tmp_path / "data/client/corpus.txt"
+    corpus.parent.mkdir(parents=True)
+    stale = "undercity-sewers/generated-9-spend-black-mana-on-deaths-shadow-on-the-battlefield"
+    current: str = stale.replace("deaths-shadow", "cabal-trainee")
+    other: str = "island/generated-1-play-from-hand"
+    corpus.write_text(f"opening-hand\n{other}\n{stale}\n")
+    cards = tmp_path / "engine/cards/one/set"
+    cards.mkdir(parents=True)
+    (cards / "island.rs").write_text("//! Island {0}\n")
+    (cards / "undercity_sewers.rs").write_text("//! Undercity Sewers {0}\n")
+    trainee = "engine/cards/cards_2002/jud/cabal_trainee.rs"
+    (tmp_path / trainee).parent.mkdir(parents=True)
+    (tmp_path / trainee).write_text("//! Cabal Trainee {B}\n")
+    batches: list[list[str]] = []
+
+    def generate(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        if args[0] == "cargo":
+            assert args[-2:] == ["--bin", "vellum_cli"]
+            return subprocess.CompletedProcess[str](args, 0, "", "")
+        assert args[1] == "corpus-names"
+        batches.append(Path(args[2]).read_text().splitlines())
+        return subprocess.CompletedProcess[str](args, 0, f"{other}\n{current}\n", "")
+
+    monkeypatch.setattr(subprocess, "run", generate)
+    if warm:
+        library = "engine/crates/vellum_cards/src/library/island.rs"
+        (tmp_path / library).parent.mkdir(parents=True)
+        (tmp_path / library).write_text("const ISLAND: &str = names::ISLAND;")
+        history.write_text(json.dumps({"changed_paths": [library]}))
+        previous = client_validation.corpus_gate()[0]
+        assert adapter.source_run([previous.check])[0].outcome == "pass"
+        assert batches.pop() == [other]
+
+    history.write_text(json.dumps({"changed_paths": [trainee]}))
+    check = client_validation.corpus_gate()[0]
+    assert "engine/cards/*/*/*.rs" in check.inputs
+    if warm:
+        assert check.digest != previous.digest
+    failed = adapter.source_run([check.check])[0]
+    assert failed.outcome == "fail"
+    assert failed.message == f"data/client/corpus.txt:3: no recording named '{stale}'"
+    assert batches == [[other, stale]]
+    corpus.write_text(f"opening-hand\n{other}\n{current}\n")
+    assert adapter.source_run([check.check])[0].outcome == "pass"
+    assert batches == [[other, stale], [other, current]]
+    history.write_text(json.dumps({"changed_paths": ["tools/AGENTS.md"]}))
+    assert client_validation.corpus_gate() == []

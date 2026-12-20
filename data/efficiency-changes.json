@@ -10,6 +10,11 @@
     "expect": "down"
   },
   {
+    "label": "The landing gate checks generated recording names together when a card changes so later card batches avoid repeated failures on a stale corpus line.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Sharing the opening screen and card hit checks and skipping inactive steps cut visibility sampling from 5.25 to 5.12 CPU seconds across four interleaved replay fixtures in both check modes.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -2777,11 +2782,6 @@
     "expect": "down"
   },
   {
-    "label": "Phase card ingest reuses completed checkpoints when Ignite changes the Rust test thread count between runs.",
-    "metric": "bead.agent-minutes",
-    "expect": "down"
-  },
-  {
     "label": "The startup and frame counts keep incremental release builds of app_client, vellum_inspect and vellum_client in the guest, reducing a three-crate fixture rebuild after a dependency edit from 3.36 seconds to 2.01 seconds.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -2789,6 +2789,11 @@
   {
     "label": "Interrupted client corpus sweeps reuse completed groups of cards in large crates so retries replay fewer recordings.",
     "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "Phase card ingest reuses completed checkpoints when Ignite changes the Rust test thread count between runs.",
+    "metric": "bead.agent-minutes",
     "expect": "down"
   }
 ]

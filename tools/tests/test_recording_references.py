@@ -202,3 +202,19 @@ def test_source_gate_checks_only_names_the_edit_can_change(
     assert listing(library.relative_to(root).as_posix())
     assert client.source_run([check])[0].outcome == "fail"
     assert calls.pop() == CORPUS.splitlines()
+
+
+def test_generated_names_depend_on_candidates_outside_the_card_files(
+    tmp_path: Path,
+) -> None:
+    root = tree(tmp_path)
+    (root / "data/client/corpus.txt").write_text(
+        CORPUS + "alpha/generated-1-play-from-hand\nalpha/generated-2-play-from-hand\n"
+    )
+    checks = refs.listing(root)
+    alpha, beta, _ = checks
+    assert alpha.inputs == ["engine/cards/*/*/*.rs", "engine/cards/one/set/alpha.rs"]
+    assert refs.affected(checks, ["engine/cards/two/set/new.rs"]) == [alpha]
+    assert refs.affected(checks, ["engine/cards/one/set/beta.rs"]) == [alpha, beta]
+    assert refs.affected(checks, ["engine/cards/one/lib.rs"]) == []
+    assert refs.affected(checks, [f"{refs.LIBRARY}/paid.rs"]) == []

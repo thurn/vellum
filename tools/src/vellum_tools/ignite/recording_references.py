@@ -3,8 +3,8 @@
 There is one check per card the corpus names (`recording-references:<card slug>`) and one for
 the lines that name a fixture (`recording-references:fixture-lines`). A card's check lists the
 card files it reads as its own inputs (`script.used_files`), and the files of the scenario library
-that name one of those cards (`library_files`), so an edit to one card or one library file reruns
-only the checks of the cards it names.
+that name one of those cards (`library_files`). A generated scenario can choose a different
+card from the pool even if none of those files changed.
 
 A landing gate sets `IGNITE_GATE_PATHS` to the edited paths that `gate_list_paths` in
 ignite/checks/recording-references.toml matches, and the listing then names only the checks
@@ -25,7 +25,7 @@ from pathlib import Path
 from ..client import pack, paths
 from ..system import exe
 from . import Listed, Result, listed, report
-from .script import card_files, letters, references, used_files
+from .script import CARDS, card_files, letters, references, used_files
 
 PREFIX: str = "recording-references:"
 FIXTURE_LINES: str = PREFIX + "fixture-lines"
@@ -42,6 +42,13 @@ NAMERS: str = "engine/crates/vellum_cli/src/specs/"
 # adds, removes or reorders an opening renames the recordings that follow it, for any card.
 GENERATOR: str = "engine/crates/vellum_cards/src/derive/"
 NAMING_PATHS: tuple[str, ...] = (NAMERS, GENERATOR)
+
+
+CARD_POOL: str = f"{CARDS}/*/*/*.rs"
+
+
+def card_path(path: str) -> bool:
+    return path.startswith(CARDS + "/") and Path(path).match(CARD_POOL)
 
 
 def group(line: str) -> str:
@@ -72,17 +79,22 @@ def listing(root: Path) -> list[Listed]:
     text = (root / "data/client/corpus.txt").read_text(encoding="utf-8")
     files = card_files(root)
     library = library_files(root, files)
-    checks: dict[str, list[str]] = {}
+    checks: dict[str, set[str]] = {}
     for line in text.splitlines():
         check = group(line)
         if check not in checks:
             card = check.removeprefix(PREFIX)
             if check == FIXTURE_LINES or card not in files:
-                checks[check] = []
+                checks[check] = set()
             else:
                 named = library.get(files[card], set())
-                checks[check] = sorted({*used_files(root, card, files), *named})
-    return [Listed(check, inputs) for check, inputs in sorted(checks.items())]
+                checks[check] = {*used_files(root, card, files), *named}
+        # A new candidate can replace a spell chosen by the generator without
+        # appearing in the previous spell's dependencies. Any moment for this
+        # card can be the first generated one in the corpus.
+        if line.partition("/")[2].startswith("generated-"):
+            checks[check].add(CARD_POOL)
+    return [Listed(check, sorted(inputs)) for check, inputs in sorted(checks.items())]
 
 
 def affected(checks: list[Listed], edited: Sequence[str]) -> list[Listed]:
@@ -91,6 +103,8 @@ def affected(checks: list[Listed], edited: Sequence[str]) -> list[Listed]:
     if any(path.startswith(NAMING_PATHS) for path in edited):
         return checks
     paths = set(edited)
+    if any(card_path(path) for path in edited):
+        paths.add(CARD_POOL)
     return [entry for entry in checks if paths.intersection(entry.inputs)]
 
 

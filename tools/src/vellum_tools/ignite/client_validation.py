@@ -38,10 +38,7 @@ def edited_scenarios() -> list[str] | None:
         if path.startswith(
             (recording_references.LIBRARY + "/", *recording_references.NAMING_PATHS)
         )
-        or (
-            path.startswith("engine/cards/")
-            and Path(path).match("engine/cards/*/*/*.rs")
-        )
+        or recording_references.card_path(path)
     )
 
 
@@ -59,6 +56,7 @@ def corpus_gate() -> list[Listed]:
         "crate-lib:vellum_workspace_hack",
         "engine/.cargo/config.toml",
         *RUNTIME_DATA,
+        recording_references.CARD_POOL,
         "data/client/corpus.txt",
         paths.FIXTURE_DEFINITIONS,
         "tools/src/vellum_tools/ignite/recording_references.py",
@@ -72,8 +70,10 @@ def corpus_names(root: Path) -> Result:
     in the shared test profile before reading names, even on a cold Linux tree."""
     refs = recording_references
     try:
-        checks = refs.listing(root)
         edited = edited_scenarios()
+        if edited == []:
+            return Result(CORPUS_NAMES, "pass")
+        checks = refs.listing(root)
         if edited is not None and all((root / path).is_file() for path in edited):
             checks = refs.affected(checks, edited)
         if not checks:
