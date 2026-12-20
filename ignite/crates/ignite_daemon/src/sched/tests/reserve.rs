@@ -568,3 +568,78 @@ fn audit_work_gets_one_shared_core_under_load_then_yields_it_to_a_repair() {
     );
     assert!(ledger.step(at(2.0)).stop.contains(&audit));
 }
+
+#[test]
+fn independent_tip_work_uses_idle_tip_reserve_while_another_tip_waits_on_a_resource() {
+    let mut ledger = Ledger::new(Limits {
+        resources: BTreeMap::from([("bench-vm".to_owned(), 1)]),
+        ..with_reserve()
+    });
+    // Saturate all 24 shared cores and hold the single `bench-vm` resource.
+    let holder = ledger.enqueue(with_resource(Class::Land, 12, "bench-vm"), T0);
+    let busy = ledger.enqueue(ask(Class::Agent, 12), T0);
+    let initial = ledger.step(T0);
+    assert_eq!(initial.granted.len(), 2);
+    assert!(ledger.holds(holder) && ledger.holds(busy));
+
+    // A train check queues for `bench-vm`, followed by independent train work and competing
+    // higher-class requests for `bench-vm`.
+    let mut waiting_tip = tip_round(4);
+    waiting_tip.resources.push("bench-vm".to_owned());
+    let waiting_tip = ledger.enqueue(waiting_tip, at(1.0));
+    let independent_tip = ledger.enqueue(tip_round(4), at(2.0));
+    let agent = ledger.enqueue(with_resource(Class::Agent, 4, "bench-vm"), at(3.0));
+    let later_landing = ledger.enqueue(with_resource(Class::Land, 4, "bench-vm"), at(4.0));
+
+    let ids = |step: crate::sched::Step| step.granted.iter().map(|g| g.id).collect::<Vec<_>>();
+    // Before release, independent tip work progresses on the idle tip reserve while the
+    // blocked tip check keeps its place in `waiting`.
+    assert_eq!(ids(ledger.step(at(4.0))), [independent_tip]);
+
+    // When the holder releases `bench-vm`, the waiting tip check gets the next eligible turn
+    // ahead of `later_landing` and `agent` without starvation.
+    ledger.release(holder);
+    assert_eq!(ids(ledger.step(at(5.0))), [waiting_tip]);
+
+    ledger.release(waiting_tip);
+    assert_eq!(ids(ledger.step(at(6.0))), [later_landing]);
+    ledger.release(later_landing);
+    assert_eq!(ids(ledger.step(at(7.0))), [agent]);
+}
+
+#[test]
+fn cancelling_a_resource_blocked_tip_waiter_and_all_blocked_queue_normally() {
+    let mut ledger = Ledger::new(Limits {
+        resources: BTreeMap::from([("bench-vm".to_owned(), 1)]),
+        ..with_reserve()
+    });
+    let holder = ledger.enqueue(with_resource(Class::Land, 12, "bench-vm"), T0);
+    ledger.enqueue(ask(Class::Agent, 12), T0);
+    ledger.step(T0);
+
+    // All-blocked case: two tip checks both need `bench-vm`, with no independent tip work.
+    let mut tip_a = tip_round(4);
+    tip_a.resources.push("bench-vm".to_owned());
+    let tip_a = ledger.enqueue(tip_a, at(1.0));
+    let mut tip_b = tip_round(4);
+    tip_b.resources.push("bench-vm".to_owned());
+    let tip_b = ledger.enqueue(tip_b, at(2.0));
+    let later_landing = ledger.enqueue(with_resource(Class::Land, 4, "bench-vm"), at(3.0));
+    assert!(ledger.step(at(3.0)).granted.is_empty());
+
+    // Cancelling `tip_a` drops its wait without disturbing `tip_b`'s tip precedence.
+    assert!(ledger.release(tip_a));
+    assert!(ledger.step(at(4.0)).granted.is_empty());
+
+    let ids = |step: crate::sched::Step| step.granted.iter().map(|g| g.id).collect::<Vec<_>>();
+    ledger.release(holder);
+    assert_eq!(ids(ledger.step(at(5.0))), [tip_b]);
+
+    // A cancelled waiting tip check no longer holds `bench-vm` back from `later_landing`.
+    let mut tip_c = tip_round(4);
+    tip_c.resources.push("bench-vm".to_owned());
+    let tip_c = ledger.enqueue(tip_c, at(6.0));
+    assert!(ledger.release(tip_c));
+    ledger.release(tip_b);
+    assert_eq!(ids(ledger.step(at(7.0))), [later_landing]);
+}

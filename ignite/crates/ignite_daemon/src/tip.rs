@@ -313,6 +313,17 @@ pub trait TipWork: Send + Sync {
         rerun: bool,
         pre_move: bool,
     ) -> Vec<TipRun>;
+    /// Like [`TipWork::run`], reusing `target.tree` when one is already leased for this slice.
+    fn run_at(
+        &self,
+        ctx: &Context,
+        target: BatchTarget<'_>,
+        checks: &[CheckName],
+        rerun: bool,
+        pre_move: bool,
+    ) -> Vec<TipRun> {
+        self.run(ctx, target.commit, checks, rerun, pre_move)
+    }
     fn staging_gate(&self, _ctx: &Context, _commit: &Commit) -> Result<Option<Vec<CheckName>>> {
         Ok(None)
     }
@@ -386,6 +397,10 @@ pub trait TipWork: Send + Sync {
     /// listing of regression checks has none of their checks.
     fn exploration_families(&self) -> BTreeSet<String> {
         BTreeSet::new()
+    }
+    /// Named shared resources each family requires when running its checks.
+    fn family_resources(&self) -> BTreeMap<String, Vec<String>> {
+        BTreeMap::new()
     }
     /// The landings after `from` up to and including `to`, oldest first.
     fn landings(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<TipLanding>>;

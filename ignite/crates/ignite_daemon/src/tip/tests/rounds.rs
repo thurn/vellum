@@ -1114,3 +1114,541 @@ fn a_tip_round_skips_cached_family_listing_builds_while_verifying_affected_check
         "expected build-skipped record for cached-lister"
     );
 }
+
+struct ScheduledTrainWork {
+    inner: Arc<FakeWork>,
+    scheduler: Arc<crate::sched::Scheduler>,
+    resources: BTreeMap<String, Vec<String>>,
+    trace: Arc<std::sync::Mutex<Vec<String>>>,
+    finished: Arc<std::sync::atomic::AtomicBool>,
+    wake: Arc<std::sync::Condvar>,
+}
+
+impl ScheduledTrainWork {
+    fn note(&self, event: impl Into<String>) {
+        self.trace.lock().unwrap().push(event.into());
+        self.wake.notify_all();
+    }
+
+    fn mark_finished(&self) {
+        self.finished
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        self.wake.notify_all();
+    }
+
+    fn wait_until(&self, predicate: impl Fn(&[String]) -> bool) {
+        let mut trace = self.trace.lock().unwrap();
+        while !predicate(&trace) {
+            assert!(
+                !self.finished.load(std::sync::atomic::Ordering::SeqCst),
+                "round finished before trace matched predicate: {trace:?}"
+            );
+            trace = self.wake.wait(trace).unwrap();
+        }
+    }
+}
+
+impl TipWork for ScheduledTrainWork {
+    fn candidate_history(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<Commit>> {
+        self.inner.candidate_history(ctx, from, to)
+    }
+
+    fn checks(&self, ctx: &Context, commit: &Commit, phase: ListingPhase) -> Result<TipSet> {
+        self.inner.checks(ctx, commit, phase)
+    }
+
+    fn cached_checks(&self, ctx: &Context, commit: &Commit) -> Result<Option<CachedTipSet>> {
+        self.inner.cached_checks(ctx, commit)
+    }
+
+    fn check_states(
+        &self,
+        ctx: &Context,
+        family: &str,
+    ) -> Result<HashMap<CheckName, ignite_core::protocol::hub::CheckState>> {
+        self.inner.check_states(ctx, family)
+    }
+
+    fn landings(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<TipLanding>> {
+        self.inner.landings(ctx, from, to)
+    }
+
+    fn scoring(
+        &self,
+        ctx: &Context,
+        from: &Commit,
+        to: &Commit,
+        checks: &[&TipCheck],
+    ) -> Option<crate::checks::Scoring> {
+        self.inner.scoring(ctx, from, to, checks)
+    }
+
+    fn tip_claim_seconds(&self) -> BTreeMap<String, f64> {
+        self.inner.tip_claim_seconds()
+    }
+
+    fn covered_by(&self) -> BTreeMap<String, String> {
+        self.inner.covered_by()
+    }
+
+    fn family_resources(&self) -> BTreeMap<String, Vec<String>> {
+        self.resources.clone()
+    }
+
+    fn parallel(&self) -> usize {
+        1
+    }
+
+    fn run(
+        &self,
+        ctx: &Context,
+        commit: &Commit,
+        checks: &[CheckName],
+        rerun: bool,
+        pre_move: bool,
+    ) -> Vec<TipRun> {
+        let mut req_resources = Vec::new();
+        for check in checks {
+            if let Some(res) = self.resources.get(check.family()) {
+                for name in res {
+                    if !req_resources.contains(name) {
+                        req_resources.push(name.clone());
+                    }
+                }
+            }
+        }
+        for check in checks {
+            self.note(format!("enter:{check}"));
+        }
+        let request = crate::sched::GrantRequest {
+            class: ignite_core::protocol::Class::Tip,
+            cores: 2,
+            shrinks: false,
+            grows: false,
+            cores_file: None,
+            resources: req_resources,
+            memory_mb: None,
+            priority_ticket: None,
+            reserve: pre_move.then_some(ignite_core::traits::Reserve::TipRound),
+            urgency: None,
+        };
+        let Some(grant) = self
+            .scheduler
+            .acquire_until(&request, &crate::steps::stop_requested)
+        else {
+            for check in checks {
+                self.note(format!("cancelled:{check}"));
+            }
+            return checks
+                .iter()
+                .map(|check| TipRun {
+                    advisory: None,
+                    check: check.clone(),
+                    input_hash: None,
+                    failure_key: None,
+                    outcome: Outcome::Incomplete,
+                    output: None,
+                    reason: None,
+                    build: None,
+                })
+                .collect();
+        };
+        for check in checks {
+            self.note(format!("run:{check}"));
+        }
+        let runs = self.inner.run(ctx, commit, checks, rerun, pre_move);
+        self.scheduler.release(&grant);
+        for check in checks {
+            self.note(format!("done:{check}"));
+        }
+        runs
+    }
+}
+
+struct TrainResourceFixture {
+    ctx: Context,
+    db: Arc<std::sync::Mutex<rusqlite::Connection>>,
+    scheduler: Arc<crate::sched::Scheduler>,
+    work: Arc<ScheduledTrainWork>,
+    verifier: TipVerifier,
+    tip: Commit,
+}
+
+fn train_resource_setup(
+    checks: Vec<TipCheck>,
+    resources: BTreeMap<String, Vec<String>>,
+) -> TrainResourceFixture {
+    use ignite_core::capacity::Floor;
+    use ignite_core::tipround::shared::Policy;
+    use ignite_store::hub::candidate_round;
+
+    struct IdleHost;
+    impl ignite_os::hostcpu::HostCpu for IdleHost {
+        fn cores(&self) -> u32 {
+            16
+        }
+        fn busy(&self) -> std::io::Result<f64> {
+            Ok(0.0)
+        }
+        fn free_memory_mb(&self) -> std::io::Result<u64> {
+            Ok(64 * 1024)
+        }
+    }
+
+    let world = World::new();
+    let tip = commit("bbbb001");
+    world.work.add_landing("TK.1", &["bbbb001"], &["src/a"]);
+    world.land(&tip);
+    world.work.set_checks(&tip, checks);
+
+    let (mut ctx, _, db) = shared::shared(&world);
+    ctx.config.train.enabled = true;
+    ctx.config.repository.train = Some("refs/builds/review".into());
+    {
+        let conn = db.lock().unwrap();
+        conn.execute(
+            "INSERT INTO machines(id,name,os,cores,memory_mb,version,last_seen) VALUES \
+             ('m-1','local','linux',8,8192,'test',?1)",
+            [Timestamp::EPOCH.to_string()],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE machines SET train_version=?1",
+            [ignite_core::tipround::shared::train::VERSION],
+        )
+        .unwrap();
+        candidate_round::publish(&conn, &Policy::from_config(&ctx.config)).unwrap();
+    }
+    ctx.hub = Arc::new(
+        crate::testhub::SpyHub::new(world.hub.clone())
+            .with_candidates(db.clone())
+            .with_clock(world.clock.clone())
+            .with_verifier(ctx.machine.clone()),
+    );
+
+    let limits = crate::sched::Limits {
+        cores: 16,
+        reserved: 4,
+        tip_build: 4,
+        floor: Floor { batch: 4, tip: 2 },
+        resources: BTreeMap::from([("bench-vm".to_owned(), 1)]),
+    };
+    let scheduler = Arc::new(crate::sched::Scheduler::new(
+        limits,
+        world.clock.clone(),
+        Arc::new(IdleHost),
+    ));
+    let work = Arc::new(ScheduledTrainWork {
+        inner: world.work.clone(),
+        scheduler: scheduler.clone(),
+        resources,
+        trace: Arc::new(std::sync::Mutex::new(Vec::new())),
+        finished: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        wake: Arc::new(std::sync::Condvar::new()),
+    });
+    let verifier = TipVerifier::new(work.clone(), "test").with_host("local");
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+    TrainResourceFixture {
+        ctx,
+        db,
+        scheduler,
+        work,
+        verifier,
+        tip,
+    }
+}
+
+fn bench_request(class: ignite_core::protocol::Class) -> crate::sched::GrantRequest {
+    crate::sched::GrantRequest {
+        class,
+        cores: 2,
+        shrinks: false,
+        grows: false,
+        cores_file: None,
+        resources: vec!["bench-vm".to_owned()],
+        memory_mb: None,
+        priority_ticket: None,
+        reserve: None,
+        urgency: None,
+    }
+}
+
+/// With a single exclusive resource (`bench-vm`) held by another job, independent already-admitted
+/// train families progress and finish before the resource is released, the waiting train check
+/// gets the next eligible turn ahead of a competing landing request, and every selected check
+/// reports exactly once.
+#[test]
+fn a_train_runs_independent_work_while_waiting_on_a_held_exclusive_resource() {
+    use ignite_store::hub::train as journal;
+
+    // Name families so `a_startup` sorts first in the family queue ahead of `b_indep` and `c_indep`.
+    let checks = vec![
+        in_family("a", "a_startup"),
+        in_family("b", "b_indep"),
+        in_family("c", "c_indep"),
+    ];
+    let expected: BTreeSet<CheckName> = checks.iter().map(|c| c.check.clone()).collect();
+    let resources = BTreeMap::from([("a_startup".to_owned(), vec!["bench-vm".to_owned()])]);
+    let TrainResourceFixture {
+        ctx,
+        db,
+        scheduler,
+        work,
+        mut verifier,
+        tip,
+    } = train_resource_setup(checks, resources);
+
+    let holder = scheduler.acquire(&bench_request(ignite_core::protocol::Class::Land));
+    let work_round = work.clone();
+    let round = thread::spawn(move || {
+        let result = verifier.verify(&ctx, &tip);
+        work_round.mark_finished();
+        result
+    });
+
+    // Before `holder` releases `bench-vm`, the waiting train check is queued and both
+    // independent families complete.
+    work.wait_until(|trace| {
+        trace.iter().any(|e| e == "enter:a_startup:a")
+            && trace.iter().any(|e| e == "done:b_indep:b")
+            && trace.iter().any(|e| e == "done:c_indep:c")
+    });
+    while scheduler
+        .status()
+        .resources
+        .iter()
+        .find(|r| r.name == "bench-vm")
+        .map_or(0, |r| r.waiting)
+        < 1
+    {
+        thread::yield_now();
+    }
+
+    // Queue a competing `Class::Land` request for `bench-vm` before releasing `holder`.
+    let sched_comp = scheduler.clone();
+    let work_comp = work.clone();
+    let competing = thread::spawn(move || {
+        let grant = sched_comp.acquire(&bench_request(ignite_core::protocol::Class::Land));
+        work_comp.note("run:competing-land");
+        sched_comp.release(&grant);
+    });
+    while scheduler
+        .status()
+        .resources
+        .iter()
+        .find(|r| r.name == "bench-vm")
+        .map_or(0, |r| r.waiting)
+        < 2
+    {
+        thread::yield_now();
+    }
+
+    work.note("release:holder");
+    scheduler.release(&holder);
+
+    assert_eq!(round.join().unwrap().unwrap(), TipOutcome::TrainChecked);
+    competing.join().unwrap();
+
+    let trace = work.trace.lock().unwrap().clone();
+    let pos = |label: &str| {
+        trace
+            .iter()
+            .position(|e| e == label)
+            .unwrap_or_else(|| panic!("missing `{label}` in trace: {trace:?}"))
+    };
+    assert!(pos("done:b_indep:b") < pos("release:holder"), "{trace:?}");
+    assert!(pos("done:c_indep:c") < pos("release:holder"), "{trace:?}");
+    assert!(pos("release:holder") < pos("run:a_startup:a"), "{trace:?}");
+    assert!(
+        pos("run:a_startup:a") < pos("run:competing-land"),
+        "waiting tip check must get the next turn ahead of competing land: {trace:?}"
+    );
+
+    let ran: Vec<CheckName> = work.inner.runs().into_iter().flat_map(|r| r.2).collect();
+    assert_eq!(ran.len(), expected.len());
+    assert_eq!(ran.into_iter().collect::<BTreeSet<_>>(), expected);
+
+    let conn = db.lock().unwrap();
+    let pin = journal::status(&conn).unwrap().active.unwrap().pin;
+    let evidence = journal::evidence(&conn, &pin).unwrap().pop().unwrap();
+    assert_eq!(evidence.passed.len(), expected.len());
+    assert_eq!(
+        evidence
+            .passed
+            .iter()
+            .map(|k| k.check.clone())
+            .collect::<BTreeSet<_>>(),
+        expected
+    );
+}
+
+/// When an exclusive-resource check is in `plan.recheck` (e.g. `reuse = false`) while independent
+/// work is in `plan.queued`, `run_slice` overlaps them so independent work finishes before the
+/// held resource is released, the recheck keeps tip precedence, and every check reports once.
+#[test]
+fn a_train_slice_runs_independent_queued_work_while_a_recheck_waits_on_a_held_resource() {
+    use ignite_store::hub::train as journal;
+
+    let mut startup = in_family("a", "a_startup");
+    startup.reuse = false;
+    let indep = in_family("b", "b_indep");
+    let checks = vec![startup, indep];
+    let expected: BTreeSet<CheckName> = checks.iter().map(|c| c.check.clone()).collect();
+    let resources = BTreeMap::from([("a_startup".to_owned(), vec!["bench-vm".to_owned()])]);
+    let TrainResourceFixture {
+        ctx,
+        db,
+        scheduler,
+        work,
+        mut verifier,
+        tip,
+    } = train_resource_setup(checks, resources);
+
+    let holder = scheduler.acquire(&bench_request(ignite_core::protocol::Class::Land));
+    let work_round = work.clone();
+    let round = thread::spawn(move || {
+        let result = verifier.verify(&ctx, &tip);
+        work_round.mark_finished();
+        result
+    });
+
+    work.wait_until(|trace| {
+        trace.iter().any(|e| e == "enter:a_startup:a")
+            && trace.iter().any(|e| e == "done:b_indep:b")
+    });
+    while scheduler
+        .status()
+        .resources
+        .iter()
+        .find(|r| r.name == "bench-vm")
+        .map_or(0, |r| r.waiting)
+        < 1
+    {
+        thread::yield_now();
+    }
+
+    work.note("release:holder");
+    scheduler.release(&holder);
+
+    assert_eq!(round.join().unwrap().unwrap(), TipOutcome::TrainChecked);
+
+    let trace = work.trace.lock().unwrap().clone();
+    let pos = |label: &str| trace.iter().position(|e| e == label).unwrap();
+    assert!(pos("done:b_indep:b") < pos("release:holder"), "{trace:?}");
+    assert!(pos("release:holder") < pos("run:a_startup:a"), "{trace:?}");
+
+    let ran: Vec<CheckName> = work.inner.runs().into_iter().flat_map(|r| r.2).collect();
+    assert_eq!(ran.len(), expected.len());
+    assert_eq!(ran.into_iter().collect::<BTreeSet<_>>(), expected);
+
+    let conn = db.lock().unwrap();
+    let pin = journal::status(&conn).unwrap().active.unwrap().pin;
+    let evidence = journal::evidence(&conn, &pin).unwrap().pop().unwrap();
+    assert_eq!(evidence.passed.len(), expected.len());
+}
+
+/// When every selected family needs the held exclusive resource (all-blocked), the train falls
+/// back to queueing normally without claiming later blocked families early; and requesting stop
+/// while waiting cancels cleanly without hanging.
+#[test]
+fn a_train_all_blocked_queues_normally_and_cancellation_unwinds_cleanly() {
+    use ignite_store::hub::train as journal;
+
+    // Part 1: all-blocked case.
+    let checks = vec![in_family("a", "a_startup"), in_family("b", "b_startup")];
+    let expected: BTreeSet<CheckName> = checks.iter().map(|c| c.check.clone()).collect();
+    let resources = BTreeMap::from([
+        ("a_startup".to_owned(), vec!["bench-vm".to_owned()]),
+        ("b_startup".to_owned(), vec!["bench-vm".to_owned()]),
+    ]);
+    let TrainResourceFixture {
+        ctx,
+        db,
+        scheduler,
+        work,
+        mut verifier,
+        tip,
+    } = train_resource_setup(checks, resources);
+
+    let holder = scheduler.acquire(&bench_request(ignite_core::protocol::Class::Land));
+    let work_round = work.clone();
+    let round = thread::spawn(move || {
+        let result = verifier.verify(&ctx, &tip);
+        work_round.mark_finished();
+        result
+    });
+
+    work.wait_until(|trace| trace.iter().any(|e| e == "enter:a_startup:a"));
+    while scheduler
+        .status()
+        .resources
+        .iter()
+        .find(|r| r.name == "bench-vm")
+        .map_or(0, |r| r.waiting)
+        < 1
+    {
+        thread::yield_now();
+    }
+    {
+        let trace = work.trace.lock().unwrap();
+        assert!(
+            !trace.iter().any(|e| e.starts_with("run:")),
+            "no blocked check may run before release: {trace:?}"
+        );
+        assert!(
+            !trace.iter().any(|e| e == "enter:b_startup:b"),
+            "second blocked family must not claim or queue ahead of the first: {trace:?}"
+        );
+    }
+
+    work.note("release:holder");
+    scheduler.release(&holder);
+    assert_eq!(round.join().unwrap().unwrap(), TipOutcome::TrainChecked);
+
+    let ran: Vec<CheckName> = work.inner.runs().into_iter().flat_map(|r| r.2).collect();
+    assert_eq!(ran.len(), expected.len());
+    assert_eq!(ran.into_iter().collect::<BTreeSet<_>>(), expected);
+    let conn = db.lock().unwrap();
+    let pin = journal::status(&conn).unwrap().active.unwrap().pin;
+    let evidence = journal::evidence(&conn, &pin).unwrap().pop().unwrap();
+    assert_eq!(evidence.passed.len(), expected.len());
+
+    // Part 2: cancellation while waiting on the held resource.
+    let checks = vec![in_family("a", "a_startup"), in_family("b", "b_indep")];
+    let resources = BTreeMap::from([("a_startup".to_owned(), vec!["bench-vm".to_owned()])]);
+    let TrainResourceFixture {
+        ctx,
+        scheduler,
+        work,
+        mut verifier,
+        tip,
+        ..
+    } = train_resource_setup(checks, resources);
+
+    let holder = scheduler.acquire(&bench_request(ignite_core::protocol::Class::Land));
+    let steps = crate::steps::Steps::new(ctx.clock.clone());
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("train-cancel".to_owned()),
+        crate::steps::Work::default(),
+    );
+    let worker_activity = activity.clone();
+    let work_round = work.clone();
+    let round = thread::spawn(move || {
+        let _entered = worker_activity.enter();
+        let result = verifier.verify(&ctx, &tip);
+        work_round.mark_finished();
+        result
+    });
+
+    work.wait_until(|trace| {
+        trace.iter().any(|e| e == "enter:a_startup:a")
+            && trace.iter().any(|e| e == "done:b_indep:b")
+    });
+    activity.request_stop().unwrap();
+    let outcome = round.join().unwrap();
+    assert!(
+        matches!(outcome, Err(ignite_core::traits::Error::Conflict(ref msg)) if msg.contains("stopped")),
+        "expected cancelled train round to return Conflict(stopped), got {outcome:?}"
+    );
+    scheduler.release(&holder);
+}

@@ -357,6 +357,22 @@ impl TipWork for CheckTipWork {
         }
     }
 
+    fn run_at(
+        &self,
+        ctx: &Context,
+        target: BatchTarget<'_>,
+        checks: &[CheckName],
+        rerun: bool,
+        pre_move: bool,
+    ) -> Vec<TipRun> {
+        let Some(tree) = target.tree else {
+            return self.run(ctx, target.commit, checks, rerun, pre_move);
+        };
+        let options = options(rerun, pre_move);
+        let run = self.checks.run(ctx, tree, checks, &options);
+        tip_runs(&run, &self.family_needs(), &self.build_families())
+    }
+
     fn lease_batch_tree(
         &self,
         ctx: &Context,
@@ -441,6 +457,14 @@ impl TipWork for CheckTipWork {
 
     fn exploration_families(&self) -> std::collections::BTreeSet<String> {
         self.checks.exploration_families()
+    }
+
+    fn family_resources(&self) -> std::collections::BTreeMap<String, Vec<String>> {
+        self.checks
+            .families()
+            .filter(|(_, family)| !family.resources.is_empty())
+            .map(|(name, family)| (name.to_owned(), family.resources.clone()))
+            .collect()
     }
 
     /// One family for each tree it may lease past [`CheckTipWork::keep_free`], and at least one.

@@ -7,7 +7,7 @@ use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{CachedResult, ResultKey};
 
 use super::verify::count;
-use super::{TipCheck, TipRun, TipVerifier, meter, settle_runs, verdict};
+use super::{TipCheck, TipRun, TipVerifier, TipWork, meter, settle_runs, verdict};
 use crate::server::Context;
 
 /// The checks of one phase that need a run, separating those that must ignore the cache.
@@ -16,6 +16,61 @@ pub(super) struct RunPlan<'a> {
     pub nightly: Vec<&'a TipCheck>,
     pub queued: Vec<&'a TipCheck>,
     pub recheck: Vec<&'a TipCheck>,
+}
+
+impl<'a> RunPlan<'a> {
+    /// Splits `recheck` into checks whose family requires an exclusive resource and independent
+    /// checks whose family requires none, keeping each group's original order.
+    pub(super) fn split_recheck(
+        &self,
+        exclusive: &HashMap<String, Vec<String>>,
+    ) -> (Vec<&'a TipCheck>, Vec<&'a TipCheck>) {
+        self.recheck
+            .iter()
+            .copied()
+            .partition(|check| exclusive.contains_key(&check.family))
+    }
+
+    /// Splits `queued` into checks whose family requires an exclusive resource and independent
+    /// checks whose family requires none, keeping each group's original order.
+    pub(super) fn split_queued(
+        &self,
+        exclusive: &HashMap<String, Vec<String>>,
+    ) -> (Vec<&'a TipCheck>, Vec<&'a TipCheck>) {
+        self.queued
+            .iter()
+            .copied()
+            .partition(|check| exclusive.contains_key(&check.family))
+    }
+}
+
+/// Exclusive (capacity-one) resources required by each family on this machine.
+pub(super) fn exclusive_resources(
+    ctx: &Context,
+    host: &str,
+    work: &dyn TipWork,
+) -> HashMap<String, Vec<String>> {
+    work.family_resources()
+        .into_iter()
+        .filter_map(|(family, resources)| {
+            let exclusive: Vec<String> = resources
+                .into_iter()
+                .filter(|name| is_exclusive_resource(ctx, host, name))
+                .collect();
+            (!exclusive.is_empty()).then_some((family, exclusive))
+        })
+        .collect()
+}
+
+fn is_exclusive_resource(ctx: &Context, host: &str, name: &str) -> bool {
+    if ctx.config.resources.contains_key(name) {
+        return false;
+    }
+    ctx.config
+        .machine(host)
+        .and_then(|machine| machine.resources.get(name).copied())
+        .unwrap_or(1)
+        == 1
 }
 
 impl TipVerifier {

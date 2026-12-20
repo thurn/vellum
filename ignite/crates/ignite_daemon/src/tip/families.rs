@@ -63,7 +63,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use ignite_core::config::Os;
-use ignite_core::ids::{CheckName, Commit, InputHash};
+use ignite_core::ids::{CheckName, Commit, InputHash, TreeId};
 use ignite_core::protocol::hub::{
     ResultKey, TipCheckFailures, TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedBatch,
 };
@@ -164,7 +164,12 @@ struct Round<'a> {
     /// The result key of each check to run, which the hub looks up for a stored result.
     keys: HashMap<&'a CheckName, &'a ResultKey>,
     queue: Mutex<VecDeque<FamilyBatches>>,
+    /// Families that require at least one exclusive (capacity-one) resource on this machine.
+    exclusive: HashSet<String>,
     families: Vec<String>,
+    /// Shared tree leased by the caller (e.g. a train slice overlapping rechecks with queued
+    /// families), used instead of leasing a second tree.
+    shared_tree: Option<&'a TreeId>,
     /// Claimed families at one commit share the lease, including when they build concurrently.
     tree: OnceLock<Result<Option<BatchTree>>>,
     /// The commit that ended the round, or the error reading `staging` after promotion.
@@ -208,32 +213,43 @@ impl Round<'_> {
         // class and `ignite status` shows which family it is on.
         let activity = crate::steps::current();
         let done = AtomicBool::new(false);
+        let base = self.verifier.work.parallel().max(1);
+        let split = self.phase == RunPhase::Train && {
+            let queue = lock(&self.queue);
+            let has_exclusive = queue.iter().any(|(f, _)| self.exclusive.contains(f));
+            let has_independent = queue.iter().any(|(f, _)| !self.exclusive.contains(f));
+            has_exclusive && has_independent
+        };
         thread::scope(|scope| {
-            let workers: Vec<_> = (0..self.verifier.work.parallel().max(1))
-                .map(|_| {
-                    scope.spawn(|| {
-                        let _entered = activity.as_ref().map(crate::steps::Activity::enter);
-                        while let Some((family, batches)) = self.next() {
-                            let left = match self.lookup(&family, &batches) {
-                                Lookup::Elsewhere => continue,
-                                Lookup::Left(left) => Some(left),
-                                Lookup::Unknown => None,
-                            };
-                            crate::steps::step(format!("verifying family {family}"));
-                            let runs = self.run_family(&family, &batches, left.as_deref(), failed);
-                            if self.phase == RunPhase::BeforeMaster {
-                                self.verifier
-                                    .file_held_failures(self.ctx, self.tip, runs.iter());
-                            }
-                            lock(&self.held).remove(&family);
-                            if !runs.is_empty() {
-                                self.owed_progressed.store(true, Ordering::SeqCst);
-                            }
-                            lock(&self.runs).extend(runs);
-                        }
-                    })
-                })
-                .collect();
+            let mut workers = Vec::new();
+            if split {
+                // One lane queues exclusive-resource families in order so the waiting check
+                // keeps its scheduler precedence (`kept_for_tip`) without claiming further
+                // blocked families ahead of time, while independent families progress on the
+                // normal worker slots until none remain.
+                workers.push(scope.spawn(|| {
+                    self.drain_queue(
+                        activity.as_ref(),
+                        || self.next_where(|f| self.exclusive.contains(f)),
+                        failed,
+                    );
+                }));
+                for _ in 0..base {
+                    workers.push(scope.spawn(|| {
+                        self.drain_queue(
+                            activity.as_ref(),
+                            || self.next_where(|f| !self.exclusive.contains(f)),
+                            failed,
+                        );
+                    }));
+                }
+            } else {
+                for _ in 0..base {
+                    workers.push(scope.spawn(|| {
+                        self.drain_queue(activity.as_ref(), || self.next(), failed);
+                    }));
+                }
+            }
             scope.spawn(|| self.renew_until(&done, self.verifier.renew_every));
             let mut panicked = None;
             for worker in workers {
@@ -248,9 +264,48 @@ impl Round<'_> {
         });
     }
 
+    fn drain_queue(
+        &self,
+        activity: Option<&Arc<crate::steps::Activity>>,
+        mut take: impl FnMut() -> Option<FamilyBatches>,
+        failed: &(impl Fn(&str, &[ResultKey]) + Sync),
+    ) {
+        let _entered = activity.map(crate::steps::Activity::enter);
+        while let Some((family, batches)) = take() {
+            let left = match self.lookup(&family, &batches) {
+                Lookup::Elsewhere => continue,
+                Lookup::Left(left) => Some(left),
+                Lookup::Unknown => None,
+            };
+            crate::steps::step(format!("verifying family {family}"));
+            let runs = self.run_family(&family, &batches, left.as_deref(), failed);
+            if self.phase == RunPhase::BeforeMaster {
+                self.verifier
+                    .file_held_failures(self.ctx, self.tip, runs.iter());
+            }
+            lock(&self.held).remove(&family);
+            if !runs.is_empty() {
+                self.owed_progressed.store(true, Ordering::SeqCst);
+            }
+            lock(&self.runs).extend(runs);
+        }
+    }
+
     /// The next family to run, or `None` when none is left or the round should stop.
     fn next(&self) -> Option<FamilyBatches> {
         let next = lock(&self.queue).pop_front()?;
+        (!self.should_stop()).then_some(next)
+    }
+
+    /// The next queued family matching `want`, preserving relative order, or `None` when none
+    /// matches or the round should stop.
+    fn next_where(&self, want: impl Fn(&str) -> bool) -> Option<FamilyBatches> {
+        if self.should_stop() {
+            return None;
+        }
+        let mut queue = lock(&self.queue);
+        let index = queue.iter().position(|(family, _)| want(family))?;
+        let next = queue.remove(index)?;
         (!self.should_stop()).then_some(next)
     }
 
@@ -418,13 +473,20 @@ impl Round<'_> {
         };
         let pre_move = !self.after_master;
         let work = &self.verifier.work;
-        let tree = match self
-            .tree
-            .get_or_init(|| work.lease_batch_tree(self.ctx, self.tip, &self.families))
-        {
-            Ok(tree) => tree.as_ref().map(BatchTree::id),
-            Err(error) => {
-                return super::work::not_run(batches.iter().flat_map(|(_, names)| names), error);
+        let tree = if let Some(tree) = self.shared_tree {
+            Some(tree)
+        } else {
+            match self
+                .tree
+                .get_or_init(|| work.lease_batch_tree(self.ctx, self.tip, &self.families))
+            {
+                Ok(tree) => tree.as_ref().map(BatchTree::id),
+                Err(error) => {
+                    return super::work::not_run(
+                        batches.iter().flat_map(|(_, names)| names),
+                        error,
+                    );
+                }
             }
         };
         let target = BatchTarget {
@@ -687,6 +749,19 @@ impl TipVerifier {
         to_run: &[&TipCheck],
         phase: RunPhase,
     ) -> Result<FamilyRuns> {
+        self.run_families_in_tree(ctx, tip, to_run, phase, None)
+    }
+
+    /// [`TipVerifier::run_families`], reusing `shared_tree` when the caller already leased a
+    /// landing tree for this slice.
+    pub(super) fn run_families_in_tree(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        to_run: &[&TipCheck],
+        phase: RunPhase,
+        shared_tree: Option<&TreeId>,
+    ) -> Result<FamilyRuns> {
         let after_master = phase.after_master();
         let cut_by = Mutex::new(HashMap::new());
         let claims = self.work.tip_claim_seconds();
@@ -726,7 +801,11 @@ impl TipVerifier {
                 .map(|check| (&check.check, &check.key))
                 .collect(),
             queue: Mutex::new(queue.into()),
+            exclusive: super::run_plan::exclusive_resources(ctx, &self.host, self.work.as_ref())
+                .into_keys()
+                .collect(),
             families,
+            shared_tree,
             tree: OnceLock::new(),
             ended: Mutex::new(None),
             failed_required: AtomicBool::new(false),

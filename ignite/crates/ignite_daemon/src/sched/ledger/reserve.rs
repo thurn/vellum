@@ -61,11 +61,14 @@ impl Ledger {
     /// The cores of the tip reserve each waiting request on it would take if it started now:
     /// what it wants, from what no grant holds, `Reserve::TipBuild` requests before
     /// `Reserve::TipRound` ones, each kind in the order the requests were first asked for. A
-    /// request that cannot start for its resources or memory keeps its part until the next
-    /// step. None while the machine is `pressed` for memory, when nothing new starts.
+    /// request whose required resources are occupied cannot start in this step, so runnable tip
+    /// work behind it may use idle tip reserve cores meanwhile while the blocked request keeps
+    /// its place and resource precedence in `waiting` ([`Ledger::kept_for_tip`]). None while the
+    /// machine is `pressed` for memory, when nothing new starts.
     pub(super) fn reserve_parts(&self, pressed: bool) -> BTreeMap<u64, u32> {
         let mut free = if pressed { 0 } else { self.tip_reserve_free() };
         let mut parts = BTreeMap::new();
+        let mut claimed: BTreeMap<&str, u32> = BTreeMap::new();
         for reserve in [Reserve::TipBuild, Reserve::TipRound] {
             for waiter in &self.waiting {
                 if free == 0 {
@@ -74,8 +77,18 @@ impl Ledger {
                 if waiter.request.reserve != Some(reserve) {
                     continue;
                 }
+                if waiter.request.resources.iter().any(|name| {
+                    let held = self.resource_held(name);
+                    let ahead = claimed.get(name.as_str()).copied().unwrap_or(0);
+                    held + ahead >= self.limits.capacity(name)
+                }) {
+                    continue;
+                }
                 let part = self.want_of(waiter).min(free);
                 free -= part;
+                for name in &waiter.request.resources {
+                    *claimed.entry(name.as_str()).or_default() += 1;
+                }
                 parts.insert(waiter.id, part);
             }
         }

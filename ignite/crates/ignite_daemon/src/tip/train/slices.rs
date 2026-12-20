@@ -21,9 +21,9 @@ use ignite_core::tipround::shared::train::{Action, Evidence};
 use ignite_core::traits::Result;
 
 use super::super::families::RunPhase;
-use super::super::run_plan::RunPlan;
+use super::super::run_plan::{RunPlan, exclusive_resources};
 use super::super::verify::count;
-use super::super::{TipCheck, TipRun, TipVerifier, cache, meter};
+use super::super::{BatchTarget, BatchTree, TipCheck, TipRun, TipVerifier, cache, meter};
 use super::{incomplete, require_running, send};
 use crate::server::Context;
 
@@ -158,25 +158,124 @@ impl TipVerifier {
     ) -> Result<()> {
         require_running()?;
         self.require_machine_on()?;
-        let names: Vec<_> = plan.recheck.iter().map(|c| c.check.clone()).collect();
-        let mut runs = if names.is_empty() {
-            vec![]
+        let exclusive = exclusive_resources(ctx, &self.host, self.work.as_ref());
+        let (exclusive_recheck, independent_recheck) = plan.split_recheck(&exclusive);
+        let (exclusive_queued, independent_queued) = plan.split_queued(&exclusive);
+        let overlap_recheck = !exclusive_recheck.is_empty()
+            && (!independent_recheck.is_empty() || !independent_queued.is_empty());
+        let runs = if overlap_recheck {
+            self.run_slice_overlapping(
+                ctx,
+                tip,
+                plan,
+                &exclusive_recheck,
+                &independent_recheck,
+                &independent_queued,
+                &exclusive_queued,
+            )?
         } else {
-            self.work.run(ctx, tip, &names, true, true)
-        };
-        tally.ran = count(*ran + runs.len());
-        require_running()?;
-        if !plan.queued.is_empty() {
-            let (_, queued, _) = self.run_families(ctx, tip, &plan.queued, RunPhase::Train)?;
-            runs.extend(queued);
+            let names: Vec<_> = plan.recheck.iter().map(|c| c.check.clone()).collect();
+            let mut runs = if names.is_empty() {
+                vec![]
+            } else {
+                self.work.run(ctx, tip, &names, true, true)
+            };
             tally.ran = count(*ran + runs.len());
-        }
+            require_running()?;
+            if !plan.queued.is_empty() {
+                let (_, queued, _) = self.run_families(ctx, tip, &plan.queued, RunPhase::Train)?;
+                runs.extend(queued);
+                tally.ran = count(*ran + runs.len());
+            }
+            runs
+        };
         *ran += runs.len();
+        tally.ran = count(*ran);
         let admitted = || plan.recheck.iter().chain(&plan.queued).copied();
         super::settle::accept(runs, admitted(), verdicts);
         *ran += self.settle_train(ctx, tip, admitted(), verdicts, tally)?;
         tally.ran = count(*ran);
         Ok(())
+    }
+
+    /// Runs exclusive-resource rechecks alongside independent admitted work in one shared tree,
+    /// so independent checks progress while the recheck waits on its resource with tip precedence.
+    #[allow(clippy::too_many_arguments)]
+    fn run_slice_overlapping(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        plan: &RunPlan<'_>,
+        exclusive_recheck: &[&TipCheck],
+        independent_recheck: &[&TipCheck],
+        independent_queued: &[&TipCheck],
+        exclusive_queued: &[&TipCheck],
+    ) -> Result<Vec<TipRun>> {
+        let families: Vec<String> = plan
+            .recheck
+            .iter()
+            .chain(&plan.queued)
+            .map(|c| c.family.clone())
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let batch_tree = self.work.lease_batch_tree(ctx, tip, &families)?;
+        let tree = batch_tree.as_ref().map(BatchTree::id);
+        let exclusive_names: Vec<_> = exclusive_recheck.iter().map(|c| c.check.clone()).collect();
+        let independent_names: Vec<_> = independent_recheck
+            .iter()
+            .map(|c| c.check.clone())
+            .collect();
+        let activity = crate::steps::current();
+        let mut runs = Vec::new();
+        let mut error = None;
+        std::thread::scope(|scope| {
+            let waiting = scope.spawn(|| {
+                let _entered = activity.as_ref().map(crate::steps::Activity::enter);
+                self.work.run_at(
+                    ctx,
+                    BatchTarget { commit: tip, tree },
+                    &exclusive_names,
+                    true,
+                    true,
+                )
+            });
+            if !independent_names.is_empty() {
+                runs.extend(self.work.run_at(
+                    ctx,
+                    BatchTarget { commit: tip, tree },
+                    &independent_names,
+                    true,
+                    true,
+                ));
+            }
+            if let Err(err) = require_running() {
+                error = Some(err);
+            } else if !independent_queued.is_empty() {
+                match self.run_families_in_tree(ctx, tip, independent_queued, RunPhase::Train, tree)
+                {
+                    Ok((_, queued, _)) => runs.extend(queued),
+                    Err(err) => error = Some(err),
+                }
+            }
+            match waiting.join() {
+                Ok(rechecked) => runs.extend(rechecked),
+                Err(panic) => std::panic::resume_unwind(panic),
+            }
+        });
+        if let Some(err) = error {
+            return Err(err);
+        }
+        require_running()?;
+        self.require_machine_on()?;
+        if !exclusive_queued.is_empty() {
+            let (_, queued, _) =
+                self.run_families_in_tree(ctx, tip, exclusive_queued, RunPhase::Train, tree)?;
+            runs.extend(queued);
+        }
+        require_running()?;
+        self.require_machine_on()?;
+        Ok(runs)
     }
 
     /// Whether a build check this round ran has failed, which the round reports on its own.
