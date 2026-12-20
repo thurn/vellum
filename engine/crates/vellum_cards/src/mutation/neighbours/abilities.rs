@@ -176,27 +176,37 @@ fn own_neighbours(
     if ability.kind() == AbilityKind::Mana {
         after_mana(ability, at, valid, &mut out);
     } else if let Behavior::Data(effect) = ability.body() {
-        let mut effects = Vec::new();
-        let base = *ability;
-        let check = instruction_check(valid, move |changed| base.effect(changed));
-        effects::checking(Some(check), || {
-            effects::effect_neighbours(effect, at, &mut effects)
-        });
-        for (node, kind, neighbour, changed) in effects {
-            let node = if neighbour.starts_with("rule ") && node == at {
-                format!("{at}, rule")
-            } else {
-                node
-            };
-            let kind = if ability.kind() == AbilityKind::Replacement {
-                Kind::ReplacementBody
-            } else {
-                kind
-            };
-            out.push((node, kind, neighbour, ability.effect(leak(changed))));
-        }
+        body_neighbours(ability, effect, at, valid, &mut out);
     }
     out
+}
+
+fn body_neighbours(
+    ability: &Ability,
+    effect: &'static Effect,
+    at: &str,
+    valid: &Placed,
+    out: &mut Vec<(String, Kind, String, Ability)>,
+) {
+    let mut effects = Vec::new();
+    let base = *ability;
+    let check = instruction_check(valid, move |changed| base.effect(changed));
+    effects::checking(Some(check), || {
+        effects::effect_neighbours(effect, at, &mut effects);
+    });
+    for (node, kind, neighbour, changed) in effects {
+        let node = if neighbour.starts_with("rule ") && node == at {
+            format!("{at}, rule")
+        } else {
+            node
+        };
+        let kind = if ability.kind() == AbilityKind::Replacement {
+            Kind::ReplacementBody
+        } else {
+            kind
+        };
+        out.push((node, kind, neighbour, ability.effect(leak(changed))));
+    }
 }
 
 /// The neighbours of each mode of a modal ability: the objects its instructions name, with the
@@ -272,7 +282,7 @@ fn after_mana(
         });
         let at = format!("{at}, step {}", i + 1);
         effects::checking(Some(check), || {
-            effects::effect_neighbours(step, &at, &mut effects)
+            effects::effect_neighbours(step, &at, &mut effects);
         });
         for (node, kind, name, effect) in effects {
             let mut rest = ability.after_mana().to_vec();

@@ -69,17 +69,9 @@ pub(super) fn effect_neighbours(
     for (kind, neighbour, changed) in recorded(effect, at) {
         out.push((at.to_owned(), kind, neighbour, changed));
     }
-    // A neighbour of a child, with the child replaced in this node.
-    let mut child =
-        |child: &'static Effect, at: String, rebuild: Rc<dyn Fn(&'static Effect) -> Effect>| {
-            let mut inner = Vec::new();
-            checking(nested(&rebuild), || {
-                effect_neighbours(child, &at, &mut inner)
-            });
-            for (node, kind, neighbour, changed) in inner {
-                out.push((node, kind, neighbour, rebuild(leak(changed))));
-            }
-        };
+    let mut child = |inner: &'static Effect, at: String, rebuild: Rebuild| {
+        visit_child(inner, &at, &rebuild, out);
+    };
     match *effect {
         Effect::Sequence(effects) => {
             for (i, step) in effects.iter().enumerate() {
@@ -89,7 +81,7 @@ pub(super) fn effect_neighbours(
                     Effect::Sequence(leak_slice(steps))
                 });
                 following(effects, i, || {
-                    child(step, format!("{at}, step {i}"), rebuild)
+                    child(step, format!("{at}, step {i}"), rebuild);
                 });
             }
         }
@@ -162,32 +154,52 @@ pub(super) fn effect_neighbours(
                 Rc::new(move |body| Effect::Repeat { player, body, stop }),
             );
         }
-        Effect::RollDie(vellum_card::Roll {
-            player,
-            sides,
-            results,
-        }) => {
-            for (row, result) in results.iter().enumerate() {
-                for (i, step) in result.effect.iter().enumerate() {
-                    child(
-                        step,
-                        format!("{at}, row {row} step {i}"),
-                        Rc::new(move |changed| {
-                            let mut steps = result.effect.to_vec();
-                            steps[i] = *changed;
-                            let mut rows = results.to_vec();
-                            rows[row].effect = leak_slice(steps);
-                            Effect::RollDie(vellum_card::Roll {
-                                player,
-                                sides,
-                                results: leak_slice(rows),
-                            })
-                        }),
-                    );
-                }
-            }
-        }
+        Effect::RollDie(roll) => roll_die_children(roll, at, out),
         _ => {}
+    }
+}
+
+type Rebuild = Rc<dyn Fn(&'static Effect) -> Effect>;
+
+fn visit_child(
+    child: &'static Effect,
+    at: &str,
+    rebuild: &Rebuild,
+    out: &mut Vec<(String, Kind, String, Effect)>,
+) {
+    let mut inner = Vec::new();
+    checking(nested(rebuild), || {
+        effect_neighbours(child, at, &mut inner);
+    });
+    for (node, kind, neighbour, changed) in inner {
+        out.push((node, kind, neighbour, rebuild(leak(changed))));
+    }
+}
+
+fn roll_die_children(
+    vellum_card::Roll {
+        player,
+        sides,
+        results,
+    }: vellum_card::Roll,
+    at: &str,
+    out: &mut Vec<(String, Kind, String, Effect)>,
+) {
+    for (row, result) in results.iter().enumerate() {
+        for (i, step) in result.effect.iter().enumerate() {
+            let rebuild: Rebuild = Rc::new(move |changed| {
+                let mut steps = result.effect.to_vec();
+                steps[i] = *changed;
+                let mut rows = results.to_vec();
+                rows[row].effect = leak_slice(steps);
+                Effect::RollDie(vellum_card::Roll {
+                    player,
+                    sides,
+                    results: leak_slice(rows),
+                })
+            });
+            visit_child(step, &format!("{at}, row {row} step {i}"), &rebuild, out);
+        }
     }
 }
 
