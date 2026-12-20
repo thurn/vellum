@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import tomllib
+from pathlib import PurePath
 
 import pytest
 
+from vellum_tools import paths
 from vellum_tools.client import cli as client_cli
 
 
@@ -50,3 +53,41 @@ def test_clippy_builds_in_its_own_target_directory(
     env = seen[0]
     assert env is not None
     assert env["CARGO_TARGET_DIR"] == str(client_cli.CLIPPY_TARGET)
+
+
+def test_client_clippy_rechecks_only_compile_inputs() -> None:
+    """A replay hashes the product's inputs as well as the family's for each package."""
+    manifest = tomllib.loads((paths.REPO / "ignite/checks/client.toml").read_text())
+    product = manifest["product"]["client-clippy"]
+    family = manifest["family"]["client-clippy"]
+    assert "client-clippy" in family["needs"]
+    assert "client-clippy" not in family["list_needs"]
+    assert "crate-closure" in product["inputs"]
+
+    # Classify new JSON files here so a file embedded by a new target cannot go unnoticed.
+    runtime = {
+        "autoplay-seeds.json",
+        "budgets.json",
+        "camera-fit.json",
+        "fixtures.json",
+        "frame-calibration.json",
+        "frame-limit-sample.json",
+        "levels.json",
+        "motion-recordings.json",
+        "screens.json",
+        "type-style-literals.json",
+    }
+    for file in (paths.REPO / "data/client").glob("*.json"):
+        if file.name not in runtime:
+            assert file.relative_to(paths.REPO).as_posix() in product["inputs"]
+    assert "data/deck-printings.csv" in product["inputs"]
+    assert "data/ui-conventions.json" in product["inputs"]
+
+    inputs = [*product["inputs"], *family["inputs"]]
+    for path in [
+        *(f"data/client/{name}" for name in runtime),
+        "data/client/corpus.txt",
+        "data/client/conventions/settled.json",
+        "docs/sample-decks/legacy-jeskai-control.txt",
+    ]:
+        assert not any(PurePath(path).match(pattern) for pattern in inputs), path

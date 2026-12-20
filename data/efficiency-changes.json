@@ -1,5 +1,10 @@
 [
   {
+    "label": "Client Clippy reuses package results when a landing replay changes only data read at runtime, such as recording lists, fixtures and sample decks.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Corpus coverage batches and sweeps share one baseline snapshot while its inputs stay identical, cutting eight builds to one and saving about 21.7 CPU minutes across cold and repeat passes over the same four crates (three workers before and one after).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

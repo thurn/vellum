@@ -243,6 +243,10 @@
       "ignite/checks/rust.toml",
       "justfile"
     ],
+    "tools/tests/test_client.py": [
+      "data/client",
+      "ignite/checks/client.toml"
+    ],
     "tools/tests/test_client_camera.py": [
       "data/client/profiles/desktop.json"
     ],
