@@ -101,11 +101,8 @@ a.c-crumb:hover,
   top: calc(100% + var(--space-2));
   right: 0;
   z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  width: min(260px, calc(100vw - 2 * var(--space-4)));
-  padding: var(--space-3);
+  width: min(200px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-1);
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
@@ -118,9 +115,88 @@ a.c-crumb:hover,
   gap: var(--space-2);
 }
 
-.c-settings-section:not([hidden]) + .c-settings-section {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--hairline);
+.c-gear-list {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.c-gear-list > :is(button, a),
+.c-tool-dialog form button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.c-gear-list > :is(button, a)::after {
+  content: "›";
+  font-size: 1.25rem;
+  color: var(--ink-3);
+}
+
+.c-gear-list > :hover,
+.c-tool-dialog form button:hover {
+  background: var(--sunk);
+}
+
+.c-tool-dialog {
+  width: min(420px, calc(100vw - 2 * var(--space-4)));
+  max-height: 85dvh;
+  margin: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-sm);
+  white-space: normal;
+}
+
+.c-tool-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.c-tool-dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.c-tool-dialog form button {
+  font-size: 1.5rem;
+  color: var(--ink-2);
+}
+
+.c-tool-dialog h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.c-tool-dialog .c-settings-choice {
+  min-height: 44px;
+}
+
+.c-actions-buttons + h3,
+.c-tool-dialog nav + section {
+  margin-top: var(--space-3);
+}
+
+.c-gear-list [hidden],
+.c-settings-section[hidden],
+.c-settings-section [aria-live]:empty {
+  display: none;
 }
 
 .c-settings-label {

@@ -133,7 +133,7 @@ stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-lin
 
 /// The settings panel's theme section: Auto, Light and Dark as one segmented control. The
 /// script in `static/theme.js` saves the choice in the browser and marks the current one;
-/// without script the panel still opens, and the page follows the system's appearance.
+/// without script the page follows the system's appearance.
 const THEME_SECTION: &str = "<section class=\"c-settings-section\" aria-labelledby=\"c-settings-theme\">\
 <h2 class=\"c-settings-label\" id=\"c-settings-theme\">Theme</h2>\
 <div class=\"c-settings-segments\" role=\"group\" aria-labelledby=\"c-settings-theme\">\
@@ -142,17 +142,34 @@ const THEME_SECTION: &str = "<section class=\"c-settings-section\" aria-labelled
 <button type=\"button\" class=\"c-settings-choice\" data-theme-choice=\"dark\" aria-pressed=\"false\">Dark</button>\
 </div></section>";
 
-/// The settings panel's action buttons (see `ignite_core::actions`), which `static/actions.js`
-/// fills from the hub's `api/actions`. That route answers only on the private listener, so on
-/// the public one, and without script, the section stays hidden.
-const ACTIONS_SECTION: &str = "<section class=\"c-settings-section c-actions\" data-actions \
-aria-live=\"polite\" hidden></section>";
-
-/// The settings panel at the right of the header.
-fn settings() -> String {
+/// Native dialogs keep keyboard focus inside the chosen panel until it closes.
+fn settings(root: &str) -> String {
+    let debug = format!(
+        r#"<nav class="c-gear-list" aria-label="Diagnostics"><a href="{root}fleet">Fleet</a><a href="{root}checks">Checks</a></nav><section class="c-settings-section" data-actions="debug" hidden></section>"#,
+        root = esc(root)
+    );
+    let panels = [
+        ("settings", "Settings", THEME_SECTION),
+        (
+            "builds",
+            "Builds",
+            r#"<section class="c-settings-section" data-actions="builds" hidden></section>"#,
+        ),
+        ("debug", "Debug", &debug),
+    ];
+    let mut menu = String::new();
+    let mut dialogs = String::new();
+    for (id, title, body) in panels {
+        let hidden = if id == "builds" { " hidden" } else { "" };
+        menu.push_str(&format!(
+            r#"<button type="button" aria-haspopup="dialog" aria-controls="c-{id}"{hidden}>{title}</button>"#
+        ));
+        dialogs.push_str(&format!(
+            r#"<dialog class="c-tool-dialog" id="c-{id}" aria-labelledby="c-{id}-title"><form method="dialog"><h2 id="c-{id}-title">{title}</h2><button aria-label="Close">×</button></form>{body}</dialog>"#
+        ));
+    }
     format!(
-        "<details class=\"c-settings\">{SETTINGS_BUTTON}\
-         <div class=\"c-settings-menu\">{ACTIONS_SECTION}{THEME_SECTION}</div></details>"
+        r#"<details class="c-settings">{SETTINGS_BUTTON}<div class="c-settings-menu c-gear-list">{menu}</div></details>{dialogs}"#
     )
 }
 
@@ -202,7 +219,7 @@ pub fn page_regions(options: &PageOptions) -> String {
             .wordmark
             .as_deref()
             .map_or_else(|| esc(&options.brand), str::to_owned),
-        settings(),
+        settings(root),
         options.body
     )
 }

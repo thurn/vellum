@@ -18,7 +18,8 @@
     let view = null;
     // The hub's clock minus this browser's, from the last read.
     let offset = 0;
-    let note = "";
+    let requested;
+    let error = "";
     let pollTimer = 0;
     let tickTimer = 0;
     let pressing = false;
@@ -79,10 +80,10 @@
 
     // The run the menu shows: one in progress, else the newest finished one
     // from the last few hours.
-    function shown() {
+    function shown(buttons) {
         if (!view) return null;
         let best = null;
-        for (const button of view.buttons) {
+        for (const button of buttons) {
             const run = button.latest;
             if (!run) continue;
             if (active(run)) return { button, run };
@@ -93,8 +94,9 @@
         return best;
     }
 
-    function status() {
-        const current = shown();
+    function status(buttons) {
+        const current = shown(buttons);
+        const note = buttons.some((b) => b.id === requested) ? error : "";
         if (!current) return note ? `<p class="c-actions-note">${esc(note)}</p>` : "";
         const { button, run } = current;
         const at = now();
@@ -146,26 +148,42 @@
     function render() {
         const sections = document.querySelectorAll("[data-actions]");
         const badges = document.querySelectorAll("[data-actions-badge]");
-        if (!view || !view.buttons.length) {
-            for (const section of sections) section.hidden = true;
-            for (const badge of badges) badge.hidden = true;
-            return;
+        const builds = view?.buttons.filter((b) => !b.scheduled) || [];
+        for (const button of document.querySelectorAll('[aria-controls="c-builds"]')) {
+            button.hidden = !builds.length;
         }
-        const busy = new Set(
-            view.buttons.filter((b) => active(b.latest)).map((b) => b.machine),
-        );
-        const buttons = view.buttons
-            .map((b) => {
-                const disabled = pressing || busy.has(b.machine) ? " disabled" : "";
-                return `<button type="button" class="c-settings-choice" data-action-run="${esc(b.id)}"${disabled}>${esc(b.label)}</button>`;
-            })
-            .join("");
-        const html = `<h2 class="c-settings-label">${esc(view.heading)}</h2><div class="c-actions-buttons" style="--c-actions-count:${Math.min(view.buttons.length, 3)}">${buttons}</div>${status()}`;
+        const all = view?.buttons || [];
+        const busy = new Set(all.filter((b) => active(b.latest)).map((b) => b.machine));
         for (const section of sections) {
-            section.hidden = false;
-            if (section.innerHTML !== html) section.innerHTML = html;
+            const debug = section.dataset.actions === "debug";
+            const buttons = debug ? all.filter((b) => b.scheduled) : builds;
+            section.hidden = !buttons.length;
+            if (section.hidden) continue;
+            const groups = new Map();
+            for (const button of buttons) {
+                const heading = button.group || (debug ? "Scheduled actions" : view.heading);
+                if (!groups.has(heading)) groups.set(heading, []);
+                groups.get(heading).push(button);
+            }
+            let html = "";
+            for (const [heading, items] of groups) {
+                const columns = Math.min(items.length, debug ? 2 : 3);
+                html += `<h3 class="c-settings-label">${esc(heading)}</h3><div class="c-actions-buttons" style="--c-actions-count:${columns}">`;
+                for (const b of items) {
+                    const disabled = pressing || busy.has(b.machine) ? " disabled" : "";
+                    html += `<button type="button" class="c-settings-choice" data-action-run="${esc(b.id)}"${disabled}>${esc(b.label)}</button>`;
+                }
+                html += "</div>";
+            }
+            // Update elapsed times without replacing a focused button.
+            if (section.firstElementChild?.innerHTML !== html) {
+                section.innerHTML = `<div class="c-settings-section">${html}</div><div aria-live="polite"></div>`;
+            }
+            const progress = section.lastElementChild;
+            const message = status(buttons);
+            if (progress.innerHTML !== message) progress.innerHTML = message;
         }
-        const running = view.buttons.some((b) => active(b.latest));
+        const running = busy.size > 0;
         for (const badge of badges) badge.hidden = !running;
         clearInterval(tickTimer);
         tickTimer = running ? setInterval(render, 1000) : 0;
@@ -197,7 +215,8 @@
 
     async function press(id) {
         pressing = true;
-        note = "";
+        requested = id;
+        error = "";
         render();
         try {
             const response = await fetch(`${root()}api/actions/runs`, {
@@ -209,13 +228,13 @@
                 body: JSON.stringify({ action: id }),
             });
             if (response.status === 401) {
-                note = "Open the dashboard through Tailscale to start this.";
+                error = "Open the dashboard through Tailscale to start this.";
             } else if (!response.ok && response.status !== 409) {
                 const reply = await response.json().catch(() => ({}));
-                note = reply.error || `The hub answered ${response.status}.`;
+                error = reply.error || `The hub answered ${response.status}.`;
             }
         } catch {
-            note = "The hub could not be reached.";
+            error = "The hub could not be reached.";
         }
         pressing = false;
         await load();
@@ -223,7 +242,9 @@
 
     document.addEventListener("click", (e) => {
         const button = e.target.closest?.("[data-action-run]");
-        if (button && !button.disabled) press(button.dataset.actionRun);
+        if (!button || button.disabled || pressing) return;
+        const action = view?.buttons.find((b) => b.id === button.dataset.actionRun);
+        if (action && (!action.confirm || window.confirm(action.confirm))) press(action.id);
     });
 
     // Opening the menu reads the list again, so a run started elsewhere shows.

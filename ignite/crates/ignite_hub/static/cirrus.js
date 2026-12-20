@@ -262,6 +262,11 @@
             const next = doc.getElementById(id);
             const current = document.getElementById(id);
             if (!next || !current) continue;
+            // A feed update must leave the open gear menu or modal and its focus intact.
+            if (quiet && id === "c-header" && current.querySelector(".c-settings[open], .c-tool-dialog[open]")) {
+                current.querySelector(".c-crumbs").replaceWith(document.adoptNode(next.querySelector(".c-crumbs")));
+                continue;
+            }
             if (quiet && next.innerHTML === current.innerHTML) continue;
             if (id === "c-main") {
                 watcher?.disconnect();

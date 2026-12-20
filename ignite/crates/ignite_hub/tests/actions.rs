@@ -43,6 +43,8 @@ heading = "Install"
 [[actions.run]]
 id = "ipad"
 label = "iPad"
+group = "Devices"
+confirm = "Install?"
 machine = "m1"
 command = ["make", "ipad"]
 steps = ["Building", "Installing"]
@@ -194,6 +196,9 @@ fn only_a_tailscale_user_on_the_private_listener_presses_a_button() {
     let view = rig.view();
     assert_eq!(view.heading, "Install");
     assert_eq!(view.buttons[0].label, "iPad");
+    assert_eq!(view.buttons[0].group.as_deref(), Some("Devices"));
+    assert_eq!(view.buttons[0].confirm.as_deref(), Some("Install?"));
+    assert!(!view.buttons[0].scheduled);
     assert!(view.buttons[0].latest.is_none());
     assert_eq!(
         send(rig.public.address(), "GET", "/api/actions", &[], "").0,

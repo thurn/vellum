@@ -8,6 +8,8 @@ fn action(id: &str, every_minutes: Option<u32>, at: Option<&str>) -> Action {
         label: id.to_owned(),
         machine: "jarvis".to_owned(),
         command: vec!["make".to_owned()],
+        group: None,
+        confirm: None,
         steps: Vec::new(),
         limit_minutes: 60.0,
         every_minutes,

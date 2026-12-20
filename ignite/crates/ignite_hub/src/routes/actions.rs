@@ -58,6 +58,9 @@ pub fn view(
             Ok(ActionButton {
                 id: action.id.clone(),
                 label: action.label.clone(),
+                scheduled: action.every_minutes.is_some() || action.at.is_some(),
+                group: action.group.clone(),
+                confirm: action.confirm.clone(),
                 machine: action.machine.clone(),
                 steps: action.steps.clone(),
                 estimate: action_runs::estimate(conn, &action.id)?,

@@ -82,6 +82,8 @@ mod tests {
             label: "Nightly".to_owned(),
             machine: "m1".to_owned(),
             command: vec!["make".to_owned()],
+            group: None,
+            confirm: None,
             steps: Vec::new(),
             limit_minutes: 60.0,
             every_minutes,

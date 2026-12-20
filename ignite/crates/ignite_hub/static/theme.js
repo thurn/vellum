@@ -36,6 +36,19 @@
     }
 
     document.addEventListener("click", (e) => {
+        const trigger = e.target.closest?.(".c-settings-menu [aria-controls]");
+        if (trigger) {
+            const menu = trigger.closest("details");
+            menu.open = false;
+            menu.querySelector("summary").focus();
+            document.getElementById(trigger.getAttribute("aria-controls")).showModal();
+            return;
+        }
+        if (e.target.matches?.(".c-tool-dialog")) {
+            const rect = e.target.getBoundingClientRect();
+            if (e.clientX < rect.left || e.clientX > rect.right ||
+                e.clientY < rect.top || e.clientY > rect.bottom) e.target.close();
+        }
         const button = e.target.closest?.("[data-theme-choice]");
         if (button) {
             const choice = button.dataset.themeChoice;
@@ -46,7 +59,6 @@
                 // Storage is off: the choice still holds until the page reloads.
             }
             apply(choice);
-            button.closest("details")?.removeAttribute("open");
             return;
         }
         // A click anywhere else closes an open menu.

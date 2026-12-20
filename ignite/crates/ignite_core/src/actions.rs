@@ -82,6 +82,12 @@ pub struct Action {
     pub id: String,
     /// The button's text.
     pub label: String,
+    /// Optional heading for a group of related buttons.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    /// Question to ask before the dashboard requests this action.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confirm: Option<String>,
     /// The machine that runs the command, by its name in `[machine.<name>]`.
     pub machine: String,
     /// The program and its arguments, run from the root of the action's worktree. No shell
@@ -332,8 +338,17 @@ pub struct ActionRun {
 /// One button in [`ActionsView`].
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ActionButton {
+    /// Scheduled commands can also be started manually from Debug.
+    #[serde(default)]
+    pub scheduled: bool,
     pub id: String,
     pub label: String,
+    /// Optional heading for a group of related buttons.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    /// Question to ask before the dashboard requests this action.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confirm: Option<String>,
     pub machine: String,
     /// The configured steps.
     pub steps: Vec<String>,
@@ -364,6 +379,8 @@ mod tests {
             label: "Desktop".to_owned(),
             machine: "m1".to_owned(),
             command: vec!["make".to_owned()],
+            group: None,
+            confirm: None,
             steps: Vec::new(),
             limit_minutes: 60.0,
             every_minutes: None,
