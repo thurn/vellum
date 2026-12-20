@@ -24,6 +24,7 @@ mod costs;
 mod cycling;
 pub(super) mod entry;
 mod limits;
+mod mana;
 mod mounts;
 mod sacrifice;
 mod special;
@@ -346,6 +347,7 @@ impl<L: Layout> Policy<'_, L> {
         if self.rules.never_casts(info)
             || self.saves_library_win(info, face)
             || (info.wheel && self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count() > 3)
+            || (info.one_shot_mana != 0 && self.wastes_cast_mana(slot, face, info, f, costs))
         {
             return 0;
         }
@@ -507,11 +509,12 @@ impl<L: Layout> Policy<'_, L> {
             return 0;
         };
         let info = self.values.get(card);
-        if info.never(i) {
-            return 0;
-        }
         let o = self.obs.object(slot);
-        if o.face() == FaceIx::FRONT && info.draws(i) && !self.may_draw() {
+        if info.never(i)
+            || (o.face() == FaceIx::FRONT
+                && ((info.draws(i) && !self.may_draw())
+                    || (info.one_shot_mana(i) && self.wastes_activate_mana(slot, card, i))))
+        {
             return 0;
         }
         if o.face() == FaceIx::FRONT && info.empties(i) {

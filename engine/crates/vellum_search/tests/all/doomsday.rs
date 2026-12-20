@@ -17,6 +17,7 @@ use vellum_search::{
 };
 
 mod cards;
+mod mana;
 mod plans;
 
 /// A decklist as owned entries.

@@ -116,11 +116,11 @@ fn search<L: Layout>(
 
     let mean = |xs: &Vec<f64>| (!xs.is_empty()).then(|| xs.iter().sum::<f64>() / xs.len() as f64);
     let means: Vec<_> = rewards.iter().map(mean).collect();
-    // Keep the scores for every cast, but compare the default only with
-    // alternatives the agent can play without a checked plan.
-    if agent.settings.family.options.prove && agent.settings.family.options.goals {
-        roots.retain(|&c| !agent.needs_plan(obs, d, c));
-    }
+    // Compare the default only with moves that need no checked plan and waste no mana.
+    let plan = agent.settings.family.options.prove && agent.settings.family.options.goals;
+    roots.retain(|&c| {
+        !(agent.wastes_temporary_mana(obs, d, c) || plan && agent.needs_plan(obs, d, c))
+    });
     let best = best(&roots, &rewards, &means, default);
     let comparable = rewards[usize::from(default.index())].len()
         >= usize::from(least_worlds(agent))

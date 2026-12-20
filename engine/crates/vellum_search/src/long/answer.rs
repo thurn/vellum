@@ -38,6 +38,25 @@ impl<L: Layout> LongSearch<L> {
             .is_some_and(|info| info.empties_own || policy.saves_library_win(info, face))
     }
 
+    /// Whether `c` spends a card, sacrifices its source, or discards the player's hand only
+    /// for temporary mana that no visible follow-up or response can spend before it empties.
+    pub(super) fn wastes_temporary_mana(
+        &self,
+        obs: Observation<'_, L>,
+        d: &Decision<L>,
+        c: Choice,
+    ) -> bool {
+        if d.kind != DecisionKind::Priority || d.decider != d.player {
+            return false;
+        }
+        let Some(opt) = d.candidates.option(c) else {
+            return false;
+        };
+        self.policy
+            .view(&self.table, obs, d.player, false)
+            .wastes_temporary_mana(opt)
+    }
+
     /// The default answer at the real decision: with `combat`, the combat planner's, else
     /// the live expert's or the root policy's ([`Family::root_policy`]).
     fn default_answer(
@@ -48,12 +67,17 @@ impl<L: Layout> LongSearch<L> {
         combat: bool,
     ) -> Choice {
         let root = self.root_policy.as_ref().unwrap_or(&self.policy);
-        match &mut self.expert {
+        let choice = match &mut self.expert {
             _ if combat => self
                 .combat_plan
                 .choose(&self.table, root, obs, d, self.seed, decision),
             Some(expert) => expert.choose(obs, d, decision),
             None => root.choose(&self.table, obs, d),
+        };
+        if self.wastes_temporary_mana(obs, d, choice) {
+            root.choose(&self.table, obs, d)
+        } else {
+            choice
         }
     }
 
@@ -189,6 +213,14 @@ impl<L: Layout> LongSearch<L> {
         if let Some(c) = self.direct_answer(obs, d) {
             return c;
         }
+        if held.is_none()
+            && d.kind == DecisionKind::Priority
+            && d.decider == d.player
+            && d.candidates.option(Choice(0)) == Some(Opt::Pass)
+            && (1..d.len()).all(|i| self.wastes_temporary_mana(obs, d, Choice::at(i)))
+        {
+            return Choice(0);
+        }
         let method = self.settings.family.method;
         if matches!(method, Method::Turn | Method::TurnBudget)
             && Adaptive::plans(self.adaptive.as_ref())
@@ -236,7 +268,10 @@ impl<L: Layout> LongSearch<L> {
             Some(check)
         });
         let mut choice = anchor.map_or(best, |a| a.played());
-        if crate::stop::starved(visits.iter().copied()) || self.needs_plan(obs, d, choice) {
+        if crate::stop::starved(visits.iter().copied())
+            || self.needs_plan(obs, d, choice)
+            || self.wastes_temporary_mana(obs, d, choice)
+        {
             choice = self.root().choose(&self.table, obs, d);
         }
         if combat_default && default != Some(choice) {

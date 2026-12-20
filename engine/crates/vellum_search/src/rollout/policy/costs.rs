@@ -4,7 +4,7 @@
 //! would let a rollout mill its own library away for mana it never spends.
 
 use vellum_engine::Layout;
-use vellum_engine::card::{Ability, Behavior, Effect};
+use vellum_engine::card::{Ability, Behavior};
 
 use super::Policy;
 
@@ -15,21 +15,6 @@ impl<L: Layout> Policy<'_, L> {
     #[inline]
     pub(super) fn milling_cost_worth(a: &Ability) -> Option<i32> {
         a.cost().mills()?;
-        only_adds_mana(a).then_some(0)
+        matches!(a.body(), Behavior::Data(e) if e.only_adds_mana()).then_some(0)
     }
-}
-
-/// Whether the only effect of `a` adds mana.
-#[cold]
-#[inline(never)]
-fn only_adds_mana(a: &Ability) -> bool {
-    matches!(
-        a.body(),
-        Behavior::Data(
-            Effect::AddMana { .. }
-                | Effect::AddManaOfKind { .. }
-                | Effect::AddManaInAnyCombination { .. }
-                | Effect::AddManaOfOneColor { .. }
-        )
-    )
 }

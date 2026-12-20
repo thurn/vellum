@@ -6,8 +6,8 @@
 //! index (§6.4), so a decision reads it with one load.
 
 use vellum_engine::card::{
-    Ability, AbilityKind, Behavior, CardDef, CardShape, Condition, Duration, Effect, Face,
-    Keywords, Modification, Objects, Players, Quantities, SpecIx, TriggerEvent, Types,
+    Ability, AbilityKind, Behavior, CardDef, CardShape, Condition, CostPart, Duration, Effect,
+    Face, Keywords, Modification, Objects, Players, Quantities, SpecIx, TriggerEvent, Types,
 };
 use vellum_engine::query::DefinitionKey;
 use vellum_engine::{CardId, CardIx, GameTable, LargeCardIx, Zone};
@@ -46,6 +46,9 @@ pub struct CardInfo {
     /// Bit `i`: ability `i` of the front face waits until its controller's creatures have
     /// attacked, as reconfigure's unattach does, which would take its bonus off one.
     pub after_combat: u8,
+    /// Bit `i`: ability `i` of the front face spends a card, sacrifices its source, or
+    /// discards its controller's hand only to add temporary mana.
+    pub one_shot_mana: u8,
     /// Whether a face of it wins instead of losing by drawing from an empty library, as
     /// Jace, Wielder of Mysteries does.
     pub wins_instead: bool,
@@ -86,6 +89,10 @@ impl CardInfo {
 
     pub fn after_combat(self, ability: u8) -> bool {
         ability < 8 && self.after_combat & (1 << ability) != 0
+    }
+
+    pub fn one_shot_mana(self, ability: u8) -> bool {
+        ability < 8 && self.one_shot_mana & (1 << ability) != 0
     }
 
     /// Whether ability `i` is scored by a rule of its own: [`CardInfo::bounce_to_protect`] or
@@ -240,6 +247,7 @@ fn derive(def: &CardDef) -> CardInfo {
         bounce_to_protect: bits(|a, e| a.kind() == AbilityKind::Activated && bounces_to_protect(e)),
         empties: bits(|_, e| e.wins_by_drawing_out()),
         after_combat: bits(|a, _| a.is_reconfigure_unattach()),
+        one_shot_mana: bits(one_shot_mana),
         wins_instead: abilities().any(vellum_engine::wins_instead_of_drawing),
         empties_own: abilities().any(|a| effect(a).is_some_and(Effect::empties_own_library)),
         wins: abilities().any(|a| effect(a).is_some_and(Effect::wins_game)),
@@ -247,6 +255,21 @@ fn derive(def: &CardDef) -> CardInfo {
             a.trigger().is_some_and(|t| t.is_this(TriggerEvent::Enters))
                 && effect(a).is_some_and(|e| e.win_reads().contains(Quantities::OWN_LIBRARY))
         }),
+    }
+}
+
+/// Whether `a` spends a card (a spell), sacrifices its source, or discards its controller's
+/// hand only to add temporary mana.
+fn one_shot_mana(a: &Ability, e: &Effect) -> bool {
+    if !e.only_adds_mana() {
+        return false;
+    }
+    match a.kind() {
+        AbilityKind::Spell => true,
+        AbilityKind::Mana | AbilityKind::Activated => {
+            a.cost().discards_hand() || a.cost().parts().contains(&CostPart::SACRIFICE)
+        }
+        _ => false,
     }
 }
 

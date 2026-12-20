@@ -58,6 +58,23 @@ impl Effect {
         matches!(self, Effect::ReturnToHand(objects) if *objects == Objects::Target(target))
     }
 
+    /// Whether the effect only adds mana to a mana pool (see [CR 106.4]): a mana ability's
+    /// product or an effect such as Dark Ritual's "Add {B}{B}{B}." A spell or ability that
+    /// also draws a card or removes a permanent is not one.
+    ///
+    /// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
+    pub fn only_adds_mana(&self) -> bool {
+        matches!(
+            self,
+            Effect::AddMana { .. }
+                | Effect::AddManaOfKind { .. }
+                | Effect::AddManaUntilEndOfCombat { .. }
+                | Effect::AddManaInAnyCombination { .. }
+                | Effect::AddManaOfOneColor { .. }
+                | Effect::AddProduct { .. }
+        )
+    }
+
     /// Whether it can end the turn ([`Effect::EndTurn`]), as Day's Undoing does on its
     /// controller's turn. The game then "skips straight to the cleanup step"
     /// ([CR 725.1c](https://yawgatog.com/resources/magic-rules/#R7251c)), so a player who
