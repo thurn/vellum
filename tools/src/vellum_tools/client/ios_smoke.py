@@ -41,6 +41,11 @@ def ios_smoke_arguments(parser: argparse.ArgumentParser) -> None:
         help="run the UI test that touches, rotates and idles a live game instead of a replay",
     )
     mode.add_argument(
+        "--text-entry",
+        action="store_true",
+        help="exercise the installed app’s two native text fields with the iOS keyboard",
+    )
+    mode.add_argument(
         "--game",
         choices=("legacy-jeskai-control", "forgetful-fish"),
         help="play a whole seeded game of this deck against the AI and check its result",
@@ -57,10 +62,10 @@ def run_ios_smoke(args: argparse.Namespace) -> int:
         from .ios_game import run_ios_game
 
         return run_ios_game(args.game)
-    if args.touch:
+    if args.touch or args.text_entry:
         from .ios_touch import run_ios_touch
 
-        return run_ios_touch()
+        return run_ios_touch(text_entry=args.text_entry)
     label = (
         "ios-smoke --lifecycle"
         if args.lifecycle

@@ -4,6 +4,7 @@
 
 use super::super::{Client, nav_input::nav_of};
 use app_screens::screens::bug_report::{BugStage, Message, whole_window};
+use app_screens::screens::start;
 use kit_frame::frame::ElementId;
 use kit_scene::Reach;
 use kit_scene::focus_search::{self, Direction};
@@ -93,6 +94,18 @@ impl Client {
             return;
         }
         if self.capture_key(key) || self.bug_key(key) {
+            return;
+        }
+        // The native keyboard's Done key submits the invite and dismisses the keyboard.
+        // The focused field has no press action because a pointer tap edits it.
+        if key.phase == KeyPhase::Down
+            && key.code == KeyCode::Enter
+            && key.modifiers == Modifiers::default()
+            && self.layer.editing_native_field(start::INVITE)
+        {
+            self.layer.focus(None);
+            self.update_start(&start::Message::Join);
+            self.show_screen();
             return;
         }
         if self.layer.edited_id().is_some()

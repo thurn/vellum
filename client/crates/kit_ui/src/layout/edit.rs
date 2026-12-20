@@ -278,6 +278,14 @@ impl Layer {
         self.editing.as_ref().map(|editing| editing.id)
     }
 
+    /// Whether the host draws the named field that holds the focus.
+    #[must_use]
+    pub fn editing_native_field(&self, name: &str) -> bool {
+        self.edited_id()
+            .and_then(|id| self.find(id))
+            .is_some_and(|node| node.element.name == name && self.native_field(node))
+    }
+
     /// The focused field consumes line navigation before the surrounding menu.
     #[must_use]
     pub fn editing_multiline(&self) -> bool {

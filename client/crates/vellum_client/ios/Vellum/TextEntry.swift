@@ -4,6 +4,10 @@ import UIKit
 /// text to the library after each edit, as `vellum_client_text` expects.
 final class TextEntry: NSObject, UITextViewDelegate {
     let view = UITextView(frame: .zero)
+    #if DEBUG
+        private let smokeProbe = ProcessInfo.processInfo.environment["VELLUM_TEST_TEXT_ENTRY"] == "1"
+    #endif
+
     /// Called with the field's whole new contents.
     var onText: ((String) -> Void)?
     /// Called when Return submits a single-line field.
@@ -40,6 +44,9 @@ final class TextEntry: NSObject, UITextViewDelegate {
 
     /// Follows the laid-out field while UIKit keeps the text and selection.
     func update(rect: CGRect, multiline: Bool, fontSize: CGFloat) {
+        #if DEBUG
+            let selection = view.selectedRange
+        #endif
         view.frame = rect
         if view.font?.pointSize != fontSize {
             view.font = .systemFont(ofSize: fontSize)
@@ -52,7 +59,30 @@ final class TextEntry: NSObject, UITextViewDelegate {
             view.returnKeyType = returnKey
             view.reloadInputViews()
         }
+        #if DEBUG
+            if smokeProbe {
+                publishSmokeProbe(fontSize: fontSize, selection: selection)
+            }
+        #endif
     }
+
+    #if DEBUG
+        // XCTest can read the text view's value and frame. Expose the requested and applied
+        // fonts, text color and selection across a frame update to the simulator test as well.
+        private func publishSmokeProbe(fontSize: CGFloat, selection: NSRange) {
+            var red: CGFloat = 0
+            var green: CGFloat = 0
+            var blue: CGFloat = 0
+            var alpha: CGFloat = 0
+            view.textColor?.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            let color = [red, green, blue, alpha].map { String(Int(($0 * 255).rounded())) }
+            view.accessibilityIdentifier = [
+                String(Double(fontSize)), String(Double(view.font?.pointSize ?? 0)),
+                color.joined(separator: ","), String(selection.length),
+                String(view.selectedRange == selection),
+            ].joined(separator: "|")
+        }
+    #endif
 
     func end() {
         if view.isFirstResponder {
