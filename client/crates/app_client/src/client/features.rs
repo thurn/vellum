@@ -526,6 +526,11 @@ impl Client {
             start::SEED => self.update_start(&start::Message::Seed(change.text)),
             start::NAME => self.update_start(&start::Message::Name(change.text)),
             start::INVITE => self.update_start(&start::Message::Invite(change.text)),
+            app_screens::screens::amethyst::SAMPLE_FIELD => {
+                self.update_start(&start::Message::Amethyst(
+                    app_screens::screens::amethyst::Message::SampleText(change.text),
+                ));
+            }
             gallery::SEARCH => self.update_gallery(&gallery::Message::Filter(change.text)),
             testing::FILTER => self.update_testing(&testing::Message::Filter(change.text)),
             testing::CARD => self.update_testing(&testing::Message::Card(change.text)),

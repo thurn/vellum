@@ -325,10 +325,11 @@ impl Client {
                         (parent, page),
                         (
                             Page::Home,
-                            Page::SinglePlayer | Page::Multiplayer | Page::About
+                            Page::SinglePlayer | Page::Multiplayer | Page::About,
                         ) | (Page::SinglePlayer, Page::Format(_) | Page::Draft)
                             | (Page::Multiplayer, Page::HostGame)
-                            | (Page::About, Page::DeveloperTools)
+                            | (Page::About, Page::DeveloperTools | Page::Amethyst)
+                            | (Page::Amethyst, Page::AmethystTopic(_))
                     )
                 {
                     return false;

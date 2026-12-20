@@ -540,3 +540,242 @@ screen-previous-example = Previous example
 
 # Composed.
 screen-restart-example = Restart example
+
+# Composed: the About header button and top-level title of the Amethyst design system gallery.
+screen-amethyst = Amethyst
+
+# Composed: brief subtitle at the top of the Amethyst design system gallery.
+screen-amethyst-intro = Reference for Vellum’s design system across menus and in-game controls.
+
+# Composed: topic titles and detail links inside the Amethyst gallery.
+screen-amethyst-palette = Color & Materials
+
+# Composed.
+screen-amethyst-typography = Typography
+
+# Composed.
+screen-amethyst-controls = Menu Controls
+
+# Composed.
+screen-amethyst-in-game = In-Game Controls
+
+# Composed.
+screen-amethyst-icons = Icons & Symbols
+
+# Composed.
+screen-amethyst-motion = Light, Motion & Input
+
+# Composed: section summaries on the Amethyst gallery overview and detail pages.
+screen-amethyst-palette-summary = Silver defines structure; violet marks interaction. States remain distinguishable in grayscale.
+
+# Composed.
+screen-amethyst-core-palette = Core Palette
+
+# Composed.
+screen-amethyst-surfaces = Surfaces & Gradients
+
+# Composed.
+screen-amethyst-arena-colors = Preserved Arena Colors
+
+# Composed.
+screen-amethyst-arena-colors-note = Game-state marks keep Arena’s meaning and are never recolored to violet.
+
+# Composed.
+screen-amethyst-typography-summary = Bundled OFL typefaces: Cinzel for display, Crimson Pro for controls, and Open Sans for values and help.
+
+# Composed.
+screen-amethyst-display-type = Display & Headings
+
+# Composed.
+screen-amethyst-control-type = Controls & Labels
+
+# Composed.
+screen-amethyst-body-type = Values & Help
+
+# Composed.
+screen-amethyst-controls-summary = Interactive controls and explicit state variants inside the 5∶7 menu card.
+
+# Composed.
+screen-amethyst-buttons = Buttons
+
+# Composed.
+screen-amethyst-primary-action = Primary
+
+# Composed.
+screen-amethyst-secondary-action = Secondary
+
+# Composed.
+screen-amethyst-main-action = Main Action
+
+# Composed: feedback counter for interactive button presses in the Amethyst gallery.
+screen-amethyst-pressed-count =
+    { $count ->
+        [0] Press any button to test lift, sink, and ripple.
+        [one] Pressed once.
+       *[other] Pressed { $count } times.
+    }
+
+# Composed.
+screen-amethyst-segmented = Segmented
+
+# Composed.
+screen-amethyst-toggles = Checkboxes & Help
+
+# Composed.
+screen-amethyst-toggle-on = Active option
+
+# Composed.
+screen-amethyst-toggle-off = Inactive option
+
+# Composed.
+screen-amethyst-toggle-help = Info popups explain a setting without shifting the rows beneath them.
+
+# Composed.
+screen-amethyst-dropdowns = Dropdown & Slider
+
+# Composed.
+screen-amethyst-choice = Sample choice
+
+# Composed.
+screen-amethyst-choice-unavailable = Unavailable
+
+# Composed.
+screen-amethyst-level = Sample level
+
+# Composed.
+screen-amethyst-fields = Text Field & Disclosure
+
+# Composed.
+screen-amethyst-field-label = Sample field
+
+# Composed.
+screen-amethyst-field-placeholder = Type sample text…
+
+# Composed.
+screen-amethyst-disclosure = Expandable group
+
+# Composed.
+screen-amethyst-disclosure-note = Disclosure groups collapse related rows and return focus to the heading when closed.
+
+# Composed.
+screen-amethyst-bindings = Binding Caps
+
+# Composed.
+screen-amethyst-binding-idle = Resting
+
+# Composed.
+screen-amethyst-binding-active = Capturing
+
+# Composed.
+screen-amethyst-chrome = Header, Dialog & Notice
+
+# Composed.
+screen-amethyst-dialog-note = Two-answer dialogs place the safe answer first and focus it automatically.
+
+# Composed.
+screen-amethyst-notice-sample = Inline notices attach to the foot of the card while the body scrolls.
+
+# Composed.
+screen-amethyst-in-game-summary = Controls over the live table keep Amethyst’s silver edge, violet primary cue, and sinking press.
+
+# Composed.
+screen-amethyst-action-dock = Action Dock
+
+# Composed.
+screen-amethyst-dock-note = Only the expected action uses violet. Secondary actions stay slate under a silver rim.
+
+# Composed.
+screen-amethyst-submit = Submit
+
+# Composed.
+screen-amethyst-cancel = Cancel
+
+# Composed.
+screen-amethyst-pass-on = Pass on
+
+# Composed.
+screen-amethyst-table-icons = Table Icon Buttons
+
+# Composed.
+screen-amethyst-game-menu = Game Menu & Pills
+
+# Composed.
+screen-amethyst-game-menu-note = The modal 5∶7 game menu dims the table, confirms Concede safely, and prints the short commit at its foot.
+
+# Composed.
+screen-amethyst-stat-plaques = Stat & Badge Indicators
+
+# Composed.
+screen-amethyst-icons-summary = Shared vector icon atlas rasterized crisply at each widget’s logical size.
+
+# Composed.
+screen-amethyst-icons-chrome = Interface & Header
+
+# Composed.
+screen-amethyst-icons-sections = Section Headings
+
+# Composed.
+screen-amethyst-icons-marks = Corner Badges & Counters
+
+# Composed.
+screen-amethyst-icons-phases = Phases & Step Stops
+
+# Composed.
+screen-amethyst-icons-pad = Controller Buttons
+
+# Composed.
+screen-amethyst-motion-summary = One 5∶7 card at every size, spring-driven elevation, local pointer light, and complete keyboard or controller focus.
+
+# Composed.
+screen-amethyst-geometry = Card Geometry & Tokens
+
+# Composed.
+screen-amethyst-current-card = Current card
+
+# Composed.
+screen-amethyst-lighting = Light & Spring Timing
+
+# Composed.
+screen-amethyst-lighting-note = Hover lifts 1 pt (120 ms), press sinks to -1 pt (72 ms), and release settles (144 ms).
+
+# Composed.
+screen-amethyst-focus-section = Focus, Selection & Reduce Motion
+
+# Composed.
+screen-amethyst-focus-note = Focus answers what Confirm will do; Selection answers what is saved now.
+
+# Composed.
+screen-amethyst-reduce-motion-note = Reduce Motion holds ambient light still, hides motes, and resolves springs immediately while keeping focus rings and contrast.
+
+# Composed: disabled state suffix for specimen buttons in the Amethyst gallery.
+screen-amethyst-disabled-variant = { $label } (Disabled)
+
+# Composed: typography preview lines on the Amethyst gallery overview.
+screen-amethyst-type-display = Cinzel · Display
+
+# Composed.
+screen-amethyst-type-controls = Crimson Pro · Actions & Labels
+
+# Composed.
+screen-amethyst-type-body = Open Sans · Values, help text, and bindings
+
+# Composed: typography specimen metadata heading.
+screen-amethyst-type-meta = { $role } — { $meta }
+
+# Composed: material specimen heading for the tapered divider and glint.
+screen-amethyst-divider-glint = Divider & Glint
+
+# Composed: static checkbox tick-mark specimen row label.
+screen-amethyst-tick-marks = Tick marks
+
+# Composed: sample turn banner title in the In-Game Controls detail page.
+screen-amethyst-your-turn = Your Turn
+
+# Composed: sample scry result pill in the In-Game Controls detail page.
+screen-amethyst-scry-pill = Scry 2 · 1 top, 1 bottom
+
+# Composed: interactive elevation buttons in the Light, Motion & Input detail page.
+screen-amethyst-test-lift = Test lift & ripple
+
+# Composed.
+screen-amethyst-test-sink = Test neutral sink

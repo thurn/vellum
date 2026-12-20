@@ -89,9 +89,9 @@ impl Features {
         self.state_of::<StartScreen>().dealing()
     }
 
-    /// Whether a deck dropdown of the start screen has its list open.
+    /// Whether a deck dropdown or Amethyst gallery popup on the start screen is open.
     pub fn start_dropdown_open(&self) -> bool {
-        self.state_of::<StartScreen>().open_dropdown().is_some()
+        self.state_of::<StartScreen>().has_open_popup()
     }
 }
 

@@ -2,6 +2,7 @@
 //! that open over them (docs/vellum-3d.md, "The flat layer"). `screen` is one match that calls
 //! one function per file, so each screen is built in its own file.
 
+pub mod amethyst;
 pub mod analytics;
 pub mod bug_report;
 pub mod gallery;
@@ -34,13 +35,14 @@ use kit_ui::element::{Action, Element};
 use kit_ui::widgets::Fields;
 
 /// The level from 0 to 100 shown by the slider whose press is `action`: a sound level on the
-/// settings sheet or the AI's effort on the start screen. `None` for any other press.
+/// settings sheet, the AI's effort on the start screen, or the Amethyst gallery sample slider.
+/// `None` for any other press.
 #[must_use]
 pub fn slider_level(action: &Action) -> Option<u8> {
-    match settings::slider_setting(action) {
-        Some(setting) => setting.level(),
-        None => start::effort_level(action),
+    if let Some(setting) = settings::slider_setting(action) {
+        return setting.level();
     }
+    start::effort_level(action).or_else(|| amethyst::slider_level(action))
 }
 
 /// The press that moves the slider whose press is `action` to `level`, or `None` if `action`
@@ -51,7 +53,10 @@ pub fn slider_to(action: &Action, level: u8) -> Option<Action> {
         let to = setting.level().map(|_| setting.at_level(level))?;
         return Some(Action::new(settings::Message::Change(to)));
     }
-    start::effort_level(action).map(|_| Action::new(start::Message::Effort(level)))
+    if start::effort_level(action).is_some() {
+        return Some(Action::new(start::Message::Effort(level)));
+    }
+    amethyst::slider_to(action, level)
 }
 
 /// Everything a screen function reads.

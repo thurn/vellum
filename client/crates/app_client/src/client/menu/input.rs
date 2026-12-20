@@ -317,13 +317,14 @@ impl Client {
     }
 
     fn settings_help(&self, stop: &FocusStop) -> bool {
-        use app_screens::screens::settings;
+        use app_screens::screens::{amethyst, settings};
+        let Some(action) = self.layer.press_of(stop.id) else {
+            return false;
+        };
         matches!(
-            self.layer
-                .press_of(stop.id)
-                .and_then(Action::downcast_ref::<settings::Message>),
+            action.downcast_ref::<settings::Message>(),
             Some(settings::Message::Info(_))
-        )
+        ) || amethyst::is_info(action)
     }
 
     fn move_menu(&mut self, nav: Nav) {
@@ -408,7 +409,11 @@ impl Client {
         };
         if let Some(stop) = next {
             if jump
-                && self.features.sheet == Some(app_screens::screens::Sheet::Settings)
+                && (self.features.sheet == Some(app_screens::screens::Sheet::Settings)
+                    || matches!(
+                        self.menu_page(),
+                        Some(super::Page::Amethyst | super::Page::AmethystTopic(_))
+                    ))
                 && let Some((area, _)) = stop.area
                 && let Some(group) = stop.group
             {

@@ -2,7 +2,7 @@
 //! edits stay in their feature slots for the lifetime of the visit.
 
 use super::FormatPick;
-use crate::screens::{Screen, tools::Tool};
+use crate::screens::{Screen, amethyst::Topic as AmethystTopic, tools::Tool};
 use vellum_messages::Msg;
 
 /// Details supplied by the running host. An unpackaged build may provide
@@ -31,6 +31,10 @@ pub enum Page {
     /// The room of a game with several human players, which the host and each guest see.
     Room,
     About,
+    /// The top-level overview page of the Amethyst design system gallery.
+    Amethyst,
+    /// A topic detail page linked from the Amethyst design system gallery.
+    AmethystTopic(AmethystTopic),
     DeveloperTools,
     Tool(Tool),
 }
@@ -58,6 +62,8 @@ impl Page {
             Self::HostGame => Msg::screen_host_game(),
             Self::Room => Msg::screen_room(),
             Self::About => Msg::screen_about(),
+            Self::Amethyst => Msg::screen_amethyst(),
+            Self::AmethystTopic(topic) => topic.title(),
             Self::DeveloperTools => Msg::screen_developer_tools(),
             Self::Tool(tool) => tool.title(),
         }

@@ -4,12 +4,13 @@
 
 use super::{Action, Client, ElementId, Layer, Menu, MenuAction, Page, Position, Screen};
 use app_screens::screens::{
+    amethyst::Topic as AmethystTopic,
     settings,
     start::{self, FormatPick, Message},
 };
 use serde_json::{Map, Value, json};
 
-const PAGES: [(Page, &str); 10] = [
+const PAGES: [(Page, &str); 17] = [
     (Page::Home, "home"),
     (Page::SinglePlayer, "single-player"),
     (Page::Draft, "draft"),
@@ -19,6 +20,31 @@ const PAGES: [(Page, &str); 10] = [
     (Page::Format(FormatPick::Constructed), "constructed"),
     (Page::Format(FormatPick::Commander), "commander"),
     (Page::About, "about"),
+    (Page::Amethyst, "amethyst"),
+    (
+        Page::AmethystTopic(AmethystTopic::Palette),
+        AmethystTopic::Palette.route(),
+    ),
+    (
+        Page::AmethystTopic(AmethystTopic::Typography),
+        AmethystTopic::Typography.route(),
+    ),
+    (
+        Page::AmethystTopic(AmethystTopic::Controls),
+        AmethystTopic::Controls.route(),
+    ),
+    (
+        Page::AmethystTopic(AmethystTopic::InGame),
+        AmethystTopic::InGame.route(),
+    ),
+    (
+        Page::AmethystTopic(AmethystTopic::Icons),
+        AmethystTopic::Icons.route(),
+    ),
+    (
+        Page::AmethystTopic(AmethystTopic::Motion),
+        AmethystTopic::Motion.route(),
+    ),
     (Page::DeveloperTools, "developer-tools"),
 ];
 
@@ -85,6 +111,13 @@ impl Menu {
                     },
                 ));
             }
+        } else if page == Page::Amethyst {
+            self.parent(Page::Home, Page::About);
+            self.parent(Page::About, Page::Amethyst);
+        } else if matches!(page, Page::AmethystTopic(_)) {
+            self.parent(Page::Home, Page::About);
+            self.parent(Page::About, Page::Amethyst);
+            self.parent(Page::Amethyst, page);
         } else if matches!(page, Page::Format(_) | Page::Draft) {
             self.parent(Page::Home, Page::SinglePlayer);
             self.parent(Page::SinglePlayer, page);

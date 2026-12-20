@@ -6,6 +6,7 @@
 //! form an earlier version of the library handed over (`Form::seed`), and is otherwise dealt from
 //! the clock.
 
+mod deck;
 mod effort;
 mod keys;
 pub mod menu;
@@ -13,10 +14,12 @@ mod multiplayer;
 mod room;
 mod view;
 
+pub use deck::{DeckPick, FormatPick};
 pub use effort::{NotASeed, effort_label, effort_level, seed, work};
 pub use keys::{SHORTCUTS, tool_press};
 pub use room::{RoomCommand, RoomMessage};
 
+use crate::screens::amethyst;
 use game_table::table::Window;
 use game_table::words::Words;
 use kit_scene::{Context, Feature};
@@ -25,9 +28,7 @@ use kit_ui::widgets::Fields;
 use kit_ui::widgets::screen::ScreenColumn;
 use vellum_protocol::multiplayer::LobbyOffer;
 use vellum_protocol::protocol::Status;
-use vellum_protocol::{
-    AgentView, COMMANDER_FORMAT, DECKS, DeckChoice, RANDOM_DECK, SessionId, StartRequest,
-};
+use vellum_protocol::{AgentView, COMMANDER_FORMAT, SessionId, StartRequest};
 
 use super::Screen;
 
@@ -78,35 +79,6 @@ pub const OPPONENTS: std::ops::RangeInclusive<u8> = 1..=5;
 
 pub struct StartScreen;
 
-/// The format of the game the screen starts. Draft has no game yet, so it is a page of the
-/// menu (`menu::Page::Draft`) rather than a format.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum FormatPick {
-    /// The two-player game in which both players draw from one shared library.
-    Dandan,
-    /// A game of fixed decklists between two players.
-    #[default]
-    Constructed,
-    /// A game of the human against one to five AI seats, each with a Commander deck.
-    Commander,
-}
-
-impl FormatPick {
-    /// The formats in the order the format selector lists them, after Draft.
-    pub const ALL: [Self; 3] = [Self::Dandan, Self::Constructed, Self::Commander];
-
-    /// What the format selector and the deck screen's title call this format.
-    #[must_use]
-    pub fn title(self) -> vellum_messages::Msg {
-        use vellum_messages::Msg;
-        match self {
-            Self::Dandan => Msg::screen_dandan(),
-            Self::Constructed => Msg::screen_constructed(),
-            Self::Commander => Msg::screen_commander(),
-        }
-    }
-}
-
 #[derive(Debug)]
 pub struct State {
     /// The agent the host offers first, which every game the screen starts is played against.
@@ -137,73 +109,8 @@ pub struct State {
     waiting: Waiting,
     /// The Multiplayer page's state: the host setup's choices and what the page offers.
     multiplayer: multiplayer::Multiplayer,
-}
-
-/// A deck a dropdown of the start screen offers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DeckPick {
-    /// One of the constructed decks of `DECKS`, which the session picks from the game's seed
-    /// (`RANDOM_DECK`).
-    Random,
-    /// The deck at this index of `DECKS`.
-    At(usize),
-}
-
-impl DeckPick {
-    /// The key a start request names this deck by.
-    #[must_use]
-    pub fn key(self) -> &'static str {
-        match self.deck() {
-            Some(deck) => deck.key,
-            None => RANDOM_DECK,
-        }
-    }
-
-    /// The pick a start request's `key` names, if this version offers it.
-    #[must_use]
-    pub fn of_key(key: &str) -> Option<Self> {
-        if key == RANDOM_DECK {
-            return Some(Self::Random);
-        }
-        DECKS.iter().position(|deck| deck.key == key).map(Self::At)
-    }
-
-    /// The deck of `DECKS` picked, or `None` for a random one.
-    #[must_use]
-    pub fn deck(self) -> Option<DeckChoice> {
-        match self {
-            Self::Random => None,
-            Self::At(at) => DECKS.get(at).copied(),
-        }
-    }
-
-    /// Whether this is a deck built for the Commander format.
-    #[must_use]
-    pub fn is_commander(self) -> bool {
-        self.deck()
-            .is_some_and(|deck| deck.format == Some(COMMANDER_FORMAT))
-    }
-
-    /// The shared deck of `DECKS`, which the Dandân format plays.
-    fn first_shared() -> Self {
-        DECKS
-            .iter()
-            .position(|deck| deck.shared)
-            .map_or(Self::Random, Self::At)
-    }
-
-    /// The first Commander deck of `DECKS`, which the Commander format opens with.
-    fn first_commander() -> Self {
-        DECKS
-            .iter()
-            .position(|deck| deck.format == Some(COMMANDER_FORMAT))
-            .map_or(Self::Random, Self::At)
-    }
-
-    /// Whether this is the one library both players draw from.
-    fn shared(self) -> bool {
-        self.deck().is_some_and(|deck| deck.shared)
-    }
+    /// Ephemeral interactive demo state for the Amethyst design system gallery.
+    amethyst: amethyst::Demo,
 }
 
 /// Whose deck a dropdown chooses.
@@ -306,6 +213,8 @@ pub enum Message {
     },
     /// The room of a game with several human players, and the presses on its card.
     Room(RoomMessage),
+    /// Interactive controls inside the Amethyst design system gallery.
+    Amethyst(amethyst::Message),
     /// Set every control of the new-game form at once, as when a new version of the library
     /// takes over the form the previous version showed.
     Restore(Form),
@@ -431,6 +340,9 @@ impl Feature for StartScreen {
         if let Message::Room(message) = message {
             return room::update(state, message, context);
         }
+        if let Message::Amethyst(message) = message {
+            return state.amethyst.update(message) || reset;
+        }
         if multiplayer::handles(message) {
             return multiplayer::update(state, message, context);
         }
@@ -496,28 +408,14 @@ impl Feature for StartScreen {
                     state.opponents = *count;
                 }
             }
-            Message::Deck(pick) => {
-                state.open = None;
-                if pick.is_commander() {
-                    state.commander = *pick;
-                } else if !pick.shared() && (pick.deck().is_some() || *pick == DeckPick::Random) {
-                    state.deck = *pick;
-                }
-            }
-            Message::OpponentDeck(pick) => {
-                state.open = None;
-                if !pick.shared()
-                    && !pick.is_commander()
-                    && (pick.deck().is_some() || *pick == DeckPick::Random)
-                {
-                    state.opponent_deck = *pick;
-                }
-            }
+            Message::Deck(pick) => choose_deck(state, *pick, Side::Own),
+            Message::OpponentDeck(pick) => choose_deck(state, *pick, Side::Opponent),
             Message::Dropdown(side) => {
                 state.open = (state.open != Some(*side)).then_some(*side);
             }
             Message::CloseDropdown => {
-                if state.open.take().is_none() {
+                let closed = state.open.take().is_some() | state.amethyst.close_popups();
+                if !closed {
                     return reset;
                 }
             }
@@ -567,6 +465,7 @@ impl Default for State {
             seed: String::new(),
             waiting: Waiting::Nothing,
             multiplayer: multiplayer::Multiplayer::default(),
+            amethyst: amethyst::Demo::default(),
         }
     }
 }
@@ -607,6 +506,19 @@ impl State {
     #[must_use]
     pub fn open_dropdown(&self) -> Option<Side> {
         self.open
+    }
+
+    /// Whether any dropdown or info popup on the start screen (including the Amethyst gallery)
+    /// is currently open.
+    #[must_use]
+    pub fn has_open_popup(&self) -> bool {
+        self.open.is_some() || self.amethyst.popup_open()
+    }
+
+    /// Ephemeral interactive demo state for the Amethyst design system gallery.
+    #[must_use]
+    pub fn amethyst(&self) -> &amethyst::Demo {
+        &self.amethyst
     }
 
     /// The host has announced a saved game but has not sent the board yet.
@@ -653,6 +565,7 @@ fn navigate(
         }
         _ => {}
     }
+    state.amethyst.close_popups();
     context.request(Request::Menu(action));
     reset
 }
@@ -679,6 +592,25 @@ fn continue_saved(
         }),
     }
     reset
+}
+
+/// Updates the player's or opponent's chosen deck and closes the open dropdown.
+fn choose_deck(state: &mut State, pick: DeckPick, side: Side) {
+    state.open = None;
+    match side {
+        Side::Own if pick.is_commander() => state.commander = pick,
+        Side::Own if !pick.shared() && (pick.deck().is_some() || pick == DeckPick::Random) => {
+            state.deck = pick;
+        }
+        Side::Opponent
+            if !pick.shared()
+                && !pick.is_commander()
+                && (pick.deck().is_some() || pick == DeckPick::Random) =>
+        {
+            state.opponent_deck = pick;
+        }
+        _ => {}
+    }
 }
 
 /// Sets every control of the form to `form`'s values, as a new version of the library does.

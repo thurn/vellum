@@ -89,6 +89,10 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
             body
         }
         Page::About => about::view(card, input),
+        Page::Amethyst => crate::screens::amethyst::overview(card, state.amethyst(), input),
+        Page::AmethystTopic(topic) => {
+            crate::screens::amethyst::detail(card, topic, state.amethyst(), input)
+        }
         Page::DeveloperTools | Page::Tool(_) => about::tools(card, input),
     };
     // A guest's close button leaves the room. The host's goes back and keeps the room open.
@@ -102,10 +106,13 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
         .enabled(!state.dealing())
         .on_press(close);
     let header = if page == Page::About {
-        // The developer tools open from a wrench beside the close button, at its size.
+        // The developer tools and Amethyst design system gallery open from header icon buttons
+        // beside the close button, all at the same size.
         let tools = icon_button(icons::WRENCH, &words.format(&Page::DeveloperTools.title()))
             .on_press(Message::Menu(MenuAction::Visit(Page::DeveloperTools)));
-        card.header_with(&title, tools, close)
+        let amethyst = icon_button(icons::AMETHYST, &words.format(&Page::Amethyst.title()))
+            .on_press(Message::Menu(MenuAction::Visit(Page::Amethyst)));
+        card.header_tools(&title, [tools, amethyst], close)
     } else {
         card.header(&title, close)
     };

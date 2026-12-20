@@ -72,6 +72,12 @@ impl Card {
         Self::rimmed(icons::CLOSE)
     }
 
+    /// Small silver rim around `icon`, as drawn inside a menu header button.
+    #[must_use]
+    pub fn header_mark(icon: IconId) -> Element {
+        Self::rimmed(icon)
+    }
+
     /// The silver rim of a header button, around `icon`, inside a larger target.
     fn rimmed(icon: IconId) -> Element {
         let side = size::ICON_BUTTON - space::M;
@@ -94,7 +100,7 @@ impl Card {
     pub(super) fn masthead(
         self,
         title: &str,
-        tool: Option<Element>,
+        tools: impl IntoIterator<Item = Element>,
         close: Option<Element>,
     ) -> Element {
         let style = self.display_type(
@@ -108,7 +114,8 @@ impl Card {
             ratio::AMETHYST_STAR_SCALE
         };
         let gap = if self.compact { space::S } else { space::M };
-        let buttons = usize::from(tool.is_some()) + usize::from(close.is_some());
+        let tools: Vec<Element> = tools.into_iter().map(Self::header_button).collect();
+        let buttons = tools.len() + usize::from(close.is_some());
         let spacer = buttons as f32 * (size::ICON_BUTTON + gap) - gap;
         row()
             .align_items(Align::Center)
@@ -138,7 +145,7 @@ impl Card {
                     .basis(0.0)
                     .grow(1.0),
             )
-            .children(tool.map(Self::header_button))
+            .children(tools)
             .children(close.map(Self::header_button))
             .child(light)
             .margin([0.0, 0.0, space::L, 0.0])

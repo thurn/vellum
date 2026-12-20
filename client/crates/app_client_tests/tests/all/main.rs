@@ -24,6 +24,7 @@ fn reference() -> &'static game_table::table::Layout {
 mod ability_printings;
 mod about;
 mod amethyst;
+mod amethyst_gallery;
 mod analytics;
 mod avatar_glow;
 mod background_mute;

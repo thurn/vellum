@@ -196,8 +196,18 @@ impl Card {
     /// A header with one more icon button left of the close button, drawn at the same size.
     #[must_use]
     pub fn header_with(self, title: &str, tool: Element, close: Element) -> Element {
-        self.masthead(title, Some(tool), Some(close))
-            .name("menu header")
+        self.header_tools(title, [tool], close)
+    }
+
+    /// A header with one or more icon buttons left of the close button, drawn at the same size.
+    #[must_use]
+    pub fn header_tools(
+        self,
+        title: &str,
+        tools: impl IntoIterator<Item = Element>,
+        close: Element,
+    ) -> Element {
+        self.masthead(title, tools, Some(close)).name("menu header")
     }
 
     /// Only the body scrolls. Its padding leaves space for shadows and
@@ -292,6 +302,33 @@ pub fn append_notice(root: &mut Element, notice: Element) {
     if let Some(card) = panel(root) {
         card.children.push(notice.shrink(0.0));
     }
+}
+
+/// A tapered divider line with a centered four-point glint, for visual reference specimens.
+#[must_use]
+pub fn glint_divider() -> Element {
+    let side = f32::from(icons::BUTTON_SIDE);
+    let mut glint = Element::new(Role::Icon)
+        .width(side)
+        .height(side)
+        .background_image(vec![gradient::AMETHYST_GLINT])
+        .color(color::AMETHYST_TEXT)
+        .passes(true);
+    glint.shows = Some(Shown::Icon(icons::GLINT, icons::BUTTON_SIDE));
+    row()
+        .height(side)
+        .shrink(0.0)
+        .align_items(Align::Center)
+        .child(
+            row()
+                .grow(1.0)
+                .height(size::AMETHYST_HAIRLINE)
+                .background_image(vec![gradient::AMETHYST_DIVIDER])
+                .align_items(Align::Center)
+                .justify_content(Justify::Center)
+                .passes(true)
+                .child(glint),
+        )
 }
 
 /// The divider sits above the first action without consuming space in the
