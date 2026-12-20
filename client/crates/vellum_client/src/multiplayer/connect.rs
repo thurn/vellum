@@ -7,29 +7,34 @@
 use std::path::{Path, PathBuf};
 
 use vellum_link::{Link, LinkError};
-use vellum_link_iroh::{Identity, IrohHost, IrohLink};
+use vellum_link_iroh::{Identity, IrohHost, IrohLink, Network, probe_peer};
+use vellum_net::Limits;
 
+use super::discover::ProbeResult;
 use super::{Dial, Endpoint, Guest};
 use crate::session::Live;
 
-/// `live`, able to host rooms on the endpoint `open` opens and to join games as the guest
-/// `make` builds. `data` is the data folder the guest keeps its `multiplayer/` files in (none
-/// when the app has no data folder).
+/// `live`, able to host rooms on the endpoint `open` opens, to join games as the guest
+/// `make` builds, and to probe past peers with `probe`. `data` is the data folder the guest
+/// keeps its `multiplayer/` files in (none when the app has no data folder).
 #[must_use]
 pub fn connect(
     live: Live,
     data: Option<PathBuf>,
     open: impl Fn(&Path) -> Result<Endpoint, LinkError> + Send + Sync + 'static,
     mut make: impl FnMut(Option<PathBuf>) -> Guest + 'static,
+    probe: impl Fn([u8; 32], Option<u8>) -> ProbeResult + Send + Sync + 'static,
 ) -> Live {
     live.hosting_with(open)
         .joining_as(move || make(data.clone()))
+        .probing_with(probe)
 }
 
 /// `live`, connected to multiplayer over iroh, the network an installed app uses.
 #[must_use]
 pub fn connect_iroh(live: Live, data: Option<PathBuf>) -> Live {
-    connect(live, data, open_endpoint, guest)
+    let probe = probe_iroh(data.clone());
+    connect(live, data, open_endpoint, guest, probe)
 }
 
 /// What connects a `Live` to multiplayer in place of iroh, as a test sets it.
@@ -121,4 +126,26 @@ pub fn guest(data: Option<PathBuf>) -> Guest {
         Ok(Box::new(link) as Box<dyn Link>)
     });
     Guest::new(String::new(), data, dial)
+}
+
+/// A peer prober over iroh that dials with `<data>/multiplayer/identity.key` and
+/// [`Limits::PROBE`], trying the peer's remembered relay first before falling back across relays.
+pub fn probe_iroh(
+    data: Option<PathBuf>,
+) -> impl Fn([u8; 32], Option<u8>) -> ProbeResult + Send + Sync + 'static {
+    move |peer_key, preferred_relay| {
+        let data = data.as_ref().ok_or(LinkError::Closed)?;
+        let key = identity_key_path(data);
+        if let Some(folder) = key.parent() {
+            std::fs::create_dir_all(folder).map_err(|e| LinkError::Io(e.to_string()))?;
+        }
+        let (link, relay) = probe_peer(
+            Identity::open(&key)?,
+            peer_key,
+            preferred_relay,
+            Network::Relays,
+            Limits::PROBE,
+        )?;
+        Ok((Box::new(link) as Box<dyn Link>, relay))
+    }
 }

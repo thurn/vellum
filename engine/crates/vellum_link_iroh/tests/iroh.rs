@@ -297,6 +297,44 @@ fn probe_peer_connects_on_loopback_with_probe_limits() {
     assert_eq!(server.receive().unwrap(), b"probe");
 }
 
+#[test]
+fn probe_peer_completes_request_reply_and_closes_cleanly_on_loopback() {
+    let (_directory, host_key, guest_key) = identities();
+    let host_public = host_key.public_key();
+    let guest_public = guest_key.public_key();
+    let (host, _invite) = IrohHost::open_on(host_key, Network::Loopback(0), SHORT).unwrap();
+    let port = host.port().unwrap();
+
+    let (reply, seen_guest) = thread::scope(|scope| {
+        let host_thread = scope.spawn(|| {
+            let mut link = host.accept().unwrap();
+            let peer_key = link.peer().key;
+            let request = link.receive().unwrap();
+            assert_eq!(request, b"probe-wire");
+            link.send(b"lobby-summary").unwrap();
+            drop(link);
+            peer_key
+        });
+        let (mut client, relay) = vellum_link_iroh::probe_peer(
+            guest_key,
+            host_public,
+            None,
+            Network::Loopback(port),
+            Limits::PROBE,
+        )
+        .unwrap();
+        assert_eq!(relay, 0);
+        client.send(b"probe-wire").unwrap();
+        let reply = client.receive().unwrap();
+        drop(client);
+        (reply, host_thread.join().unwrap())
+    });
+
+    assert_eq!(reply, b"lobby-summary");
+    assert_eq!(seen_guest, Some(guest_public));
+    host.close().unwrap();
+}
+
 /// Two endpoints connect through n0's production relays. Ignored because it needs the internet:
 /// run it with `--ignored` to check that `RELAYS` and the pinned iroh still reach each other.
 #[test]

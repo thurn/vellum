@@ -566,6 +566,7 @@ fn connect_in_memory() {
                     |_: &Invite| -> Result<Box<dyn Link>, LinkError> { Err(LinkError::Closed) };
                 Guest::new(String::new(), data, Box::new(dial))
             },
+            |_, _| Err(LinkError::Closed),
         )
     }));
 }

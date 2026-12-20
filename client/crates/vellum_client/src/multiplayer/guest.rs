@@ -428,6 +428,7 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         | SessionCommand::PickDeck(_)
         | SessionCommand::Ready(_)
         | SessionCommand::LeaveRoom
+        | SessionCommand::WatchLobbies(_)
         | SessionCommand::PlaygroundFind(_)
         | SessionCommand::PlaygroundExamples(_)
         | SessionCommand::PlaygroundStart { .. } => return None,
@@ -466,7 +467,8 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         | SessionCommand::ReopenSeat(_)
         | SessionCommand::PickDeck(_)
         | SessionCommand::Ready(_)
-        | SessionCommand::LeaveRoom => Reply::Done(Err(error)),
+        | SessionCommand::LeaveRoom
+        | SessionCommand::WatchLobbies(_) => Reply::Done(Err(error)),
     }
 }
 

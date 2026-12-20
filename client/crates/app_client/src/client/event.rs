@@ -1,7 +1,7 @@
 //! Events the host hands to the client.
 
 use vellum_protocol::card_records::CardRecords;
-use vellum_protocol::multiplayer::RoomView;
+use vellum_protocol::multiplayer::{LobbyOffer, RoomView};
 use vellum_protocol::{AgentView, GameUpdate, SessionId};
 
 use std::sync::Arc;
@@ -63,6 +63,8 @@ pub enum Input {
         rejoin: Option<String>,
         resumable: bool,
     },
+    /// Open rooms discovered by probing past peers in `peers.json`.
+    Lobbies(Vec<LobbyOffer>),
     /// A `vellum://j/<code>` link the operating system opened the app with. The client shows
     /// the Multiplayer page with the code in its Join game field, unless a game is on screen.
     Invite(String),

@@ -240,9 +240,15 @@ fn host_app(data: &Path, net: &Net) -> App {
         retry: Duration::from_millis(50),
     };
     App::new(data, 0x5EED_0001, move |live, data| {
-        connect(live, data, open, |_| unreachable!("the host does not join"))
-            .hosting_timing(timing, None)
-            .room_seed(SEED)
+        connect(
+            live,
+            data,
+            open,
+            |_| unreachable!("the host does not join"),
+            |_, _| Err(LinkError::Closed),
+        )
+        .hosting_timing(timing, None)
+        .room_seed(SEED)
     })
 }
 
@@ -267,6 +273,7 @@ fn guest_app(data: &Path, net: &Arc<Net>, key: u8) -> App {
             data,
             |_| unreachable!("the guest does not host"),
             join,
+            |_, _| Err(LinkError::Closed),
         )
     })
 }

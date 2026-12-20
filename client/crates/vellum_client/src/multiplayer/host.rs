@@ -29,7 +29,7 @@ use std::time::{Duration, Instant};
 use app_client::{Failure, Input};
 use vellum_host::{Handle, Inbox, spawn_named};
 use vellum_link::{Connection, HANDSHAKE_TIMEOUT, Invite, Link, LinkError, Outbox, PING_INTERVAL};
-use vellum_protocol::multiplayer::{Message, Refusal, RoomState};
+use vellum_protocol::multiplayer::{LobbySummary, Message, Refusal, RoomState};
 use vellum_protocol::protocol::Status;
 use vellum_protocol::{GameUpdate, SessionError, SessionId};
 use vellum_session::{Seat, Sessions, StartGame};
@@ -609,6 +609,11 @@ fn serve_link(
         return;
     }
     let name = match connection.receive_timeout(shared.timing.hello) {
+        Ok(Some(Message::Probe { wire })) => {
+            drop(pending);
+            let _ = outbox.finish(&Message::Lobby(probe_summary(shared, &wire, key)));
+            return;
+        }
         Ok(Some(Message::Hello {
             wire,
             version,
@@ -667,6 +672,43 @@ fn serve_link(
         }
         state.broadcast(shared, None);
     }
+}
+
+/// The room summary this host answers a [`Message::Probe`] with, or `None` when the wire
+/// differs, the caller is not in this install's `peers.json`, or the room is not gathering
+/// with an open seat.
+fn probe_summary(shared: &Shared, wire: &str, key: Option<[u8; 32]>) -> Option<LobbySummary> {
+    if wire != vellum_protocol::WIRE_HASH {
+        return None;
+    }
+    let key = key?;
+    let data = shared.data.as_deref()?;
+    if !super::peers::Peers::load(data).contains(&key) {
+        return None;
+    }
+    let state = shared.lock();
+    if state.room.state() != RoomState::Gathering {
+        return None;
+    }
+    let open = state
+        .room
+        .seats
+        .iter()
+        .filter(|place| matches!(place.player, Player::Open))
+        .count();
+    if open == 0 {
+        return None;
+    }
+    let host = match state.room.seats.first().map(|place| &place.player) {
+        Some(Player::Host { name }) => name.clone(),
+        _ => String::new(),
+    };
+    Some(LobbySummary {
+        host,
+        format: state.room.format.clone(),
+        open_seats: u8::try_from(open).unwrap_or(u8::MAX),
+        seats: u8::try_from(state.room.seats.len()).unwrap_or(u8::MAX),
+    })
 }
 
 /// The refusal of a guest whose app is another version: another wire, or another release

@@ -293,7 +293,7 @@ impl Client {
                 self.features.room.set(room.clone());
                 self.take_room(room);
             }
-            Input::Reply(_) | Input::Nudge | Input::AiMove { .. } => {}
+            Input::Lobbies(_) | Input::Reply(_) | Input::Nudge | Input::AiMove { .. } => {}
         }
         self.follow_entry();
         self.wake = Wake::Now;

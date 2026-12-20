@@ -276,7 +276,7 @@ pub struct Live {
     offered: Vec<AgentView>,
     /// The card records last given to the client, which hands it every view after the records
     /// of the cards the view names.
-    cards: CardFeed,
+    pub(crate) cards: CardFeed,
     /// The playground example played now and the session it was started in, which a bug
     /// report saved during its game names.
     playground: Option<(SessionId, PlaygroundExample)>,
@@ -284,6 +284,8 @@ pub struct Live {
     pub(crate) joining: crate::multiplayer::Joining,
     /// The room this app hosts, if any.
     pub(crate) hosting: crate::multiplayer::Hosts,
+    /// Background lobby discovery over past peers (`peers.json`).
+    pub(crate) discovery: crate::multiplayer::discover::Discovery,
 }
 
 impl Live {
@@ -379,6 +381,7 @@ impl Live {
             playground: None,
             joining: crate::multiplayer::Joining::default(),
             hosting,
+            discovery: crate::multiplayer::discover::Discovery::default(),
         }
     }
 
@@ -639,27 +642,7 @@ impl Session for Live {
     }
 
     fn run(&mut self, command: SessionCommand) -> Reply {
-        // An invite to the room this app hosts is not dialed: a guest of one's own room would
-        // be a second player in it. The host sees its room instead.
-        if let SessionCommand::Join { invite, .. } = &command
-            && let Ok(invite) = vellum_link::Invite::parse(invite)
-            && let Some(hosting) = self.hosting.current()
-            && hosting.owns(&invite)
-        {
-            hosting.show();
-            return Reply::Done(Ok(()));
-        }
-        if matches!(
-            command,
-            SessionCommand::Join { .. } | SessionCommand::Rejoin { .. }
-        ) {
-            // The joined game's feed replaces the client's face list.
-            self.cards.forget();
-        }
-        if let Some(reply) = self.joining.run(&self.inbox, &command) {
-            return reply;
-        }
-        if let Some(reply) = self.host(&command) {
+        if let Some(reply) = self.run_multiplayer(&command) {
             return reply;
         }
         self.cancel_calibration_for(&command);
@@ -718,8 +701,10 @@ impl Session for Live {
             SessionCommand::PlaygroundStart { card, variant } => {
                 Reply::PlaygroundStarted(self.start_playground(card, variant))
             }
-            SessionCommand::Join { .. } | SessionCommand::Rejoin { .. } => {
-                unreachable!("joining answers it")
+            SessionCommand::Join { .. }
+            | SessionCommand::Rejoin { .. }
+            | SessionCommand::WatchLobbies(_) => {
+                unreachable!("joining or discovery answers it")
             }
             SessionCommand::OpenRoom(_)
             | SessionCommand::ResumeRoom
@@ -757,6 +742,7 @@ impl Session for Live {
     /// bug reports being filed: the session thread ends only once no game or report it started
     /// still runs. A conceded game still saves its result first.
     fn end(&mut self) {
+        self.discovery.end();
         self.joining.end();
         self.hosting.end();
         self.calibration = None;

@@ -34,6 +34,7 @@ mod live_swap;
 mod mana_in_response;
 mod mobile_settings;
 mod multiplayer;
+mod multiplayer_discover;
 mod multiplayer_guest;
 mod multiplayer_host;
 #[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64")))]

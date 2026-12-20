@@ -79,6 +79,7 @@ fn input(input: &Input) -> HandledBy {
         | Input::Agents(_)
         | Input::SavedGame(_)
         | Input::Multiplayer { .. }
+        | Input::Lobbies(_)
         | Input::GameStopped(_)
         | Input::GameStarted { .. }
         | Input::AiMove { .. }

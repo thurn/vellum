@@ -114,6 +114,21 @@ impl Peers {
         peers.upsert(key, name, relay, now);
         peers.save(data)
     }
+
+    /// Updates the stored relay index for `key` in `peers.json` without changing `last_played`
+    /// or the peer's order. Does nothing if `key` is absent or already has `Some(relay)`.
+    pub fn set_relay(data: &Path, key: &[u8; 32], relay: u8) -> std::io::Result<()> {
+        let _guard = WRITE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut peers = Self::load(data);
+        let Some(peer) = peers.peers.iter_mut().find(|peer| peer.key == *key) else {
+            return Ok(());
+        };
+        if peer.relay == Some(relay) {
+            return Ok(());
+        }
+        peer.relay = Some(relay);
+        peers.save(data)
+    }
 }
 
 mod hex_key {

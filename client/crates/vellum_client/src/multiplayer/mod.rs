@@ -2,6 +2,7 @@
 //! the guest's session ([`guest`]), which plays a game another player's app hosts.
 
 pub mod connect;
+pub mod discover;
 pub mod guest;
 pub mod host;
 pub mod peers;
@@ -16,7 +17,8 @@ use vellum_host::Inbox;
 use vellum_protocol::{GameUpdate, SessionId};
 use vellum_session::{Seat, Sessions};
 
-pub use connect::{IDENTITY_KEY_FILE, connect, connect_iroh, identity_key_path};
+pub use connect::{IDENTITY_KEY_FILE, connect, connect_iroh, identity_key_path, probe_iroh};
+pub use discover::Probe;
 pub use guest::{Dial, Guest, JoinedWatch, Last, Remote, Timing};
 pub use host::{Accept, Endpoint, Hosting, Open};
 pub use peers::{MAX_PEERS, Peer, Peers};
@@ -312,6 +314,67 @@ impl Live {
         self
     }
 
+    /// The same session, which probes past peers in `peers.json` with `probe` when
+    /// `SessionCommand::WatchLobbies(true)` arrives.
+    #[must_use]
+    pub fn probing_with(
+        mut self,
+        probe: impl Fn(
+            [u8; 32],
+            Option<u8>,
+        ) -> Result<(Box<dyn vellum_link::Link>, u8), vellum_link::LinkError>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.discovery.set_probe(probe);
+        self
+    }
+
+    /// Starts or stops background probing of past peers for open lobbies.
+    pub(crate) fn watch_lobbies(&mut self, watch: bool) -> Reply {
+        if watch {
+            let data = self.recovery_data_dir().map(Path::to_owned);
+            let inbox = self.inbox();
+            self.discovery.start(data.as_deref(), &inbox);
+        } else {
+            self.discovery.stop();
+        }
+        Reply::Done(Ok(()))
+    }
+
+    /// Handles lobby discovery, joining, and hosting commands before local single-player
+    /// session handling.
+    pub(crate) fn run_multiplayer(&mut self, command: &SessionCommand) -> Option<Reply> {
+        if let &SessionCommand::WatchLobbies(watch) = command {
+            return Some(self.watch_lobbies(watch));
+        }
+        // An invite to the room this app hosts is not dialed: a guest of one's own room would
+        // be a second player in it. The host sees its room instead.
+        if let SessionCommand::Join { invite, .. } = command
+            && let Ok(invite) = vellum_link::Invite::parse(invite)
+            && let Some(hosting) = self.hosting.current()
+            && hosting.owns(&invite)
+        {
+            self.discovery.stop();
+            hosting.show();
+            return Some(Reply::Done(Ok(())));
+        }
+        if matches!(
+            command,
+            SessionCommand::Join { .. } | SessionCommand::Rejoin { .. }
+        ) {
+            self.discovery.stop();
+            // The joined game's feed replaces the client's face list.
+            self.cards.forget();
+        }
+        let inbox = self.inbox();
+        if let Some(reply) = self.joining.run(&inbox, command) {
+            return Some(reply);
+        }
+        self.host(command)
+    }
+
     /// The reply to `command` when it is one of the host's room commands, or `None`.
     pub(crate) fn host(&mut self, command: &SessionCommand) -> Option<Reply> {
         let done = |result: Result<(), SessionError>| Some(Reply::Done(result));
@@ -422,6 +485,7 @@ impl Live {
     /// the room is shown at once, and its thread opens the endpoint, which waits for a relay,
     /// while the previous room's endpoint closes on another thread.
     fn host_room(&mut self, room: Room, data: &Path) -> Result<(), SessionError> {
+        self.discovery.stop();
         self.hosting.end_later();
         let folder = data.join("multiplayer");
         std::fs::create_dir_all(&folder).map_err(|_| SessionError::Disconnected)?;

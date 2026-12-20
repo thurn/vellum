@@ -65,9 +65,15 @@ fn an_app_connected_the_way_the_installed_app_is_hosts_and_joins() {
     let (guest_sender, _guest_inputs) = channel();
     let host_data = data.path().join("host");
     let guest_data = data.path().join("guest");
-    let mut host = app(&host_data)
-        .build_connected(Inbox::new(host_sender, || true), |live, data| {
-            connect(live, data, open, |_| unreachable!("the host does not join"))
+    let mut host =
+        app(&host_data).build_connected(Inbox::new(host_sender, || true), |live, data| {
+            connect(
+                live,
+                data,
+                open,
+                |_| unreachable!("the host does not join"),
+                |_, _| Err(LinkError::Closed),
+            )
         });
     let mut guest =
         app(&guest_data).build_connected(Inbox::new(guest_sender, || true), |live, data| {
@@ -87,6 +93,7 @@ fn an_app_connected_the_way_the_installed_app_is_hosts_and_joins() {
                 data,
                 |_| unreachable!("the guest does not host"),
                 join,
+                |_, _| Err(LinkError::Closed),
             )
         });
 

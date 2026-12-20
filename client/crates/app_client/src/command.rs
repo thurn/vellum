@@ -93,6 +93,8 @@ pub enum SessionCommand {
     Ready(bool),
     /// As a guest, leave the room or game this app joined.
     LeaveRoom,
+    /// Start (`true`) or stop (`false`) probing past peers in `peers.json` for open rooms.
+    WatchLobbies(bool),
 }
 
 /// The host setup's choices.

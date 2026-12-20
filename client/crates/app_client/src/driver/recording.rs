@@ -518,6 +518,7 @@ pub const REOPEN_SEAT: &str = "reopen_seat";
 pub const PICK_DECK: &str = "pick_deck";
 pub const READY: &str = "ready";
 pub const LEAVE_ROOM: &str = "leave_room";
+pub const WATCH_LOBBIES: &str = "watch_lobbies";
 
 /// The command's name as the app's IPC knows it, and its request as the app would receive it.
 fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
@@ -563,5 +564,6 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
         SessionCommand::PickDeck(deck) => (PICK_DECK, value(deck)),
         SessionCommand::Ready(ready) => (READY, value(ready)),
         SessionCommand::LeaveRoom => (LEAVE_ROOM, None),
+        SessionCommand::WatchLobbies(watch) => (WATCH_LOBBIES, value(watch)),
     }
 }
