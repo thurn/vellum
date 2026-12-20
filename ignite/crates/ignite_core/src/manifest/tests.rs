@@ -349,18 +349,20 @@ fn deferral_names_only_the_platforms_that_run_a_family() {
 }
 
 #[test]
-fn single_batch_marks_a_family_that_runs_in_one_tip_batch() {
+fn tip_and_native_batch_settings_can_be_combined() {
     let plain = Manifest::from_files(&files(&[("checks/rust.toml", RUST)])).unwrap();
     assert!(!plain.families["rust"].family.single_batch);
+    assert!(!plain.families["rust"].family.native_per_check);
     let batched = RUST.replacen(
         "needs = [\"rust-tests\"]\n",
-        "needs = [\"rust-tests\"]\nsingle_batch = true\n",
+        "needs = [\"rust-tests\"]\nsingle_batch = true\nnative_per_check = true\n",
         1,
     );
     let (manifest, unknown) =
         Manifest::from_files_with_unknown(&files(&[("checks/rust.toml", &batched)])).unwrap();
     assert!(unknown.is_empty(), "{unknown:?}");
     assert!(manifest.families["rust"].family.single_batch);
+    assert!(manifest.families["rust"].family.native_per_check);
 }
 
 #[test]

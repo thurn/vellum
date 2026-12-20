@@ -782,6 +782,9 @@ compiles_in_adapter = true
 native_tier = "scheduled"
 schedule_hours = 24
 schedule_reserved = true
+# The adapter runs each crate separately. Save each verdict before a landing can
+# interrupt the next crate, while keeping one tip batch for the shared build.
+native_per_check = true
 kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]

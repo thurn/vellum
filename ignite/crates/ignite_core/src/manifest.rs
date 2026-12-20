@@ -339,6 +339,10 @@ pub struct Family {
     /// Tip verification runs all of the family's checks in one claimable batch (`0`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub single_batch: bool,
+    /// Run independently selectable checks one at a time during native sweeps so a stop
+    /// loses only the check in progress. Tip verification still follows `single_batch`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub native_per_check: bool,
     /// The claim length, in CPU seconds of recorded cost, that tip verification cuts this
     /// family's batches by, in place of `tip.claim_seconds`. A family whose command pays a large
     /// start-up (such as two JVMs loading card databases) sets a longer one, so that a round
