@@ -193,9 +193,10 @@ impl TestApp {
             if predicate(self) {
                 return;
             }
-            if Instant::now() >= deadline {
-                panic!("timed out waiting for {description}");
-            }
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for {description}"
+            );
             let _ = self.woke.recv_timeout(Duration::from_millis(20));
         }
     }
