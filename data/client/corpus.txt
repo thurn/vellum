@@ -757,6 +757,7 @@ blood-hustler/generated-3-commit-two-crimes-on-the-battlefield
 blood-hustler/generated-3-commit-two-crimes-on-the-battlefield-next-turn
 blood-hustler/generated-3-commit-two-crimes-on-the-battlefield-pass
 blood-hustler/generated-4-pay-exactly-for-ability-1-on-the-battlefield
+blood-hustler/generated-5-spend-one-mana-after-ability-1-on-the-battlefield
 blood-hustler/gets-one-counter-for-two-crimes-in-a-turn
 blood-hustler/lands-tapped
 blood-hustler/stops-main
@@ -1419,6 +1420,12 @@ crackling-triton/generated-3-cast-from-hand-with-a-creature-of-toughness-10
 crackling-triton/generated-30-pay-exactly-for-ability-0-on-the-battlefield
 crackling-triton/generated-31-pay-exactly-for-ability-0-on-the-battlefield
 crackling-triton/generated-32-pay-exactly-for-ability-0-on-the-battlefield
+crackling-triton/generated-33-spend-one-mana-after-ability-0-on-the-battlefield
+crackling-triton/generated-33-spend-one-mana-after-ability-0-on-the-battlefield-pass
+crackling-triton/generated-34-spend-one-mana-after-ability-0-on-the-battlefield
+crackling-triton/generated-35-spend-one-mana-after-ability-0-on-the-battlefield
+crackling-triton/generated-36-spend-one-mana-after-ability-0-on-the-battlefield
+crackling-triton/generated-37-spend-one-mana-after-ability-0-on-the-battlefield
 crackling-triton/generated-4-activate-ability-0-on-the-battlefield
 crackling-triton/generated-4-activate-ability-0-on-the-battlefield-0
 crackling-triton/generated-4-activate-ability-0-on-the-battlefield-pass
@@ -2299,6 +2306,8 @@ fire-sages/generated-1-cast-from-hand-pass
 fire-sages/generated-10-face-an-opponent-attack-on-the-battlefield
 fire-sages/generated-11-face-an-opponent-attack-on-the-battlefield
 fire-sages/generated-12-pay-exactly-for-ability-1-on-the-battlefield
+fire-sages/generated-13-spend-one-mana-after-ability-1-on-the-battlefield
+fire-sages/generated-13-spend-one-mana-after-ability-1-on-the-battlefield-0
 fire-sages/generated-2-activate-ability-1-on-the-battlefield
 fire-sages/generated-2-activate-ability-1-on-the-battlefield-bounced-0
 fire-sages/generated-2-activate-ability-1-on-the-battlefield-next-turn
@@ -2350,6 +2359,10 @@ fleecemane-lion/generated-2-activate-ability-0-on-the-battlefield-bounced-0
 fleecemane-lion/generated-2-activate-ability-0-on-the-battlefield-next-turn
 fleecemane-lion/generated-2-activate-ability-0-on-the-battlefield-pass
 fleecemane-lion/generated-3-pay-exactly-for-ability-0-on-the-battlefield
+fleecemane-lion/generated-4-spend-one-mana-after-ability-0-on-the-battlefield
+fleecemane-lion/generated-4-spend-one-mana-after-ability-0-on-the-battlefield-0
+fleecemane-lion/generated-4-spend-one-mana-after-ability-0-on-the-battlefield-next-turn
+fleecemane-lion/generated-4-spend-one-mana-after-ability-0-on-the-battlefield-pass
 fleshtaker/bounced
 fleshtaker/s-own-ability-sacrifices-another-creature-and-its-controller-gains-1-life-and-scries-1
 fleshtaker/s-own-ability-sacrifices-another-creature-and-its-controller-gains-1-life-and-scries-1-0
@@ -3245,6 +3258,7 @@ jayemdae-tome/generated-2-activate-ability-0-on-the-battlefield
 jayemdae-tome/generated-2-activate-ability-0-on-the-battlefield-next-turn
 jayemdae-tome/generated-2-activate-ability-0-on-the-battlefield-pass
 jayemdae-tome/generated-3-pay-exactly-for-ability-0-on-the-battlefield
+jayemdae-tome/generated-4-spend-one-mana-after-ability-0-on-the-battlefield
 juggernaut/a-summoning-sick-juggernaut-stays-out-of-combat
 juggernaut/an-able-juggernaut-must-attack
 juggernaut/need-not-pay-to-attack
@@ -3964,6 +3978,8 @@ millstone/generated-2-activate-ability-0-on-the-battlefield-pass
 millstone/generated-3-activate-ability-0-on-the-battlefield
 millstone/generated-4-pay-exactly-for-ability-0-on-the-battlefield
 millstone/generated-5-pay-exactly-for-ability-0-on-the-battlefield
+millstone/generated-6-spend-one-mana-after-ability-0-on-the-battlefield
+millstone/generated-7-spend-one-mana-after-ability-0-on-the-battlefield
 mind-bend/a-text-change-ends-when-the-permanent-leaves-and-returns
 mind-bend/an-ability-on-the-stack-keeps-the-words-its-source-had
 mind-bend/can-target-a-permanent-with-no-matching-words
@@ -4354,7 +4370,10 @@ otawara-soaring-city/generated-15-spend-blue-mana-on-aerial-doombot-on-the-battl
 otawara-soaring-city/generated-16-pay-exactly-for-ability-1-from-hand
 otawara-soaring-city/generated-17-pay-exactly-for-ability-1-from-hand
 otawara-soaring-city/generated-18-pay-exactly-for-ability-1-from-hand
+otawara-soaring-city/generated-19-spend-one-mana-after-ability-1-from-hand
 otawara-soaring-city/generated-2-activate-ability-1-from-hand
+otawara-soaring-city/generated-20-spend-one-mana-after-ability-1-from-hand
+otawara-soaring-city/generated-21-spend-one-mana-after-ability-1-from-hand
 otawara-soaring-city/generated-3-activate-ability-1-from-hand
 otawara-soaring-city/generated-4-activate-ability-1-from-hand
 otawara-soaring-city/generated-6-cast-wetland-sambar-paying-beside-island
@@ -5146,6 +5165,9 @@ silkbind-faerie/generated-10-pay-exactly-for-ability-0-on-the-battlefield
 silkbind-faerie/generated-10-pay-exactly-for-ability-0-on-the-battlefield-pass
 silkbind-faerie/generated-11-pay-exactly-for-ability-0-on-the-battlefield
 silkbind-faerie/generated-12-pay-exactly-for-ability-0-on-the-battlefield
+silkbind-faerie/generated-13-spend-one-mana-after-ability-0-on-the-battlefield
+silkbind-faerie/generated-14-spend-one-mana-after-ability-0-on-the-battlefield
+silkbind-faerie/generated-15-spend-one-mana-after-ability-0-on-the-battlefield
 silkbind-faerie/generated-2-activate-ability-0-on-the-battlefield
 silkbind-faerie/generated-2-activate-ability-0-on-the-battlefield-pass
 silkbind-faerie/generated-3-activate-ability-0-on-the-battlefield
@@ -6147,6 +6169,7 @@ trove-tracker/generated-10-destroy-a-creature-on-the-battlefield
 trove-tracker/generated-11-destroy-a-creature-on-the-battlefield
 trove-tracker/generated-12-pay-exactly-for-ability-1-from-the-graveyard
 trove-tracker/generated-13-pay-exactly-for-ability-1-from-the-graveyard
+trove-tracker/generated-14-spend-one-mana-after-ability-1-from-the-graveyard
 trove-tracker/generated-2-activate-ability-1-from-the-graveyard
 trove-tracker/generated-2-activate-ability-1-from-the-graveyard-0
 trove-tracker/generated-3-activate-ability-1-from-the-graveyard
@@ -6460,6 +6483,8 @@ voltaic-key/bounced
 voltaic-key/generated-1-cast-from-hand
 voltaic-key/generated-1-cast-from-hand-next-turn
 voltaic-key/generated-1-cast-from-hand-pass
+voltaic-key/generated-10-spend-one-mana-after-ability-0-on-the-battlefield
+voltaic-key/generated-11-spend-one-mana-after-ability-0-on-the-battlefield
 voltaic-key/generated-2-activate-ability-0-on-the-battlefield
 voltaic-key/generated-2-activate-ability-0-on-the-battlefield-next-turn
 voltaic-key/generated-3-activate-ability-0-on-the-battlefield
@@ -6555,6 +6580,7 @@ walking-ballista/generated-5-cast-from-hand-pass
 walking-ballista/generated-50-activate-ability-2-on-the-battlefield-with-filter-partners
 walking-ballista/generated-51-activate-ability-2-on-the-battlefield-with-filter-partners
 walking-ballista/generated-52-pay-exactly-for-ability-1-on-the-battlefield
+walking-ballista/generated-53-spend-one-mana-after-ability-1-on-the-battlefield
 walking-ballista/generated-6-cast-from-hand
 walking-ballista/generated-6-cast-from-hand-next-turn
 walking-ballista/generated-6-cast-from-hand-pass
