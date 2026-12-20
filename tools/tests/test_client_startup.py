@@ -1,8 +1,15 @@
 """The startup instruction count (`client/startup.py`): reading the main thread's Callgrind file,
 charging the software GPU driver's work apart, and holding the rest to its limit."""
 
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
 from vellum_tools import calibration
-from vellum_tools.client import gate, startup, trend
+from vellum_tools.client import gate, source, startup, trend
+from vellum_tools.ignite import client_startup_counts
 
 DRIVER = "/usr/lib/aarch64-linux-gnu/libvulkan_lvp.so"
 LIBC = "/usr/lib/aarch64-linux-gnu/libc.so.6"
@@ -126,3 +133,329 @@ def test_the_script_reports_progress_while_building_and_counting() -> None:
     assert "startup: building vellum" in script
     assert "startup: warming shader cache" in script
     assert "startup: counting under Callgrind" in script
+
+
+def test_parse_phases_and_last_phase() -> None:
+    output = (
+        "startup-mark lock 100.0\n"
+        "startup-mark provision 100.5\n"
+        "startup-mark sources 100.7\n"
+        "startup-mark compile 103.2\n"
+        "startup-mark warm 104.2\n"
+        "startup-mark count 114.2\n"
+        "startup-mark done 334.2\n"
+        f"startup-file /tmp/startup.out-01\n{CALLGRIND}"
+    )
+    phases = startup.parse_phases(output)
+    assert phases == pytest.approx(
+        {
+            "lock": 0.5,
+            "provision": 0.2,
+            "sources": 2.5,
+            "compile": 1.0,
+            "warm": 10.0,
+            "count": 220.0,
+        }
+    )
+    assert startup.last_phase(output) == "done"
+    formatted = startup.format_phases(phases, vm_start=0.1, total=234.5)
+    assert "vm_start=0.10s" in formatted
+    assert "sources=2.50s" in formatted
+    assert "compile=1.00s" in formatted
+    assert "count=220.00s" in formatted
+
+    failed_compile = (
+        "startup-mark lock 10.0\n"
+        "startup-mark provision 10.1\n"
+        "startup-mark sources 10.2\n"
+        "startup-mark compile 12.0\n"
+    )
+    assert startup.last_phase(failed_compile) == "compile"
+    assert startup.parse_phases(failed_compile) == pytest.approx(
+        {"lock": 0.1, "provision": 0.1, "sources": 1.8}
+    )
+
+
+def test_measure_reuses_sources_on_match_and_falls_back_only_on_mismatch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Identical inputs succeed on the no-transfer fast path; a source mismatch falls back to
+    streaming sources; any other failure returns `None` without retrying."""
+    ok_stdout = (
+        "startup-mark lock 1.0\n"
+        "startup-mark provision 1.0\n"
+        "startup-mark sources 1.0\n"
+        "startup-mark compile 1.0\n"
+        "startup-mark warm 1.0\n"
+        "startup-mark count 2.0\n"
+        "startup-mark done 5.0\n"
+        f"startup-file /tmp/startup.out-01\n{CALLGRIND}"
+    )
+    monkeypatch.setattr(startup.vm, "start", lambda: 0)
+    monkeypatch.setattr(startup.source, "source_digest", lambda: "digest-abc")
+
+    # 1. Fast path hit: run_with_sources is never called.
+    with_sources_calls: list[str] = []
+    monkeypatch.setattr(
+        startup.source,
+        "run_without_sources",
+        lambda _s: subprocess.CompletedProcess(["vm"], 0, ok_stdout),
+    )
+    monkeypatch.setattr(
+        startup.source,
+        "run_with_sources",
+        lambda s: with_sources_calls.append(s)
+        or subprocess.CompletedProcess(["vm"], 0, ok_stdout),
+    )
+    done = startup.measure()
+    assert done is not None and done[1] == startup.Startup(total=3100, driver=2000)
+    assert with_sources_calls == []
+
+    # 2. Fast path reports SOURCES_MISMATCH: falls back to run_with_sources.
+    monkeypatch.setattr(
+        startup.source,
+        "run_without_sources",
+        lambda _s: subprocess.CompletedProcess(
+            ["vm"], 1, f"startup-mark sources 1.0\n{startup.SOURCES_MISMATCH}\n"
+        ),
+    )
+    done = startup.measure()
+    assert done is not None and done[1] == startup.Startup(total=3100, driver=2000)
+    assert len(with_sources_calls) == 1
+
+    # 3. Setup/compile failure without SOURCES_MISMATCH: does not retry with sources.
+    with_sources_calls.clear()
+    monkeypatch.setattr(
+        startup.source,
+        "run_without_sources",
+        lambda _s: subprocess.CompletedProcess(
+            ["vm"], 101, "startup-mark compile 1.0\n"
+        ),
+    )
+    assert startup.measure() is None
+    assert with_sources_calls == []
+
+
+def test_client_startup_counts_distinguishes_setup_failure_from_count_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A setup failure reports `incomplete` (exit 0), while an over-budget count reports `fail`
+    (exit 1) and an in-budget count reports `pass` (exit 0)."""
+    profile = calibration.Profile(
+        verifier="m-test",
+        revision="test",
+        fixture="client-frame-instructions/v1",
+        runtime={},
+        limits={"base": "budgets.json", "startup": limits(1500)},
+    )
+    monkeypatch.setattr(
+        client_startup_counts.frame_profiles, "registered", lambda _k: profile
+    )
+    monkeypatch.setattr(client_startup_counts.gate, "read_budgets", lambda: {})
+
+    # Setup failure -> incomplete, exit 0.
+    def fail_setup(_p: calibration.Profile) -> startup.Startup:
+        raise calibration.SetupError("Callgrind could not count the startup")
+
+    monkeypatch.setattr(client_startup_counts.startup, "collect", fail_setup)
+    res = client_startup_counts.run([client_startup_counts.CHECK])
+    assert len(res) == 1 and res[0].outcome == "incomplete"
+    assert "Callgrind" in res[0].message
+    assert client_startup_counts.main(["run", client_startup_counts.CHECK]) == 0
+
+    # Over-budget count -> fail, exit 1.
+    monkeypatch.setattr(
+        client_startup_counts.startup,
+        "collect",
+        lambda _p: startup.Startup(total=4000, driver=2000),
+    )
+    res = client_startup_counts.run([client_startup_counts.CHECK])
+    assert len(res) == 1 and res[0].outcome == "fail"
+    assert "over its budget" in res[0].message
+    assert client_startup_counts.main(["run", client_startup_counts.CHECK]) == 1
+
+    # In-budget count -> pass, exit 0.
+    monkeypatch.setattr(
+        client_startup_counts.startup,
+        "collect",
+        lambda _p: startup.Startup(total=3100, driver=2000),
+    )
+    res = client_startup_counts.run([client_startup_counts.CHECK])
+    assert len(res) == 1 and res[0].outcome == "pass"
+    assert client_startup_counts.main(["run", client_startup_counts.CHECK]) == 0
+
+
+def test_script_reuses_sources_and_binary_on_identical_inputs_and_rebuilds_on_change(
+    tmp_path: Path, bash_executable: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Fixture executing `startup.script` with stubbed guest tools: identical inputs skip both
+    source transfer and Cargo compilation while still running warm-up and Callgrind; changed or
+    deleted inputs trigger a source sync and rebuild."""
+    home = tmp_path / "home"
+    home.mkdir()
+    callgrind_fixture = home / "callgrind.fixture"
+    callgrind_fixture.write_text(CALLGRIND)
+    builds_log = home / "builds.log"
+    counts_log = home / "counts.log"
+
+    # Stub guest provisioning/runtime/lavapipe/lock so the real script logic runs locally.
+    monkeypatch.setattr(startup.bench, "locked", lambda body, **_kw: body)
+    monkeypatch.setattr(
+        startup.vm, "provision_script", lambda _ch: "set -euo pipefail\n"
+    )
+    monkeypatch.setattr(
+        startup.counts, "runtime_script", lambda _ch: "echo 'runtime arch=test'\n"
+    )
+    monkeypatch.setattr(startup.vm, "JOBS_SCRIPT", "export CARGO_BUILD_JOBS=2\n")
+    monkeypatch.setattr(startup.vm, "LAVAPIPE_SCRIPT", "")
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    fake_valgrind = bin_dir / "valgrind"
+    fake_valgrind.write_text(f"""#!/bin/sh
+out_file=""
+for arg in "$@"; do
+  case "$arg" in
+    --callgrind-out-file=*) out_file="${{arg#--callgrind-out-file=}}" ;;
+  esac
+done
+echo "count $*" >> {counts_log}
+cp {callgrind_fixture} "${{out_file}}-01"
+echo "first frame shown"
+""")
+    fake_valgrind.chmod(0o755)
+
+    rsync_shim = (
+        'rsync() { rm -rf "$5" && mkdir -p "$5" && cp -R "$4/." "$5"; }\n'
+        if shutil.which("rsync") is None
+        else ""
+    )
+    stubs = f"""export HOME={home}
+export PATH="{bin_dir}:$PATH"
+{rsync_shim}rustc() {{ echo "rustc 1.94.0-test"; }}
+cargo() {{
+  echo "build $*" >> {builds_log}
+  mkdir -p "$CARGO_TARGET_DIR/release"
+  cat > "$CARGO_TARGET_DIR/release/vellum" <<'EOF'
+#!/bin/sh
+echo "first frame shown"
+EOF
+  chmod +x "$CARGO_TARGET_DIR/release/vellum"
+}}
+"""
+
+    def pack(files: dict[str, str], tag: str) -> bytes:
+        stage = tmp_path / f"stage-{tag}"
+        stage.mkdir(parents=True, exist_ok=True)
+        for rel, body in files.items():
+            target = stage / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body)
+        return subprocess.run(
+            ["tar", "-c", "-f", "-", "-C", str(stage), "client"],
+            check=True,
+            capture_output=True,
+        ).stdout
+
+    archive1 = pack({"client/keep.rs": "v1\n", "client/removed.rs": "old\n"}, "1")
+
+    # 1. Cold fast-path probe reports SOURCES_MISMATCH.
+    cold = subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            stubs + startup.script(source_digest="d1", send_sources=False),
+        ],
+        cwd=home,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert cold.returncode != 0
+    assert startup.SOURCES_MISMATCH in cold.stdout.splitlines()
+
+    # 2. Full run with d1 syncs sources, compiles once, warms, and counts.
+    run1 = subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            stubs
+            + source.stream_script(
+                startup.script(source_digest="d1", send_sources=True)
+            ),
+        ],
+        input=archive1,
+        cwd=home,
+        capture_output=True,
+        timeout=60,
+    )
+    assert run1.returncode == 0, run1.stderr.decode()
+    assert startup.parse(run1.stdout.decode()) == startup.Startup(
+        total=3100, driver=2000
+    )
+    assert len(builds_log.read_text().splitlines()) == 1
+    assert len(counts_log.read_text().splitlines()) == 1
+    assert (home / "client-source" / "client" / "removed.rs").exists()
+
+    # 3. Identical inputs (d1): fast path succeeds with NO source transfer and NO compile,
+    #    while still running the exact same Callgrind command and returning the same count.
+    run2 = subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            stubs + startup.script(source_digest="d1", send_sources=False),
+        ],
+        cwd=home,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert run2.returncode == 0, run2.stderr
+    assert "reusing synced sources" in run2.stderr
+    assert "reusing vellum" in run2.stderr
+    assert startup.parse(run2.stdout) == startup.Startup(total=3100, driver=2000)
+    assert len(builds_log.read_text().splitlines()) == 1
+    count_lines = counts_log.read_text().splitlines()
+    assert len(count_lines) == 2
+    # Same counted command (apart from the per-run mktemp output path).
+    assert (
+        count_lines[0].split(" --callgrind-out-file=")[0]
+        == count_lines[1].split(" --callgrind-out-file=")[0]
+    )
+
+    # 4. Changed + deleted inputs (d2): fast path detects mismatch; full run updates changed
+    #    file, deletes removed file, and rebuilds.
+    mismatch = subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            stubs + startup.script(source_digest="d2", send_sources=False),
+        ],
+        cwd=home,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert mismatch.returncode != 0
+    assert startup.SOURCES_MISMATCH in mismatch.stdout.splitlines()
+
+    archive2 = pack({"client/keep.rs": "v2\n"}, "2")
+    run3 = subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            stubs
+            + source.stream_script(
+                startup.script(source_digest="d2", send_sources=True)
+            ),
+        ],
+        input=archive2,
+        cwd=home,
+        capture_output=True,
+        timeout=60,
+    )
+    assert run3.returncode == 0, run3.stderr.decode()
+    assert (home / "client-source" / "client" / "keep.rs").read_text() == "v2\n"
+    assert not (home / "client-source" / "client" / "removed.rs").exists()
+    assert len(builds_log.read_text().splitlines()) == 2
+    assert len(counts_log.read_text().splitlines()) == 3

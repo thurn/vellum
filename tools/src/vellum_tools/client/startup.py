@@ -29,6 +29,7 @@ import os
 import re
 import shlex
 import sys
+import time
 from dataclasses import dataclass
 from typing import cast
 
@@ -37,6 +38,16 @@ from . import counts, gate, source, vm
 
 PROGRAM = "vellum"
 CHECK_KEY = "instructions"
+BUILD_STAMP = f"{counts.TARGET}/.vellum-startup-stamp"
+SOURCES_MISMATCH = "startup-sources-mismatch"
+PHASE_NAMES: tuple[str, ...] = (
+    "lock",
+    "provision",
+    "sources",
+    "compile",
+    "warm",
+    "count",
+)
 # The shared objects of the Vulkan loader, its layers, Mesa's drivers and the libraries only
 # Mesa calls here: LLVM, which compiles its shaders, expat, which reads its configuration, and
 # zlib and zstd, which compress its shader cache. Their names end in a version or `.so`.
@@ -137,10 +148,18 @@ def judge(
     return [], [f"{line}, budget {budget['max']:,}"]
 
 
-def script(*, wait: bool = True) -> str:
-    """Provisions the machine, takes in the sources, builds the app with `tools`, runs it once
-    under Callgrind to its first frame, and prints the runtime lines and `startup-file <path>`
-    followed by the main thread's output file."""
+def script(
+    *,
+    wait: bool = True,
+    source_digest: str | None = None,
+    send_sources: bool = True,
+) -> str:
+    """Provisions the machine, takes in the sources (or verifies [`source.SOURCE_STAMP`] matches
+    `source_digest` when `send_sources` is false), builds the app with `tools` (reusing the
+    existing binary when [`BUILD_STAMP`] matches `source_digest`, the guest's `rustc`, and the
+    build command), warms Mesa's shader cache, runs the app once under Callgrind to its first
+    frame, and prints the runtime lines and `startup-file <path>` followed by the main thread's
+    output file."""
     channel = bench.toolchain()
     build = [
         "cargo",
@@ -175,11 +194,51 @@ def script(*, wait: bool = True) -> str:
         "3600s",
     ]
     grant = max(1, int(os.environ.get("IGNITE_CORES") or vm.CPUS))
-    work = f"""{counts.runtime_script(channel)}{source.take_in_script()}cd {source.SOURCE}/client
+    preamble = """_startup_mark() {
+  local ts="${EPOCHREALTIME:-}"
+  if [ -z "$ts" ]; then ts="$(date +%s)"; fi
+  printf 'startup-mark %s %s\\n' "$1" "$ts"
+}
+_startup_mark lock
+"""
+    if send_sources:
+        sync_block = source.take_in_script(source_digest)
+    else:
+        assert source_digest is not None
+        sync_block = (
+            f"if ! ( {source.sources_match_condition(source_digest)} ); then\n"
+            f'  echo "{SOURCES_MISMATCH}"\n'
+            "  false\n"
+            "fi\n"
+            'echo "startup: reusing synced sources" >&2\n'
+        )
+    build_cmd = shlex.join(build)
+    if source_digest is not None:
+        build_block = (
+            f"_startup_build_key=\"$(printf '%s|%s|%s' {shlex.quote(source_digest)}"
+            f' "$(rustc +{shlex.quote(channel)} --version)" {shlex.quote(build_cmd)})"\n'
+            f"if [ -x {counts.TARGET}/release/{PROGRAM} ] && [ -f {BUILD_STAMP} ] \\\n"
+            f'    && [ "$(cat {BUILD_STAMP})" = "$_startup_build_key" ]; then\n'
+            f'  echo "startup: reusing {PROGRAM}" >&2\n'
+            "else\n"
+            f"  rm -f {BUILD_STAMP}\n"
+            f'  echo "startup: building {PROGRAM}" >&2\n'
+            f"  CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {build_cmd}\n"
+            f"  mkdir -p {counts.TARGET}\n"
+            f"  printf '%s\\n' \"$_startup_build_key\" > {BUILD_STAMP}\n"
+            "fi\n"
+        )
+    else:
+        build_block = (
+            f"rm -f {BUILD_STAMP}\n"
+            f'echo "startup: building {PROGRAM}" >&2\n'
+            f"CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {build_cmd}\n"
+        )
+    work = f"""{counts.runtime_script(channel)}_startup_mark sources
+{sync_block}cd {source.SOURCE}/client
 {vm.JOBS_SCRIPT}if ((CARGO_BUILD_JOBS > {grant})); then export CARGO_BUILD_JOBS={grant}; fi
-{vm.LAVAPIPE_SCRIPT}echo "startup: building {PROGRAM}" >&2
-CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {shlex.join(build)}
-# This script holds the machine's lock, so a directory a former run left is stale.
+{vm.LAVAPIPE_SCRIPT}_startup_mark compile
+{build_block}# This script holds the machine's lock, so a directory a former run left is stale.
 rm -rf "$HOME"/client-startup.*
 out=$(mktemp -d "$HOME/client-startup.XXXXXX")
 trap 'rm -rf "$out"' EXIT
@@ -192,12 +251,15 @@ fresh() {{
     HOME="$1/home" VELLUM_CACHE="$1/cache" VELLUM_CLIENT_SCANS="$out/scans" \\
     MESA_SHADER_CACHE_DIR="$out/mesa" "${{@:2}}"
 }}
+_startup_mark warm
 echo "startup: warming shader cache" >&2
 fresh "$out/warm" {counts.TARGET}/release/{PROGRAM} {shlex.join(app)} >/dev/null 2>&1 || true
 status=0
+_startup_mark count
 echo "startup: counting under Callgrind" >&2
 fresh "$out" {shlex.join(callgrind)} --callgrind-out-file="$out/startup.out" \\
   {counts.TARGET}/release/{PROGRAM} {shlex.join(app)} >"$out/stdout" 2>"$out/log" || status=$?
+_startup_mark done
 if [ "$status" != 0 ] || ! grep -q 'first frame shown' "$out/stdout" \\
     || [ ! -s "$out/startup.out-01" ]; then
   cat "$out/stdout" "$out/log" >&2
@@ -208,7 +270,56 @@ else
   cat "$out/startup.out-01"
 fi
 """
-    return bench.locked(vm.provision_script(channel) + work, wait=wait)
+    body = f"_startup_mark provision\n{vm.provision_script(channel)}{work}"
+    return preamble + bench.locked(body, wait=wait)
+
+
+def last_phase(stdout: str) -> str | None:
+    """The last phase marker emitted before `startup-file`, or `None` if none was emitted."""
+    last: str | None = None
+    for line in stdout.splitlines():
+        if line.startswith("startup-file "):
+            break
+        if line.startswith("startup-mark "):
+            parts = line.split()
+            if len(parts) == 3:
+                last = parts[1]
+    return last
+
+
+def parse_phases(stdout: str) -> dict[str, float]:
+    """Elapsed seconds per phase from `startup-mark <name> <epoch>` lines in `stdout`."""
+    marks: list[tuple[str, float]] = []
+    for line in stdout.splitlines():
+        if line.startswith("startup-file "):
+            break
+        if line.startswith("startup-mark "):
+            parts = line.split()
+            if len(parts) == 3:
+                try:
+                    marks.append((parts[1], float(parts[2].replace(",", "."))))
+                except ValueError:
+                    continue
+    phases: dict[str, float] = {}
+    for (name, start), (_, end) in zip(marks, marks[1:]):
+        if name in PHASE_NAMES:
+            phases[name] = max(0.0, end - start)
+    return phases
+
+
+def format_phases(
+    phases: dict[str, float],
+    *,
+    vm_start: float | None = None,
+    total: float | None = None,
+) -> str:
+    """Format phase timings into a single log line."""
+    parts = [f"{name}={phases[name]:.2f}s" for name in PHASE_NAMES if name in phases]
+    if vm_start is not None:
+        parts.insert(0, f"vm_start={vm_start:.2f}s")
+    if total is not None:
+        parts.append(f"total={total:.2f}s")
+    return "startup phases: " + " ".join(parts)
 
 
 def parse(stdout: str) -> Startup | None:
@@ -221,14 +332,31 @@ def parse(stdout: str) -> Startup | None:
 
 def measure(*, wait: bool = True) -> tuple[str, Startup] | None:
     """The machine script's output and the count, or `None` when the machine could not count."""
+    t0 = time.monotonic()
     if vm.start() != 0:
         return None
-    run = source.run_with_sources(script(wait=wait))
+    vm_start_s = time.monotonic() - t0
+    digest = source.source_digest()
+    run = source.run_without_sources(
+        script(wait=wait, source_digest=digest, send_sources=False)
+    )
+    if run.returncode != 0 and SOURCES_MISMATCH in run.stdout.splitlines():
+        run = source.run_with_sources(
+            script(wait=wait, source_digest=digest, send_sources=True)
+        )
+    total_s = time.monotonic() - t0
     if run is None:
         return None
+    phases = parse_phases(run.stdout)
+    if phases:
+        bench.log(format_phases(phases, vm_start=vm_start_s, total=total_s))
     if run.returncode != 0:
         sys.stderr.write(run.stdout)
-        bench.log(f"the startup count script failed with exit code {run.returncode}")
+        failed_in = last_phase(run.stdout)
+        where = f" during {failed_in}" if failed_in in PHASE_NAMES else ""
+        bench.log(
+            f"the startup count script failed{where} with exit code {run.returncode}"
+        )
         return None
     startup = parse(run.stdout)
     if startup is None:

@@ -198,7 +198,9 @@ def scaling_failures(
     return failed, said
 
 
-def script(boards: list[str], *, wait: bool = True) -> str:
+def script(
+    boards: list[str], *, wait: bool = True, source_digest: str | None = None
+) -> str:
     """Provisions the machine, takes in the sources (`source.take_in_script`), builds
     `client-frame-counts`, and runs it for every board in `boards` under Callgrind, within
     Ignite's CPU grant. It prints the lines `parse` reads."""
@@ -226,7 +228,7 @@ def script(boards: list[str], *, wait: bool = True) -> str:
     ]
     names = shlex.join(boards)
     grant = max(1, int(os.environ.get("IGNITE_CORES") or vm.CPUS))
-    work = f"""{runtime_script(channel)}{source.take_in_script()}cd {source.SOURCE}/client
+    work = f"""{runtime_script(channel)}{source.take_in_script(source_digest)}cd {source.SOURCE}/client
 {vm.JOBS_SCRIPT}if ((CARGO_BUILD_JOBS > {grant})); then export CARGO_BUILD_JOBS={grant}; fi
 {vm.LAVAPIPE_SCRIPT}CARGO_TARGET_DIR={TARGET} CARGO_BUILD_BUILD_DIR={TARGET} {shlex.join(build)}
 # The dumps are one file per frame, over a gigabyte for a run. They go on the machine's disk,
@@ -289,7 +291,8 @@ def measure(
     if not source.send_pack(pack):
         bench.log("the recordings pack could not be built or sent into the machine")
         return None
-    run = source.run_with_sources(script(boards, wait=wait))
+    digest = source.source_digest()
+    run = source.run_with_sources(script(boards, wait=wait, source_digest=digest))
     if run is None:
         return None
     if run.returncode != 0:

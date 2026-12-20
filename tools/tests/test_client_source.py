@@ -187,3 +187,138 @@ def test_a_file_list_longer_than_a_pipe_holds_is_sent(
     done = result[0]
     assert done is not None and done.returncode == 0
     assert int(done.stdout.split()[-1]) > 1500 * 512
+
+
+def test_source_digest_detects_changed_added_and_deleted_files(tmp_path: Path) -> None:
+    """`source_digest` changes when any tracked or untracked input under `SOURCES` is modified,
+    added, or deleted, and returns to the prior digest when the change is reverted."""
+    for use_git in (True, False):
+        root = tmp_path / ("git_repo" if use_git else "plain_dir")
+        (root / "engine").mkdir(parents=True)
+        (root / "client").mkdir(parents=True)
+        (root / "Cargo.toml").write_text("[workspace]\n")
+        (root / "Cargo.lock").write_text("# lock\n")
+        (root / "engine" / "lib.rs").write_text("pub fn a() {}\n")
+        (root / "client" / "main.rs").write_text("fn main() {}\n")
+        if use_git:
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+
+        d0 = source.source_digest(root)
+        assert d0 == source.source_digest(root)
+
+        # Modify a file.
+        (root / "engine" / "lib.rs").write_text("pub fn a() { /* changed */ }\n")
+        d_changed = source.source_digest(root)
+        assert d_changed != d0
+
+        # Revert restores the original digest.
+        (root / "engine" / "lib.rs").write_text("pub fn a() {}\n")
+        assert source.source_digest(root) == d0
+
+        # Add a file.
+        extra = root / "client" / "extra.rs"
+        extra.write_text("pub fn extra() {}\n")
+        d_added = source.source_digest(root)
+        assert d_added != d0
+
+        # Delete the added file.
+        extra.unlink()
+        assert source.source_digest(root) == d0
+
+        # Delete an existing file.
+        (root / "engine" / "lib.rs").unlink()
+        d_deleted = source.source_digest(root)
+        assert d_deleted != d0 and d_deleted != d_changed
+
+
+def test_take_in_script_updates_changed_deletes_removed_and_stamps_digest(
+    tmp_path: Path, bash_executable: str
+) -> None:
+    """A digest-stamped take-in updates changed files, deletes removed files, writes
+    `SOURCE_STAMP` on success, and an unstamped take-in clears any prior stamp."""
+    home = tmp_path / "home"
+    home.mkdir()
+    shell = 'export HOME="$PWD"\nset -e\n'
+    if shutil.which("rsync") is None:
+        # Minimal container fallback that mirrors `--delete`.
+        shell += 'rsync() { rm -rf "$5" && mkdir -p "$5" && cp -R "$4/." "$5"; }\n'
+
+    def pack(files: dict[str, str]) -> bytes:
+        stage = tmp_path / f"stage-{len(files)}-{hash(tuple(sorted(files.items())))}"
+        stage.mkdir(parents=True, exist_ok=True)
+        for rel, body in files.items():
+            target = stage / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body)
+        return subprocess.run(
+            ["tar", "-c", "-f", "-", "-C", str(stage), "engine"],
+            check=True,
+            capture_output=True,
+        ).stdout
+
+    archive1 = pack({"engine/keep.rs": "v1\n", "engine/removed.rs": "old\n"})
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_script("digest-1")),
+        ],
+        input=archive1,
+        cwd=home,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    assert (home / "client-source" / "engine" / "keep.rs").read_text() == "v1\n"
+    assert (home / "client-source" / "engine" / "removed.rs").read_text() == "old\n"
+    assert (home / "client-source.digest").read_text().strip() == "digest-1"
+
+    match_ok = subprocess.run(
+        [bash_executable, "-c", shell + source.sources_match_condition("digest-1")],
+        cwd=home,
+        check=False,
+        timeout=30,
+    )
+    match_bad = subprocess.run(
+        [bash_executable, "-c", shell + source.sources_match_condition("digest-2")],
+        cwd=home,
+        check=False,
+        timeout=30,
+    )
+    assert match_ok.returncode == 0
+    assert match_bad.returncode != 0
+
+    # Changed + deleted + added files in second sync.
+    archive2 = pack({"engine/keep.rs": "v2\n", "engine/added.rs": "new\n"})
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_script("digest-2")),
+        ],
+        input=archive2,
+        cwd=home,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    assert (home / "client-source" / "engine" / "keep.rs").read_text() == "v2\n"
+    assert not (home / "client-source" / "engine" / "removed.rs").exists()
+    assert (home / "client-source" / "engine" / "added.rs").read_text() == "new\n"
+    assert (home / "client-source.digest").read_text().strip() == "digest-2"
+
+    # Unstamped sync removes the prior digest stamp so no stale stamp remains.
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_script()),
+        ],
+        input=archive2,
+        cwd=home,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    assert not (home / "client-source.digest").exists()
