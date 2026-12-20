@@ -16,8 +16,10 @@ const CARDS_CODE: &str = "//! The cards.\npub fn exile() { let _ = 1; }\n";
 pub(super) struct DisjointLauncher {
     dir: PathBuf,
     next: AtomicU64,
+    pub(super) packages: Vec<String>,
     pub(super) builds: Mutex<Vec<Vec<String>>>,
     pub(super) fail_packages: Mutex<Vec<String>>,
+    pub(super) solo_feature: Mutex<BTreeMap<String, String>>,
     suffix: Mutex<String>,
 }
 
@@ -34,9 +36,26 @@ impl Launcher for DisjointLauncher {
     fn run(&self, spec: &CommandSpec) -> RunResult {
         let args = &spec.args;
         if args.starts_with(&["cargo".to_owned(), "tree".to_owned()]) {
+            let selected: Vec<&String> = args
+                .windows(2)
+                .filter_map(|pair| (pair[0] == "-p").then_some(&pair[1]))
+                .collect();
+            let solo = (selected.len() == 1).then(|| selected[0].as_str());
+            let solo_feature = self.solo_feature.lock().unwrap();
+            let mut tree_out = String::new();
+            for pkg in &self.packages {
+                if !selected.is_empty() && !selected.iter().any(|s| s.as_str() == pkg) {
+                    continue;
+                }
+                let feat = solo
+                    .filter(|name| *name == pkg)
+                    .and_then(|name| solo_feature.get(name))
+                    .map_or("", String::as_str);
+                let _ = writeln!(tree_out, "{pkg} v0.1.0 (/t/{pkg})|{feat}");
+            }
             return RunResult {
                 exit: Some(0),
-                output: self.write_output("core v0.1.0 (/t/core)|\ncards v0.1.0 (/t/cards)|\n"),
+                output: self.write_output(&tree_out),
                 usage: Usage::default(),
                 hung: false,
             };
@@ -84,36 +103,62 @@ impl Launcher for DisjointLauncher {
     }
 }
 
-fn write_workspace(world: &World) {
-    let files = [
-        ("game/Cargo.toml", "[workspace]\n"),
-        ("game/Cargo.lock", "version = 4\n"),
-        ("game/core/Cargo.toml", "[package]\n"),
-        ("game/core/src/lib.rs", "pub fn core() {}\n"),
-        ("game/cards/Cargo.toml", "[package]\n"),
-        ("game/cards/src/lib.rs", CARDS_V1),
+fn write_workspace_packages(world: &World, packages: &[&str]) {
+    let mut files = vec![
+        (
+            "game/Cargo.toml".to_owned(),
+            "[workspace]\n".to_owned(),
+            'a',
+        ),
+        (
+            "game/Cargo.lock".to_owned(),
+            "version = 4\n".to_owned(),
+            'a',
+        ),
     ];
-    for (path, text) in files {
-        let file = world.dir.join(path);
-        fs::create_dir_all(file.parent().unwrap()).unwrap();
-        fs::write(file, text).unwrap();
-        let c = if path == "game/cards/src/lib.rs" {
+    for (idx, pkg) in packages.iter().enumerate() {
+        let c = if *pkg == "cards" {
             'b'
         } else {
-            'a'
+            char::from(b'a' + u8::try_from(idx).unwrap())
         };
-        world
-            .git
-            .set_object(path, Oid::new(c.to_string().repeat(40)).unwrap());
+        files.push((
+            format!("game/{pkg}/Cargo.toml"),
+            "[package]\n".to_owned(),
+            c,
+        ));
+        let body = if *pkg == "cards" {
+            CARDS_V1.to_owned()
+        } else {
+            format!("pub fn {pkg}() {{}}\n")
+        };
+        files.push((format!("game/{pkg}/src/lib.rs"), body, c));
     }
-    for (dir, c) in [("game", 'b'), ("game/cards", 'b'), ("game/core", 'a')] {
+    for (path, text, c) in files {
+        let file = world.dir.join(&path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
         world
             .git
-            .set_object(dir, Oid::new(c.to_string().repeat(40)).unwrap());
+            .set_object(&path, Oid::new(c.to_string().repeat(40)).unwrap());
+    }
+    world
+        .git
+        .set_object("game", Oid::new("b".repeat(40)).unwrap());
+    for (idx, pkg) in packages.iter().enumerate() {
+        let c = if *pkg == "cards" {
+            'b'
+        } else {
+            char::from(b'a' + u8::try_from(idx).unwrap())
+        };
+        world.git.set_object(
+            &format!("game/{pkg}"),
+            Oid::new(c.to_string().repeat(40)).unwrap(),
+        );
     }
 }
 
-fn workspace_trees(world: &World) -> FakeTrees {
+fn workspace_trees_packages(world: &World, packages: &[&str]) -> FakeTrees {
     let package = |name: &str, deps: &[&str]| ignite_core::inputs::Package {
         name: name.to_owned(),
         dir: format!("game/{name}"),
@@ -123,19 +168,19 @@ fn workspace_trees(world: &World) -> FakeTrees {
         root: "game".to_owned(),
     };
     let mut trees = FakeTrees::new(&world.dir, &[]);
-    trees.tracked = [
-        "game/Cargo.toml",
-        "game/Cargo.lock",
-        "game/core/Cargo.toml",
-        "game/core/src/lib.rs",
-        "game/cards/Cargo.toml",
-        "game/cards/src/lib.rs",
-    ]
-    .into_iter()
-    .map(str::to_owned)
-    .collect();
+    trees.tracked = vec!["game/Cargo.toml".to_owned(), "game/Cargo.lock".to_owned()];
+    for pkg in packages {
+        trees.tracked.push(format!("game/{pkg}/Cargo.toml"));
+        trees.tracked.push(format!("game/{pkg}/src/lib.rs"));
+    }
     trees.graph = CrateGraph {
-        packages: vec![package("core", &[]), package("cards", &["core"])],
+        packages: packages
+            .iter()
+            .map(|pkg| {
+                let deps: &[&str] = if *pkg == "cards" { &["core"] } else { &[] };
+                package(pkg, deps)
+            })
+            .collect(),
     };
     trees
 }
@@ -198,15 +243,30 @@ pub(super) fn workspace(
     Arc<BuildManager>,
     Arc<DisjointLauncher>,
 ) {
+    workspace_with_packages(manifest, &["core", "cards"])
+}
+
+pub(super) fn workspace_with_packages(
+    manifest: &str,
+    packages: &[&str],
+) -> (
+    World,
+    Context,
+    Arc<Checks>,
+    Arc<BuildManager>,
+    Arc<DisjointLauncher>,
+) {
     let world = world(manifest, &[], FakeHistory::default());
-    write_workspace(&world);
+    write_workspace_packages(&world, packages);
     fs::create_dir_all(world.dir.join("target")).unwrap();
     fs::write(world.dir.join("target/tests"), "binary").unwrap();
     let launcher = Arc::new(DisjointLauncher {
         dir: world.dir.clone(),
         next: AtomicU64::new(0),
+        packages: packages.iter().map(|p| (*p).to_owned()).collect(),
         builds: Mutex::default(),
         fail_packages: Mutex::default(),
+        solo_feature: Mutex::default(),
         suffix: Mutex::new("1".into()),
     });
     let builds = Arc::new(BuildManager::new(
@@ -221,7 +281,7 @@ pub(super) fn workspace(
         },
         launcher.clone(),
         world.git.clone(),
-        Arc::new(workspace_trees(&world)),
+        Arc::new(workspace_trees_packages(&world, packages)),
     ));
     let ctx = Context {
         launcher: launcher.clone(),
@@ -231,7 +291,7 @@ pub(super) fn workspace(
     let checks = daemon(
         &world,
         ignite_store::local::open_in_memory().unwrap(),
-        workspace_trees(&world),
+        workspace_trees_packages(&world, packages),
     );
     (world, ctx, checks, builds, launcher)
 }
@@ -374,4 +434,224 @@ fn failed_disjoint_listing_union_keeps_failure_isolated() {
     );
     assert!(builds.current(&tree_id, "tests", &["core".to_owned()]));
     assert!(!builds.current(&tree_id, "tests", &["cards".to_owned()]));
+}
+
+fn overlap_world() -> (
+    World,
+    Context,
+    Arc<Checks>,
+    Arc<BuildManager>,
+    Arc<DisjointLauncher>,
+) {
+    let manifest = r#"
+[product.tests]
+compiles = true
+dir = "game"
+build = "cargo test --no-run {packages}"
+inputs = ["crate-closure"]
+outputs = ["target"]
+
+[product.tests-alt]
+compiles = true
+dir = "game"
+build = "cargo test --no-run --features extra {packages}"
+inputs = ["crate-closure"]
+outputs = ["target"]
+"#;
+    workspace_with_packages(manifest, &["core", "cards", "rules", "ui"])
+}
+
+fn tip_for() -> ignite_core::traits::BuildFor {
+    ignite_core::traits::BuildFor {
+        class: Class::Tip,
+        ticket: None,
+        session: None,
+        retry_failure: false,
+        reserve: Some(Reserve::TipRound),
+        family: None,
+    }
+}
+
+#[test]
+fn overlapping_package_sequences_reuse_covered_packages_and_narrow_new_ones() {
+    let (_world, _ctx, _checks, builds, launcher) = overlap_world();
+    let tree = TreeId::new("tree-01").unwrap();
+    let who = tip_for();
+    let pkgs = |names: &[&str]| names.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+
+    // 1. Pair [core, cards] + [cards, rules] -> one combined build of 3 packages.
+    assert!(matches!(
+        builds.ensure_pair(
+            &tree,
+            "tests",
+            &pkgs(&["core", "cards"]),
+            &pkgs(&["cards", "rules"]),
+            &who
+        ),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+    // 2. Second member of the pair is already current.
+    assert_eq!(
+        builds.ensure_for(&tree, "tests", &pkgs(&["cards", "rules"]), &who),
+        ignite_core::traits::BuildResult::Current
+    );
+    // 3. Another subset of the combined build is already current.
+    assert_eq!(
+        builds.ensure_for(&tree, "tests", &pkgs(&["core", "rules"]), &who),
+        ignite_core::traits::BuildResult::Current
+    );
+    // 4. Overlapping selection adds `ui`: only `ui` compiles, not `rules`.
+    assert!(matches!(
+        builds.ensure_for(&tree, "tests", &pkgs(&["rules", "ui"]), &who),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+    // 5. Cross-build subset [core, ui] is covered across builds 1 and 4 -> no build.
+    assert_eq!(
+        builds.ensure_for(&tree, "tests", &pkgs(&["core", "ui"]), &who),
+        ignite_core::traits::BuildResult::Current
+    );
+    assert!(builds.current(&tree, "tests", &pkgs(&["core", "ui"])));
+    assert_eq!(
+        builds.selected(&tree, "tests", &pkgs(&["core", "ui"])),
+        pkgs(&["core", "ui"])
+    );
+    assert_eq!(
+        *launcher.builds.lock().unwrap(),
+        [
+            vec![
+                "cargo", "test", "--no-run", "-p", "cards", "-p", "core", "-p", "rules"
+            ],
+            vec!["cargo", "test", "--no-run", "-p", "ui"],
+        ]
+    );
+}
+
+#[test]
+fn paired_overlapping_additions_compile_only_the_uncovered_packages() {
+    let (_world, _ctx, _checks, builds, launcher) = overlap_world();
+    let tree = TreeId::new("tree-01").unwrap();
+    let who = tip_for();
+    let pkgs = |names: &[&str]| names.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+
+    assert!(matches!(
+        builds.ensure_pair(&tree, "tests", &pkgs(&["core"]), &pkgs(&["cards"]), &who),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+    assert!(matches!(
+        builds.ensure_pair(
+            &tree,
+            "tests",
+            &pkgs(&["core", "rules"]),
+            &pkgs(&["cards", "ui"]),
+            &who
+        ),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+    assert_eq!(
+        builds.ensure_for(&tree, "tests", &pkgs(&["cards", "ui"]), &who),
+        ignite_core::traits::BuildResult::Current
+    );
+    assert_eq!(
+        *launcher.builds.lock().unwrap(),
+        [
+            vec!["cargo", "test", "--no-run", "-p", "cards", "-p", "core"],
+            vec!["cargo", "test", "--no-run", "-p", "rules", "-p", "ui"],
+        ]
+    );
+}
+
+#[test]
+fn changed_inputs_missing_outputs_incompatible_requests_and_expired_lease_do_not_reuse_stale_builds()
+ {
+    let (world, _ctx, _checks, builds, launcher) = overlap_world();
+    let tree = TreeId::new("tree-01").unwrap();
+    let who = tip_for();
+    let pkgs = |names: &[&str]| names.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+
+    assert!(matches!(
+        builds.ensure_pair(
+            &tree,
+            "tests",
+            &pkgs(&["core", "cards"]),
+            &pkgs(&["rules"]),
+            &who
+        ),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+    assert!(builds.current(&tree, "tests", &pkgs(&["core", "rules"])));
+
+    // 1. Incompatible product (different flags/features) cannot reuse `tests`.
+    assert!(!builds.current(&tree, "tests-alt", &pkgs(&["core"])));
+    assert!(matches!(
+        builds.ensure_for(&tree, "tests-alt", &pkgs(&["core"]), &who),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+
+    // 2. Diverging features on a narrowed subset (`ui` alone) refuse narrowing and build the full selection.
+    launcher
+        .solo_feature
+        .lock()
+        .unwrap()
+        .insert("ui".to_owned(), "extra".to_owned());
+    launcher.builds.lock().unwrap().clear();
+    assert!(matches!(
+        builds.ensure_for(&tree, "tests", &pkgs(&["rules", "ui"]), &who),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+    assert_eq!(
+        *launcher.builds.lock().unwrap(),
+        [vec!["cargo", "test", "--no-run", "-p", "rules", "-p", "ui"]]
+    );
+    launcher.solo_feature.lock().unwrap().clear();
+
+    // 3. Missing outputs invalidate coverage even though stamps are still in memory.
+    fs::remove_file(world.dir.join("target/tests")).unwrap();
+    assert!(!builds.current(&tree, "tests", &pkgs(&["core", "rules"])));
+    launcher.builds.lock().unwrap().clear();
+    assert!(matches!(
+        builds.ensure_for(&tree, "tests", &pkgs(&["core", "rules"]), &who),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+    assert_eq!(
+        *launcher.builds.lock().unwrap(),
+        [vec![
+            "cargo", "test", "--no-run", "-p", "core", "-p", "rules"
+        ]]
+    );
+    fs::write(world.dir.join("target/tests"), "binary").unwrap();
+
+    // 4. Changed inputs invalidate coverage for the edited package.
+    change_file(
+        &world,
+        "game/core/src/lib.rs",
+        "game/core",
+        "pub fn core() { let _ = 9; }\n",
+        'e',
+    );
+    assert!(!builds.current(&tree, "tests", &pkgs(&["core", "rules"])));
+    launcher.builds.lock().unwrap().clear();
+    assert!(matches!(
+        builds.ensure_for(&tree, "tests", &pkgs(&["core", "rules"]), &who),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+    assert_eq!(
+        *launcher.builds.lock().unwrap(),
+        [vec!["cargo", "test", "--no-run", "-p", "core"]]
+    );
+
+    // 5. Expired / reclaimed tree lease forgets held builds so nothing stale is reused.
+    assert!(builds.current(&tree, "tests", &pkgs(&["core", "rules"])));
+    builds.forget(&tree);
+    assert!(!builds.current(&tree, "tests", &pkgs(&["core", "rules"])));
+    launcher.builds.lock().unwrap().clear();
+    assert!(matches!(
+        builds.ensure_for(&tree, "tests", &pkgs(&["core", "rules"]), &who),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+    assert_eq!(
+        *launcher.builds.lock().unwrap(),
+        [vec![
+            "cargo", "test", "--no-run", "-p", "core", "-p", "rules"
+        ]]
+    );
 }

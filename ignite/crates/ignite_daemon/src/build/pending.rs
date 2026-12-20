@@ -160,11 +160,17 @@ impl BuildManager {
             plan.reserve = who.reserve;
             plan.scheduled_reserve =
                 who.class == Class::Idle && who.reserve == Some(Reserve::TipRound);
-            if self.whole_current(tree, product)
-                || self.is_current(&plan)
-                || self.covered_by_packages(&plan, packages)
-            {
+            if self.whole_current(tree, product) || self.is_current(&plan) {
                 continue;
+            }
+            let covered = self.covered_packages(&plan, packages);
+            if covered.len() == plan.request.packages.len() {
+                continue;
+            }
+            if !covered.is_empty()
+                && let Some(narrow) = self.narrow_plan(&plan, &covered)
+            {
+                plan = narrow;
             }
             if !who.retry_failure
                 && lock(&self.state)
@@ -182,7 +188,8 @@ impl BuildManager {
             }
             planned.push((plan, who.retry_failure));
         }
-        if planned.len() < 2 {
+        let distinct: BTreeSet<_> = planned.iter().map(|(plan, _)| &plan.request).collect();
+        if distinct.len() < 2 {
             return Vec::new();
         }
         let mut state = lock(&self.state);

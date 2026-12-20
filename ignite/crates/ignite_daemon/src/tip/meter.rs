@@ -494,8 +494,20 @@ impl Builds for MeteredBuilds {
         self.inner.selected(tree, product, packages)
     }
 
+    fn current(&self, tree: &TreeId, product: &str, packages: &[String]) -> bool {
+        self.inner.current(tree, product, packages)
+    }
+
     fn has_built(&self, tree: &TreeId, product: &str) -> bool {
         self.inner.has_built(tree, product)
+    }
+
+    fn stage_pending(
+        &self,
+        tree: &TreeId,
+        requests: &[(String, Vec<String>, BuildFor)],
+    ) -> ignite_core::traits::PendingGuard {
+        self.inner.stage_pending(tree, requests)
     }
 
     fn forget(&self, tree: &TreeId) {

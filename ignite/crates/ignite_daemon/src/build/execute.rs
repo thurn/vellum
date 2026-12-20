@@ -46,13 +46,21 @@ impl BuildManager {
         };
         match self.differing_features(&plan) {
             Ok(differing) if differing.is_empty() => {
-                // Both a whole build and a larger package selection can already
-                // have compiled the requested test binaries.
-                if !plan.request.packages.is_empty()
-                    && (self.whole_current(tree, product)
-                        || self.covered_by_packages(&plan, packages))
-                {
-                    return BuildResult::Current;
+                // Both a whole build and compatible held package selections can
+                // already have compiled all or part of the requested test binaries.
+                if !plan.request.packages.is_empty() {
+                    if self.whole_current(tree, product) {
+                        return BuildResult::Current;
+                    }
+                    let covered = self.covered_packages(&plan, packages);
+                    if covered.len() == plan.request.packages.len() {
+                        return BuildResult::Current;
+                    }
+                    if !covered.is_empty()
+                        && let Some(narrow) = self.narrow_plan(&plan, &covered)
+                    {
+                        return self.build(&narrow, retry_failure);
+                    }
                 }
                 self.build(&plan, retry_failure)
             }

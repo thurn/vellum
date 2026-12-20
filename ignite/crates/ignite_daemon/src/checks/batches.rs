@@ -69,18 +69,19 @@ impl Checks {
     }
 
     /// Only the first product of a nextest family selects the packages for its tests.
-    fn can_pair(&self, name: &str) -> bool {
+    fn pair_product(&self, name: &str) -> Option<&str> {
         let manifest = &self.settings.manifest;
-        let Some(declared) = manifest.families.get(name) else {
-            return false;
-        };
+        let declared = manifest.families.get(name)?;
         let family = &declared.family;
-        family.adapter == ignite_core::manifest::Adapter::Nextest
-            && family
-                .needs
-                .first()
-                .and_then(|p| manifest.products.get(p))
-                .is_some_and(|p| p.build.split_whitespace().any(|arg| arg == "{packages}"))
+        if family.adapter != ignite_core::manifest::Adapter::Nextest {
+            return None;
+        }
+        let product = family.needs.first()?;
+        manifest
+            .products
+            .get(product)
+            .is_some_and(|p| p.build.split_whitespace().any(|arg| arg == "{packages}"))
+            .then_some(product.as_str())
     }
 
     fn next_packages(
@@ -151,7 +152,8 @@ impl Checks {
             .flat_map(|p| &p.broken)
             .map(|failure| (&failure.check, failure))
             .collect();
-        let pair = callbacks.pair.filter(|_| checks.can_pair(family));
+        let pair_product = checks.pair_product(family);
+        let pair = callbacks.pair.filter(|_| pair_product.is_some());
         let mut ran = 0;
         let mut paired = None;
         for (index, (batch, names)) in batches.iter().enumerate() {
@@ -188,18 +190,25 @@ impl Checks {
                     broken,
                 }]
             };
-            // Look ahead at most one claim. A helper can still take later batches, and the
-            // next run looks up its results again in case the cache changed during the build.
+            // Look ahead at most one claim. Skip pairing when this batch's packages are
+            // already current so the next batch stays free to pair with the one after it.
             tree.next_packages.clear();
             if paired.take() != Some(*batch)
                 && let Some(pair) = pair
-                && let Some((next, names)) = batches.get(index + 1)
+                && let Some(product) = pair_product
+                && let Some((next, next_names)) = batches.get(index + 1)
                 && wanted.first().is_some_and(|p| !p.keyed.is_empty())
                 && !stopped()
-                && pair(*batch, *next)
             {
-                paired = Some(*next);
-                tree.next_packages = checks.next_packages(ctx, options, names, &keyed_by_name);
+                let current_packages = checks.next_packages(ctx, options, names, &keyed_by_name);
+                if !current_packages.is_empty()
+                    && !ctx.builds.current(&tree.id, product, &current_packages)
+                    && pair(*batch, *next)
+                {
+                    paired = Some(*next);
+                    tree.next_packages =
+                        checks.next_packages(ctx, options, next_names, &keyed_by_name);
+                }
             }
             let previous_failures = run.failed_keys.len();
             let previous_outcomes = run.outcomes.len();

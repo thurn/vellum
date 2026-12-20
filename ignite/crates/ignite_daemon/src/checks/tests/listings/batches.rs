@@ -52,6 +52,38 @@ pub(crate) fn nextest_batches() -> (Context, Arc<Checks>, impl Fn() -> usize) {
     (ctx, checks, move || compiler.builds.lock().unwrap().len())
 }
 
+pub(crate) fn nextest_overlapping_batches() -> (Context, Arc<Checks>, impl Fn() -> Vec<Vec<String>>)
+{
+    let packages = ["core", "cards", "rules", "ui"];
+    let (world, mut ctx, checks, _, compiler) =
+        staged_builds::workspace_with_packages(PACKAGES, &packages);
+    ctx.launcher = world.launcher.clone();
+    ctx.config.candidate.enabled = true;
+    ctx.config.train.enabled = true;
+    ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    let mut suites = Vec::new();
+    for pkg in packages {
+        let mut cases = Vec::new();
+        for tc in ["a", "b", "c"] {
+            cases.push(format!(
+                r#""{tc}":{{"ignored":false,"filter-match":{{"status":"matches"}}}}"#
+            ));
+            writeln!(
+                world.launcher.nextest_run.lock().unwrap(),
+                r#"{{"type":"test","event":"ok","name":"{pkg}::{pkg}${tc}"}}"#
+            )
+            .unwrap();
+        }
+        suites.push(format!(
+            r#""{pkg}": {{"binary-id":"{pkg}","binary-name":"{pkg}","package-name":"{pkg}","testcases":{{{}}}}}"#,
+            cases.join(",")
+        ));
+    }
+    *world.launcher.listing.lock().unwrap() =
+        format!(r#"{{"rust-suites":{{{}}}}}"#, suites.join(","));
+    (ctx, checks, move || compiler.builds.lock().unwrap().clone())
+}
+
 #[derive(Default, Debug, Eq, PartialEq)]
 struct Results {
     commands: Vec<Vec<String>>,

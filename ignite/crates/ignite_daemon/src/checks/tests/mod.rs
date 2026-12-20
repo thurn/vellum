@@ -22,7 +22,7 @@ mod hardening;
 mod held;
 mod large_change;
 mod listings;
-pub(crate) use listings::nextest_batches;
+pub(crate) use listings::{nextest_batches, nextest_overlapping_batches};
 mod named;
 mod native_repair;
 mod native_turns;

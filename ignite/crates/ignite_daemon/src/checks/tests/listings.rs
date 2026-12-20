@@ -4,7 +4,7 @@
 use super::*;
 
 mod batches;
-pub(crate) use batches::nextest_batches;
+pub(crate) use batches::{nextest_batches, nextest_overlapping_batches};
 mod declared;
 mod selected;
 
