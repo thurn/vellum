@@ -823,6 +823,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Emrakul, the Aeons Torn",
+    "scenario": "generated 9: attack a player with less life",
+    "gap": "XMage asks the defending player to choose the permanents annihilator sacrifices even when they have no more than that many, and the exporter has no answer to that choice."
+  },
+  {
+    "oracle": "xmage",
     "card": "Sneak Attack",
     "scenario": "Sneak Attack puts a creature onto the battlefield and sacrifices it",
     "gap": "XMage's Sneak Attack asks for one target card from the hand, up to one, with no yes or no before it. The exporter answers a hidden pick from the hand as a yes or no and then a target."

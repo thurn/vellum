@@ -62,6 +62,27 @@ fn completes(deck: &str, first: u64, seat: Seat, wanted: &'static str, reorder: 
     panic!("no game met a {wanted} decision: {}", ended.join(", "))
 }
 
+/// Plays `card`/`scenario` from `seat`, handing its first decision to the completer, and
+/// asserts that the completer finishes `wanted` within `COMPLETER_ACTIONS`.
+fn completes_scenario(card: &str, scenario: &str, seat: Seat, wanted: &'static str) -> Completed {
+    let run = Run {
+        seed: 1,
+        start: Start::Scenario {
+            card: card.to_owned(),
+            scenario: scenario.to_owned(),
+        },
+        seat,
+        size: REGULAR_WINDOW,
+    };
+    let finished = Autoplay::new(run.clone())
+        .play()
+        .unwrap_or_else(|failure| panic!("`{}`: {failure}", run.command()));
+    let completed = finished
+        .completed
+        .unwrap_or_else(|| panic!("`{}` finished no decision", run.command()));
+    checked(&run, wanted, completed)
+}
+
 /// Asserts that the decision `run` handed to the completer is the `wanted` one and that the
 /// completer closed it within `COMPLETER_ACTIONS`.
 fn checked(run: &Run, wanted: &str, completed: Completed) -> Completed {
@@ -106,7 +127,12 @@ fn the_completer_finishes_a_yes_or_no_question() {
 
 #[test]
 fn the_completer_finishes_a_number() {
-    let _ = completes("legacy-jeskai-control", 24, Seat::P0, "number/x", false);
+    let _ = completes_scenario(
+        "prismatic-ending",
+        "with-two-colors-exiles-a-permanent-of-mana-value-2-0",
+        Seat::P0,
+        "number/x",
+    );
 }
 
 #[test]
