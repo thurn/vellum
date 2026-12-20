@@ -50,6 +50,26 @@ impl Checks {
         ctx.builds.stage_pending(&tree.id, &requests)
     }
 
+    pub(in crate::checks) fn pending_packages<'a>(
+        ctx: &Context,
+        options: &RunOptions,
+        items: impl Iterator<Item = (&'a Keyed, Option<&'a CachedResult>)>,
+    ) -> Vec<String> {
+        let train = options.class == Class::Tip && ctx.config.effective_train().is_some();
+        let mut packages: Vec<String> = items
+            .filter(|(keyed, hit)| {
+                !hit.is_some_and(|hit| {
+                    (!train || hit.key == keyed.key)
+                        && (hit.outcome != Outcome::Fail || hit.machine == ctx.machine)
+                })
+            })
+            .filter_map(|(keyed, _)| keyed.listed.package.clone())
+            .collect();
+        packages.sort();
+        packages.dedup();
+        packages
+    }
+
     /// Registers the package builds that uncached checks across `families` are already known to
     /// need, before each family starts on its own thread.
     pub(super) fn stage_execution_builds(
@@ -59,24 +79,16 @@ impl Checks {
         families: &[FamilyItems],
         options: &RunOptions,
     ) -> PendingGuard {
-        let train = options.class == Class::Tip && ctx.config.effective_train().is_some();
         let mut requests: Vec<(String, Vec<String>, BuildFor)> = Vec::new();
         for (name, items) in families {
             let Some(declared) = self.settings.manifest.families.get(name) else {
                 continue;
             };
-            let mut packages: Vec<String> = items
-                .iter()
-                .filter(|(keyed, hit)| {
-                    !hit.as_ref().is_some_and(|hit| {
-                        (!train || hit.key == keyed.key)
-                            && (hit.outcome != Outcome::Fail || hit.machine == ctx.machine)
-                    })
-                })
-                .filter_map(|(keyed, _)| keyed.listed.package.clone())
-                .collect();
-            packages.sort();
-            packages.dedup();
+            let packages = Self::pending_packages(
+                ctx,
+                options,
+                items.iter().map(|(k, hit)| (k, hit.as_ref())),
+            );
             if packages.is_empty() {
                 continue;
             }

@@ -49,9 +49,18 @@ impl Host {
                     return Ok(builds.counted(&call.tree, &call.product, &crates)?.into());
                 }
                 let who = BuildFor::from(call.who);
-                Ok(builds
-                    .ensure_for(&call.tree, &call.product, &call.packages, &who)
-                    .into())
+                let result = if call.next_packages.is_empty() {
+                    builds.ensure_for(&call.tree, &call.product, &call.packages, &who)
+                } else {
+                    builds.ensure_pair(
+                        &call.tree,
+                        &call.product,
+                        &call.packages,
+                        &call.next_packages,
+                        &who,
+                    )
+                };
+                Ok(result.into())
             },
         )
     }

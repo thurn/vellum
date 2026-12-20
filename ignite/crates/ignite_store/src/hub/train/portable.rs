@@ -345,11 +345,12 @@ fn row(tx: &Connection, pin: &Pin, family: &str, batch: u32) -> Result<Option<(H
 /// the queue and the claim goes to the ordinary tip claims. A batch another machine holds or
 /// has finished since the owner's round queued it is refused: its results are stored, and the
 /// owner's next round finds them. A claim of the next batch of a family means the owner has
-/// finished its earlier ones, which are marked done so that no helper runs them again.
+/// finished its earlier ones, except the other batch of a pair being built together.
 pub(crate) fn claim(
     tx: &Connection,
     pin: &Pin,
     claim: &TipClaim,
+    other: Option<u32>,
     now: Timestamp,
 ) -> Result<Option<TipClaimReply>> {
     let Some((held, done)) = row(tx, pin, &claim.family, claim.batch)? else {
@@ -363,7 +364,10 @@ pub(crate) fn claim(
         }));
     }
     for earlier in open_rows(tx, pin)?.into_iter().filter(|row| {
-        row.holder_is(&claim.machine) && row.family == claim.family && row.batch != claim.batch
+        row.holder_is(&claim.machine)
+            && row.family == claim.family
+            && row.batch != claim.batch
+            && Some(row.batch) != other
     }) {
         finish(tx, pin, &earlier.family, earlier.batch, now)?;
     }

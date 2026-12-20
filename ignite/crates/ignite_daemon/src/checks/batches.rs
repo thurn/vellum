@@ -14,7 +14,7 @@ use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::traits::Error;
 
-use super::{CheckRun, Checks, Prepared, RunOptions, incomplete};
+use super::{CheckRun, Checks, Keyed, Prepared, RunOptions, incomplete};
 use crate::server::Context;
 
 /// A check that passed and the input hash it passed at.
@@ -23,6 +23,9 @@ pub type Pass = (CheckName, InputHash);
 pub struct BatchCallbacks<'a> {
     /// Claims a batch immediately before it runs.
     pub claim: &'a dyn Fn(u32) -> bool,
+    /// Extend the current claim to include the next batch for a shared build. The next
+    /// batch still checks its own claim before running, after the first reports its results.
+    pub pair: Option<&'a dyn Fn(u32, u32) -> bool>,
     /// Receives the exact result keys of failures after each batch.
     pub failed: &'a dyn Fn(&[ResultKey]),
     /// Receives each check that passed in a batch, with the input hash it passed at, after the
@@ -65,6 +68,40 @@ impl Checks {
             .collect()
     }
 
+    /// Only the first product of a nextest family selects the packages for its tests.
+    fn can_pair(&self, name: &str) -> bool {
+        let manifest = &self.settings.manifest;
+        let Some(declared) = manifest.families.get(name) else {
+            return false;
+        };
+        let family = &declared.family;
+        family.adapter == ignite_core::manifest::Adapter::Nextest
+            && family
+                .needs
+                .first()
+                .and_then(|p| manifest.products.get(p))
+                .is_some_and(|p| p.build.split_whitespace().any(|arg| arg == "{packages}"))
+    }
+
+    fn next_packages(
+        &self,
+        ctx: &Context,
+        options: &RunOptions,
+        names: &[CheckName],
+        by_name: &HashMap<&CheckName, &Keyed>,
+    ) -> Vec<String> {
+        let keys: Vec<_> = names
+            .iter()
+            .filter_map(|n| by_name.get(n).copied())
+            .collect();
+        let hits = self.lookup_keyed(&keys, options);
+        Self::pending_packages(
+            ctx,
+            options,
+            keys.into_iter().zip(hits.iter().map(Option::as_ref)),
+        )
+    }
+
     /// Runs `batches` of the family `family` in `tree`, listing and keying the family once.
     /// `claim` is asked right before each batch, with the batch's number, and a batch it
     /// refuses is skipped. Returns the run and how many batches ran.
@@ -77,6 +114,11 @@ impl Checks {
         options: &RunOptions,
         callbacks: &BatchCallbacks<'_>,
     ) -> (CheckRun, usize) {
+        let stopped = || {
+            callbacks
+                .stop
+                .is_some_and(|stop| stop.load(Ordering::SeqCst))
+        };
         let mut run = CheckRun::default();
         let (checks, mut tree) = match self.open_for(ctx, tree, options.manifest_stage()) {
             Ok(opened) => opened,
@@ -87,10 +129,7 @@ impl Checks {
                 return (run, 0);
             }
         };
-        if callbacks
-            .stop
-            .is_some_and(|stop| stop.load(Ordering::SeqCst))
-        {
+        if stopped() {
             return (run, 0);
         }
         let only: HashSet<CheckName> = batches
@@ -102,32 +141,21 @@ impl Checks {
         tree.signals.required.extend(only.iter().cloned());
         let prepared = checks.prepare_only(ctx, &tree, &[family], options, &mut run, Some(&only));
         let family_failed = run.incomplete_families.iter().any(|(f, _)| f == family);
-        let keyed_by_name: HashMap<&CheckName, usize> = prepared
-            .first()
-            .map(|p| {
-                p.keyed
-                    .iter()
-                    .enumerate()
-                    .map(|(i, k)| (&k.listed.check, i))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let broken_by_name: HashMap<&CheckName, usize> = prepared
-            .first()
-            .map(|p| {
-                p.broken
-                    .iter()
-                    .enumerate()
-                    .map(|(i, f)| (&f.check, i))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let keyed_by_name: HashMap<_, _> = prepared
+            .iter()
+            .flat_map(|p| &p.keyed)
+            .map(|item| (&item.listed.check, item))
+            .collect();
+        let broken_by_name: HashMap<_, _> = prepared
+            .iter()
+            .flat_map(|p| &p.broken)
+            .map(|failure| (&failure.check, failure))
+            .collect();
+        let pair = callbacks.pair.filter(|_| checks.can_pair(family));
         let mut ran = 0;
-        for (batch, names) in batches {
-            if callbacks
-                .stop
-                .is_some_and(|stop| stop.load(Ordering::SeqCst))
-            {
+        let mut paired = None;
+        for (index, (batch, names)) in batches.iter().enumerate() {
+            if stopped() {
                 break;
             }
             if !(callbacks.claim)(*batch) {
@@ -141,12 +169,11 @@ impl Checks {
             let mut keyed = Vec::new();
             let mut broken = Vec::new();
             for name in names {
-                if let Some(&i) = keyed_by_name.get(name) {
-                    keyed.push(prepared[0].keyed[i].clone());
-                } else if let Some(&i) = broken_by_name.get(name) {
-                    let failure = prepared[0].broken[i].clone();
+                if let Some(&item) = keyed_by_name.get(name) {
+                    keyed.push(item.clone());
+                } else if let Some(&failure) = broken_by_name.get(name) {
                     run.finish(&failure.check, Outcome::Incomplete, Some(failure.clone()));
-                    broken.push(failure);
+                    broken.push(failure.clone());
                 } else {
                     let error = Error::NotFound(format!("{name} is not listed by its family"));
                     run.finish(name, Outcome::Incomplete, Some(incomplete(name, &error)));
@@ -161,6 +188,19 @@ impl Checks {
                     broken,
                 }]
             };
+            // Look ahead at most one claim. A helper can still take later batches, and the
+            // next run looks up its results again in case the cache changed during the build.
+            tree.next_packages.clear();
+            if paired.take() != Some(*batch)
+                && let Some(pair) = pair
+                && let Some((next, names)) = batches.get(index + 1)
+                && wanted.first().is_some_and(|p| !p.keyed.is_empty())
+                && !stopped()
+                && pair(*batch, *next)
+            {
+                paired = Some(*next);
+                tree.next_packages = checks.next_packages(ctx, options, names, &keyed_by_name);
+            }
             let previous_failures = run.failed_keys.len();
             let previous_outcomes = run.outcomes.len();
             checks.run_prepared_with_stop(ctx, &tree, wanted, options, &mut run, callbacks.stop);

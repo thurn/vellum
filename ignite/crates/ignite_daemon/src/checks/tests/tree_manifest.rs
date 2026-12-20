@@ -187,6 +187,7 @@ fn a_tip_whose_ignite_toml_adds_a_family_to_this_machine_runs_it() {
         &batches,
         &options(false),
         &super::super::BatchCallbacks {
+            pair: None,
             claim: &|_| true,
             failed: &|_| {},
             stop: None,
@@ -259,6 +260,7 @@ fn a_tip_uses_the_candidates_build_families_and_reserves_their_cores() {
         &[(0, vec![name("unit:a")])],
         &tip,
         &super::super::BatchCallbacks {
+            pair: None,
             claim: &|_| true,
             failed: &|_| {},
             stop: None,

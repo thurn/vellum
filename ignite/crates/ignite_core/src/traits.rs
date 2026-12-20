@@ -136,6 +136,22 @@ pub trait Builds: Send + Sync {
         self.ensure(tree, product, packages)
     }
 
+    /// Make the first selection current. The same caller already holds a claim for the
+    /// second selection, so a compatible build can prepare both. Only the first selection
+    /// owns the result, even when the combined build fails.
+    fn ensure_pair(
+        &self,
+        tree: &TreeId,
+        product: &str,
+        packages: &[String],
+        next: &[String],
+        who: &BuildFor,
+    ) -> BuildResult {
+        let requests = [packages, next].map(|p| (product.to_owned(), p.to_vec(), who.clone()));
+        let _pending = self.stage_pending(tree, &requests);
+        self.ensure_for(tree, product, packages, who)
+    }
+
     /// Select the packages the build will compile. A subset that changes shared features
     /// expands to the whole workspace. Listings and test commands use the same selection.
     fn selected(&self, tree: &TreeId, product: &str, packages: &[String]) -> Vec<String> {

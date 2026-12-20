@@ -211,7 +211,18 @@ impl Checks {
     ) -> std::result::Result<(), (String, PathBuf)> {
         for product in products {
             let asked = super::time_lines::Stopwatch::start(ctx);
-            let mut result = ctx.builds.ensure_for(&tree.id, product, packages, &who.who);
+            // Nextest selects packages from its first product. Other prerequisites, such
+            // as tools used by the runner, have no part in the combined build.
+            let mut result = if !tree.next_packages.is_empty()
+                && !packages.is_empty()
+                && products.first() == Some(product)
+                && packages != tree.next_packages
+            {
+                ctx.builds
+                    .ensure_pair(&tree.id, product, packages, &tree.next_packages, &who.who)
+            } else {
+                ctx.builds.ensure_for(&tree.id, product, packages, &who.who)
+            };
             if retries_not_at_fault(&who.who, &result) {
                 // A tip or train round that left the family unlisted would hold back the whole
                 // round, though nothing says the inputs fail: a daemon restart left a build it

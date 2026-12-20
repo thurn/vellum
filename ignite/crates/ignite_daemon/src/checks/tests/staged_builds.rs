@@ -13,11 +13,11 @@ use crate::build::{BuildManager, BuildSettings};
 const CARDS_V1: &str = "//! The cards.\npub fn exile() {}\n";
 const CARDS_CODE: &str = "//! The cards.\npub fn exile() { let _ = 1; }\n";
 
-struct DisjointLauncher {
+pub(super) struct DisjointLauncher {
     dir: PathBuf,
     next: AtomicU64,
-    builds: Mutex<Vec<Vec<String>>>,
-    fail_packages: Mutex<Vec<String>>,
+    pub(super) builds: Mutex<Vec<Vec<String>>>,
+    pub(super) fail_packages: Mutex<Vec<String>>,
     suffix: Mutex<String>,
 }
 
@@ -186,6 +186,18 @@ run = "cargo nextest run {packages} --message-format libtest-json-plus"
 inputs = ["crate-closure"]
 listing_ignores_comments = true
 "#;
+    workspace(manifest)
+}
+
+pub(super) fn workspace(
+    manifest: &str,
+) -> (
+    World,
+    Context,
+    Arc<Checks>,
+    Arc<BuildManager>,
+    Arc<DisjointLauncher>,
+) {
     let world = world(manifest, &[], FakeHistory::default());
     write_workspace(&world);
     fs::create_dir_all(world.dir.join("target")).unwrap();

@@ -9,7 +9,8 @@
 //! machine has run meanwhile. A batch is then run for the checks in it that still need a run
 //! here, and one with none is not claimed.
 //!
-//! The batches are claimed from the hub one at a time, right before each runs, so two machines
+//! A train verifier can hold two nextest batches together while it builds their packages.
+//! Other batches are claimed from the hub one at a time, right before each runs, so two machines
 //! never run the same batch and a claim never lapses while its batch waits. While a batch runs,
 //! the round claims it again every [`RENEW_EVERY`], which renews the claim, so a batch that runs
 //! longer than the hub's claim (15 minutes) is not taken by another machine meanwhile. The round
@@ -176,8 +177,8 @@ struct Round<'a> {
     failing: Mutex<Failing>,
     runs: Mutex<Vec<TipRun>>,
     elsewhere: Mutex<Elsewhere>,
-    /// The batch each family is running under a claim, which the renewer claims again.
-    held: Mutex<BTreeMap<String, u32>>,
+    /// The batch or pair each family is running, which the renewer claims again.
+    held: Mutex<BTreeMap<String, (u32, Option<u32>)>>,
     /// The costs each family was cut by, which say whether one machine can run what is left.
     costs: Mutex<HashMap<String, TipCosts>>,
     /// The tip budget in CPU seconds, read from the hub's rates when first needed.
@@ -392,8 +393,25 @@ impl Round<'_> {
             }
         };
         let stop = self.family_stop(family);
+        let pair = |batch, next| {
+            if self.should_stop_batches(family) {
+                return false;
+            }
+            // Serialize with renewal. Renewing just the first after claiming the pair
+            // would tell the portable queue that the second had already finished.
+            let mut held = lock(&self.held);
+            if self
+                .try_ask(family, batch, false, Some(next))
+                .is_some_and(|r| r.granted)
+            {
+                held.insert(family.to_owned(), (batch, Some(next)));
+                return true;
+            }
+            false
+        };
         let callbacks = BatchCallbacks {
             claim: &claim,
+            pair: (self.phase == RunPhase::Train).then_some(&pair),
             failed: &failed,
             passed: &passed,
             stop: Some(&stop),
@@ -433,9 +451,9 @@ impl Round<'_> {
         // `Round::next` has just asked whether the round should stop, and the batch claimed here
         // asks again before it runs, so the round is not asked here as well.
         for (index, (batch, _)) in batches.iter().enumerate() {
-            match self.try_ask(family, *batch, sole) {
+            match self.try_ask(family, *batch, sole, None) {
                 Some(reply) if reply.granted => {
-                    lock(&self.held).insert(family.to_owned(), *batch);
+                    lock(&self.held).insert(family.to_owned(), (*batch, None));
                     return Some(index);
                 }
                 Some(TipClaimReply {
@@ -515,7 +533,7 @@ impl Round<'_> {
         }
         let granted = self.ask(family, batch);
         if granted {
-            lock(&self.held).insert(family.to_owned(), batch);
+            lock(&self.held).insert(family.to_owned(), (batch, None));
         }
         granted
     }
@@ -583,13 +601,19 @@ impl Round<'_> {
     /// Asks the hub for `batch` of `family`. The hub grants a batch this machine holds again,
     /// renewing its claim. A hub that cannot answer grants nothing.
     fn ask(&self, family: &str, batch: u32) -> bool {
-        self.try_ask(family, batch, false)
+        self.try_ask(family, batch, false, None)
             .is_some_and(|reply| reply.granted)
     }
 
     /// [`Round::ask`] with the hub's whole reply, or `None` when the hub cannot answer. A
     /// `sole` claim is refused while another machine holds any batch of the family.
-    fn try_ask(&self, family: &str, batch: u32, sole: bool) -> Option<TipClaimReply> {
+    fn try_ask(
+        &self,
+        family: &str,
+        batch: u32,
+        sole: bool,
+        next: Option<u32>,
+    ) -> Option<TipClaimReply> {
         let claim = TipClaim {
             commit: self.tip.clone(),
             family: self.claim_name(family),
@@ -597,7 +621,7 @@ impl Round<'_> {
             machine: self.ctx.machine.clone(),
             sole,
         };
-        match self.verifier.claim_batch(self.ctx, claim) {
+        match self.verifier.claim_batch(self.ctx, claim, next) {
             Ok(reply) => Some(reply),
             Err(error) => {
                 eprintln!(
@@ -634,12 +658,11 @@ impl Round<'_> {
                 continue;
             }
             last = Instant::now();
-            let held: Vec<(String, u32)> = lock(&self.held)
-                .iter()
-                .map(|(family, batch)| (family.clone(), *batch))
-                .collect();
-            for (family, batch) in held {
-                if !self.ask(&family, batch) {
+            for (family, &(batch, next)) in lock(&self.held).iter() {
+                if !self
+                    .try_ask(family, batch, false, next)
+                    .is_some_and(|r| r.granted)
+                {
                     eprintln!(
                         "ignite: tip verification: the claim on batch {batch} of {family} was \
                          not renewed; another machine may run it too"

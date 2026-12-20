@@ -3,6 +3,7 @@
 
 use ignite_core::config::Os;
 use ignite_core::ids::MachineId;
+use ignite_core::protocol::hub::{TipClaim, TipClaimReply};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     Action, BranchDisposition, Effect, EffectId, Lease, Operation, Phase, Pin, Record, Remedy,
@@ -199,6 +200,7 @@ fn writer(
         | Action::Renew(lease)
         | Action::Held(lease)
         | Action::Batch { lease, .. }
+        | Action::BatchPair { lease, .. }
         | Action::Observed { lease, .. }
         | Action::Verify { lease, .. }
         | Action::Evidence { lease, .. }
@@ -629,6 +631,31 @@ fn sync(tx: &Transaction<'_>, state: &mut State, record: Option<&Record>) -> Res
     Ok(())
 }
 
+/// A pair keeps the current batch leased even if a helper holds the next one.
+/// The verifier can build both selections only when both claims succeed.
+fn claim_batches(
+    tx: &Connection,
+    pin: &Pin,
+    claim: &TipClaim,
+    action: &Action,
+    now: Timestamp,
+) -> Result<TipClaimReply> {
+    let ask = |one: &TipClaim, other| {
+        train::portable::claim(tx, pin, one, other, now)?
+            .map_or_else(|| tips::claim_batch(tx, one, now), Ok)
+    };
+    let Action::BatchPair { next, .. } = action else {
+        return ask(claim, None);
+    };
+    let first = ask(claim, Some(*next))?;
+    if !first.granted {
+        return Ok(first);
+    }
+    let mut second = claim.clone();
+    second.batch = *next;
+    ask(&second, Some(claim.batch))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn execute(
     tx: &mut Transaction<'_>,
@@ -650,7 +677,7 @@ fn execute(
             grant_claim(tx, state, record, machine, pin, operation, now, response)?;
         }
         Action::Renew(lease) => response.lease = Some(train::renew(tx, lease, now, expiry)?),
-        Action::Batch { lease, claim } => {
+        Action::Batch { lease, claim } | Action::BatchPair { lease, claim, .. } => {
             let (_, operation) = train::authorize(tx, lease, now)?;
             if operation != Operation::Verify(verifier(platform)?)
                 || claim.commit != record.pin.head
@@ -658,8 +685,7 @@ fn execute(
             {
                 return Err(reject("the batch is for a different verifier or commit"));
             }
-            let queued = train::portable::claim(tx, &record.pin, claim, now)?;
-            response.batch = Some(queued.map_or_else(|| tips::claim_batch(tx, claim, now), Ok)?);
+            response.batch = Some(claim_batches(tx, &record.pin, claim, action, now)?);
         }
         Action::Verify { lease, request } => {
             *reply = verifier::verify(tx, state, verifier(platform)?, lease, request, now)?;

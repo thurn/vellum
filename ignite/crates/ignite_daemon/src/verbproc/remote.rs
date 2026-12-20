@@ -200,7 +200,18 @@ impl Builds for RemoteBuilds {
         packages: &[String],
         who: &BuildFor,
     ) -> BuildResult {
-        self.ask_build(tree, product, packages, who, None)
+        self.ask_build(tree, product, packages, who, None, &[])
+    }
+
+    fn ensure_pair(
+        &self,
+        tree: &TreeId,
+        product: &str,
+        packages: &[String],
+        next: &[String],
+        who: &BuildFor,
+    ) -> BuildResult {
+        self.ask_build(tree, product, packages, who, None, next)
     }
 
     fn counted(&self, tree: &TreeId, product: &str, crates: &[String]) -> Result<BuildResult> {
@@ -212,7 +223,7 @@ impl Builds for RemoteBuilds {
             reserve: None,
             family: None,
         };
-        Ok(self.ask_build(tree, product, &[], &who, Some(crates.to_owned())))
+        Ok(self.ask_build(tree, product, &[], &who, Some(crates.to_owned()), &[]))
     }
 
     /// Asks the daemon (`host-selected`), whose build manager compares the subset's features with
@@ -466,6 +477,7 @@ impl RemoteBuilds {
         packages: &[String],
         who: &BuildFor,
         count_crates: Option<Vec<String>>,
+        next: &[String],
     ) -> BuildResult {
         let remote = &self.remote;
         let call = Build {
@@ -477,6 +489,7 @@ impl RemoteBuilds {
             packages: packages.to_vec(),
             who: who.into(),
             count_crates,
+            next_packages: next.to_vec(),
         };
         let mut wait = ShownWait::default();
         loop {

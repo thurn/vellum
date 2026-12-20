@@ -351,6 +351,8 @@ pub struct Keyed {
 
 /// A build tree opened for one command.
 pub(crate) struct OpenTree {
+    /// Packages of the next claimed batch while the current batch runs in this tree.
+    next_packages: Vec<String>,
     pending: Option<gate::drain::Pending>,
     pub id: TreeId,
     pub path: PathBuf,
@@ -515,7 +517,13 @@ impl Checks {
         prepared: &[Prepared],
         options: &RunOptions,
     ) -> Vec<Option<CachedResult>> {
-        let keyed: Vec<&Keyed> = prepared.iter().flat_map(|p| &p.keyed).collect();
+        self.lookup_keyed(
+            &prepared.iter().flat_map(|p| &p.keyed).collect::<Vec<_>>(),
+            options,
+        )
+    }
+
+    fn lookup_keyed(&self, keyed: &[&Keyed], options: &RunOptions) -> Vec<Option<CachedResult>> {
         if options.rerun {
             return vec![None; keyed.len()];
         }
@@ -578,6 +586,7 @@ impl Checks {
         settings.manifest.select_stage(&ctx.config, stage);
         self.apply_machine_table(ctx, &path, tree, &mut settings);
         let tree = OpenTree {
+            next_packages: Vec::new(),
             pending: None,
             id: tree.clone(),
             path,

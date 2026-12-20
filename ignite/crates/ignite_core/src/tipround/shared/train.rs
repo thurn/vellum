@@ -469,6 +469,13 @@ pub enum Action {
         lease: Lease,
         claim: crate::protocol::hub::TipClaim,
     },
+    /// Renew the first claim and request the next batch without declaring the first done.
+    /// An older hub rejects this action, so the verifier keeps running one batch at a time.
+    BatchPair {
+        lease: Lease,
+        claim: crate::protocol::hub::TipClaim,
+        next: u32,
+    },
     /// Reuse the shared verifier's commands under an exact train pin.
     Verify {
         lease: Lease,

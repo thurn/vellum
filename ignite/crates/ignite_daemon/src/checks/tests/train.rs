@@ -323,6 +323,7 @@ fn a_tip_run_after_master_moves_stores_its_results_at_the_listed_keys() {
         &[(0, vec![name("unit:sample")])],
         &after,
         &super::BatchCallbacks {
+            pair: None,
             claim: &|_| true,
             failed: &|_| {},
             stop: None,

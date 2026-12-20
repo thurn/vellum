@@ -475,6 +475,20 @@ impl Builds for MeteredBuilds {
         self.timed(row, || self.inner.ensure_for(tree, product, packages, who))
     }
 
+    fn ensure_pair(
+        &self,
+        tree: &TreeId,
+        product: &str,
+        packages: &[String],
+        next: &[String],
+        who: &BuildFor,
+    ) -> BuildResult {
+        let row = who.family.as_deref().unwrap_or(product);
+        self.timed(row, || {
+            self.inner.ensure_pair(tree, product, packages, next, who)
+        })
+    }
+
     // Nextest must use the same package selection as the build it waits for.
     fn selected(&self, tree: &TreeId, product: &str, packages: &[String]) -> Vec<String> {
         self.inner.selected(tree, product, packages)

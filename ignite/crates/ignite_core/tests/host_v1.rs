@@ -202,6 +202,7 @@ fn build_files() -> Vec<String> {
             tree: tree(),
             product: "rust-tests".to_owned(),
             packages: vec!["engine".to_owned()],
+            next_packages: vec![],
             count_crates: None,
             who: BuildWho {
                 class: Class::Land,

@@ -266,7 +266,13 @@ fn a_verb_runs_to_the_end_across_dropped_calls_and_its_reply_lands_in_the_row() 
                     family: None,
                 };
                 let tree = TreeId::new("tree-01").unwrap();
-                let built = ctx.builds.ensure_for(&tree, "rust-tests", &[], &who);
+                let built = ctx.builds.ensure_pair(
+                    &tree,
+                    "rust-tests",
+                    &["core".into()],
+                    &["cards".into()],
+                    &who,
+                );
                 let second = ctx.launcher.run(&spec(&["cargo", "clippy"]));
                 Reply::text(
                     Exit::Success,
@@ -298,6 +304,9 @@ fn a_verb_runs_to_the_end_across_dropped_calls_and_its_reply_lands_in_the_row() 
         .map(|(run, _)| run.request_id.to_string())
         .collect();
     assert_eq!(started, [format!("{handle}#1"), format!("{handle}#3")]);
+    // Retrying the host call preserves both selections and one request ID.
+    assert_eq!(host.builds()[0].0.packages, ["core"]);
+    assert_eq!(host.builds()[0].0.next_packages, ["cards"]);
     let builds: Vec<String> = host
         .builds()
         .iter()

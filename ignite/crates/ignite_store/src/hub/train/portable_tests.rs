@@ -237,3 +237,47 @@ fn a_sweep_claims_master_batches_while_a_train_verifies() {
             .granted
     );
 }
+
+#[test]
+fn renewing_a_pair_keeps_both_batches_open_and_leaves_the_rest_to_helpers() {
+    let mut conn = open_in_memory().unwrap();
+    let pin = helped(&mut conn, &["c"]);
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let queue = Action::PortableQueue {
+        lease: lease.clone(),
+        batches: (0..3).map(|n| batch("unit", n, n)).collect(),
+    };
+    send(&mut conn, &linux(), queue, NOW).unwrap();
+    assert!(owner_claims(&mut conn, &lease, 0, NOW));
+    let pair = |current, next| Action::BatchPair {
+        lease: lease.clone(),
+        claim: TipClaim {
+            commit: pin.head.clone(),
+            family: "unit".into(),
+            batch: current,
+            machine: linux(),
+            sole: false,
+        },
+        next,
+    };
+    for _ in 0..2 {
+        assert!(
+            send(&mut conn, &linux(), pair(0, 1), NOW)
+                .unwrap()
+                .batch
+                .unwrap()
+                .granted
+        );
+    }
+    assert_eq!(take(&mut conn, &helper(), NOW), Some(("unit".into(), 2)));
+    assert!(owner_claims(&mut conn, &lease, 1, NOW));
+    assert!(!owner_claims(&mut conn, &lease, 0, NOW));
+    assert!(
+        !send(&mut conn, &linux(), pair(1, 2), NOW)
+            .unwrap()
+            .batch
+            .unwrap()
+            .granted
+    );
+    assert!(owner_claims(&mut conn, &lease, 1, NOW));
+}

@@ -15,6 +15,8 @@ use ignite_store::hub::{self, tips};
 
 use super::*;
 
+mod packages;
+
 /// A check named `<family>:<text>` reading `src/<text>`, with an input hash that differs per
 /// family and name.
 pub(super) fn in_family(text: &str, family: &str) -> TipCheck {

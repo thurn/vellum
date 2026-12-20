@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite builds compatible packages from two claimed nextest batches together during train verification while running each batch separately.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite lists all client interface variants in one process so they share recording seat counts, and reuses each window’s digest for tests without fault allowances.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

@@ -430,11 +430,23 @@ impl TipVerifier {
         }
     }
 
-    pub(super) fn claim_batch(&self, ctx: &Context, claim: TipClaim) -> Result<TipClaimReply> {
+    pub(super) fn claim_batch(
+        &self,
+        ctx: &Context,
+        claim: TipClaim,
+        next: Option<u32>,
+    ) -> Result<TipClaimReply> {
         match &self.train {
+            None if next.is_some() => {
+                Err(Error::Invalid("a batch pair needs a train lease".into()))
+            }
             None => ctx.hub.tip_claim(&claim),
             Some(attempt) => attempt.claim.with_lease(ctx, |lease| {
-                send(ctx, Action::Batch { lease, claim })?
+                let action = match next {
+                    Some(next) => Action::BatchPair { lease, claim, next },
+                    None => Action::Batch { lease, claim },
+                };
+                send(ctx, action)?
                     .1
                     .batch
                     .ok_or_else(|| Error::Conflict("missing train batch decision".into()))

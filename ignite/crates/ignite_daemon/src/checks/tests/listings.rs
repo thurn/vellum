@@ -3,6 +3,8 @@
 
 use super::*;
 
+mod batches;
+pub(crate) use batches::nextest_batches;
 mod declared;
 mod selected;
 
@@ -235,6 +237,7 @@ fn tip_batches_run_from_a_kept_listing() {
             &batches,
             &options(true),
             &super::super::BatchCallbacks {
+                pair: None,
                 claim: &claim,
                 failed: &|_| {},
                 stop: None,
@@ -620,6 +623,7 @@ fn a_batch_reports_only_the_exact_keys_of_its_failed_checks() {
     let batches = [(0, vec![name("unit:a")]), (1, vec![name("unit:b")])];
     let keys = Mutex::new(Vec::new());
     let callbacks = BatchCallbacks {
+        pair: None,
         claim: &|batch| {
             if batch == 1 {
                 assert_eq!(keys.lock().unwrap().len(), 1);
@@ -659,6 +663,7 @@ fn run_batches_skips_remaining_batches_once_stop_is_raised() {
     let batches = [(0, vec![name("unit:a")]), (1, vec![name("unit:b")])];
     let stop = AtomicBool::new(false);
     let callbacks = BatchCallbacks {
+        pair: None,
         claim: &|batch| {
             if batch == 0 {
                 stop.store(true, Ordering::SeqCst);
@@ -697,6 +702,7 @@ fn run_batches_continues_after_confirmed_failure_with_stop_flag() {
         let batches = [(0, vec![name("unit:a")]), (1, vec![name("unit:b")])];
         let stop = AtomicBool::new(false);
         let callbacks = BatchCallbacks {
+            pair: None,
             claim: &|_| true,
             failed: &|_| {},
             stop: Some(&stop),

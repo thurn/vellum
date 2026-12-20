@@ -124,6 +124,7 @@ fn attribution_and_tip_checks_leave_a_tree_for_the_exact_replay_recheck() {
         round_tree: crate::tip::RoundTree::default(),
     };
     let callbacks = BatchCallbacks {
+        pair: None,
         claim: &|_| {
             assert_eq!(world.trees.held.lock().unwrap().len(), 2);
             assert!(work.cached_checks(&ctx, &tip).unwrap().is_none());
