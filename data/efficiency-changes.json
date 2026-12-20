@@ -1,5 +1,10 @@
 [
   {
+    "label": "Corpus coverage batches and sweeps share one baseline snapshot while its inputs stay identical, cutting eight builds to one and saving about 21.7 CPU minutes across cold and repeat passes over the same four crates (three workers before and one after).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "The landing gate runs the multiplayer room tests when their controls change so a broken command is caught before a release train needs a repair.",
     "metric": "bead.minutes",
     "expect": "down"
@@ -2622,17 +2627,17 @@
     "expect": "down"
   },
   {
-    "label": "`vl oracle` over many cards isolates the cards whose scenario dump panics by dumping in halves before it takes the oracle lock, then plays every other card's scenarios together in batches of up to 64 cards, instead of `card ingest`'s oracle step rerunning the whole oracle command, both engines included, on each half. In the measuring tickets EAB13.101 to .103 (Dec 2026), oracles took 12,347, 11,036 and 8,048 of 13,831, 12,494 and 9,457 seconds, with 30, 28 and 14 cards crashing. With 2 panicking cards among 16, the step had run 15 oracle commands and 6 playbacks of both engines; it now runs 1 command, 15 dumps (seconds each) and 1 playback. Expected saving: about a quarter of the oracle wall time of such a run, about 2.2 ticket-hours per measurement.",
-    "metric": "bead.agent-minutes",
-    "expect": "down"
-  },
-  {
     "label": "`ignite why <family>:<check>` for an exact name the hub knows answers from the hub's record when the family has no listing kept for the tree's inputs and its listing needs build products, instead of building those products and relisting the family. A worker's query for one oracle scenario waited 45 minutes at \"listing family oracle\" until its ticket was released (AWS2Y, TG1MG). Such a query now costs one hub request; `--inputs` and names the hub does not know still list.",
     "metric": "bead.agent-minutes",
     "expect": "down"
   },
   {
     "label": "Ignite excludes automatic disk usage and refusal records from the repeated-command rule so workers spend less time investigating tickets about commands they never ran.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
+    "label": "`vl oracle` over many cards isolates the cards whose scenario dump panics by dumping in halves before it takes the oracle lock, then plays every other card's scenarios together in batches of up to 64 cards, instead of `card ingest`'s oracle step rerunning the whole oracle command, both engines included, on each half. In the measuring tickets EAB13.101 to .103 (Dec 2026), oracles took 12,347, 11,036 and 8,048 of 13,831, 12,494 and 9,457 seconds, with 30, 28 and 14 cards crashing. With 2 panicking cards among 16, the step had run 15 oracle commands and 6 playbacks of both engines; it now runs 1 command, 15 dumps (seconds each) and 1 playback. Expected saving: about a quarter of the oracle wall time of such a run, about 2.2 ticket-hours per measurement.",
     "metric": "bead.agent-minutes",
     "expect": "down"
   }

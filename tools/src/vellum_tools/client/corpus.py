@@ -259,19 +259,22 @@ def output(done: subprocess.CompletedProcess[str], codes: tuple[int, ...]) -> st
 
 
 def _snapshot_cache_path(corpus_pack: Path, inspector: Path) -> Path:
-    """Cache path for the baseline corpus signatures, keyed by pack and inspector binary."""
+    """Key the snapshot by the recorder's source hash and the inputs to signature measurement."""
     digest = hashlib.sha256()
-    digest.update(os.fsencode(corpus_pack.name))
-    digest.update(b"\0")
-    if corpus_pack.is_file():
-        stat = corpus_pack.stat()
-        digest.update(f"{stat.st_size}:{stat.st_mtime_ns}".encode())
-    digest.update(b"\0")
-    if inspector.is_file():
-        with inspector.open("rb") as handle:
-            digest.update(hashlib.file_digest(handle, "sha256").digest())
-    else:
-        digest.update(os.fsencode(inspector))
+    # The recorder updates the pack's modification time to keep it from being evicted.
+    # Measure::new also reads the window profiles and badge sizes from the checkout.
+    data = Path(os.environ.get("VELLUM_CLIENT_DATA", client_paths.DATA))
+    for path in (
+        corpus_pack,
+        inspector,
+        data / "badges.json",
+        *sorted(data.glob("profiles/*.json")),
+    ):
+        digest.update(os.fsencode(path.name) + b"\0")
+        if path.is_file():
+            with path.open("rb") as handle:
+                digest.update(hashlib.file_digest(handle, "sha256").digest())
+        digest.update(b"\0")
     return client_paths.cache() / f"corpus-signatures-{digest.hexdigest()[:24]}.bin"
 
 
@@ -300,13 +303,16 @@ def baseline(inspector: Path, recorder: Path, temp: Path) -> Path:
     the cache by pack and inspector."""
     corpus_pack = pack.record(recorder)
     cached = _snapshot_cache_path(corpus_pack, inspector)
-    if cached.is_file():
-        progress.say("baseline snapshot reused")
-        return cached
-    built = temp / "signatures.bin"
-    output(inspect(inspector, corpus_pack, "--snapshot", str(built)), (0,))
-    _persist_snapshot(built, cached)
-    progress.say("baseline snapshot recorded")
+    # Several gate batches can get the same newly recorded pack at once. Only the first
+    # needs to measure it. Check for its result after acquiring the lock.
+    with system.file_lock(cached.with_suffix(".lock")):
+        if cached.is_file():
+            progress.say("baseline snapshot reused")
+            return cached
+        built = temp / "signatures.bin"
+        output(inspect(inspector, corpus_pack, "--snapshot", str(built)), (0,))
+        _persist_snapshot(built, cached)
+        progress.say("baseline snapshot recorded")
     return cached
 
 

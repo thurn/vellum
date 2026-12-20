@@ -55,6 +55,10 @@
     "tools/src/vellum_tools/client/cli.py": [
       "data/client/corpus.txt"
     ],
+    "tools/src/vellum_tools/client/corpus.py": [
+      "data/client/badges.json",
+      "data/client/profiles"
+    ],
     "tools/src/vellum_tools/client/frame_profiles.py": [
       "data/client/frame-calibration.json"
     ],

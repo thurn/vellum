@@ -1,8 +1,10 @@
 """A corpus sweep reports the recordings it cannot cover and resumes completed parts."""
 
 import json
+import os
 import subprocess
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -11,6 +13,7 @@ from vellum_tools import progress
 from vellum_tools.client import corpus, pack
 from vellum_tools.ignite import client as adapter
 from vellum_tools.ignite import client_corpus, recording_references
+from vellum_tools.system import file_lock
 from .test_client_pack import encode
 
 
@@ -271,6 +274,10 @@ def test_sweep_reuses_cached_baseline_snapshot_across_invocations(
     card_pack.write_bytes(encode([("card/cast", 0, "[]")]))
     inspector = tmp_path / "client"
     inspector.write_bytes(b"inspector-v1")
+    monkeypatch.setenv("VELLUM_CLIENT_DATA", str(tmp_path))
+    profile = tmp_path / "profiles/phone.json"
+    profile.parent.mkdir()
+    profile.write_text('{"windows": [[375, 647]]}')
     snapshots = 0
 
     def inspect(
@@ -296,6 +303,8 @@ def test_sweep_reuses_cached_baseline_snapshot_across_invocations(
     )
 
     list(corpus.sweep([corpus.Part("cards_a", "digest-a")], inspector, Path("record")))
+    # The recorder marks a pack as recently used by changing its modification time.
+    os.utime(baseline_pack, (1, 1))
     list(corpus.sweep([corpus.Part("cards_b", "digest-b")], inspector, Path("record")))
     assert snapshots == 1
 
@@ -303,6 +312,18 @@ def test_sweep_reuses_cached_baseline_snapshot_across_invocations(
     inspector.write_bytes(b"inspector-v2")
     list(corpus.sweep([corpus.Part("cards_c", "digest-c")], inspector, Path("record")))
     assert snapshots == 2
+
+    # The inspector reads its window matrix at run time.
+    profile.write_text('{"windows": [[390, 844]]}')
+    list(corpus.sweep([corpus.Part("cards_d", "digest-d")], inspector, Path("record")))
+    assert snapshots == 3
+
+    # A replacement with the same name, size and timestamp must still be measured.
+    original = baseline_pack.stat()
+    baseline_pack.write_bytes(encode([("closing", 0, "[]")]))
+    os.utime(baseline_pack, ns=(original.st_atime_ns, original.st_mtime_ns))
+    list(corpus.sweep([corpus.Part("cards_e", "digest-e")], inspector, Path("record")))
+    assert snapshots == 4
 
 
 def test_parts_ignores_unrelated_crates_tests_and_docs(
@@ -388,3 +409,108 @@ def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
     # The check asks for signatures only, and a crate nobody touched is never recorded.
     assert calls[-1][-1] == "--signatures"
     assert len(calls) == 2
+
+
+def test_coverage_reports_each_crate_again_after_generator_edit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    results = tmp_path / "results.jsonl"
+    monkeypatch.setenv("IGNITE_RESULTS", str(results))
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    cards = {"cards_a": ["Alpha"], "cards_b": ["Beta"], "cards_c": ["Gamma"]}
+    monkeypatch.setattr(corpus, "crates", lambda: list(cards))
+    monkeypatch.setattr(
+        corpus, "cards_by_crate", lambda: corpus.Cards(cards, {}, set())
+    )
+    generator = Path("engine/crates/vellum_cards/src/derive/cast.rs")
+    checks = [
+        entry.check
+        for entry in client_corpus.coverage_list()
+        if any(generator.match(pattern) for pattern in entry.inputs)
+    ]
+    assert checks == [f"client-corpus-coverage:{crate}" for crate in cards]
+    snapshots: list[str] = []
+    generation: int = 1
+
+    def record(_binary: Path, *selection: str) -> Path:
+        # The recorder hashes the generator sources into every pack name.
+        name = selection[1] if selection else "baseline"
+        path = tmp_path / f"{name}-{generation}.bin"
+        extra = name == "Beta" and generation == 2
+        entries: list[tuple[str, int, str | None]] = [(f"{name.lower()}/cast", 0, "[]")]
+        if extra:
+            entries.append(("beta/generated-2-respond", 0, "[1]"))
+        path.write_bytes(encode(entries))
+        return path
+
+    def inspect(
+        _binary: Path, selected: Path, operation: str, baseline: str, *args: str
+    ) -> subprocess.CompletedProcess[str]:
+        entries = pack.read(selected.read_bytes())
+        if operation == "--snapshot":
+            snapshots.append(selected.name)
+            Path(baseline).write_text(entries[0].messages())
+            return subprocess.CompletedProcess[str]([], 0, "", "")
+        assert (operation, *args) == ("--against", "--signatures")
+        covered = Path(baseline).read_text()
+        missing = [entry.name for entry in entries if entry.messages() != covered]
+        return subprocess.CompletedProcess[str](
+            [],
+            int(bool(missing)),
+            json.dumps({"missing": missing, "faults": [], "tests": 0}),
+            "",
+        )
+
+    monkeypatch.setattr(pack, "record", record)
+    monkeypatch.setattr(corpus, "inspect", inspect)
+    passed = [{"check": check, "outcome": "pass"} for check in checks]
+    assert client_corpus.coverage_main(["run", *checks], tmp_path) == 0
+    generation = 2
+    assert client_corpus.coverage_main(["run", *checks], tmp_path) == 1
+    assert snapshots == ["baseline-1.bin", "baseline-2.bin"]
+    assert [json.loads(line) for line in results.read_text().splitlines()] == [
+        *passed,
+        passed[0],
+        {
+            "check": checks[1],
+            "outcome": "fail",
+            "message": "1 recording(s) have signatures missing from the corpus:\n"
+            "beta/generated-2-respond\nRun `just client corpus --update` to add representatives.",
+        },
+        passed[2],
+    ]
+
+
+def test_coverage_reuses_snapshot_published_while_waiting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    selected = tmp_path / "pack.bin"
+    selected.write_bytes(encode([("opening", 0, "[]")]))
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    monkeypatch.setattr(pack, "record", lambda *_args: selected)
+    inspector: Path = tmp_path / "client"
+    recorder: Path = tmp_path / "record"
+    first: Path = tmp_path / "first"
+    first.mkdir()
+    snapshots: list[Path] = []
+
+    def inspect(
+        _binary: Path, _selected: Path, operation: str, baseline: str
+    ) -> subprocess.CompletedProcess[str]:
+        assert operation == "--snapshot"
+        snapshots.append(Path(baseline).parent)
+        Path(baseline).write_bytes(b"snapshot")
+        return subprocess.CompletedProcess[str]([], 0, "", "")
+
+    @contextmanager
+    def another_batch_finishes(path: Path) -> Iterator[None]:
+        # Run the other batch first so the race does not depend on thread scheduling.
+        monkeypatch.setattr(corpus.system, "file_lock", file_lock)
+        corpus.baseline(inspector, recorder, first)
+        with file_lock(path):
+            yield
+
+    monkeypatch.setattr(corpus, "inspect", inspect)
+    monkeypatch.setattr(corpus.system, "file_lock", another_batch_finishes)
+    assert corpus.baseline(inspector, recorder, tmp_path).read_bytes() == b"snapshot"
+    assert snapshots == [first]
