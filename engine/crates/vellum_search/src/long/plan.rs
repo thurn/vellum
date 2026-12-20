@@ -18,8 +18,8 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use serde::{Deserialize, Serialize};
 
 use vellum_engine::{
-    Candidates, Choice, Decision, DecisionKind, Layout, Observation, Scratch, Seat, SlotId, State,
-    TurnStep, Zone, interchangeable,
+    Candidates, Choice, Decision, DecisionKind, Layout, Observation, Opt, Scratch, Seat, SlotId,
+    State, TurnStep, Zone, interchangeable,
 };
 
 use super::{LongSearch, names_slot, with_slot};
@@ -30,6 +30,7 @@ use crate::prove::{Answer, LETHAL_WATCH, Planned, Proof, ProveSettings, Prover, 
 /// The rest of a proven line, and how its slots map to the real game's.
 #[derive(Clone, Debug)]
 pub(super) struct Plan<L: Layout> {
+    pub(super) win: crate::prove::Win,
     /// The answers still to give, the next one last.
     rest: Vec<Planned<L>>,
     /// The real slot of each slot of the proving world the line names, with the card it held
@@ -60,7 +61,11 @@ impl<L: Layout> Plan<L> {
         }
         let mut rest = proof.line;
         rest.reverse();
-        Self { rest, found }
+        Self {
+            rest,
+            found,
+            win: proof.win,
+        }
     }
 
     /// Whether every answer has been given.
@@ -73,6 +78,20 @@ impl<L: Layout> Plan<L> {
     /// ([`Planned::fits`]) or no candidate is that answer.
     pub(super) fn follow(&mut self, obs: Observation<'_, L>, d: &Decision<L>) -> Option<Choice> {
         let next = self.rest.last()?;
+        // An attack or spell can give us priority before the planned draw.
+        // Keep waiting if we can only activate abilities reserved for later.
+        // A counterspell or other new response still gets the usual search.
+        if d.kind == DecisionKind::Priority
+            && obs.turn().active() != d.decider
+            && (obs.turn().number(), obs.turn().step()) < next.when
+            && d.candidates.options().all(|o| {
+                o == Opt::Pass
+                    || matches!(o, Opt::Activate { .. })
+                        && self.rest.iter().any(|p| p.answer == Answer::Option(o))
+            })
+        {
+            return Some(crate::prove::passive(d));
+        }
         if !next.fits(obs.stack(), d) {
             return None;
         }
@@ -380,7 +399,7 @@ impl<L: Layout> LongSearch<L> {
 
     /// Plans for the wins proven from `d` with half of `1 / share` of the decision's work, in
     /// a world dealt from `obs` as [`LongSearch::shortcut_root`] deals its world: up to
-    /// [`super::robust::PLANS`] that differ in their first answer or their pile. Also the steps
+    /// [`super::robust::PLANS`] distinct proofs (see [`Prover::prove_several`]). Also the steps
     /// the prover spent, which the decision's search does not get: none where the agent's
     /// resources are those of a planning point this turn that already failed with as many
     /// steps.

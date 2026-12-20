@@ -84,6 +84,9 @@ pub struct Planned<L: Layout> {
     pub card: Option<usize>,
     /// The kind of the decision answered.
     pub kind: DecisionKind,
+    /// When the proof expected this decision. An attack can give the player
+    /// priority before a draw the next answer depends on.
+    pub(crate) when: (u16, vellum_engine::TurnStep),
     /// How many spells and abilities on the stack other players controlled then.
     pub opposed: usize,
 }
@@ -96,6 +99,7 @@ impl<L: Layout> Planned<L> {
             card: answer.slot().map(|slot| s.definition(slot).key().index()),
             answer,
             kind: d.kind,
+            when: (s.turn().number(), s.turn().step()),
             opposed: opposed(s.stack(), d.decider),
         }
     }
@@ -113,6 +117,20 @@ fn opposed<L: Layout>(stack: &[StackEntry<L>], me: Seat) -> usize {
     stack.iter().filter(|e| e.controller() != me).count()
 }
 
+/// How much life a line can spare for an attack after later payments.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Win {
+    turn: u16,
+    life: Option<i32>,
+}
+
+impl Win {
+    /// Life breaks ties only for plans that win on the same turn.
+    pub(crate) fn safer_than(self, other: Self) -> bool {
+        self.turn == other.turn && self.life > other.life
+    }
+}
+
 /// A proven win: the line of the prover's own answers that reaches it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Proof<L: Layout> {
@@ -121,6 +139,7 @@ pub struct Proof<L: Layout> {
     /// The cards committed to the top of a library, top first, when the line built a pile
     /// (empty otherwise). Two proofs with different piles are different plans.
     pub pile: Vec<L::Slot>,
+    pub(crate) win: Win,
 }
 
 /// Proves wins for one player of one game.
@@ -179,7 +198,8 @@ impl<'t, L: Layout> Prover<'t, L> {
         self.attempt(world, d, 1, x).pop()
     }
 
-    /// Up to `n` proofs that differ in their first answer or their pile.
+    /// Up to `n` proofs. Another line with the same first answer and pile
+    /// must leave more life for an attack and win on the same turn.
     pub fn prove_several(
         &mut self,
         world: &State<L>,

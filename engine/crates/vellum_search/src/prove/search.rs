@@ -19,7 +19,9 @@
 //!   an empty stack and no creature they control, passing only reaches the second main phase
 //!   with nothing changed, so ordinary iterative deepening skips it.
 //! - **Fetch lands.** When a land can search for a permanent, first try fetching flexible
-//!   untapped sources in succession. See [`Attempt::with_sources`].
+//!   untapped sources in succession. See [`Attempt::try_order`].
+//! - **Saving life.** Once a win gives opponents a turn to attack, try waiting for
+//!   the next draw to save life even when the first play and pile are the same.
 //! - **Top-first piles.** A choice of objects for a search that offers library cards is a pile
 //!   pick. The first `free` picks of a resolution are tried freely, and each later pick takes
 //!   the most relevant candidate. Which filler is sound either way, since the pile is part of
@@ -49,7 +51,8 @@ use vellum_engine::{
     Replay, Scratch, Seat, StallReason, State, Step, TurnStep, Zone, ZoneKey, apply, next,
 };
 
-use super::{Planned, Proof, ProveSettings};
+use super::{Planned, Proof, ProveSettings, Win};
+use crate::bounded::Quantity as _;
 
 /// One call's search: its budget, its transposition table and the proofs it has found.
 pub(super) struct Attempt<'a, 't, L: Layout> {
@@ -81,14 +84,22 @@ pub(super) struct Attempt<'a, 't, L: Layout> {
     /// Whether a state's key includes the line's first answer, which it must once a proof
     /// has been found: a state that fails under one first answer may win under another.
     keyed_by_first: bool,
-    /// Whether the search is trying to fetch mana before casting spells.
-    fetch_first: bool,
+    order: Order,
+}
+
+/// The normal search and two bounded depth-first searches.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Order {
+    Normal,
+    FetchFirst,
+    /// Keep more life than the first proof left for an attack.
+    SaveLife(i32),
 }
 
 /// What a node's search found.
 enum Found<L: Layout> {
     /// A win, by the line from here, last answer first.
-    Won(Vec<Planned<L>>),
+    Won(Proof<L>),
     No,
     /// The budget ran out, or the world ran out of capacity: the attempt ends.
     Abort,
@@ -102,13 +113,16 @@ enum Leaf<L: Layout> {
     Decide(Decision<L>),
 }
 
-/// Where a line is in a pile it is building.
-#[derive(Clone, Copy)]
+/// History that matters to the rest of a line.
+#[derive(Clone, Copy, Default)]
 struct Ctx {
     /// Where the picks of the resolution under way begin in [`Attempt::picks`].
     open: usize,
     /// How many picks of a resolution are chosen freely.
     free: usize,
+    /// The lowest life from the change of turn through the win. Later
+    /// payments still have to be affordable after combat damage.
+    life: Option<i32>,
 }
 
 /// What a decision is to the pile rule.
@@ -145,12 +159,11 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             found: Vec::new(),
             aborted: false,
             keyed_by_first: false,
-            fetch_first: false,
+            order: Order::Normal,
         }
     }
 
-    /// Up to `n` proofs from `d` in `world`, each differing from the others in its first
-    /// answer or its pile, and whether the search was cut short ([`Attempt::aborted`]).
+    /// Up to `n` proofs from `d` in `world` and whether the search was cut short.
     pub(super) fn run(
         mut self,
         world: &State<L>,
@@ -167,7 +180,8 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         self.last_turn = root.turn().number().saturating_add(self.settings.turns);
         while self.found.len() < n {
             match self.deepen(&root, d) {
-                Some(proof) => {
+                Some(mut proof) => {
+                    proof.line.reverse();
                     self.found.push(proof);
                     if !self.keyed_by_first {
                         self.keyed_by_first = true;
@@ -180,37 +194,38 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         (self.found, self.aborted)
     }
 
-    /// A fetch can cost three decisions before the next spell becomes legal. Trying every
-    /// order of activations, responses and lands can spend the budget before the search
-    /// reaches that spell. Try one depth-first search with the usual pile filler and at
-    /// most a quarter of the steps, leaving the rest for ordinary iterative deepening.
-    fn with_sources(&mut self, root: &State<L>, d: &Decision<L>) -> Option<Proof<L>> {
+    /// Fetching a source or waiting for a draw can take more decisions
+    /// than spending what we have now. Try each order once, with at most
+    /// a quarter of the remaining steps and the usual pile filler.
+    fn try_order(&mut self, root: &State<L>, d: &Decision<L>) -> Option<Proof<L>> {
         if d.kind != DecisionKind::Priority || !self.own_main(root) {
             return None;
         }
-        self.fetch(root, d)?;
+        self.order = match self.found.as_slice() {
+            [] if self.fetch(root, d).is_some() => Order::FetchFirst,
+            [proof] => {
+                let life = proof.win.life?;
+                if life >= root.player(self.me).life().quantity() {
+                    return None;
+                }
+                Order::SaveLife(life)
+            }
+            _ => return None,
+        };
         let steps = self.settings.steps;
-        self.settings.steps /= 4;
-        self.fetch_first = true;
-        let found = self.search(
-            root,
-            d,
-            self.settings.max_depth,
-            Ctx { open: 0, free: 0 },
-            0,
-        );
-        self.fetch_first = false;
+        let spent = self.x.counts.decision_work();
+        self.settings.steps = spent + steps.saturating_sub(spent) / 4;
+        self.first = None;
+        self.first_choice = None;
+        let found = self.search(root, d, self.settings.max_depth, Ctx::default(), 0);
+        self.order = Order::Normal;
         self.settings.steps = steps;
         // A failure with these restricted choices says nothing about other lines.
         self.failed.clear();
-        let Found::Won(mut line) = found else {
-            return None;
-        };
-        line.reverse();
-        Some(Proof {
-            line,
-            pile: std::mem::take(&mut self.picks),
-        })
+        match found {
+            Found::Won(proof) => Some(proof),
+            Found::Abort | Found::No => None,
+        }
     }
 
     fn own_main(&self, s: &State<L>) -> bool {
@@ -222,13 +237,17 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             )
     }
 
-    /// In this search let each activation or spell resolve, and take priority actions
+    /// In both depth-first searches let spells and abilities resolve and take priority actions
     /// only in our main phases. The plan check still tries the opponents' responses.
-    fn fetch_choice(&self, s: &State<L>, d: &Decision<L>) -> Option<Choice> {
+    fn preferred_choice(&self, s: &State<L>, d: &Decision<L>) -> Option<Choice> {
         match d.kind {
             DecisionKind::Priority if !self.own_main(s) => Some(passive(d)),
-            DecisionKind::Priority => self.fetch(s, d),
-            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Search => self.source(s, d),
+            DecisionKind::Priority if self.order == Order::FetchFirst => self.fetch(s, d),
+            DecisionKind::ChooseUpTo
+                if self.order == Order::FetchFirst && d.prompt.purpose == Purpose::Search =>
+            {
+                self.source(s, d)
+            }
             _ => None,
         }
     }
@@ -303,9 +322,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
 
     /// The first proof not yet found, deepening for each number of free picks in turn.
     fn deepen(&mut self, root: &State<L>, d: &Decision<L>) -> Option<Proof<L>> {
-        if self.found.is_empty()
-            && let Some(proof) = self.with_sources(root, d)
-        {
+        if let Some(proof) = self.try_order(root, d) {
             return Some(proof);
         }
         let mut free = 0;
@@ -314,14 +331,12 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                 self.picks.clear();
                 self.first = None;
                 self.first_choice = None;
-                match self.search(root, d, depth, Ctx { open: 0, free }, 0) {
-                    Found::Won(mut line) => {
-                        line.reverse();
-                        return Some(Proof {
-                            line,
-                            pile: std::mem::take(&mut self.picks),
-                        });
-                    }
+                let ctx = Ctx {
+                    free,
+                    ..Ctx::default()
+                };
+                match self.search(root, d, depth, ctx, 0) {
+                    Found::Won(proof) => return Some(proof),
                     Found::Abort => {
                         self.aborted = true;
                         return None;
@@ -369,7 +384,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         self.allowed(s, d, ctx, role, order);
         // Charge even a preferred activation against the depth limit. A land can
         // fetch another land with an activation of its own.
-        let branches = order.len() > 1 || (self.fetch_first && role == Role::Other);
+        let branches = order.len() > 1 || (self.order != Order::Normal && role == Role::Other);
         if branches && depth == 0 {
             return Found::No;
         }
@@ -382,9 +397,9 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             self.x.counts.copied();
             if crate::shortcut::run(self.t, &mut copy, d, self.shortcuts, self.finisher, self.x)
                 && copy.outcome() == Some(Outcome::Win(self.me))
-                && !self.excluded()
+                && let Some(proof) = self.win(&copy, ctx)
             {
-                return Found::Won(Vec::new());
+                return Found::Won(proof);
             }
         }
         let below = if branches { depth - 1 } else { depth };
@@ -403,16 +418,17 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             }
             let mut child = s.clone();
             self.x.counts.copied();
-            let found = match self.advance(&mut child, c) {
-                Leaf::Won => Found::Won(Vec::new()),
+            let mut path = ctx;
+            let found = match self.advance(&mut child, c, &mut path) {
+                Leaf::Won => self.win(&child, path).map_or(Found::No, Found::Won),
                 Leaf::Dead => Found::No,
                 Leaf::Abort => Found::Abort,
-                Leaf::Decide(next) => self.search(&child, &next, below, ctx, level + 1),
+                Leaf::Decide(next) => self.search(&child, &next, below, path, level + 1),
             };
             match found {
-                Found::Won(mut line) => {
-                    line.push(Planned::of(s, d, c));
-                    return Found::Won(line);
+                Found::Won(mut proof) => {
+                    proof.line.push(Planned::of(s, d, c));
+                    return Found::Won(proof);
                 }
                 Found::Abort => return Found::Abort,
                 Found::No => {}
@@ -456,8 +472,8 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         order: &mut Vec<Choice>,
     ) {
         order.clear();
-        if self.fetch_first
-            && let Some(c) = self.fetch_choice(s, d)
+        if self.order != Order::Normal
+            && let Some(c) = self.preferred_choice(s, d)
         {
             order.push(c);
             return;
@@ -478,8 +494,8 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             }
             Role::Pick | Role::Other => {}
         }
-        // After fetching, passing can preserve a source that cycling would sacrifice.
-        let skip_pass = !self.fetch_first && d.kind == DecisionKind::Priority && self.idle_main(s);
+        let skip_pass =
+            self.order == Order::Normal && d.kind == DecisionKind::Priority && self.idle_main(s);
         order.extend(all.filter(|&c| !(skip_pass && d.candidates.option(c) == Some(Opt::Pass))));
         if d.kind == DecisionKind::ChooseObject {
             let library = s.zone(ZoneKey::Of(self.me, Zone::Library));
@@ -508,9 +524,23 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             });
         }
         order.sort_by_key(|&c| self.rank(s, d, c));
+        if matches!(self.order, Order::SaveLife(_)) && d.kind == DecisionKind::Priority {
+            // After the first play, try waiting for the draw. Draw before
+            // playing a land so we can spend its mana before losing it.
+            let wait = self.first.is_some() && s.turn().number() < self.last_turn;
+            order.sort_by_key(|&c| match d.candidates.option(c) {
+                Some(Opt::Pass) if wait => 0,
+                Some(Opt::PlayLand(_)) => 2,
+                Some(Opt::Pass) => 3,
+                _ => 1,
+            });
+        }
         // Try waiting for the draw before spending a source to draw now. Then play
         // the deepest card reached in the pile first, before unrelated cards in hand.
-        if self.fetch_first && d.kind == DecisionKind::Priority && !self.picks.is_empty() {
+        if self.order == Order::FetchFirst
+            && d.kind == DecisionKind::Priority
+            && !self.picks.is_empty()
+        {
             order.sort_by_key(|&c| {
                 let option = d.candidates.option(c);
                 let picked = option
@@ -556,8 +586,9 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
     }
 
     /// The transposition key of `s` with the open picks of `ctx`: also its number of free
-    /// picks, which changes what the rest of a pile may be, and the line's first answer once
-    /// proofs must differ in it.
+    /// picks, which changes what the rest of a pile may be. Once we have a proof,
+    /// paying life before or after a turn passes can reach the same state but
+    /// differ in whether another proof would improve on it.
     fn key(&self, s: &State<L>, ctx: Ctx, level: usize) -> u64 {
         let mut h = DefaultHasher::new();
         s.hash(&mut h);
@@ -565,6 +596,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         ctx.free.hash(&mut h);
         if self.keyed_by_first && level > 0 {
             self.first_choice.hash(&mut h);
+            ctx.life.hash(&mut h);
         }
         h.finish()
     }
@@ -574,17 +606,31 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         self.x.counts.decision_work() > self.settings.steps
     }
 
-    /// Whether a win reached now repeats a proof already found: the same first answer and the
-    /// same pile.
-    fn excluded(&self) -> bool {
-        (self.found.iter()).any(|p| p.line.first() == self.first.as_ref() && p.pile == self.picks)
+    /// Two lines can start with the same play and build the same pile,
+    /// but only one may survive an attack before the next draw.
+    fn win(&mut self, s: &State<L>, ctx: Ctx) -> Option<Proof<L>> {
+        let win = Win {
+            turn: s.turn().number(),
+            life: ctx.life,
+        };
+        if self.found.iter().any(|p| {
+            p.line.first() == self.first.as_ref() && p.pile == self.picks && !win.safer_than(p.win)
+        }) {
+            return None;
+        }
+        Some(Proof {
+            line: Vec::new(),
+            pile: std::mem::take(&mut self.picks),
+            win,
+        })
     }
 
     /// Applies `c` on `s` and plays on to the prover's next decision with more than one
     /// candidate, answering every other player's.
-    fn advance(&mut self, s: &mut State<L>, c: Choice) -> Leaf<L> {
+    fn advance(&mut self, s: &mut State<L>, c: Choice, ctx: &mut Ctx) -> Leaf<L> {
         let mut c = c;
         loop {
+            let turn = s.turn().number();
             let library = s.zone(ZoneKey::Of(self.me, Zone::Library));
             let unknown = library & !s.knowledge()[self.me.index()];
             apply(s, self.t, self.x, &mut Replay, c);
@@ -594,12 +640,22 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) || self.spent() {
                 return Leaf::Abort;
             }
+            if let Order::SaveLife(life) = self.order
+                && s.player(self.me).life().quantity() <= life
+            {
+                return Leaf::Dead;
+            }
             let learned = unknown & s.knowledge()[self.me.index()];
             if !learned.is_empty() && learned != unknown {
                 return Leaf::Dead;
             }
+            // A whole turn can pass silently if nobody has a play.
+            if ctx.life.is_some() || s.turn().number() != turn {
+                let life = s.player(self.me).life().quantity();
+                ctx.life = Some(ctx.life.map_or(life, |low| low.min(life)));
+            }
             match step {
-                Step::Over(Outcome::Win(winner)) if winner == self.me && !self.excluded() => {
+                Step::Over(Outcome::Win(winner)) if winner == self.me => {
                     return Leaf::Won;
                 }
                 Step::Over(_) => return Leaf::Dead,

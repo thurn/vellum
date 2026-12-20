@@ -137,3 +137,133 @@ fn the_plan_check_rejects_two_oracles_exposed_to_discard() {
         .library(P0, &[THASSAS_ORACLE]);
     assert!(adopts_plan(&protected));
 }
+
+/// The player on the draw has just resolved Doomsday and played a land. With
+/// one Petal the second blue mana has to wait for the next turn.
+const AFTER_DOOMSDAY: Scenario = Scenario::new("A known pile against Elvish Reclaimer")
+    .at(2, P1, TurnStep::PrecombatMain)
+    .life(P1, 9)
+    .permanents(
+        P1,
+        &[
+            Permanent::new(UNDERGROUND_SEA).tapped(),
+            Permanent::new(LOTUS_PETAL),
+        ],
+    )
+    .hand(P1, &[EDGE_OF_AUTUMN, MISTY_RAINFOREST, UNDERGROUND_SEA])
+    .library(
+        P1,
+        &[
+            STREET_WRAITH,
+            STREET_WRAITH,
+            STREET_WRAITH,
+            THASSAS_ORACLE,
+            THASSAS_ORACLE,
+        ],
+    )
+    .battlefield(P0, &[YAVIMAYA_CRADLE_OF_GROWTH, ELVISH_RECLAIMER])
+    .hand(P0, &[EXPLORATION, YAVIMAYA_CRADLE_OF_GROWTH, WASTELAND])
+    .library(P0, &[FOREST; 20]);
+
+/// Cast Exploration, play a second Yavimaya, then play Wasteland and
+/// destroy the surviving Yavimaya. All three lands grow the attacker.
+fn grow_and_attack(t: &GameTable, s: &State, d: &Decision) -> vellum_engine::Choice {
+    use vellum_engine::Choice;
+    let mut choices = (0..d.len()).map(Choice::at);
+    for name in [EXPLORATION, YAVIMAYA_CRADLE_OF_GROWTH, WASTELAND] {
+        for c in choices.clone() {
+            let slot = match d.candidates.option(c) {
+                Some(Opt::Cast { slot, .. } | Opt::PlayLand(slot) | Opt::Activate { slot, .. }) => {
+                    slot
+                }
+                Some(Opt::Attack { .. }) => return c,
+                _ => continue,
+            };
+            if s.definition_name(t, slot) == name {
+                return c;
+            }
+        }
+    }
+    choices
+        .find(|&c| {
+            d.candidates
+                .object(c)
+                .is_some_and(|slot| s.definition_name(t, slot) == YAVIMAYA_CRADLE_OF_GROWTH)
+                || matches!(d.candidates.option(c), Some(Opt::Pass | Opt::Done))
+        })
+        .unwrap_or(Choice(0))
+}
+
+fn win_from_pile(scenario: &Scenario, win_turn: u16) {
+    use vellum_engine::{Number, Outcome, Zone, ZoneKey, event::Sink};
+    let (t, mut s) = vellum_scenario::position(&CARDS, scenario).unwrap();
+    s.set_profile(Profile::SMART);
+    s.count_land_played(P1);
+    s.look(&mut Sink::off(), P1, s.zone(ZoneKey::Of(P1, Zone::Library)));
+    let mut x = Scratch::new();
+    let mut settings = goldfish_settings();
+    settings.work = 3_000_000;
+    let mut agent = LongSearch::<Small>::new(&t, settings, 17);
+    let mut at = AgentDecision(0);
+    let mut before_attack = None;
+    let mut survived = false;
+    loop {
+        let step = next(&mut s, &t, &mut x, &mut Replay);
+        let turn = s.turn().number();
+        let life = s.player(P1).life().to_i64();
+        assert!(turn <= win_turn);
+        if turn == 4 && !survived {
+            assert_eq!(Some(life + 3), before_attack);
+            survived = true;
+        }
+        let d = match step {
+            Step::Over(outcome) => {
+                assert_eq!(outcome, Outcome::Win(P1));
+                assert_eq!(turn, win_turn);
+                assert_eq!(survived, win_turn == 4);
+                assert_eq!(agent.prover_stats().completed, 1);
+                assert!(
+                    s.battlefield()
+                        .iter()
+                        .any(|&slot| s.definition_name(&t, slot) == THASSAS_ORACLE)
+                );
+                return;
+            }
+            Step::Decide(d) => d,
+        };
+        let c = if d.decider == P1 {
+            let c = agent.choose(observe(&s, &t, &mut x, P1), &d, at);
+            if at == AgentDecision(0) {
+                assert!(agent.follows_plan(), "{:?}", agent.prover_stats());
+            }
+            at = at.next();
+            c
+        } else {
+            let c = grow_and_attack(&t, &s, &d);
+            if matches!(d.candidates.option(c), Some(Opt::Attack { .. })) {
+                assert!(life > 3, "passed at {life} life");
+                before_attack = Some(life);
+            }
+            c
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
+}
+
+#[test]
+fn the_pile_saves_life_before_a_growing_attacker() {
+    win_from_pile(&AFTER_DOOMSDAY, 4);
+}
+
+#[test]
+fn the_pile_cycles_now_to_win_before_combat() {
+    const NOW: Scenario = AFTER_DOOMSDAY.permanents(
+        P1,
+        &[
+            Permanent::new(UNDERGROUND_SEA).tapped(),
+            Permanent::new(LOTUS_PETAL),
+            Permanent::new(LOTUS_PETAL),
+        ],
+    );
+    win_from_pile(&NOW, 2);
+}

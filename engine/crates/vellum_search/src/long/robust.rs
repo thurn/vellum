@@ -13,8 +13,9 @@
 //! a world when its replay wins and no response stops it.
 //!
 //! The plan that survives the most worlds is followed if it survives at least [`ADOPT`] of
-//! them, over at least [`MIN_WORLDS`] worlds, the first proof found among equals. Otherwise the
-//! agent plays the search's answer: a check its budget cut short shows nothing either way.
+//! them, over at least [`MIN_WORLDS`] worlds. Among ties keep the first proof unless
+//! another wins on the same turn with more life to spare for an attack.
+//! A check cut short by its budget leaves the agent with the search's answer.
 //!
 //! All the work is counted in engine steps, in the check's own `Scratch::counts`, so a seed
 //! gives the same choice on any machine.
@@ -118,8 +119,15 @@ impl<L: Layout> LongSearch<L> {
             }
         }
         let spent = dealt + check.x.counts.decision_work();
-        // The first of the plans that survived the most worlds.
-        let best = (0..plans.len()).rev().max_by_key(|&i| survived[i]);
+        let best = (0..plans.len()).reduce(|best, i| {
+            if survived[i] > survived[best]
+                || survived[i] == survived[best] && plans[i].win.safer_than(plans[best].win)
+            {
+                i
+            } else {
+                best
+            }
+        });
         let adopted = best.filter(|&i| {
             counted >= MIN_WORLDS && f64::from(survived[i]) >= ADOPT * f64::from(counted)
         });
@@ -159,7 +167,7 @@ enum Verdict {
 /// How the opponent plays at its priority in a replay. Its other decisions (attacks, blocks,
 /// targets, the choices of the response it made) are the rollout policy's in every mode.
 #[derive(Clone, Copy)]
-enum Mode {
+enum Mode<'a, L: Layout> {
     /// Passes, and at each priority each of its responses is tried in a branch.
     Branching,
     /// The opponent played a land. Try spells and activations, but no more land plays.
@@ -168,31 +176,33 @@ enum Mode {
     /// windows it opens without consuming answers planned for after it.
     Responding {
         step: StepPosition,
-        depth: usize,
+        stack: &'a [vellum_engine::state::StackEntry<L>],
         passes: u8,
     },
     /// Passes: the branch's one response is made.
     Passive,
 }
 
-impl Mode {
+impl<L: Layout> Mode<'_, L> {
     // A response such as cycling opens priority while it is on the stack. When
     // it resolves, players who passed before the response get priority again.
     // Neither window should consume the proof's next answer. Some windows pass
     // automatically, so we may already be at the next step or down the stack.
-    fn extra_priority<L: Layout>(&mut self, s: &State<L>, d: &Decision<L>) -> bool {
+    fn extra_priority(&mut self, s: &State<L>, d: &Decision<L>) -> bool {
         let Self::Responding {
             step,
-            depth,
+            stack,
             passes,
         } = *self
         else {
             return false;
         };
-        if s.step_position() != step || s.stack().len() < depth {
+        // A spell may already have resolved and its trigger taken its place.
+        // That is a new priority, even if the stack has the same depth.
+        if s.step_position() != step || !s.stack().starts_with(stack) {
             *self = Self::Passive;
         } else if d.kind == DecisionKind::Priority {
-            if s.stack().len() > depth || s.turn().passes() < passes {
+            if s.stack().len() > stack.len() || s.turn().passes() < passes {
                 return true;
             }
             *self = Self::Passive;
@@ -208,7 +218,7 @@ impl<L: Layout> Check<'_, L> {
         s: &mut State<L>,
         mut plan: Plan<L>,
         d: Decision<L>,
-        mut mode: Mode,
+        mut mode: Mode<'_, L>,
     ) -> Verdict {
         let mut d = d;
         loop {
@@ -267,7 +277,13 @@ impl<L: Layout> Check<'_, L> {
 
     /// Each response of the opponent at `d`, their priority in `s`, tried in a branch that
     /// plays `plan` on: [`Verdict::Held`] if no response stops it.
-    fn responses(&mut self, s: &State<L>, plan: &Plan<L>, d: &Decision<L>, mode: Mode) -> Verdict {
+    fn responses(
+        &mut self,
+        s: &State<L>,
+        plan: &Plan<L>,
+        d: &Decision<L>,
+        mode: Mode<'_, L>,
+    ) -> Verdict {
         let scores = self
             .policy
             .scores(self.t, Observation::new(s, d.decider), d);
@@ -295,7 +311,7 @@ impl<L: Layout> Check<'_, L> {
             } else {
                 Mode::Responding {
                     step: s.step_position(),
-                    depth: s.stack().len(),
+                    stack: s.stack(),
                     passes: s.turn().passes(),
                 }
             };
@@ -311,7 +327,13 @@ impl<L: Layout> Check<'_, L> {
 
     /// Applies the response `c` in `s`, at the opponent's priority, and plays `plan` on after
     /// it.
-    fn respond(&mut self, s: &mut State<L>, plan: Plan<L>, c: Choice, mode: Mode) -> Verdict {
+    fn respond(
+        &mut self,
+        s: &mut State<L>,
+        plan: Plan<L>,
+        c: Choice,
+        mode: Mode<'_, L>,
+    ) -> Verdict {
         if self.x.counts.decision_work() >= self.limit {
             return Verdict::Out;
         }
