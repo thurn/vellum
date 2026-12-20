@@ -13,22 +13,28 @@ digest is kept in a SQLite file, `$VELLUM_CACHE/oracles/ignite/exports.sqlite`, 
   the data files they read (`EXPORT_DATA`) and both engines' sides (`oracle.side`), whose pins
   decide which cards XMage implements.
 
-A line whose keys hit gives its digest without being exported. A line that misses is held, as
-bytes, only until it is exported with others in a batch of `BATCH`, and its digest is stored.
-Each row records the day it was last used, and a listing deletes the rows no listing has used
-in `KEEP_DAYS` days.
+A line whose keys hit gives its digest without being exported. A line that misses keeps its
+parsed scenario until selection or export. Export workers process batches of misses, and the
+listing process stores the digests. Each row records the day it was last used, and a listing
+deletes the rows no listing has used in `KEEP_DAYS` days.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
+import sys
 import time
 import tomllib
+from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Sequence
+from concurrent.futures import Future, ProcessPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
+from itertools import batched, chain
+from multiprocessing import get_context
 from pathlib import Path
 from typing import cast
 
@@ -92,6 +98,7 @@ class Cache:
         self.db = db
         self.key = key
         self.today = int(time.time()) // 86400
+        self.listed = 0
         self.exported = 0
 
     @staticmethod
@@ -151,44 +158,34 @@ class Cache:
 @dataclass
 class Listed:
     """One line of the dump: what the listing keeps of its scenario (`entry`), its
-    `entry_hash`, its place among its card's scenarios, and its digest once known. `line`
-    holds the line's bytes from a cache miss until it is exported."""
+    `entry_hash`, its place among its card's scenarios, and its digest once known. `pending`
+    holds the parsed scenario while it still needs to be exported."""
 
     entry: dict[str, object]
     entry_hash: str
     index: int
     export: str | None = None
-    line: bytes | None = None
+    pending: dict[str, object] | None = None
 
 
 def read(
     lines: Iterable[bytes],
     cache: Cache,
-    export: Export,
     keep: Callable[[dict[str, object]], dict[str, object]],
-    eager: bool,
-) -> list[Listed]:
-    """Every line of the dump `lines` gives, with its digest from the cache where it has one.
-    `keep` gives what of a scenario the listing needs to choose and name its checks. With
-    `eager`, every miss is exported as soon as a batch of them is held, for a listing that
-    wants every scenario; otherwise a miss is held until `finish` is given the ones chosen.
-    """
+) -> Iterator[Listed]:
+    """Yield dump lines in order, using cached digests where available. `keep` retains
+    the card, scenario name and any other fields needed to list or select the check."""
     counters: dict[str, int] = {}
-    found: list[Listed] = []
     unread: list[Listed] = []
-    held: list[Listed] = []
 
-    def look_up() -> None:
+    def look_up() -> Iterator[Listed]:
         hits = cache.get([item.entry_hash for item in unread])
+        cache.listed += len(unread)
         for item in unread:
             if (hit := hits.get(item.entry_hash)) is not None:
-                item.export, item.line = hit, None
-            else:
-                held.append(item)
+                item.export, item.pending = hit, None
+            yield item
         unread.clear()
-        if eager and len(held) >= BATCH:
-            finish(held, cache, export)
-            held.clear()
 
     for raw in lines:
         line = raw.rstrip(b"\r\n")
@@ -199,28 +196,57 @@ def read(
         counters[card] = counters.get(card, 0) + 1
         index = counters[card]
         entry_hash = hashlib.sha256(b"%d\n" % index + line).hexdigest()
-        item = Listed(keep(entry), entry_hash, index, line=line)
-        found.append(item)
-        unread.append(item)
+        unread.append(Listed(keep(entry), entry_hash, index, pending=entry))
         if len(unread) >= BATCH:
-            look_up()
-    look_up()
-    if eager:
-        finish(held, cache, export)
-    return found
+            yield from look_up()
+    yield from look_up()
 
 
-def finish(chosen: Sequence[Listed], cache: Cache, export: Export) -> None:
-    """Exports each of `chosen` whose digest is not known yet, a batch at a time, and stores
-    the digests."""
-    missing = [item for item in chosen if item.export is None]
-    for start in range(0, len(missing), BATCH):
-        part = missing[start : start + BATCH]
-        entries = [
-            cast(dict[str, object], json.loads(cast(bytes, item.line))) for item in part
+def granted_cores() -> int:
+    """Read the grant's file when available, with the initial grant as a fallback."""
+    if cores_file := os.environ.get("IGNITE_CORES_FILE"):
+        try:
+            return max(1, int(Path(cores_file).read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    return max(1, int(os.environ.get("IGNITE_CORES") or os.cpu_count() or 1))
+
+
+def finish(chosen: Iterable[Listed], cache: Cache, export: Export) -> None:
+    """Export misses in batches. The listing process commits the results in batch order."""
+
+    def arguments(part: Sequence[Listed]) -> tuple[list[dict[str, object]], list[int]]:
+        return [cast(dict[str, object], item.pending) for item in part], [
+            item.index for item in part
         ]
-        keys = export(entries, [item.index for item in part])
-        for item, entry in zip(part, entries):
-            item.export, item.line = keys[oracle_exports.label(entry)], None
+
+    def save(part: Sequence[Listed], keys: dict[str, str]) -> None:
+        for item in part:
+            item.export, item.pending = keys[oracle_exports.label(item.entry)], None
         cache.put((item.entry_hash, cast(str, item.export)) for item in part)
         cache.exported += len(part)
+
+    batches = batched((item for item in chosen if item.pending is not None), BATCH)
+    first = next(batches, ())
+    if not first:
+        return
+    workers = granted_cores()
+    second = next(batches, ()) if workers > 1 else ()
+    if not second:
+        for part in chain((first,), batches):
+            save(part, export(*arguments(part)))
+        return
+
+    if sys.platform == "win32":
+        workers = min(workers, 61)  # ProcessPoolExecutor's Windows limit.
+    # Spawn without inheriting the listing's SQLite connection or the dump's open pipe.
+    with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+        pending: deque[tuple[tuple[Listed, ...], Future[dict[str, str]]]] = deque()
+        for part in chain((first, second), batches):
+            pending.append((part, pool.submit(export, *arguments(part))))
+            # Bound the parsed dump held by an eager listing, even on a completely cold cache.
+            if len(pending) == workers:
+                ready, result = pending.popleft()
+                save(ready, result.result())
+        for ready, result in pending:
+            save(ready, result.result())

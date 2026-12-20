@@ -6,7 +6,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import sqlite3
 import sys
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -72,6 +75,8 @@ class Fake:
         monkeypatch.setattr(adapter.oracles, "root", lambda: tmp_path / "cache")
         monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
         monkeypatch.setattr(adapter, "exported", self.export)
+        monkeypatch.setenv("IGNITE_CORES", "1")
+        monkeypatch.delenv("IGNITE_CORES_FILE", raising=False)
 
     def write(self, entries: list[dict[str, object]]) -> None:
         self.lines.write_text("".join(json.dumps(e) + "\n" for e in entries))
@@ -144,11 +149,21 @@ def test_run_dumps_only_the_scenarios_its_checks_name(
     assert "--names" in args
 
 
-def test_listed_digests_equal_those_of_exporting_the_whole_dump(
+def export_in_worker(
+    checkout: Path,
+    cards: set[str],
+    parent_pid: int,
+    entries: list[dict[str, object]],
+    indices: list[int],
+) -> dict[str, str]:
+    assert os.getpid() != parent_pid
+    return oracle_exports.Exports.prepare(entries, checkout, indices, cards).keys()
+
+
+def test_parallel_batches_preserve_listing_digests_and_cache_rows(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Real dump lines, exported a line at a time through the cache, give the digests of
-    exporting the whole dump at once."""
+    """Serial and parallel batches keep each scenario's place in the whole dump."""
     entries = sorted(
         json.loads(FIXTURE.read_text()), key=lambda e: (e["card"], e["name"])
     )
@@ -159,8 +174,24 @@ def test_listed_digests_equal_those_of_exporting_the_whole_dump(
     monkeypatch.setattr(adapter.oracles, "checkout", lambda _oracle: tmp_path)
     whole = oracle_exports.Exports.prepare(entries, tmp_path, cards=cards).keys()
     expected = adapter.lines("oracle", entries, whole, fake.repo)
-    assert adapter.list_checks("oracle", fake.repo) == expected
-    # A one-at-a-time batch exports each line with its place in the whole dump.
     monkeypatch.setattr(adapter.oracle_listing, "BATCH", 1)
-    monkeypatch.setattr(adapter.oracle_listing, "exporter_key", lambda *_: "new")
+    serial = adapter.oracle_listing.path()
     assert adapter.list_checks("oracle", fake.repo) == expected
+
+    parallel = tmp_path / "parallel.sqlite"
+    monkeypatch.setattr(adapter.oracle_listing, "path", lambda: parallel)
+    monkeypatch.setattr(
+        adapter, "exported", partial(export_in_worker, tmp_path, cards, os.getpid())
+    )
+    grant = tmp_path / "cores"
+    grant.write_text("2", encoding="utf-8")
+    monkeypatch.setenv("IGNITE_CORES_FILE", str(grant))
+    assert adapter.list_checks("oracle", fake.repo) == expected
+
+    def rows(path: Path) -> list[tuple[str, str, str]]:
+        with sqlite3.connect(path) as db:
+            return db.execute(
+                "SELECT entry_hash, exporter_key, export FROM exports ORDER BY entry_hash"
+            ).fetchall()
+
+    assert rows(parallel) == rows(serial)

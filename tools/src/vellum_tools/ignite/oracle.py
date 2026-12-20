@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import heapq
 import json
 import os
 import secrets
@@ -353,19 +354,22 @@ SAMPLE_SCENARIOS = 256
 
 
 def scoped(
-    family: str, entries: list[dict[str, object]], repo: Path, stage: str
-) -> tuple[list[dict[str, object]], dict[str, str] | None]:
-    if stage in {"author", "nightly", "legacy"}:
-        return entries, None
+    family: str, entries: Iterable[oracle_listing.Listed], repo: Path, stage: str
+) -> tuple[list[oracle_listing.Listed], dict[str, str] | None]:
     from . import stage_history
 
     history: stage_history.History = stage_history.read()
-    required, optional = [], []
-    for entry in entries:
-        if any(check_name(family, entry, e) in history.required for e in ENGINES):
-            required.append(entry)
-        else:
-            optional.append(entry)
+    required: list[oracle_listing.Listed] = []
+
+    def optional() -> Iterator[oracle_listing.Listed]:
+        for item in entries:
+            if any(
+                check_name(family, item.entry, e) in history.required for e in ENGINES
+            ):
+                required.append(item)
+            else:
+                yield item
+
     if stage == "gate":
         paths = history.paths
         if raw := os.environ.get("IGNITE_GATE_PATHS"):
@@ -378,10 +382,10 @@ def scoped(
         elif not history.supplied_paths:
             raise ValueError("The gate must provide the paths changed by the landing")
         files = card_paths(repo)
-        for entry in optional:
-            if files.get(str(entry["card"])) in paths:
-                required.append(entry)
-        return required, files
+        edited = [
+            item for item in optional() if files.get(str(item.entry["card"])) in paths
+        ]
+        return required + edited, files
     if stage != "candidate":
         raise ValueError(f"Unexpected oracle stage {stage}")
 
@@ -392,7 +396,8 @@ def scoped(
     ]
     initial: float = median(prior) if prior else 0.0
 
-    def rank(entry: dict[str, object]) -> tuple[bool, float, str]:
+    def rank(item: oracle_listing.Listed) -> tuple[bool, float, str]:
+        entry = item.entry
         names = [check_name(family, entry, e) for e in ENGINES]
         failed = any(
             name in history.failed
@@ -405,8 +410,11 @@ def scoped(
             oracle_exports.label(entry),
         )
 
+    # Keep at most the candidate sample's worth of optional parsed scenarios as the dump
+    # streams. Required scenarios take preference once their total is known.
+    ranked = heapq.nsmallest(SAMPLE_SCENARIOS, optional(), key=rank)
     limit = max(0, SAMPLE_SCENARIOS - len(required))
-    return required + sorted(optional, key=rank)[:limit], None
+    return required + ranked[:limit], None
 
 
 def list_checks(
@@ -420,18 +428,26 @@ def list_checks(
         return []  # An exploration family's checks come from next.
     oracles.require_built()
     key = oracle_listing.exporter_key(repo, [side(repo, e) for e in ENGINES])
-    eager = stage in {"author", "nightly", "legacy"}
     with oracle_listing.Cache.open(oracle_listing.path(), key) as cache:
-        found = oracle_listing.read(
-            dump_lines(repo, oracles.GENERATED), cache, exported, kept, eager
+        found: Iterator[oracle_listing.Listed] = oracle_listing.read(
+            dump_lines(repo, oracles.GENERATED), cache, kept
         )
-        entries, files = scoped(family, [item.entry for item in found], repo, stage)
-        chosen = {id(item.entry): item for item in found}
-        picked = [chosen[id(entry)] for entry in entries]
-        oracle_listing.finish(picked, cache, exported)
+        picked: list[oracle_listing.Listed] = []
+        files = None
+
+        def all_scenarios() -> Iterator[oracle_listing.Listed]:
+            for item in found:
+                picked.append(item)
+                yield item
+
+        if stage in {"author", "nightly", "legacy"}:
+            oracle_listing.finish(all_scenarios(), cache, exported)
+        else:
+            picked, files = scoped(family, found, repo, stage)
+            oracle_listing.finish(picked, cache, exported)
         cache.prune()
         print(
-            f"oracle: listed {len(found)} scenarios, exported {cache.exported}",
+            f"oracle: listed {cache.listed} scenarios, exported {cache.exported}",
             file=sys.stderr,
         )
     # The whole-pool dumps that listings kept before the export cache, 650 MB each.
@@ -442,13 +458,13 @@ def list_checks(
     return (
         lines(
             family,
-            entries,
+            [item.entry for item in picked],
             exports,
             repo,
             files,
             include_card_paths=stage == "gate",
         )
-        if entries
+        if picked
         else []
     )
 
