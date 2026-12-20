@@ -5,10 +5,10 @@ use kit_base::atlas::artwork::{Artwork, Fill, Outline, Shape};
 
 use crate::widgets::icons::{
     ACCESSIBILITY, BOOK, BUG, BUTTON_SIDE, CARDS, CHAIN, CHIP, CLOSE, CROWN, D20, D20_SIDE,
-    EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD, LOCK,
-    LOCK_SIDE, LOG, MENU, MINUS, MONITOR, MONSTROUS, PASS_ON, PERSON, PHASE_SIDE, PHASES, PLUS,
-    SADDLED, SCROLL_ARROWS, SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED,
-    STUN, UNDO, VOLUME, WARP, WHOLE, WRENCH,
+    EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD, LINK,
+    LOCK, LOCK_SIDE, LOG, MENU, MINUS, MONITOR, MONSTROUS, PASS_ON, PERSON, PHASE_SIDE, PHASES,
+    PLUS, SADDLED, SCROLL_ARROWS, SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS,
+    STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP, WHOLE, WRENCH,
 };
 
 /// The view box of the web's 24-unit icons.
@@ -161,7 +161,7 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
 }
 
 /// The widgets' icons, in ID order.
-const WIDGETS: [Artwork; 66] = [
+const WIDGETS: [Artwork; 67] = [
     // `Gear`, game/Corner.tsx: filled even-odd, its hole left empty (`.gear`, table.css).
     button(
         GEAR,
@@ -764,6 +764,13 @@ const WIDGETS: [Artwork; 66] = [
         &[stroked(
             "M5 5 H19 V19 H5 Z M8 2 V5 M12 2 V5 M16 2 V5 M8 19 V22 M12 19 V22 M16 19 V22 M2 8 H5 M2 12 H5 M2 16 H5 M19 8 H22 M19 12 H22 M19 16 H22",
             1.6,
+        )],
+    ),
+    button(
+        LINK,
+        &[stroked(
+            "M10 13 A5 5 0 0 1 10.5 6.5 L13.5 3.5 A5 5 0 0 1 20.5 10.5 L18 13 M14 11 A5 5 0 0 1 13.5 17.5 L10.5 20.5 A5 5 0 0 1 3.5 13.5 L6 11",
+            2.2,
         )],
     ),
 ];

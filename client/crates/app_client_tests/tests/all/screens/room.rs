@@ -166,6 +166,9 @@ fn discovery_updates_the_open_page_and_join_uses_the_selected_lobby() {
 #[test]
 fn the_host_seats_the_ai_copies_the_invite_and_starts_once_every_guest_is_ready() {
     let mut page = in_room(room(0, false));
+    // Reachability permits scrolling to an action. Start must stay outside the scrolling roster.
+    let roster = page.find("region \"menu body\"").rect();
+    assert!(page.find("button \"Start\"").rect().y >= roster.bottom());
     page.find("field \"your name\"");
     assert!(
         page.find("button \"Start\"")

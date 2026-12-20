@@ -23,11 +23,11 @@ const SEAT_NAMES: [&str; 6] = ["seat 1", "seat 2", "seat 3", "seat 4", "seat 5",
 /// How much a disconnected guest's name is dimmed, as an opacity.
 const DISCONNECTED_OPACITY: f32 = 0.5;
 
-/// The room's card body, or an empty body when no room is open.
-pub(super) fn view(card: Card, state: &State, input: &Inputs) -> Element {
+/// Only the roster scrolls while the host gathers players. Start stays in the card footer.
+pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Option<Element>) {
     let words = input.words;
     let Some(room) = &state.multiplayer.room else {
-        return card.body();
+        return (card.body(), None);
     };
     let host = room.you == 0;
     let gathering = room.state == RoomState::Gathering;
@@ -69,25 +69,31 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> Element {
             );
         }
     }
-    let foot: Vec<Element> = match (&room.state, host) {
-        (RoomState::Gathering, true) => vec![
-            card.primary_button(&words.format(&Msg::screen_start()))
+    let mut footer = None;
+    let action = match (&room.state, host) {
+        (RoomState::Gathering, true) => {
+            let start = card
+                .primary_button(&words.format(&Msg::screen_start()))
                 .enabled(startable(room))
-                .on_press(Message::Room(RoomMessage::Start)),
-        ],
-        (RoomState::Gathering, false) => vec![invite_button(card, state, input, room)],
-        (RoomState::Playing { .. }, _) => vec![
+                .on_press(Message::Room(RoomMessage::Start));
+            footer = Some(card.footer([card.compact_control(start).grow(1.0)]));
+            None
+        }
+        (RoomState::Gathering, false) => Some(invite_button(card, state, input, room)),
+        (RoomState::Playing { .. }, _) => Some(
             card.primary_button(&words.format(&Msg::screen_return_to_game()))
                 .on_press(Message::Open(Screen::Game)),
-        ],
-        (RoomState::Over, true) => vec![
+        ),
+        (RoomState::Over, true) => Some(
             card.primary_button(&words.format(&Msg::screen_play_again()))
                 .on_press(Message::Room(RoomMessage::PlayAgain)),
-        ],
-        (RoomState::Over, false) => Vec::new(),
+        ),
+        (RoomState::Over, false) => None,
     };
-    body.children(foot.into_iter().map(|button| card.compact_control(button)))
-        .children(spare.then(|| row().grow(1.0)))
+    let body = body
+        .children(action.map(|button| card.compact_control(button)))
+        .children(spare.then(|| row().grow(1.0)));
+    (body, footer)
 }
 
 fn invite_button(card: Card, state: &State, input: &Inputs, room: &RoomView) -> Element {
@@ -99,7 +105,7 @@ fn invite_button(card: Card, state: &State, input: &Inputs, room: &RoomView) -> 
         (false, true) => Msg::screen_copied(),
         (false, false) => Msg::screen_copy_invite(),
     };
-    card.marked_button(icons::CHAIN, &words.format(&invite))
+    card.marked_button(icons::LINK, &words.format(&invite))
         .enabled(!room.invite.is_empty())
         .on_press(Message::Room(RoomMessage::Invite))
 }

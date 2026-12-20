@@ -40,6 +40,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
             );
         }
     }
+    let mut footer = None;
     let body = match page {
         Page::Home => {
             let settings = card
@@ -82,7 +83,11 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
         Page::Draft => draft(card, input),
         Page::Multiplayer => multiplayer(card, state, input),
         Page::HostGame => host_formats(card, input),
-        Page::Room => room::view(card, state, input),
+        Page::Room => {
+            let (body, actions) = room::view(card, state, input);
+            footer = actions;
+            body
+        }
         Page::About => about::view(card, input),
         Page::DeveloperTools | Page::Tool(_) => about::tools(card, input),
     };
@@ -104,7 +109,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     } else {
         card.header(&title, close)
     };
-    card.assemble(header, body, None)
+    card.assemble(header, body, footer)
 }
 
 /// A sibling of the card stays outside the action column's focus group.
