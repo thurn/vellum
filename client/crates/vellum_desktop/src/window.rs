@@ -65,10 +65,7 @@ type Layer = ();
 
 /// Opens the window and runs until it closes, the library asks to quit, or the player confirms
 /// an in-app uninstall.
-pub fn run(launch: Launch) -> Result<Exit, String> {
-    let event_loop = EventLoop::<UserEvent>::with_user_event()
-        .build()
-        .map_err(|error| format!("no event loop: {error}"))?;
+pub fn run(event_loop: EventLoop<UserEvent>, launch: Launch) -> Result<Exit, String> {
     let proxy = event_loop.create_proxy();
     invite::set_waker({
         let proxy = Mutex::new(proxy.clone());

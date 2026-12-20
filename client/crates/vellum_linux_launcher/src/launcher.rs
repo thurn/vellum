@@ -48,7 +48,7 @@ impl Options {
                     break;
                 }
                 Some("--reinstall") => options.reinstall = true,
-                Some("--headless") => {}
+                Some("--headless") => options.args.push("--offscreen".into()),
                 #[cfg(any(test, feature = "test-hooks"))]
                 Some("--config-dir") => {
                     options.config = args.next().ok_or("--config-dir needs a path")?.into();
@@ -100,27 +100,63 @@ impl Options {
             if !report.ready() {
                 return Err(report.to_string().into());
             }
-            let update = BootstrapConfig {
-                origin: self.origin.clone(),
-                channel: PUBLIC_CHANNEL.to_owned(),
-                platform: "linux-x64".to_owned(),
-                interface_major: vellum_update::manifest::UNSUFFIXED_MAJOR,
-                #[cfg(any(test, feature = "test-hooks"))]
-                keys: self.keys()?,
-                #[cfg(not(any(test, feature = "test-hooks")))]
-                keys: Keys::compiled(),
-                layout: Layout::new(&self.data),
-            };
-            let commit = option_env!("VELLUM_COMMIT").unwrap_or("launcher");
-            #[cfg(any(test, feature = "test-hooks"))]
-            let http = Ureq::for_test_origin(commit, &self.origin);
-            #[cfg(not(any(test, feature = "test-hooks")))]
-            let http = Ureq::new(commit);
-            install::install(&config, &update, &http, cancel, progress)?;
-            config.save(&self.config)?;
+            self.install(&config, cancel, progress)?;
         }
+        Ok(self.command(&config))
+    }
+
+    fn command(&self, config: &Config) -> Command {
         let mut command = Command::new(config.executable());
         command.args(&self.args);
-        Ok(command)
+        command
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn interactive(self) -> Result<Command> {
+        let config = Config::read(&self.config, &self.data)?;
+        if !self.reinstall && config.installed() {
+            return Ok(self.command(&config));
+        }
+        let mut events = winit::event_loop::EventLoop::new()?;
+        let result = crate::ui::run(
+            &mut events,
+            Some(config.install_dir),
+            move |path, cancel, report| {
+                let config = Config {
+                    install_dir: path.expect("installer chose a directory"),
+                };
+                self.install(&config, cancel, report)
+                    .map_err(|error| vellum_update::BootstrapError::Failed(error.to_string()))?;
+                Ok(self.command(&config))
+            },
+        );
+        Ok(result?)
+    }
+
+    fn install(
+        &self,
+        config: &Config,
+        cancel: &AtomicBool,
+        progress: impl FnMut(Progress),
+    ) -> Result<()> {
+        let update = BootstrapConfig {
+            origin: self.origin.clone(),
+            channel: PUBLIC_CHANNEL.to_owned(),
+            platform: "linux-x64".to_owned(),
+            interface_major: vellum_update::manifest::UNSUFFIXED_MAJOR,
+            #[cfg(any(test, feature = "test-hooks"))]
+            keys: self.keys()?,
+            #[cfg(not(any(test, feature = "test-hooks")))]
+            keys: Keys::compiled(),
+            layout: Layout::new(&self.data),
+        };
+        let commit = option_env!("VELLUM_COMMIT").unwrap_or("launcher");
+        #[cfg(any(test, feature = "test-hooks"))]
+        let http = Ureq::for_test_origin(commit, &self.origin);
+        #[cfg(not(any(test, feature = "test-hooks")))]
+        let http = Ureq::new(commit);
+        install::install(config, &update, &http, cancel, progress)?;
+        config.save(&self.config)?;
+        Ok(())
     }
 }

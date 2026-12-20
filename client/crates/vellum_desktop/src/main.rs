@@ -148,13 +148,19 @@ struct Options {
 }
 
 /// Reads the command line. A release build takes `--recovery`, `--channel public` or `--channel canary`
-/// (and `--uninstall` on macOS), and ignores any other flag, as the system may pass some of its
+/// (also `--uninstall` on macOS and `--offscreen` or `--headless` on Linux).
+/// It ignores any other flag, as the system may pass some of its
 /// own (macOS's `-psn_` for a launch from the Finder). A test build also takes the test flags,
 /// and refuses any other.
 fn options(arguments: impl IntoIterator<Item = String>) -> Result<Options, String> {
     let mut options = Options::default();
     let mut arguments = arguments.into_iter();
     while let Some(flag) = arguments.next() {
+        #[cfg(target_os = "linux")]
+        if matches!(flag.as_str(), "--headless" | "--offscreen") {
+            options.offscreen = true;
+            continue;
+        }
         if flag == "--channel" {
             let value = arguments.next().ok_or("--channel needs a value")?;
             if !CHANNELS.contains(&value.as_str()) {
@@ -268,13 +274,18 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
+            // The Linux installer already displayed the download failure.
+            let reported =
+                cfg!(target_os = "linux") && error.starts_with("could not download Vellum:");
             let passthrough = error == instance::ALREADY_RUNNING || is_uninstall_error(&error);
             let message = if passthrough {
                 error
             } else {
                 vellum_dialog::friendly(&error)
             };
-            if cfg!(feature = "test-hooks") && std::env::args_os().any(|arg| arg == "--offscreen") {
+            if reported
+                || std::env::args_os().any(|arg| arg == "--offscreen" || arg == "--headless")
+            {
                 eprintln!("vellum: {message}");
             } else {
                 vellum_dialog::error("Vellum", &message);
@@ -284,22 +295,33 @@ fn main() -> ExitCode {
     }
 }
 
-fn run() -> Result<(), String> {
-    #[cfg(windows)]
-    if selfinstall::maybe_run()? == selfinstall::Outcome::Exit {
-        return Ok(());
-    }
+/// Returns no options when a running instance accepted the invitation.
+fn launch_options() -> Result<Option<Options>, String> {
     // A link from the operating system (`vellum://j/<code>`) is a launch argument on Windows and
     // Linux. Where Vellum already runs, Windows hands it to that app and this process exits.
     let (link, arguments) = invite::split_arguments(std::env::args().skip(1));
     if let Some(link) = &link {
         #[cfg(windows)]
         if windows_pipe::forward(link) {
-            return Ok(());
+            return Ok(None);
         }
         invite::push(link);
     }
-    let options = options(arguments)?;
+    let mut options = options(arguments)?;
+    if cfg!(target_os = "linux") && std::env::var_os(vellum_dialog::NO_DIALOG).is_some() {
+        options.offscreen = true;
+    }
+    Ok(Some(options))
+}
+
+fn run() -> Result<(), String> {
+    #[cfg(windows)]
+    if selfinstall::maybe_run()? == selfinstall::Outcome::Exit {
+        return Ok(());
+    }
+    let Some(options) = launch_options()? else {
+        return Ok(());
+    };
     let data_dir = match options.data_dir.as_ref() {
         Some(dir) => dir.clone(),
         None => vellum_update::installed_base().ok_or("no home folder")?,
@@ -323,7 +345,8 @@ fn run() -> Result<(), String> {
     // Only the host that holds the default profile's lock deletes old versions: a host on a
     // named profile shares `update/` with the default one, which may be running.
     let owns_update = lock.is_some() && instance::is_default_profile();
-    let LoadOutcome::Loaded(loaded) = load(&validator, &options, owns_update)? else {
+    let mut startup = bootstrap_ui::Startup::default();
+    let LoadOutcome::Loaded(loaded) = load(&validator, &options, owns_update, &mut startup)? else {
         return Ok(());
     };
     let Loaded {
@@ -362,17 +385,20 @@ fn run() -> Result<(), String> {
             window::Exit::Quit
         })
     } else {
-        window::run(window::Launch {
-            api,
-            validator,
-            data_dir: data_dir.clone(),
-            version,
-            seed,
-            fixture: options.fixture,
-            channel,
-            recovery_reason,
-            guarded: window_guard,
-        })
+        window::run(
+            startup.into_events()?,
+            window::Launch {
+                api,
+                validator,
+                data_dir: data_dir.clone(),
+                version,
+                seed,
+                fixture: options.fixture,
+                channel,
+                recovery_reason,
+                guarded: window_guard,
+            },
+        )
     };
     #[cfg(target_os = "macos")]
     if matches!(result, Ok(window::Exit::Uninstall)) {
@@ -476,6 +502,7 @@ fn load(
     validator: &Validator,
     options: &Options,
     owns_update: bool,
+    startup: &mut bootstrap_ui::Startup,
 ) -> Result<LoadOutcome, String> {
     let mut guarded = None;
     let mut recovery = None;
@@ -484,7 +511,7 @@ fn load(
     if owns_update && guarded.is_some() {
         collect::collect(validator, &source);
     }
-    match maybe_bootstrap(validator, options, &source)? {
+    match maybe_bootstrap(startup, validator, options, &source)? {
         BootstrapResolution::Use(resolved) => source = resolved,
         BootstrapResolution::Cancelled => return Ok(LoadOutcome::Cancelled),
     }
@@ -497,7 +524,7 @@ fn load(
             if let (Source::Version(sha), Some((files, _))) = (&source, &mut guarded) {
                 guard::abandon_trial(files, sha, &error);
             }
-            match maybe_bootstrap(validator, options, &fallback)? {
+            match maybe_bootstrap(startup, validator, options, &fallback)? {
                 BootstrapResolution::Use(resolved) => source = resolved,
                 BootstrapResolution::Cancelled => return Ok(LoadOutcome::Cancelled),
             }
@@ -530,6 +557,7 @@ enum BootstrapResolution {
 /// When `source` is a packaged seed that is not present on disk (thin installer), downloads the
 /// latest signed release from the update channel and returns it as `Source::Version`.
 fn maybe_bootstrap(
+    startup: &mut bootstrap_ui::Startup,
     validator: &Validator,
     options: &Options,
     source: &Source,
@@ -547,7 +575,7 @@ fn maybe_bootstrap(
         return Ok(BootstrapResolution::Use(source.clone()));
     };
     let ua_commit = option_env!("VELLUM_COMMIT").unwrap_or("bootstrap");
-    match bootstrap_ui::run(&config, ua_commit, options.offscreen) {
+    match bootstrap_ui::run(startup, &config, ua_commit, options.offscreen) {
         Ok(sha) => Ok(BootstrapResolution::Use(Source::Version(sha))),
         Err(vellum_update::BootstrapError::Cancelled) => Ok(BootstrapResolution::Cancelled),
         Err(vellum_update::BootstrapError::Failed(why)) => {
@@ -693,6 +721,8 @@ mod tests {
         let options = parse(&["--library", "/l.dylib", "--offscreen", "--for", "2000"]).unwrap();
         assert_eq!(options.library, Some(PathBuf::from("/l.dylib")));
         assert!(options.offscreen);
+        #[cfg(target_os = "linux")]
+        assert!(parse(&["--headless"]).unwrap().offscreen);
         assert_eq!(
             parse(&["--hang-frame"]).unwrap().fault,
             Some(offscreen::Fault::HangFrame)

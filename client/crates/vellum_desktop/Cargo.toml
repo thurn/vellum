@@ -43,6 +43,8 @@ winit = "0.30.13"
 arboard = { version = "3.4.1", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# Reuse the launcher's software window in place of spawning a progress utility.
+vellum_linux_launcher = { path = "../vellum_linux_launcher" }
 # The same arboard, with its Wayland data-control support, so copy and paste work on a Wayland
 # session without XWayland. Without it arboard reaches the clipboard only through X11.
 arboard = { version = "3.4.1", default-features = false, features = ["wayland-data-control"] }

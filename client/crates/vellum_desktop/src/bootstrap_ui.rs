@@ -3,18 +3,44 @@
 //! Respects [`vellum_dialog::NO_DIALOG`] and `--offscreen`, running the download headlessly when
 //! either is set so automated tests and `just smoke` never open a window.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
+#[cfg(any(target_os = "macos", windows))]
+use std::sync::atomic::Ordering;
 #[cfg(any(target_os = "macos", windows))]
 use std::sync::{Arc, Mutex};
 
+use crate::window::UserEvent;
+#[cfg(any(test, target_os = "macos", windows))]
+use vellum_update::BootstrapStage;
 use vellum_update::fetch::Ureq;
-use vellum_update::{BootstrapConfig, BootstrapError, BootstrapStage, bootstrap};
+use vellum_update::{BootstrapConfig, BootstrapError, bootstrap};
+use winit::event_loop::EventLoop;
 
 use vellum_dialog::NO_DIALOG;
+
+/// Winit allows one event loop per process. A Linux bootstrap borrows the loop
+/// before the game takes ownership of it. Headless startup never creates one.
+#[derive(Default)]
+pub struct Startup {
+    events: Option<EventLoop<UserEvent>>,
+}
+
+impl Startup {
+    pub fn into_events(self) -> Result<EventLoop<UserEvent>, String> {
+        self.events.map_or_else(new_events, Ok)
+    }
+}
+
+fn new_events() -> Result<EventLoop<UserEvent>, String> {
+    EventLoop::with_user_event()
+        .build()
+        .map_err(|error| format!("no event loop: {error}"))
+}
 
 /// Runs [`bootstrap`] with a native progress window when interactive, or headlessly when
 /// `VELLUM_NO_DIALOG` or `offscreen` is set.
 pub fn run(
+    startup: &mut Startup,
     config: &BootstrapConfig,
     commit_for_ua: &str,
     offscreen: bool,
@@ -27,10 +53,19 @@ pub fn run(
         let cancel = AtomicBool::new(false);
         return bootstrap(config, &http, &cancel, &mut |_| {});
     }
-    run_interactive(config, commit_for_ua)
+    #[cfg(target_os = "linux")]
+    {
+        run_interactive(startup, config, commit_for_ua)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = startup;
+        run_interactive(config, commit_for_ua)
+    }
 }
 
 /// Formats a user-facing status line and optional percentage (`0..=100`) for `stage`.
+#[cfg(any(test, target_os = "macos", windows))]
 pub(crate) fn format_stage(stage: &BootstrapStage) -> (String, Option<u8>) {
     match stage {
         BootstrapStage::Checking => ("Checking for updates...".to_owned(), None),
@@ -240,51 +275,21 @@ fn run_interactive(
 
 #[cfg(target_os = "linux")]
 fn run_interactive(
+    startup: &mut Startup,
     config: &BootstrapConfig,
     commit_for_ua: &str,
 ) -> Result<String, BootstrapError> {
-    use std::io::Write;
-    use std::process::{Command, Stdio};
-
-    let mut child = Command::new("zenity")
-        .args([
-            "--progress",
-            "--title=Vellum",
-            "--text=Checking for updates...",
-            "--percentage=0",
-            "--auto-close",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok();
-
-    let mut stdin = child.as_mut().and_then(|c| c.stdin.take());
-    let cancel = AtomicBool::new(false);
+    let events = match &mut startup.events {
+        Some(events) => events,
+        None => startup
+            .events
+            .insert(new_events().map_err(BootstrapError::Failed)?),
+    };
+    #[cfg(feature = "test-hooks")]
+    let http = Ureq::for_test_origin(commit_for_ua, &config.origin);
+    #[cfg(not(feature = "test-hooks"))]
     let http = Ureq::new(commit_for_ua);
-    let result = bootstrap(config, &http, &cancel, &mut |stage| {
-        if let Some(ref mut c) = child
-            && c.try_wait().ok().flatten().is_some()
-        {
-            cancel.store(true, Ordering::Relaxed);
-            return;
-        }
-        if let Some(ref mut pipe) = stdin {
-            let (text, pct) = format_stage(&stage);
-            let percent = pct.unwrap_or(0);
-            if writeln!(pipe, "# {text}\n{percent}").is_err() {
-                cancel.store(true, Ordering::Relaxed);
-            }
-        }
-    });
-    if let Some(mut pipe) = stdin {
-        let _ = writeln!(pipe, "100");
-    }
-    if let Some(mut c) = child {
-        let _ = c.wait();
-    }
-    result
+    vellum_linux_launcher::bootstrap(events, config.clone(), http)
 }
 
 #[cfg(windows)]

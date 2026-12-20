@@ -96,6 +96,10 @@ pub fn available(name: &str) -> bool {
 
 fn check_directory(dir: &Path) -> io::Result<()> {
     fs::create_dir_all(dir)?;
+    free_space(dir).map(|_| ())
+}
+
+fn free_space(dir: &Path) -> io::Result<i64> {
     let probe = dir.join(format!(".vellum-write-{}", std::process::id()));
     drop(fs::File::create_new(&probe)?);
     fs::remove_file(probe)?;
@@ -117,5 +121,40 @@ fn check_directory(dir: &Path) -> io::Result<()> {
             "Vellum needs at least 250 MiB of free disk space.",
         ));
     }
-    Ok(())
+    Ok(kib)
+}
+
+/// Probe the nearest existing parent while editing. Only Install creates folders.
+#[cfg(target_os = "linux")]
+pub fn location(home: &Path, text: &str) -> Result<(std::path::PathBuf, i64), String> {
+    use std::path::Component;
+    if text.chars().any(char::is_control) {
+        return Err("Enter a folder on one line.".into());
+    }
+    let input = Path::new(text);
+    let dir = input
+        .strip_prefix("~")
+        .map_or_else(|_| input.to_owned(), |rest| home.join(rest));
+    if !dir.starts_with(home)
+        || !dir.is_absolute()
+        || dir.components().any(|c| c == Component::ParentDir)
+    {
+        return Err("Choose a folder inside your home directory.".into());
+    }
+    let mut parent = dir.as_path();
+    loop {
+        match parent.symlink_metadata() {
+            Ok(_) => break,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                parent = parent.parent().ok_or("No accessible parent folder.")?;
+            }
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    let real = parent.canonicalize().map_err(|e| e.to_string())?;
+    if !real.starts_with(home.canonicalize().map_err(|e| e.to_string())?) {
+        return Err("The folder points outside your home directory.".into());
+    }
+    let kib = free_space(parent).map_err(|e| e.to_string())?;
+    Ok((dir, kib))
 }

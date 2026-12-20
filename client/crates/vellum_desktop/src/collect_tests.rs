@@ -89,9 +89,13 @@ fn a_cold_start_deletes_unused_versions_and_stored_files_and_still_launches() {
         .find(|hash| !kept.contains(hash))
         .expect("the old version has an asset no kept version lists");
 
-    let crate::LoadOutcome::Loaded(loaded) =
-        load(&validator, &Options::default(), true).expect("launch")
-    else {
+    let crate::LoadOutcome::Loaded(loaded) = load(
+        &validator,
+        &Options::default(),
+        true,
+        &mut crate::bootstrap_ui::Startup::default(),
+    )
+    .expect("launch") else {
         panic!("expected loaded version, got cancelled");
     };
 

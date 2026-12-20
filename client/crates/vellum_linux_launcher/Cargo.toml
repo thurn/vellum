@@ -30,3 +30,14 @@ vellum_update = { path = "../vellum_update", features = ["test-hooks"] }
 client_workspace_hack.workspace = true
 # Addresses the mock server's files by digest, in place of hard-coded URL tables.
 sha2 = "0.11.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# A native window and CPU framebuffer replace the external desktop progress utility.
+# Load X11 and Wayland at runtime and omit the direct DRM/KMS backend.
+winit = "0.30.13"
+softbuffer = { version = "0.4.8", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }
+# Draw the bundled Open Sans and app icon without a system font or image toolkit.
+ab_glyph = "0.2.32"
+png = "0.18.1"
+# Copy package commands and paste install paths without shelling out to clipboard tools.
+arboard = { version = "3.4.1", default-features = false, features = ["wayland-data-control"] }

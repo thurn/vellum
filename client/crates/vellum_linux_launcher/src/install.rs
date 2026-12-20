@@ -12,7 +12,7 @@ use vellum_update::{BootstrapConfig, BootstrapStage, write_atomic};
 
 use crate::config::Config;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Progress {
     Checking,
     Host {

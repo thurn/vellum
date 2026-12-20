@@ -64,10 +64,10 @@ const MANIFEST: &[u8] = br#"{
   ]
 }"#;
 
-struct Folder(PathBuf);
+pub(crate) struct Folder(pub(crate) PathBuf);
 
 impl Folder {
-    fn new(name: &str) -> Self {
+    pub(crate) fn new(name: &str) -> Self {
         let dir =
             std::env::temp_dir().join(format!("vellum-launcher-{}-{name}", std::process::id()));
         fs::create_dir(&dir).unwrap();
@@ -274,6 +274,19 @@ fn installs_signed_release_then_starts_offline_with_arguments() {
         .unwrap();
     assert!(output.status.success());
     assert_eq!(output.stdout, b"--channel\npublic\n");
+    for flag in ["--headless", "--offscreen"] {
+        let mut flags = args.clone();
+        flags.push(flag.into());
+        let command = Options::parse(flags)
+            .unwrap()
+            .prepare(|_| false, &cancel, |_| {})
+            .unwrap();
+        assert!(
+            command
+                .get_args()
+                .eq(["--channel", "public", "--offscreen"])
+        );
+    }
     args.push("--reinstall".into());
     assert!(
         Options::parse(args)
