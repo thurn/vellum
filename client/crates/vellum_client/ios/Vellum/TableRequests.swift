@@ -1,4 +1,4 @@
-// Native actions requested by the the client library.
+// Native actions requested by the client library.
 
 import UIKit
 
@@ -28,16 +28,21 @@ extension TableController {
                     logHostEvent(opened ? "open-url" : "open-url failed: \(url)")
                 #endif
             }
-        case VELLUM_REQUEST_BEGIN_TEXT_ENTRY:
-            let text = request.text.map { String(cString: $0) } ?? ""
-            textEntry.begin(
-                text: text,
-                rect: CGRect(
-                    x: CGFloat(request.x), y: CGFloat(request.y),
-                    width: CGFloat(request.width), height: CGFloat(request.height)))
-            #if DEBUG
-                logHostEvent("begin-text-entry")
-            #endif
+        case VELLUM_REQUEST_BEGIN_TEXT_ENTRY, VELLUM_REQUEST_UPDATE_TEXT_ENTRY:
+            let rect = CGRect(
+                x: CGFloat(request.x), y: CGFloat(request.y),
+                width: CGFloat(request.width), height: CGFloat(request.height))
+            let multiline = request.haptic & UInt32(VELLUM_TEXT_ENTRY_MULTILINE) != 0
+            let fontSize = CGFloat((request.haptic >> 8) & 0xFFFF) / 10
+            if Int(request.kind) == VELLUM_REQUEST_BEGIN_TEXT_ENTRY {
+                let text = request.text.map { String(cString: $0) } ?? ""
+                textEntry.begin(text: text, rect: rect, multiline: multiline, fontSize: fontSize)
+                #if DEBUG
+                    logHostEvent("begin-text-entry")
+                #endif
+            } else {
+                textEntry.update(rect: rect, multiline: multiline, fontSize: fontSize)
+            }
         case VELLUM_REQUEST_END_TEXT_ENTRY:
             textEntry.end()
         default:

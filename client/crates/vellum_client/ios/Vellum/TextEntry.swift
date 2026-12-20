@@ -1,54 +1,56 @@
-// The native text field behind a field the library draws, so that editing it shows the
-// keyboard. The library asks for it with VELLUM_REQUEST_BEGIN_TEXT_ENTRY and puts it away with
-// VELLUM_REQUEST_END_TEXT_ENTRY; the field itself stays invisible, since the library draws the
-// text, caret and selection.
-
 import UIKit
 
-/// The Metal view handles touches for the visible field and the table beneath it.
-private final class TextEntryView: UITextView {
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        false
-    }
-}
-
-/// An invisible text view that holds the edited field's contents while the keyboard is up. It
-/// hands the whole contents to the library after each change, as `vellum_client_text` takes
-/// them, and Return to it as the Enter key, so that the library's field decides whether Return
-/// starts a new line or submits.
+/// Overlays the content of the focused field. UIKit handles selection and sends the whole
+/// text to the library after each edit, as `vellum_client_text` expects.
 final class TextEntry: NSObject, UITextViewDelegate {
-    let view: UITextView = TextEntryView(frame: .zero)
+    let view = UITextView(frame: .zero)
     /// Called with the field's whole new contents.
     var onText: ((String) -> Void)?
-    /// Called when Return is pressed.
+    /// Called when Return submits a single-line field.
     var onEnter: (() -> Void)?
 
     override init() {
         super.init()
         view.delegate = self
-        // Drawn by the library: the native view shows nothing, but stays in the window, since a
-        // hidden view cannot take the keyboard's focus.
+        view.isHidden = true
         view.backgroundColor = .clear
-        view.textColor = .clear
-        view.tintColor = .clear
+        // AMETHYST_TEXT and AMETHYST_GLOW in data/design-tokens.json.
+        view.textColor = UIColor(red: 244 / 255, green: 242 / 255, blue: 250 / 255, alpha: 1)
+        view.tintColor = UIColor(red: 151 / 255, green: 117 / 255, blue: 1, alpha: 1)
+        view.textContainerInset = .zero
+        view.textContainer.lineFragmentPadding = 0
+        view.contentInsetAdjustmentBehavior = .never
         view.autocorrectionType = .default
         view.autocapitalizationType = .sentences
-        view.isScrollEnabled = false
-        view.alpha = 0.02
     }
 
-    /// Shows the keyboard for a field at `rect`, in points, holding `text`. A field that is
-    /// already being edited keeps the keyboard, and takes the text only if it differs, so that
-    /// a layout that moves the field does not reset what the keyboard is composing.
-    func begin(text: String, rect: CGRect) {
-        view.frame = rect
+    /// Shows the field and its keyboard, or replaces the text in the active field.
+    func begin(text: String, rect: CGRect, multiline: Bool, fontSize: CGFloat) {
+        update(rect: rect, multiline: multiline, fontSize: fontSize)
         if view.text != text {
             view.text = text
             let end = (text as NSString).length
             view.selectedRange = NSRange(location: end, length: 0)
         }
+        view.isHidden = false
         if !view.isFirstResponder {
             view.becomeFirstResponder()
+        }
+    }
+
+    /// Follows the laid-out field while UIKit keeps the text and selection.
+    func update(rect: CGRect, multiline: Bool, fontSize: CGFloat) {
+        view.frame = rect
+        if view.font?.pointSize != fontSize {
+            view.font = .systemFont(ofSize: fontSize)
+        }
+        if view.isScrollEnabled != multiline {
+            view.isScrollEnabled = multiline
+        }
+        let returnKey: UIReturnKeyType = multiline ? .default : .done
+        if view.returnKeyType != returnKey {
+            view.returnKeyType = returnKey
+            view.reloadInputViews()
         }
     }
 
@@ -56,6 +58,7 @@ final class TextEntry: NSObject, UITextViewDelegate {
         if view.isFirstResponder {
             view.resignFirstResponder()
         }
+        view.isHidden = true
     }
 
     func textViewDidChange(_ textView: UITextView) {
@@ -65,7 +68,7 @@ final class TextEntry: NSObject, UITextViewDelegate {
     func textView(
         _ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String
     ) -> Bool {
-        guard text == "\n" else { return true }
+        guard text == "\n", textView.returnKeyType == .done else { return true }
         onEnter?()
         return false
     }

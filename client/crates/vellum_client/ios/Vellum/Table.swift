@@ -16,7 +16,7 @@ final class TableController: UIViewController {
     private var timer: DispatchSourceTimer?
     /// The surface last passed, so that a layout that changes nothing passes nothing.
     private var passed: (width: UInt32, height: UInt32, scale: Float, insets: UIEdgeInsets)?
-    /// The native field behind the field being edited, which shows the keyboard.
+    /// The native text view over the focused field.
     let textEntry = TextEntry()
     /// The height in points of the keyboard over the view's bottom, or 0 while it is down. The
     /// library is told it as the bottom of the safe area, so that it lays the edited field out
@@ -86,7 +86,8 @@ final class TableController: UIViewController {
                                             VELLUM_INTERFACE_MAJOR << 16 | VELLUM_INTERFACE_MINOR),
                                         launch_wait_ms: 0, host_ms: 0, recovery_reason: recoveryReason,
                                         device_model: model,
-                                        memory_bytes: ProcessInfo.processInfo.physicalMemory)
+                                        memory_bytes: ProcessInfo.processInfo.physicalMemory,
+                                        native_text_entry: 1)
                                     return vellum_client_new(&config)
                                 }
                             }
