@@ -56,11 +56,6 @@ def head(expression: str) -> str:
             "Ability::triggered(&const { Trigger::draws(Players::EachOpponent) })",
         ),
         (
-            "dogged detective",
-            1,
-            "Ability::triggered(&const { Trigger::draws_nth(Players::EachOpponent, 2) })",
-        ),
-        (
             "ainok survivalist",
             0,
             "Ability::triggered(&Trigger::TURNED_FACE_UP)",
@@ -90,6 +85,16 @@ def test_trigger_expression(
 ) -> None:
     raw, build = fixture_trigger(cards, name, index)
     assert head(triggered(raw, build).expression()) == builder
+
+
+def test_opponent_nth_draw_trigger_in_graveyard(cards: dict[str, Json]) -> None:
+    raw, build = fixture_trigger(cards, "dogged detective", 1)
+    assert rejected_kind(raw, build) == "ability.zone@graveyard"
+    in_graveyard = {**raw, "trigger_zones": ["Graveyard"]}
+    assert head(triggered(in_graveyard, build).expression()) == (
+        "Ability::triggered(&const { Trigger::draws_nth(Players::EachOpponent, 2) })"
+        ".in_graveyard()"
+    )
 
 
 def test_optional_face_up_is_a_may(cards: dict[str, Json]) -> None:
