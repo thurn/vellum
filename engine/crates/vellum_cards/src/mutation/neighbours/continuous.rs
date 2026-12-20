@@ -1,9 +1,9 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, AbilitySources, BlockedBy, ChosenKind, Condition, CounterKind, Draws,
-    Duration, Filter, Governed, LayerSpec, ManaCost, Modification, Objects, Replaced, Replacement,
-    Rewrite, RuleChange, Types, When, Zone,
+    Ability, AbilitySources, BlockedBy, ChosenKind, Condition, CounterKind, Draws, Duration,
+    Filter, Governed, LayerSpec, ManaCost, Modification, Objects, Replaced, Replacement, Rewrite,
+    RuleChange, Types, When, Zone,
 };
 
 use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
