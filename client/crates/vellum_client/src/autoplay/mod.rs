@@ -46,7 +46,7 @@ pub use driven::{Driven, Opens};
 
 pub use recording::{NAME as RECORDING_NAME, default_dir as default_recording_dir};
 pub use soft_lock::{HAND_OVER_ACTIONS, SOFT_LOCK, SOFT_LOCK_TICKS, SoftLock};
-pub use start::Start;
+pub use start::{Start, batch};
 
 use std::fmt;
 use std::panic::{AssertUnwindSafe, catch_unwind};

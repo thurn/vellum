@@ -2,10 +2,11 @@
 binaries the client product links."""
 
 import subprocess
+import sys
 import threading
 from collections.abc import Iterator
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -190,17 +191,89 @@ def test_a_failed_recording_stops_the_listing_before_vellum_runs(
     assert started == [[recorder]]
 
 
+@pytest.fixture
+def workers() -> Iterator[Mock]:
+    # Run a real pipe in both directions. The game with seed 2 fails normally, and the
+    # game with seed 3 exits without a reply, leaving the previous game's stderr behind.
+    script = """
+import json, sys
+for line in sys.stdin:
+    seed, deck, seat = line.split()
+    print("diagnostic " + seed, file=sys.stderr, flush=True)
+    if seed == "3":
+        sys.exit(17)
+    key = "Err" if seed == "2" else "Ok"
+    print(json.dumps({key: line.strip()}), flush=True)
+"""
+    popen = subprocess.Popen
+    with patch.object(
+        subprocess,
+        "Popen",
+        side_effect=lambda command, **options: popen(
+            [sys.executable, "-c", script], **options
+        ),
+    ) as started:
+        yield started
+    for call in started.call_args_list:
+        assert call.args[0] == [str(autoplay.BINARY), "--autoplay-batch"]
+
+
 @pytest.mark.parametrize("family", [autoplay.REGRESSION, autoplay.EXPLORE])
-def test_an_autoplay_game_runs_only_vellum(
-    family: str, monkeypatch: pytest.MonkeyPatch
+def test_twenty_games_share_one_worker(family: str, workers: Mock) -> None:
+    checks = [autoplay.name(family, i, autoplay.DECKS[0], i % 2) for i in range(4, 24)]
+    with patch.object(autoplay, "report") as report:
+        assert not autoplay.run_all(checks, granted=lambda: 1)
+    assert workers.call_count == 1
+    assert [call.args[0] for call in report.call_args_list] == [
+        [Result(check, "pass")] for check in checks
+    ]
+
+
+def test_only_a_crash_restarts_the_worker(workers: Mock) -> None:
+    deck = autoplay.DECKS[0]
+    checks = [autoplay.name(autoplay.EXPLORE, seed, deck, 1) for seed in range(1, 5)]
+    reported: list[Result] = []
+    with patch.object(autoplay, "report", reported.extend):
+        assert autoplay.run_all(checks, granted=lambda: 1)
+    assert workers.call_count == 2
+    first, failed, crashed, last = reported
+    assert first == Result(checks[0], "pass")
+    assert failed == Result(checks[1], "fail", f"diagnostic 2\n2 {deck} 1")
+    assert crashed.check == checks[2] and crashed.outcome == "fail"
+    assert crashed.message.startswith("diagnostic 3\n")
+    assert "exit 17" in crashed.message
+    assert f"vellum --autoplay 3 --deck {deck} --seat 1" in crashed.message
+    assert last == Result(checks[3], "pass")
+
+
+def test_batch_follows_the_cores_file(
+    workers: Mock, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    started: list[list[str]] = []
+    grant: Path = tmp_path / "cores"
+    grant.write_text("1")
+    monkeypatch.setenv("IGNITE_CORES_FILE", str(grant))
+    checks = [
+        autoplay.name(autoplay.REGRESSION, i, autoplay.DECKS[0], 0)
+        for i in range(4, 12)
+    ]
+    reported: list[str] = []
 
-    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
-        started.append(command)
-        return subprocess.CompletedProcess[str](command, 0, "", "")
+    def report(results: list[Result]) -> None:
+        (result,) = results
+        reported.append(result.check)
+        if len(reported) == 1:
+            assert workers.call_count == 1
+            grant.write_text("3")
+        elif len(reported) == 2:
+            grant.write_text("1")
+        elif len(reported) > 4:
+            # The three games already dispatched have ended. Only one worker remains.
+            assert (
+                sum(not call.kwargs["stderr"].closed for call in workers.call_args_list)
+                == 1
+            )
 
-    monkeypatch.setattr(subprocess, "run", run)
-    check = autoplay.name(family, 7, autoplay.DECKS[0], 1)
-    assert autoplay.run(check).outcome == "pass"
-    assert [command[0] for command in started] == [str(autoplay.BINARY)]
+    with patch.object(autoplay, "report", report):
+        assert not autoplay.run_all(checks)
+    assert sorted(reported) == sorted(checks)
+    assert workers.call_count == 3

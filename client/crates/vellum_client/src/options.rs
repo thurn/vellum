@@ -128,6 +128,8 @@ pub struct Options {
     /// result and exit, with this seed (`--autoplay`, `crate::autoplay`). It plays `deck`, or
     /// starts at `autoplay_scenario`.
     pub autoplay: Option<u64>,
+    /// Play one deck game per line of standard input (`--autoplay-batch`).
+    pub autoplay_batch: bool,
     /// With `autoplay`, the card and the name of its spec moment the run starts at in place of
     /// a deck's game (`--scenario <card>/<scenario>`).
     pub autoplay_scenario: Option<(String, String)>,
@@ -166,14 +168,8 @@ pub const WINDOWLESS_SCALE: u8 = if cfg!(target_os = "macos") { 2 } else { 1 };
 pub const TOOLS: bool = cfg!(feature = "tools");
 
 impl Options {
-    /// Reads `arguments`, the command line after the program's name. With `tools` false, as in
-    /// a release build, the options of `TOOLS` are not options and `VELLUM_IMAGES` is ignored.
-    ///
-    /// # Errors
-    ///
-    /// When an argument is not an option, or an option's value is missing or malformed.
-    pub fn parse(arguments: &[String], tools: bool) -> Result<Self, String> {
-        let mut options = Self {
+    fn defaults() -> Self {
+        Self {
             fixture: None,
             replay: None,
             pause_at: None,
@@ -197,6 +193,7 @@ impl Options {
             probe: None,
             images: ImageOrigin::Live,
             autoplay: None,
+            autoplay_batch: false,
             autoplay_scenario: None,
             autoplay_reorder: false,
             completion_list: false,
@@ -205,7 +202,17 @@ impl Options {
             exit_at_first_frame: false,
             #[cfg(feature = "tools")]
             crash_test: None,
-        };
+        }
+    }
+
+    /// Reads `arguments`, the command line after the program's name. With `tools` false, as in
+    /// a release build, the options of `TOOLS` are not options and `VELLUM_IMAGES` is ignored.
+    ///
+    /// # Errors
+    ///
+    /// When an argument is not an option, or an option's value is missing or malformed.
+    pub fn parse(arguments: &[String], tools: bool) -> Result<Self, String> {
+        let mut options = Self::defaults();
         let mut images = None;
         let mut rest = arguments.iter();
         while let Some(option) = rest.next() {
@@ -246,6 +253,9 @@ impl Options {
                 }
                 "--probe" if tools => options.probe = Some(verdict(&value()?)?),
                 "--images" if tools => images = Some(value()?),
+                "--autoplay-batch" if tools && arguments.len() == 1 => {
+                    options.autoplay_batch = true;
+                }
                 "--autoplay" if tools => options.autoplay = Some(seed(&value()?)?),
                 "--scenario" if tools => options.autoplay_scenario = Some(scenario(&value()?)?),
                 "--reorder" if tools => options.autoplay_reorder = true,
@@ -415,6 +425,9 @@ pub fn usage(tools: bool) -> String {
             "  --autoplay <seed>                                play --deck by random input, check, exit",
         );
         lines.push(
+            "  --autoplay-batch                                 read seed deck seat lines, write JSON results",
+        );
+        lines.push(
             "  --scenario <card>/<scenario>                     --autoplay from a spec moment, not --deck",
         );
         lines.push(
@@ -494,7 +507,7 @@ pub(crate) fn deck(key: &str) -> Result<String, String> {
 }
 
 /// A game's seed (`--seed`).
-fn seed(text: &str) -> Result<u64, String> {
+pub(crate) fn seed(text: &str) -> Result<u64, String> {
     text.parse()
         .map_err(|_| format!("--seed {text}: a seed is a whole number"))
 }
@@ -512,7 +525,7 @@ fn scenario(text: &str) -> Result<(String, String), String> {
 }
 
 /// The human's seat in an `--autoplay` run (`--seat`): 0 or 1.
-fn seat(text: &str) -> Result<u8, String> {
+pub(crate) fn seat(text: &str) -> Result<u8, String> {
     match text {
         "0" => Ok(0),
         "1" => Ok(1),

@@ -8,11 +8,14 @@ import re
 import secrets
 import subprocess
 import sys
+import tempfile
 import time
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from contextlib import ExitStack
 from pathlib import Path
+from typing import IO
 
 from .. import paths, system
 from . import Listed, Result, listed, report
@@ -188,32 +191,74 @@ def run_completions(names: list[str]) -> bool:
     return run_all(names, lambda name: run_completion(name, plays[name]))
 
 
-def run(check: str) -> Result:
+def _game(check: str) -> tuple[str, str, str]:
     match = re.fullmatch(r"(client-autoplay(?:-explore)?):(\d+)/([a-z-]+)/(0|1)", check)
     if not match or match[3] not in DECKS or int(match[2]) >= 2**64:
         raise ValueError(f"invalid autoplay check: {check}")
-    command = [
-        str(BINARY),
-        "--autoplay",
-        match[2],
-        "--deck",
-        match[3],
-        "--seat",
-        match[4],
-    ]
-    result = subprocess.run(
-        command,
-        cwd=paths.REPO / "client",
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
-    if result.returncode:
-        output = (result.stderr + result.stdout).strip()
-        return Result(check, "fail", output or f"Command failed: {' '.join(command)}")
-    return Result(check, "pass")
+    return match[2], match[3], match[4]
+
+
+class Worker:
+    """One game at a time, so even an abrupt exit identifies exactly one failed check."""
+
+    def __init__(self) -> None:
+        self.child: ExitStack[bool | None] = ExitStack()
+        self.process: subprocess.Popen[str] | None = None
+        # A file lets a panic write more than a pipe buffer before the worker replies.
+        self.errors: IO[bytes] = tempfile.TemporaryFile()
+
+    def close(self) -> None:
+        # Closing stdin ends the batch. Popen then waits for the child.
+        self.child.close()
+        self.errors.close()
+
+    def play(self, check: str) -> Result:
+        seed, deck, seat = _game(check)
+        self.errors.seek(0)
+        self.errors.truncate()
+        process = self.process
+        if process is None or process.poll() is not None:
+            self.child.close()
+            process = subprocess.Popen(
+                [str(BINARY), "--autoplay-batch"],
+                cwd=paths.REPO / "client",
+                bufsize=0,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=self.errors,
+                encoding="utf-8",
+                errors="replace",
+            )
+            self.process = self.child.enter_context(process)
+        request, reply = process.stdin, process.stdout
+        assert request is not None and reply is not None
+        try:
+            request.write(f"{seed} {deck} {seat}\n")
+            request.flush()
+            line = reply.readline()
+            if not line:
+                raise EOFError("worker exited without a result")
+            match json.loads(line):
+                case {"Ok": str()}:
+                    return Result(check, "pass")
+                case {"Err": str(message)}:
+                    failure = message
+                case _:
+                    raise ValueError(f"invalid worker reply: {line.strip()}")
+        except (EOFError, OSError, ValueError) as error:
+            # Never replay an in-flight game and risk hiding a crash. Replace this worker
+            # on the next check, including when its stream lost synchronization.
+            if not isinstance(error, EOFError):
+                process.kill()
+            self.child.close()
+            self.process = None
+            failure = (
+                f"{error} (exit {process.returncode})\n"
+                f"repeat: vellum --autoplay {seed} --deck {deck} --seat {seat}"
+            )
+        self.errors.seek(0)
+        diagnostics = self.errors.read().decode("utf-8", errors="replace")
+        return Result(check, "fail", (diagnostics + failure).strip())
 
 
 def _cores() -> int:
@@ -233,7 +278,7 @@ GRANT_POLL: float = 1.0
 
 def run_all(
     checks: list[str],
-    play: Callable[[str], Result] = run,
+    play: Callable[[str], Result] | None = None,
     granted: Callable[[], int] = _cores,
     poll: float = GRANT_POLL,
 ) -> bool:
@@ -259,23 +304,43 @@ def run_all(
     gives the game's wall time, so the saved output shows which games were slow.
     """
     pending = deque(checks)
-    running: set[Future[tuple[Result, float]]] = set()
+    running: dict[Future[tuple[Result, float]], Worker | None] = {}
+    idle: list[Worker] = []
     failed = False
     ended = 0
 
-    def timed(check: str) -> tuple[Result, float]:
+    def timed(check: str, game: Callable[[str], Result]) -> tuple[Result, float]:
         began = time.monotonic()
-        result = play(check)
+        result = game(check)
         return result, time.monotonic() - began
 
     # The pool makes a thread only when no idle one is free, so it holds about as many threads
     # as the largest grant, not one per check.
-    with ThreadPoolExecutor(max_workers=max(1, len(checks))) as pool:
+    with (
+        ExitStack() as workers,
+        ThreadPoolExecutor(max_workers=max(1, len(checks))) as pool,
+    ):
         while pending or running:
-            while pending and len(running) < granted():
-                running.add(pool.submit(timed, pending.popleft()))
-            done, running = wait(running, timeout=poll, return_when=FIRST_COMPLETED)
+            limit = granted()
+            # Let games finish if the grant falls, then retire surplus workers.
+            while idle and len(running) + len(idle) > limit:
+                idle.pop().close()
+            while pending and len(running) < limit:
+                worker = None
+                game = play
+                if game is None:
+                    if not idle:
+                        new = Worker()
+                        workers.callback(new.close)
+                        idle.append(new)
+                    worker = idle.pop()
+                    game = worker.play
+                running[pool.submit(timed, pending.popleft(), game)] = worker
+            done, _ = wait(running, timeout=poll, return_when=FIRST_COMPLETED)
             for future in done:
+                worker = running.pop(future)
+                if worker is not None:
+                    idle.append(worker)
                 result, seconds = future.result()
                 report([result])
                 ended += 1

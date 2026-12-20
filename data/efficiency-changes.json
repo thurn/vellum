@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite reuses client processes across autoplay games so each worker loads the embedded data once.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite saves each Windows test crate’s result during native sweeps so retries can skip crates that passed with unchanged inputs.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -2737,13 +2742,13 @@
     "expect": "down"
   },
   {
-    "label": "Phase card ingest reuses completed checkpoints when Ignite changes the Rust test thread count between runs.",
-    "metric": "bead.agent-minutes",
+    "label": "Multi-crate `client-corpus-coverage` runs now batch crates into a single `record --cards` and `client corpus --against --signatures` pass (chunked below Windows command-line limits) and attribute missing signatures and faults back to each crate, `client/crates/vellum_inspect` stores 32-byte SHA-256 shape digests in the baseline snapshot instead of raw signature bytes and parallelizes `corpus::shapes_for` across `runner::spread`, and `ignite/checks/client.toml` sets `grows = true` on `client-corpus-coverage`. On Dec 20, 2026 across 5 crates (`cards_1993`, `cards_2010`, `cards_2020_h1`, `cards_2024_h1`, `cards_2026_q4`; 143 audited cards, 2,312 recordings), the baseline snapshot shrank from 46,529,629 B to 231,644 B (200.9x smaller), empty `client --signatures` load dropped from 2.803 s wall / 2.794 s CPU to 0.017 s wall / 0.009 s CPU, `inspect` dropped from 26.000 s wall / 25.892 s CPU (serial per-crate) to 5.936 s wall / 14.554 s CPU on 4 cores (15.483 s wall / 13.151 s CPU on 1 core), and combined cold-record + inspect wall time dropped from 46.765 s to 22.986 s (-50.8%; CPU 84.870 s to 73.406 s, -13.5%) with identical per-crate verdicts.",
+    "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
-    "label": "Multi-crate `client-corpus-coverage` runs now batch crates into a single `record --cards` and `client corpus --against --signatures` pass (chunked below Windows command-line limits) and attribute missing signatures and faults back to each crate, `client/crates/vellum_inspect` stores 32-byte SHA-256 shape digests in the baseline snapshot instead of raw signature bytes and parallelizes `corpus::shapes_for` across `runner::spread`, and `ignite/checks/client.toml` sets `grows = true` on `client-corpus-coverage`. On Dec 20, 2026 across 5 crates (`cards_1993`, `cards_2010`, `cards_2020_h1`, `cards_2024_h1`, `cards_2026_q4`; 143 audited cards, 2,312 recordings), the baseline snapshot shrank from 46,529,629 B to 231,644 B (200.9x smaller), empty `client --signatures` load dropped from 2.803 s wall / 2.794 s CPU to 0.017 s wall / 0.009 s CPU, `inspect` dropped from 26.000 s wall / 25.892 s CPU (serial per-crate) to 5.936 s wall / 14.554 s CPU on 4 cores (15.483 s wall / 13.151 s CPU on 1 core), and combined cold-record + inspect wall time dropped from 46.765 s to 22.986 s (-50.8%; CPU 84.870 s to 73.406 s, -13.5%) with identical per-crate verdicts.",
-    "metric": "ignite.cpu-per-work",
+    "label": "Phase card ingest reuses completed checkpoints when Ignite changes the Rust test thread count between runs.",
+    "metric": "bead.agent-minutes",
     "expect": "down"
   }
 ]

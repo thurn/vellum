@@ -48,6 +48,13 @@ fn main() -> ExitCode {
         };
     }
     #[cfg(feature = "tools")]
+    if options.autoplay_batch {
+        return match vellum_client::autoplay::batch() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => failed(&error.to_string()),
+        };
+    }
+    #[cfg(feature = "tools")]
     if let Some(seed) = options.autoplay {
         return autoplay(&options, seed);
     }

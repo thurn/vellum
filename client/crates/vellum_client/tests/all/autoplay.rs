@@ -585,3 +585,33 @@ fn completion_list_reports_a_recording_error_even_when_there_are_no_views() {
     assert!(output.stdout.is_empty());
     assert!(String::from_utf8_lossy(&output.stderr).contains("could not record the moment"));
 }
+
+#[test]
+fn autoplay_batch_reports_each_game_even_after_a_bad_seat() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vellum"))
+        .arg("--autoplay-batch")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"1 forgetful-fish 2\n1 forgetful-fish 0\n")
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let replies: Vec<Result<String, String>> = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(replies.len(), 2);
+    assert!(replies[0].as_ref().unwrap_err().contains("--seat 2"));
+    let report = replies[1].as_ref().unwrap();
+    assert!(report.contains("vellum --autoplay 1 --deck forgetful-fish --seat 0"));
+}

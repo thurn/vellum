@@ -2,6 +2,12 @@
 //! moment and played until the viewer's first decision there has been finished.
 
 use std::fmt;
+use std::io::{self, Write};
+
+use vellum_session::Seat;
+
+use super::{REGULAR_WINDOW, Run, command};
+use crate::options;
 
 /// Where a run's game starts.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,4 +48,43 @@ impl fmt::Display for Start {
             Self::Scenario { card, scenario } => write!(f, "--scenario {card}/{scenario}"),
         }
     }
+}
+
+/// Plays one `seed deck seat` line at a time for Ignite. Each game gets a fresh client and
+/// session, while `crate::data::embedded` shares the parsed client data across games.
+/// Each reply is the JSON encoding of the single game's `Result`, including its repeat command.
+///
+/// # Errors
+///
+/// Returns an error if the stream breaks. A failed game gets its own reply like any other.
+pub fn batch() -> io::Result<()> {
+    let mut out = io::stdout().lock();
+    for line in io::stdin().lines() {
+        let result = game(&line?).and_then(|run| command(&run, false));
+        serde_json::to_writer(&mut out, &result)?;
+        writeln!(out)?;
+        out.flush()?;
+    }
+    Ok(())
+}
+
+fn game(line: &str) -> Result<Run, String> {
+    let mut fields = line.split_whitespace();
+    let (Some(seed), Some(deck), Some(seat), None) =
+        (fields.next(), fields.next(), fields.next(), fields.next())
+    else {
+        return Err("expected <seed> <deck> <seat>".to_owned());
+    };
+    Ok(Run {
+        seed: options::seed(seed)?,
+        start: Start::Deck {
+            deck: options::deck(deck)?,
+        },
+        seat: if options::seat(seat)? == 0 {
+            Seat::P0
+        } else {
+            Seat::P1
+        },
+        size: REGULAR_WINDOW,
+    })
 }
