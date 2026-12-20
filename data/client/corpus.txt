@@ -2,6 +2,8 @@ a-little-chat/a-creature-with-power-zero-cannot-pay-casualty
 a-little-chat/casualty-a-little-chat-sacrifices-a-creature-to-copy-the-spell-so-both-dig
 a-little-chat/casualty-copy-resolves-first-and-both-dig-0
 a-little-chat/casualty-copy-resolves-first-and-both-dig-ways-0
+a-little-chat/puts-the-last-card-in-hand
+a-little-chat/shark-typhoon-triggers-only-once-for-a-spell-with-casualty
 a-little-chat/without-casualty-a-little-chat-digs-once
 aangs-iceberg/a-creature-that-just-entered-can-pay-for-waterbend
 aangs-iceberg/a-creature-that-just-entered-can-pay-for-waterbend-pass
@@ -53,8 +55,11 @@ abomination/blocked-by-a-green-and-white-creature-triggers-once
 abomination/blocked-by-a-green-creature-destroys-it-at-end-of-combat
 abomination/blocked-by-two-green-creatures-destroys-both-at-end-of-combat
 abomination/blocking-a-white-creature-destroys-it-at-end-of-combat
+abomination/destroys-a-green-blocker-that-became-black-after-blocking
 abomination/removed-after-blocking-still-destroys-the-attacker
 abomination/s-destruction-can-be-regenerated
+abundant-countryside/a-changeling-becomes-only-a-coward-until-the-turn-ends
+abundant-countryside/a-changeling-spell-qualifies-for-cavern-of-souls-mana-before-it-enters
 abundant-countryside/a-creature-payment-can-leave-abundant-countryside-untapped
 abundant-countryside/a-creature-payment-can-leave-abundant-countryside-untapped-pass
 abundant-countryside/ability-2
@@ -123,7 +128,9 @@ acererak-the-archlich/generated-34-attack-a-player-with-less-life
 acererak-the-archlich/generated-35-play-another-permanent-beside-enters-trigger-on-the-battlefield
 acererak-the-archlich/generated-4-cast-from-hand
 acererak-the-archlich/generated-9-play-a-land-on-the-battlefield
+acidic-sliver/becomes-a-coward-but-still-grants-its-ability-to-slivers
 acidic-sliver/non-sliver-permanent-does-not-gain-the-ability
+ad-nauseam/counts-only-the-two-blue-symbols-in-braingeyser
 ad-nauseam/may-go-on-at-a-life-total-below-zero-and-loses-afterwards
 ad-nauseam/three-reveals-then-the-player-stops
 ad-nauseam/three-reveals-then-the-player-stops-0
@@ -132,12 +139,14 @@ ad-nauseam/three-reveals-then-the-player-stops-yes-3
 adaptive-automaton/becomes-the-chosen-type-and-buffs-other-creatures-of-it
 adaptive-automaton/choosing-goblin-buffs-other-goblins-and-not-another-construct
 adaptive-automaton/choosing-goblin-buffs-other-goblins-and-not-another-construct-0
+adaptive-automaton/offers-only-creature-types-as-it-enters
 adaptive-shimmerer/generated-1-cast-from-hand
 adeline-resplendent-cathar/a-token-created-attacking-deals-combat-damage
 adeline-resplendent-cathar/adelines-human-arrives-attacking
 adeline-resplendent-cathar/adelines-human-attacks-a-planeswalker
 adeline-resplendent-cathar/adelines-human-attacks-a-planeswalker-ask-2
 adeline-resplendent-cathar/adelines-human-attacks-a-planeswalker-ask-3
+adventurous-eater-have-a-bite/a-creature-without-a-prepare-spell-creates-no-copy-at-skycoach-waypoint
 adventurous-eater-have-a-bite/a-prepared-permanent-gets-a-new-copy-when-it-phases-in
 adventurous-eater-have-a-bite/a-prepared-permanent-retains-its-spell-after-it-stops-being-a-creature
 adventurous-eater-have-a-bite/a-token-copy-enters-prepared-and-its-originals-copy-ceases-to-exist
@@ -151,6 +160,7 @@ adventurous-eater-have-a-bite/have-a-bite-remains-on-the-stack-when-adventurous-
 adventurous-eater-have-a-bite/have-a-bite-remains-on-the-stack-when-adventurous-eater-leaves-1
 adventurous-eater-have-a-bite/in-the-graveyard-adventurous-eater-is-not-a-sorcery-card
 adventurous-eater-have-a-bite/losing-all-abilities-does-not-unprepare-adventurous-eater
+adventurous-eater-have-a-bite/preparing-adventurous-eater-again-leaves-just-one-have-a-bite
 adventurous-eater-have-a-bite/the-inset-is-a-card-name-a-player-can-choose
 adventurous-eater-have-a-bite/the-new-controller-can-cast-an-existing-prepare-spell-copy
 aerial-doombot/ability-0
@@ -160,6 +170,10 @@ aerial-doombot/powers-up-for-5-the-turn-it-entered
 aerial-doombot/stops-main
 aerial-doombot/stops-their-end
 aerial-formation/cast-for-free-still-pays-2u-for-a-second-target
+aerial-formation/chalice-on-one-counters-aerial-formation-even-when-it-costs-four
+aerial-formation/fork-keeps-two-targets-for-aerial-formation-and-changes-one
+aerial-formation/fork-keeps-two-targets-for-aerial-formation-and-changes-one-ask-3
+aerial-formation/still-boosts-its-remaining-legal-target
 aerial-formation/with-one-target-gives-11-and-flying-until-end-of-turn
 aerial-formation/with-one-target-gives-11-and-flying-until-end-of-turn-0
 aerial-formation/with-two-targets-costs-2uu
@@ -208,6 +222,9 @@ agathas-soul-cauldron/noncreature-permanents-do-not-get-the-mana-spending-rule-p
 agathas-soul-cauldron/removing-a-counter-removes-the-ability-but-not-the-activation-on-the-stack
 agathas-soul-cauldron/stops-main
 agathas-soul-cauldron/stops-their-end
+agathas-soul-cauldron/the-cauldron-lends-griselbrands-draw-ability-but-not-flying-or-lifelink
+agathas-soul-cauldron/the-cauldron-lends-griselbrands-draw-ability-but-not-flying-or-lifelink-next-turn
+agathas-soul-cauldron/the-cauldron-lends-griselbrands-draw-ability-but-not-flying-or-lifelink-pass
 agathas-soul-cauldron/two-cauldrons-lend-only-from-their-own-exiled-cards
 agathas-soul-cauldron/two-cauldrons-lend-only-from-their-own-exiled-cards-next-turn
 agathas-soul-cauldron/two-cauldrons-lend-only-from-their-own-exiled-cards-pass
@@ -403,7 +420,6 @@ ammit-eternal/deals-3-damage-unblocked-and-removes-both-1-1-counters
 ammit-eternal/makes-the-defending-player-lose-3-life-once-before-combat-damage
 ammit-eternal/shrinks-when-an-opponent-casts-lightning-bolt
 anarchist/generated-1-cast-from-hand
-anarchist/generated-2-play-a-land-on-the-battlefield
 anarchist/generated-3-play-another-permanent-beside-enters-trigger-on-the-battlefield
 anarchist/generated-4-cast-from-hand-with-a-graveyard-target
 anarchist/generated-4-cast-from-hand-with-a-graveyard-target-0
@@ -974,6 +990,12 @@ bogslithers-embrace/generated-7-unavailable-from-hand-without-targets
 bogslithers-embrace/may-blight-a-creature-the-counter-kills
 bogslithers-embrace/s-1-1-counter-cancels-a-11-counter
 bojuka-bog/an-untapped-bog-pays-for-a-black-spell
+boldwyr-intimidator/a-new-warrior-attacks-past-a-new-coward
+boldwyr-intimidator/a-new-warrior-attacks-past-a-new-coward-0
+boldwyr-intimidator/a-new-warrior-attacks-past-a-new-coward-2
+boldwyr-intimidator/a-new-warrior-attacks-past-a-new-coward-bounced-0
+boldwyr-intimidator/a-new-warrior-attacks-past-a-new-coward-bounced-2
+boldwyr-intimidator/a-new-warrior-attacks-past-a-new-coward-pass
 bolt-bend/cant-target-a-spell-with-two-targets
 bolt-bend/cant-target-a-spell-with-two-targets-5
 bolt-bend/changes-the-target-of-an-opponents-activated-ability
@@ -2466,7 +2488,6 @@ fertile-imagination/naming-creature-makes-two-saprolings-per-creature-card
 fertile-imagination/naming-creature-makes-two-saprolings-per-creature-card-0
 fertile-imagination/naming-creature-makes-two-saprolings-per-creature-card-ask-1
 field-of-the-dead/generated-1-play-from-hand
-field-of-the-dead/generated-3-cast-wetland-sambar-paying-beside-island
 field-of-the-dead/generated-4-play-a-land-on-the-battlefield
 field-of-the-dead/generated-5-play-from-hand-with-filter-partners
 field-of-the-dead/generated-7-play-from-hand-with-two-22-creatures-of-the-same-name
@@ -2629,7 +2650,6 @@ flow-state/takes-one-with-an-empty-graveyard
 flow-state/takes-one-with-an-empty-graveyard-0
 flow-state/takes-one-with-an-empty-graveyard-ask-2
 flow-state/takes-one-with-only-a-sorcery
-flow-state/takes-the-last-card-with-both-types
 flow-state/takes-the-last-two-cards-with-both-types
 flow-state/takes-two-with-an-instant-and-a-sorcery
 flow-state/takes-two-with-an-instant-and-a-sorcery-0
@@ -3213,10 +3233,8 @@ hedge-maze/generated-1-play-from-hand-0
 hedge-maze/generated-10-play-another-permanent-beside-enters-trigger-on-the-battlefield
 hedge-maze/generated-2-play-from-hand
 hedge-maze/generated-5-cast-wetland-sambar-paying-beside-island
-hedge-maze/generated-6-cast-wetland-sambar-paying-beside-plains
 hedge-maze/generated-7-play-a-land-on-the-battlefield
 hedge-maze/generated-8-spend-blue-mana-on-aerial-doombot-on-the-battlefield
-hedge-maze/generated-9-spend-green-mana-on-llanowar-elves-on-the-battlefield
 heliod-sun-crowned/a-hybrid-mana-symbol-counts-toward-heliods-devotion-once
 heliod-sun-crowned/a-white-permanent-dying-in-combat-takes-heliod-out-of-the-attack
 heliod-sun-crowned/a-white-permanent-dying-in-combat-takes-heliod-out-of-the-attack-pass
@@ -5625,6 +5643,14 @@ skullclamp/on-young-pyromancers-token-with-blood-artist-triggers-both-pass
 skycloud-expanse/generated-1-play-from-hand
 skycloud-expanse/generated-2-cast-wetland-sambar-paying-beside-island
 skycloud-expanse/generated-3-cast-wetland-sambar-paying-beside-plains
+skycoach-waypoint/ability-1
+skycoach-waypoint/pays-for-an-artifact
+skycoach-waypoint/pays-for-an-artifact-next-turn
+skycoach-waypoint/pays-for-an-artifact-pass
+skycoach-waypoint/prepares-a-second-have-a-bite-after-the-first-is-cast
+skycoach-waypoint/prepares-a-second-have-a-bite-after-the-first-is-cast-2
+skycoach-waypoint/stops-main
+skycoach-waypoint/stops-their-end
 skyknight-squire/the-squires-own-entering-gives-it-no-counter
 skyknight-squire/the-third-counter-gives-the-squire-flying-and-the-knight-type
 slickshot-show-off/gets-20-only-from-noncreature-spells
