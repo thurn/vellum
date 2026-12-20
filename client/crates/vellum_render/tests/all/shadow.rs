@@ -347,7 +347,7 @@ fn with_permanent(renderer: &mut Renderer, x: f32, records: &[(Band, Draw)]) -> 
 
 // Layout sees only the cards. Render both windows to check that each
 // train turns on approach and disappears beneath enamel before a card
-// reaches it. A dark shadow alone cannot turn brass into green enamel.
+// reaches it. A dark shadow alone cannot turn brass into violet enamel.
 #[test]
 fn each_rack_covers_its_wheels_as_a_row_grows_and_reopens_as_it_shrinks() {
     let mut renderer = enhanced();
@@ -384,7 +384,7 @@ fn each_rack_covers_its_wheels_as_a_row_grows_and_reopens_as_it_shrinks() {
                 if before[0] > before[2].saturating_add(18) {
                     brass += 1;
                     let after = closed.at(x, y);
-                    assert!(after[1] > after[0], "uncovered at {x},{y}: {after:?}");
+                    assert!(after[2] > after[0], "uncovered at {x},{y}: {after:?}");
                 }
             }
         }

@@ -2,6 +2,20 @@
 //! (docs/vellum-3d.md, "The frame"). It has two parts, built together: the resolved elements,
 //! which the interface checks and agent tools read, and the draw list, which the renderer reads.
 
+/// Distance from the centre of the reference clockwork table to each winding button.
+pub const CLOCKWORK_AXLE: f32 = 458.;
+
+/// Fits the clockwork to the table plane. The two wheel trains translate as units on
+/// wide tables so the space between them can grow without stretching the teeth.
+/// Returns the scale, the outward shift in model units and the table half height.
+#[must_use]
+pub fn clockwork_fit(m: glam::Mat4) -> (f32, f32, f32) {
+    let width = (m.w_axis.w / m.x_axis.x).abs();
+    let height = (m.w_axis.w / m.y_axis.y).abs();
+    let scale = (height / 265.).clamp(width / 1200., width / 515.);
+    (scale, width / scale - 515., height)
+}
+
 mod backdrop;
 mod builder;
 mod draw;
@@ -414,6 +428,10 @@ pub struct Frame {
     /// the console's `background <name>` chose. `FrameBuilder::new` keeps it. The renderer keeps one built scene and builds
     /// another when this or `tier` changes.
     pub table_scene: TableScene,
+    /// Horizontal positions of gaps between adjacent seats in each row, in table units.
+    pub table_gaps: [[Option<f32>; 2]; 2],
+    /// Extra rotation in radians from winding the left and right wheels.
+    pub winding: [f32; 2],
     /// Whether this frame contains continuous ambient animation (such as procedural combat
     /// plasma) that should keep live displays ticking even when finite scripts are at rest.
     pub ambient_motion: bool,
@@ -530,6 +548,8 @@ impl Frame {
             bands: [0; BANDS + 1],
             tier: Tier::Baseline,
             table_scene: TableScene::default(),
+            table_gaps: [[None; 2]; 2],
+            winding: [0.; 2],
             ambient_motion: false,
             motion: MotionPreference::Full,
             colours: Colours::Default,

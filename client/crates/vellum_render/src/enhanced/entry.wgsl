@@ -19,6 +19,8 @@ struct Lit {
     flash_color: vec4<f32>,
     // Signed rack displacements in model units and clock angle in radians.
     travel: vec4<f32>,
+    gaps: vec4<f32>,
+    wheels: vec4<f32>,
     held: vec4<f32>,
     across: vec4<f32>,
     along: vec4<f32>,

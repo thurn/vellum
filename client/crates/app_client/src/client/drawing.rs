@@ -80,6 +80,7 @@ impl Client {
         // The flat layer is placed for the table's camera, so the frame takes it even when no
         // game view writes the table, as on the start screen (the "layer drawn" check).
         builder.camera(self.show.table().camera().view_projection);
+        self.table_scenes.write(now, &mut builder);
         builder.sounds(refusal(&mut self.features));
         write_table(
             &mut self.show,

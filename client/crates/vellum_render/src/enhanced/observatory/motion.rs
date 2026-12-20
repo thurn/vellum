@@ -68,11 +68,12 @@ impl Scene {
             }
             return [0.; 4];
         };
+        let (_, shift, _) = kit_frame::frame::clockwork_fit(frame.view_projection);
+        let target = demand(frame, scale, z, shift);
         if frame.reduced_motion() {
             self.motion.previous = None;
-            return [-STROKE, STROKE, 0., 0.];
+            return [-target[0], target[1], 0., 0.];
         }
-        let target = demand(frame, scale, z);
         let first = frame.bands[Band::TableMarks as usize] as usize;
         let end = frame.bands[Band::RaisedMarks as usize] as usize;
         let clock = frame.draws[first..end]
@@ -113,7 +114,7 @@ impl Scene {
 // viewing rays so that a tapped card gets room for its long edge.
 // The inverse projection gives the eye (or a direction for an overhead
 // orthographic view) in homogeneous coordinates.
-fn demand(frame: &Frame, scale: f32, floor: f32) -> [f32; 2] {
+fn demand(frame: &Frame, scale: f32, floor: f32, shift: f32) -> [f32; 2] {
     use glam::{Vec4, Vec4Swizzles};
     let eye = frame.view_projection.inverse() * Vec4::Z;
     let mut reach = [0.0_f32; 2];
@@ -152,7 +153,7 @@ fn demand(frame: &Frame, scale: f32, floor: f32) -> [f32; 2] {
     }
     // Ask for clearance before the leading corner meets the brass.
     let stroke = |x: f32| {
-        let t = ((x - model::LIP + 66.) / 300.).clamp(0., 1.);
+        let t = ((x - shift - model::LIP + 66.) / 300.).clamp(0., 1.);
         STROKE * t * t * (3. - 2. * t)
     };
     reach.map(stroke)

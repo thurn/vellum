@@ -36,7 +36,7 @@ fn both_tiers_draw_the_brass_wheels_and_the_enamel_on_the_same_device() {
         for tier in [Tier::Baseline, Tier::Enhanced, Tier::Baseline] {
             let still = table(&mut renderer, tier, Vec2::ZERO);
             let [r, g, b] = still.at(160, 90);
-            assert!(g > r && b > r, "{limits:?} {tier:?} lost the enamel");
+            assert!(b > r && r > g, "{limits:?} {tier:?} lost the enamel");
             let still = &still;
             for side in [0..50, 270..320] {
                 let brass = side
@@ -95,4 +95,41 @@ fn a_shake_moves_the_tabletop_with_the_table() {
             );
         }
     }
+}
+
+// The element tree cannot see a wheel. On an ultrawide table a turn must
+// still move the spokes at the rim and leave the opposite wheel alone.
+#[test]
+fn winding_one_clockwork_wheel_on_an_ultrawide_table() {
+    let mut renderer = renderer(BOTH[0]);
+    let mut frame = Frame::with_capacity(0, 1, 0);
+    let mut camera = overhead();
+    camera.x_axis.x *= 9. / 32.;
+    let mut target = Target::offscreen(&renderer, 640, 180);
+    let mut wind = |angle| {
+        let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+        builder.camera(camera);
+        builder.winding([angle, 0.]);
+        builder.draw(
+            Band::Opaque,
+            Draw::tabletop(Affine3A::from_translation(Vec3::NEG_Z), [255; 4]),
+        );
+        renderer.render(builder.finish(), &mut target);
+        Picture {
+            pixels: renderer.read(&target),
+            width: 640,
+        }
+    };
+    let still = wind(0.);
+    let turned = wind(0.45);
+    let mut changed = 0;
+    for x in 0..55 {
+        for y in 70..110 {
+            if !super::enhanced::within(still.at(x, y), turned.at(x, y), 5) {
+                changed += 1;
+            }
+            assert_eq!(still.at(639 - x, y), turned.at(639 - x, y));
+        }
+    }
+    assert!(changed > 60, "only {changed} pixels moved on the left");
 }

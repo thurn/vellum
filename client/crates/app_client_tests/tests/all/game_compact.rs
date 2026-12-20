@@ -623,3 +623,69 @@ fn the_dock_rises_above_a_two_row_hand_in_compact_view() {
         "Auto Pay ({next_top}..{next_bottom}) should rise above hand_top ({hand_top})"
     );
 }
+
+// The rendered wheels and sound cues are outside the element tree. A replay at a
+// single window size also cannot check that winding survives rotation.
+#[test]
+fn the_clockwork_responds_to_bare_taps_across_rotation() {
+    let mut client = compact(375., 647.);
+    client.handle(waiting());
+    client.frame(0);
+    let tap = |client: &mut Client, x, y| {
+        for phase in [PointerPhase::Down, PointerPhase::Up] {
+            client.handle(pointer(phase, glam::Vec2::new(x, y)));
+        }
+    };
+    // Safe insets can put the centre line above the middle of the screen.
+    let middle = client.table().camera().to_screen(glam::Vec3::ZERO).y;
+    tap(&mut client, 23., middle);
+    let frame = client.frame(120 * MS);
+    assert!(
+        frame
+            .sounds
+            .iter()
+            .any(|s| game_play::sound::name(s.id) == "chip"),
+        "{:?}",
+        frame.sounds
+    );
+    let left = frame.winding[0];
+    assert!(left > 0.);
+    assert!(frame.winding[1].abs() < f32::EPSILON);
+    client.handle(surface(window(667., 375.)));
+    assert!((client.frame(120 * MS).winding[0] - left).abs() < f32::EPSILON);
+    let middle = client.table().camera().to_screen(glam::Vec3::ZERO).y;
+    tap(&mut client, 627., middle);
+    let frame = client.frame(240 * MS);
+    assert!(
+        frame.winding[0] > left && frame.winding[1] > 0.,
+        "{:?}",
+        frame.winding
+    );
+    tap(&mut client, 240., middle);
+    let frame = client.frame(360 * MS);
+    assert!(
+        frame
+            .sounds
+            .iter()
+            .any(|s| game_play::sound::name(s.id) == "tap")
+    );
+    client.handle(Input::Device(DeviceInput::ReduceMotion(true)));
+    let stopped = client.frame(480 * MS).winding;
+    tap(&mut client, 627., middle);
+    let still = client.frame(600 * MS).winding;
+    assert!(
+        still
+            .into_iter()
+            .zip(stopped)
+            .all(|(a, b)| (a - b).abs() < f32::EPSILON)
+    );
+    press(&mut client, 720 * MS, Role::Button, "Menu");
+    let menu = client.frame(840 * MS);
+    assert!(has(menu, Role::Button, "Report bug"));
+    assert!(
+        !menu
+            .sounds
+            .iter()
+            .any(|s| matches!(game_play::sound::name(s.id), "chip" | "tap"))
+    );
+}

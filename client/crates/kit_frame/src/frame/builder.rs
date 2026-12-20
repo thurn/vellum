@@ -31,6 +31,8 @@ impl<'a> FrameBuilder<'a> {
     pub fn new(frame: &'a mut Frame, tier: Tier, card: Vec2) -> Self {
         frame.resolved.clear();
         frame.table_cards.clear();
+        frame.table_gaps = [[None; 2]; 2];
+        frame.winding = [0.; 2];
         frame.shows.clear();
         frame.anchors.clear();
         frame.anchor_nodes.clear();
@@ -79,6 +81,16 @@ impl<'a> FrameBuilder<'a> {
     #[must_use]
     pub fn tier(&self) -> Tier {
         self.frame.tier
+    }
+
+    /// Marks the gaps between adjacent seats on the near and far halves of the table.
+    pub fn table_gaps(&mut self, gaps: [[Option<f32>; 2]; 2]) {
+        self.frame.table_gaps = gaps;
+    }
+
+    /// Turns the two clock wheels independently of the ambient clock.
+    pub fn winding(&mut self, angles: [f32; 2]) {
+        self.frame.winding = angles;
     }
 
     /// Sets the gameplay background the renderer draws the table in.

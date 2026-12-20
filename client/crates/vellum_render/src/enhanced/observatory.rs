@@ -23,10 +23,8 @@ pub(super) fn placement(frame: &Frame, floor: Option<f32>, darkness: f32) -> [f3
     let Some(z) = floor else {
         return [darkness, 0., 0., 0.];
     };
-    let m = frame.view_projection;
-    let width = (m.w_axis.w / m.x_axis.x).abs();
-    let height = (m.w_axis.w / m.y_axis.y).abs();
-    [darkness, width / 515., height, z]
+    let (scale, _, height) = kit_frame::frame::clockwork_fit(frame.view_projection);
+    [darkness, scale, height, z]
 }
 
 // The glass reflects the underside and luminous edge of the held card.
@@ -238,7 +236,8 @@ impl Scene {
             };
             let (near, far) = (unproject(0.), unproject(1.));
             let x = near.x + (far.x - near.x) * (height - near.z) / (far.z - near.z);
-            model::Cradle::under(x / scale)
+            let (_, shift, _) = kit_frame::frame::clockwork_fit(frame.view_projection);
+            model::Cradle::under(x / scale - x.signum() * shift)
         });
         self.arranged = cradle.is_some();
         if let Some(cradle) = cradle

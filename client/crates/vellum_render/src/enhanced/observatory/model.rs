@@ -10,13 +10,13 @@ const BRASS: f32 = 1.;
 const GOLD: f32 = 2.;
 const BRONZE: f32 = 3.;
 const STEEL: f32 = 4.;
-const RUBY: f32 = 5.;
+const AMETHYST: f32 = 5.;
 const BED: f32 = 6.;
 const LEAF: f32 = 7.;
 const GLASS: f32 = 8.;
 pub(super) const LIP: f32 = 332.;
 pub(super) const HALF_HEIGHT: f32 = 108.;
-const AXLE: f32 = 458.;
+use kit_frame::frame::CLOCKWORK_AXLE as AXLE;
 const WHEEL: i32 = 80;
 const PINION: i32 = 24;
 const CLOCK: i32 = 56;
@@ -165,23 +165,38 @@ impl Movement {
         );
     }
 
-    fn jewel(&mut self, p: Vec3) {
+    // The winding button is set into the underside of the glass. The arch
+    // passes below it even at full travel. Its silver index turns with the clock.
+    fn jewel(&mut self, side: f32) {
+        let p = vec3(side * AXLE, 0., 0.);
+        self.joint = [p.x, 0., 0., side];
         self.turn(
             p,
             48,
             &[
-                (15., -13., BRONZE),
-                (15., -2., BRASS),
-                (13., -0.5, GOLD),
-                (12., -0.5, STEEL),
-                (10., -0.5, GOLD),
-                (8., 0.5, BRONZE),
-                (7., 0., RUBY),
-                (5., 1.5, RUBY),
-                (2., 2.1, RUBY),
-                (0., 2.2, RUBY),
+                (15., -1.1, STEEL),
+                (13., -0.6, BRONZE),
+                (12., -0.8, STEEL),
+                (9., -0.8, STEEL),
+                (8., -0.5, BED),
+                (7., -0.9, AMETHYST),
+                (5., -0.4, AMETHYST),
+                (2., -0.2, AMETHYST),
+                (0., -0.1, AMETHYST),
             ],
         );
+        self.quad(
+            [
+                vec3(8., 0., -0.3),
+                vec3(11., -2., -0.3),
+                vec3(14., 0., -0.3),
+                vec3(11., 2., -0.3),
+            ]
+            .map(|v| p + v),
+            [Vec3::Z; 4],
+            STEEL,
+        );
+        self.joint = [0.; 4];
     }
 
     fn deck(&mut self) {
@@ -406,12 +421,12 @@ impl Movement {
                 STEEL,
             );
         }
-        self.jewel(pivot);
+        self.jewel(side);
     }
 
     // On a table whose players share one library, the wheel under it holds
     // a cradle in place of the clock wheel, its bridges and the jewel: a
-    // platter for the library pile, with a ruby at each end of the line
+    // platter for the library pile, with an amethyst at each end of the line
     // between the two players.
     fn cradle(&mut self, side: f32, axle: f32) {
         let c = vec3(side * axle, 0., -21.);
@@ -442,8 +457,8 @@ impl Movement {
                 &[
                     (2.4, -1., GOLD),
                     (2.4, 0.2, GOLD),
-                    (1.7, 0.8, RUBY),
-                    (0., 1.1, RUBY),
+                    (1.7, 0.8, AMETHYST),
+                    (0., 1.1, AMETHYST),
                 ],
             );
         }

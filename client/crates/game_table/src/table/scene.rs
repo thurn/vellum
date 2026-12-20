@@ -488,6 +488,26 @@ impl Table {
 
     /// The table's floor under a game whose players share one library when `shared`.
     fn write_table_floor(&self, shared: bool, builder: &mut FrameBuilder) {
+        if self.layout.pager.is_none() && self.layout.regions.len() > 2 {
+            // The stack reserves space on the right and the viewer can have a wider seat.
+            // Use the actual gap between neighbours in each row, even for an uneven grid.
+            let regions = self.layout.regions.as_slice();
+            let mut gaps = [[None; 2]; 2];
+            for seat in regions {
+                let right = seat.area.right();
+                if let Some(next) = regions
+                    .iter()
+                    .filter(|other| other.turned() == seat.turned() && other.area.x >= right)
+                    .min_by(|a, b| a.area.x.total_cmp(&b.area.x))
+                    && let Some(gap) = gaps[usize::from(seat.turned())]
+                        .iter_mut()
+                        .find(|g| g.is_none())
+                {
+                    *gap = Some(f32::midpoint(right, next.area.x));
+                }
+            }
+            builder.table_gaps(gaps);
+        }
         let cloth = self.layout.cloth;
         let cloth_transform = Affine3A::from_scale_rotation_translation(
             Vec3::new(

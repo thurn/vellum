@@ -68,6 +68,8 @@ pub(crate) struct Lit {
     /// A flash on the table, in table coordinates and linear RGB.
     flash: [[f32; 4]; 2],
     travel: [f32; 4],
+    gaps: [[f32; 2]; 2],
+    wheels: [f32; 4],
     mirror: [[f32; 4]; 3],
 }
 
@@ -91,13 +93,18 @@ impl Lit {
             fill: lights.fill.to_array(),
             shade,
             travel,
+            gaps: frame.table_gaps.map(|row| row.map(|x| x.unwrap_or(1e6))),
+            wheels: floor.map_or([0.; 4], |_| {
+                let (_, shift, _) = kit_frame::frame::clockwork_fit(frame.view_projection);
+                [shift, frame.winding[0], frame.winding[1], 0.]
+            }),
             mirror: floor.map_or([[0.; 4]; 3], |_| observatory::mirror(frame)),
             flash: floor.map_or([[0.0; 4]; 2], |_| observatory::flash(frame)),
         }
     }
 }
 
-const _: () = assert!(LIT == 224);
+const _: () = assert!(LIT == 256);
 
 /// The four-sample color and depth targets of the main pass, and their size.
 struct Targets {

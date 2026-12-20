@@ -451,6 +451,20 @@ impl Client {
                 self.routes.scrolling.cancel();
             }
         } else {
+            if table
+                && self.features.screen == Screen::Game
+                && !self.features.opening.shown
+                && !self.layer.menu_open()
+                && self.features.viewer().open().is_none()
+                && pointer.phase == PointerPhase::Up
+                && pointer.button == Button::Primary
+                && point.captured
+                && point.drag.is_none()
+                && point.pressed.is_none()
+                && point.target.is_none()
+            {
+                self.tap_table(pointer.position);
+            }
             self.press_flat(point);
             if table {
                 self.card_point(point);
