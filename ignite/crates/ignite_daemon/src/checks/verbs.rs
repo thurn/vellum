@@ -244,16 +244,16 @@ impl Verb for WhyVerb {
             return Reply::text(Exit::Usage, "usage: ignite why <check> [--inputs]");
         };
         let options = options("why", req, false);
-        // Outside every build tree there is nothing to list or hash, but the record can
-        // still be read.
+        let inputs = flags.contains(&"--inputs");
+        // Outside a build tree there is nothing to list or hash, but the record can be read.
         if ctx.tree.is_none() && self.checks.trees.tree_of(&req.cwd).is_none() {
-            return why_record::outside_a_tree(&self.checks, wanted, flags.contains(&"--inputs"));
+            return why_record::outside_a_tree(&self.checks, wanted, inputs);
         }
         let (checks, tree) = match self.tree(ctx, req) {
             Ok(opened) => opened,
             Err(reply) => return reply,
         };
-        let families = match why_record::discover(&checks, ctx, &tree, wanted) {
+        let families = match why_record::discover(&checks, ctx, &tree, wanted, inputs) {
             Ok(names) => names,
             Err(reply) => return reply,
         };
@@ -269,7 +269,7 @@ impl Verb for WhyVerb {
             .find(|(_, k)| k.listed.check.as_str() == *wanted);
         let (family, keyed) = match (exact, found.as_slice()) {
             (Some(one), _) | (None, [one]) => *one,
-            (None, []) if !flags.contains(&"--inputs") => {
+            (None, []) if !inputs => {
                 return why_record::hub_record(&checks, wanted, &families);
             }
             (None, []) => return why_record::no_match(wanted),
@@ -279,7 +279,7 @@ impl Verb for WhyVerb {
         };
         let hit = checks.cache().lookup(std::slice::from_ref(&keyed.key));
         let hit = hit.into_iter().next().flatten();
-        let lines = if flags.contains(&"--inputs") {
+        let lines = if inputs {
             input_lines(&tree, keyed, hit.as_ref())
         } else {
             let single = Prepared {

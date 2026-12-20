@@ -244,16 +244,24 @@ fn scope<'a>(checks: &Checks, wanted: &'a str) -> Result<Option<&'a str>, Reply>
 /// Only a qualified query explicitly asks for a fresh listing. For a bare search,
 /// prefer the tree's kept listing, then the latest local names, then the hub.
 /// A stale name can suggest a family but never supplies the tree's inputs.
+///
+/// `Err` holds the reply to give instead of listing: guidance, an ambiguity, or a record
+/// read from the hub ([`stored_record`]). `inputs` says the caller asked for `--inputs`,
+/// which always needs the tree's current listing.
 pub(super) fn discover<'a>(
     checks: &'a Checks,
     ctx: &Context,
     tree: &OpenTree,
     wanted: &'a str,
+    inputs: bool,
 ) -> Result<Vec<&'a str>, Reply> {
     let scope = scope(checks, wanted)?;
     if let Some(name) = scope
         && wanted.contains(':')
     {
+        if !inputs && let Some(record) = stored_record(checks, ctx, tree, name, wanted) {
+            return Err(record);
+        }
         return Ok(vec![name]);
     }
     let all: Vec<_> = checks
@@ -386,4 +394,43 @@ pub(super) fn hub_record(checks: &Checks, wanted: &str, families: &[&str]) -> Re
         "depends on the change: run ignite why in a build tree to see the gate's choice".to_owned(),
     ));
     Reply::text(Exit::Success, render(&lines))
+}
+
+/// The hub's record of an exact `<family>:<check>` name, when the family has no listing kept
+/// for the tree's inputs and listing it needs build products. A worker's `ignite why` for one
+/// check waited 45 minutes at "listing family ..." behind the builds and the work a relisting
+/// needs, although it wanted only the check's record, which the hub already holds under that
+/// name. Without a kept listing there is no input hash, so the reply
+/// gives no cache verdict or gate choice, and says that `--inputs` lists the family at the
+/// tree's inputs. A name the hub does not know, a glob, and a family that lists without
+/// building are listed as before.
+fn stored_record(
+    checks: &Checks,
+    ctx: &Context,
+    tree: &OpenTree,
+    family: &str,
+    wanted: &str,
+) -> Option<Reply> {
+    if wanted.contains(['*', '?']) {
+        return None;
+    }
+    let (name, declared) = checks.families().find(|(name, _)| *name == family)?;
+    let needs = declared.list_needs.as_ref().unwrap_or(&declared.needs);
+    if needs.is_empty()
+        || !checks
+            .kept_listings(ctx, tree, &[(name, declared)])
+            .is_empty()
+    {
+        return None;
+    }
+    let stats = checks.history.stats(family).ok()?.checks;
+    let stats = stats.into_iter().find(|s| s.check.as_str() == wanted)?;
+    let mut lines = head_lines(checks, wanted, family, Some(&stats));
+    lines.push((
+        "runs".to_owned(),
+        format!(
+            "unknown: no listing of {family} is kept for this tree's inputs, so neither the cache nor the gate has a verdict. `ignite why {wanted} --inputs` lists it at the tree's inputs"
+        ),
+    ));
+    Some(Reply::text(Exit::Success, render(&lines)))
 }

@@ -159,3 +159,74 @@ fn a_partial_family_prefix_can_find_a_new_check_without_an_inventory() {
         assert!(world.launcher.commands("cargo").is_empty());
     }
 }
+
+#[test]
+fn an_exact_known_name_reads_its_record_without_listing_but_inputs_still_list() {
+    let mut history = FakeHistory::default();
+    history.replies.insert(
+        "unit".to_owned(),
+        CheckStatsReply {
+            family: "unit".to_owned(),
+            family_rate: 0.0,
+            runs: None,
+            startup_billions: None,
+            startup_cpu_s: None,
+            checks: ["unit:core::one", "unit:core::two"]
+                .map(|check| CheckStats {
+                    check: name(check),
+                    family: "unit".to_owned(),
+                    last_result: None,
+                    state: CheckState::On,
+                    areas: Vec::new(),
+                    median_cost: Some(2.5),
+                    unit: "cpu_s".to_owned(),
+                })
+                .into(),
+        },
+    );
+    let world = world(MANIFEST, &[], history);
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"unit:core::one\"}\n{\"check\":\"unit:core::two\"}".to_owned();
+
+    // The family's listing needs `deps` built and none is kept, so listing it could wait
+    // behind other trees' builds. The hub's record answers without either.
+    let reply = why(&world, &["unit:core::one"]);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.starts_with("check    unit:core::one"));
+    assert!(
+        reply.text.contains("median cost 2.5 CPU s"),
+        "{}",
+        reply.text
+    );
+    assert!(
+        reply
+            .text
+            .contains("neither the cache nor the gate has a verdict"),
+        "{}",
+        reply.text
+    );
+    assert!(
+        reply.text.contains("ignite why unit:core::one --inputs"),
+        "{}",
+        reply.text
+    );
+    assert!(!reply.text.contains("cache    "), "{}", reply.text);
+    assert!(world.launcher.runs.lock().unwrap().is_empty());
+    assert!(world.builds.requests().is_empty());
+
+    // `--inputs` reads the tree's current inputs, so it lists the family at them.
+    let reply = why(&world, &["unit:core::one", "--inputs"]);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("tree "), "{}", reply.text);
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+
+    // With that listing kept, the record gives the local cache's view, and a glob still
+    // reports the ambiguity, all without listing again.
+    let reply = why(&world, &["unit:core::one"]);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("cache    "), "{}", reply.text);
+    let reply = why(&world, &["unit:core::*"]);
+    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+    assert!(reply.text.starts_with("2 checks match"), "{}", reply.text);
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+}
