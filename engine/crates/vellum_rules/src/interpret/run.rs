@@ -267,6 +267,15 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// has each player act in turn. An effect of several steps is carried out whole for each
     /// player, so its events are grouped a step and a player at a time.
     pub(super) fn for_each_player(&mut self, players: Players, effect: &'static Effect) -> Flow {
+        if let Effect::Unless {
+            effect: consequence,
+            player: payer,
+            cost,
+        } = *effect
+            && let Some((filter, n)) = crate::casting::payment::unless_sacrifice_cost(cost)
+        {
+            return self.for_each_player_unless_sacrifices(players, consequence, payer, filter, n);
+        }
         let together = self.game.sink.records() && at_once(effect);
         if together {
             self.game.sink.together();
@@ -276,6 +285,80 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             self.game.sink.apart();
         }
         done
+    }
+
+    /// Carries out `for_each_player(players, unless(consequence, payer, sacrifice))` by
+    /// collecting every player's sacrifice choice in turn order against the same battlefield,
+    /// then sacrificing every chosen permanent simultaneously and applying `consequence` for
+    /// each player who did not pay (CR 101.4).
+    #[cold]
+    #[inline(never)]
+    fn for_each_player_unless_sacrifices(
+        &mut self,
+        players: Players,
+        consequence: &'static Effect,
+        payer: Players,
+        filter: crate::filter::Filter,
+        n: u8,
+    ) -> Flow {
+        let (before, outer) = (self.registers.outcome, self.registers.that_player);
+        layers::refresh(self.game.state, self.game.table, self.game.sink)?;
+        let mut to_sacrifice = Bitboard::EMPTY;
+        let mut unpaid = crate::PlayerSet::NOBODY;
+        for player in self.in_turn_order(players) {
+            self.registers.that_player = Some(player);
+            self.registers.outcome = before;
+            let chosen = match self.one(payer) {
+                Some(payer) => crate::casting::payment::choose_unless_sacrifices(
+                    self,
+                    payer,
+                    filter,
+                    n,
+                    to_sacrifice,
+                )?,
+                None => None,
+            };
+            match chosen {
+                Some(chosen) => to_sacrifice |= chosen,
+                None => unpaid.insert(player),
+            }
+        }
+        let together = self.game.sink.records() && at_once(consequence);
+        if together {
+            self.game.sink.together();
+        }
+        let done = self.apply_unless_sacrifices(before, to_sacrifice, unpaid, consequence);
+        if together {
+            self.game.sink.apart();
+        }
+        self.registers.that_player = outer;
+        done
+    }
+
+    fn apply_unless_sacrifices(
+        &mut self,
+        before: Outcome<L>,
+        to_sacrifice: Bitboard<L::Slot>,
+        unpaid: crate::PlayerSet,
+        consequence: &'static Effect,
+    ) -> Flow {
+        let permanents = self.state().permanents_in(to_sacrifice);
+        if !permanents.is_empty() {
+            crate::actions::sacrifice::sacrifice_all(self.game(), permanents)?;
+        }
+        let mut together = Outcome::NOTHING;
+        let mut controlled = self.registers.controlled.clone();
+        for player in self.game.state.players_in_turn_order(unpaid) {
+            self.registers.that_player = Some(player);
+            self.registers.outcome = before;
+            self.carry_out(consequence)?;
+            together = together.with(self.registers.outcome)?;
+            let theirs = &self.registers.controlled;
+            controlled = Table::from_fn(|player| controlled[player] | theirs[player]);
+        }
+        self.registers.outcome = together;
+        self.registers.controlled = controlled;
+        Ok(())
     }
 
     fn each_player_in_turn(&mut self, players: Players, effect: &'static Effect) -> Flow {

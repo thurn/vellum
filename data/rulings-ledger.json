@@ -301,7 +301,10 @@
     {
       "published_at": "2021-07-23",
       "hash": "23fc31e7bd4e",
-      "failing": "Vellum sacrifices the first opponent's Opalescence before asking the second opponent, but both opponents must be able to choose their copies before either leaves."
+      "scenario": [
+        "Acererak waits for all opponents before sacrificing their creatures",
+        "Both opponents can sacrifice Opalescence to Acererak"
+      ]
     },
     {
       "published_at": "2021-07-23",

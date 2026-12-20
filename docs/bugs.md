@@ -5238,3 +5238,23 @@ fixed in the same session. Newest first.
   stops when the next unit of that kind pays nothing. The regression test
   `the_game_that_overpaid_a_cost_replays` in
   `engine/crates/vellum_session_tests/tests/fuzz.rs` replays the game.
+
+- **A second opponent lost their sacrifice choice to Acererak the Archlich when
+  two opponents each controlled Opalescence.** Each Opalescence animated the
+  other into a creature, so both opponents should have been able to sacrifice
+  theirs to prevent the attacking player from creating a Zombie token. Instead,
+  `for_each_player` in `engine/crates/vellum_rules/src/interpret/run.rs`
+  executed each player's `Effect::Unless` in turn, and `unless_sacrifices` in
+  `engine/crates/vellum_rules/src/casting/payment/mod.rs` sacrificed the first
+  opponent's permanent immediately. Removing the first Opalescence stopped the
+  second from being a creature before the second opponent was prompted, so
+  Vellum skipped the second choice and created a Zombie token. Under CR 101.4,
+  all players must make their choices in turn order against the same battlefield
+  before any sacrifice or consequence occurs. `for_each_player` now collects
+  every player's sacrifice choice through `choose_unless_sacrifices` first, then
+  sacrifices all chosen permanents together with `sacrifice::sacrifice_all` and
+  runs the consequence for each player who did not pay. Guard:
+  `"Both opponents can sacrifice Opalescence to Acererak"` in `OPPONENT_CHOICES`
+  (`engine/crates/vellum_cards/src/library/multiplayer.rs`). No static lint can
+  detect an effect interpreter mutating the battlefield between players' choices
+  in a loop, so the scenario is the guard.
