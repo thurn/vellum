@@ -7,11 +7,11 @@
 //! Each app is a `Live` built as the installed app builds it (`Setup::build_connected` through
 //! `multiplayer::connect`), on its own data folder, over `MemoryLink`. A crash drops the `Live`
 //! without ending its session, so no quit marker is written and nothing is saved on the way
-//! out, and a new `Live` is built on the same folder. Recovery uses only what the player can
-//! press: the main menu's Continue (the `Continuable` the relaunched app offers), which sends
-//! `ResumeRoom` for a hosted room and `Rejoin` for a joined game. A guest whose app did not
-//! crash redials by itself. After recovery each seat's latest view must be the one it had
-//! before the crash, and the game is played to its end.
+//! out, and a new `Live` is built on the same folder. The host's app resumes an unfinished
+//! game at launch. For a lobby or a joined game, the relaunched player uses Continue, which
+//! sends `ResumeRoom` or `Rejoin` respectively. A guest whose app did not crash redials by
+//! itself. After recovery each seat's latest view must be the one it had before the crash,
+//! and the game is played to its end.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -430,9 +430,10 @@ impl Table {
         }
     }
 
-    /// Crashes `crash`'s apps and brings the game back through Continue on each app relaunched,
-    /// a guest whose app survived redialing by itself.
+    /// Crashes `crash`'s apps and brings the game back through startup recovery or Continue.
+    /// A guest whose app survived redials by itself.
     fn crash(&mut self, crash: Crash) {
+        let in_game = self.host.update.is_some();
         // Views from before the crash must not pass for views after it: the host's room must
         // show the guest back, and a guest whose app survived must be sent its views again.
         self.host.room = None;
@@ -447,8 +448,12 @@ impl Table {
         self.net.down.store(false, Ordering::SeqCst);
         if crash != Crash::Guest {
             assert_eq!(self.host.launch().0, Some(Continuable::Hosted), "{crash:?}");
-            let reply = self.host.live.run(SessionCommand::ResumeRoom);
-            assert_eq!(reply, Reply::Done(Ok(())), "{crash:?}");
+            // Launch already resumes an unfinished hosted game. Only a lobby still needs
+            // Continue, so a reconnecting guest sees a single game session after a crash.
+            if !in_game {
+                let reply = self.host.live.run(SessionCommand::ResumeRoom);
+                assert_eq!(reply, Reply::Done(Ok(())), "{crash:?}");
+            }
         }
         if crash != Crash::Host {
             let host = Continuable::Joined { host: "Ada".into() };
