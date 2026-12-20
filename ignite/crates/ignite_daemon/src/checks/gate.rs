@@ -420,7 +420,7 @@ impl Checks {
             return drain::queue(self, ctx, tree, families, options, run);
         }
         let stop = AtomicBool::new(false);
-        let stop = (options.verb != "check").then_some(&stop);
+        let stop = (options.verb != "check").then(|| super::execute::Stop::fail_fast(&stop));
         let ran = super::prepare::on_threads(families, |(family, items), own| {
             self.execute(ctx, tree, &family, items, options, own, stop);
         });

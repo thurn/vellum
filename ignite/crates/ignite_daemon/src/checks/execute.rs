@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 
 use ignite_core::ids::{CheckName, Commit, RecordId};
 use ignite_core::manifest::{Adapter, Family};
@@ -48,9 +48,10 @@ impl Checks {
     }
 
     /// Answers each check from its cached result or runs it, with the rerun of a failure and
-    /// the retries of an incomplete run, and stores what it learns. With `stop`, as in the
-    /// landing gate, no further command starts once a check's failure is confirmed, in this
-    /// family or in any other family that shares the flag.
+    /// the retries of an incomplete run, and stores what it learns. With a fail-fast `stop`, as
+    /// in the landing gate, no further command starts once a check's failure is confirmed; with
+    /// an external `stop`, as in tip batches, this run only observes the flag and never raises
+    /// it.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn execute(
         &self,
@@ -60,7 +61,7 @@ impl Checks {
         items: Vec<(Keyed, Option<CachedResult>)>,
         options: &RunOptions,
         run: &mut CheckRun,
-        stop: Option<&AtomicBool>,
+        stop: Option<Stop<'_>>,
     ) {
         let Some(family) = self.settings.manifest.families.get(name).map(|d| &d.family) else {
             return;
@@ -88,7 +89,7 @@ impl Checks {
                 None => pending.push(keyed),
             }
         }
-        super::gate::drain::cached(ctx, stop, run);
+        super::gate::drain::cached(ctx, stop.and_then(Stop::fail_flag), run);
         if pending.is_empty() {
             if listed > 0 {
                 self.record(
@@ -174,10 +175,10 @@ impl Checks {
     /// Runs `pending` until each has a verdict: a failure runs once more at once, and a check
     /// left unreported runs at most [`TRIES`] times. A check its command says cannot run on this
     /// machine, and every check a hung command left unreported, is incomplete at once, because
-    /// running it again here would end the same way. With `stop`, once a failure is confirmed
-    /// by its rerun the flag is raised, and once it is raised, here or by another family, the
-    /// checks still waiting for a run are left unanswered and counted in `run.skipped`. Also
-    /// returns what the try in which each check first failed said (see [`FirstTry`]).
+    /// running it again here would end the same way. With a fail-fast `stop`, once a failure is
+    /// confirmed by its rerun the flag is raised, and once any `stop` is raised the checks still
+    /// waiting for a run are left unanswered and counted in `run.skipped`. Also returns what the
+    /// try in which each check first failed said (see [`FirstTry`]).
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
     pub(super) fn attempts(
         &self,
@@ -188,7 +189,7 @@ impl Checks {
         mut pending: Vec<Keyed>,
         options: &RunOptions,
         run: &mut CheckRun,
-        stop: Option<&AtomicBool>,
+        stop: Option<Stop<'_>>,
     ) -> (Vec<Final>, BTreeMap<CheckName, FirstTry>) {
         // A first failure, with its run's output and record.
         let mut failed: BTreeMap<CheckName, (Reported, PathBuf, Option<RecordId>)> =
@@ -335,7 +336,7 @@ impl Checks {
                                     report.harness && current && !first.interrupted;
                             }
                             let failure = failure(&report, &first_output);
-                            super::gate::drain::first(ctx, stop, &failure);
+                            super::gate::drain::first(ctx, stop.and_then(Stop::fail_flag), &failure);
                             finals.push((
                                 keyed,
                                 Outcome::Fail,
@@ -420,7 +421,7 @@ impl Checks {
             }
             debug_assert!(requests.next().is_none());
             pending = again;
-            super::gate::drain::complete(ctx, stop, &finals);
+            super::gate::drain::complete(ctx, stop.and_then(Stop::fail_flag), &finals);
         }
         (finals, first_tries)
     }
@@ -793,4 +794,5 @@ impl Checks {
 #[path = "execute_support.rs"]
 mod execute_support;
 use execute_support::{CLASS_ENV, RUN, build_failure, cores_for, stopped};
+pub(crate) use execute_support::Stop;
 pub(super) use execute_support::{LIST, interrupted};

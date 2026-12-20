@@ -656,6 +656,7 @@ impl Checks {
             .map(|(keyed, _)| (keyed.listed.check.clone(), keyed.key.hash.to_string()))
             .collect();
         let _pending = self.stage_execution_builds(ctx, tree, &families, options);
+        let stop = stop.map(super::execute::Stop::external);
         let ran = on_threads(families, |(name, items), own| {
             self.execute(ctx, tree, &name, items, options, own, stop);
         });

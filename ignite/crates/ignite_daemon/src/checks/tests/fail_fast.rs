@@ -446,7 +446,7 @@ fn a_raised_stop_flag_starts_no_command() {
         items,
         &landing(),
         &mut run,
-        Some(&stop),
+        Some(crate::checks::execute::Stop::fail_fast(&stop)),
     );
 
     assert!(world.launcher.commands("runner").is_empty());
@@ -473,7 +473,7 @@ fn a_confirmed_failure_raises_the_stop_flag() {
         items,
         &landing(),
         &mut run,
-        Some(&stop),
+        Some(crate::checks::execute::Stop::fail_fast(&stop)),
     );
 
     assert!(stop.load(std::sync::atomic::Ordering::SeqCst));

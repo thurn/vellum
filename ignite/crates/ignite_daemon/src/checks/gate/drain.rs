@@ -249,7 +249,15 @@ pub(super) fn queue(
         }) || !family.builds && family.needs.is_empty()
     });
     let ran = crate::checks::prepare::on_threads(ready, |(family, items), own| {
-        checks.execute(&ctx, tree, &family, items, options, own, Some(&stop));
+        checks.execute(
+            &ctx,
+            tree,
+            &family,
+            items,
+            options,
+            own,
+            Some(crate::checks::execute::Stop::fail_fast(&stop)),
+        );
     });
     for ((), own) in ran {
         run.absorb(own);
@@ -262,7 +270,15 @@ pub(super) fn queue(
             continue;
         }
         let mut own = CheckRun::default();
-        checks.execute(&ctx, tree, &family, items, options, &mut own, Some(&stop));
+        checks.execute(
+            &ctx,
+            tree,
+            &family,
+            items,
+            options,
+            &mut own,
+            Some(crate::checks::execute::Stop::fail_fast(&stop)),
+        );
         run.absorb(own);
     }
 }

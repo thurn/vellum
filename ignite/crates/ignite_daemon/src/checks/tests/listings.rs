@@ -684,6 +684,40 @@ fn run_batches_skips_remaining_batches_once_stop_is_raised() {
 }
 
 #[test]
+fn run_batches_continues_after_confirmed_failure_with_stop_flag() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    for stream in [false, true] {
+        let mut world = jsonl_world();
+        world.ctx.config.gate.stream_fail_fast = stream;
+        world
+            .launcher
+            .script("unit:a", &[Some("fail"), Some("fail")]);
+        let tree = TreeId::new("tree-01").unwrap();
+        let batches = [(0, vec![name("unit:a")]), (1, vec![name("unit:b")])];
+        let stop = AtomicBool::new(false);
+        let callbacks = BatchCallbacks {
+            claim: &|_| true,
+            failed: &|_| {},
+            stop: Some(&stop),
+            passed: &|_| {},
+        };
+        let (run, ran) = world.checks.run_batches(
+            &world.ctx,
+            &tree,
+            "unit",
+            &batches,
+            &options(false),
+            &callbacks,
+        );
+        assert_eq!(ran, 2, "stream={stream}");
+        assert!(!stop.load(Ordering::SeqCst), "stream={stream}");
+        assert_eq!(outcome(&run, "unit:a"), Outcome::Fail, "stream={stream}");
+        assert_eq!(outcome(&run, "unit:b"), Outcome::Pass, "stream={stream}");
+    }
+}
+
+#[test]
 fn run_with_per_check_inputs_keeps_full_listing_and_matches_full_keying() {
     let world = world(MANIFEST, &[], FakeHistory::default());
     world

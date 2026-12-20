@@ -4951,6 +4951,13 @@ is being written, and while other platforms finish a generation it has passed.
   `tipafter` stage. A family whose `list` or `run` names `{stage}` keys its
   results by that command, so a run that resolved another stage's command would
   store every result at a key the sweep never asked for, and never finish.
+- A confirmed failure in one batch of a tip round or sweep never raises the
+  family's stop flag. The flag exists only so an external cancellation (another
+  family failing before `master` moves, a lost train lease, or a train
+  preempting a sweep) can stop the remaining batches. Until December 19,
+  `Checks::execute` raised any stop flag it was given on a confirmed failure as
+  landing gates do, so a single failing `oracle` check in batch 2 stopped the
+  sweep from running batches 3 through 5 (4,059 checks) at the shipped `master`.
 - A failure files a regression ticket through the ordinary regression path. The
   culprit search covers the commits between the last `master` the platform swept
   to the end and the failing one, or, before its first complete sweep, the base

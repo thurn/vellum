@@ -9,9 +9,39 @@ pub(in crate::checks) fn interrupted(output: &RunResult) -> bool {
         || (output.exit != Some(0) && supervise::ResultFile::ended_from_outside(&output.output))
 }
 
-/// Whether the verb was stopped or the landing gate found a confirmed failure.
-pub(super) fn stopped(stop: Option<&AtomicBool>) -> bool {
-    crate::steps::stop_requested() || stop.is_some_and(|stop| stop.load(Ordering::SeqCst))
+/// How [`super::Checks::execute`] interacts with a caller's stop flag.
+#[derive(Clone, Copy)]
+pub(crate) struct Stop<'a> {
+    flag: &'a AtomicBool,
+    /// Whether a confirmed failure in this run raises `flag` and emits the gate's first-failure
+    /// notice. Landing gates set this so peer families stop; tip batches leave it false so a
+    /// failure in one batch does not abort the family's remaining batches.
+    on_failure: bool,
+}
+
+impl<'a> Stop<'a> {
+    pub(crate) fn fail_fast(flag: &'a AtomicBool) -> Self {
+        Self {
+            flag,
+            on_failure: true,
+        }
+    }
+
+    pub(crate) fn external(flag: &'a AtomicBool) -> Self {
+        Self {
+            flag,
+            on_failure: false,
+        }
+    }
+
+    pub(super) fn fail_flag(self) -> Option<&'a AtomicBool> {
+        self.on_failure.then_some(self.flag)
+    }
+}
+
+/// Whether the verb was stopped or the caller's stop flag has been raised.
+pub(super) fn stopped(stop: Option<Stop<'_>>) -> bool {
+    crate::steps::stop_requested() || stop.is_some_and(|stop| stop.flag.load(Ordering::SeqCst))
 }
 
 /// The variable that tells each check command its class, so a family can wait longer for a slow
