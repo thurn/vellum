@@ -24,13 +24,13 @@ use vellum_engine::card::{AbilityKind, ObjectAbility};
 use vellum_engine::profile::Limits;
 use vellum_engine::{
     Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Outcome, Profile, Replay,
-    Scratch, Seat, StallReason, State, Step, StepPosition, apply, next,
+    Scratch, Seat, StallReason, State, Step, StepPosition, TurnStep, apply, next,
 };
 
 use super::plan::{PLAN_TURNS, Plan};
 use super::{LongSearch, WORLD_STEPS};
 use crate::AgentDecision;
-use crate::prove::passive;
+use crate::prove::{Planned, passive};
 use crate::rollout::RolloutPolicy;
 
 /// How many plans the prover is asked for at a planning point.
@@ -57,27 +57,35 @@ const ADOPT: f64 = 0.5;
 impl<L: Layout> LongSearch<L> {
     /// Which of `plans`, each proven from `d`, the agent follows, or none to play the search's
     /// own answer: each replayed in up to [`WORLDS`] worlds with every single response of the
-    /// opponent's, within `budget` engine steps. Also the steps spent and the worlds counted,
-    /// which go in [`ProverStats`](super::plan::ProverStats).
+    /// opponent's, within `budget` engine steps. When the best surviving plan passes the current
+    /// turn without playing a land, also checks an otherwise identical line that plays a safe
+    /// land before passing and prefers it when it survives at least as many worlds. Also records
+    /// the steps spent and the worlds counted in [`ProverStats`](super::plan::ProverStats).
     pub(super) fn robust_plan(
         &mut self,
         obs: Observation<'_, L>,
         d: &Decision<L>,
         decision: AgentDecision,
-        plans: &[Plan<L>],
+        mut plans: Vec<Plan<L>>,
         budget: u64,
-    ) -> Option<usize> {
+    ) -> Option<Plan<L>> {
         let worlds = self.paired_rollouts(obs, decision);
+        let start_turn = obs.turn().number();
         let mut check = Check {
             t: &self.table,
             policy: &self.policy,
             me: d.decider,
+            start_turn,
             last_turn: 0,
             limit: budget,
+            played_land_on_start: false,
             x: Scratch::unchecked(),
         };
         let mut survived = vec![0u32; plans.len()];
+        let mut played_land = vec![false; plans.len()];
+        let mut first_held = vec![None; plans.len()];
         let mut counted = 0u32;
+        let mut counted_worlds = Vec::with_capacity(WORLDS as usize);
         let mut held = Vec::with_capacity(plans.len());
         // The deals are charged here, the copies and the engine's steps in `check.x`.
         let mut dealt = 0;
@@ -97,13 +105,17 @@ impl<L: Layout> LongSearch<L> {
             check.last_turn = world.turn().number().saturating_add(PLAN_TURNS);
             held.clear();
             let mut verdict = Verdict::Held;
-            for plan in plans {
+            for (plan_ix, plan) in plans.iter().enumerate() {
                 let mut state = world.clone();
                 check.x.counts.copied();
+                check.played_land_on_start = false;
                 let v = check.play(&mut state, plan.clone(), d.clone(), Mode::Branching);
                 if matches!(v, Verdict::Out | Verdict::Unknown) {
                     verdict = v;
                     break;
+                }
+                if check.played_land_on_start {
+                    played_land[plan_ix] = true;
                 }
                 held.push(v == Verdict::Held);
             }
@@ -113,28 +125,75 @@ impl<L: Layout> LongSearch<L> {
                 Verdict::Unknown => continue,
                 Verdict::Held | Verdict::Failed => {}
             }
+            let world_ix = counted_worlds.len();
+            counted_worlds.push(world);
             counted += 1;
-            for (total, &h) in survived.iter_mut().zip(&held) {
-                *total += u32::from(h);
+            for ((total, first), &h) in survived.iter_mut().zip(first_held.iter_mut()).zip(&held) {
+                if h {
+                    *total += 1;
+                    first.get_or_insert(world_ix);
+                }
             }
         }
-        let spent = dealt + check.x.counts.decision_work();
-        let best = (0..plans.len()).reduce(|best, i| {
-            if survived[i] > survived[best]
-                || survived[i] == survived[best] && plans[i].win.safer_than(plans[best].win)
-            {
-                i
+        let best = pick_best(&plans, &survived, &played_land);
+        let adopted = if counted >= MIN_WORLDS
+            && let Some(i) = best
+        {
+            let adopt_min = (ADOPT * f64::from(counted)).ceil() as u32;
+            let upgraded = if !played_land[i] && !counted_worlds.is_empty() {
+                let seed_world = first_held[i].unwrap_or(0);
+                check.limit = budget.saturating_sub(dealt);
+                check.with_safe_land(
+                    obs,
+                    d,
+                    &plans[i],
+                    &counted_worlds,
+                    seed_world,
+                    survived[i].max(adopt_min),
+                )
             } else {
-                best
-            }
-        });
-        let adopted = best.filter(|&i| {
-            counted >= MIN_WORLDS && f64::from(survived[i]) >= ADOPT * f64::from(counted)
-        });
+                None
+            };
+            upgraded.or_else(|| {
+                (f64::from(survived[i]) >= ADOPT * f64::from(counted)).then(|| plans.swap_remove(i))
+            })
+        } else {
+            None
+        };
+        let spent = dealt + check.x.counts.decision_work();
         self.proving.stats.check_steps += spent;
         self.proving.stats.worlds += u64::from(counted);
         adopted
     }
+}
+
+/// Prefer the plan that survived the most worlds, then the safer win on the same turn, then a
+/// plan with the same win that already plays a land on the current turn, then the first proof.
+fn pick_best<L: Layout>(
+    plans: &[Plan<L>],
+    survived: &[u32],
+    played_land: &[bool],
+) -> Option<usize> {
+    (0..plans.len()).reduce(|best, i| {
+        if survived[i] > survived[best]
+            || (survived[i] == survived[best]
+                && (plans[i].win.safer_than(plans[best].win)
+                    || (plans[i].win == plans[best].win && played_land[i] && !played_land[best])))
+        {
+            i
+        } else {
+            best
+        }
+    })
+}
+
+/// The state and remaining plan at the last main-phase pass on `start_turn` where a land play
+/// is legal.
+struct PassPoint<L: Layout> {
+    insert_at: usize,
+    state: State<L>,
+    decision: Decision<L>,
+    suffix: Plan<L>,
 }
 
 /// One plan check's game: the table, the agent's seat, and the turn and steps it may reach.
@@ -143,10 +202,14 @@ struct Check<'a, L: Layout> {
     /// The rollout policy, which ranks the opponent's responses and makes their choices.
     policy: &'a RolloutPolicy,
     me: Seat,
+    /// The turn the planning point began on.
+    start_turn: u16,
     /// The last turn a replay may reach before it wins.
     last_turn: u16,
     /// The steps `x` may count before the check stops.
     limit: u64,
+    /// Whether the main line of the current replay played a land on `start_turn`.
+    played_land_on_start: bool,
     x: Scratch<L>,
 }
 
@@ -237,7 +300,15 @@ impl<L: Layout> Check<'_, L> {
                     return Verdict::Failed;
                 } else {
                     match plan.follow(Observation::new(s, self.me), &d) {
-                        Some(c) => c,
+                        Some(c) => {
+                            if matches!(mode, Mode::Branching)
+                                && s.turn().number() == self.start_turn
+                                && matches!(d.candidates.option(c), Some(Opt::PlayLand(_)))
+                            {
+                                self.played_land_on_start = true;
+                            }
+                            c
+                        }
                         None => return Verdict::Failed,
                     }
                 }
@@ -349,6 +420,273 @@ impl<L: Layout> Check<'_, L> {
             Step::Decide(next) => next,
         };
         self.play(s, plan, next, mode)
+    }
+
+    /// If `plan` passes `start_turn` without playing a land while a safe land play is legal
+    /// before its last main-phase pass on `start_turn`, builds that variant and verifies the
+    /// complete line against every world in `worlds` (including opponent responses). Returns
+    /// the variant only when it finishes every world within budget and survives at least
+    /// `min_survived` of them.
+    fn with_safe_land(
+        &mut self,
+        obs: Observation<'_, L>,
+        root_d: &Decision<L>,
+        plan: &Plan<L>,
+        worlds: &[State<L>],
+        seed_world: usize,
+        min_survived: u32,
+    ) -> Option<Plan<L>> {
+        let pass = self.last_pass_with_land(&worlds[seed_world], root_d, plan)?;
+        let scores = self.policy.scores(
+            self.t,
+            Observation::new(&pass.state, self.me),
+            &pass.decision,
+        );
+        let mut lands: Vec<Choice> = (0..pass.decision.len())
+            .map(Choice::at)
+            .filter(|&c| {
+                matches!(pass.decision.candidates.option(c), Some(Opt::PlayLand(_)))
+                    && scores
+                        .get(usize::from(c.index()))
+                        .copied()
+                        .flatten()
+                        .is_some_and(|score| score > 0)
+            })
+            .collect();
+        lands.sort_by_key(|&c| {
+            std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
+        });
+        for land in lands {
+            if crate::stop::ended() || self.x.counts.decision_work() >= self.limit {
+                return None;
+            }
+            let Some(candidate) = self.build_land_candidate(obs, plan, &pass, land) else {
+                continue;
+            };
+            if self.verify_candidate(&candidate, root_d, worlds, min_survived) {
+                return Some(candidate);
+            }
+        }
+        None
+    }
+
+    /// Replays `pass.suffix` passively after playing `land` at `pass.state`, recording any
+    /// extra passes over our own stack or empty stack opened by the new land (such as holding
+    /// an untapped fetch land through the opponent's turn). Returns the complete candidate
+    /// plan if it still wins on schedule without disrupting entry choices or triggers.
+    fn build_land_candidate(
+        &mut self,
+        obs: Observation<'_, L>,
+        plan: &Plan<L>,
+        pass: &PassPoint<L>,
+        land: Choice,
+    ) -> Option<Plan<L>> {
+        // Only splice a land whose entry returns directly to priority in the same main
+        // phase with an empty stack, so an entry choice or trigger (such as surveil into
+        // a prepared library) cannot break the rest of the plan.
+        let mut probe = pass.state.clone();
+        self.x.counts.copied();
+        apply(&mut probe, self.t, &mut self.x, &mut Replay, land);
+        let step = next(&mut probe, self.t, &mut self.x, &mut Replay);
+        self.x.events.drain_tagged().for_each(drop);
+        let Step::Decide(mut d) = step else {
+            return None;
+        };
+        if d.decider != self.me
+            || d.player != self.me
+            || d.kind != DecisionKind::Priority
+            || !probe.stack().is_empty()
+            || probe.step_position() != pass.state.step_position()
+        {
+            return None;
+        }
+        let land_step = Planned::of(&pass.state, &pass.decision, land);
+        let mut new_tail = vec![land_step.clone()];
+        let mut suffix = pass.suffix.clone();
+        let last_turn = self.start_turn.saturating_add(PLAN_TURNS);
+        loop {
+            if crate::stop::ended() || self.x.counts.decision_work() >= self.limit {
+                return None;
+            }
+            let c = if d.decider == self.me {
+                if d.len() < 2 {
+                    Choice(0)
+                } else if off_plan(d.kind) {
+                    self.policy
+                        .choose(self.t, Observation::new(&probe, self.me), &d)
+                } else if d.player != self.me {
+                    return None;
+                } else {
+                    let before_len = suffix.remaining();
+                    let next_planned = suffix.peek().cloned();
+                    if let Some(c) = suffix.follow(Observation::new(&probe, self.me), &d) {
+                        if suffix.remaining() < before_len
+                            && let Some(planned) = next_planned
+                        {
+                            new_tail.push(planned);
+                        } else {
+                            new_tail.push(Planned::of(&probe, &d, c));
+                        }
+                        c
+                    } else if d.kind == DecisionKind::Priority
+                        && probe.stack().iter().all(|e| e.controller() == self.me)
+                        && let Some(pass) = (0..d.len())
+                            .map(Choice::at)
+                            .find(|&c| d.candidates.option(c) == Some(Opt::Pass))
+                    {
+                        new_tail.push(Planned::of(&probe, &d, pass));
+                        pass
+                    } else {
+                        return None;
+                    }
+                }
+            } else if d.kind == DecisionKind::Priority {
+                passive(&d)
+            } else {
+                self.policy
+                    .choose(self.t, Observation::new(&probe, d.decider), &d)
+            };
+            apply(&mut probe, self.t, &mut self.x, &mut Replay, c);
+            let step = next(&mut probe, self.t, &mut self.x, &mut Replay);
+            self.x.events.drain_tagged().for_each(drop);
+            if probe.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) {
+                return None;
+            }
+            d = match step {
+                Step::Over(Outcome::Win(winner)) if winner == self.me => {
+                    let mut candidate = plan.clone();
+                    candidate.replace_suffix(pass.insert_at, new_tail, &land_step, obs);
+                    return Some(candidate);
+                }
+                Step::Over(_) => return None,
+                Step::Decide(next) => next,
+            };
+            if probe.turn().number() > last_turn {
+                return None;
+            }
+        }
+    }
+
+    /// Replays `plan` passively on `world` to find the last main-phase pass on `start_turn`
+    /// where a land play is legal, if `plan` passes `start_turn` without playing a land.
+    fn last_pass_with_land(
+        &mut self,
+        world: &State<L>,
+        root_d: &Decision<L>,
+        plan: &Plan<L>,
+    ) -> Option<PassPoint<L>> {
+        let mut s = world.clone();
+        self.x.counts.copied();
+        let mut sim = plan.clone();
+        let mut d = root_d.clone();
+        let last_turn = world.turn().number().saturating_add(PLAN_TURNS);
+        let mut passed_start_turn = false;
+        let mut last_pass = None;
+        loop {
+            if crate::stop::ended() || self.x.counts.decision_work() >= self.limit {
+                return None;
+            }
+            if s.turn().number() > self.start_turn {
+                passed_start_turn = true;
+            }
+            let c = if d.decider == self.me {
+                if d.len() < 2 {
+                    Choice(0)
+                } else if off_plan(d.kind) {
+                    self.policy
+                        .choose(self.t, Observation::new(&s, self.me), &d)
+                } else if d.player != self.me {
+                    return None;
+                } else {
+                    let remaining = sim.remaining();
+                    let before = sim.clone();
+                    let c = sim.follow(Observation::new(&s, self.me), &d)?;
+                    if s.turn().number() == self.start_turn {
+                        if matches!(d.candidates.option(c), Some(Opt::PlayLand(_))) {
+                            return None;
+                        }
+                        if d.kind == DecisionKind::Priority
+                            && s.turn().active() == self.me
+                            && matches!(
+                                s.turn().step(),
+                                TurnStep::PrecombatMain | TurnStep::PostcombatMain
+                            )
+                            && s.stack().is_empty()
+                            && d.candidates.option(c) == Some(Opt::Pass)
+                            && (0..d.len()).any(|i| {
+                                matches!(d.candidates.option(Choice::at(i)), Some(Opt::PlayLand(_)))
+                            })
+                        {
+                            self.x.counts.copied();
+                            last_pass = Some(PassPoint {
+                                insert_at: remaining,
+                                state: s.clone(),
+                                decision: d.clone(),
+                                suffix: before,
+                            });
+                        }
+                    }
+                    c
+                }
+            } else if d.kind == DecisionKind::Priority {
+                passive(&d)
+            } else {
+                self.policy
+                    .choose(self.t, Observation::new(&s, d.decider), &d)
+            };
+            apply(&mut s, self.t, &mut self.x, &mut Replay, c);
+            let step = next(&mut s, self.t, &mut self.x, &mut Replay);
+            self.x.events.drain_tagged().for_each(drop);
+            if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) {
+                return None;
+            }
+            d = match step {
+                Step::Over(Outcome::Win(winner)) if winner == self.me => {
+                    return passed_start_turn.then_some(last_pass).flatten();
+                }
+                Step::Over(_) => return None,
+                Step::Decide(next) => next,
+            };
+            if s.turn().number() > last_turn {
+                return None;
+            }
+        }
+    }
+
+    /// Whether `candidate` survives at least `min_survived` of `worlds` under full opponent
+    /// response checking, stopping early if it can no longer reach `min_survived`.
+    fn verify_candidate(
+        &mut self,
+        candidate: &Plan<L>,
+        root_d: &Decision<L>,
+        worlds: &[State<L>],
+        min_survived: u32,
+    ) -> bool {
+        let total = worlds.len() as u32;
+        let mut survived = 0u32;
+        for (ix, world) in worlds.iter().enumerate() {
+            if crate::stop::ended() || self.x.counts.decision_work() >= self.limit {
+                return false;
+            }
+            let mut state = world.clone();
+            self.x.counts.copied();
+            self.last_turn = state.turn().number().saturating_add(PLAN_TURNS);
+            match self.play(
+                &mut state,
+                candidate.clone(),
+                root_d.clone(),
+                Mode::Branching,
+            ) {
+                Verdict::Held => survived += 1,
+                Verdict::Failed => {}
+                Verdict::Out | Verdict::Unknown => return false,
+            }
+            let remaining = total - (ix as u32 + 1);
+            if survived + remaining < min_survived {
+                return false;
+            }
+        }
+        survived >= min_survived
     }
 
     /// Whether candidate `c` of `d` is a response the check tries: a cast, or an activation

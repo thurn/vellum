@@ -74,6 +74,38 @@ impl<L: Layout> Plan<L> {
         self.rest.is_empty()
     }
 
+    /// How many answers remain in the plan.
+    pub(super) fn remaining(&self) -> usize {
+        self.rest.len()
+    }
+
+    /// The next planned answer without consuming it.
+    pub(super) fn peek(&self) -> Option<&Planned<L>> {
+        self.rest.last()
+    }
+
+    /// Replaces the last `suffix_len` answers of the plan with `new_tail` (in execution order),
+    /// recording `land_step`'s real slot when it was already known outside a library in `obs`.
+    pub(super) fn replace_suffix(
+        &mut self,
+        suffix_len: usize,
+        mut new_tail: Vec<Planned<L>>,
+        land_step: &Planned<L>,
+        obs: Observation<'_, L>,
+    ) {
+        if let (Some(slot), Some(card)) = (land_step.answer.slot(), land_step.card)
+            && obs.knows(slot)
+            && obs.object(slot).zone() != Zone::Library
+            && obs.shown().definition(slot).key().index() == card
+            && !self.found.contains(&((slot, card), slot))
+        {
+            self.found.push(((slot, card), slot));
+        }
+        new_tail.reverse();
+        new_tail.extend_from_slice(&self.rest[suffix_len..]);
+        self.rest = new_tail;
+    }
+
     /// The candidate of `d` that the plan's next answer names, which it then gives up, or
     /// none if `d` does not look like the decision the answer was planned at
     /// ([`Planned::fits`]) or no candidate is that answer.

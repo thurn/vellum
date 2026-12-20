@@ -100,7 +100,7 @@ pub struct Planned<L: Layout> {
 
 impl<L: Layout> Planned<L> {
     /// The answer `c` to `d`, a decision of `me` in `s`.
-    fn of(s: &State<L>, d: &Decision<L>, c: Choice) -> Self {
+    pub(crate) fn of(s: &State<L>, d: &Decision<L>, c: Choice) -> Self {
         let answer = Answer::of(d, c);
         Self {
             card: answer.slot().map(|slot| s.definition(slot).key().index()),

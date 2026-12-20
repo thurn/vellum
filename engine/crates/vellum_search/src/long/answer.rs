@@ -117,7 +117,7 @@ impl<L: Layout> LongSearch<L> {
             return c;
         }
         let mut held = None;
-        let (mut plans, mut proving, share) = match self.plans_here(obs, d) {
+        let (plans, mut proving, share) = match self.plans_here(obs, d) {
             Some(share) => {
                 let (plans, proving) = self.prove_plans(obs, d, decision, share);
                 (plans, proving, share)
@@ -148,8 +148,8 @@ impl<L: Layout> LongSearch<L> {
         if plans.is_empty() {
             return champion;
         }
-        match self.robust_plan(obs, d, decision, &plans, spend - proving) {
-            Some(i) => (self.adopt(plans.swap_remove(i), obs, d)).unwrap_or(champion),
+        match self.robust_plan(obs, d, decision, plans, spend - proving) {
+            Some(chosen) => self.adopt(chosen, obs, d).unwrap_or(champion),
             None => champion,
         }
     }

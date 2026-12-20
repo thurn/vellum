@@ -498,3 +498,264 @@ fn wins_after_wasteland_before_discard() {
         apply(&mut s, &t, &mut x, &mut Replay, c);
     }
 }
+
+/// Seed 14 on turn 6: after fetching Underground Sea and resolving two Dark Rituals into
+/// Doomsday, P0 still has a legal Marsh Flats play before passing to its winning turn. The
+/// checked plan must play Marsh Flats before passing, avoid activating it into the prepared
+/// library, and still complete the library win on turn 8.
+#[test]
+fn the_checked_plan_plays_a_safe_land_before_passing() {
+    const LANDS: [&str; 2] = [ISLAND, POLLUTED_DELTA];
+    const HAND: [&str; 8] = [
+        PONDER,
+        PONDER,
+        THOUGHTSEIZE,
+        DOOMSDAY,
+        DOOMSDAY,
+        DARK_RITUAL,
+        DARK_RITUAL,
+        MARSH_FLATS,
+    ];
+    let mut owned = LANDS.to_vec();
+    owned.extend(HAND);
+    let scenario = Scenario::new("Seed 14 turn 6 Doomsday with Marsh Flats in hand")
+        .at(6, P0, TurnStep::PrecombatMain)
+        .life(P0, 20)
+        .battlefield(P0, &LANDS)
+        .hand(P0, &HAND)
+        .library(P0, rest_of(LEGACY_DOOMSDAY, &owned).leak())
+        .battlefield(P1, &[ISLAND, ISLAND])
+        .hand(P1, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND; 20]);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    let mut x = Scratch::new();
+    let mut settings = goldfish_settings();
+    settings.work = 3_000_000;
+    let mut agent = LongSearch::<Small>::new(&t, settings, 14);
+    let mut at = AgentDecision(0);
+    let mut played_marsh_flats_turn_6 = false;
+    let mut cast_doomsday = false;
+    let mut activated_marsh_flats_after_doomsday = false;
+    loop {
+        let d = match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Over(outcome) => {
+                assert_eq!(outcome, vellum_engine::Outcome::Win(P0));
+                assert_eq!(s.turn().number(), 8);
+                assert_eq!(agent.prover_stats().completed, 1);
+                assert!(
+                    played_marsh_flats_turn_6,
+                    "skipped legal Marsh Flats land drop before passing turn 6"
+                );
+                assert!(
+                    !activated_marsh_flats_after_doomsday,
+                    "activated Marsh Flats into the prepared Doomsday library"
+                );
+                return;
+            }
+            Step::Decide(d) => d,
+        };
+        assert!(s.turn().number() <= 8);
+        let obs = observe(&s, &t, &mut x, d.decider);
+        let c = if d.decider == P0 {
+            let c = agent.choose(obs, &d, at);
+            if let Some(opt) = d.candidates.option(c) {
+                match opt {
+                    Opt::PlayLand(slot)
+                        if s.turn().number() == 6
+                            && t.def(s.definition(slot).record(&t).0).name == MARSH_FLATS =>
+                    {
+                        played_marsh_flats_turn_6 = true;
+                    }
+                    Opt::Cast { slot, .. }
+                        if t.def(s.definition(slot).record(&t).0).name == DOOMSDAY =>
+                    {
+                        cast_doomsday = true;
+                    }
+                    Opt::Activate { slot, .. }
+                        if cast_doomsday
+                            && t.def(s.definition(slot).record(&t).0).name == MARSH_FLATS =>
+                    {
+                        activated_marsh_flats_after_doomsday = true;
+                    }
+                    _ => {}
+                }
+            }
+            at = at.next();
+            c
+        } else {
+            vellum_search::PassAgent.choose(obs, &d, at)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
+}
+
+/// Even when the only land drop in hand is a fetch land and there is no fetch land already on
+/// the battlefield, the checked plan plays it before passing without activating it into the
+/// prepared library.
+#[test]
+fn the_checked_plan_plays_a_fetch_land_without_shuffling_the_pile() {
+    let scenario = Scenario::new("Doomsday passing with Marsh Flats in hand")
+        .at(6, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[UNDERGROUND_SEA, UNDERGROUND_SEA, SWAMP])
+        .hand(P0, &[DOOMSDAY, MARSH_FLATS, PONDER])
+        .library(
+            P0,
+            &[
+                STREET_WRAITH,
+                STREET_WRAITH,
+                STREET_WRAITH,
+                THASSAS_ORACLE,
+                SWAMP,
+                SWAMP,
+            ],
+        )
+        .battlefield(P1, &[ISLAND, ISLAND])
+        .hand(P1, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND; 20]);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    let mut x = Scratch::new();
+    let mut agent = LongSearch::<Small>::new(&t, goldfish_settings(), 14);
+    let mut at = AgentDecision(0);
+    let mut played_marsh_flats_turn_6 = false;
+    let mut cast_doomsday = false;
+    let mut activated_marsh_flats_after_doomsday = false;
+    loop {
+        let d = match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Over(outcome) => {
+                assert_eq!(outcome, vellum_engine::Outcome::Win(P0));
+                assert_eq!(s.turn().number(), 8);
+                assert_eq!(agent.prover_stats().completed, 1);
+                assert!(
+                    played_marsh_flats_turn_6,
+                    "skipped legal Marsh Flats land drop before passing turn 6"
+                );
+                assert!(
+                    !activated_marsh_flats_after_doomsday,
+                    "activated Marsh Flats into the prepared Doomsday library"
+                );
+                return;
+            }
+            Step::Decide(d) => d,
+        };
+        assert!(s.turn().number() <= 8);
+        let obs = observe(&s, &t, &mut x, d.decider);
+        let c = if d.decider == P0 {
+            let c = agent.choose(obs, &d, at);
+            if let Some(opt) = d.candidates.option(c) {
+                match opt {
+                    Opt::PlayLand(slot)
+                        if s.turn().number() == 6
+                            && t.def(s.definition(slot).record(&t).0).name == MARSH_FLATS =>
+                    {
+                        played_marsh_flats_turn_6 = true;
+                    }
+                    Opt::Cast { slot, .. }
+                        if t.def(s.definition(slot).record(&t).0).name == DOOMSDAY =>
+                    {
+                        cast_doomsday = true;
+                    }
+                    Opt::Activate { slot, .. }
+                        if cast_doomsday
+                            && t.def(s.definition(slot).record(&t).0).name == MARSH_FLATS =>
+                    {
+                        activated_marsh_flats_after_doomsday = true;
+                    }
+                    _ => {}
+                }
+            }
+            at = at.next();
+            c
+        } else {
+            vellum_search::PassAgent.choose(obs, &d, at)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
+}
+
+/// An immediate win on the current turn is taken right away without passing, even when a land
+/// is available in hand; and a land whose entry trigger would disrupt a prepared library
+/// (Undercity Sewers' surveil) is not spliced into a passing plan.
+#[test]
+fn the_checked_plan_preserves_immediate_wins_and_skips_disruptive_lands() {
+    // Immediate win this turn with a land in hand: wins on turn 4 without passing.
+    let immediate = Scenario::new("Immediate Oracle win with Marsh Flats in hand")
+        .at(4, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[UNDERGROUND_SEA, UNDERGROUND_SEA])
+        .hand(P0, &[THASSAS_ORACLE, MARSH_FLATS])
+        .library(P0, &[ISLAND])
+        .battlefield(P1, &[ISLAND, ISLAND])
+        .hand(P1, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND; 20]);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &immediate).unwrap();
+    let mut x = Scratch::new();
+    let mut settings = goldfish_settings();
+    settings.work = 3_000_000;
+    let mut agent = LongSearch::<Small>::new(&t, settings, 14);
+    let mut at = AgentDecision(0);
+    loop {
+        let d = match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Over(outcome) => {
+                assert_eq!(outcome, vellum_engine::Outcome::Win(P0));
+                assert_eq!(s.turn().number(), 4);
+                break;
+            }
+            Step::Decide(d) => d,
+        };
+        assert_eq!(s.turn().number(), 4);
+        let obs = observe(&s, &t, &mut x, d.decider);
+        let c = if d.decider == P0 {
+            let c = agent.choose(obs, &d, at);
+            at = at.next();
+            c
+        } else {
+            vellum_search::PassAgent.choose(obs, &d, at)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
+
+    // Two-turn Doomsday plan where the only land in hand is Undercity Sewers (surveil 1 on
+    // entry): must not break the checked plan by splicing an entry trigger after Doomsday.
+    let sewers = Scenario::new("Doomsday passing with Undercity Sewers in hand")
+        .at(4, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[UNDERGROUND_SEA, UNDERGROUND_SEA, SWAMP])
+        .hand(P0, &[DOOMSDAY, UNDERCITY_SEWERS])
+        .library(
+            P0,
+            &[
+                STREET_WRAITH,
+                STREET_WRAITH,
+                STREET_WRAITH,
+                THASSAS_ORACLE,
+                SWAMP,
+                SWAMP,
+            ],
+        )
+        .battlefield(P1, &[ISLAND, ISLAND])
+        .hand(P1, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND; 20]);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &sewers).unwrap();
+    let mut x = Scratch::new();
+    let mut agent = LongSearch::<Small>::new(&t, settings, 14);
+    let mut at = AgentDecision(0);
+    loop {
+        let d = match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Over(outcome) => {
+                assert_eq!(outcome, vellum_engine::Outcome::Win(P0));
+                assert_eq!(s.turn().number(), 6);
+                assert_eq!(agent.prover_stats().completed, 1);
+                break;
+            }
+            Step::Decide(d) => d,
+        };
+        assert!(s.turn().number() <= 6);
+        let obs = observe(&s, &t, &mut x, d.decider);
+        let c = if d.decider == P0 {
+            let c = agent.choose(obs, &d, at);
+            at = at.next();
+            c
+        } else {
+            vellum_search::PassAgent.choose(obs, &d, at)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
+}

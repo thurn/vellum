@@ -263,11 +263,14 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
     }
 
     /// In both depth-first searches let spells and abilities resolve and take priority actions
-    /// only in our main phases. The plan check still tries the opponents' responses.
+    /// only in our main phases. Do not force activating a fetch land after a library pile has
+    /// been prepared. The plan check still tries the opponents' responses.
     fn preferred_choice(&self, s: &State<L>, d: &Decision<L>) -> Option<Choice> {
         match d.kind {
             DecisionKind::Priority if !self.own_main(s) => Some(passive(d)),
-            DecisionKind::Priority if self.order == Order::FetchFirst => self.fetch(s, d),
+            DecisionKind::Priority if self.order == Order::FetchFirst && self.picks.is_empty() => {
+                self.fetch(s, d)
+            }
             DecisionKind::ChooseUpTo
                 if self.order == Order::FetchFirst && d.prompt.purpose == Purpose::Search =>
             {
