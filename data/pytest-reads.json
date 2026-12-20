@@ -167,6 +167,9 @@
     "tools/src/vellum_tools/phase_draft/bridge/__init__.py": [
       "tools/src/vellum_tools/phase_draft/bridge"
     ],
+    "tools/src/vellum_tools/publish/pack_linux.py": [
+      "client/crates/vellum_client/macos/icon.icns"
+    ],
     "tools/src/vellum_tools/publish/pack_macos.py": [
       "client/crates/vellum_client/macos/icon.icns",
       "tools/src/vellum_tools/publish/macos_dmg_background.tiff",

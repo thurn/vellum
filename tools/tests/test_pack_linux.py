@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import struct
 import tarfile
@@ -82,18 +83,21 @@ def _make_built(
     *,
     host_bytes: bytes = elf_needing("GLIBC_2.2.5", "GLIBC_2.31"),
     lib_bytes: bytes = elf_needing("GLIBC_2.17"),
+    launcher_bytes: bytes = elf_needing("GLIBC_2.31"),
     include_optional: bool = False,
 ) -> tuple[Path, bytes]:
     built = tmp_path / "built"
     built.mkdir(exist_ok=True)
     host = built / release_build.host_name("linux")
     lib = built / release_build.library_name("linux")
+    launcher = built / pack_linux.LAUNCHER_NAME
     cards = built / "data" / "card-store.tsv"
     audio_file = built / "data" / "audio" / "a.m4a"
     cards.parent.mkdir(parents=True, exist_ok=True)
     audio_file.parent.mkdir(parents=True, exist_ok=True)
     host.write_bytes(host_bytes)
     lib.write_bytes(lib_bytes)
+    launcher.write_bytes(launcher_bytes)
     cards.write_bytes(b"cards-data")
     audio_file.write_bytes(b"audio-data")
 
@@ -227,3 +231,155 @@ def test_pack_linux_accepts_a_binary_needing_glibc_2_31(tmp_path: Path) -> None:
         lib_bytes=elf_needing("GLIBC_2.31"),
     )
     assert pack_linux.pack(COMMIT, built, manifest_bytes, SIGNATURE).installer.is_file()
+
+
+def test_pack_deb_determinism_layout_and_metadata(tmp_path: Path) -> None:
+    launcher = elf_needing("GLIBC_2.2.5", "GLIBC_2.31")
+    built, manifest_bytes = _make_built(tmp_path, launcher_bytes=launcher)
+
+    pkg1 = pack_linux.pack_deb(COMMIT, built, manifest_bytes, out_dir=tmp_path / "deb1")
+    pkg2 = pack_linux.pack_deb(COMMIT, built, manifest_bytes, out_dir=tmp_path / "deb2")
+
+    assert pkg1.installer.name == f"vellum-{COMMIT}-linux-x64.deb"
+    raw1 = pkg1.installer.read_bytes()
+    raw2 = pkg2.installer.read_bytes()
+    assert hashlib.sha256(raw1).hexdigest() == hashlib.sha256(raw2).hexdigest()
+    assert pkg1.files == (
+        "./usr/bin/vellum",
+        "./usr/share/applications/vellum.desktop",
+        "./usr/share/icons/hicolor/256x256/apps/vellum.png",
+    )
+
+    # Verify raw ar framing and 2-byte alignment.
+    assert raw1.startswith(b"!<arch>\n")
+    members = pack_linux._ar_unpack(raw1)
+    assert [name for name, _ in members] == [
+        "debian-binary",
+        "control.tar.gz",
+        "data.tar.gz",
+    ]
+    assert members[0][1] == b"2.0\n"
+
+    # Verify control and md5sums.
+    with tarfile.open(fileobj=io.BytesIO(members[1][1]), mode="r:gz") as ctar:
+        cfiles = {m.name: ctar.extractfile(m).read() for m in ctar.getmembers() if m.isfile()}  # type: ignore[union-attr]
+    assert set(cfiles) == {"./control", "./md5sums"}
+
+    control_text = cfiles["./control"].decode("utf-8")
+    fields = dict(line.split(": ", 1) for line in control_text.splitlines())
+    assert fields["Package"] == "vellum"
+    assert fields["Version"] == f"0.1.7+{COMMIT[:12]}"
+    assert fields["Section"] == "games"
+    assert fields["Priority"] == "optional"
+    assert fields["Architecture"] == "amd64"
+    assert fields["Maintainer"] == "Vellum <releases@playvellum.com>"
+    assert fields["Depends"] == pack_linux.DEB_DEPENDS
+    assert int(fields["Installed-Size"]) >= 1
+    assert "Vellum" in fields["Description"]
+
+    # Verify data.tar.gz permissions, contents, and md5sums accuracy.
+    with tarfile.open(fileobj=io.BytesIO(members[2][1]), mode="r:gz") as dtar:
+        dmembers = {m.name: m for m in dtar.getmembers() if m.isfile()}
+        dbytes = {name: dtar.extractfile(m).read() for name, m in dmembers.items()}  # type: ignore[union-attr]
+
+    assert dmembers["./usr/bin/vellum"].mode & 0o777 == 0o755
+    assert dmembers["./usr/share/applications/vellum.desktop"].mode & 0o777 == 0o644
+    assert (
+        dmembers["./usr/share/icons/hicolor/256x256/apps/vellum.png"].mode & 0o777
+        == 0o644
+    )
+    assert dbytes["./usr/bin/vellum"] == launcher
+    assert (
+        b"Exec=/usr/bin/vellum %u" in dbytes["./usr/share/applications/vellum.desktop"]
+    )
+    assert dbytes["./usr/share/icons/hicolor/256x256/apps/vellum.png"].startswith(
+        b"\x89PNG\r\n\x1a\n"
+    )
+
+    expected_md5sums = "".join(
+        f"{hashlib.md5(dbytes[name]).hexdigest()}  {name.removeprefix('./')}\n"
+        for name in sorted(dbytes)
+    ).encode("utf-8")
+    assert cfiles["./md5sums"] == expected_md5sums
+
+    pack_linux.validate_deb(pkg1.installer)
+
+
+def test_pack_deb_refuses_glibc_above_2_31(tmp_path: Path) -> None:
+    built, manifest_bytes = _make_built(
+        tmp_path, launcher_bytes=elf_needing("GLIBC_2.34")
+    )
+    with pytest.raises(pack_linux.PackError, match=r"GLIBC_2\.34.*GLIBC_2\.31"):
+        pack_linux.pack_deb(COMMIT, built, manifest_bytes)
+
+
+def test_validate_deb_rejects_corrupt_or_invalid_packages(tmp_path: Path) -> None:
+    built, manifest_bytes = _make_built(tmp_path)
+    pkg = pack_linux.pack_deb(COMMIT, built, manifest_bytes, out_dir=tmp_path / "deb")
+    valid_raw = pkg.installer.read_bytes()
+
+    # Corrupt ar magic.
+    bad_magic = tmp_path / "bad_magic.deb"
+    bad_magic.write_bytes(b"not-an-ar" + valid_raw[9:])
+    with pytest.raises(pack_linux.PackError, match="missing ar magic"):
+        pack_linux.validate_deb(bad_magic)
+
+    # Truncated ar archive.
+    truncated = tmp_path / "truncated.deb"
+    truncated.write_bytes(valid_raw[:-10])
+    with pytest.raises(pack_linux.PackError, match="truncated"):
+        pack_linux.validate_deb(truncated)
+
+    # Wrong ar member order.
+    members = pack_linux._ar_unpack(valid_raw)
+    reordered = tmp_path / "reordered.deb"
+    reordered.write_bytes(pack_linux._ar_pack([members[0], members[2], members[1]]))
+    with pytest.raises(pack_linux.PackError, match="member order"):
+        pack_linux.validate_deb(reordered)
+
+    # Tampered md5sums.
+    control_tar = pack_linux._tar_gz_bytes(
+        [
+            (
+                "./control",
+                pack_linux._read_deb_tar(members[1][1], "control.tar.gz")["./control"][
+                    0
+                ],
+                0o644,
+            ),
+            ("./md5sums", b"0" * 32 + b"  usr/bin/vellum\n", 0o644),
+        ]
+    )
+    bad_md5 = tmp_path / "bad_md5.deb"
+    bad_md5.write_bytes(
+        pack_linux._ar_pack([members[0], ("control.tar.gz", control_tar), members[2]])
+    )
+    with pytest.raises(pack_linux.PackError, match="md5sums mismatch"):
+        pack_linux.validate_deb(bad_md5)
+
+    # Launcher needing GLIBC > 2.31 inside an otherwise well-formed .deb.
+    data_files = pack_linux._read_deb_tar(members[2][1], "data.tar.gz")
+    bad_launcher = elf_needing("GLIBC_2.34")
+    bad_data_entries = sorted(
+        [
+            (
+                name,
+                bad_launcher if name == pack_linux.DEB_BIN_PATH else content,
+                mode,
+            )
+            for name, (content, mode) in data_files.items()
+        ],
+        key=lambda item: item[0],
+    )
+    bad_glibc_deb = tmp_path / "bad_glibc.deb"
+    bad_glibc_deb.write_bytes(
+        pack_linux._ar_pack(
+            [
+                members[0],
+                members[1],
+                ("data.tar.gz", pack_linux._tar_gz_bytes(bad_data_entries)),
+            ]
+        )
+    )
+    with pytest.raises(pack_linux.PackError, match=r"GLIBC_2\.34.*GLIBC_2\.31"):
+        pack_linux.validate_deb(bad_glibc_deb)
