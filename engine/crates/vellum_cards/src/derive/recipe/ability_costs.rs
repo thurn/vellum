@@ -71,6 +71,11 @@ pub(in crate::derive) fn activation_openings(def: &'static CardDef) -> Vec<Openi
             let mut exact = Opening::new(def, place, format!("pay exactly for ability {index}"));
             exact.fund(def, &resources);
             exact.stimuli.push(activate);
+            // After embalm or eternalize resolves, the copy prevents the
+            // snapshot from counting tapped lands. Observe payment first.
+            if ability.graveyard_copy(face).is_some() {
+                exact.stimuli.push(Stimulus::Hold);
+            }
             openings.push(exact);
 
             // A copy can hide the number of lands tapped. Leave a single
@@ -104,7 +109,7 @@ pub(in crate::derive) fn activation_openings(def: &'static CardDef) -> Vec<Openi
                 }
                 spare.stimuli.push(activate);
                 spare.cast(def, P0, names::LEONIN_SCIMITAR);
-                spare.stimuli.push(Stimulus::Hold);
+                spare.stimuli.push(Stimulus::Quiet);
                 openings.push(spare);
             }
         }
