@@ -2,7 +2,7 @@
 
 use vellum_card::{Cost, CostAction, CostPart, ManaCost, Measure, Zone};
 
-use super::{Kind, Neighbours, leak_slice, noted};
+use super::{Kind, Neighbours, leak_slice, noted, operands};
 
 pub(super) fn unsigned(n: u8) -> impl Iterator<Item = u8> {
     [n.checked_sub(1), n.checked_add(1)].into_iter().flatten()
@@ -64,6 +64,11 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             vec![("tap".to_owned(), CostPart::TAP)]
         }
         CostPart::Mill(n) => number(n, CostPart::Mill),
+        CostPart::This(CostAction::PutCounters(kind, n)) => {
+            put_counters(kind, n, true, |kind, n| {
+                CostPart::This(CostAction::PutCounters(kind, n))
+            })
+        }
         CostPart::This(_) | CostPart::DiscardHand => Vec::new(),
         CostPart::Life(n) => number(n, CostPart::Life),
         CostPart::PayCounters(kind, n) => unsigned(n)
@@ -72,13 +77,12 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::Loyalty(n) => signed(n)
             .map(|value| (value.to_string(), CostPart::Loyalty(value)))
             .collect(),
-        // Blight's neighbours are the N on each side of it: its counters go on one creature.
-        CostPart::Chosen(CostAction::PutCounters(kind, n), chosen) => unsigned(n)
-            .map(|n| {
-                let part = CostPart::Chosen(CostAction::PutCounters(kind, n), chosen);
-                (format!("put {n}"), part)
+        // Blight's neighbours are the N on each side of it and another counter kind.
+        CostPart::Chosen(CostAction::PutCounters(kind, n), chosen) => {
+            put_counters(kind, n, false, |kind, n| {
+                CostPart::Chosen(CostAction::PutCounters(kind, n), chosen)
             })
-            .collect(),
+        }
         CostPart::Chosen(action, chosen) => {
             let (count, measure): (_, fn(u8) -> Measure) = match chosen.measure {
                 Measure::Count(n) => (n, Measure::Count),
@@ -145,4 +149,22 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             out
         }
     }
+}
+
+fn put_counters(
+    kind: vellum_card::CounterKind,
+    n: u8,
+    nonzero: bool,
+    build: impl Fn(vellum_card::CounterKind, u8) -> CostPart,
+) -> Neighbours<CostPart> {
+    let mut out: Neighbours<CostPart> = unsigned(n)
+        .filter(|&v| !nonzero || v >= 1)
+        .map(|v| (format!("put {v}"), build(kind, v)))
+        .collect();
+    out.extend(
+        operands::counters(kind)
+            .into_iter()
+            .map(|(name, kind)| (name, build(kind, n))),
+    );
+    out
 }

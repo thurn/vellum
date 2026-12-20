@@ -5,7 +5,7 @@ use vellum_card::{Cost, Effect, ManaCost};
 
 use super::super::super::Kind;
 use super::super::super::costs::{parts, unsigned};
-use super::super::super::operands::{chooser, player_count};
+use super::super::super::operands::{chooser, player_count, player_counters as counter_kinds};
 
 pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
@@ -13,16 +13,29 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
             player,
             kind,
             count,
-        } => player_count(
-            player,
-            count,
-            |player, count| Effect::AddPlayerCounters {
+        } => {
+            player_count(
                 player,
-                kind,
                 count,
-            },
-            add,
-        ),
+                |player, count| Effect::AddPlayerCounters {
+                    player,
+                    kind,
+                    count,
+                },
+                add,
+            );
+            for (name, kind) in counter_kinds(kind) {
+                add(
+                    Kind::PlacedCounter,
+                    name,
+                    Effect::AddPlayerCounters {
+                        player,
+                        kind,
+                        count,
+                    },
+                );
+            }
+        }
         Effect::MayPayAnyCounters { player, kind } => {
             for (name, player) in chooser(player) {
                 add(

@@ -2,7 +2,7 @@
 
 use vellum_card::{Effect, Players, PutOnto};
 
-use super::super::super::operands::single;
+use super::super::super::operands::{counters, single};
 use super::{Kind, LINKED, leak, objects_in};
 
 pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -59,4 +59,16 @@ pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String
             ..*onto
         },
     );
+    if let Some((kind, count)) = onto.counters {
+        for (name, kind) in counters(kind) {
+            put(
+                Kind::PlacedCounter,
+                name,
+                PutOnto {
+                    counters: Some((kind, count)),
+                    ..*onto
+                },
+            );
+        }
+    }
 }

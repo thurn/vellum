@@ -248,7 +248,7 @@ pub mod scenarios {
         ]);
 
     pub const STASH_AND_CATACOMBS: Scenario = Scenario::new("Lost Well, Stash and Catacombs")
-        .hand(P0, &[ADVENTURER, Prop::Sorcery])
+        .hand(P0, &[ADVENTURER, Prop::Sorcery, Prop::Vanilla])
         .battlefield(P0, &[Card::Mountain; 4])
         .library(
             P0,
@@ -275,6 +275,11 @@ pub mod scenarios {
             ME.answers(DecisionKind::Mode, Pick::Number { n: 5 }),
             Resolve,
             ME.controls("Treasure Token", 1),
+            advance_to(5, TurnStep::PrecombatMain),
+            ME.casts(Prop::Vanilla),
+            Resolve,
+            ME.controls("Treasure Token", 0),
+            ME.controls(Prop::Vanilla, 1),
             advance_to(5, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.done_attacking(),

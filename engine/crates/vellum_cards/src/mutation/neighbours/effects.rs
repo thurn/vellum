@@ -57,7 +57,9 @@ fn nested(rebuild: &Rc<dyn Fn(&'static Effect) -> Effect>) -> Option<Valid> {
 }
 
 mod instructions;
+
 use instructions::local;
+pub(super) use instructions::mana_products;
 
 /// Each neighbour of each node of `effect`, at `at`: the node, the neighbour and the whole
 /// effect with that node replaced.
@@ -275,10 +277,16 @@ fn record(effect: &Effect, found: usize) {
         } => noted("Condition", condition, 1),
         _ => {}
     }
-    // `local` asks for the neighbours of the kind an `Effect::AddCounters` places, which
-    // records its site.
+    // Instructions with a `CounterKind` field ask for its neighbours directly in `local`.
+    // Remaining instructions fix their counter kind by rule (such as fabricate or adapt).
     if let Some(kind) = effect.placed_counter()
-        && !matches!(effect, Effect::AddCounters { .. })
+        && !matches!(
+            effect,
+            Effect::AddCounters { .. }
+                | Effect::AddPlayerCounters { .. }
+                | Effect::MoveCounter { .. }
+                | Effect::PutOntoBattlefield(_)
+        )
     {
         operands::fixed_counter(kind);
     }

@@ -1,9 +1,11 @@
 //! Neighbouring values shared by definitions and effects.
-use super::{Kind, Neighbours, here, leak};
+use super::{Kind, Neighbours, here, leak, record, roles, what};
 use vellum_card::{
-    Amount, Condition, CounterKind, Effect, Objects, Players, Recipients, Replaced, Span, SpecIx,
-    Stat, Tally, Zone,
+    Amount, CounterKind, Effect, Objects, Players, Recipients, Replaced, SpecIx, Zone,
 };
+
+mod amounts;
+pub(super) use amounts::{amounts, other_amounts, tallies};
 
 /// The other players a card could have named: "you", "each opponent" and "each player" for
 /// one another, and an object's owner for its controller and the reverse.
@@ -148,114 +150,6 @@ pub(super) fn single(player: Players) -> Neighbours<Players> {
         return here("Players", &player, Vec::new());
     }
     chooser(player)
-}
-
-/// A comparison of a turn tally ([`Amount::Tally`]) with the tally of the other span, life
-/// gained for life lost and the reverse, and "you" for "each player" and the reverse: what a
-/// card that asks "if you gained life this turn" could have asked instead.
-pub(super) fn tallies(condition: Condition) -> Neighbours<Condition> {
-    let Condition::Compare(Amount::Tally(players, tally, span), comparison, right) = condition
-    else {
-        return Vec::new();
-    };
-    let compare = |players, tally, span| {
-        Condition::Compare(Amount::Tally(players, tally, span), comparison, right)
-    };
-    let mut out = Vec::new();
-    let span_neighbour = match span {
-        Span::ThisTurn => Some(Span::LastTurn),
-        Span::LastTurn => Some(Span::ThisTurn),
-        Span::ThisGame => None,
-    };
-    if let Some(other) = span_neighbour.filter(|&other| tally.kept_for(other)) {
-        out.push((format!("Span::{other:?}"), compare(players, tally, other)));
-    }
-    let tally_neighbour = match tally {
-        Tally::LifeGained => Some(Tally::LifeLost),
-        Tally::LifeLost => Some(Tally::LifeGained),
-        _ => None,
-    };
-    if let Some(other) = tally_neighbour {
-        out.push((format!("Tally::{other:?}"), compare(players, other, span)));
-    }
-    let players_neighbour = match players {
-        Players::You => Some(Players::EachPlayer),
-        Players::EachPlayer => Some(Players::You),
-        _ => None,
-    };
-    if let Some(other) = players_neighbour {
-        out.push((format!("Players::{other:?}"), compare(other, tally, span)));
-    }
-    out
-}
-
-/// An amount one higher and one lower.
-pub(super) fn amounts(amount: Amount) -> Neighbours<Amount> {
-    here("Amount", &amount, other_amounts(amount))
-}
-
-/// [`amounts`], recording no site.
-fn other_amounts(amount: Amount) -> Neighbours<Amount> {
-    match amount {
-        Amount::Fixed(n) => {
-            // "Any number" is `u8::MAX`. It has no neighbours: a game with 254 copies of one card
-            // to find cannot be played, so one lower would be a mutant no scenario can kill.
-            if n == u8::MAX {
-                return Vec::new();
-            }
-            let mut out = vec![(format!("Amount::Fixed({})", n + 1), Amount::Fixed(n + 1))];
-            if n > 0 {
-                out.push((format!("Amount::Fixed({})", n - 1), Amount::Fixed(n - 1)));
-            }
-            out
-        }
-        Amount::Times(n, of) => {
-            let mut out = vec![(format!("times {}", n + 1), Amount::Times(n + 1, of))];
-            if n > 1 {
-                out.push((format!("times {}", n - 1), Amount::Times(n - 1, of)));
-            }
-            out
-        }
-        Amount::Plus(n, of) => {
-            let mut out = vec![(format!("plus {}", n + 1), Amount::Plus(n + 1, of))];
-            if n > 0 {
-                out.push((format!("plus {}", n - 1), Amount::Plus(n - 1, of)));
-            }
-            out
-        }
-        Amount::Half { of, round_up } => vec![(
-            if round_up { "round down" } else { "round up" }.to_owned(),
-            Amount::Half {
-                of,
-                round_up: !round_up,
-            },
-        )],
-        // "Different powers among them" counted as "the number of them", and the same for
-        // names.
-        Amount::Distinct(vellum_card::Quality::Power, objects) => {
-            vec![("count, not powers".to_owned(), Amount::Count(objects))]
-        }
-        Amount::Distinct(vellum_card::Quality::Name, objects) => {
-            vec![("count, not names".to_owned(), Amount::Count(objects))]
-        }
-        // Domain's basic land types counted as card types.
-        Amount::Distinct(vellum_card::Quality::BasicLandType, objects) => vec![(
-            "card types, not basic land types".to_owned(),
-            Amount::Distinct(vellum_card::Quality::CardType, objects),
-        )],
-        // The greatest of one number read as the greatest of another.
-        Amount::Greatest(stat, objects) => [Stat::Power, Stat::Toughness, Stat::ManaValue]
-            .into_iter()
-            .filter(|&other| other != stat)
-            .map(|other| {
-                (
-                    format!("greatest {other:?}"),
-                    Amount::Greatest(other, objects),
-                )
-            })
-            .collect(),
-        _ => Vec::new(),
-    }
 }
 
 /// The objects a card could have named instead: the same zone with any filter, the cards of
@@ -481,21 +375,45 @@ fn other_targets(but: Option<SpecIx>) -> Neighbours<Objects> {
         .collect()
 }
 
-/// The other counter kinds a card could have placed: -1/-1 for +1/+1 and the reverse. A counter
-/// of another kind has no neighbour yet, so its site is one [`super::unmutated`] reports.
-pub(super) fn counters(kind: CounterKind) -> Neighbours<CounterKind> {
-    let found = match kind {
-        CounterKind::PlusOne => vec![("CounterKind::MinusOne".to_owned(), CounterKind::MinusOne)],
-        CounterKind::MinusOne => vec![("CounterKind::PlusOne".to_owned(), CounterKind::PlusOne)],
-        _ => Vec::new(),
+/// The other counter kinds a card could have placed on an object: -1/-1 for +1/+1, +1/+1 for
+/// any other counter kind.
+pub(super) fn other_counters(kind: CounterKind) -> Neighbours<CounterKind> {
+    let other = match kind {
+        CounterKind::PlusOne => CounterKind::MinusOne,
+        _ => CounterKind::PlusOne,
     };
-    here("CounterKind", &kind, found)
+    vec![(format!("CounterKind::{other:?}"), other)]
 }
 
-/// Records the site of a counter kind that an instruction places but no card names, such as
-/// adapt's +1/+1 counters: it has no neighbour, as the instruction fixes it.
+/// [`other_counters`], recording the placed-counter site.
+pub(super) fn counters(kind: CounterKind) -> Neighbours<CounterKind> {
+    here("CounterKind", &kind, other_counters(kind))
+}
+
+/// The other counter kinds a card could have placed on a player: energy for poison, poison for
+/// any other player counter kind.
+pub(super) fn other_player_counters(kind: CounterKind) -> Neighbours<CounterKind> {
+    let other = match kind {
+        CounterKind::Poison => CounterKind::Energy,
+        _ => CounterKind::Poison,
+    };
+    vec![(format!("CounterKind::{other:?}"), other)]
+}
+
+/// [`other_player_counters`], recording the placed-counter site.
+pub(super) fn player_counters(kind: CounterKind) -> Neighbours<CounterKind> {
+    here("CounterKind", &kind, other_player_counters(kind))
+}
+
+/// Records the site of a counter kind that an instruction or rewrite fixes by rule (such as
+/// fabricate's or adapt's +1/+1 counters), with no `CounterKind` field to change.
 pub(super) fn fixed_counter(kind: CounterKind) {
-    here::<CounterKind, _>("CounterKind", &kind, Vec::new());
+    let node = super::current_node();
+    record(
+        &node,
+        || what("CounterKind", &kind),
+        roles::Coverage::FixedCounter,
+    );
 }
 
 /// The other zones a card could have put a card into.

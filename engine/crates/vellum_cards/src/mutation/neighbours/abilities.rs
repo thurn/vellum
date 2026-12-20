@@ -2,18 +2,14 @@
 
 use std::rc::Rc;
 
-use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AbilityKind, BasicLandTypes, Behavior, CardDef, Condition, Cost, Dealing, DealtTo,
-    Designation, Effect, Face, Filter, ManaColor, ManaSet, Modal, Mode, Subject, Timing, Trigger,
-    TriggerEvent, TurnStep, ZoneSet,
+    Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Dealing, DealtTo, Designation,
+    Effect, Face, Filter, ManaSet, Modal, Mode, Subject, Timing, Trigger, TriggerEvent, TurnStep,
+    ZoneSet,
 };
 use vellum_kernel::listener::listens_to;
-use vellum_kernel::table::{is_sacrificed, is_simple};
 
-use super::{
-    Kind, Neighbours, at as at_node, continuous, costs, effects, leak, leak_slice, operands,
-};
+use super::{Kind, at as at_node, continuous, costs, effects, leak, leak_slice, operands};
 
 /// Whether an ability put in place of the one being examined leaves a definition the check
 /// accepts.
@@ -117,13 +113,11 @@ fn own_neighbours(
                 );
             }
             if ability.kind() == AbilityKind::Mana {
-                for (name, product) in products(ability, siblings, face) {
-                    add(
-                        "mana product",
-                        Kind::ManaProduct,
-                        name,
-                        with_cost_or_product(ability, *ability.cost(), product),
-                    );
+                let found = at_node(at_ability, || {
+                    effects::mana_products(ability, siblings, face, valid)
+                });
+                for (name, changed) in found {
+                    add("mana product", Kind::ManaProduct, name, changed);
                 }
             }
         }
@@ -165,6 +159,17 @@ fn own_neighbours(
         );
         for (name, changed) in tallies {
             add("condition", kind, name, ability.only_if(leak(changed)));
+        }
+    }
+    if let Some(amount) = ability.cost_reduction() {
+        let reduced = at_node(at_ability, || operands::amounts(*amount));
+        for (name, changed) in reduced {
+            add(
+                "cost reduction",
+                Kind::Amount,
+                name,
+                ability.costs_less_by(leak(changed)),
+            );
         }
     }
     for (field, kind, name, changed) in target_neighbours(ability, at_ability) {
@@ -352,7 +357,12 @@ fn with_cost_or_product(ability: &Ability, cost: Cost, product: ManaSet) -> Abil
     mana_ability(ability, cost, product, ability.after_mana())
 }
 
-fn mana_ability(ability: &Ability, cost: Cost, product: ManaSet, rest: &[Effect]) -> Ability {
+pub(super) fn mana_ability(
+    ability: &Ability,
+    cost: Cost,
+    product: ManaSet,
+    rest: &[Effect],
+) -> Ability {
     // A product no `ManaSet` says keeps its terms: its neighbours change the cost alone.
     let mut changed = if ability.produces() == ManaSet::NONE {
         Ability::mana_of(cost, ability.product())
@@ -422,46 +432,6 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
             body @ Behavior::Custom(_) => changed.custom(body),
         },
     }
-}
-
-fn products(ability: &Ability, siblings: &[Ability], face: Option<&Face>) -> Neighbours<ManaSet> {
-    let product = ability.produces();
-    if product == ManaSet::NONE {
-        return Vec::new();
-    }
-    let native = face.map_or(0, |face| {
-        BasicLandTypes::of(face.subtypes.read(&Words::NONE))
-            .mana()
-            .intrinsic_mana()
-    });
-    let other_simple = siblings
-        .iter()
-        .filter(|other| !std::ptr::eq(*other, ability) && is_simple(other))
-        .fold(native, |colors, other| colors | other.produces().colors);
-    let mut out = Vec::new();
-    if let Some(from) = ManaColor::ALL
-        .into_iter()
-        .find(|&color| product.includes(color))
-        && let Some(to) = ManaColor::ALL.into_iter().find(|&color| {
-            let bit = ManaSet::one(color).colors;
-            (bit & product.colors) == 0 && (!is_simple(ability) || (bit & other_simple) == 0)
-        })
-    {
-        let colors = (product.colors & !ManaSet::one(from).colors) | ManaSet::one(to).colors;
-        out.push((format!("{from:?} to {to:?}"), ManaSet { colors, ..product }));
-    }
-    // The builder represents one to three. The payment engine also requires any
-    // source that makes several mana to make just one unrestricted kind.
-    if product.colors.is_power_of_two()
-        && ability.spend().is_none()
-        && (!is_simple(ability) || other_simple == 0)
-        && (is_simple(ability) || is_sacrificed(ability) || ability.timing() == Timing::AsInstant)
-    {
-        for amount in costs::unsigned(product.amount).filter(|n| (1..=3).contains(n)) {
-            out.push((format!("amount {amount}"), ManaSet { amount, ..product }));
-        }
-    }
-    out
 }
 
 fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Option<Subject> {

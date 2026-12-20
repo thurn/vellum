@@ -19,6 +19,9 @@ pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind,
                 amount: full,
             },
         );
+        for (name, amount) in amounts(amount) {
+            add(Kind::Amount, name, Effect::DealDamage { to, amount });
+        }
         return;
     }
     for (name, to) in recipients(to, operands::recipients) {

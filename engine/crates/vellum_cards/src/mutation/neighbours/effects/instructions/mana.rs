@@ -1,7 +1,13 @@
-//! Neighbours of instructions that add mana.
+//! Neighbours of instructions and mana abilities that add mana.
 
-use vellum_card::Effect;
+use vellum_card::words::Words;
+use vellum_card::{
+    Ability, Amount, BasicLandTypes, Effect, Face, Kinds, ManaColor, ManaSet, Term, Timing,
+};
+use vellum_kernel::table::{is_sacrificed, is_simple};
 
+use super::super::super::abilities::{Placed, mana_ability, preserve};
+use super::super::super::{Neighbours, costs, here, leak_slice, operands};
 use super::{Kind, player_count};
 
 /// Change the recipient or the amount, keeping the kind of mana and any spending deadline.
@@ -49,4 +55,133 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         ),
         _ => unreachable!("only instructions that add an amount of mana"),
     }
+}
+
+/// Neighbours of a mana ability's product: colour swaps (which never stand in for a count) and
+/// amount changes on each term (retaining colour and counting only valid mutants).
+pub(in super::super::super) fn ability_products(
+    ability: &Ability,
+    siblings: &[Ability],
+    face: Option<&Face>,
+    valid: &Placed,
+) -> Neighbours<Ability> {
+    let product = ability.produces();
+    if product == ManaSet::NONE {
+        return term_amounts(ability, valid);
+    }
+    let native = face.map_or(0, |face| {
+        BasicLandTypes::of(face.subtypes.read(&Words::NONE))
+            .mana()
+            .intrinsic_mana()
+    });
+    let other_simple = siblings
+        .iter()
+        .filter(|other| !std::ptr::eq(*other, ability) && is_simple(other))
+        .fold(native, |colors, other| colors | other.produces().colors);
+    let mut out = Vec::new();
+    // Swap one colour bit for another; this is a colour change, not an amount site.
+    if let Some(from) = ManaColor::ALL
+        .into_iter()
+        .find(|&color| product.includes(color))
+        && let Some(to) = ManaColor::ALL.into_iter().find(|&color| {
+            let bit = ManaSet::one(color).colors;
+            (bit & product.colors) == 0 && (!is_simple(ability) || (bit & other_simple) == 0)
+        })
+    {
+        let colors = (product.colors & !ManaSet::one(from).colors) | ManaSet::one(to).colors;
+        let changed = mana_ability(
+            ability,
+            *ability.cost(),
+            ManaSet { colors, ..product },
+            ability.after_mana(),
+        );
+        if valid(changed) {
+            out.push((format!("{from:?} to {to:?}"), changed));
+        }
+    }
+    let mut amount_mutants = Vec::new();
+    let single_set_allowed = product.colors.is_power_of_two()
+        && (!is_simple(ability) || other_simple == 0)
+        && (is_simple(ability) || is_sacrificed(ability) || ability.timing() == Timing::AsInstant);
+    for amount in costs::unsigned(product.amount).filter(|n| (1..=3).contains(n)) {
+        let changed = if single_set_allowed && ability.spend().is_none() {
+            Some(mana_ability(
+                ability,
+                *ability.cost(),
+                ManaSet { amount, ..product },
+                ability.after_mana(),
+            ))
+        } else if ability.after_mana().is_empty() {
+            let term = Term {
+                kinds: Kinds::Fixed(product.colors),
+                amount: Amount::Fixed(amount),
+                uniform: false,
+            };
+            with_terms(ability, &[term])
+        } else {
+            None
+        };
+        if let Some(changed) = changed
+            && valid(changed)
+        {
+            amount_mutants.push((format!("amount {amount}"), changed));
+        }
+    }
+    out.extend(here(
+        "Amount",
+        &Amount::Fixed(product.amount),
+        amount_mutants,
+    ));
+    out
+}
+
+/// Neighbours of each term's amount in an [`Ability::mana_of`] product.
+fn term_amounts(ability: &Ability, valid: &Placed) -> Neighbours<Ability> {
+    let terms = ability.product();
+    let mut out = Vec::new();
+    for (index, &term) in terms.iter().enumerate() {
+        let candidates: Neighbours<Amount> = match term.amount {
+            Amount::Fixed(n) => costs::unsigned(n)
+                .filter(|&v| v >= 1)
+                .map(|v| (format!("amount {v}"), Amount::Fixed(v)))
+                .collect(),
+            other => operands::other_amounts(other),
+        };
+        let mut valid_mutants = Vec::new();
+        for (name, amount) in candidates {
+            let mut next = terms.to_vec();
+            next[index].amount = amount;
+            if let Some(changed) = with_terms(ability, &next)
+                && valid(changed)
+            {
+                let label = if terms.len() > 1 {
+                    format!("term {index} {name}")
+                } else {
+                    name
+                };
+                valid_mutants.push((label, changed));
+            }
+        }
+        out.extend(here("Amount", &term.amount, valid_mutants));
+    }
+    out
+}
+
+/// Builds a mana ability with `terms`, keeping its cost, restriction and other fields.
+fn with_terms(ability: &Ability, terms: &[Term]) -> Option<Ability> {
+    let mut changed = match terms {
+        [only] => match only.as_set() {
+            Some(set) if (1..=3).contains(&set.amount) => Ability::mana(*ability.cost(), set),
+            Some(_) => return None,
+            None => Ability::mana_of(*ability.cost(), leak_slice(terms.to_vec())),
+        },
+        _ => Ability::mana_of(*ability.cost(), leak_slice(terms.to_vec())),
+    };
+    if let Some(filter) = ability.only_if_you_control() {
+        changed = changed.if_you_control(filter);
+    }
+    if let Some(restriction) = ability.spend() {
+        changed = changed.spent_only(restriction);
+    }
+    Some(preserve(ability, changed))
 }

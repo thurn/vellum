@@ -18,6 +18,7 @@ mod faces;
 mod flow;
 mod keyword;
 mod mana;
+pub(in super::super) use mana::ability_products as mana_products;
 mod modify;
 mod phases;
 mod sacrifice;
@@ -549,6 +550,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             for (name, to) in objects_in(to, &|to| Effect::MoveCounter { kind, from, to }) {
                 add(Kind::EffectObjects, format!("to {name}"), Effect::MoveCounter { kind, from, to });
             }
+            for (name, kind) in counters(kind) {
+                add(Kind::PlacedCounter, name, Effect::MoveCounter { kind, from, to });
+            }
         }
         Effect::AddManaOfKind { .. }
         | Effect::AddManaUntilEndOfCombat { .. }
@@ -730,13 +734,21 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::DoubleCounters { objects, kind } => {
             objects_of(objects, |objects| Effect::DoubleCounters { objects, kind }, &mut add);
         }
+        Effect::Monstrosity(amount) => {
+            for (name, amount) in amounts(amount) {
+                add(Kind::Amount, name, Effect::Monstrosity(amount));
+            }
+        }
+        Effect::Adapt(n) => {
+            for n in super::super::costs::unsigned(n).filter(|&v| v >= 1) {
+                add(Kind::Amount, format!("adapt {n}"), Effect::Adapt(n));
+            }
+        }
         // Cumulative upkeep's and ward's costs are the ability's, not the instruction's.
         Effect::CumulativeUpkeep
         | Effect::OnStack(_)
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }
-        | Effect::Monstrosity(_)
-        | Effect::Adapt(_)
         | Effect::ChooseValue { .. }
         | Effect::FlipCoin(_)
         | Effect::MarkAbilityUsed

@@ -1,0 +1,422 @@
+//! Neighbouring values of [`Amount`]s and tally [`Condition`]s.
+
+use vellum_card::{
+    Amount, Condition, DividedTotal, Objects, Players, Quality, Span, Stat, Tally, Zone,
+};
+
+use super::super::targets::{Scope, filters_in};
+use super::super::{Neighbours, costs, here, leak};
+use super::{chooser, objects, other_counters, other_player_counters};
+
+/// A comparison of a turn tally ([`Amount::Tally`]) with the tally of the other span, life
+/// gained for life lost and the reverse, and "you" for "each player" and the reverse: what a
+/// card that asks "if you gained life this turn" could have asked instead.
+pub(in super::super) fn tallies(condition: Condition) -> Neighbours<Condition> {
+    let Condition::Compare(Amount::Tally(who, tally, span), comparison, right) = condition else {
+        return Vec::new();
+    };
+    let compare =
+        |who, tally, span| Condition::Compare(Amount::Tally(who, tally, span), comparison, right);
+    let mut out = Vec::new();
+    let span_neighbour = match span {
+        Span::ThisTurn => Some(Span::LastTurn),
+        Span::LastTurn => Some(Span::ThisTurn),
+        Span::ThisGame => None,
+    };
+    if let Some(other) = span_neighbour.filter(|&other| tally.kept_for(other)) {
+        out.push((format!("Span::{other:?}"), compare(who, tally, other)));
+    }
+    let tally_neighbour = match tally {
+        Tally::LifeGained => Some(Tally::LifeLost),
+        Tally::LifeLost => Some(Tally::LifeGained),
+        _ => None,
+    };
+    if let Some(other) = tally_neighbour {
+        out.push((format!("Tally::{other:?}"), compare(who, other, span)));
+    }
+    let players_neighbour = match who {
+        Players::You => Some(Players::EachPlayer),
+        Players::EachPlayer => Some(Players::You),
+        _ => None,
+    };
+    if let Some(other) = players_neighbour {
+        out.push((format!("Players::{other:?}"), compare(other, tally, span)));
+    }
+    out
+}
+
+/// An amount one higher and one lower, or with one inner operand changed while preserving the
+/// surrounding formula.
+pub(in super::super) fn amounts(amount: Amount) -> Neighbours<Amount> {
+    here("Amount", &amount, other_amounts(amount))
+}
+
+/// [`objects`] for a counted set: switches a zone's player via [`chooser`] (`You` to
+/// `EachOpponent`) so an empty opposing zone does not make `EachPlayer` tie with `You`.
+fn counted_objects(which: Objects) -> Neighbours<Objects> {
+    match which {
+        Objects::InZoneOf {
+            zone,
+            players: who,
+            filter,
+        } => {
+            let same = zone != Zone::Battlefield
+                && matches!(
+                    who,
+                    Players::OwnerOf(Objects::This) | Players::ControllerOf(Objects::This)
+                );
+            let others = if same {
+                here("Players", who, Vec::new())
+            } else {
+                chooser(*who)
+            };
+            let mut out: Neighbours<Objects> = others
+                .into_iter()
+                .map(|(name, p)| {
+                    (
+                        name,
+                        Objects::InZoneOf {
+                            zone,
+                            players: leak(p),
+                            filter,
+                        },
+                    )
+                })
+                .collect();
+            out.extend(filters_in(filter, Scope::for_zone(zone)).into_iter().map(
+                |(name, filter)| {
+                    (
+                        name,
+                        Objects::InZoneOf {
+                            zone,
+                            players: who,
+                            filter,
+                        },
+                    )
+                },
+            ));
+            here("Objects", &which, out)
+        }
+        Objects::CardsIn {
+            players: who,
+            zones,
+        } => {
+            let out: Neighbours<Objects> = chooser(*who)
+                .into_iter()
+                .map(|(name, p)| {
+                    (
+                        name,
+                        Objects::CardsIn {
+                            players: leak(p),
+                            zones,
+                        },
+                    )
+                })
+                .collect();
+            here("Objects", &which, out)
+        }
+        _ => objects(which),
+    }
+}
+
+/// [`amounts`], recording no site for `amount` itself (inner operands still record their own).
+#[allow(clippy::too_many_lines)]
+pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
+    match amount {
+        Amount::Fixed(n) => {
+            // "Any number" is `u8::MAX`. It has no neighbours: a game with 254 copies of one card
+            // to find cannot be played, so one lower would be a mutant no scenario can kill.
+            if n == u8::MAX {
+                return Vec::new();
+            }
+            let mut out = vec![(format!("Amount::Fixed({})", n + 1), Amount::Fixed(n + 1))];
+            if n > 0 {
+                out.push((format!("Amount::Fixed({})", n - 1), Amount::Fixed(n - 1)));
+            }
+            out
+        }
+        Amount::Times(n, of) => {
+            let mut out = vec![(format!("times {}", n + 1), Amount::Times(n + 1, of))];
+            if n > 1 {
+                out.push((format!("times {}", n - 1), Amount::Times(n - 1, of)));
+            }
+            out.extend(
+                amounts(*of)
+                    .into_iter()
+                    .map(|(name, of)| (name, Amount::Times(n, leak(of)))),
+            );
+            out
+        }
+        Amount::Plus(n, of) => {
+            let mut out = vec![(format!("plus {}", n + 1), Amount::Plus(n + 1, of))];
+            if n > 0 {
+                out.push((format!("plus {}", n - 1), Amount::Plus(n - 1, of)));
+            }
+            out.extend(
+                amounts(*of)
+                    .into_iter()
+                    .map(|(name, of)| (name, Amount::Plus(n, leak(of)))),
+            );
+            out
+        }
+        Amount::Half { of, round_up } => {
+            let mut out = vec![(
+                if round_up { "round down" } else { "round up" }.to_owned(),
+                Amount::Half {
+                    of,
+                    round_up: !round_up,
+                },
+            )];
+            out.extend(amounts(*of).into_iter().map(|(name, of)| {
+                (
+                    name,
+                    Amount::Half {
+                        of: leak(of),
+                        round_up,
+                    },
+                )
+            }));
+            out
+        }
+        Amount::DividedBy { of, by } => {
+            let mut out: Neighbours<Amount> = costs::unsigned(by)
+                .filter(|&v| v > 0)
+                .map(|v| (format!("divided by {v}"), Amount::DividedBy { of, by: v }))
+                .collect();
+            out.extend(
+                amounts(*of)
+                    .into_iter()
+                    .map(|(name, of)| (name, Amount::DividedBy { of: leak(of), by })),
+            );
+            out
+        }
+        Amount::Count(which) => counted_objects(*which)
+            .into_iter()
+            .map(|(name, which)| (name, Amount::Count(leak(which))))
+            .collect(),
+        Amount::Counters(which, kind) => {
+            let mut out: Neighbours<Amount> = other_counters(kind)
+                .into_iter()
+                .map(|(name, kind)| (name, Amount::Counters(which, kind)))
+                .collect();
+            out.extend(
+                objects(which)
+                    .into_iter()
+                    .map(|(name, which)| (name, Amount::Counters(which, kind))),
+            );
+            out
+        }
+        Amount::PlayerCounters(who, kind) => {
+            let mut out: Neighbours<Amount> = other_player_counters(kind)
+                .into_iter()
+                .map(|(name, kind)| (name, Amount::PlayerCounters(who, kind)))
+                .collect();
+            out.extend(
+                chooser(who)
+                    .into_iter()
+                    .map(|(name, who)| (name, Amount::PlayerCounters(who, kind))),
+            );
+            out
+        }
+        Amount::Power(which) => objects(which)
+            .into_iter()
+            .map(|(name, which)| (name, Amount::Power(which)))
+            .collect(),
+        Amount::Toughness(which) => objects(which)
+            .into_iter()
+            .map(|(name, which)| (name, Amount::Toughness(which)))
+            .collect(),
+        Amount::ManaValue(which) => objects(which)
+            .into_iter()
+            .map(|(name, which)| (name, Amount::ManaValue(which)))
+            .collect(),
+        Amount::ColorsOf(which) => objects(which)
+            .into_iter()
+            .map(|(name, which)| (name, Amount::ColorsOf(which)))
+            .collect(),
+        Amount::Devoured(which) => objects(which)
+            .into_iter()
+            .map(|(name, which)| (name, Amount::Devoured(which)))
+            .collect(),
+        Amount::ManaSpent(which) => objects(which)
+            .into_iter()
+            .map(|(name, which)| (name, Amount::ManaSpent(which)))
+            .collect(),
+        Amount::Blockers { of, beyond } => {
+            let mut out: Neighbours<Amount> = costs::unsigned(beyond)
+                .map(|beyond| (format!("beyond {beyond}"), Amount::Blockers { of, beyond }))
+                .collect();
+            out.extend(
+                objects(of)
+                    .into_iter()
+                    .map(|(name, of)| (name, Amount::Blockers { of, beyond })),
+            );
+            out
+        }
+        Amount::Distinct(quality, which) => {
+            let mut out = match quality {
+                Quality::Power => vec![("count, not powers".to_owned(), Amount::Count(which))],
+                Quality::Name => vec![("count, not names".to_owned(), Amount::Count(which))],
+                Quality::BasicLandType => vec![(
+                    "card types, not basic land types".to_owned(),
+                    Amount::Distinct(Quality::CardType, which),
+                )],
+                Quality::CardType | Quality::Color => Vec::new(),
+            };
+            out.extend(
+                counted_objects(*which)
+                    .into_iter()
+                    .map(|(name, which)| (name, Amount::Distinct(quality, leak(which)))),
+            );
+            out
+        }
+        Amount::Greatest(stat, which) => {
+            let mut out: Neighbours<Amount> = [Stat::Power, Stat::Toughness, Stat::ManaValue]
+                .into_iter()
+                .filter(|&other| other != stat)
+                .map(|other| {
+                    (
+                        format!("greatest {other:?}"),
+                        Amount::Greatest(other, which),
+                    )
+                })
+                .collect();
+            out.extend(
+                counted_objects(*which)
+                    .into_iter()
+                    .map(|(name, which)| (name, Amount::Greatest(stat, leak(which)))),
+            );
+            out
+        }
+        Amount::Life(who) => chooser(who)
+            .into_iter()
+            .map(|(name, who)| (name, Amount::Life(who)))
+            .collect(),
+        Amount::Devotion {
+            players: who,
+            colors,
+        } => chooser(who)
+            .into_iter()
+            .map(|(name, who)| {
+                (
+                    name,
+                    Amount::Devotion {
+                        players: who,
+                        colors,
+                    },
+                )
+            })
+            .collect(),
+        Amount::Speed(who) => chooser(who)
+            .into_iter()
+            .map(|(name, who)| (name, Amount::Speed(who)))
+            .collect(),
+        Amount::Party(who) => chooser(who)
+            .into_iter()
+            .map(|(name, who)| (name, Amount::Party(who)))
+            .collect(),
+        Amount::ThoseOf(who) => chooser(who)
+            .into_iter()
+            .map(|(name, who)| (name, Amount::ThoseOf(who)))
+            .collect(),
+        Amount::Tally(who, tally, span) => {
+            let mut out = Vec::new();
+            let span_neighbour = match span {
+                Span::ThisTurn => Some(Span::LastTurn),
+                Span::LastTurn => Some(Span::ThisTurn),
+                Span::ThisGame => None,
+            };
+            if let Some(other) = span_neighbour.filter(|&other| tally.kept_for(other)) {
+                out.push((format!("Span::{other:?}"), Amount::Tally(who, tally, other)));
+            }
+            let tally_neighbour = match tally {
+                Tally::LifeGained => Some(Tally::LifeLost),
+                Tally::LifeLost => Some(Tally::LifeGained),
+                _ => None,
+            };
+            if let Some(other) = tally_neighbour {
+                out.push((format!("Tally::{other:?}"), Amount::Tally(who, other, span)));
+            }
+            out.extend(
+                chooser(who)
+                    .into_iter()
+                    .map(|(name, who)| (name, Amount::Tally(who, tally, span))),
+            );
+            out
+        }
+        Amount::Most(who, of) => {
+            let mut out: Neighbours<Amount> = chooser(who)
+                .into_iter()
+                .map(|(name, who)| (name, Amount::Most(who, of)))
+                .collect();
+            out.extend(
+                amounts(*of)
+                    .into_iter()
+                    .map(|(name, of)| (name, Amount::Most(who, leak(of)))),
+            );
+            out
+        }
+        Amount::Fewest(who, of) => {
+            let mut out: Neighbours<Amount> = chooser(who)
+                .into_iter()
+                .map(|(name, who)| (name, Amount::Fewest(who, of)))
+                .collect();
+            out.extend(
+                amounts(*of)
+                    .into_iter()
+                    .map(|(name, of)| (name, Amount::Fewest(who, leak(of)))),
+            );
+            out
+        }
+        Amount::PlayersWho(who, cond) => chooser(who)
+            .into_iter()
+            .map(|(name, who)| (name, Amount::PlayersWho(who, cond)))
+            .collect(),
+        Amount::If {
+            condition,
+            then,
+            otherwise,
+        } => {
+            let mut out: Neighbours<Amount> = amounts(*then)
+                .into_iter()
+                .map(|(name, then)| {
+                    (
+                        name,
+                        Amount::If {
+                            condition,
+                            then: leak(then),
+                            otherwise,
+                        },
+                    )
+                })
+                .collect();
+            out.extend(amounts(*otherwise).into_iter().map(|(name, otherwise)| {
+                (
+                    name,
+                    Amount::If {
+                        condition,
+                        then,
+                        otherwise: leak(otherwise),
+                    },
+                )
+            }));
+            out
+        }
+        Amount::Divided {
+            spec,
+            total: DividedTotal::Fixed(n),
+        } => costs::unsigned(n)
+            .filter(|&v| v >= 1)
+            .map(|v| {
+                (
+                    format!("divided {v}"),
+                    Amount::Divided {
+                        spec,
+                        total: DividedTotal::Fixed(v),
+                    },
+                )
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}

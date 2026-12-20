@@ -1,8 +1,8 @@
 //! Neighbours of [`Modification`]s in continuous effects.
 
-use vellum_card::{ChosenKind, Modification};
+use vellum_card::{Amount, ChosenKind, CounterKind, Modification, Replacement, Rewrite};
 
-use super::super::{Neighbours, costs, leak, operands};
+use super::super::{Kind, Neighbours, costs, here, leak, operands};
 
 pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modification> {
     use Modification as M;
@@ -55,7 +55,95 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 add(M::SetBasePt(p, leak(t)));
             }
         }
+        M::ModifyPtBy {
+            power,
+            toughness,
+            signs,
+        } => {
+            for (_, p) in operands::amounts(*power) {
+                add(M::ModifyPtBy {
+                    power: leak(p),
+                    toughness,
+                    signs,
+                });
+            }
+            for (_, t) in operands::amounts(*toughness) {
+                add(M::ModifyPtBy {
+                    power,
+                    toughness: leak(t),
+                    signs,
+                });
+            }
+        }
         _ => {}
     }
     out
+}
+
+/// Neighbours of replacement rewrites that place counters (`EntersWithCounters`,
+/// `MayAddCounter`, and fixed-kind entry rewrites).
+pub(super) fn counter_rewrites(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    let mut push = |kind, name, rw| {
+        out.push((
+            "replacement rewrite",
+            kind,
+            name,
+            Replacement {
+                rewrite: rw,
+                ..*replacement
+            },
+        ));
+    };
+    match replacement.rewrite {
+        Rewrite::EntersWithCounters(kind, n) => {
+            for (name, other) in operands::counters(kind) {
+                push(
+                    Kind::PlacedCounter,
+                    name,
+                    Rewrite::EntersWithCounters(other, n),
+                );
+            }
+            // A fixed number is named by its value alone, as it was when the field was a number.
+            let neighbours: Neighbours<Amount> = match *n {
+                Amount::Fixed(n) => here(
+                    "Amount",
+                    &Amount::Fixed(n),
+                    costs::unsigned(n)
+                        .map(|n| (n.to_string(), Amount::Fixed(n)))
+                        .collect(),
+                ),
+                other => operands::amounts(other),
+            };
+            for (name, n) in neighbours {
+                push(
+                    Kind::ReplacementRewrite,
+                    name,
+                    Rewrite::EntersWithCounters(kind, leak(n)),
+                );
+            }
+        }
+        Rewrite::MayAddCounter { kind, otherwise } => {
+            for (name, other) in operands::counters(kind) {
+                push(
+                    Kind::PlacedCounter,
+                    name,
+                    Rewrite::MayAddCounter {
+                        kind: other,
+                        otherwise,
+                    },
+                );
+            }
+        }
+        Rewrite::ForEach { .. } | Rewrite::Tribute(_) => {
+            operands::fixed_counter(CounterKind::PlusOne);
+        }
+        Rewrite::Sunburst => {
+            operands::fixed_counter(CounterKind::PlusOne);
+            operands::fixed_counter(CounterKind::Charge);
+        }
+        _ => {}
+    }
 }

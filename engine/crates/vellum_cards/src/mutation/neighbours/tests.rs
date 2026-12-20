@@ -624,3 +624,107 @@ fn a_prior_result_is_never_replaced_by_an_unbound_target() {
         .collect();
     assert_eq!(objects, vec!["Objects::This".to_owned()]);
 }
+
+/// A fixed mana term changes its amount while retaining its colour, and a colour swap never
+/// stands in for the count.
+#[test]
+fn fixed_mana_term_retains_colour_when_amount_changes() {
+    use vellum_card::{ManaColor, ManaSet};
+    let def = card("Llanowar Elves");
+    assert!(mutants(def).iter().any(|m| {
+        m.kind == super::Kind::ManaProduct
+            && m.def.faces[0].abilities[0].produces() == ManaSet::of(ManaColor::Green, 2)
+    }));
+    let found = unmutated(def);
+    assert!(
+        !found.iter().any(|line| line.ends_with("Amount::Fixed")),
+        "{found:?}"
+    );
+}
+
+/// A counted mana term (`Gaea's Cradle`) mutates the objects inside its `Amount::Count` while
+/// preserving its green mana kind, and a nested formula (`Dark Matter Manipulator`) mutates
+/// its inner count while preserving the outer formula.
+#[test]
+fn counted_amounts_mutate_inner_operands_and_preserve_formula() {
+    let cradle = card("Gaea's Cradle");
+    assert!(mutants(cradle).iter().any(|m| {
+        m.kind == super::Kind::ManaProduct
+            && matches!(
+                m.def.faces[0].abilities[0].product(),
+                [term] if matches!(term.amount, Amount::Count(_))
+                    && term.amount != cradle.faces[0].abilities[0].product()[0].amount
+            )
+    }));
+    let found = unmutated(cradle);
+    assert!(
+        !found.iter().any(|line| line.ends_with("Amount::Count")),
+        "{found:?}"
+    );
+
+    let manipulator = card("Dark Matter Manipulator");
+    let found = unmutated(manipulator);
+    assert!(
+        !found.iter().any(|line| line.ends_with("Amount::Count")),
+        "{found:?}"
+    );
+}
+
+/// `Amount::Counters` mutates its counter kind while preserving the surrounding instruction.
+#[test]
+fn counter_amount_mutates_its_counter_kind() {
+    use vellum_card::CounterKind;
+    let def = card("Ammit Eternal");
+    assert!(mutants(def).iter().any(|m| {
+        m.kind == super::Kind::Amount
+            && matches!(
+                m.def.faces[0].abilities[2].body(),
+                Behavior::Data(Effect::RemoveCounters {
+                    count: Amount::Counters(Objects::This, CounterKind::PlusOne),
+                    ..
+                })
+            )
+    }));
+    let found = unmutated(def);
+    assert!(
+        !found.iter().any(|line| line.ends_with("Amount::Counters")),
+        "{found:?}"
+    );
+}
+
+/// A placed player counter (`Wrath of the Skies`) mutates its `CounterKind`, while a keyword
+/// whose counter kind is fixed by rule (`Marionette Apprentice`'s fabricate) is not reported
+/// as an unmutated `CounterKind::PlusOne`.
+#[test]
+fn placed_counters_and_fixed_keyword_counters_are_distinguished() {
+    use vellum_card::CounterKind;
+    let wrath = card("Wrath of the Skies");
+    assert!(mutants(wrath).iter().any(|m| {
+        m.kind == super::Kind::PlacedCounter
+            && matches!(
+                m.def.faces[0].abilities[0].body(),
+                Behavior::Data(Effect::Sequence(steps))
+                    if matches!(
+                        steps.first(),
+                        Some(Effect::AddPlayerCounters {
+                            kind: CounterKind::Poison,
+                            ..
+                        })
+                    )
+            )
+    }));
+    let found = unmutated(wrath);
+    assert!(
+        !found.iter().any(|line| line.contains("CounterKind::")),
+        "{found:?}"
+    );
+
+    let marionette = card("Marionette Apprentice");
+    let found = unmutated(marionette);
+    assert!(
+        !found
+            .iter()
+            .any(|line| line.ends_with("CounterKind::PlusOne")),
+        "{found:?}"
+    );
+}

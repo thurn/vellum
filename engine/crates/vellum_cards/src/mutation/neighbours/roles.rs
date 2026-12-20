@@ -54,6 +54,8 @@ pub(super) enum Coverage {
     Count(usize),
     Trigger(Kind),
     UnusedPlayer,
+    /// A counter kind fixed by a keyword or rewrite variant that has no `CounterKind` field.
+    FixedCounter,
 }
 
 impl From<usize> for Coverage {
