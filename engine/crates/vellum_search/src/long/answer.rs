@@ -17,17 +17,25 @@ use vellum_engine::{
 };
 
 impl<L: Layout> LongSearch<L> {
-    /// Rollouts with goals never build a pile, so passing is scored as forgoing
-    /// the pile forever. With the prover enabled, leave that commitment to a
-    /// plan that passed the response check. This only filters search answers.
+    /// Rollouts with goals never build a pile, so they miss the value of
+    /// saving its win trigger. Leave both building the pile and spending
+    /// the trigger early to a plan that passed the response check.
     pub(super) fn needs_plan(&self, obs: Observation<'_, L>, d: &Decision<L>, c: Choice) -> bool {
         let options = self.settings.family.options;
-        options.prove
-            && options.goals
-            && d.kind == DecisionKind::Priority
-            && d.decider == d.player
-            && matches!(d.candidates.option(c), Some(Opt::Cast { slot, .. })
-                if obs.card(slot).is_some_and(|card| self.policy.values().get(card).empties_own))
+        if !options.prove
+            || !options.goals
+            || d.kind != DecisionKind::Priority
+            || d.decider != d.player
+        {
+            return false;
+        }
+        let Some(Opt::Cast { slot, face, .. }) = d.candidates.option(c) else {
+            return false;
+        };
+        let policy = self.policy.view(&self.table, obs, d.player, false);
+        policy
+            .info(slot)
+            .is_some_and(|info| info.empties_own || policy.saves_library_win(info, face))
     }
 
     /// The default answer at the real decision: with `combat`, the combat planner's, else

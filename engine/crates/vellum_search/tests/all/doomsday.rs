@@ -623,6 +623,63 @@ fn goldfish_saves_the_oracle_for_a_short_library() {
     }
 }
 
+/// Seed 23 spent both Oracles against an opponent who passed. Keep the library
+/// from turn six, but narrow the hand to the tutor and the first Oracle so the
+/// search can compare both casts within the test's budget.
+#[test]
+fn goldfish_search_saves_the_oracle_while_holding_a_tutor() {
+    let mut library = rest_of(
+        LEGACY_DOOMSDAY,
+        &[
+            UNDERCITY_SEWERS,
+            UNDERGROUND_SEA,
+            BRAINSTORM,
+            PERSONAL_TUTOR,
+            DAZE,
+            UNDERGROUND_SEA,
+            THOUGHTSEIZE,
+            POLLUTED_DELTA,
+            THASSAS_ORACLE,
+            THASSAS_ORACLE,
+        ],
+    );
+    let second = Scenario::new("The second Oracle after drawing it")
+        .at(8, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[UNDERCITY_SEWERS, UNDERGROUND_SEA, THASSAS_ORACLE])
+        .hand(P0, &[THASSAS_ORACLE, PERSONAL_TUTOR])
+        .library(P0, library.clone().leak())
+        .library(P1, &[ISLAND; 48]);
+    library.insert(0, THASSAS_ORACLE);
+    let first = second
+        .at(6, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[UNDERCITY_SEWERS, UNDERGROUND_SEA])
+        .library(P0, library.leak());
+    assert!(!search_casts_oracle(&first));
+    assert!(!search_casts_oracle(&second));
+}
+
+#[test]
+fn goldfish_search_casts_the_oracle_for_a_win() {
+    const POSITION: Scenario = Scenario::new("Devotion equals library size")
+        .battlefield(P0, &[UNDERCITY_SEWERS, UNDERGROUND_SEA])
+        .hand(P0, &[THASSAS_ORACLE])
+        .library(P0, &[ISLAND; 2])
+        .library(P1, &[ISLAND; 48]);
+    assert!(search_casts_oracle(&POSITION));
+}
+
+fn search_casts_oracle(scenario: &Scenario) -> bool {
+    let mut live = Live::new(&CARDS, scenario).unwrap();
+    let Step::Decide(d) = live.position(ME.casts(THASSAS_ORACLE)).unwrap() else {
+        panic!("the player has priority");
+    };
+    let t = live.table();
+    let mut agent = LongSearch::new(t, goldfish_settings(), 23);
+    let c = agent.choose(observe_of(&live), &d, AgentDecision(0));
+    matches!(d.candidates.option(c), Some(Opt::Cast { slot, .. })
+        if live.state().definition_name(t, slot) == THASSAS_ORACLE)
+}
+
 /// Replay seed 0 up to the bottom picks. The champion put Dark Ritual and
 /// Doomsday back, then played Thassa's Oracle on turn two and won by damage.
 #[test]

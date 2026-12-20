@@ -222,6 +222,15 @@ impl<L: Layout> Policy<'_, L> {
         }
     }
 
+    /// Save a one-shot library win until the library is low. A checked plan
+    /// can still use the trigger earlier when it leads to a win.
+    pub(crate) fn saves_library_win(&self, info: CardInfo, face: FaceIx) -> bool {
+        self.rules.goals
+            && face == FaceIx::FRONT
+            && info.library_win_on_entry
+            && self.obs.library(self.me).len() > LIBRARY_LOW
+    }
+
     /// Save instant-speed plays for the opponent's end step, except in windows
     /// where the opportunity could go away or drawing can inform this turn.
     #[allow(
@@ -334,13 +343,8 @@ impl<L: Layout> Policy<'_, L> {
         };
         let info = self.values.get(card);
         let f = self.t.def(card).face(face);
-        // Save a one-shot library win until the library is low. The prover can
-        // still play it earlier whenever it finds a winning line.
         if self.rules.never_casts(info)
-            || (self.rules.goals
-                && face == FaceIx::FRONT
-                && info.library_win_on_entry
-                && self.obs.library(self.me).len() > LIBRARY_LOW)
+            || self.saves_library_win(info, face)
             || (info.wheel && self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count() > 3)
         {
             return 0;
