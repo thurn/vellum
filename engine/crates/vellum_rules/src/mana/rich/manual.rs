@@ -15,7 +15,7 @@ use crate::replacement::event::Sink;
 use crate::state::State;
 use crate::table::GameTable;
 
-use super::super::pool::{helps, pay_unit};
+use super::super::pool::pay_unit;
 use super::super::remembered::Paying;
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
@@ -109,12 +109,11 @@ pub(in crate::mana) fn manual_can_spend_after<
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
-    if !helps(remaining, color.index()) {
+    let mut rest = remaining;
+    if !pay_unit(&mut rest, color.index()) {
         return Ok(false);
     }
     let sources = Sources::of(s, t, player, exclude, paying)?;
-    let mut rest = remaining;
-    pay_unit(&mut rest, color.index());
     let mut pool = s.player(player).mana().amounts();
     if pool[color.index()].is_zero() {
         return Ok(true);

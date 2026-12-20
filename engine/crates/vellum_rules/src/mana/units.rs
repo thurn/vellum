@@ -454,18 +454,24 @@ pub(super) fn exact_pays<L: Layout, const MEMORY: bool>(
 /// of the unit's own kind first is never worse, and a hybrid symbol before generic mana
 /// neither: generic mana takes any unit. Between two hybrid pairs that share the kind, it pays
 /// the first in [`crate::card::Hybrid::PAIRS`] order.
+///
+/// Returns whether the unit paid anything. A unit that no part of `remaining` takes (see
+/// [`helps`]) leaves it unchanged, so a caller cannot pay generic mana the cost no longer owes.
+#[must_use = "a unit that pays nothing leaves the cost unchanged"]
 pub(crate) fn pay_unit<N: UnsignedNumber, S: SymbolCount>(
     remaining: &mut ManaCost<N, S>,
     kind: usize,
-) {
+) -> bool {
     if remaining.symbols[kind] != S::NO_SYMBOLS {
         remaining.symbols[kind] -= S::from(1);
     } else if let Some(pair) = hybrid_pair(*remaining, kind) {
         remaining.hybrid = remaining.hybrid.without_one(pair);
-    } else {
-        debug_assert!(!remaining.generic.is_zero());
+    } else if !remaining.generic.is_zero() {
         remaining.generic -= N::ONE;
+    } else {
+        return false;
     }
+    true
 }
 
 /// Whether a unit of `kind` can pay part of `remaining`.

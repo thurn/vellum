@@ -9,6 +9,7 @@ use crate::card::ManaCost;
 use crate::fixed::Full;
 use crate::layout::Layout;
 
+use super::super::pool::pay_unit;
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
 use super::{RichSupply, Step};
@@ -422,17 +423,15 @@ pub(super) fn after_restricted<L: Layout>(
     for (ri, &(_, kind, _)) in sources.remembered().iter().enumerate() {
         // Restricted mana that is more than the cost still owes pays no part of it: the unit is
         // spent on nothing, as the extra units of the steps below are.
-        if ch.rem_used & (1 << ri) != 0 && super::super::pool::helps(cost, usize::from(kind)) {
-            super::super::pool::pay_unit(&mut cost, usize::from(kind));
+        if ch.rem_used & (1 << ri) != 0 {
+            let _ = pay_unit(&mut cost, usize::from(kind));
         }
     }
     for &(ci, color) in &ch.plain {
         let c = &sources.classes()[usize::from(ci)];
         if c.is_restricted() {
             for _ in 0..c.amount {
-                if super::super::pool::helps(cost, usize::from(color)) {
-                    super::super::pool::pay_unit(&mut cost, usize::from(color));
-                }
+                let _ = pay_unit(&mut cost, usize::from(color));
             }
         }
     }
@@ -440,8 +439,7 @@ pub(super) fn after_restricted<L: Layout>(
     for step in &ch.steps {
         for (k, &n) in step.restricted_made.iter().enumerate() {
             for _ in 0..n.to_u64() {
-                if super::super::pool::helps(cost, k) {
-                    super::super::pool::pay_unit(&mut cost, k);
+                if pay_unit(&mut cost, k) {
                     step_spend[k] += 1;
                 }
             }
@@ -449,8 +447,7 @@ pub(super) fn after_restricted<L: Layout>(
     }
     for (k, &n) in extra_restricted.iter().enumerate() {
         for _ in 0..n {
-            if super::super::pool::helps(cost, k) {
-                super::super::pool::pay_unit(&mut cost, k);
+            if pay_unit(&mut cost, k) {
                 step_spend[k] += 1;
             }
         }
