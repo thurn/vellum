@@ -5,7 +5,8 @@
 //! have released a ticket it is held back: the dispatch queue no longer offers it, and a
 //! justiciar ticket asks for the ticket to be fixed. Changing the ticket's body or acceptance,
 //! or a person releasing it again, forgets its releases ([`reset`]), and so does closing the
-//! justiciar ticket ([`forget_for_closed`]).
+//! justiciar ticket ([`forget_for_closed`]). Closing a ticket also clears its own releases so
+//! that a later reopen starts with none.
 
 use std::collections::{BTreeMap, HashSet};
 
@@ -159,9 +160,67 @@ pub fn offerable(conn: &Connection, mut tickets: Vec<TicketId>) -> Result<Vec<Ti
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hub::{batch, open_in_memory, tickets};
+    use ignite_core::protocol::tickets::{BatchRequest, Status};
+    use serde_json::json;
 
     fn now() -> Timestamp {
         Timestamp::parse("2026-11-20T06:00:00Z").unwrap()
+    }
+
+    fn apply(conn: &mut Connection, op: &Value) -> TicketId {
+        let request: BatchRequest = serde_json::from_value(json!({"ops": [op]})).unwrap();
+        let batch::BatchOutcome::Applied(reply) =
+            batch::apply_automatic(conn, &request, "upkeep", "local", now()).unwrap()
+        else {
+            panic!("ticket operation conflicted");
+        };
+        reply.results[0].id.clone()
+    }
+
+    #[test]
+    fn closing_clears_counted_releases_before_reopening() {
+        let mut conn = open_in_memory().unwrap();
+        let id = apply(
+            &mut conn,
+            &json!({"op": "create", "fields": {"title": "Regression", "status": "open"}}),
+        );
+        let id = id.as_str();
+        record(&conn, id, "local_a", ReleaseCause::GaveUp, "first", now()).unwrap();
+
+        apply(
+            &mut conn,
+            &json!({"op": "close", "id": id, "reason": "Fixed"}),
+        );
+        assert!(of(&conn, id).unwrap().releases.is_empty());
+
+        apply(&mut conn, &json!({"op": "reopen", "id": id}));
+        assert_eq!(
+            tickets::load(&conn, id).unwrap().unwrap().status,
+            Status::Open
+        );
+        assert!(of(&conn, id).unwrap().releases.is_empty());
+        let release = record(&conn, id, "local_b", ReleaseCause::GaveUp, "second", now()).unwrap();
+        assert!(!release.held_back());
+    }
+
+    #[test]
+    fn reopening_clears_releases_left_by_an_earlier_close() {
+        let mut conn = open_in_memory().unwrap();
+        let id = apply(
+            &mut conn,
+            &json!({"op": "create", "fields": {"title": "Regression", "status": "open"}}),
+        );
+        let id = id.as_str();
+        apply(
+            &mut conn,
+            &json!({"op": "close", "id": id, "reason": "Fixed"}),
+        );
+        // Before closes cleared releases, a closed ticket could still have this row.
+        record(&conn, id, "local_a", ReleaseCause::GaveUp, "first", now()).unwrap();
+
+        apply(&mut conn, &json!({"op": "reopen", "id": id}));
+        assert!(of(&conn, id).unwrap().releases.is_empty());
     }
 
     #[test]

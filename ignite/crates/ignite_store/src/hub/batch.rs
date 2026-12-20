@@ -715,9 +715,14 @@ impl<'a> Run<'a> {
             .collect();
         self.history(before.id.as_str(), &change)?;
         self.changed.insert(before.id.to_string());
-        if patch.get("status") == Some(&json!(Status::Closed)) {
+        let id = before.id.as_str();
+        let closing = patch.get("status") == Some(&json!(Status::Closed));
+        if closing || (before.status == Status::Closed && patch.contains_key("status")) {
+            // The next reopen starts fresh, including for tickets closed before this reset.
+            releases::reset(self.conn, id)?;
+        }
+        if closing {
             // Whoever closes the ticket, an improvement's finding for it is then closed too.
-            let id = before.id.as_str();
             findings::close_ticket(self.conn, id, self.now)?;
             // A closed justiciar ticket for a held-back ticket lets the pool take it again.
             releases::forget_for_closed(self.conn, &before.metadata)?;

@@ -569,6 +569,7 @@ fn workers_stop_getting_the_grouped_regression_when_the_last_check_passes() {
     assert_eq!(tickets::comments(&conn, &id).unwrap().len(), comments.len());
 
     // The holder releases, which would have crossed the repeated-release threshold.
+    assert_eq!(releases::of(&conn, &id).unwrap().releases.len(), 1);
     assert_eq!(
         post(&mut conn, "/release", &release(&id, "local_b"), at(13.0)).0,
         200
@@ -576,7 +577,7 @@ fn workers_stop_getting_the_grouped_regression_when_the_last_check_passes() {
     let closed = tickets::load(&conn, &id).unwrap().unwrap();
     assert_eq!(closed.status, Status::Closed);
     assert!(closed.close_reason.unwrap().contains("3333333"));
-    assert_eq!(releases::of(&conn, &id).unwrap().releases.len(), 1);
+    assert!(releases::of(&conn, &id).unwrap().releases.is_empty());
     assert!(tips::open_regressions(&conn).unwrap().is_empty());
     assert!(offered(&mut conn, "local_c", at(14.0)).is_none());
     assert!(justiciar_tickets(&conn).is_empty());
