@@ -434,12 +434,14 @@ def test_coverage_reports_each_crate_again_after_generator_edit(
 
     def record(_binary: Path, *selection: str) -> Path:
         # The recorder hashes the generator sources into every pack name.
-        name = selection[1] if selection else "baseline"
-        path = tmp_path / f"{name}-{generation}.bin"
-        extra = name == "Beta" and generation == 2
-        entries: list[tuple[str, int, str | None]] = [(f"{name.lower()}/cast", 0, "[]")]
-        if extra:
-            entries.append(("beta/generated-2-respond", 0, "[1]"))
+        selected_cards = selection[1:] if selection else ("baseline",)
+        tag = "-".join(selected_cards)
+        path = tmp_path / f"{tag}-{generation}.bin"
+        entries: list[tuple[str, int, str | None]] = []
+        for name in selected_cards:
+            entries.append((f"{name.lower()}/cast", 0, "[]"))
+            if name == "Beta" and generation == 2:
+                entries.append(("beta/generated-2-respond", 0, "[1]"))
         path.write_bytes(encode(entries))
         return path
 
@@ -479,6 +481,85 @@ def test_coverage_reports_each_crate_again_after_generator_edit(
         },
         passed[2],
     ]
+
+
+def test_coverage_batches_multiple_crates_and_attributes_missing_and_faults(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    results = tmp_path / "results.jsonl"
+    monkeypatch.setenv("IGNITE_RESULTS", str(results))
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    cards = {
+        "cards_a": ["Alpha Bolt"],
+        "cards_b": ["Beta Ritual"],
+        "cards_c": [],
+        "cards_d": ["Delta Charm"],
+    }
+    monkeypatch.setattr(
+        corpus, "cards_by_crate", lambda: corpus.Cards(cards, {}, set())
+    )
+    baseline_pack = tmp_path / "baseline.bin"
+    baseline_pack.write_bytes(encode([("opening", 0, "[]")]))
+    batch_pack = tmp_path / "batch.bin"
+    batch_pack.write_bytes(encode([("alpha-bolt/cast", 0, "[]")]))
+    record_calls: list[tuple[str, ...]] = []
+    inspect_calls: list[tuple[str, ...]] = []
+
+    def record(_binary: Path, *selection: str) -> Path:
+        record_calls.append(selection)
+        return batch_pack if selection else baseline_pack
+
+    def inspect(
+        _binary: Path, _selected: Path, operation: str, baseline: str, *args: str
+    ) -> subprocess.CompletedProcess[str]:
+        inspect_calls.append((operation, *args))
+        if operation == "--snapshot":
+            Path(baseline).write_text("snapshot")
+            return subprocess.CompletedProcess[str]([], 0, "", "")
+        return subprocess.CompletedProcess[str](
+            [],
+            1,
+            json.dumps(
+                {
+                    "missing": ["delta-charm/cast"],
+                    "faults": ["alpha-bolt/cast seat 0: decode error"],
+                    "tests": 0,
+                }
+            ),
+            "",
+        )
+
+    monkeypatch.setattr(pack, "record", record)
+    monkeypatch.setattr(corpus, "inspect", inspect)
+    checks = [f"client-corpus-coverage:{crate}" for crate in cards]
+    assert client_corpus.coverage_main(["run", *checks], tmp_path) == 1
+    # All four crates share one `record --cards` and one `client --against --signatures` call.
+    assert record_calls == [
+        (),
+        ("--cards", "Alpha Bolt", "Beta Ritual", "Delta Charm"),
+    ]
+    assert inspect_calls == [("--snapshot",), ("--against", "--signatures")]
+    reported = [json.loads(line) for line in results.read_text().splitlines()]
+    assert [entry["check"] for entry in reported] == checks
+    assert [entry["outcome"] for entry in reported] == ["fail", "pass", "pass", "fail"]
+    assert "alpha-bolt/cast seat 0: decode error" in reported[0]["message"]
+    assert "delta-charm/cast" in reported[3]["message"]
+
+
+def test_coverage_batches_splits_when_cmdline_exceeds_limit() -> None:
+    cards = {
+        "cards_a": ["Card One", "Card Two"],
+        "cards_b": ["Card Three"],
+        "cards_c": ["Card Four"],
+    }
+    batches = corpus._coverage_batches(
+        ["cards_a", "cards_b", "cards_c"], cards, max_cmdline=20
+    )
+    assert batches == [["cards_a"], ["cards_b"], ["cards_c"]]
+    merged = corpus._coverage_batches(
+        ["cards_a", "cards_b", "cards_c"], cards, max_cmdline=35
+    )
+    assert merged == [["cards_a", "cards_b"], ["cards_c"]]
 
 
 def test_coverage_reuses_snapshot_published_while_waiting(

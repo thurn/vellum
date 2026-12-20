@@ -104,12 +104,12 @@ fn windows(wanted: Option<&str>) -> Result<Vec<kit_base::geometry::Window>, Stri
     Ok(out)
 }
 
-/// Writes the corpus signatures once for all the parts of a sweep.
+/// Writes the corpus signature digests once for all the parts of a sweep.
 fn snapshot(path: &Path) -> Result<Printed, String> {
     corpus::read()?;
-    let shapes: HashSet<_> = corpus::shapes()?
+    let shapes: HashSet<corpus::ShapeDigest> = corpus::shapes()?
         .into_iter()
-        .map(|(_, shape)| shape)
+        .map(|(_, shape)| shape.map(|s| corpus::shape_digest(&s)))
         .collect::<Result<_, _>>()?;
     let bytes = postcard::to_stdvec(&shapes).map_err(|error| error.to_string())?;
     let compressed = miniz_oxide::deflate::compress_to_vec(&bytes, 1);
@@ -121,13 +121,13 @@ fn sweep(path: &Path, signatures_only: bool, wanted: Option<&str>) -> Result<Pri
     let compressed = fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let bytes = miniz_oxide::inflate::decompress_to_vec(&compressed)
         .map_err(|error| format!("{}: {error}", path.display()))?;
-    let baseline: HashSet<corpus::Shape> =
+    let baseline: HashSet<corpus::ShapeDigest> =
         postcard::from_bytes(&bytes).map_err(|error| format!("{}: {error}", path.display()))?;
     let mut missing = Vec::new();
     let mut faults = Vec::new();
     for (name, shape) in corpus::shapes()? {
         match shape {
-            Ok(shape) if !baseline.contains(&shape) => missing.push(name),
+            Ok(shape) if !baseline.contains(&corpus::shape_digest(&shape)) => missing.push(name),
             Ok(_) => {}
             Err(error) => faults.push(error),
         }
