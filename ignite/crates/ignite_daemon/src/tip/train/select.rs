@@ -14,9 +14,9 @@
 //! other check.
 //!
 //! Past the deadline, the train ships what it has proved. Only builds, protected checks, checks
-//! whose own file the train edits and checks that failed at the current head are forced. Checks
-//! kept from earlier rounds that have no verdict yet, earlier generations' failures, witnesses and
-//! displaced catches are deferred, and no check is selected by value.
+//! whose own file the train edits, failures at the current head and rechecks of replacements
+//! for excluded landings are forced. Unanswered checks from earlier rounds, earlier
+//! generations' failures, witnesses and displaced catches are deferred. No check is selected by value.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -311,7 +311,6 @@ impl TipVerifier {
     }
 
     /// Why `check` is required whatever the budget, the first reason that applies, or `None`.
-    /// Past the deadline, only a failure, a build, a protected check or an edited check is.
     fn forced_reason(
         &self,
         ctx: &Context,

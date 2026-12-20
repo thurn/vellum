@@ -160,6 +160,44 @@ fn only_the_owner_can_nominate_a_fix_in_the_cut_and_it_lifts_only_after_its_orig
 }
 
 #[test]
+fn a_replacement_still_needs_its_original_check_after_the_deadline() {
+    let mut fleet = Fleet::new();
+    for ctx in [&mut fleet.linux, &mut fleet.windows] {
+        ctx.config.train.deadline_minutes = 150;
+    }
+    let record = fleet.conflicted();
+    fleet.linux.config.train.verify_minutes = 30;
+    fleet.windows.config.train.verify_minutes = 30;
+    fleet.nominate(&record.pin, FIX, "TK.1").unwrap();
+    fleet.world.clock.advance(151.0 * 60.0);
+
+    let head = commit(FIX);
+    let original = check("a", 'd');
+    let other = check("other", 'e');
+    *fleet.world.work.scoring.lock().unwrap() = Some(crate::checks::Scoring {
+        areas: vec!["src".to_owned()],
+        checks: vec![
+            selection::scored(&original, 0.1, 1.0),
+            selection::scored(&other, 5.0, 1.0),
+        ],
+    });
+    fleet
+        .world
+        .work
+        .set_checks(&head, vec![original.clone(), other.clone()]);
+    assert_eq!(fleet.recover(), TipOutcome::TrainChecked);
+    let evidence = journal::evidence(&fleet.db.lock().unwrap(), &record.pin).unwrap();
+    assert_eq!(evidence[0].passed, [original.key]);
+    assert_eq!(evidence[0].deferred, [other.key]);
+    fleet.peer().verify(&fleet.windows, &head).unwrap();
+    assert_eq!(
+        fleet.decisions()[0].verified_replacement.as_ref(),
+        Some(&head)
+    );
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+}
+
+#[test]
 fn a_nominated_fix_that_fails_the_original_check_keeps_the_exclusion() {
     let fleet = Fleet::new();
     let record = fleet.conflicted();

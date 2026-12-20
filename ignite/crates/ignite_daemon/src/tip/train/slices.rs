@@ -60,8 +60,8 @@ impl TipVerifier {
         let mut first = true;
         let mut ran = 0;
         // The round's obligations were selected when it began (see `select_train`). Past the
-        // deadline a selection forces only builds, protected, edited and failing checks, but one
-        // made before it keeps every earlier obligation. Train 11's third generation began 11
+        // deadline only mandatory checks and existing verdicts remain. A selection made
+        // before it keeps every earlier obligation. Train 11's third generation began 11
         // minutes before its deadline, kept 25,281 checks, and its round went on running the
         // 17,163 without a verdict for about two hours past the deadline. A round selected before
         // the deadline now ends after the slice in which it passes, and the next round selects

@@ -224,23 +224,24 @@ impl TipVerifier {
 }
 
 impl super::Attempt {
-    /// The checks a round forces because they failed. Before the deadline, a check that failed
-    /// earlier in this train, or whose failure a repair in this cut fixes, is forced, so neither
-    /// a later round nor a repair generation can select a failure away. Past it, only a failure
-    /// at this head is.
+    /// The hub needs a pass for the original failure before it can credit a replacement for
+    /// an excluded landing. Deferring that check after the deadline would prevent promotion.
+    /// Other failures from earlier generations of this train may be deferred then.
     pub(in crate::tip) fn forced_failures<'a>(
         &'a self,
         evidence: &'a ignite_core::tipround::shared::train::Evidence,
         past: bool,
     ) -> std::collections::HashSet<&'a ignite_core::ids::CheckName> {
-        let at_head = evidence.failed.iter().map(|key| &key.check);
-        if past {
-            return at_head.collect();
+        let mut required: std::collections::HashSet<_> = evidence
+            .failed
+            .iter()
+            .chain(&self.rechecks)
+            .map(|key| &key.check)
+            .collect();
+        if !past {
+            required.extend(&self.earlier_failures);
         }
-        at_head
-            .chain(self.rechecks.iter().map(|key| &key.check))
-            .chain(&self.earlier_failures)
-            .collect()
+        required
     }
 
     /// Records the roster wall seconds the selection estimated for `ran`, the checks this round
