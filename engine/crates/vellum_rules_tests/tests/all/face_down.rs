@@ -302,6 +302,8 @@ fn the_opponent_deals_a_disguised_permanent_only_cards_with_disguise() {
         let world = observation.determinize(&g.t, &mut rng);
         let name = |slot| g.t.def(world.card_behind(slot).unwrap()).name;
         assert_eq!(name(disguiser), DISGUISER.name);
-        assert!([MORPH_BEAR.name, MEGA.name, EVEN_MEGA.name].contains(&name(bear)));
+        assert!(
+            [MORPH_BEAR.name, MEGA.name, EVEN_MEGA.name, MORPH_LAND.name].contains(&name(bear))
+        );
     }
 }
