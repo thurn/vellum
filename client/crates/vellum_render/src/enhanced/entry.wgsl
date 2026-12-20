@@ -21,6 +21,8 @@ struct Lit {
     travel: vec4<f32>,
     gaps: vec4<f32>,
     wheels: vec4<f32>,
+    // Far corner on the glass in model units, then the two cover travels.
+    upper: vec4<f32>,
     held: vec4<f32>,
     across: vec4<f32>,
     along: vec4<f32>,

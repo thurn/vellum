@@ -70,6 +70,7 @@ pub(crate) struct Lit {
     travel: [f32; 4],
     gaps: [[f32; 2]; 2],
     wheels: [f32; 4],
+    upper: [f32; 4],
     mirror: [[f32; 4]; 3],
 }
 
@@ -82,7 +83,10 @@ impl Lit {
         floor: Option<f32>,
     ) -> Self {
         let shade = observatory::placement(frame, floor, tuning.shadow.darkness);
-        let travel = table.map_or([0.; 4], |scene| scene.travel(frame, shade[1], floor));
+        let mut upper = [0.; 4];
+        let travel = table.map_or([0.; 4], |scene| {
+            scene.travel(frame, shade[1], floor, &mut upper)
+        });
         let lights = light::lights(frame, tuning);
         let key = tuning.shadow.toward_light();
         Self {
@@ -93,6 +97,7 @@ impl Lit {
             fill: lights.fill.to_array(),
             shade,
             travel,
+            upper,
             gaps: frame.table_gaps.map(|row| row.map(|x| x.unwrap_or(1e6))),
             wheels: floor.map_or([0.; 4], |_| {
                 let (_, shift, _) = kit_frame::frame::clockwork_fit(frame.view_projection);
@@ -104,7 +109,7 @@ impl Lit {
     }
 }
 
-const _: () = assert!(LIT == 256);
+const _: () = assert!(LIT == 272);
 
 /// The four-sample color and depth targets of the main pass, and their size.
 struct Targets {

@@ -526,7 +526,9 @@ impl Table {
             let seen = self.camera.project(top.position).truncate();
             Draw::cradled_tabletop(cloth_transform, [255; 4], seen)
         } else {
-            Draw::tabletop(cloth_transform, [255; 4])
+            let mut surface = Draw::tabletop(cloth_transform, [255; 4]);
+            surface.params[..2].copy_from_slice(&self.far_piles());
+            surface
         };
         builder.draw(Band::Opaque, floor);
     }

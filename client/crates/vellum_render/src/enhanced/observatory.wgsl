@@ -8,6 +8,9 @@ struct Instrument {
 };
 
 fn stroke(v: Instrument) -> f32 {
+    if (v.surface.y >= 2.) {
+        return select(lit.upper.z,-lit.upper.w,v.p.x>0.);
+    }
     return select(lit.travel.x,lit.travel.y,v.p.x>0.);
 }
 
@@ -18,6 +21,16 @@ fn turned(v: Instrument, value: vec3<f32>, pivot: vec2<f32>) -> vec3<f32> {
 }
 
 fn position_in_case(v: Instrument) -> vec3<f32> {
+    if (v.surface.y >= 2.) {
+        var top = turned(v,v.p,v.joint.xy);
+        if (v.surface.y == 4.) {
+            top.y = select(lit.upper.y-90.,108.,v.p.y > 0.);
+        } else {
+            top.x += sign(v.p.x)*lit.upper.x + select(0.,stroke(v),v.surface.y==3.);
+            top.y += lit.upper.y;
+        }
+        return vec3<f32>(top.xy*lit.shade.y,lit.shade.w+top.z*min(1.,lit.shade.y));
+    }
     let p = turned(v,v.p,v.joint.xy) + vec3<f32>(stroke(v)*v.surface.y,0.,0.);
     return vec3<f32>((p.xy+vec2<f32>(sign(v.p.x)*lit.wheels.x,0.))*lit.shade.y,lit.shade.w+p.z*min(1.0,lit.shade.y));
 }
@@ -45,9 +58,12 @@ fn instrument_vertex(v: Instrument) -> SurfacePoint {
     out.clip = vec4<f32>(clip.xy + shake * clip.w, clip.zw);
     out.normal = turned(v,v.n,vec2<f32>(0.0)) / vec3<f32>(lit.shade.yy,min(1.0,lit.shade.y));
     out.kind = u32(v.surface.x);
-    out.local = v.p.xy;
+    out.local = select(v.p.xy, out.point.xy/lit.shade.y, v.surface.y >= 2. && out.kind == 0u);
     let anchor = vec2<f32>(sign(v.p.x)*458.,0.);
     out.radial = out.point.xy/lit.shade.y - vec2<f32>(sign(v.p.x)*lit.wheels.x,0.) - select(anchor,v.joint.xy,v.joint.x != 0.);
+    if (v.surface.y >= 2.) {
+        out.radial = v.p.xy - v.joint.xy;
+    }
     return out;
 }
 
@@ -138,7 +154,7 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
     let p = input.local;
     let world = input.point.xy/lit.shade.y;
     let q = vec2<f32>(abs(world.x)-458.-lit.wheels.x,world.y);
-    let r = length(q);
+    let r = select(length(q),length(input.radial),world.y > 110.);
     let a = atan2(q.y,q.x);
     let aged = mottling(p*0.066)+0.38*mottling(p*0.48);
     let brush = sin(3.3*length(input.radial)+0.5*grain)*(1.-smoothstep(0.5,1.,pixel));

@@ -348,6 +348,42 @@ pub(super) fn lay_unseen_exile(
 }
 
 impl Table {
+    /// The space occupied at either end of the far edge, as fractions of half
+    /// the screen. Include the base and the top so a tall library stays clear
+    /// even when the camera is pitched. A hidden pile has no footprint here.
+    pub(super) fn far_piles(&self) -> [f32; 2] {
+        let mut inset = [0_f32; 2];
+        let camera = self.camera();
+        let size = camera.window.size;
+        for (side, region) in self.layout().regions.iter() {
+            if !region.turned() || !self.layout().shows(side) {
+                continue;
+            }
+            for zone in ZONES {
+                let pile = self.objects().piles[PileShown::index(Some(side), zone)];
+                if pile.count == 0 || !self.layout().pile_visible(zone) {
+                    continue;
+                }
+                let card = camera.data.card;
+                let base = bottom_pose(card, pile.base, pile.scale, pile.tilt, pile.skew);
+                let top = Pile::vertical(card).pose(base, pile.count - 1);
+                for pose in [base, top] {
+                    let corners = camera.card_corners(pose.transform());
+                    if corners.iter().all(|p| p.y > size.height * 0.16) {
+                        continue;
+                    }
+                    let right = camera.project(pose.position).x > 0.;
+                    let edge = &mut inset[usize::from(right)];
+                    for point in corners {
+                        let x = size.ndc(point.x, point.y).x;
+                        *edge = edge.max(if right { 1. - x } else { 1. + x });
+                    }
+                }
+            }
+        }
+        inset
+    }
+
     /// Where a card leaving `side`'s pile of `zone` starts: on top of the pile (or at its base
     /// when `count == 0`). When the layout hides exile beneath the graveyard (the phone layout),
     /// returns that hidden exile pose.

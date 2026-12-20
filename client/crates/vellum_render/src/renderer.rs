@@ -42,7 +42,7 @@ const RECORDS: u64 = kit_frame::frame::DRAWS as u64;
 const UNIFORMS: u64 = 96;
 /// Where the frame's paint table (`kit_frame::frame::PaintTable`) starts in the uniform
 /// buffer: after the Enhanced tier's `Lit`, at the next offset a uniform binding may start at.
-const PAINT_OFFSET: u64 = 512;
+const PAINT_OFFSET: u64 = 768;
 /// The paint table's size.
 pub(crate) const PAINT_TABLE: u64 = size_of::<PaintTable>() as u64;
 /// The size of a frame's uniform buffer: the Baseline uniforms, the Enhanced tier's `Lit` at

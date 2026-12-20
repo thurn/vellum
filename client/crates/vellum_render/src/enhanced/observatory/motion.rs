@@ -9,7 +9,7 @@ const STROKE: f32 = 250.;
 #[derive(Default)]
 pub(super) struct Motion {
     previous: Option<f32>,
-    leaves: [Leaf; 2],
+    leaves: [Leaf; 4],
 }
 
 #[derive(Default)]
@@ -61,6 +61,7 @@ impl Scene {
         frame: &Frame,
         scale: f32,
         floor: Option<f32>,
+        upper: &mut [f32; 4],
     ) -> [f32; 4] {
         let Some(z) = floor else {
             if frame.inset.is_none() {
@@ -69,7 +70,27 @@ impl Scene {
             return [0.; 4];
         };
         let (_, shift, _) = kit_frame::frame::clockwork_fit(frame.view_projection);
-        let target = demand(frame, scale, z, shift);
+        let [left, right] = demand(frame, scale, z, shift);
+        // Project the far edge onto the glass. Both shutters slide from a
+        // pocket beneath the fixed plate, driven by the nearest pile.
+        let inv = frame.view_projection.inverse();
+        let a = inv.project_point3(glam::Vec3::new(1., 1., 0.));
+        let b = inv.project_point3(glam::Vec3::ONE);
+        let edge = (a + (b - a) * ((z - a.z) / (b.z - a.z))) / scale;
+        let draw = frame.draws[..frame.opaque as usize]
+            .iter()
+            .find(|d| d.is_tabletop() && d.cradle().is_none());
+        // Use some of the extra width between the clock and the piles
+        // on wide screens, so the library need not cover the entire train.
+        let offset = (edge.x - 515.) * 0.60;
+        let covers = draw.map_or([0.; 2], |d| {
+            let cover = |i: usize| {
+                (d.params[i] * edge.x - edge.x + offset + model::POCKET + 17.).clamp(0., STROKE)
+            };
+            [cover(0), cover(1)]
+        });
+        *upper = [offset, edge.y, covers[0], covers[1]];
+        let target = [left, right, covers[0], covers[1]];
         if frame.reduced_motion() {
             self.motion.previous = None;
             return [-target[0], target[1], 0., 0.];
@@ -104,7 +125,9 @@ impl Scene {
                 ..Leaf::default()
             });
         }
-        let [left, right] = &self.motion.leaves;
+        let [left, right, west, east] = &self.motion.leaves;
+        upper[2] = west.position;
+        upper[3] = east.position;
         let angle = (clock.unwrap_or_default() % 125.) * std::f32::consts::TAU / 125.;
         [-left.position, right.position, angle, 0.]
     }

@@ -14,6 +14,7 @@ const AMETHYST: f32 = 5.;
 const BED: f32 = 6.;
 const LEAF: f32 = 7.;
 const GLASS: f32 = 8.;
+pub(super) const POCKET: f32 = 435.;
 pub(super) const LIP: f32 = 332.;
 pub(super) const HALF_HEIGHT: f32 = 108.;
 use kit_frame::frame::CLOCKWORK_AXLE as AXLE;
@@ -199,8 +200,113 @@ impl Movement {
         self.joint = [0.; 4];
     }
 
+    // The two openings are cut into the same plate. Each has a recessed
+    // enamel shutter between the gears and the glass. Its outer end stays
+    // inside a pocket, including when all three piles are present.
+    fn upper(&mut self, side: f32) {
+        self.slide = 2.;
+        let (start, end, depth) = if side < 0. {
+            (190., 431., 73.)
+        } else {
+            (196., 403., 52.)
+        };
+        let pt = |x, y, z| vec3(side * x, y, z);
+        self.panel(0., side * start, -91., 200., -1., DIAL);
+        self.panel(side * end, side * 1600., -91., 200., -1., DIAL);
+        let curve = |i: i32| {
+            let t = i as f32 / 96.;
+            let x = start + (end - start) * t;
+            let y = 3. - (depth + 3.) * (PI * t).sin().max(0.).powf(0.82);
+            pt(x, y, -1.)
+        };
+        for i in 0..96 {
+            let a = curve(i);
+            let b = curve(i + 1);
+            let low = |v: Vec3| vec3(v.x, -91., -1.);
+            self.quad([low(a), low(b), b, a], [Vec3::Z; 4], DIAL);
+            let trim = [
+                (0., 0., GOLD),
+                (1.6, 0.5, BRASS),
+                (3., 0.5, GOLD),
+                (4., -0.3, BRONZE),
+                (4., -2., STEEL),
+                (5., -2.7, BRONZE),
+                (5., -3., BED),
+            ];
+            for pair in trim.windows(2) {
+                let step = |j: usize| vec3(0., pair[j].0, pair[j].1);
+                let n = (b - a).cross(step(1) - step(0)).normalize() * side;
+                self.quad(
+                    [a + step(0), b + step(0), b + step(1), a + step(1)],
+                    [n; 4],
+                    pair[0].2,
+                );
+            }
+        }
+        self.slide = 3.;
+        self.panel(side * POCKET, side * 720., -89., 100., -4.5, DIAL);
+        for (x, w, z, material) in [
+            (0., 4., -4., BRASS),
+            (1., 1., -3.7, GOLD),
+            (7., 0.8, -4., STEEL),
+        ] {
+            self.panel(
+                side * (POCKET + x),
+                side * (POCKET + x + w),
+                -89.,
+                100.,
+                z,
+                material,
+            );
+        }
+        self.screw(pt(POCKET + 11., -15., -4.), 3.5, 0.7);
+        self.slide = 2.;
+        // The larger train has a forked bridge. The small train has a
+        // single cantilever, leaving space for the graveyard and exile.
+        let (x, y, teeth) = if side < 0. {
+            (311., -5., 72)
+        } else {
+            (263., -7., 44)
+        };
+        let hub = pt(x, y, -19.);
+        self.bearing(hub);
+        self.gear(hub, teeth, if side < 0. { 8 } else { 6 });
+        let axle = hub + Vec3::Z * 7.;
+        for sign in [-1., 1.] {
+            if side < 0. || sign > 0. {
+                let distance = teeth as f32 * MODULE * 0.5 + SMALL;
+                let pin = pt(x + sign * distance, y, -19.);
+                self.bearing(pin);
+                self.gear(pin, PINION, 5);
+                self.screw(pin + Vec3::Z * 3., 6., 0.35 * sign);
+            }
+            if side < 0. || sign < 0. {
+                self.bridge(axle, pt(x + sign * 64., 13., -12.), [6., 8.], STEEL);
+            }
+        }
+        self.turn(
+            axle,
+            40,
+            &[
+                (11., -5., BRONZE),
+                (11., 0., GOLD),
+                (9., 1., STEEL),
+                (7., 1., BRASS),
+                (6., 1.5, AMETHYST),
+                (4., 3., AMETHYST),
+                (0., 3.5, AMETHYST),
+            ],
+        );
+        self.slide = 0.;
+    }
+
     fn deck(&mut self) {
-        self.panel(-1600., 1600., HALF_HEIGHT, 5000., -1., DIAL);
+        self.slide = 4.;
+        self.panel(-1600., 1600., HALF_HEIGHT, 0., -1., DIAL);
+        for side in [-1., 1.] {
+            self.upper(side);
+        }
+        self.slide = 0.;
         self.panel(-1600., 1600., -5000., -HALF_HEIGHT, -1., DIAL);
         self.panel(-316., 316., -HALF_HEIGHT, HALF_HEIGHT, -1., DIAL);
     }
@@ -302,6 +408,13 @@ impl Movement {
             CLOCK => (0., center.x.signum()),
             WHEEL => (1. / radius, 0.),
             _ => (-1. / radius, 0.),
+        };
+        let (rack, clock) = if self.slide > 1. {
+            let ratio = if teeth == PINION { -1. } else { 1. };
+            let drive = if center.x < 0. { 72. } else { 132. };
+            (ratio / radius, ratio * drive / teeth as f32)
+        } else {
+            (rack, clock)
         };
         self.joint = [center.x, center.y, rack, clock];
         let pitch = TAU / teeth as f32;
