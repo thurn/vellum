@@ -2780,5 +2780,10 @@
     "label": "Phase card ingest reuses completed checkpoints when Ignite changes the Rust test thread count between runs.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The startup and frame counts keep incremental release builds of app_client, vellum_inspect and vellum_client in the guest, reducing a three-crate fixture rebuild after a dependency edit from 3.36 seconds to 2.01 seconds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

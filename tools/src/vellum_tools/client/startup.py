@@ -161,12 +161,7 @@ def script(
     frame, and prints the runtime lines and `startup-file <path>` followed by the main thread's
     output file."""
     channel = bench.toolchain()
-    build = [
-        "cargo",
-        f"+{channel}",
-        "build",
-        "--locked",
-        "--release",
+    build = counts.release_build(channel) + [
         "-p",
         "vellum_client",
         "--bin",
@@ -340,7 +335,10 @@ def measure(*, wait: bool = True) -> tuple[str, Startup] | None:
     run = source.run_without_sources(
         script(wait=wait, source_digest=digest, send_sources=False)
     )
+    probe: dict[str, float] = {}
     if run.returncode != 0 and SOURCES_MISMATCH in run.stdout.splitlines():
+        # A changed revision takes the lock twice. The first wait can be the longer one.
+        probe = parse_phases(run.stdout)
         run = source.run_with_sources(
             script(wait=wait, source_digest=digest, send_sources=True)
         )
@@ -348,6 +346,8 @@ def measure(*, wait: bool = True) -> tuple[str, Startup] | None:
     if run is None:
         return None
     phases = parse_phases(run.stdout)
+    for name, seconds in probe.items():
+        phases[name] = phases.get(name, 0.0) + seconds
     if phases:
         bench.log(format_phases(phases, vm_start=vm_start_s, total=total_s))
     if run.returncode != 0:

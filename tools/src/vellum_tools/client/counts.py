@@ -38,6 +38,20 @@ PROGRAM = "client-frame-counts"
 PROBED_PACKAGES: tuple[str, ...] = ("libc6", "valgrind", "gcc-13", "gcc-15")
 
 
+def release_build(channel: str) -> list[str]:
+    """Keep rustc's incremental work for the three large client crates at the end of
+    the startup build. A small UI edit made Cargo recompile all three from scratch.
+    Both counts use the same overrides so Cargo can share compatible units in TARGET.
+    Limit the extra disk use to these packages. The workspace still sets ThinLTO and
+    one codegen unit for release builds."""
+    build = ["cargo", f"+{channel}", "build", "--locked", "--release"]
+    for package in ("app_client", "vellum_inspect", "vellum_client"):
+        build.extend(
+            ["--config", f"profile.release.package.{package}.incremental=true"]
+        )
+    return build
+
+
 def runtime_script(channel: str) -> str:
     """Print the tool versions from the same guest invocation that counts the frames."""
     backend = "native" if vm_host.NATIVE else "wsl" if system.WINDOWS else "lima"
@@ -205,12 +219,7 @@ def script(
     `client-frame-counts`, and runs it for every board in `boards` under Callgrind, within
     Ignite's CPU grant. It prints the lines `parse` reads."""
     channel = bench.toolchain()
-    build = [
-        "cargo",
-        f"+{channel}",
-        "build",
-        "--locked",
-        "--release",
+    build = release_build(channel) + [
         "-q",
         "-p",
         "vellum_inspect",

@@ -291,6 +291,7 @@ def test_a_linux_host_needs_neither_a_launcher_nor_a_machine(
 
     monkeypatch.setattr(counts.bench, "vm_shell", run_shell)
     monkeypatch.setattr(counts.source, "send_pack", lambda _pack=None: True)
+    monkeypatch.setattr(counts.source, "source_digest", lambda: "digest")
     ran = subprocess.CompletedProcess([], 0, "ok")
     monkeypatch.setattr(counts.source, "run_with_sources", lambda _script: ran)
     assert counts.measure(["stress-255"], wait=False) == "ok"

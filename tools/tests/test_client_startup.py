@@ -1,6 +1,7 @@
 """The startup instruction count (`client/startup.py`): reading the main thread's Callgrind file,
 charging the software GPU driver's work apart, and holding the rest to its limit."""
 
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
@@ -182,13 +183,13 @@ def test_measure_reuses_sources_on_match_and_falls_back_only_on_mismatch(
     """Identical inputs succeed on the no-transfer fast path; a source mismatch falls back to
     streaming sources; any other failure returns `None` without retrying."""
     ok_stdout = (
-        "startup-mark lock 1.0\n"
-        "startup-mark provision 1.0\n"
-        "startup-mark sources 1.0\n"
-        "startup-mark compile 1.0\n"
-        "startup-mark warm 1.0\n"
-        "startup-mark count 2.0\n"
-        "startup-mark done 5.0\n"
+        "startup-mark lock 6.0\n"
+        "startup-mark provision 8.0\n"
+        "startup-mark sources 9.0\n"
+        "startup-mark compile 11.0\n"
+        "startup-mark warm 15.0\n"
+        "startup-mark count 16.0\n"
+        "startup-mark done 19.0\n"
         f"startup-file /tmp/startup.out-01\n{CALLGRIND}"
     )
     monkeypatch.setattr(startup.vm, "start", lambda: 0)
@@ -211,17 +212,23 @@ def test_measure_reuses_sources_on_match_and_falls_back_only_on_mismatch(
     assert done is not None and done[1] == startup.Startup(total=3100, driver=2000)
     assert with_sources_calls == []
 
-    # 2. Fast path reports SOURCES_MISMATCH: falls back to run_with_sources.
+    # A mismatch takes the lock twice. Account for both waits in the same phase log.
+    messages: list[str] = []
+    monkeypatch.setattr(startup.bench, "log", messages.append)
     monkeypatch.setattr(
         startup.source,
         "run_without_sources",
         lambda _s: subprocess.CompletedProcess(
-            ["vm"], 1, f"startup-mark sources 1.0\n{startup.SOURCES_MISMATCH}\n"
+            ["vm"],
+            1,
+            "startup-mark lock 1.0\nstartup-mark provision 4.0\n"
+            f"startup-mark sources 5.0\n{startup.SOURCES_MISMATCH}\n",
         ),
     )
     done = startup.measure()
     assert done is not None and done[1] == startup.Startup(total=3100, driver=2000)
     assert len(with_sources_calls) == 1
+    assert "lock=5.00s provision=2.00s sources=2.00s compile=4.00s" in messages[-1]
 
     # 3. Setup/compile failure without SOURCES_MISMATCH: does not retry with sources.
     with_sources_calls.clear()
@@ -297,6 +304,7 @@ def test_script_reuses_sources_and_binary_on_identical_inputs_and_rebuilds_on_ch
     callgrind_fixture.write_text(CALLGRIND)
     builds_log = home / "builds.log"
     counts_log = home / "counts.log"
+    warm_log = home / "warm.log"
 
     # Stub guest provisioning/runtime/lavapipe/lock so the real script logic runs locally.
     monkeypatch.setattr(startup.bench, "locked", lambda body, **_kw: body)
@@ -335,9 +343,11 @@ export PATH="{bin_dir}:$PATH"
 {rsync_shim}rustc() {{ echo "rustc 1.94.0-test"; }}
 cargo() {{
   echo "build $*" >> {builds_log}
+  if [ -e "$HOME/interrupt" ]; then return 101; fi
   mkdir -p "$CARGO_TARGET_DIR/release"
   cat > "$CARGO_TARGET_DIR/release/vellum" <<'EOF'
 #!/bin/sh
+echo "$HOME" >> {warm_log}
 echo "first frame shown"
 EOF
   chmod +x "$CARGO_TARGET_DIR/release/vellum"
@@ -440,7 +450,10 @@ EOF
     assert startup.SOURCES_MISMATCH in mismatch.stdout.splitlines()
 
     archive2 = pack({"client/keep.rs": "v2\n"}, "2")
-    run3 = subprocess.run(
+    # If Cargo is interrupted after the update, only the source stamp is valid.
+    interrupt = home / "interrupt"
+    interrupt.touch()
+    interrupted = subprocess.run(
         [
             bash_executable,
             "-c",
@@ -454,8 +467,95 @@ EOF
         capture_output=True,
         timeout=60,
     )
-    assert run3.returncode == 0, run3.stderr.decode()
+    assert interrupted.returncode == 101
+    assert not (home / "targets/client-gate/.vellum-startup-stamp").exists()
+    assert len(counts_log.read_text().splitlines()) == 2
+    interrupt.unlink()
+    run3 = subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            stubs + startup.script(source_digest="d2", send_sources=False),
+        ],
+        cwd=home,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert run3.returncode == 0, run3.stderr
     assert (home / "client-source" / "client" / "keep.rs").read_text() == "v2\n"
     assert not (home / "client-source" / "client" / "removed.rs").exists()
-    assert len(builds_log.read_text().splitlines()) == 2
+    assert len(builds_log.read_text().splitlines()) == 3
     assert len(counts_log.read_text().splitlines()) == 3
+    assert len(set(warm_log.read_text().splitlines())) == 3
+
+    profile = calibration.Profile(
+        "test", "revision", "client-frame-instructions/v1", {"arch": "test"}, {}
+    )
+    monkeypatch.setattr(
+        client_startup_counts.frame_profiles, "registered", lambda _: profile
+    )
+    monkeypatch.setattr(
+        client_startup_counts.gate, "read_budgets", lambda: {"startup": limits(1100)}
+    )
+    monkeypatch.setattr(startup.vm, "start", lambda: 0)
+    monkeypatch.setattr(source, "source_digest", lambda: "digest")
+    for output in (run1.stdout.decode(), run3.stdout):
+        assert startup.parse(output) == startup.Startup(total=3100, driver=2000)
+        monkeypatch.setattr(
+            source,
+            "run_without_sources",
+            lambda _, stdout=output: subprocess.CompletedProcess(["vm"], 0, stdout),
+        )
+        result = client_startup_counts.run([client_startup_counts.CHECK])
+        assert result[0].outcome == "pass"
+
+
+def test_count_builds_keep_incremental_state_across_a_dependency_edit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Build small libraries with the count commands' Cargo settings. A compile-time
+    assertion checks that the second build actually sees the edited dependency."""
+    command = startup.counts.release_build(startup.bench.toolchain())
+    for script in (startup.script(), startup.counts.script(["stress-255"])):
+        assert shlex.join(command) in script
+    packages = ("app_client", "vellum_inspect", "vellum_client")
+    (tmp_path / "Cargo.toml").write_text(
+        '[workspace]\nresolver = "3"\nmembers = ["crates/*"]\n'
+        '[profile.release]\nlto = "thin"\ncodegen-units = 1\n'
+    )
+    for index, name in enumerate(packages):
+        crate = tmp_path / "crates" / name
+        (crate / "src").mkdir(parents=True)
+        manifest = f'[package]\nname = "{name}"\nversion = "0.1.0"\nedition = "2024"\n'
+        if index:
+            dep = packages[index - 1]
+            manifest += f'[dependencies]\n{dep} = {{ path = "../{dep}" }}\n'
+        (crate / "Cargo.toml").write_text(manifest)
+        (crate / "src/lib.rs").touch()
+    (tmp_path / "crates/vellum_inspect/src/lib.rs").write_text(
+        "pub const VALUE: u32 = app_client::VALUE;\n"
+    )
+    target = tmp_path / "target"
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(target))
+    monkeypatch.setenv("CARGO_BUILD_BUILD_DIR", str(target))
+    monkeypatch.delenv("CARGO_INCREMENTAL", raising=False)
+    subprocess.run(
+        [*command[:2], "generate-lockfile", "--offline"], cwd=tmp_path, check=True
+    )
+    caches: set[str] = set()
+    for value in (1, 2):
+        (tmp_path / "crates/app_client/src/lib.rs").write_text(
+            f"pub const VALUE: u32 = {value};\n"
+        )
+        (tmp_path / "crates/vellum_client/src/lib.rs").write_text(
+            f"const _: () = assert!(vellum_inspect::VALUE == {value});\n"
+        )
+        subprocess.run(
+            [*command, "--offline", "-p", "vellum_client"], cwd=tmp_path, check=True
+        )
+        found = {p.name for p in (target / "release/incremental").iterdir()}
+        assert {name.rsplit("-", 1)[0] for name in found} == set(packages)
+        if caches:
+            assert caches == found
+        caches = found

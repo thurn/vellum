@@ -289,8 +289,24 @@ def test_take_in_script_updates_changed_deletes_removed_and_stamps_digest(
     assert match_ok.returncode == 0
     assert match_bad.returncode != 0
 
-    # Changed + deleted + added files in second sync.
+    # An interrupted transfer must leave neither revision eligible for reuse.
     archive2 = pack({"engine/keep.rs": "v2\n", "engine/added.rs": "new\n"})
+    interrupted = subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_script("digest-2")),
+        ],
+        input=archive2[:100],
+        cwd=home,
+        capture_output=True,
+        timeout=60,
+    )
+    assert interrupted.returncode != 0
+    assert not (home / "client-source.digest").exists()
+    assert (home / "client-source" / "engine" / "keep.rs").read_text() == "v1\n"
+
+    # A full retry replaces the changed file, adds the new one and removes the old one.
     subprocess.run(
         [
             bash_executable,
