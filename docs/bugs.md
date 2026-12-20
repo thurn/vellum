@@ -24,8 +24,11 @@ fixed in the same session. Newest first.
   but it checks whether it can spend that mana separately. Rule 106.4 lets
   unspent mana stay in the pool. Guard: `manual_step` checks `helps` before
   spending and asserts that `pay_unit` paid. `manual_payment_keeps_unspent_mana`
-  checks the pool, the cost left to pay and the mana spent after a tap or a
-  sacrifice, with and without an outlet in the deck.
+  checks the pool, the cost left to pay and the mana spent after a tap, a
+  self-sacrifice or a Treasure token, with and without an outlet in the deck.
+  `reference_outlet_outcome` checks final pools and permanent states against
+  legal reference payment sequences across all 200 seeded outlet boards and the
+  Treasure token and untap tests.
   [Fix](https://github.com/thurn/vellum/commit/61c59e80e73ae5352e2b8b33abf713167a2c6665).
 
 - **Timetwister gave the nonactive player seven cards after the active player

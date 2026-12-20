@@ -86,6 +86,54 @@ pub(crate) fn controls_outlet<L: Layout>(s: &State<L>, t: &GameTable, player: Se
     })
 }
 
+/// The player's permanents and tracked counter counts read from a board.
+struct Board<L: Layout> {
+    permanents: Vec<Permanent<L>>,
+    counters: Vec<u8>,
+    counter_owners: Vec<(usize, CounterKind)>,
+}
+
+/// Collects the player's permanents and their counter counts from `s`.
+fn collect_permanents<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    paying: Paying<L>,
+) -> Option<Board<L>> {
+    let mut permanents: Vec<Permanent<L>> = Vec::new();
+    let mut counters: Vec<u8> = Vec::new();
+    let mut counter_owners: Vec<(usize, CounterKind)> = Vec::new();
+    for &slot in s.battlefield() {
+        if s.controller(slot) != player || super::payment::mana_locked(s, t, player, slot) {
+            continue;
+        }
+        // The search taps and sacrifices permanents one slot at a time, so a stack of
+        // identical tokens, one slot standing for several permanents, is more than it reads.
+        if s.multiplicity(slot) > 1 {
+            return None;
+        }
+        let owner = permanents.len();
+        permanents.push(permanent(
+            s,
+            t,
+            player,
+            paying,
+            slot,
+            owner,
+            &mut counters,
+            &mut counter_owners,
+        )?);
+    }
+    if permanents.len() > MOST_PERMANENTS {
+        return None;
+    }
+    Some(Board {
+        permanents,
+        counters,
+        counter_owners,
+    })
+}
+
 /// Whether `player` can pay `cost` (X announced) for what `paying` is for by activating any of
 /// their mana abilities, outlets included, in any order. `None` where the board is more than
 /// the brute force tries, or has an outlet or a mana ability it does not read.
@@ -96,24 +144,9 @@ pub fn reference_outlets<L: Layout>(
     cost: ManaCost,
     paying: Paying<L>,
 ) -> Option<bool> {
-    let mut permanents: Vec<Permanent<L>> = Vec::new();
-    let mut counters: Vec<u8> = Vec::new();
-    for &slot in s.battlefield() {
-        if s.controller(slot) != player || super::payment::mana_locked(s, t, player, slot) {
-            continue;
-        }
-        // The search taps and sacrifices permanents one slot at a time, so a stack of
-        // identical tokens, one slot standing for several permanents, is more than it reads.
-        if s.multiplicity(slot) > 1 {
-            return None;
-        }
-        permanents.push(permanent(s, t, player, paying, slot, &mut counters)?);
-    }
-    if permanents.len() > MOST_PERMANENTS {
-        return None;
-    }
+    let board = collect_permanents(s, t, player, paying)?;
     let pool = pool_units(s, t, player, Bitboard::EMPTY)?;
-    let status: Vec<u8> = (permanents.iter())
+    let status: Vec<u8> = (board.permanents.iter())
         .map(|p| u8::from(s.object(p.slot).is_tapped()))
         .collect();
     let mut search = Brute {
@@ -121,10 +154,202 @@ pub fn reference_outlets<L: Layout>(
         t,
         player,
         cost,
-        permanents: &permanents,
+        permanents: &board.permanents,
+        counter_owners: &board.counter_owners,
+        strict_untap: true,
+        target: None,
         seen: BTreeSet::new(),
     };
-    search.search(&status, &counters, pool, Vec::new())
+    search.search(&status, &board.counters, pool, Vec::new())
+}
+
+/// Whether `after` is a legal end state (permanent states, counter counts, and remaining mana
+/// pool) of paying `cost` (X announced) for `paying` from `before` by activating some sequence
+/// of `player`'s mana abilities, outlets included (see [CR 605.3a], see [CR 106.4]).
+///
+/// Unlike [`reference_outlets`], which mirrors the payability planner's settled limitation
+/// against tapping and untapping the same permanent in one payment (see
+/// `crate::mana::sources::can_untap`), this checks legal sequences under the rules: a permanent
+/// tapped during the payment may untap with `{Q}` and vice versa.
+///
+/// Returns `None` where `before` exceeds the brute force's bounds or has a mana ability it does
+/// not read.
+///
+/// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
+/// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
+pub fn reference_outlet_outcome<L: Layout>(
+    before: &State<L>,
+    after: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost,
+    paying: Paying<L>,
+) -> Option<bool> {
+    let board = collect_permanents(before, t, player, paying)?;
+    let pool = pool_units_for_outcome(before, after, t, player)?;
+    let spare = spare_units(before, t, player, paying)?;
+    let status: Vec<u8> = (board.permanents.iter())
+        .map(|p| u8::from(before.object(p.slot).is_tapped()))
+        .collect();
+    let target = match target_outcome(after, t, player, paying, &board) {
+        TargetOutcome::Match(outcome) => outcome,
+        TargetOutcome::Impossible => return Some(false),
+        TargetOutcome::OutOfBounds => return None,
+    };
+    let mut search = Brute {
+        s: before,
+        t,
+        player,
+        cost,
+        permanents: &board.permanents,
+        counter_owners: &board.counter_owners,
+        strict_untap: false,
+        target: Some(&target),
+        seen: BTreeSet::new(),
+    };
+    search.search(&status, &board.counters, pool, spare)
+}
+
+/// The target permanent states, counter counts, and remaining mana pool read from `after`.
+struct Outcome {
+    status: Vec<u8>,
+    counters: Vec<u8>,
+    pool: [u8; 6],
+    pool_total: usize,
+    spare: [u8; 6],
+    spare_total: usize,
+}
+
+enum TargetOutcome {
+    Match(Outcome),
+    Impossible,
+    OutOfBounds,
+}
+
+/// Reads the target outcome from `after`.
+fn target_outcome<L: Layout>(
+    after: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    paying: Paying<L>,
+    board: &Board<L>,
+) -> TargetOutcome {
+    let target_status: Vec<u8> = board
+        .permanents
+        .iter()
+        .map(|p| {
+            if after.object(p.slot).zone() != Zone::Battlefield {
+                GONE
+            } else if after.object(p.slot).is_tapped() {
+                TAPPED
+            } else {
+                UNTAPPED
+            }
+        })
+        .collect();
+    let mut target_counters = Vec::with_capacity(board.counter_owners.len());
+    for (cix, &(owner, kind)) in board.counter_owners.iter().enumerate() {
+        if target_status[owner] == GONE {
+            target_counters.push(0);
+            continue;
+        }
+        let n = vellum_kernel::UnsignedNumber::to_u64(
+            after.counters_of(board.permanents[owner].slot, kind),
+        );
+        if n > u64::from(board.counters[cix]) {
+            return TargetOutcome::Impossible;
+        }
+        target_counters.push(u8::try_from(n).expect("bounded by board.counters"));
+    }
+    let mut target_pool = [0u8; 6];
+    let mut pool_total = 0usize;
+    for (dst, n) in target_pool
+        .iter_mut()
+        .zip(after.player(player).mana().amounts())
+    {
+        let n = vellum_kernel::UnsignedNumber::to_usize(n);
+        if n > UNITS - pool_total {
+            return TargetOutcome::OutOfBounds;
+        }
+        pool_total += n;
+        *dst = u8::try_from(n).expect("bounded by UNITS");
+    }
+    let mut target_spare = [0u8; 6];
+    let mut spare_total = 0usize;
+    if paying.reads_restrictions(t) {
+        for mana in after.player(player).remembered_mana() {
+            if paying.accepts(t, mana.restriction, mana.chosen_type) {
+                if spare_total >= UNITS - pool_total {
+                    return TargetOutcome::OutOfBounds;
+                }
+                spare_total += 1;
+                target_spare[mana.color.index()] += 1;
+            }
+        }
+    }
+    TargetOutcome::Match(Outcome {
+        status: target_status,
+        counters: target_counters,
+        pool: target_pool,
+        pool_total,
+        spare: target_spare,
+        spare_total,
+    })
+}
+
+/// Initial pool units for [`reference_outlet_outcome`]: `before`'s mana pool plus only those
+/// hand-mana cards that left `player`'s hand by `after`.
+fn pool_units_for_outcome<L: Layout>(
+    before: &State<L>,
+    after: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Option<Vec<u8>> {
+    let mut pool = Vec::new();
+    for (k, &n) in before.player(player).mana().amounts().iter().enumerate() {
+        let n = vellum_kernel::UnsignedNumber::to_usize(n);
+        if n > UNITS - pool.len() {
+            return None;
+        }
+        pool.extend(std::iter::repeat_n(1u8 << k, n));
+    }
+    if t.can(Capability::HandMana) {
+        for &slot in before.hand_by_definition(player).as_slice() {
+            if after.object(slot).zone() == Zone::Hand {
+                continue;
+            }
+            if let Some((_, ability)) = before.abilities(t, slot).find(|&(_, a)| is_hand_mana(a)) {
+                let mana = ability.produces();
+                let n = usize::from(mana.amount);
+                if n > UNITS - pool.len() {
+                    return None;
+                }
+                pool.extend(std::iter::repeat_n(mana.colors, n));
+            }
+        }
+    }
+    Some(pool)
+}
+
+/// Spendable restricted mana already in `player`'s pool at `s`.
+fn spare_units<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    paying: Paying<L>,
+) -> Option<Vec<u8>> {
+    let mut spare = Vec::new();
+    if paying.reads_restrictions(t) {
+        for mana in s.player(player).remembered_mana() {
+            if paying.accepts(t, mana.restriction, mana.chosen_type) {
+                if spare.len() >= UNITS {
+                    return None;
+                }
+                spare.push(crate::card::ManaSet::one(mana.color).colors);
+            }
+        }
+    }
+    Some(spare)
 }
 
 /// The unrestricted mana both searches can start with. Each eligible card in hand
@@ -168,13 +393,16 @@ pub(super) fn pool_units<L: Layout>(
 
 /// The permanent in `slot` as the brute force reads it: `None` for a mana ability it does not
 /// read.
+#[allow(clippy::too_many_arguments)]
 fn permanent<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     paying: Paying<L>,
     slot: L::Slot,
+    owner: usize,
     counters: &mut Vec<u8>,
+    counter_owners: &mut Vec<(usize, CounterKind)>,
 ) -> Option<Permanent<L>> {
     let (d, o) = (s.derived(slot), s.object(slot));
     let can_tap = !(d.types.intersects(Types::CREATURE)
@@ -221,6 +449,7 @@ fn permanent<L: Layout>(
             } else {
                 let ix = counters.len();
                 counters.push(u8::try_from(n).expect("bounded by UNITS"));
+                counter_owners.push((owner, kind));
                 slot_counters.push((kind, ix));
                 ix
             };
@@ -305,6 +534,9 @@ struct Brute<'a, L: Layout> {
     player: Seat,
     cost: ManaCost,
     permanents: &'a [Permanent<L>],
+    counter_owners: &'a [(usize, CounterKind)],
+    strict_untap: bool,
+    target: Option<&'a Outcome>,
     seen: BTreeSet<BruteState>,
 }
 
@@ -335,9 +567,61 @@ fn untapped(status: u8) -> u8 {
     }
 }
 
+/// Whether `pool` (unrestricted) and `spare` (spendable restricted) can pay `cost` and leave
+/// exactly `target.pool` and `target.spare`.
+fn outcome_matches(pool: &[u8], spare: &[u8], cost: ManaCost, target: &Outcome) -> bool {
+    let cost_total = usize::try_from(cost.total(0)).expect("a cost fits a usize");
+    if pool.len() < target.pool_total
+        || spare.len() < target.spare_total
+        || pool.len() + spare.len() != cost_total + target.pool_total + target.spare_total
+    {
+        return false;
+    }
+    if spare.is_empty() && target.spare_total == 0 {
+        let mut symbols = cost.symbols;
+        for (dst, &n) in symbols.iter_mut().zip(&target.pool) {
+            let Some(sum) = dst.checked_add(n) else {
+                return false;
+            };
+            *dst = sum;
+        }
+        let combined = ManaCost {
+            generic: cost.generic,
+            symbols,
+            hybrid: cost.hybrid,
+            ..cost
+        };
+        return reference_pays(pool, combined);
+    }
+    let mut sorted_pool = pool.to_vec();
+    sorted_pool.sort_unstable();
+    let mut sorted_spare = spare.to_vec();
+    sorted_spare.sort_unstable();
+    let pool_left_cost = ManaCost::new(0, target.pool);
+    let spare_left_cost = ManaCost::new(0, target.spare);
+    for left_pool in payments(&sorted_pool, pool_left_cost) {
+        for left_spare in payments(&sorted_spare, spare_left_cost) {
+            if reference_pays(&[left_pool.as_slice(), &left_spare].concat(), cost) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 impl<L: Layout> Brute<'_, L> {
+    /// Zeroes counter counts owned by permanent `gone` when it leaves the battlefield.
+    fn clear_counters_of(&self, counters: &mut [u8], gone: usize) {
+        for (cix, &(owner, _)) in self.counter_owners.iter().enumerate() {
+            if owner == gone {
+                counters[cix] = 0;
+            }
+        }
+    }
+
     /// Whether the cost is paid from `pool` and `spare`, which pays only the cost, or after one
     /// more mana ability, with the permanents as `status` and `counters` say.
+    #[allow(clippy::too_many_lines)]
     fn search(
         &mut self,
         status: &[u8],
@@ -348,7 +632,14 @@ impl<L: Layout> Brute<'_, L> {
         if pool.len() + spare.len() > UNITS || self.seen.len() > MOST_POSITIONS {
             return None;
         }
-        if reference_pays(&[pool.as_slice(), &spare].concat(), self.cost) {
+        if let Some(target) = self.target {
+            if status == target.status.as_slice()
+                && counters == target.counters.as_slice()
+                && outcome_matches(&pool, &spare, self.cost, target)
+            {
+                return Some(true);
+            }
+        } else if reference_pays(&[pool.as_slice(), &spare].concat(), self.cost) {
             return Some(true);
         }
         pool.sort_unstable();
@@ -377,30 +668,56 @@ impl<L: Layout> Brute<'_, L> {
         for (i, p) in permanents.iter().enumerate() {
             if status[i] != GONE {
                 for own in &p.own_mana {
+                    if own.sacrifices && self.target.is_some_and(|t| t.status[i] != GONE) {
+                        continue;
+                    }
                     if own.taps && (status[i] != UNTAPPED || !p.can_tap) {
                         continue;
                     }
-                    // A {Q} is paid only by a tapped permanent that is not summoning sick: one
-                    // tapped as the payment began, or one an outlet's cost tapped.
-                    if own.untaps && (!matches!(status[i], TAPPED | TAPPED_BY_OUTLET) || !p.can_tap)
-                    {
+                    // A {Q} is paid only by a tapped permanent that is not summoning sick.
+                    let can_q = if self.strict_untap {
+                        matches!(status[i], TAPPED | TAPPED_BY_OUTLET)
+                    } else {
+                        status[i] == TAPPED
+                    };
+                    if own.untaps && (!can_q || !p.can_tap) {
                         continue;
                     }
-                    if own.removes.is_some_and(|cix| counters[cix] == 0) {
-                        continue;
+                    if let Some(cix) = own.removes {
+                        let min_left = self.target.map_or(0, |t| {
+                            if t.status[i] == GONE {
+                                0
+                            } else {
+                                t.counters[cix]
+                            }
+                        });
+                        if counters[cix] <= min_left {
+                            continue;
+                        }
                     }
                     for left in payments(&pool, own.activation.price) {
                         for (made, only_cost) in &own.activation.makes {
                             let mut next = status.to_vec();
+                            let mut next_counters = counters.to_vec();
                             if own.sacrifices {
                                 next[i] = GONE;
+                                self.clear_counters_of(&mut next_counters, i);
                             } else if own.taps {
-                                next[i] = TAPPED_NOW;
+                                next[i] = if self.strict_untap {
+                                    TAPPED_NOW
+                                } else {
+                                    TAPPED
+                                };
                             } else if own.untaps {
-                                next[i] = untapped(status[i]);
+                                next[i] = if self.strict_untap {
+                                    untapped(status[i])
+                                } else {
+                                    UNTAPPED
+                                };
                             }
-                            let mut next_counters = counters.to_vec();
-                            if let Some(cix) = own.removes {
+                            if let Some(cix) = own.removes
+                                && next[i] != GONE
+                            {
                                 next_counters[cix] -= 1;
                             }
                             let mut p2 = left.clone();
@@ -426,19 +743,32 @@ impl<L: Layout> Brute<'_, L> {
                     if !self.accepts(outlet, i, j, status) {
                         continue;
                     }
+                    if outlet.action == CostAction::Sacrifice
+                        && self.target.is_some_and(|t| t.status[j] != GONE)
+                    {
+                        continue;
+                    }
                     let mut next = status.to_vec();
+                    let mut next_counters = counters.to_vec();
                     if outlet.taps_itself {
-                        next[i] = TAPPED_NOW;
+                        next[i] = if self.strict_untap {
+                            TAPPED_NOW
+                        } else {
+                            TAPPED
+                        };
                     }
                     next[j] = if outlet.action == CostAction::Sacrifice {
+                        self.clear_counters_of(&mut next_counters, j);
                         GONE
-                    } else {
+                    } else if self.strict_untap {
                         TAPPED_BY_OUTLET
+                    } else {
+                        TAPPED
                     };
                     for made in &outlet.makes {
                         let mut p2 = pool.clone();
                         p2.extend(made);
-                        if try_next(self, next.clone(), counters.to_vec(), p2, spare.clone()) {
+                        if try_next(self, next.clone(), next_counters.clone(), p2, spare.clone()) {
                             return Some(true);
                         }
                     }

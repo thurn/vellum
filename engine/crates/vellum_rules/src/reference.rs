@@ -40,7 +40,7 @@ mod sequences;
 
 pub use combat::verify_all_paths;
 pub use objects::reference_pays_with_objects;
-pub use outlets::reference_outlets;
+pub use outlets::{reference_outlet_outcome, reference_outlets};
 use payment::{reference_payment, unrestricted_units, uses_sequences};
 pub use sequences::reference_sequences;
 

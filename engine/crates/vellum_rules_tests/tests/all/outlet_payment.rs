@@ -402,14 +402,63 @@ fn place_permanent(
 /// tapping Outlet Scarecrow for {U}, then the Scarecrow paying {2} and untapping itself for one
 /// mana, is such a loop: it spends two mana and makes two. A sequence longer than `MAX_ANSWERS`
 /// that repeats no state fails as a payment that never ends, rather than overflowing the stack.
-fn every_sequence_casts(
+/// Key for deduplicating final board and mana-pool outcomes checked by [`OutcomeCheck`].
+type OutcomeKey = (Vec<(u8, u8)>, [u8; 6]);
+
+pub(super) struct OutcomeCheck<'a> {
+    pub(super) before: &'a State,
+    pub(super) player: crate::facade::Seat,
+    pub(super) cost: ManaCost,
+    pub(super) paying: mana::Paying,
+    pub(super) verified: std::collections::BTreeSet<OutcomeKey>,
+}
+
+impl<'a> OutcomeCheck<'a> {
+    pub(super) fn new(
+        before: &'a State,
+        player: crate::facade::Seat,
+        cost: ManaCost,
+        paying: mana::Paying,
+    ) -> Self {
+        Self {
+            before,
+            player,
+            cost,
+            paying,
+            verified: std::collections::BTreeSet::new(),
+        }
+    }
+
+    fn key(&self, after: &State) -> OutcomeKey {
+        let perms = self
+            .before
+            .battlefield()
+            .iter()
+            .filter(|&&slot| self.before.controller(slot) == self.player)
+            .map(|&slot| {
+                let status = if after.object(slot).zone() == Zone::Battlefield {
+                    u8::from(after.object(slot).is_tapped())
+                } else {
+                    2
+                };
+                let charge = after.counters_of(slot, crate::facade::state::CounterKind::Charge);
+                (status, charge)
+            })
+            .collect();
+        (perms, after.player(self.player).mana().amounts())
+    }
+}
+
+pub(super) fn every_sequence_casts(
     t: &GameTable,
     s: &State,
     card: crate::facade::ids::Slot,
     ctx: &str,
     leaves: &mut usize,
+    outcome: Option<&mut OutcomeCheck<'_>>,
 ) {
-    sequences_from(t, s, card, ctx, leaves, &mut Vec::new());
+    let mut outcome = outcome;
+    sequences_from(t, s, card, ctx, leaves, &mut Vec::new(), &mut outcome);
 }
 
 /// More answers than one payment takes on these boards: a mana ability, its color and its chosen
@@ -423,6 +472,7 @@ fn sequences_from(
     ctx: &str,
     leaves: &mut usize,
     path: &mut Vec<u64>,
+    outcome: &mut Option<&mut OutcomeCheck<'_>>,
 ) {
     assert!(
         path.len() <= MAX_ANSWERS,
@@ -440,6 +490,25 @@ fn sequences_from(
             Zone::Hand,
             "the spell is not cast: {ctx}"
         );
+        if let Some(check) = outcome.as_deref_mut()
+            && check.verified.insert(check.key(&s))
+        {
+            let valid = crate::facade::reference::reference_outlet_outcome(
+                check.before,
+                &s,
+                t,
+                check.player,
+                check.cost,
+                check.paying,
+            )
+            .expect("the brute force reads the board");
+            assert!(
+                valid,
+                "final pool {:?} and board state do not match any legal reference payment sequence for {:?}: {ctx}",
+                s.player(check.player).mana().amounts(),
+                check.cost,
+            );
+        }
         *leaves = leaves.saturating_sub(1);
         return;
     }
@@ -457,7 +526,7 @@ fn sequences_from(
             &mut Replay,
             Choice(i as u16),
         );
-        sequences_from(t, &next, card, ctx, leaves, path);
+        sequences_from(t, &next, card, ctx, leaves, path, outcome);
     }
     path.pop();
 }
@@ -472,6 +541,7 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
     let t = table();
     let mut rng = SplitMix64::new(0x0071_E7ED);
     let mut payable = 0;
+    let mut checked_outcomes = 0;
     let mut through_outlets = 0;
     let mut tapped_untappers = 0;
     let mut reflected = 0;
@@ -540,8 +610,10 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
         let cost = s.card_def(&t, card).unwrap().front().cost;
         let expected =
             crate::facade::reference::reference_outlets(&s, &t, p, cost, nothing).unwrap();
+        let before = s;
+        let mut outcome = OutcomeCheck::new(&before, p, cost, nothing);
         for payment in [Payment::KeepMostPayable, Payment::Greedy, Payment::Manual] {
-            let mut s = s;
+            let mut s = before;
             s.set_profile(Profile {
                 payment,
                 ..Profile::EXACT
@@ -570,17 +642,22 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
             let play = std::thread::Builder::new().stack_size(SEQUENCE_STACK);
             std::thread::scope(|scope| {
                 (play.spawn_scoped(scope, || {
-                    every_sequence_casts(&t, &s, card, &ctx, &mut leaves);
+                    every_sequence_casts(&t, &s, card, &ctx, &mut leaves, Some(&mut outcome));
                 }))
                 .unwrap()
                 .join()
                 .unwrap();
             });
         }
+        checked_outcomes += outcome.verified.len();
     }
     assert!(
         payable > 60,
         "too few boards could cast their spell: {payable}"
+    );
+    assert!(
+        checked_outcomes > 60,
+        "too few final pools were checked against the reference: {checked_outcomes}"
     );
     assert!(
         through_outlets > 60,
@@ -703,7 +780,7 @@ fn a_sacrifice_cost_spell_pays_green_through_an_outlet_beside_many_creatures() {
                     Choice(offer as u16),
                 );
                 let mut leaves = 50;
-                every_sequence_casts(t, &s, card, &format!("{payment:?}"), &mut leaves);
+                every_sequence_casts(t, &s, card, &format!("{payment:?}"), &mut leaves, None);
             })
             .unwrap()
             .join()
@@ -1207,6 +1284,9 @@ fn a_manual_activation_adds_the_color_that_keeps_the_rest_payable() {
                 Some(Opt::Cast { slot, .. }) if slot == card)
         })
         .expect("the spell is offered");
+    let before = s;
+    let mana = s.card_def(&t, card).unwrap().front().cost;
+    let mut outcome = OutcomeCheck::new(&before, p, mana, mana::Paying::NOTHING);
     crate::facade::apply(
         &mut s,
         &t,
@@ -1221,6 +1301,7 @@ fn a_manual_activation_adds_the_color_that_keeps_the_rest_payable() {
         card,
         "Ironworks, two Petals, Reflection",
         &mut leaves,
+        Some(&mut outcome),
     );
 }
 
@@ -1252,6 +1333,9 @@ fn a_payment_by_itself_never_untaps_a_permanent_for_mana() {
                     Some(Opt::Cast { slot, .. }) if slot == card)
             })
             .expect("the spell is offered");
+        let before = s;
+        let mana = s.card_def(&t, card).unwrap().front().cost;
+        let mut outcome = OutcomeCheck::new(&before, p, mana, mana::Paying::NOTHING);
         crate::facade::apply(
             &mut s,
             &t,
@@ -1261,7 +1345,7 @@ fn a_payment_by_itself_never_untaps_a_permanent_for_mana() {
         );
         let mut leaves = usize::MAX;
         let ctx = format!("{payment:?}, Altar, Scarecrow, Rite, Elf");
-        every_sequence_casts(&t, &s, card, &ctx, &mut leaves);
+        every_sequence_casts(&t, &s, card, &ctx, &mut leaves, Some(&mut outcome));
     }
 }
 
@@ -1325,6 +1409,9 @@ fn a_creature_under_rite_taps_and_sacrifices_itself_for_two_mana() {
                     Some(Opt::Cast { slot, .. }) if slot == card)
             })
             .expect("the spell is offered");
+        let before = s;
+        let mana = s.card_def(&t, card).unwrap().front().cost;
+        let mut outcome = OutcomeCheck::new(&before, p, mana, mana::Paying::NOTHING);
         crate::facade::apply(
             &mut s,
             &t,
@@ -1334,6 +1421,6 @@ fn a_creature_under_rite_taps_and_sacrifices_itself_for_two_mana() {
         );
         let mut leaves = usize::MAX;
         let ctx = format!("{payment:?}, Rite, Spawn, Island");
-        every_sequence_casts(&t, &s, card, &ctx, &mut leaves);
+        every_sequence_casts(&t, &s, card, &ctx, &mut leaves, Some(&mut outcome));
     }
 }
