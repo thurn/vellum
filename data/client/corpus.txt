@@ -6644,7 +6644,14 @@ ulvenwald-captive/it-and-six-lands-transform-it-into-a-46-pass
 ulvenwald-captive/its-green-pays-for-a-green-spell
 ulvenwald-captive/its-green-pays-for-a-green-spell-pass
 undercity-room
-undercity-sewers/generated-9-spend-black-mana-on-cabal-trainee-on-the-battlefield
+undercity-sewers/generated-1-play-from-hand
+undercity-sewers/generated-10-play-another-permanent-beside-enters-trigger-on-the-battlefield
+undercity-sewers/generated-2-play-from-hand
+undercity-sewers/generated-5-cast-wetland-sambar-paying-beside-island
+undercity-sewers/generated-6-cast-wetland-sambar-paying-beside-plains
+undercity-sewers/generated-7-play-a-land-on-the-battlefield
+undercity-sewers/generated-8-spend-blue-mana-on-manta-riders-on-the-battlefield
+undercity-sewers/generated-9-spend-black-mana-on-insidious-bookworms-on-the-battlefield
 undercity-sewers/surveil-keeps-the-top-card-on-the-library
 undercity-sewers/surveil-puts-the-top-card-into-the-graveyard
 undercity-sewers/surveil-puts-the-top-card-into-the-graveyard-0
