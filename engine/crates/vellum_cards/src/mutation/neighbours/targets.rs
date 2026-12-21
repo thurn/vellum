@@ -448,6 +448,7 @@ pub(super) fn subject_only_flips(
     trigger: &Trigger,
     ability: &Ability,
     node: &str,
+    fixed_subject: bool,
 ) -> Neighbours<Trigger> {
     let (filter, wrap): (Filter, fn(Filter) -> Subject) = match trigger.subject {
         Subject::A(filter) => (filter, Subject::A),
@@ -455,17 +456,21 @@ pub(super) fn subject_only_flips(
         Subject::ThisOr(filter) => (filter, Subject::ThisOr),
         _ => return Vec::new(),
     };
-    let tests_subject = !ability.is_replicate()
+    let subject_node = format!("{node}, trigger subject filter");
+    if fixed_subject && matches!(trigger.subject, Subject::A(Filter::Any)) {
+        record(
+            &subject_node,
+            || what("Filter", &filter),
+            roles::Coverage::FixedSubject,
+        );
+        return Vec::new();
+    }
+    let tests_subject = !fixed_subject
         && !matches!(
             trigger.event,
-            TriggerEvent::Miracle
-                | TriggerEvent::Room(_)
-                | TriggerEvent::Reflexive
-                | TriggerEvent::PlayerAttacks(_)
-                | TriggerEvent::AttacksWith(_)
+            TriggerEvent::PlayerAttacks(_) | TriggerEvent::AttacksWith(_)
         );
     let scope = Scope::for_trigger(trigger.event);
-    let subject_node = format!("{node}, trigger subject filter");
     let zones = ability.zones();
     let valid = |f: Filter| {
         tests_subject

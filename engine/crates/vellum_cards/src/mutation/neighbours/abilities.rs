@@ -5,9 +5,9 @@ use std::rc::Rc;
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Dealing, DealtTo, Designation,
     Effect, Face, Filter, ManaSet, Modal, Mode, Subject, Timing, Trigger, TriggerEvent, TurnStep,
-    ZoneSet,
+    Types, ZoneSet,
 };
-use vellum_kernel::listener::listens_to;
+use vellum_kernel::listener::{Unmatched, listens_to};
 
 use super::{Kind, at as at_node, continuous, costs, effects, leak, leak_slice, operands};
 
@@ -448,7 +448,23 @@ fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Option<Subject> {
     {
         return None;
     }
+    let accepts = |subject| {
+        listens_to(
+            &Trigger {
+                subject,
+                ..*trigger
+            },
+            ability.zones(),
+        )
+    };
     Some(match trigger.subject {
+        // Only events about no object require the placeholder but reject a creature filter.
+        // A player attacking, for example, still counts the attackers matching its filter.
+        Subject::A(Filter::Any)
+            if accepts(Subject::A(Filter::Types(Types::CREATURE))) == Err(Unmatched::Subject) =>
+        {
+            return None;
+        }
         // A stack-only cast trigger with a paid-cost condition gets its source's
         // costs only when that source is the spell being cast. Matching any spell
         // would give the same result, so make the mutation exclude the source.
@@ -462,6 +478,14 @@ fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Option<Subject> {
         // A different creature exploiting something excludes the source even if it remains.
         Subject::This if matches!(trigger.event, TriggerEvent::Exploits) => {
             Subject::Another(Filter::Any)
+        }
+        // Attacks and blocks can refer to the creature the source is attached to.
+        // A chapter, class level or becoming monstrous can refer only to the source.
+        Subject::This if accepts(Subject::A(Filter::Any)) == Err(Unmatched::Subject) => {
+            if accepts(Subject::AttachedTo).is_err() {
+                return None;
+            }
+            Subject::AttachedTo
         }
         // From this permanent, or from an attacker of you, to every attacker.
         Subject::This | Subject::AttackingYouOrYourPlaneswalkers => Subject::A(Filter::Any),
@@ -673,8 +697,10 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
 fn triggers(ability: &Ability, at: &str) -> Vec<(&'static str, Kind, String, Trigger)> {
     let trigger = ability.trigger().expect("triggered ability");
     let player = super::roles::trigger_player(trigger, ability.zones());
+    let subject = trigger_subject(trigger, ability);
+    let fixed_subject = subject.is_none() && !matches!(trigger.subject, Subject::Carried(_));
     if super::recording() {
-        super::roles::trigger_sites(at, trigger, player);
+        super::roles::trigger_sites(at, trigger, player, fixed_subject);
     }
     let mut out = Vec::new();
     if let Some(whose) = player {
@@ -694,7 +720,7 @@ fn triggers(ability: &Ability, at: &str) -> Vec<(&'static str, Kind, String, Tri
             Trigger { event, ..*trigger },
         ));
     }
-    if let Some(subject) = trigger_subject(trigger, ability) {
+    if let Some(subject) = subject {
         out.push((
             "trigger subject",
             Kind::TriggerSubject,
@@ -705,7 +731,7 @@ fn triggers(ability: &Ability, at: &str) -> Vec<(&'static str, Kind, String, Tri
             },
         ));
     }
-    for (name, changed) in super::targets::subject_only_flips(trigger, ability, at) {
+    for (name, changed) in super::targets::subject_only_flips(trigger, ability, at, fixed_subject) {
         out.push((
             "trigger subject filter",
             Kind::TriggerSubject,

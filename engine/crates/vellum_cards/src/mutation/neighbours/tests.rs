@@ -271,13 +271,74 @@ fn a_rejected_trigger_player_still_has_a_gap() {
 }
 
 #[test]
-fn a_reflexive_trigger_reports_its_event_and_subject_even_without_neighbours() {
+fn a_placeholder_accounts_for_exactly_one_subject_filter() {
+    for (name, index) in [
+        ("Mishra's Bauble", 1),
+        ("Ajani's Pridemate", 0),
+        ("Underworld Dreams", 0),
+        ("Sample Collector", 1),
+    ] {
+        let def = card(name);
+        let node = format!("ability {index}, trigger");
+        let filter = format!("{node} subject filter");
+        let sites = super::sites(def);
+        let matches = sites
+            .iter()
+            .filter(|s| s.node == filter && s.what == "Filter::Any");
+        assert_eq!(matches.count(), 1, "{name}");
+        let found = lines(def, &sites, &[]);
+        for gap in [
+            format!("{node}: Subject::A"),
+            format!("{filter}: Filter::Any"),
+        ] {
+            assert!(!found.contains(&gap), "{name}: {found:?}");
+        }
+    }
     let found = unmutated(card("Sample Collector"));
-    for what in ["TriggerEvent::Reflexive", "Subject::A"] {
-        assert!(
-            found.contains(&format!("ability 1, trigger: {what}")),
-            "{found:?}"
-        );
+    assert!(found.contains(&"ability 1, trigger: TriggerEvent::Reflexive".to_owned()));
+}
+
+/// "Whenever you attack" counts the attackers that match the filter.
+#[test]
+fn a_player_attack_still_reports_its_unmutated_attacker_filter() {
+    let found = unmutated(card("Sparring Regimen"));
+    assert!(
+        found.contains(&"ability 1, trigger: Subject::A".to_owned()),
+        "{found:?}"
+    );
+    assert!(
+        found.contains(&"ability 1, trigger subject filter: Filter::Any".to_owned()),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn a_creatures_attack_can_watch_the_attached_creature_instead() {
+    let def = card("Wingshield Agent");
+    assert!(mutants(def).iter().any(|m| {
+        m.node == "ability 1, trigger subject"
+            && matches!(
+                m.def.front().abilities[1].trigger().unwrap().subject,
+                vellum_card::Subject::AttachedTo
+            )
+    }));
+    assert!(!unmutated(def).contains(&"ability 1, trigger: Subject::This".to_owned()));
+}
+
+#[test]
+fn fixed_subjects_have_no_gap_or_subject_mutant() {
+    for (name, index) in [
+        ("Terminus", 1),
+        ("Shattering Spree", 0),
+        ("Fable of the Mirror-Breaker", 0),
+    ] {
+        let def = card(name);
+        let node = format!("ability {index}, trigger");
+        let found = unmutated(def);
+        let gap = format!("{node}: Subject::This");
+        assert!(!found.contains(&gap), "{name}: {found:?}");
+        let subject = format!("{node} subject");
+        assert!(!mutants(def).iter().any(|m| m.node == subject), "{name}");
     }
 }
 

@@ -55,6 +55,8 @@ pub(super) enum Coverage {
     Trigger(Kind),
     ModalInstruction,
     UnusedPlayer,
+    /// A subject the trigger does not test or the listener requires, including its placeholder filter.
+    FixedSubject,
     /// A counter kind fixed by a keyword or rewrite variant that has no `CounterKind` field.
     FixedCounter,
 }
@@ -74,7 +76,10 @@ pub(super) fn count_survivors(sites: &mut [Site], valid: &[Mutant]) {
                 .count(),
             // A changed child does not change the instruction that contains it.
             Coverage::ModalInstruction => valid.iter().filter(|m| m.node == site.node).count(),
-            Coverage::Count(_) | Coverage::UnusedPlayer | Coverage::FixedCounter => continue,
+            Coverage::Count(_)
+            | Coverage::UnusedPlayer
+            | Coverage::FixedSubject
+            | Coverage::FixedCounter => continue,
         };
         site.found = Coverage::Count(count);
     }
@@ -119,16 +124,25 @@ pub(super) fn trigger_player(trigger: &Trigger, zones: ZoneSet) -> Option<Player
     })
 }
 
-/// Keep the walk's original type and variant even for an unused player. It accounts for
-/// exactly one occurrence, leaving any identical player in the effect to its own sites.
-pub(super) fn trigger_sites(at: &str, trigger: &Trigger, player: Option<Players>) {
+/// Keep the walk's original type and variant even for a placeholder. Each site accounts
+/// for one occurrence, leaving identical players and filters in the effect to their own sites.
+pub(super) fn trigger_sites(
+    at: &str,
+    trigger: &Trigger,
+    player: Option<Players>,
+    fixed_subject: bool,
+) {
     let node = format!("{at}, trigger");
     let event = Coverage::Trigger(Kind::TriggerEvent);
     record(&node, || what("TriggerEvent", &trigger.event), event);
     record(
         &node,
         || what("Subject", &trigger.subject),
-        Coverage::Trigger(Kind::TriggerSubject),
+        if fixed_subject {
+            Coverage::FixedSubject
+        } else {
+            Coverage::Trigger(Kind::TriggerSubject)
+        },
     );
     record(
         &node,
