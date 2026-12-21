@@ -6,6 +6,7 @@ use app_client::command::{Request, SessionCommand};
 use app_client::driver::{OPEN, Page};
 use app_client::{Failure, Input};
 use kit_frame::frame::StateBits;
+use kit_ui::input::Input as DeviceInput;
 use vellum_protocol::ipc::{FixtureMessage, LIST_AGENTS};
 use vellum_protocol::multiplayer::{LobbyOffer, RoomState, RoomView, SeatPlayer, SeatView};
 
@@ -95,6 +96,36 @@ fn multiplayer() -> Page {
 }
 
 #[test]
+fn pasting_an_invite_enables_join_and_sends_the_link_to_the_host() {
+    let mut page = multiplayer();
+    assert!(page.try_find("button \"Paste\"").is_err());
+    assert!(
+        page.find("button \"Join\"")
+            .states()
+            .has(StateBits::DISABLED)
+    );
+    page.press("field \"invite\"");
+    requests(&mut page);
+    page.chord("Cmd+V");
+    assert_eq!(requests(&mut page), vec![Request::Paste]);
+    page.give_input(Input::Device(DeviceInput::Paste(INVITE.to_owned())));
+    page.still();
+    assert_eq!(page.field("invite").text, INVITE);
+    page.press("button \"Join\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![
+            SessionCommand::WatchLobbies(false),
+            SessionCommand::Join {
+                invite: INVITE.into(),
+                name: String::new(),
+            },
+        ]
+    );
+}
+
+#[test]
 fn discovery_follows_the_multiplayer_page_and_stops_for_host_setup() {
     let mut page = multiplayer();
     assert!(page.try_find("text \"Open games\"").is_err());
@@ -147,7 +178,7 @@ fn discovery_updates_the_open_page_and_join_uses_the_selected_lobby() {
 
     page.give_input(Input::Lobbies(Vec::new()));
     assert!(page.try_find("text \"Open games\"").is_err());
-    page.find("text \"Join game\"");
+    page.find("text \"Join:\"");
 
     page.give_input(Input::Lobbies(offers));
     page.still();

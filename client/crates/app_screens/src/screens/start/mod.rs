@@ -187,11 +187,9 @@ pub enum Message {
     /// The name field of the player's own seat changed. The name is saved, and the room shows
     /// it.
     Name(String),
-    /// The Join game field changed.
+    /// The invite field changed.
     Invite(String),
-    /// Fill the Join game field from the clipboard.
-    Paste,
-    /// Join the game the Join game field names.
+    /// Join the game named by the invite.
     Join,
     /// Join the open lobby whose row supplied this invite.
     JoinLobby(String),
@@ -282,8 +280,6 @@ pub enum Request {
     SaveEffort(u8),
     /// Save the player's name (`Settings::name`).
     SaveName(String),
-    /// Focus the Join game field and read the clipboard into it.
-    PasteInvite,
     /// Copy this invite link to the clipboard, or on a phone offer it to the share sheet.
     ShareInvite(String),
 }

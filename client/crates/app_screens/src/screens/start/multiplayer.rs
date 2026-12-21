@@ -12,7 +12,7 @@ pub(super) struct Multiplayer {
     /// The player's name as the name field of their own seat holds it. Empty shows as
     /// "Player".
     pub(super) name: String,
-    /// The invite link or code the Join game field holds.
+    /// The invite link or code in the Join row.
     pub(super) invite: String,
     /// The open rooms currently offered by known peers.
     pub(super) lobbies: Vec<LobbyOffer>,
@@ -42,7 +42,6 @@ pub(super) fn handles(message: &Message) -> bool {
         Message::SavedName(_)
             | Message::Name(_)
             | Message::Invite(_)
-            | Message::Paste
             | Message::Join
             | Message::JoinLobby(_)
             | Message::Lobbies(_)
@@ -76,7 +75,6 @@ pub(super) fn update(
             }
         }
         Message::Invite(text) => state.multiplayer.invite.clone_from(text),
-        Message::Paste => context.request(Request::PasteInvite),
         Message::Lobbies(lobbies) => {
             if !state.multiplayer.watching_lobbies || state.multiplayer.lobbies == *lobbies {
                 return false;

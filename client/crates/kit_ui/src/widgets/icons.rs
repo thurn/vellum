@@ -74,9 +74,11 @@ pub const CHIP: IconId = IconId(65);
 pub const LINK: IconId = IconId(66);
 /// A cut gem, the About page's button that opens the Amethyst design system gallery.
 pub const AMETHYST: IconId = IconId(67);
+/// A right-pointing Play triangle.
+pub const PLAY: IconId = IconId(68);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = AMETHYST.0 + 1;
+const PAD_FIRST: u16 = PLAY.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 

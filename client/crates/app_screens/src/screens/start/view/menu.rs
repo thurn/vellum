@@ -319,23 +319,33 @@ fn count_row(
     group
 }
 
-/// A text field of the Multiplayer page: what the layer's `Fields` hold under `name`, with
-/// `placeholder` shown while it is empty.
-fn field(input: &Inputs, name: &str, placeholder: String) -> Element {
-    let state = FieldState {
-        placeholder,
-        ..input.fields.get(name)
+fn join_row(card: Card, state: &State, input: &Inputs) -> Element {
+    let words = input.words;
+    // On a narrow card leave room for the hint at 150% without shrinking the Play target.
+    let (hint, spacing) = if card.stacked() {
+        (Msg::screen_invite_short(), space::S)
+    } else {
+        (Msg::screen_invite_placeholder(), space::M)
     };
-    amethyst::text_field(name, &state).margin([0.0, 0.0, space::S, 0.0])
-}
-
-/// A small heading over a group of controls.
-fn caption(words: &str) -> Element {
-    text(words)
-        .style(type_style::AMETHYST_CAPTION)
-        .color(color::AMETHYST_TEXT)
-        .min_width(0.0)
-        .margin([space::S, 0.0, 0.0, 0.0])
+    let invite = FieldState {
+        placeholder: words.format(&hint),
+        ..input.fields.get(INVITE)
+    };
+    let submit = amethyst::icon(icons::PLAY, &words.format(&Msg::screen_join()))
+        .enabled(!state.multiplayer.invite.trim().is_empty())
+        .on_press(Message::Join);
+    row()
+        .shrink(0.0)
+        .align_items(Align::Center)
+        .gap(spacing)
+        .child(room::label(&words.format(&Msg::screen_join_label())).shrink(0.0))
+        .child(
+            amethyst::text_field(INVITE, &invite)
+                .padding(spacing)
+                .grow(1.0)
+                .basis(0.0),
+        )
+        .child(submit)
 }
 
 /// The Multiplayer page offers hosting, returning to a game, and joining an open game or
@@ -353,32 +363,13 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
     let host = card
         .action(&words.format(&Page::HostGame.title()))
         .on_press(Message::Menu(MenuAction::Visit(Page::HostGame)));
-    let half = |button: Element| button.grow(1.0).basis(0.0).min_width(0.0);
-    let join = half(card.action(&words.format(&Msg::screen_join())))
-        .enabled(!state.multiplayer.invite.trim().is_empty())
-        .on_press(Message::Join);
-    let paste = half(card.action(&words.format(&Msg::screen_paste()))).on_press(Message::Paste);
-    let invite = field(
-        input,
-        INVITE,
-        words.format(&Msg::screen_invite_placeholder()),
-    );
     card.body()
+        .gap(space::L)
         .child(host)
+        .child(join_row(card, state, input))
         .children(rejoin)
         .children(resume)
-        .child(preferences::rule())
         .children(open_games(card, state, input))
-        .child(caption(&words.format(&Msg::screen_join_game())))
-        .child(invite)
-        .child(
-            row()
-                .shrink(0.0)
-                .gap(space::M)
-                .justify_content(Justify::Center)
-                .child(paste)
-                .child(join),
-        )
 }
 
 fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
@@ -422,9 +413,8 @@ fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
         column()
             .shrink(0.0)
             .gap(space::S)
-            .child(caption(&words.format(&Msg::screen_open_games())))
-            .children(rows)
-            .child(preferences::rule()),
+            .child(room::label(&words.format(&Msg::screen_open_games())))
+            .children(rows),
     )
 }
 

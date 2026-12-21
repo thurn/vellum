@@ -234,11 +234,6 @@ impl Mounted for StartScreen {
                 client.save_name(name);
                 false
             }
-            start::Request::PasteInvite => {
-                client.layer.focus_field(start::INVITE);
-                client.requests.push_back(crate::command::Request::Paste);
-                false
-            }
             start::Request::ShareInvite(link) => {
                 // A layout with a screen column (a phone's) shares the link through the share
                 // sheet, as the card's Share button says, and any other copies it.

@@ -2500,31 +2500,32 @@ recordings do not show them.
 - **The Multiplayer page and the room.** The recordings show no Direct Challenge
   screen. Every page is built from Amethyst cards, buttons, text fields,
   dropdowns and icon buttons, and wording follows the rest of the menu. The
-  Multiplayer page has Host game, Rejoin and Resume when there is a game to go
-  back to, and Join game with Paste and Join, all main actions of one size. When
-  a past opponent is hosting, Open games appears above Join game. Each open room
-  shows its host and format, the number of open seats for a room of more than
-  two players, and a Join button. Host game opens a format picker laid out as
-  Single player's, one button each for Dandân, Constructed and Commander, and
-  picking one opens the room at once, with no Create button. The room is the
-  setup page: its format over one row per seat. Commander opens with four seats
-  and the others with two. The player's own row holds their name in a text
-  field, which the other players see as they type it; other players' names are
-  labels, and other players' decks are not shown. A ready guest's row is ticked,
-  a guest not yet ready has no mark, and a disconnected guest's name is dimmed,
-  with no words for either. The host gets an X icon button on each seat it may
-  remove, which removes the seat, or empties it when the room is at its fewest
-  seats, and Add seat and Add AI under the seats; Add AI has the AI play an open
-  seat or adds a seat the AI plays, and Dandân's two fixed seats offer only Add
-  AI. Each player picks their own deck in one dropdown under the seats, and a
-  guest has a Ready toggle. The foot has Copy invite link (Share on a phone),
-  whose label says Copied until the next press in the room, and which is
-  disabled and reads Connecting… until the room's connection has opened (if it
-  cannot open, a notice says other players can't reach the room yet while it
-  keeps trying), and for the host Start once every guest is ready, Play again
-  after the game, all one button size. The card's close button leaves the room
-  for a guest. A join the host refuses for another version offers Update in its
-  notice while a newer version is downloaded.
+  Multiplayer page has a Host game button above a row with the Join: label, an
+  invite field and a Play button. Rejoin and Resume follow when there is a game
+  to go back to. When a past opponent is hosting, Open games appears below these
+  actions. Each open room shows its host and format, the number of open seats
+  for a room of more than two players, and a Join button. Host game opens a
+  format picker laid out as Single player's, one button each for Dandân,
+  Constructed and Commander, and picking one opens the room at once, with no
+  Create button. The room is the setup page: its format over one row per seat.
+  Commander opens with four seats and the others with two. The player's own row
+  holds their name in a text field, which the other players see as they type it;
+  other players' names are labels, and other players' decks are not shown. A
+  ready guest's row is ticked, a guest not yet ready has no mark, and a
+  disconnected guest's name is dimmed, with no words for either. The host gets
+  an X icon button on each seat it may remove, which removes the seat, or
+  empties it when the room is at its fewest seats, and Add seat and Add AI under
+  the seats; Add AI has the AI play an open seat or adds a seat the AI plays,
+  and Dandân's two fixed seats offer only Add AI. Each player picks their own
+  deck in one dropdown under the seats, and a guest has a Ready toggle. The foot
+  has Copy invite link (Share on a phone), whose label says Copied until the
+  next press in the room, and which is disabled and reads Connecting… until the
+  room's connection has opened (if it cannot open, a notice says other players
+  can't reach the room yet while it keeps trying), and for the host Start once
+  every guest is ready, Play again after the game, all one button size. The
+  card's close button leaves the room for a guest. A join the host refuses for
+  another version offers Update in its notice while a newer version is
+  downloaded.
 - **The opponent's draws and discards.** A card the opponent draws flies face
   down from their library to their hand, as long as any card flies and never
   spinning round on the way. One they discard flies to their graveyard and turns

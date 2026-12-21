@@ -7,7 +7,7 @@ use crate::widgets::icons::{
     ACCESSIBILITY, AMETHYST, BOOK, BUG, BUTTON_SIDE, CARDS, CHAIN, CHIP, CLOSE, CROWN, D20,
     D20_SIDE, EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD,
     LINK, LOCK, LOCK_SIDE, LOG, MENU, MINUS, MONITOR, MONSTROUS, PASS_ON, PERSON, PHASE_SIDE,
-    PHASES, PLUS, SADDLED, SCROLL_ARROWS, SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS,
+    PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS, SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS,
     STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP, WHOLE, WRENCH,
 };
 
@@ -161,7 +161,7 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
 }
 
 /// The widgets' icons, in ID order.
-const WIDGETS: [Artwork; 68] = [
+const WIDGETS: [Artwork; 69] = [
     // `Gear`, game/Corner.tsx: filled even-odd, its hole left empty (`.gear`, table.css).
     button(
         GEAR,
@@ -782,4 +782,5 @@ const WIDGETS: [Artwork; 68] = [
             stroked("M9 4 L7.5 9.5 L12 20.5 L16.5 9.5 L15 4", 1.5),
         ],
     ),
+    button(PLAY, &[filled("M6 3 L21 12 L6 21 Z")]),
 ];
