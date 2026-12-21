@@ -20,6 +20,8 @@ use crate::stacks::TokenMultiplicity;
 mod ability_mask;
 mod block_list;
 mod grants;
+#[cfg(test)]
+mod tests;
 pub use ability_mask::AbilityMask;
 pub use block_list::{BlockList, SlotSet};
 pub(crate) use grants::{CACHED_LENT, CachedLent, Grants, LentAbility, LentSpan};
@@ -65,8 +67,8 @@ pub enum Flag {
 }
 
 impl Flag {
-    const fn bit(self) -> u8 {
-        self as u8
+    const fn bit(self) -> u16 {
+        self as u16
     }
 }
 
@@ -79,30 +81,52 @@ pub enum Attachment<S> {
     Player(Seat),
 }
 
-/// An object's statuses, one bit per [`Flag`]. Combat is no flag: it is the object's
-/// [`CombatRole`].
+/// An object's statuses, one bit per [`Flag`], plus the player seat it is attached to and
+/// whether it took deathtouch damage since the last state-based action check. Combat is no
+/// flag: it is the object's [`CombatRole`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct ObjectFlags(u8);
+pub struct ObjectFlags(u16);
 
 const _: () = assert!(Flag::Flipped.bit() & ObjectFlags::PLAYER_MASK == 0);
+const _: () = assert!(ObjectFlags::PLAYER_MASK & ObjectFlags::DEATHTOUCH == 0);
+const _: () =
+    assert!(Seat::MAX <= (ObjectFlags::PLAYER_MASK >> ObjectFlags::PLAYER_SHIFT) as usize);
 
 impl ObjectFlags {
     pub(crate) const NONE: ObjectFlags = ObjectFlags(0);
 
-    // The seat plus one occupies two spare bits. Zero means no player, and taking
-    // the attachment off the battlefield clears both bits with the other flags.
-    const PLAYER_SHIFT: u32 = 5;
-    const PLAYER_MASK: u8 = 0b11 << Self::PLAYER_SHIFT;
+    // Seat plus one in bits 8..=10 (0 = none, 1..=6 = P0..=P5). Cleared off the battlefield.
+    const PLAYER_SHIFT: u32 = 8;
+    const PLAYER_MASK: u16 = 0b111 << Self::PLAYER_SHIFT;
+    // Deathtouch mark since the last SBA check (CR 704.5h), kept in bit 12 to match the
+    // legacy hash bit without growing `Object<Small>` beyond 22 bytes.
+    const DEATHTOUCH: u16 = 1 << 12;
 
     fn attached_player(self) -> Option<Seat> {
         let seat = (self.0 & Self::PLAYER_MASK) >> Self::PLAYER_SHIFT;
-        seat.checked_sub(1).and_then(Seat::try_new)
+        seat.checked_sub(1)
+            .and_then(|s| u8::try_from(s).ok())
+            .and_then(Seat::try_new)
     }
 
     fn set_attached_player(&mut self, player: Option<Seat>) {
-        let seat = player.map_or(0, |player| player.get() + 1);
+        let seat = player.map_or(0, |player| u16::from(player.get()) + 1);
         debug_assert!(seat <= Self::PLAYER_MASK >> Self::PLAYER_SHIFT);
         self.0 = (self.0 & !Self::PLAYER_MASK) | (seat << Self::PLAYER_SHIFT);
+    }
+
+    #[inline]
+    pub(crate) fn deathtouch(self) -> bool {
+        self.0 & Self::DEATHTOUCH != 0
+    }
+
+    #[inline]
+    pub(crate) fn set_deathtouch(&mut self, on: bool) {
+        if on {
+            self.0 |= Self::DEATHTOUCH;
+        } else {
+            self.0 &= !Self::DEATHTOUCH;
+        }
     }
 
     #[inline]
@@ -311,22 +335,6 @@ impl<L: Layout> CombatRole<L> {
     }
 }
 
-/// Marked damage and whether a source with deathtouch dealt damage since the last SBA check
-/// (see CR 704.5h). They share the same reset when damage is removed.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[repr(C)]
-pub(crate) struct MarkedDamage<C> {
-    pub amount: C,
-    pub deathtouch: bool,
-}
-
-impl<C: Number> MarkedDamage<C> {
-    pub(crate) const NONE: Self = Self {
-        amount: C::ZERO,
-        deathtouch: false,
-    };
-}
-
 /// The base data of the object in one slot (architecture §4.2).
 ///
 /// The fields are `pub(crate)`: other crates read an object through its getters, and only
@@ -355,7 +363,7 @@ pub struct Object<L: Layout = Small> {
     pub(crate) base_controller: Seat,
     pub(crate) flags: ObjectFlags,
     /// Damage marked this turn.
-    pub(crate) damage: MarkedDamage<L::Count>,
+    pub(crate) damage: L::Count,
     pub(crate) counters: Counters<L>,
     /// The object an Aura or Equipment is attached to.
     pub(crate) attached_to: Option<L::Slot>,
@@ -392,7 +400,7 @@ impl<L: Layout> Object<L> {
         owner: None,
         base_controller: Seat::P0,
         flags: ObjectFlags::NONE,
-        damage: MarkedDamage::NONE,
+        damage: L::Count::ZERO,
         counters: Counters::NONE,
         attached_to: None,
         timestamp: 0,
@@ -592,14 +600,21 @@ impl<L: Layout> Object<L> {
     /// [CR 120.6]: https://yawgatog.com/resources/magic-rules/#R1206
     #[inline]
     pub fn damage(&self) -> L::Count {
-        self.damage.amount
+        self.damage
     }
 
     /// Whether a source with deathtouch dealt damage to this object since the last check for
     /// state-based actions (see CR 704.5h).
     #[inline]
     pub fn took_deathtouch_damage(&self) -> bool {
-        self.damage.deathtouch
+        self.flags.deathtouch()
+    }
+
+    /// Clears all marked damage and any pending deathtouch mark.
+    #[inline]
+    pub(crate) fn clear_damage(&mut self) {
+        self.damage = L::Count::ZERO;
+        self.flags.set_deathtouch(false);
     }
 
     /// Its counters of the kinds the rules themselves read; of any kind,
@@ -705,9 +720,16 @@ impl<L: Layout> std::hash::Hash for Object<L> {
         // The flags and combat role hash as the one `u32` of bits and the one slot they
         // were before combat had a type of its own ([`CombatRole::legacy`]).
         let (combat_bits, combat_slot) = combat.legacy();
-        let deathtouch = u32::from(damage.deathtouch) << 12;
-        (u32::from(flags.0) | combat_bits | deathtouch).hash(h);
-        damage.amount.hash(h);
+        // Seats P0..=P2 stay in bits 5..=6 so existing state hashes are unchanged; seats
+        // P3..=P5 use unused bits 14..=16.
+        let low = u32::from(flags.0 & !ObjectFlags::PLAYER_MASK);
+        let player = match flags.attached_player() {
+            None => 0,
+            Some(p) if p.get() < 3 => u32::from(p.get() + 1) << 5,
+            Some(p) => u32::from(p.get() + 1) << 14,
+        };
+        (low | player | combat_bits).hash(h);
+        damage.hash(h);
         counters.hash(h);
         attached_to.hash(h);
         crate::repeats::timestamp(*timestamp, crate::repeats::timestamp_live(*zone)).hash(h);

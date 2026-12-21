@@ -308,10 +308,7 @@ impl<L: Layout> Relayout for Object<L> {
             owner: self.owner,
             base_controller: self.base_controller,
             flags: self.flags,
-            damage: crate::object::MarkedDamage {
-                amount: number(self.damage()),
-                deathtouch: self.took_deathtouch_damage(),
-            },
+            damage: number(self.damage()),
             counters: self.counters.relayout(),
             attached_to: self.attached_to.map(slot),
             timestamp: self.timestamp,

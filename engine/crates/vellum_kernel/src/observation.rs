@@ -473,12 +473,17 @@ impl<'a, L: Layout> Observation<'a, L> {
         // A hidden pick is among the cards of a hand or library each player has, which
         // pass a filter read for the controller of what is resolving (`Malformed::Chosen`).
         let entry = self.root.stack().last()?;
-        let ability = entry.ability_in(t).map(Ability::body);
-        let Some(Behavior::Data(effect)) = ability else {
+        let ability = entry.ability_in(t)?;
+        let Behavior::Data(effect) = ability.body() else {
             debug_assert!(false, "a hidden pick recorded by a Rust body");
             return None;
         };
-        let Some(Objects::InZoneOf { filter, .. }) = effect.hidden_pick() else {
+        let hidden = effect.hidden_pick().or_else(|| {
+            ability
+                .modes()
+                .and_then(|modal| modal.modes.iter().find_map(|m| m.effect.hidden_pick()))
+        });
+        let Some(Objects::InZoneOf { filter, .. }) = hidden else {
             debug_assert!(false, "a hidden pick recorded by an ability that has none");
             return None;
         };

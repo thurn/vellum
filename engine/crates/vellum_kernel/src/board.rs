@@ -300,10 +300,9 @@ impl<L: Layout> Board<'_, L> {
     /// [CR 120.3e]: https://yawgatog.com/resources/magic-rules/#R1203e
     pub fn set_damage(&mut self, slot: L::Slot, damage: L::Count) {
         debug_assert_eq!(self.0.object(slot).zone, Zone::Battlefield);
-        self.0.object_mut(slot).damage = crate::object::MarkedDamage {
-            amount: damage,
-            deathtouch: false,
-        };
+        let o = self.0.object_mut(slot);
+        o.damage = damage;
+        o.flags.set_deathtouch(false);
     }
 
     /// Has the object in `slot` remember `memo` ([`State::remember`]): a permanent, of the spell it

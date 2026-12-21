@@ -178,12 +178,7 @@ impl<L: Layout> State<L> {
         let o = self.object_mut(to.slot());
         let amount_count = amount;
         let next_damage = if MARK && types.contains(Types::CREATURE) {
-            Some(
-                o.damage
-                    .amount
-                    .checked_add(amount_count)
-                    .ok_or(Full::here())?,
-            )
+            Some(o.damage.checked_add(amount_count).ok_or(Full::here())?)
         } else {
             None
         };
@@ -196,10 +191,10 @@ impl<L: Layout> State<L> {
             false
         };
         if let Some(damage) = next_damage {
-            o.damage.amount = damage;
+            o.damage = damage;
         }
         if DEATHTOUCH && !amount.is_zero() {
-            o.damage.deathtouch = true;
+            o.flags.set_deathtouch(true);
         }
         if lost_loyalty && self.layer_inputs.contains(Inputs::ANY_COUNTERS) {
             self.flags.derived_dirty = true;
@@ -216,7 +211,7 @@ impl<L: Layout> State<L> {
     /// Regular marked damage stays until cleanup or regeneration (see CR 120.6).
     pub fn clear_deathtouch_damage(&mut self, slots: crate::bitboard::Bitboard<L::Slot>) {
         for slot in slots.iter() {
-            self.object_mut(slot).damage.deathtouch = false;
+            self.object_mut(slot).flags.set_deathtouch(false);
         }
     }
 
@@ -228,7 +223,7 @@ impl<L: Layout> State<L> {
     pub fn clear_damage(&mut self) {
         for i in 0..self.battlefield.len() {
             let slot = self.battlefield.as_slice()[i];
-            self.object_mut(slot).damage = crate::object::MarkedDamage::NONE;
+            self.object_mut(slot).clear_damage();
         }
         if !self.phased_out.is_empty() {
             self.clear_phased_out_damage();
@@ -240,7 +235,7 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     fn clear_phased_out_damage(&mut self) {
         for slot in self.phased_out.iter() {
-            self.object_mut(slot).damage = crate::object::MarkedDamage::NONE;
+            self.object_mut(slot).clear_damage();
         }
     }
 
@@ -250,7 +245,7 @@ impl<L: Layout> State<L> {
     /// [CR 120.6]: https://yawgatog.com/resources/magic-rules/#R1206
     #[inline]
     pub fn remove_damage(&mut self, permanent: Permanent<L>) {
-        self.object_mut(permanent.slot()).damage = crate::object::MarkedDamage::NONE;
+        self.object_mut(permanent.slot()).clear_damage();
     }
 
     /// Turns the face-down permanent in `slot` face up. It stays the same object, with its

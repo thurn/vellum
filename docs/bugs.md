@@ -5301,3 +5301,27 @@ fixed in the same session. Newest first.
   (`engine/crates/vellum_cards/src/library/multiplayer.rs`). No static lint can
   detect an effect interpreter mutating the battlefield between players' choices
   in a loop, so the scenario is the guard.
+
+- **Attaching an Aura or Curse to seat 3 in four-player Commander panicked in
+  `ObjectFlags::set_attached_player`.** `ObjectFlags` was a `u8` with two bits
+  reserved for `attached_player` (storing `seat + 1`, with zero meaning none),
+  which only held `Seat::P0` through `Seat::P2`. When a permanent attached to
+  `Seat::P3`, `seat + 1 == 4` overflowed `0b11`. `ObjectFlags` is now a `u16`
+  with three bits (`bits 8..=10`) for `attached_player`, and
+  `MarkedDamage::deathtouch` moved into bit 12 (`ObjectFlags::DEATHTOUCH`) so
+  `Object<Small>` stays 22 bytes. `Object::hash` keeps seats `P0..=P2` in bits
+  5..=6 for unchanged hashes and puts `P3..=P5` in unused bits 14..=16. Guards:
+  a compile-time assertion `Seat::MAX <= (PLAYER_MASK >> PLAYER_SHIFT)` in
+  `engine/crates/vellum_kernel/src/object.rs` and
+  `attached_player_round_trips_every_seat_without_clobbering_other_flags` in
+  `engine/crates/vellum_kernel/src/object/tests.rs`.
+
+- **Redeterminizing a game paused during a modal hidden pick panicked in
+  `Observation::unseen_hidden_picks`.** For a modal spell such as Tooth and
+  Nail, `Ability::body()` returns `Effect::Sequence(&[])` because its effects
+  live in `Ability::modes()`, so `effect.hidden_pick()` returned `None` and
+  tripped the debug assertion `"a hidden pick recorded by an ability that has
+  none"`. `Observation::unseen_hidden_picks` now searches `ability.modes()`
+  when `effect.hidden_pick()` is `None`. Guard:
+  `modal_hidden_pick_finds_mode_filter` in
+  `engine/crates/vellum_kernel/src/observation/tests.rs`.

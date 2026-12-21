@@ -211,3 +211,85 @@ fn a_shared_subgame_determinizes_from_the_shared_deck() {
         assert_eq!(inner_counts, outer_lib_counts);
     }
 }
+
+#[test]
+fn modal_hidden_pick_finds_mode_filter() {
+    use crate::decision::{Candidates, Decision, DecisionKind};
+    use crate::fixed::Fixed;
+    use crate::ids::{CardIx, Slot};
+    use crate::pending::hidden_pick_answer;
+    use crate::stack::{StackEntry, StackItem};
+    use vellum_card::prelude::{
+        Ability, Face, Filter, Modal, Mode, ModeCount, Objects, Players, Prompt, Purpose, Types,
+        may_choose_hidden,
+    };
+
+    static HIDDEN_PICK: vellum_card::Effect = may_choose_hidden(
+        Players::You,
+        Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: &Players::You,
+            filter: Filter::Types(Types::CREATURE),
+        },
+        Prompt::new(Purpose::Look).most(1),
+    );
+    static MODAL: Modal = Modal {
+        tiered: false,
+        choose: ModeCount::ONE,
+        repeat: false,
+        extra: None,
+        modes: &[
+            Mode::new(&vellum_card::Effect::Sequence(&[]), &[]),
+            Mode::new(&HIDDEN_PICK, &[]),
+        ],
+        spree: false,
+    };
+    static MODAL_FACES: [Face; 1] = [Face::EMPTY
+        .types(Types::SORCERY)
+        .abilities(&[Ability::modal(&MODAL)])];
+    static MODAL_CARD: CardDef = CardDef {
+        name: "Modal Hidden Pick",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &MODAL_FACES,
+        tokens: &[],
+    };
+    static MODAL_CARDS: CardTable = CardTable::new(&[&MODAL_CARD]);
+
+    let t = GameTable::new(
+        Format::CONSTRUCTED,
+        &MODAL_CARDS,
+        [&[(40, "Modal Hidden Pick")], &[(40, "Modal Hidden Pick")]],
+    )
+    .unwrap();
+    let mut s = State::<Small>::deal(&t, 3, Profile::EXACT).unwrap();
+    let picked = Slot::from_index(1);
+    let spell_slot = Slot::from_index(0);
+    let question = Decision {
+        player: Seat::P0,
+        decider: Seat::P0,
+        kind: DecisionKind::Priority,
+        candidates: Candidates::Objects(Bitboard::EMPTY),
+        prompt: Prompt::new(Purpose::ALL[0]),
+        about: Bitboard::EMPTY,
+        filter: None,
+    };
+    let mut sink = Sink::off();
+    s.board().place(spell_slot, Zone::Stack).unwrap();
+    let entry = StackEntry::<Small>::new(StackItem::Spell {
+        object: s.object_ref(spell_slot),
+        controller: Seat::P0,
+        card: CardIx::FIRST,
+        face: vellum_card::FaceIx::FRONT,
+        costs: vellum_card::Castings::NONE,
+    });
+    s.put_on_stack(&mut sink, entry).unwrap();
+    s.pause_resolution(Fixed::default(), 0, 0, question, true);
+    s.record_answer(hidden_pick_answer::<Small>(Some(picked)))
+        .unwrap();
+
+    let picks = Observation::new(&s, Seat::P1)
+        .unseen_hidden_picks(&t)
+        .expect("modal hidden pick should be found from ability.modes()");
+    assert!(picks.slots.contains(picked));
+    assert_eq!(picks.filter, Filter::Types(Types::CREATURE));
+}
