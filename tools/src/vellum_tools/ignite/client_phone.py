@@ -158,7 +158,9 @@ def cannot_run(check: str, why: str) -> None:
 
 def diagnostics_path(phone: Phone) -> Path:
     """Path to the cached diagnostics JSON written by `build()` for `phone`."""
-    return client_paths.WORKSPACE / TARGET_DIR / DIAGNOSTICS_DIR / f"{phone.target}.json"
+    return (
+        client_paths.WORKSPACE / TARGET_DIR / DIAGNOSTICS_DIR / f"{phone.target}.json"
+    )
 
 
 def _relevant_messages(output: str) -> str:
