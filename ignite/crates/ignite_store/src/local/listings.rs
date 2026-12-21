@@ -39,6 +39,26 @@ pub fn latest(conn: &Connection, family: &str) -> Result<Option<String>> {
         .optional()?)
 }
 
+/// Two trees can share a listing hash but differ in the files named by individual checks.
+/// Keep the displaced version under a local name that no hexadecimal hash can equal.
+/// It retains its age and counts towards the same per-family limit as any other listing.
+pub fn replace(conn: &Connection, family: &str, hash: &str, listing: &str, at: &str) -> Result<()> {
+    let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+    tx.execute(
+        "UPDATE OR REPLACE listings SET hash = ?3
+         WHERE family = ?1 AND hash = ?2 AND listing <> ?4",
+        params![family, hash, format!("previous:{hash}"), listing],
+    )?;
+    put(&tx, family, hash, listing, at)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// The last distinct listing displaced by [`replace`] for these exact inputs.
+pub fn previous(conn: &Connection, family: &str, hash: &str) -> Result<Option<String>> {
+    get(conn, family, &format!("previous:{hash}"))
+}
+
 /// Stores a listing, replacing one under the same family and hash, and forgets all but the
 /// [`KEPT`] newest listings of the family.
 pub fn put(conn: &Connection, family: &str, hash: &str, listing: &str, at: &str) -> Result<()> {
@@ -100,6 +120,24 @@ mod tests {
         assert_eq!(latest(&conn, "unit").unwrap().as_deref(), Some("[n]"));
         assert_eq!(latest(&conn, "other").unwrap().as_deref(), Some("[x]"));
         assert_eq!(latest(&conn, "none").unwrap(), None);
+    }
+
+    #[test]
+    fn replacing_a_listing_keeps_one_distinct_predecessor_with_its_original_age() {
+        let conn = open_in_memory().unwrap();
+        let old = Timestamp::EPOCH;
+        let now = old.plus_seconds((KEEP_DAYS + 1.0) * 86_400.0);
+        for text in ["a", "b", "c", "c"] {
+            replace(&conn, "unit", "h", text, &old.to_string()).unwrap();
+        }
+        assert_eq!(latest(&conn, "unit").unwrap().as_deref(), Some("c"));
+        assert_eq!(previous(&conn, "unit", "h").unwrap().as_deref(), Some("b"));
+        assert_eq!(previous(&conn, "unit", "other").unwrap(), None);
+        replace(&conn, "unit", "h", "d", &now.to_string()).unwrap();
+        assert_eq!(previous(&conn, "unit", "h").unwrap().as_deref(), Some("c"));
+        assert_eq!(prune(&conn, now).unwrap(), 1);
+        assert_eq!(previous(&conn, "unit", "h").unwrap(), None);
+        assert_eq!(get(&conn, "unit", "h").unwrap().as_deref(), Some("d"));
     }
 
     #[test]

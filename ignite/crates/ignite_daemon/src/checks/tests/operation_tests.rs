@@ -562,51 +562,82 @@ fn a_tip_round_whose_checks_are_all_cached_skips_tip_candidate_listing_builds() 
 /// absent from the newest listing, `ignite_daemon` builds the listing product and lists afresh.
 #[test]
 fn a_train_round_rebuilds_when_a_check_is_uncached_or_witness_is_missing() {
-    // Case 1: a required witness is absent from the newest listing -> must build and list.
-    let (mut world, tree) = passed_then_lister_moved();
-    world.ctx.config.candidate.enabled = true;
-    world.ctx.config.train.enabled = true;
-    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
-    world.hub.set_open_regressions(Vec::new());
-    let missing_witness: std::collections::BTreeSet<_> = [name("unit:c")].into();
-    let (built, launched, _) = after(&world, || {
-        let _ = world
-            .checks
-            .regression_with_witnesses(
-                &world.ctx,
-                &tree,
-                crate::tip::ListingPhase::All,
-                &missing_witness,
-                &std::collections::BTreeSet::new(),
-            )
-            .unwrap();
-    });
-    assert!(built.contains(&"lister".to_owned()), "{built:?}");
-    assert!(launched > 0, "expected fresh listing for missing witness");
+    for missing in [true, false] {
+        let (mut world, tree) = passed_then_lister_moved();
+        enable_train(&mut world);
+        let mut witnesses = std::collections::BTreeSet::new();
+        if missing {
+            witnesses.insert(name("unit:c"));
+        } else {
+            world
+                .git
+                .set_object("src", Oid::new("d".repeat(40)).unwrap());
+        }
+        let (built, launched, _) = after(&world, || {
+            world
+                .checks
+                .regression_with_witnesses(
+                    &world.ctx,
+                    &tree,
+                    crate::tip::ListingPhase::All,
+                    &witnesses,
+                    &std::collections::BTreeSet::new(),
+                )
+                .unwrap();
+        });
+        assert!(built.contains(&"lister".to_owned()), "{built:?}");
+        assert!(launched > 0, "missing witness = {missing}");
+    }
+}
 
-    // Case 2: a check's inputs changed (so it has no cached verdict) -> must build and list.
-    let (mut world, tree) = passed_then_lister_moved();
+fn enable_train(world: &mut World) {
     world.ctx.config.candidate.enabled = true;
     world.ctx.config.train.enabled = true;
     world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
     world.hub.set_open_regressions(Vec::new());
-    world
-        .git
-        .set_object("src", Oid::new("d".repeat(40)).unwrap());
-    let (built, launched, _) = after(&world, || {
-        let _ = world
-            .checks
-            .regression_with_witnesses(
-                &world.ctx,
-                &tree,
-                crate::tip::ListingPhase::All,
-                &std::collections::BTreeSet::new(),
-                &std::collections::BTreeSet::new(),
-            )
-            .unwrap();
-    });
-    assert!(built.contains(&"lister".to_owned()), "{built:?}");
-    assert!(launched > 0, "expected fresh listing for uncached check");
+}
+
+/// A second tree edits a check's own file, which leaves the family listing key alone.
+/// Each round starts with a fresh process sharing only the local database and hub.
+#[test]
+fn a_cached_sweep_recovers_its_listing_after_another_tree_replaced_it() {
+    let manifest = LISTED_BY_A_PRODUCT.replace("\"tools\"", "\"game_rules\"");
+    let mut w = world(&manifest, &[], FakeHistory::default());
+    enable_train(&mut w);
+    w.git
+        .set_object("game_rules", Oid::new("b".repeat(40)).unwrap());
+    let sweep = |tree: &str, version: &str, database: &str| {
+        let oid = Oid::new(version.repeat(40)).unwrap();
+        w.git.set_object("data", oid.clone());
+        w.git.set_object("data/core.json", oid);
+        *w.launcher.listing.lock().unwrap() =
+            format!(r#"{{"check":"unit:{version}","inputs":["data/core.json"]}}"#);
+        let db = ignite_store::local::open(&w.dir.join(database)).unwrap();
+        let checks = daemon(&w, db, FakeTrees::new(&w.dir, &[]));
+        let tree = TreeId::new(tree).unwrap();
+        let set = checks.regression_checks(&w.ctx, &tree).unwrap();
+        assert!(set.unlisted.is_empty());
+        let keys: Vec<_> = set.checks.into_iter().map(|c| c.key).collect();
+        assert_eq!(keys.len(), 1);
+        assert_eq!(keys[0].check, name(&format!("unit:{version}")));
+        keys
+    };
+    let first = sweep("tree-01", "a", "local.sqlite");
+    assert_eq!(w.hub.listing_keys().len(), 1);
+    assert!(run(&w, &["unit:a"]).passed());
+    let hits = w.hub.lookup(&first).unwrap();
+    assert_eq!(hits[0].as_ref().unwrap().outcome, Outcome::Pass);
+    assert_ne!(sweep("tree-02", "b", "local.sqlite"), first);
+    assert_eq!(w.hub.listing_keys().len(), 1);
+
+    // Both runners start from the second tree's listing. Only the local database
+    // has the version it replaced. The other runner reads the hub's copy.
+    let counts = |tree, db| {
+        let (built, listed, _) = after(&w, || assert_eq!(sweep(tree, "a", db), first));
+        (built.len(), listed)
+    };
+    assert_eq!(counts("tree-03", "other.sqlite"), (1, 1));
+    assert_eq!(counts("tree-04", "local.sqlite"), (0, 0));
 }
 
 /// For a family whose checks carry a `digest` derived from `digest_inputs`, a tip round skips

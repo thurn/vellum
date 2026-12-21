@@ -427,7 +427,9 @@ impl Checks {
         let Ok(text) = serde_json::to_string(&kept) else {
             return;
         };
-        self.cache.store_listing(&key, &text);
+        let keep_previous = kept.checks.iter().any(|c| !c.inputs.is_empty());
+        self.cache
+            .store_listing_with_history(&key, &text, keep_previous);
         let mut memory = self.listings.lock().unwrap_or_else(PoisonError::into_inner);
         remember(&mut memory, key, Arc::new(kept));
     }

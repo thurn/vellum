@@ -30,7 +30,7 @@ use ignite_core::protocol::hub::{CheckState, ListingKey};
 use ignite_core::protocol::{Class, Outcome};
 
 use super::super::listings::{Kept, Listing, Origin};
-use super::{CheckRun, Checks, Context, Family, OpenTree, Prepared, RunOptions};
+use super::{CheckRun, Checks, Context, Family, FamilyWork, OpenTree, Prepared, RunOptions};
 
 impl Checks {
     /// Takes out of `among` each family [`Checks::answered_by_newest_listing`] answers, and
@@ -137,52 +137,14 @@ impl Checks {
         let newest = self.latest_listing(name)?;
         let named: Option<Vec<&CheckName>> =
             only.map(|only| only.iter().filter(|c| c.family() == name).collect());
-        if named.as_ref().is_some_and(|named| {
-            named.is_empty()
-                || !named
-                    .iter()
-                    .all(|c| newest.checks.iter().any(|l| l.check == **c))
-        }) {
-            return None;
-        }
-        if options.class == Class::Tip
-            && only.is_none()
-            && tree
-                .signals
-                .required
-                .iter()
-                .filter(|c| c.family() == name)
-                .any(|c| !newest.checks.iter().any(|l| l.check == *c))
-        {
-            return None;
-        }
-        if newest.checks.is_empty()
-            || ctx.config.family_shares()
-                && super::retirement::check(self, name, &newest.checks).is_err()
-        {
-            return None;
-        }
-        if newest.checks.iter().any(|c| c.digest.is_some()) {
-            let current = Self::digest_inputs_hash(ctx, tree, family)?;
-            if newest.digest_inputs.as_ref() != Some(&current) {
-                return None;
-            }
-        }
-        let listing = Listing {
-            partial: false,
-            checks: newest.checks.clone(),
-            origin: Origin::Made { key: None },
-            reads: newest.reads.clone(),
-        };
-        let (keyed, broken, sources) = self.key_listing(ctx, tree, (name, family), &listing, None);
-        if !broken.is_empty() || sources.as_ref() != Some(&newest.sources) {
-            return None;
-        }
-        let prepared = Prepared {
-            family: name.to_owned(),
-            keyed,
-            broken,
-        };
+        let prepared = self.validate_listing(
+            ctx,
+            tree,
+            (name, family),
+            options,
+            named.as_deref(),
+            &newest,
+        )?;
         self.all_needed_checks_cached(
             ctx,
             tree,
@@ -192,6 +154,135 @@ impl Checks {
             named.as_deref(),
         )
         .then_some((prepared, newest))
+    }
+
+    /// A changed source invalidates the whole listing. When a compiler observed the
+    /// change, compare package hashes before building the whole workspace again.
+    pub(super) fn relist_work<'a>(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        name: &'a str,
+        family: &'a Family,
+        key: Option<ListingKey>,
+    ) -> FamilyWork<'a> {
+        let reuse = if family.listing_uses_compile_inputs {
+            self.reuse(ctx, tree, name, family)
+        } else {
+            None
+        };
+        FamilyWork {
+            name,
+            family,
+            key,
+            kept: None,
+            scope: None,
+            reuse,
+        }
+    }
+
+    /// A tip round may find a listing made by another tree under its exact key. When the
+    /// checks' own files differ, try the previous version before rebuilding. Require the same
+    /// sources from both inventories so a changed set of input paths also forces discovery.
+    pub(super) fn displaced_listing(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        family: &Family,
+        options: &RunOptions,
+        key: &ListingKey,
+        sources: &InputHash,
+    ) -> Option<Prepared> {
+        let name = key.family.as_str();
+        let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
+        if options.class != Class::Tip
+            || options.rerun
+            || family.adapter != Adapter::Jsonl
+            || family.stage_history
+            || family.machine_relative
+            || needs.is_empty()
+            || tree.gate_paths.get(name).is_some()
+        {
+            return None;
+        }
+        let kept: Kept = serde_json::from_str(&self.cache.previous_listing(key)?).ok()?;
+        if &kept.sources != sources {
+            return None;
+        }
+        let prepared = self.validate_listing(ctx, tree, (name, family), options, None, &kept)?;
+        // A locally cached pass can outlive the hub's. Require a complete answer at the
+        // exact keys the sweep will ask for. Selection and forced rechecks still run later.
+        let keys: Vec<_> = prepared.keyed.iter().map(|k| k.key.clone()).collect();
+        let hits = ctx.hub.lookup(&keys).ok()?;
+        if hits.len() != keys.len()
+            || !hits.iter().zip(&keys).all(|(hit, key)| {
+                hit.as_ref()
+                    .is_some_and(|h| h.key == *key && h.outcome == Outcome::Pass)
+            })
+        {
+            return None;
+        }
+        self.note_listed(name, &kept.checks);
+        self.keep(key.clone(), kept);
+        self.record_skipped_builds(ctx, tree, name, needs, options);
+        Some(prepared)
+    }
+
+    fn validate_listing(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        (name, family): (&str, &Family),
+        options: &RunOptions,
+        named: Option<&[&CheckName]>,
+        kept: &Kept,
+    ) -> Option<Prepared> {
+        if named.is_some_and(|named| {
+            named.is_empty()
+                || !named
+                    .iter()
+                    .all(|c| kept.checks.iter().any(|l| l.check == **c))
+        }) {
+            return None;
+        }
+        if options.class == Class::Tip
+            && named.is_none()
+            && tree
+                .signals
+                .required
+                .iter()
+                .filter(|c| c.family() == name)
+                .any(|c| !kept.checks.iter().any(|l| l.check == *c))
+        {
+            return None;
+        }
+        if kept.checks.is_empty()
+            || ctx.config.family_shares()
+                && super::retirement::check(self, name, &kept.checks).is_err()
+        {
+            return None;
+        }
+        if kept.checks.iter().any(|c| c.digest.is_some()) {
+            let current = Self::digest_inputs_hash(ctx, tree, family)?;
+            if kept.digest_inputs.as_ref() != Some(&current) {
+                return None;
+            }
+        }
+        let listing = Listing {
+            partial: false,
+            checks: kept.checks.clone(),
+            origin: Origin::Made { key: None },
+            reads: kept.reads.clone(),
+        };
+        let (keyed, broken, sources) = self.key_listing(ctx, tree, (name, family), &listing, None);
+        if !broken.is_empty() || sources.as_ref() != Some(&kept.sources) {
+            return None;
+        }
+        Some(Prepared {
+            family: name.to_owned(),
+            keyed,
+            broken,
+        })
     }
 
     fn all_needed_checks_cached(

@@ -637,3 +637,87 @@ fn a_crate_digest_input_covers_the_packages_it_names() {
     assert_eq!(after["ui:scene-a"].0, before["ui:scene-a"].0, "reused");
     assert_ne!(after["ui:scene-b"].0, before["ui:scene-b"].0, "no digest");
 }
+
+/// The two trees share the listing key, but the adapter reads a different version of
+/// the check's own file. Only the unchanged tree with a passing verdict can reuse it.
+#[test]
+fn a_cached_sweep_revalidates_displaced_digests_witnesses_and_passes() {
+    for case in ["unchanged", "digest", "source", "witness", "expired"] {
+        // Only the check names src/a.py. Hashing src for the whole family would
+        // change the listing key along with the file and never displace a listing.
+        let manifest = PROFILE_MANIFEST
+            .replace("platforms = \"any\"", "platforms = [\"macos\"]")
+            .replace(
+                "inputs = [\"src\"]",
+                "inputs = [\"data/client/layout.toml\"]",
+            );
+        let (mut w, checks) = profile_world(&manifest);
+        w.ctx.config.candidate.enabled = true;
+        w.ctx.config.train.enabled = true;
+        w.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+        w.hub.set_open_regressions(Vec::new());
+        let sweep = |tree: &str, source: &str, digest: &str, witness: bool| {
+            let oid = Oid::new(source.repeat(40)).unwrap();
+            w.git.set_object("src", oid.clone());
+            w.git.set_object("src/a.py", oid);
+            let mut lines =
+                format!(r#"{{"check":"ui:scene","inputs":["src/a.py"],"digest":"{digest}"}}"#);
+            let mut required = std::collections::BTreeSet::new();
+            if witness {
+                lines.push_str("\n{\"check\":\"ui:extra\"}");
+                required.insert(name("ui:extra"));
+            }
+            *w.launcher.listing.lock().unwrap() = lines;
+            let mut ctx = w.ctx.clone();
+            if case == "expired" && tree == "tree-03" {
+                // The hub has evicted the pass that the local cache still holds.
+                let hub = Arc::new(FakeHub::default());
+                hub.set_open_regressions(Vec::new());
+                ctx.hub = hub;
+            }
+            let set = checks
+                .regression_with_witnesses(
+                    &ctx,
+                    &TreeId::new(tree).unwrap(),
+                    crate::tip::ListingPhase::All,
+                    &required,
+                    &std::collections::BTreeSet::new(),
+                )
+                .unwrap();
+            assert!(set.unlisted.is_empty(), "{case}: {:?}", set.unlisted);
+            assert_eq!(set.checks.len(), if witness { 2 } else { 1 });
+            set.checks
+                .into_iter()
+                .find(|c| c.check == name("ui:scene"))
+                .unwrap()
+                .key
+        };
+        let first = sweep("tree-01", "a", "original", false);
+        assert_eq!(first.platform, Some(Os::Macos));
+        store_platform_result(&w, first.clone(), Outcome::Pass, None);
+        assert!(checks.cache().lookup(std::slice::from_ref(&first))[0].is_some());
+        assert_ne!(sweep("tree-02", "b", "original", false), first);
+        let builds = w.builds.requests().len();
+        let lists = w.launcher.commands("lister").len();
+        let digest = if case == "digest" {
+            edit(&w, "data/client/a.json", 'd');
+            "new"
+        } else {
+            "original"
+        };
+        let source = if case == "source" { "c" } else { "a" };
+        let again = sweep("tree-03", source, digest, case == "witness");
+        assert_eq!(
+            again == first,
+            !matches!(case, "digest" | "source"),
+            "{case}"
+        );
+        let expected = usize::from(case != "unchanged");
+        assert_eq!(w.builds.requests().len() - builds, expected, "{case}");
+        assert_eq!(
+            w.launcher.commands("lister").len() - lists,
+            expected,
+            "{case}"
+        );
+    }
+}

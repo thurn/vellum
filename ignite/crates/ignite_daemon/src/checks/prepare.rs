@@ -454,29 +454,27 @@ impl Checks {
         } = &listing.origin
             && sources.as_ref() != Some(kept)
         {
-            // An observed compile input can change without changing the family's listing key.
-            // Compare package hashes before building the whole workspace again.
+            // A different tree may have replaced this listing under the same key.
             self.forget(old);
             self.forget_foreign(name);
-            let reuse = if family.listing_uses_compile_inputs {
-                self.reuse(ctx, tree, name, family)
-            } else {
-                None
-            };
-            let listed = self.list_family(
-                ctx,
-                tree,
-                FamilyWork {
-                    name,
-                    family,
-                    key,
-                    kept: None,
-                    scope: None,
-                    reuse,
-                },
-                options,
-                run,
-            );
+            if only.is_none()
+                && !listing.partial
+                && let Some(current) = sources.as_ref()
+                && let Some(prepared) =
+                    self.displaced_listing(ctx, tree, family, options, old, current)
+            {
+                run.authoritative_listings.insert(
+                    name.to_owned(),
+                    prepared
+                        .keyed
+                        .iter()
+                        .map(|k| k.listed.check.clone())
+                        .collect(),
+                );
+                return Some(prepared);
+            }
+            let retry = self.relist_work(ctx, tree, name, family, key);
+            let listed = self.list_family(ctx, tree, retry, options, run);
             listing = Self::listed_or_noted(name, listed, run)?;
             let keying = Stopwatch::start(ctx);
             (keyed, broken, sources) = self.key_listing(ctx, tree, (name, family), &listing, only);

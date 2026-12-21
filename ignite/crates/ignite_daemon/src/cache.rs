@@ -338,6 +338,13 @@ impl ResultCache {
         let _ = listings::put(&self.conn(), family, UNKEPT, listing, &at);
     }
 
+    /// The previous version under this key, subject to validation against the tree.
+    pub(crate) fn previous_listing(&self, key: &ListingKey) -> Option<String> {
+        listings::previous(&self.conn(), &key.family, key.hash.as_str())
+            .ok()
+            .flatten()
+    }
+
     /// Stores a family's listing locally and at the hub. A hub that cannot take it now is not
     /// asked again: a missing listing only costs another machine a listing of its own.
     ///
@@ -347,8 +354,23 @@ impl ResultCache {
     /// not be reached or the daemon stopped first, only means another machine lists the family
     /// itself. Tests send it before returning, so what the hub holds afterwards is certain.
     pub fn store_listing(&self, key: &ListingKey, listing: &str) {
+        self.store_listing_with_history(key, listing, false);
+    }
+
+    /// Keep one previous version locally when checks supply inputs outside the listing key.
+    pub(crate) fn store_listing_with_history(
+        &self,
+        key: &ListingKey,
+        listing: &str,
+        keep_previous: bool,
+    ) {
         let at = self.clock.now().to_string();
-        let _ = listings::put(&self.conn(), &key.family, key.hash.as_str(), listing, &at);
+        let store = if keep_previous {
+            listings::replace
+        } else {
+            listings::put
+        };
+        let _ = store(&self.conn(), &key.family, key.hash.as_str(), listing, &at);
         let hub = Arc::clone(&self.hub);
         let stored = StoredListing {
             key: key.clone(),
