@@ -6659,7 +6659,7 @@ undercity-sewers/generated-5-cast-wetland-sambar-paying-beside-island
 undercity-sewers/generated-6-cast-wetland-sambar-paying-beside-plains
 undercity-sewers/generated-7-play-a-land-on-the-battlefield
 undercity-sewers/generated-8-spend-blue-mana-on-manta-riders-on-the-battlefield
-undercity-sewers/generated-9-spend-black-mana-on-insidious-bookworms-on-the-battlefield
+undercity-sewers/generated-9-spend-black-mana-on-cabal-trainee-on-the-battlefield
 undercity-sewers/surveil-keeps-the-top-card-on-the-library
 undercity-sewers/surveil-puts-the-top-card-into-the-graveyard
 undercity-sewers/surveil-puts-the-top-card-into-the-graveyard-0
