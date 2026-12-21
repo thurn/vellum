@@ -5320,8 +5320,8 @@ fixed in the same session. Newest first.
   `Observation::unseen_hidden_picks`.** For a modal spell such as Tooth and
   Nail, `Ability::body()` returns `Effect::Sequence(&[])` because its effects
   live in `Ability::modes()`, so `effect.hidden_pick()` returned `None` and
-  tripped the debug assertion `"a hidden pick recorded by an ability that has
-  none"`. `Observation::unseen_hidden_picks` now searches `ability.modes()`
-  when `effect.hidden_pick()` is `None`. Guard:
-  `modal_hidden_pick_finds_mode_filter` in
-  `engine/crates/vellum_kernel/src/observation/tests.rs`.
+  tripped the debug assertion
+  `"a hidden pick recorded by an ability that has none"`.
+  `Observation::unseen_hidden_picks` now searches `ability.modes()` when
+  `effect.hidden_pick()` is `None`. Guard: `modal_hidden_pick_finds_mode_filter`
+  in `engine/crates/vellum_kernel/src/observation/tests.rs`.
