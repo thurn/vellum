@@ -12,12 +12,12 @@ fn card(name: &str) -> &'static vellum_card::CardDef {
     CARDS.get(name).expect("the card has a definition")
 }
 
-/// A mana ability must add the mana it advertises to its controller.
+/// A node with no neighbour is reported by `unmutated`.
 #[test]
-fn a_player_with_no_neighbour_is_reported() {
-    let found = unmutated(card("Llanowar Elves"));
+fn a_node_with_no_neighbour_is_reported() {
+    let found = unmutated(card("Countryside Crusher"));
     assert!(
-        found.contains(&"ability 0: Players::You".to_owned()),
+        found.contains(&"ability 0, then: Objects::Those".to_owned()),
         "{found:?}"
     );
 }
@@ -30,10 +30,10 @@ fn a_card_whose_every_node_has_a_neighbour_reports_nothing() {
 
 #[test]
 fn a_listed_value_is_left_out() {
-    let listed = [("Players::You", "a reason")];
-    let found = unmutated_except(card("Llanowar Elves"), &listed);
+    let listed = [("Objects::Those", "a reason")];
+    let found = unmutated_except(card("Countryside Crusher"), &listed);
     assert!(
-        !found.iter().any(|line| line.ends_with("Players::You")),
+        !found.iter().any(|line| line.ends_with("Objects::Those")),
         "{found:?}"
     );
 }
@@ -389,9 +389,10 @@ fn a_granted_damage_ability_has_an_alternate_player() {
     );
 }
 
-/// Ancient Tomb has two occurrences of "you". Only the one that takes damage may change.
+/// Ancient Tomb has two occurrences of "you". The mana recipient is fixed to the controller
+/// and covered as a fixed player, while the damage recipient after mana still mutates.
 #[test]
-fn changing_the_damage_after_mana_leaves_the_mana_site_missing() {
+fn mana_ability_recipient_is_covered_while_after_mana_still_mutates() {
     let def = card("Ancient Tomb");
     assert!(mutants(def).iter().any(|m| matches!(
         m.def.faces[0].abilities[0].body(),
@@ -406,15 +407,13 @@ fn changing_the_damage_after_mana_leaves_the_mana_site_missing() {
             }
         ]))
     )));
-    let found = unmutated(def);
-    assert!(
-        found.contains(&"ability 0: Players::You".to_owned()),
-        "{found:?}"
-    );
-    assert!(
-        !found.contains(&"ability 0, step 1: Players::You".to_owned()),
-        "{found:?}"
-    );
+    for name in ["Llanowar Elves", "Gaea's Cradle", "Ancient Tomb"] {
+        let found = unmutated(card(name));
+        assert!(
+            !found.iter().any(|line| line.ends_with("Players::You")),
+            "{name}: {found:?}"
+        );
+    }
 }
 
 #[test]

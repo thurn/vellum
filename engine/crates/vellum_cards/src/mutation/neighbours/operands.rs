@@ -118,12 +118,9 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
     }
 }
 
-/// Switch the player who acts, keeping and counting only replacements accepted by `valid`.
-pub(super) fn chooser_matching(
-    player: Players,
-    valid: &dyn Fn(Players) -> bool,
-) -> Neighbours<Players> {
-    let candidates = match player {
+/// Candidate alternate choosers for `player`, recording no site.
+fn other_chooser(player: Players) -> Neighbours<Players> {
+    match player {
         Players::You => vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)],
         // A card outside the battlefield often has no controller distinct from its owner.
         Players::EachOpponent
@@ -132,8 +129,18 @@ pub(super) fn chooser_matching(
         | Players::ControllerOf(_)
         | Players::OwnerOf(_) => vec![("Players::You".to_owned(), Players::You)],
         _ => other_players(player),
-    };
-    let found: Neighbours<Players> = candidates.into_iter().filter(|(_, p)| valid(*p)).collect();
+    }
+}
+
+/// Switch the player who acts, keeping and counting only replacements accepted by `valid`.
+pub(super) fn chooser_matching(
+    player: Players,
+    valid: &dyn Fn(Players) -> bool,
+) -> Neighbours<Players> {
+    let found: Neighbours<Players> = other_chooser(player)
+        .into_iter()
+        .filter(|(_, p)| valid(*p))
+        .collect();
     here("Players", &player, found)
 }
 
@@ -144,12 +151,28 @@ pub(super) fn chooser(player: Players) -> Neighbours<Players> {
 }
 
 /// Cast offers, libraries read until a match, and control of a returning permanent
-/// reject even `EachOpponent` as plural. No site can count a rejected definition.
-pub(super) fn single(player: Players) -> Neighbours<Players> {
-    if player == Players::You {
-        return here("Players", &player, Vec::new());
-    }
-    chooser(player)
+/// reject plural players directly, so switching from `You` to `EachOpponent` wraps the
+/// instruction in `Effect::ForEachPlayer` with `Players::ThatPlayer`.
+pub(super) fn single_in(player: Players, build: impl Fn(Players) -> Effect) -> Neighbours<Effect> {
+    let candidates: Neighbours<Effect> = if player == Players::You {
+        vec![(
+            "Players::EachOpponent".to_owned(),
+            Effect::ForEachPlayer {
+                players: Players::EachOpponent,
+                effect: leak(build(Players::ThatPlayer)),
+            },
+        )]
+    } else {
+        other_chooser(player)
+            .into_iter()
+            .map(|(name, p)| (name, build(p)))
+            .collect()
+    };
+    let found: Neighbours<Effect> = candidates
+        .into_iter()
+        .filter(|(_, effect)| super::effects::accepted(*effect))
+        .collect();
+    here("Players", &player, found)
 }
 
 /// The objects a card could have named instead: the same zone with any filter, the cards of
@@ -413,6 +436,28 @@ pub(super) fn player_counters(kind: CounterKind) -> Neighbours<CounterKind> {
     here("CounterKind", &kind, other_player_counters(kind))
 }
 
+/// Records the site of a player fixed by a mana ability or instruction that has no legal
+/// two-player neighbour, accounting for one occurrence without exempting the variant.
+pub(super) fn fixed_player(player: Players) {
+    let node = super::current_node();
+    record(
+        &node,
+        || what("Players", &player),
+        roles::Coverage::FixedPlayer,
+    );
+}
+
+/// Records the site of a placeholder player field that the rules engine ignores in this form
+/// (such as a non-`PlayerChooses` `Effect::Repeat`), accounting for one occurrence.
+pub(super) fn unused_player(player: Players) {
+    let node = super::current_node();
+    record(
+        &node,
+        || what("Players", &player),
+        roles::Coverage::UnusedPlayer,
+    );
+}
+
 /// Records the site of a counter kind that an instruction or rewrite fixes by rule (such as
 /// fabricate's or adapt's +1/+1 counters), with no `CounterKind` field to change.
 pub(super) fn fixed_counter(kind: CounterKind) {
@@ -472,13 +517,20 @@ pub(super) fn instruction_players(effect: Effect, add: &mut impl FnMut(Kind, Str
     let Some(&mut who) = actor(&mut changed) else {
         return;
     };
-    let alternatives = match effect {
-        Effect::MayCast { .. } | Effect::ExileUntil { .. } | Effect::RevealUntil { .. } => {
-            single(who)
+    if matches!(
+        effect,
+        Effect::MayCast { .. } | Effect::ExileUntil { .. } | Effect::RevealUntil { .. }
+    ) {
+        for (name, wrapped) in single_in(who, |p| {
+            let mut next = effect;
+            *actor(&mut next).expect("same instruction") = p;
+            next
+        }) {
+            add(Kind::EffectPlayers, name, wrapped);
         }
-        _ => chooser(who),
-    };
-    for (name, other) in alternatives {
+        return;
+    }
+    for (name, other) in chooser(who) {
         *actor(&mut changed).expect("same instruction") = other;
         add(Kind::EffectPlayers, name, changed);
     }

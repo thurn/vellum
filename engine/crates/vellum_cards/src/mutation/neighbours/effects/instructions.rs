@@ -1,11 +1,11 @@
 //! The neighbouring values of a single effect instruction, with its children left alone.
 
-use vellum_card::{Condition, Effect, Regeneration};
+use vellum_card::{Condition, Effect, Players, Regeneration};
 
 use super::super::continuous::rules;
 use super::super::operands::{
-    amounts, chooser, counters, objects, objects_in, objects_of, player_count, players,
-    preparation, zones,
+    alternative, amounts, chooser, counters, objects, objects_in, objects_of, player_count,
+    players, preparation, recipients, zones,
 };
 use super::super::{Kind, LINKED, Neighbours, leak, leak_slice};
 
@@ -734,16 +734,36 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::OnStack(instruction) => casting::on_stack(instruction, &mut add),
+        Effect::AddMana { player, mana } => {
+            for (name, player) in recipients(player) {
+                add(Kind::EffectPlayers, name, Effect::AddMana { player, mana });
+            }
+        }
+        Effect::AddProduct { player } => {
+            for (name, player) in recipients(player) {
+                add(Kind::EffectPlayers, name, Effect::AddProduct { player });
+            }
+        }
+        Effect::FlipCoin(player) => {
+            // `Event::CoinFlip`'s player is not observed by any trigger, so switching one
+            // player for another single player plays identically; switching between one player
+            // and both players changes how many coins are flipped.
+            let other = if player == Players::EachPlayer {
+                Players::You
+            } else {
+                Players::EachPlayer
+            };
+            for (name, player) in alternative(player, other) {
+                add(Kind::EffectPlayers, name, Effect::FlipCoin(player));
+            }
+        }
         // Cumulative upkeep's cost is the ability's.
         Effect::CumulativeUpkeep
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }
         | Effect::ChooseValue { .. }
-        | Effect::FlipCoin(_)
         | Effect::MarkAbilityUsed
         | Effect::Proliferate
-        | Effect::AddMana { .. }
-        | Effect::AddProduct { .. }
         | Effect::ChangeMana { .. }
         | Effect::GetEmblem { .. }
         // Its ability's neighbours are that ability's own.

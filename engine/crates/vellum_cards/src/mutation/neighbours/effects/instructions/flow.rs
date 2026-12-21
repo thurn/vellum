@@ -90,6 +90,9 @@ pub(super) fn repeat(
                 Effect::Repeat { player, body, stop },
             );
         }
+    } else {
+        // Non-`PlayerChooses` repeats never read `player` in `vellum_rules::interpret::repeat`.
+        operands::unused_player(player);
     }
 }
 
@@ -169,6 +172,9 @@ pub(super) fn roll_die(
     results: &'static [DieResult],
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
+    // `Effect::RollDie` rolls one die via `Run::one` and no rule or trigger observes which
+    // player rolled it, so no two-player game can distinguish another player here.
+    operands::fixed_player(*player);
     for i in 1..results.len() {
         let (below, above) = (results[i - 1], results[i]);
         for (name, boundary) in [("up", above.low + 1), ("down", above.low - 1)] {

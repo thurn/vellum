@@ -184,4 +184,73 @@ fn a_repeated_reveal_still_moves_the_cards_it_revealed() {
         !missing.contains(&"ability 0, then: Effect::PutIntoGraveyard".to_owned()),
         "{missing:?}"
     );
+    assert!(
+        !missing.iter().any(|line| line.ends_with("Players::You")),
+        "{missing:?}"
+    );
+}
+
+/// Single-player instructions (`MayCast`, `RevealUntil`, `ExileUntil`, `PutOntoBattlefield`,
+/// `ReturnTransformed`) wrap `Players::You` in `ForEachPlayer` with `Players::ThatPlayer`
+/// rather than leaving `Players::You` unmutated.
+#[test]
+fn single_player_instructions_wrap_each_opponent_in_for_each_player() {
+    for name in [
+        "Malcolm, Alluring Scoundrel",
+        "Hermit Druid",
+        "Bloodbraid Elf",
+        "Emperor of Bones",
+        "Era of Enlightenment",
+    ] {
+        let def = card(name);
+        let all = mutants(def);
+        assert!(
+            all.iter().any(|m| {
+                m.neighbour == "Players::EachOpponent"
+                    && m.def.faces.iter().flat_map(|f| f.abilities).any(|a| {
+                        matches!(a.body(), Behavior::Data(effect) if effect.any(&|e| {
+                            matches!(
+                                e,
+                                Effect::ForEachPlayer {
+                                    players: Players::EachOpponent,
+                                    ..
+                                }
+                            )
+                        }))
+                    })
+            }),
+            "{name}: expected a ForEachPlayer(EachOpponent) mutant"
+        );
+        let found = unmutated(def);
+        assert!(
+            !found.iter().any(|line| line.ends_with("Players::You")),
+            "{name}: {found:?}"
+        );
+    }
+}
+
+/// `FlipCoin` mutates between one player and both players, and `RollDie` records fixed-player
+/// coverage so neither reports `Players::You` as unmutated.
+#[test]
+fn flip_coin_and_roll_die_cover_their_player_operand() {
+    let crypt = card("Mana Crypt");
+    assert!(mutants(crypt).iter().any(|m| matches!(
+        m.def.faces[0].abilities[0].body(),
+        Behavior::Data(Effect::Sequence([
+            Effect::FlipCoin(Players::EachPlayer),
+            ..
+        ]))
+    )));
+    let found = unmutated(crypt);
+    assert!(
+        !found.iter().any(|line| line.ends_with("Players::You")),
+        "Mana Crypt: {found:?}"
+    );
+
+    let investigator = card("Arcane Investigator");
+    let found = unmutated(investigator);
+    assert!(
+        !found.iter().any(|line| line.ends_with("Players::You")),
+        "Arcane Investigator: {found:?}"
+    );
 }

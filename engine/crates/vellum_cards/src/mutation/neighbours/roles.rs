@@ -57,6 +57,8 @@ pub(super) enum Coverage {
     UnusedPlayer,
     /// A subject the trigger does not test or the listener requires, including its placeholder filter.
     FixedSubject,
+    /// A player fixed by a mana ability or instruction with no legal two-player neighbour.
+    FixedPlayer,
     /// A counter kind fixed by a keyword or rewrite variant that has no `CounterKind` field.
     FixedCounter,
 }
@@ -79,6 +81,7 @@ pub(super) fn count_survivors(sites: &mut [Site], valid: &[Mutant]) {
             Coverage::Count(_)
             | Coverage::UnusedPlayer
             | Coverage::FixedSubject
+            | Coverage::FixedPlayer
             | Coverage::FixedCounter => continue,
         };
         site.found = Coverage::Count(count);

@@ -2,7 +2,8 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, Amount, BasicLandTypes, Effect, Face, Kinds, ManaColor, ManaSet, Term, Timing,
+    Ability, Amount, BasicLandTypes, Behavior, Effect, Face, Kinds, ManaColor, ManaSet, Term,
+    Timing,
 };
 use vellum_kernel::table::{is_sacrificed, is_simple};
 
@@ -65,6 +66,17 @@ pub(in super::super::super) fn ability_products(
     face: Option<&Face>,
     valid: &Placed,
 ) -> Neighbours<Ability> {
+    // A mana ability's body always adds its mana to its controller (`Players::You`); its
+    // constructors (`Ability::mana`, `Ability::mana_of`, `Ability::mana_then`) allow no other
+    // recipient. Record exact single-occurrence coverage for that player node.
+    if let Behavior::Data(
+        Effect::AddMana { player, .. }
+        | Effect::AddProduct { player }
+        | Effect::Sequence([Effect::AddMana { player, .. }, ..]),
+    ) = ability.body()
+    {
+        operands::fixed_player(*player);
+    }
     let product = ability.produces();
     if product == ManaSet::NONE {
         return term_amounts(ability, valid);
