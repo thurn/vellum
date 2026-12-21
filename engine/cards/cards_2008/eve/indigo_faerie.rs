@@ -5,7 +5,6 @@
 //! Flying
 //! {U}: Target permanent becomes blue in addition to its other colors until end of turn.
 // End of the generated card header.
-// Phase draft 4da9a441b6f9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -19,3 +18,28 @@ pub static CARD: CardDef = Printed::IndigoFaerie
             Duration::EndOfTurn,
         ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("activated ability adds blue to a green creature until end of turn")
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::IndigoFaerie, Card::Island, Prop::GreenCreature])
+                .actions(&[
+                    ME.colored(Zone::Battlefield, Prop::GreenCreature, Colors::GREEN),
+                    ME.activates(Card::IndigoFaerie, 0),
+                    ME.targets(Prop::GreenCreature),
+                    Resolve,
+                    ME.colored(
+                        Zone::Battlefield,
+                        Prop::GreenCreature,
+                        Colors::BLUE.union(Colors::GREEN),
+                    ),
+                    advance_to(2, TurnStep::Upkeep),
+                    ME.colored(Zone::Battlefield, Prop::GreenCreature, Colors::GREEN),
+                ]),
+        ];
+}

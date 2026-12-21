@@ -2275,6 +2275,57 @@ def test_an_unresolved_optional_cast_trigger_at_stop_is_unsupported() -> None:
     xmage_guards.refuse_unresolved_may_trigger(writer)
 
 
+def test_refuses_stop_with_targeted_enters_spell_on_stack() -> None:
+    trigger: card_facts.Json = {
+        "kind": "Triggered",
+        "trigger": "Enters",
+        "targets": [{"kind": "Permanent", "count": 1, "other": True}],
+        "instructions": [{"kind": "Modify", "objects": "Target 0"}],
+    }
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 1,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": []}],
+        },
+        "actions": [],
+        "trace": [
+            {
+                "turn": 1,
+                "step": "PrecombatMain",
+                "active": 0,
+                "decider": 0,
+                "kind": "Priority",
+                "purpose": "priority",
+                "stack": [
+                    {"name": "Imperial Aerosaur", "spell": True, "controller": 0}
+                ],
+                "flips": [],
+                "taps": [],
+                "forced": [],
+            }
+        ],
+        "cards": {
+            "Imperial Aerosaur": {
+                "faces": [{"name": "Imperial Aerosaur", "abilities": [trigger]}]
+            }
+        },
+    }
+    export = xmage_java.Export(card="Otepec Huntmaster", scenario="stop", method="stop")
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer.trace = [
+        xmage.Position.of(t) for t in cast(list[card_facts.Json], entry["trace"])
+    ]
+    with pytest.raises(
+        card_facts.Unsupported, match="Imperial Aerosaur's targeted enters trigger"
+    ):
+        xmage_guards.refuse_unresolved_targeted_enters_trigger(writer)
+    # Without the spell on the stack, stopping succeeds.
+    writer.trace[-1].stack = []
+    xmage_guards.refuse_unresolved_targeted_enters_trigger(writer)
+
+
 def test_an_untapped_time_vault_in_player_a_setup_is_unsupported() -> None:
     # XMage puts the Vault onto the battlefield tapped and never untaps it, and asks to skip
     # turn 1 ("Missing CHOICE def"), so a scenario that starts with it untapped can't play.

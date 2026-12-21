@@ -12,6 +12,15 @@ from .card_facts import Cards, Json, Unsupported
 
 if TYPE_CHECKING:
     from .xmage import Exporter
+    from .xmage_trace import Position
+
+
+def next_non_priority_purpose(trace: Sequence[Position], index: int) -> str | None:
+    """The purpose of the first decision after `index` that is not a priority pass."""
+    for position in trace[index + 1 :]:
+        if position.kind != "Priority":
+            return position.purpose
+    return None
 
 
 def taps_itself(cards: Cards, card: str, how: str, index: int) -> bool:
@@ -125,6 +134,28 @@ def refuse_unresolved_may_trigger(exporter: Exporter) -> None:
             if any(i.get("may") for i in instructions):
                 raise Unsupported(
                     f"a stop with {name}'s optional cast trigger still on the stack"
+                )
+
+
+def refuse_unresolved_targeted_enters_trigger(exporter: Exporter) -> None:
+    """Refuses a stop with a spell that has a targeted enters-the-battlefield trigger still
+    on the stack. XMage resolves the stack after the last assertion to reach the stop step
+    and asks its controller for the target ("Missing TARGET def"), where Vellum stops with
+    the spell unresolved."""
+    if not exporter.trace:
+        return
+    for item in exporter.trace[-1].stack:
+        if not item.get("spell"):
+            continue
+        name = cast(str, item["name"])
+        for a in exporter.cards.abilities(name):
+            if (
+                a.get("kind") == "Triggered"
+                and a.get("trigger") == "Enters"
+                and a.get("targets")
+            ):
+                raise Unsupported(
+                    f"a stop with {name}'s targeted enters trigger still on the stack"
                 )
 
 

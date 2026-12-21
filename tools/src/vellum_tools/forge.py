@@ -626,19 +626,20 @@ def export(
                     unchecked += 1
                     continue
                 converted = step(action, described, purpose)
-                if purpose == "madness" and converted is not None:
-                    steps.append({"op": "resolve"})
                 if converted is not None:
+                    if purpose == "madness" and (
+                        not steps or steps[-1].get("op") != "resolve"
+                    ):
+                        steps.append({"op": "resolve"})
                     add_payment_details(converted, position)
                     add_mode_mana(converted, action, position)
-                if (
-                    converted is not None
-                    and converted.get("kind") == "TakeByType"
-                    and "take_by_type_limit" in position
-                ):
-                    converted["limit"] = position["take_by_type_limit"]
-                if converted is not None and converted.get("kind") == "KeepByType":
-                    converted["category"] = position.get("keep_by_type_category", [])
+                    kind = converted.get("kind")
+                    if kind == "TakeByType" and "take_by_type_limit" in position:
+                        converted["limit"] = position["take_by_type_limit"]
+                    if kind == "KeepByType":
+                        converted["category"] = position.get(
+                            "keep_by_type_category", []
+                        )
                 if converted is not None and (
                     converted["op"] in ("cast", "activate")
                     or converted.get("kind") == "CastOffer"

@@ -458,13 +458,24 @@ pub(super) fn every_sequence_casts(
     outcome: Option<&mut OutcomeCheck<'_>>,
 ) {
     let mut outcome = outcome;
-    sequences_from(t, s, card, ctx, leaves, &mut Vec::new(), &mut outcome);
+    let mut seen = std::collections::BTreeSet::new();
+    sequences_from(
+        t,
+        s,
+        card,
+        ctx,
+        leaves,
+        &mut Vec::new(),
+        &mut seen,
+        &mut outcome,
+    );
 }
 
 /// More answers than one payment takes on these boards: a mana ability, its color and its chosen
 /// permanent for each permanent, of the 30 creatures of the largest board.
 const MAX_ANSWERS: usize = 200;
 
+#[allow(clippy::too_many_arguments)]
 fn sequences_from(
     t: &GameTable,
     s: &State,
@@ -472,6 +483,7 @@ fn sequences_from(
     ctx: &str,
     leaves: &mut usize,
     path: &mut Vec<u64>,
+    seen: &mut std::collections::BTreeSet<u64>,
     outcome: &mut Option<&mut OutcomeCheck<'_>>,
 ) {
     assert!(
@@ -481,7 +493,7 @@ fn sequences_from(
     let mut s = *s;
     let d = super::decide(t, &mut s);
     let position = s.canonical_hash();
-    if path.contains(&position) {
+    if path.contains(&position) || !seen.insert(position) {
         return;
     }
     if d.kind == DecisionKind::Priority {
@@ -526,7 +538,7 @@ fn sequences_from(
             &mut Replay,
             Choice(i as u16),
         );
-        sequences_from(t, &next, card, ctx, leaves, path, outcome);
+        sequences_from(t, &next, card, ctx, leaves, path, seen, outcome);
     }
     path.pop();
 }

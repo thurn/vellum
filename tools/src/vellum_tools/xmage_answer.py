@@ -13,7 +13,7 @@ from .trigger_facts import (
     trigger_selector,
     xmage_trigger_text,
 )
-from . import xmage_classes, xmage_commander, xmage_evidence, xmage_exile
+from . import xmage_classes, xmage_commander, xmage_evidence, xmage_exile, xmage_guards
 from .xmage_retarget import retargets, unchanged_targets
 from .xmage_untap import KEEP_TAPPED, keep_tapped_answer
 from .xmage_costs import settled_blight as settled_blight
@@ -193,10 +193,8 @@ def queue_answer(
         purpose == "discard"
         and card is not None
         and exporter.cards.casting_bit(card, "Madness") is not None
-        and not (
-            exporter.index + 1 < len(exporter.trace)
-            and exporter.trace[exporter.index + 1].purpose == "madness"
-        )
+        and xmage_guards.next_non_priority_purpose(exporter.trace, exporter.index)
+        != "madness"
     ):
         exporter.hand_cards.unoffered_madness.append(who)
     if purpose in ("dungeon", "room") and what == "Named":
