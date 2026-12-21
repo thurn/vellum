@@ -202,17 +202,14 @@ impl VellumClient {
             None,
             data,
         );
-        let mut surface_host = match fixture {
-            Some(name) => {
-                let replay = Fixture::read(&data_dir, &name)?;
-                NativeSurface::new(client, display_hz, wake, |inbox| {
-                    if computer {
-                        inbox.send(platform());
-                    }
-                    surface_fixture_feed(&name, replay, data_dir, display_hz, inbox)
-                })
-            }
-            None => NativeSurface::new(client, display_hz, wake, |inbox| {
+        let fixture = fixture
+            .map(|name| Fixture::read(&data_dir, &name).map(|replay| (name, replay)))
+            .transpose()?;
+        let mut surface_host = NativeSurface::new(client, display_hz, wake, |inbox| {
+            inbox.send(platform());
+            if let Some((name, replay)) = fixture {
+                surface_fixture_feed(&name, replay, data_dir, display_hz, inbox)
+            } else {
                 let place = live_place(
                     dirs,
                     installed,
@@ -222,7 +219,6 @@ impl VellumClient {
                     swap,
                     channel,
                     host_interface,
-                    &inbox,
                 );
                 let monitor = monitor_version
                     .as_ref()
@@ -230,8 +226,8 @@ impl VellumClient {
                 surface_live_feed(
                     place, stand_in, display_hz, resume, monitor, recovery, inbox, staged,
                 )
-            }),
-        };
+            }
+        });
         if in_recovery {
             // Safe mode uses Baseline tier without running the GPU tier probe.
             surface_host.resume_tier(kit_ui::input::Tier::Baseline);
@@ -281,21 +277,17 @@ fn live_place(
     swap: Option<crate::app::swap::SwapWatch>,
     channel: Option<String>,
     host_interface: u32,
-    inbox: &vellum_host::Inbox,
 ) -> Place {
     match (dirs, installed) {
-        (Some(dirs), Some(installed)) => {
-            inbox.send(platform());
-            Place::Computer(Box::new(Computer {
-                dirs,
-                log_dir,
-                installed,
-                tier,
-                swap,
-                channel,
-                host_interface,
-            }))
-        }
+        (Some(dirs), Some(installed)) => Place::Computer(Box::new(Computer {
+            dirs,
+            log_dir,
+            installed,
+            tier,
+            swap,
+            channel,
+            host_interface,
+        })),
         (_, installed) => Place::Mobile {
             data_dir,
             installed: installed.map(Box::new),

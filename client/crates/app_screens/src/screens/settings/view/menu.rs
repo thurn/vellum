@@ -46,12 +46,14 @@ pub(in crate::screens::settings) fn view(state: &State, input: &Inputs) -> Eleme
             &title(Msg::screen_section_language_privacy()),
             page.privacy(),
         ),
+    ];
+    let bindings = (!operating_system_decides(input)).then(|| {
         heading(
             icons::KEYBOARD,
             &title(Msg::screen_tab_input()),
-            input::rows(input),
-        ),
-    ];
+            input::rows(input, card),
+        )
+    });
     // The card takes every press meant for what is under it, the table's cards in a game, and
     // stands above raised or shown cards there, such as an open card browser.
     let mut root = card
@@ -59,7 +61,7 @@ pub(in crate::screens::settings) fn view(state: &State, input: &Inputs) -> Eleme
             &title(Msg::screen_settings()),
             &title(Msg::screen_close()),
             Action::new(Message::Close),
-            sections,
+            sections.into_iter().chain(bindings),
         )
         .modal()
         .holds_focus();

@@ -2,7 +2,7 @@
 //! context.
 
 use super::super::{BindingTarget, InputSectionState, Message};
-use super::{Inputs, compact};
+use super::Inputs;
 use game_table::words::{Words, describe_key};
 use kit_base::data::input::CONTEXTS;
 use kit_base::tokens::{color, ratio, space, type_style};
@@ -12,7 +12,7 @@ use kit_ui::input::PadButton;
 use kit_ui::widgets::{amethyst, icons};
 use vellum_messages::Msg;
 
-pub(super) fn rows(input: &Inputs) -> Vec<Element> {
+pub(super) fn rows(input: &Inputs, card: amethyst::Card) -> Vec<Element> {
     let keyboard = input.words.format(&Msg::screen_input_keyboard());
     let controller = input.words.format(&Msg::screen_input_controller());
     let mut rows = Vec::new();
@@ -41,7 +41,7 @@ pub(super) fn rows(input: &Inputs) -> Vec<Element> {
         {
             continue;
         }
-        let mut group = column()
+        let group = column()
             .name(context)
             .gap(space::M - space::S)
             .shrink(0.0)
@@ -51,13 +51,10 @@ pub(super) fn rows(input: &Inputs) -> Vec<Element> {
                     .color(color::AMETHYST_HEADING)
                     .margin([0.0, 0.0, 0.0, space::M]),
             )
-            .child(amethyst::preferences::rule());
-        if !stack_devices(input) {
-            group = group.child(header(input, &keyboard, &controller));
-        }
+            .child(amethyst::preferences::rule())
+            .child(header(&keyboard, &controller));
         rows.push(group.children(actions));
     }
-    let card = amethyst::Card::fit(input.window, compact(input));
     let reset = card
         .button(&input.words.format(&Msg::screen_input_reset()))
         .margin([space::M, 0.0, 0.0, 0.0])
@@ -87,24 +84,12 @@ fn caption(label: &str) -> Element {
         .color(color::AMETHYST_HEADING)
 }
 
-/// The card is narrow on short displays. Keep device names with their controls when the
-/// shortcuts need a whole row.
-fn stack_devices(input: &Inputs) -> bool {
-    compact(input)
-}
-
-fn header(input: &Inputs, keyboard: &str, controller: &str) -> Element {
+fn header(keyboard: &str, controller: &str) -> Element {
     let keyboard = caption(keyboard).text_align(TextAlign::Center);
     let controller = caption(controller).text_align(TextAlign::Center);
-    if compact(input) {
-        binding_pair().child(keyboard).child(controller)
-    } else {
-        binding_row().child(row()).child(keyboard).child(controller)
-    }
+    binding_row().child(row()).child(keyboard).child(controller)
 }
 
-/// On compact windows, each action's label sits above its Keyboard and Controller buttons so that
-/// long multi-modifier chords have half the sheet's width and stay at or above 11 points.
 fn entry_row(
     input: &Inputs,
     id: &str,
@@ -120,37 +105,12 @@ fn entry_row(
         .style(type_style::AMETHYST_LABEL)
         .color(color::AMETHYST_TEXT)
         .min_width(0.0);
-    let row = if stack_devices(input) {
-        column()
-            .name(id)
-            .gap(space::S)
-            .child(label)
-            .child(caption(keyboard))
-            .child(keyboard_cell)
-            .child(caption(controller))
-            .child(controller_cell)
-    } else if compact(input) {
-        column()
-            .name(id)
-            .gap(space::S)
-            .child(label)
-            .child(binding_pair().child(keyboard_cell).child(controller_cell))
-    } else {
-        binding_row()
-            .name(id)
-            .child(label)
-            .child(keyboard_cell)
-            .child(controller_cell)
-    };
+    let row = binding_row()
+        .name(id)
+        .child(label)
+        .child(keyboard_cell)
+        .child(controller_cell);
     with_notice(input, Some(id), row)
-}
-
-fn binding_pair() -> Element {
-    row()
-        .display(Display::Grid)
-        .grid_template_columns(vec![Track::Fraction(1.0), Track::Fraction(1.0)])
-        .gap(space::S)
-        .align_items(Align::Center)
 }
 
 fn binding_row() -> Element {

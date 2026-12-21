@@ -132,6 +132,65 @@ fn section_navigation_keeps_gameplay_graphics_and_input_on_one_page() {
 }
 
 #[test]
+fn settings_hides_window_controls_and_bindings_on_handhelds() {
+    use kit_ui::input::{Input as DeviceInput, Size};
+
+    let tablet = Size {
+        width: 1180.0,
+        height: 820.0,
+    };
+    let compact = Size {
+        width: 390.0,
+        height: 844.0,
+    };
+    for (size, handheld, shows_host_controls) in [
+        (tablet, true, false),
+        (compact, true, false),
+        (compact, false, false),
+        (tablet, false, true),
+    ] {
+        let mut page = super::amethyst::home_at(size);
+        page.give_input(app_client::Input::Device(DeviceInput::Platform {
+            mac: false,
+            handheld,
+        }));
+        page.nav_to(Nav::Down, "Settings");
+        page.nav(Nav::Confirm);
+        let frame = page.frame();
+        let shows = |role, name| {
+            frame
+                .resolved
+                .iter()
+                .any(|element| element.role == role && frame.name(element.name) == name)
+        };
+        for (role, name) in [
+            (Role::Button, "FPS Limit"),
+            (Role::Toggle, "Full Screen"),
+            (Role::Button, "Resolution"),
+            (Role::Toggle, "Mute in background"),
+            (Role::Custom("section"), "Input"),
+            (Role::Button, "Move up (Keyboard)"),
+        ] {
+            assert_eq!(
+                shows(role, name),
+                shows_host_controls,
+                "{size:?} handheld={handheld}: {name}"
+            );
+        }
+        for (role, name) in [
+            (Role::Toggle, "Auto Tap"),
+            (Role::Button, "Quality Level"),
+            (Role::Toggle, "FPS monitor"),
+            (Role::Button, "Font Scale"),
+            (Role::Toggle, "Mute"),
+            (Role::Toggle, "Send gameplay logs"),
+        ] {
+            assert!(shows(role, name), "{size:?} handheld={handheld}: {name}");
+        }
+    }
+}
+
+#[test]
 fn resolution_switches_between_independent_render_scale_and_window_size_choices() {
     let mut page = page();
     page.key(KeyCode::Tab);

@@ -170,7 +170,7 @@ pub fn is_shortcut(name: &str) -> bool {
 /// with Escape assume the default bindings. In one game of `legacy-lands` the random player
 /// bound Cancel to another key, and the completer's Escape no longer closed the Quality Level
 /// list that covered an open decision, so the run failed as a soft lock. The capture has its
-/// own tests (`settings-input-capture-desktop` and `settings-input-capture-phone`).
+/// own story (`settings-input-capture-desktop`).
 #[must_use]
 pub fn is_keyboard_binding(name: &str) -> bool {
     let words = english();

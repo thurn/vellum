@@ -2134,12 +2134,12 @@ recordings do not show them.
   Their choice is hidden (kvVLJ_cS_KE 21:54.5).
 - **Heroic triggers.** A heroic trigger goes on the stack above the spell that
   caused it, with the usual trigger presentation.
-- **Input section.** Settings ends with an Input section listing every action
-  with two bindings, Keyboard and Controller. Choosing a binding waits for the
-  next key chord or controller button and stores the override, warns before
-  taking over a binding already used in the same context, and offers Reset to
-  restore defaults. Arena has a few keyboard shortcuts and no controller
-  support.
+- **Input section.** In regular-sized desktop windows, Settings ends with an
+  Input section listing every action with two bindings, Keyboard and Controller.
+  Choosing a binding waits for the next key chord or controller button and
+  stores the override, warns before taking over a binding already used in the
+  same context, and offers Reset to restore defaults. Arena has a few keyboard
+  shortcuts and no controller support.
 - **Inspired upkeep trigger.** An inspired trigger goes on the stack at the
   start of the upkeep, after the untap step, with the usual trigger
   presentation; the revealed card is shown with the existing reveal motion
@@ -2319,16 +2319,17 @@ recordings do not show them.
   counter?" as the permanent resolves; tribute asks the chosen opponent.
 - **Settings card.** Settings is one scrolling card, the same on the main menu
   and over a game, whose sections are Vellum's own: Gameplay, Graphics,
-  Accessibility, Audio, Language and Privacy, and Input. The (i) information
-  cards on the two reporting settings and the Input section are Vellum's own
-  too. Arena's Graphics, Audio and Account screens are never opened in the
-  recordings, so the remaining settings and their defaults are composed from
-  Vellum's controls: Quality Level (Automatic, Baseline, Enhanced), FPS Limit
-  (Display, 60, 30), Full Screen, Resolution and FPS monitor under Graphics;
-  Font Scale, Reduce Motion and Colorblind indicators under Accessibility;
-  Master, Music, Effects, Mute and Mute in background under Audio; Card
-  Language, Send crash reports and Send gameplay logs under Language and
-  Privacy.
+  Accessibility, Audio, and Language and Privacy. In regular-sized desktop
+  windows, Settings also shows FPS Limit, Full Screen, Resolution, Mute in
+  background, and the Input section. The (i) information cards on the two
+  reporting settings and the Input section are Vellum's own too. Arena's
+  Graphics, Audio and Account screens are never opened in the recordings, so the
+  remaining settings and their defaults are composed from Vellum's controls:
+  Quality Level (Automatic, Baseline, Enhanced), FPS Limit (Display, 60, 30),
+  Full Screen, Resolution and FPS monitor under Graphics; Font Scale, Reduce
+  Motion and Colorblind indicators under Accessibility; Master, Music, Effects,
+  Mute and Mute in background under Audio; Card Language, Send crash reports and
+  Send gameplay logs under Language and Privacy.
 - **Settings explanations.** Only Send crash reports and Send gameplay logs have
   an information button. Its card says what the setting sends, where it goes and
   what it is used for. A press on the button opens the card over the rows

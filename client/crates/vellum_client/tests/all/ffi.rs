@@ -73,14 +73,13 @@ fn the_header_test_calls_every_function_and_its_valid_inputs_arrive() {
                 .is_some_and(|extension| extension == "jsonl")
         })
         .collect();
-    let [log] = logs.as_slice() else {
+    let [log_path] = logs.as_slice() else {
         panic!(
             "expected one frame log in {}, found {logs:?}",
             dir.display()
         );
     };
-    let log_path = log;
-    let log = frame_log::read(log).expect("the frame log reads");
+    let log = frame_log::read(log_path).expect("the frame log reads");
     assert!(
         (log.run.display_hz - 120.0).abs() < 1e-3,
         "the log counts frames against the display rate the host gave, not {}",
@@ -151,6 +150,7 @@ fn the_header_test_calls_every_function_and_its_valid_inputs_arrive() {
                 event: "Thermal(Serious)".to_owned()
             },
             &InputLine::OpenConsole {},
+            &startup_platform(),
         ]
     );
     assert!(log.summary.is_some(), "closing the app finishes its log");
@@ -512,18 +512,28 @@ fn with_no_recording_the_app_plays_a_live_game_whose_views_wake_the_host() {
     // app, which is closed below.
     let app = unsafe { vellum_client_new(&raw const config) };
     assert!(!app.is_null(), "the app starts with no recording");
-    // Only a hang reaches this limit: the session's first view comes within a second.
-    let woken = woke.recv_timeout(Duration::from_secs(120));
     // SAFETY: `app` came from `vellum_client_new` and is used on this thread only.
     unsafe {
         vellum_client_offscreen(app, 800, 600);
-        vellum_client_frame(app, 1_000_000_000);
+        let mut now = 1_000_000_000;
+        loop {
+            // Startup inputs can wake the host before the session sends the main menu.
+            let generation = woke
+                .recv_timeout(Duration::from_secs(120))
+                .expect("the session wakes the host");
+            assert_eq!(generation, 7);
+            vellum_client_frame(app, now);
+            if shows(app, "Single Player") {
+                break;
+            }
+            now += 1_000_000_000;
+        }
         vellum_client_lifecycle(app, VELLUM_SUSPENDED);
     }
     // The log's own thread writes the summary; only a hang reaches this limit.
-    let summarized = (0..1200).any(|_| {
-        let found = logged_summary(&dir);
-        if !found {
+    let log = (0..1200).find_map(|_| {
+        let found = summarized_log(&dir);
+        if found.is_none() {
             std::thread::sleep(Duration::from_millis(100));
         }
         found
@@ -535,14 +545,10 @@ fn with_no_recording_the_app_plays_a_live_game_whose_views_wake_the_host() {
         left.is_empty(),
         "threads the app started were still running after close: {left:?}"
     );
-    assert_eq!(
-        woken.ok(),
-        Some(7),
-        "a view of the live game wakes the host with the generation it gave"
-    );
+    let log = log.expect("suspending a live game writes a summary before the app closes");
     assert!(
-        summarized,
-        "suspending a live game wrote no summary before the app closed"
+        log.inputs.contains(&startup_platform()),
+        "mobile-mode startup delivered the platform"
     );
 }
 
@@ -571,14 +577,22 @@ fn left_running() -> Vec<String> {
         .collect()
 }
 
-/// Whether a frame log in `dir` holds a summary line yet.
-fn logged_summary(dir: &std::path::Path) -> bool {
-    std::fs::read_dir(dir).is_ok_and(|entries| {
-        entries.flatten().any(|entry| {
-            entry.path().extension().is_some_and(|e| e == "jsonl")
-                && frame_log::read(&entry.path()).is_ok_and(|log| log.summary.is_some())
-        })
-    })
+/// The frame log in `dir` once it has a summary line.
+fn summarized_log(dir: &std::path::Path) -> Option<frame_log::Log> {
+    std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|e| e == "jsonl"))
+        .filter_map(|path| frame_log::read(&path).ok())
+        .find(|log| log.summary.is_some())
+}
+
+fn startup_platform() -> InputLine {
+    InputLine::Platform {
+        mac: cfg!(target_os = "macos"),
+        handheld: cfg!(any(target_os = "ios", target_os = "android")),
+    }
 }
 
 /// The header's `VELLUM_KEY_` value for `code`: its index in `KEY_CODES`.

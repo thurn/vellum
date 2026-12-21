@@ -57,8 +57,8 @@ fn compact(input: &Inputs) -> bool {
 }
 
 /// Whether the host is a phone or tablet (or the window is phone-sized), where the operating
-/// system decides the window, the frame rate and muting in the background, so Settings leaves
-/// out those rows. An iPad is `Regular` in size but has no window to resize.
+/// system decides the window, the frame rate and muting in the background. Settings leaves
+/// out those rows and the keyboard and controller bindings. An iPad can be `Regular` in size.
 fn operating_system_decides(input: &Inputs) -> bool {
     input.handheld || compact(input)
 }
