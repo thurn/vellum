@@ -97,20 +97,86 @@ fn overlapping_train_batches_reuse_covered_packages_and_keep_identical_verdicts(
         "{results:?}"
     );
     assert_eq!(passed.lock().unwrap().len(), 10);
-    // Batch 1 pairs with 2 -> builds [cards, core, rules].
-    // Batch 3 ([core, rules]) is already current so it skips pairing.
-    // Batch 4 pairs with 5, narrows [rules, ui] -> [ui] and [core, ui] -> [ui],
-    // building only `-p ui`. Batch 5 ([core, ui]) is then current with no build.
-    assert_eq!(*paired_calls.lock().unwrap(), [(1, 2), (4, 5)]);
+    // Batch 1 pairs with 2 and pre-builds the uncovered union [cards, core, rules, ui]
+    // across all queued uncached batches, so batches 2..=5 are already current with no
+    // additional Cargo test builds.
+    assert_eq!(*paired_calls.lock().unwrap(), [(1, 2)]);
     assert_eq!(
         builds(),
-        [
-            vec![
-                "cargo", "test", "--no-run", "-p", "cards", "-p", "core", "-p", "rules"
-            ],
-            vec!["cargo", "test", "--no-run", "-p", "ui"],
-        ]
+        [vec![
+            "cargo", "test", "--no-run", "-p", "cards", "-p", "core", "-p", "rules", "-p", "ui"
+        ]]
     );
+}
+
+#[test]
+fn interleaved_train_batches_consolidate_distinct_package_sets_into_one_build() {
+    let batches = [
+        (1, vec![name("rs:core::a")]),
+        (2, vec![name("rs:cards::a")]),
+        (3, vec![name("rs:rules::a")]),
+        (4, vec![name("rs:core::b")]),
+        (5, vec![name("rs:ui::a")]),
+        (6, vec![name("rs:cards::b")]),
+        (7, vec![name("rs:rules::b")]),
+        (8, vec![name("rs:ui::b")]),
+    ];
+    let run = |with_pair: bool| {
+        let (ctx, checks, builds) = nextest_overlapping_batches();
+        let (_, ctx) = meter::Meter::start(&ctx, None);
+        let work = CheckTipWork {
+            checks,
+            trees: Arc::new(TestTrees::default()),
+            landing_trees: 1,
+            tree_wait: TreeWait::default(),
+            round_tree: RoundTree::default(),
+        };
+        let tree = TreeId::new("tree-01").unwrap();
+        let target = BatchTarget {
+            tree: Some(&tree),
+            commit: &commit("bbbb000"),
+        };
+        let paired_calls = Mutex::new(Vec::new());
+        let pair = |a, b| {
+            paired_calls.lock().unwrap().push((a, b));
+            true
+        };
+        let passed = Mutex::new(Vec::new());
+        let callbacks = BatchCallbacks {
+            claim: &|_| true,
+            pair: with_pair.then_some(&pair),
+            passed: &|hits| {
+                passed
+                    .lock()
+                    .unwrap()
+                    .extend(hits.iter().map(|(c, _)| c.clone()));
+            },
+            failed: &|keys| assert!(keys.is_empty()),
+            stop: None,
+        };
+        let (results, ran) = work.run_batches(&ctx, target, "rs", &batches, &callbacks, true);
+        let verdicts: Vec<_> = results.into_iter().map(|r| (r.check, r.outcome)).collect();
+        (
+            builds(),
+            paired_calls.into_inner().unwrap(),
+            passed.into_inner().unwrap(),
+            verdicts,
+            ran,
+        )
+    };
+    let (unpaired_builds, _, expected_passed, expected_verdicts, expected_ran) = run(false);
+    let (paired_builds, paired_calls, actual_passed, actual_verdicts, actual_ran) = run(true);
+    assert_eq!(unpaired_builds.len(), 4, "{unpaired_builds:?}");
+    assert_eq!(paired_calls, [(1, 2)]);
+    assert_eq!(
+        paired_builds,
+        [vec![
+            "cargo", "test", "--no-run", "-p", "cards", "-p", "core", "-p", "rules", "-p", "ui"
+        ]]
+    );
+    assert_eq!(actual_ran, expected_ran);
+    assert_eq!(actual_passed, expected_passed);
+    assert_eq!(actual_verdicts, expected_verdicts);
 }
 
 #[test]

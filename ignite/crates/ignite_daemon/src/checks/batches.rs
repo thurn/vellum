@@ -17,6 +17,11 @@ use ignite_core::traits::Error;
 use super::{CheckRun, Checks, Keyed, Prepared, RunOptions, incomplete};
 use crate::server::Context;
 
+/// Cap on distinct Cargo packages combined into one train pre-build so a large
+/// workspace consolidates repeated test builds without blocking the first batch
+/// on an unbounded compilation.
+const MAX_PREBUILD_PACKAGES: usize = 16;
+
 /// A check that passed and the input hash it passed at.
 pub type Pass = (CheckName, InputHash);
 
@@ -103,6 +108,88 @@ impl Checks {
         )
     }
 
+    /// Uncovered Cargo packages across `upcoming` uncached batches, beyond
+    /// `current_packages` and already-current builds, up to `cap` total packages
+    /// (including `current_packages`).
+    #[allow(clippy::too_many_arguments)]
+    fn prebuild_packages(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        product: &str,
+        options: &RunOptions,
+        current_packages: &[String],
+        upcoming: &[(u32, Vec<CheckName>)],
+        by_name: &HashMap<&CheckName, &Keyed>,
+        cap: usize,
+    ) -> Vec<String> {
+        let mut covered: BTreeSet<String> = current_packages.iter().cloned().collect();
+        if covered.len() >= cap {
+            return Vec::new();
+        }
+        let mut extra = BTreeSet::new();
+        for (_, next_names) in upcoming {
+            if covered.len() >= cap {
+                break;
+            }
+            let candidates: Vec<String> = self
+                .next_packages(ctx, options, next_names, by_name)
+                .into_iter()
+                .filter(|pkg| !covered.contains(pkg))
+                .collect();
+            if candidates.is_empty() {
+                continue;
+            }
+            if ctx.builds.current(tree, product, &candidates) {
+                covered.extend(candidates);
+                continue;
+            }
+            let room = cap - covered.len();
+            for pkg in candidates.into_iter().take(room) {
+                covered.insert(pkg.clone());
+                extra.insert(pkg);
+            }
+        }
+        extra.into_iter().collect()
+    }
+
+    /// Selects uncovered packages across `upcoming` uncached batches to pre-build with
+    /// `batch`, pairing with `upcoming[0]` on the hub before staging them.
+    #[allow(clippy::too_many_arguments)]
+    fn next_batch_prebuild(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        product: &str,
+        options: &RunOptions,
+        batch: u32,
+        names: &[CheckName],
+        upcoming: &[(u32, Vec<CheckName>)],
+        by_name: &HashMap<&CheckName, &Keyed>,
+        pair: &dyn Fn(u32, u32) -> bool,
+    ) -> Option<(u32, Vec<String>)> {
+        let (next, _) = upcoming.first()?;
+        let current_packages = self.next_packages(ctx, options, names, by_name);
+        if current_packages.is_empty() || ctx.builds.current(tree, product, &current_packages) {
+            return None;
+        }
+        let extra = self.prebuild_packages(
+            ctx,
+            tree,
+            product,
+            options,
+            &current_packages,
+            upcoming,
+            by_name,
+            MAX_PREBUILD_PACKAGES,
+        );
+        if !extra.is_empty() && pair(batch, *next) {
+            Some((*next, extra))
+        } else {
+            None
+        }
+    }
+
     /// Runs `batches` of the family `family` in `tree`, listing and keying the family once.
     /// `claim` is asked right before each batch, with the batch's number, and a batch it
     /// refuses is skipped. Returns the run and how many batches ran.
@@ -156,6 +243,7 @@ impl Checks {
         let pair = callbacks.pair.filter(|_| pair_product.is_some());
         let mut ran = 0;
         let mut paired = None;
+        let mut consolidate = true;
         for (index, (batch, names)) in batches.iter().enumerate() {
             if stopped() {
                 break;
@@ -168,55 +256,86 @@ impl Checks {
                 // The listing failed every try; the family's failure stands for its checks.
                 continue;
             }
-            let mut keyed = Vec::new();
-            let mut broken = Vec::new();
-            for name in names {
-                if let Some(&item) = keyed_by_name.get(name) {
-                    keyed.push(item.clone());
-                } else if let Some(&failure) = broken_by_name.get(name) {
-                    run.finish(&failure.check, Outcome::Incomplete, Some(failure.clone()));
-                    broken.push(failure.clone());
-                } else {
-                    let error = Error::NotFound(format!("{name} is not listed by its family"));
-                    run.finish(name, Outcome::Incomplete, Some(incomplete(name, &error)));
-                }
-            }
             let wanted = if prepared.is_empty() {
                 Vec::new()
             } else {
-                vec![Prepared {
-                    family: family.to_owned(),
-                    keyed,
-                    broken,
-                }]
+                vec![select_batch_items(
+                    family,
+                    names,
+                    &keyed_by_name,
+                    &broken_by_name,
+                    &mut run,
+                )]
             };
-            // Look ahead at most one claim. Skip pairing when this batch's packages are
-            // already current so the next batch stays free to pair with the one after it.
+            // Pre-build the union of uncovered packages across queued uncached batches (up to
+            // `MAX_PREBUILD_PACKAGES`) once the next batch is paired, so one Cargo test build
+            // covers later batches on this tree. Skip when this batch's packages are already
+            // current or after a combined build failed to cover its extra packages.
             tree.next_packages.clear();
-            if paired.take() != Some(*batch)
+            let was_paired = paired.take_if(|b| *b == *batch).is_some();
+            if !was_paired
+                && consolidate
                 && let Some(pair) = pair
                 && let Some(product) = pair_product
-                && let Some((next, next_names)) = batches.get(index + 1)
                 && wanted.first().is_some_and(|p| !p.keyed.is_empty())
                 && !stopped()
+                && let Some((next, extra)) = checks.next_batch_prebuild(
+                    ctx,
+                    &tree.id,
+                    product,
+                    options,
+                    *batch,
+                    names,
+                    &batches[index + 1..],
+                    &keyed_by_name,
+                    pair,
+                )
             {
-                let current_packages = checks.next_packages(ctx, options, names, &keyed_by_name);
-                if !current_packages.is_empty()
-                    && !ctx.builds.current(&tree.id, product, &current_packages)
-                    && pair(*batch, *next)
-                {
-                    paired = Some(*next);
-                    tree.next_packages =
-                        checks.next_packages(ctx, options, next_names, &keyed_by_name);
-                }
+                paired = Some(next);
+                tree.next_packages = extra;
             }
             let previous_failures = run.failed_keys.len();
             let previous_outcomes = run.outcomes.len();
             checks.run_prepared_with_stop(ctx, &tree, wanted, options, &mut run, callbacks.stop);
+            if !tree.next_packages.is_empty()
+                && let Some(product) = pair_product
+                && !ctx.builds.current(&tree.id, product, &tree.next_packages)
+            {
+                consolidate = false;
+            }
             (callbacks.failed)(&run.failed_keys[previous_failures..]);
             (callbacks.passed)(&passes(&run, previous_outcomes));
         }
         (run, ran)
+    }
+}
+
+/// Builds the `Prepared` slice for one batch from the family's listing, recording any
+/// broken or missing checks as incomplete on `run`.
+fn select_batch_items(
+    family: &str,
+    names: &[CheckName],
+    keyed_by_name: &HashMap<&CheckName, &Keyed>,
+    broken_by_name: &HashMap<&CheckName, &super::Failure>,
+    run: &mut CheckRun,
+) -> Prepared {
+    let mut keyed = Vec::new();
+    let mut broken = Vec::new();
+    for name in names {
+        if let Some(&item) = keyed_by_name.get(name) {
+            keyed.push(item.clone());
+        } else if let Some(&failure) = broken_by_name.get(name) {
+            run.finish(&failure.check, Outcome::Incomplete, Some(failure.clone()));
+            broken.push(failure.clone());
+        } else {
+            let error = Error::NotFound(format!("{name} is not listed by its family"));
+            run.finish(name, Outcome::Incomplete, Some(incomplete(name, &error)));
+        }
+    }
+    Prepared {
+        family: family.to_owned(),
+        keyed,
+        broken,
     }
 }
 

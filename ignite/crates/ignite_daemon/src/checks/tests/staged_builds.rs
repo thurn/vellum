@@ -103,58 +103,57 @@ impl Launcher for DisjointLauncher {
     }
 }
 
+fn package_oid(idx: usize, pkg: &str) -> Oid {
+    if pkg == "cards" {
+        return Oid::new("b".repeat(40)).unwrap();
+    }
+    if idx < 6 {
+        let c = char::from(b'a' + u8::try_from(idx).unwrap());
+        return Oid::new(c.to_string().repeat(40)).unwrap();
+    }
+    Oid::new(format!("{idx:040x}")).unwrap()
+}
+
 fn write_workspace_packages(world: &World, packages: &[&str]) {
     let mut files = vec![
         (
             "game/Cargo.toml".to_owned(),
             "[workspace]\n".to_owned(),
-            'a',
+            Oid::new("a".repeat(40)).unwrap(),
         ),
         (
             "game/Cargo.lock".to_owned(),
             "version = 4\n".to_owned(),
-            'a',
+            Oid::new("a".repeat(40)).unwrap(),
         ),
     ];
     for (idx, pkg) in packages.iter().enumerate() {
-        let c = if *pkg == "cards" {
-            'b'
-        } else {
-            char::from(b'a' + u8::try_from(idx).unwrap())
-        };
+        let oid = package_oid(idx, pkg);
         files.push((
             format!("game/{pkg}/Cargo.toml"),
             "[package]\n".to_owned(),
-            c,
+            oid.clone(),
         ));
         let body = if *pkg == "cards" {
             CARDS_V1.to_owned()
         } else {
             format!("pub fn {pkg}() {{}}\n")
         };
-        files.push((format!("game/{pkg}/src/lib.rs"), body, c));
+        files.push((format!("game/{pkg}/src/lib.rs"), body, oid));
     }
-    for (path, text, c) in files {
+    for (path, text, oid) in files {
         let file = world.dir.join(&path);
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, text).unwrap();
-        world
-            .git
-            .set_object(&path, Oid::new(c.to_string().repeat(40)).unwrap());
+        world.git.set_object(&path, oid);
     }
     world
         .git
         .set_object("game", Oid::new("b".repeat(40)).unwrap());
     for (idx, pkg) in packages.iter().enumerate() {
-        let c = if *pkg == "cards" {
-            'b'
-        } else {
-            char::from(b'a' + u8::try_from(idx).unwrap())
-        };
-        world.git.set_object(
-            &format!("game/{pkg}"),
-            Oid::new(c.to_string().repeat(40)).unwrap(),
-        );
+        world
+            .git
+            .set_object(&format!("game/{pkg}"), package_oid(idx, pkg));
     }
 }
 
@@ -654,4 +653,112 @@ fn changed_inputs_missing_outputs_incompatible_requests_and_expired_lease_do_not
             "cargo", "test", "--no-run", "-p", "core", "-p", "rules"
         ]]
     );
+}
+
+#[test]
+fn interleaved_nextest_batches_consolidate_up_to_cap_and_isolate_failures() {
+    let manifest = r#"
+[product.tests]
+compiles = true
+dir = "game"
+build = "cargo test --no-run {packages}"
+inputs = ["crate-closure"]
+outputs = ["target"]
+
+[family.rs]
+kind = "regression"
+adapter = "nextest"
+platforms = ["macos"]
+needs = ["tests"]
+list_needs = []
+list = "cargo nextest list {packages} --message-format json"
+run = "cargo nextest run {packages} --message-format libtest-json-plus"
+inputs = ["crate-closure"]
+"#;
+    let run_case = |packages: &[&str],
+                    batches: &[(u32, Vec<CheckName>)],
+                    fail_pkg: Option<&str>,
+                    pair: bool| {
+        let (world, mut ctx, checks, _, compiler) = workspace_with_packages(manifest, packages);
+        ctx.launcher = world.launcher.clone();
+        ctx.config.candidate.enabled = true;
+        ctx.config.train.enabled = true;
+        ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+        let mut suites = Vec::new();
+        for pkg in packages {
+            let mut cases = Vec::new();
+            for tc in ["a", "b"] {
+                cases.push(format!(
+                    r#""{tc}":{{"ignored":false,"filter-match":{{"status":"matches"}}}}"#
+                ));
+                writeln!(
+                    world.launcher.nextest_run.lock().unwrap(),
+                    r#"{{"type":"test","event":"ok","name":"{pkg}::{pkg}${tc}"}}"#
+                )
+                .unwrap();
+            }
+            suites.push(format!(
+                r#""{pkg}": {{"binary-id":"{pkg}","binary-name":"{pkg}","package-name":"{pkg}","testcases":{{{}}}}}"#,
+                cases.join(",")
+            ));
+        }
+        *world.launcher.listing.lock().unwrap() =
+            format!(r#"{{"rust-suites":{{{}}}}}"#, suites.join(","));
+        if let Some(pkg) = fail_pkg {
+            *compiler.fail_packages.lock().unwrap() = vec![pkg.to_owned()];
+        }
+        let tree = TreeId::new("tree-01").unwrap();
+        let tip = RunOptions {
+            verb: "tip".into(),
+            stage: RunStage::TipBefore,
+            class: Class::Tip,
+            reserve: Some(Reserve::TipRound),
+            ..options(false)
+        };
+        let pair_fn = |_, _| true;
+        let callbacks = BatchCallbacks {
+            claim: &|_| true,
+            pair: pair.then_some(&pair_fn),
+            failed: &|_| {},
+            passed: &|_| {},
+            stop: None,
+        };
+        let (run, ran) = checks.run_batches(&ctx, &tree, "rs", batches, &tip, &callbacks);
+        let builds = compiler.builds.lock().unwrap().clone();
+        (builds, run.outcomes, ran)
+    };
+
+    // 18 distinct packages interleaved with repeats consolidate into 2 capped builds (16 + 2).
+    let pkg_names: Vec<String> = (0..18).map(|i| format!("p{i:02}")).collect();
+    let pkg_refs: Vec<&str> = pkg_names.iter().map(String::as_str).collect();
+    let mut batches: Vec<(u32, Vec<CheckName>)> = (0..18)
+        .map(|i| {
+            (
+                u32::try_from(i + 1).unwrap(),
+                vec![name(&format!("rs:p{i:02}::a"))],
+            )
+        })
+        .collect();
+    batches.push((19, vec![name("rs:p00::b")]));
+    batches.push((20, vec![name("rs:p17::b")]));
+    let (unpaired_builds, expected_outcomes, expected_ran) =
+        run_case(&pkg_refs, &batches, None, false);
+    let (paired_builds, actual_outcomes, actual_ran) = run_case(&pkg_refs, &batches, None, true);
+    assert_eq!(unpaired_builds.len(), 18);
+    assert_eq!(paired_builds.len(), 2, "{paired_builds:?}");
+    assert_eq!(actual_ran, expected_ran);
+    assert_eq!(actual_outcomes, expected_outcomes);
+
+    // A failing package in the consolidated union isolates to its own batch and stops retrying unions.
+    let small = ["core", "cards", "rules", "ui"];
+    let small_batches = [
+        (1, vec![name("rs:core::a")]),
+        (2, vec![name("rs:cards::a")]),
+        (3, vec![name("rs:rules::a")]),
+        (4, vec![name("rs:ui::a")]),
+    ];
+    let (_, expected_broken, _) = run_case(&small, &small_batches, Some("rules"), false);
+    let (broken_builds, actual_broken, _) = run_case(&small, &small_batches, Some("rules"), true);
+    assert_eq!(actual_broken, expected_broken);
+    assert_eq!(broken_builds.len(), 5, "{broken_builds:?}");
 }

@@ -2805,5 +2805,10 @@
     "label": "`client-phone-clippy` (`tools/src/vellum_tools/ignite/client_phone.py`) now saves filtered JSON compiler diagnostics, exit status, and stderr tail from `build()` inside `client/target/phone-clippy/ignite-diagnostics/` keyed by `HEAD`, working-tree changes, command flags, and target environment, so `run()` reuses fresh build diagnostics instead of invoking `cargo clippy` a second time per target on unchanged inputs and falls back to running `cargo clippy` when stale or missing.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Ignite's `Checks::run_batches` now pre-builds the union of uncovered Cargo packages across a train family's queued uncached batches (capped at 16 packages per build) once the next batch is paired, and stops consolidating after a combined build fails to cover its extra packages. On an 8-batch interleaved sequence across 4 distinct packages and an 18-package interleaved sequence, Cargo test builds drop from 4 to 1 and from 18 to 2 respectively with identical check verdicts.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
