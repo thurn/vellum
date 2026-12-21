@@ -649,3 +649,80 @@ fn menu_and_in_game_buttons_share_unified_face_border_shadow_and_radius() {
         assert!(close(ghost.style.radius, size::AMETHYST_FIELD_RADIUS));
     }
 }
+
+#[test]
+fn icon_button_field_list_and_slider_variants_are_unified() {
+    use kit_base::paint::MenuSurface;
+    use kit_base::tokens::{color, shadow, size, type_style};
+    use kit_ui::element::{Border, Overflow};
+    use kit_ui::widgets::amethyst::{self, Card};
+    use kit_ui::widgets::{
+        FieldState, IconButtonStyle, ListOptions, field, icon_button, icon_button_styled, icons,
+        level_at, list, list_with,
+    };
+
+    // Icon button variants: table disc, card disc, rimmed header, bare annotation.
+    let table = icon_button(icons::GEAR, "Settings");
+    assert!(table.style.table);
+    assert_eq!(table.style.surface, Some(MenuSurface::Button));
+    assert_eq!(table.style.background, Some(color::ICON_BUTTON));
+
+    let card_disc = amethyst::icon(icons::EXIT, "Exit");
+    let card_styled = icon_button_styled(icons::EXIT, "Exit", IconButtonStyle::Card);
+    assert!(!card_disc.style.table);
+    assert_eq!(card_disc.style.surface, card_styled.style.surface);
+    assert_eq!(card_disc.style.background, Some(color::AMETHYST_FIELD));
+    assert_eq!(card_disc.style.box_shadow, shadow::AMETHYST_FACE.to_vec());
+    assert_eq!(card_disc.style.color, Some(color::AMETHYST_HEADING));
+
+    let header = Card::header_button(icons::CLOSE, "Close");
+    assert!(!header.style.table);
+    assert_eq!(header.style.surface, None);
+    assert!(header.style.box_shadow.is_empty());
+    assert_eq!(header.style.background, Some([0; 4]));
+    assert_eq!(header.children.len(), 1);
+
+    let bare = icon_button_styled(icons::INFO, "Info", IconButtonStyle::Bare);
+    assert_eq!(bare.style.width, Some(size::AMETHYST_TARGET));
+    assert_eq!(bare.style.height, Some(size::AMETHYST_TARGET));
+    assert_eq!(bare.style.background, Some([0; 4]));
+    assert!(bare.shows.is_some());
+
+    // Unified field styling: widgets::field has the Amethyst field look by default.
+    let state = FieldState {
+        text: "hello".to_owned(),
+        ..FieldState::default()
+    };
+    let unified = field("search", &state);
+    let wrapped = amethyst::text_field("search", &state);
+    assert_eq!(unified.style.surface, Some(MenuSurface::Field));
+    assert!(close(unified.style.radius, size::AMETHYST_FIELD_RADIUS));
+    assert_eq!(unified.style.background, Some(color::AMETHYST_FIELD));
+    assert_eq!(
+        unified.style.border,
+        Some(Border::uniform(
+            color::AMETHYST_SILVER,
+            size::AMETHYST_HAIRLINE
+        ))
+    );
+    assert_eq!(unified.style.color, Some(color::AMETHYST_TEXT));
+    assert_eq!(unified.style.text, type_style::AMETHYST_VALUE);
+    assert_eq!(wrapped.style.surface, unified.style.surface);
+    assert_eq!(wrapped.style.background, unified.style.background);
+    assert_eq!(wrapped.style.border, unified.style.border);
+    assert_eq!(wrapped.style.color, unified.style.color);
+
+    // Unified list constructor: explicit scroll and focus options.
+    let scrollable = list("log", []);
+    assert_eq!(scrollable.style.overflow, Overflow::Scroll);
+    assert!(scrollable.focus);
+    let inline = list_with("options", [], ListOptions::INLINE);
+    assert_eq!(inline.style.overflow, Overflow::Visible);
+    assert!(!inline.focus);
+
+    // Unified slider level_at uses the 20 pt thumb size.
+    assert!(close(size::SLIDER_THUMB, 20.0));
+    assert_eq!(level_at(10.0, 0.0, 220.0), 0);
+    assert_eq!(level_at(110.0, 0.0, 220.0), 50);
+    assert_eq!(level_at(210.0, 0.0, 220.0), 100);
+}

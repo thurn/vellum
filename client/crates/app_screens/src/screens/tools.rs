@@ -13,7 +13,7 @@ use kit_ui::element::{Action, Align, Element, TextAlign, column, row, text};
 use kit_ui::widgets::{
     MenuRow,
     amethyst::{self, Card, preferences::rule},
-    icon_button, icons,
+    icons,
 };
 use vellum_messages::Msg;
 
@@ -77,7 +77,7 @@ impl Tool {
         body: Element,
         footer: Option<Element>,
     ) -> Element {
-        let back = icon_button(icons::CLOSE, &words.format(&Msg::screen_back()))
+        let back = Card::header_button(icons::CLOSE, &words.format(&Msg::screen_back()))
             .on_press(Message::Menu(MenuAction::Back));
         let header = card.header(&words.format(&self.title()), back);
         let route = if self.screen() == Screen::Gallery {

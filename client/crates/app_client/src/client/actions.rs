@@ -80,15 +80,7 @@ impl Client {
             );
             return;
         }
-        let to = if self
-            .layer
-            .focused()
-            .is_some_and(|id| self.layer.card_slider(id))
-        {
-            kit_ui::widgets::amethyst::level_at(x, rect.x, rect.width)
-        } else {
-            kit_ui::widgets::level_at(x, rect.x, rect.width)
-        };
+        let to = kit_ui::widgets::level_at(x, rect.x, rect.width);
         if slider_level(press).is_some_and(|level| level != to)
             && let Some(action) = slider_to(press, to)
         {

@@ -242,7 +242,7 @@ fn dragging_a_slider_to_its_middle_sets_the_level_to_50() {
     // The frames ask the host for the screen's music; that is not what this test is about.
     while client.next_request().is_some() {}
     // Going down on the thumb, at 35, changes nothing.
-    let thumb = size::AMETHYST_THUMB;
+    let thumb = size::SLIDER_THUMB;
     let at_35 = Vec2::new(left + thumb / 2.0 + (right - left - thumb) * 0.35, middle.y);
     client.handle(pointer(PointerPhase::Down, at_35));
     assert_eq!(client.next_request(), None);

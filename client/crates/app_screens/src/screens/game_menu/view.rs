@@ -4,7 +4,7 @@
 use kit_base::tokens::{color, space, type_style};
 use kit_ui::element::{Element, Justify, LayerDepth, row, text};
 use kit_ui::widgets::amethyst::Card;
-use kit_ui::widgets::{icon_button, icons};
+use kit_ui::widgets::icons;
 use vellum_messages::Msg;
 
 use super::{Inputs, Message, State};
@@ -37,8 +37,8 @@ pub(super) fn view(state: State, input: &Inputs) -> Element {
                 .then(|| action(Msg::screen_report_bug(), Message::ReportBug)),
             (!input.game_over).then(|| action(Msg::screen_concede(), Message::Concede)),
         ];
-        let close =
-            icon_button(icons::CLOSE, &words.format(&Msg::screen_close())).on_press(Message::Close);
+        let close = Card::header_button(icons::CLOSE, &words.format(&Msg::screen_close()))
+            .on_press(Message::Close);
         let foot = (input.version.is_some() || input.commit.is_some()).then(|| {
             let label = |value: &str| {
                 text(value)

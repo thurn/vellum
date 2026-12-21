@@ -771,8 +771,8 @@
         "note": "The gold ring round a waiting trigger carried along an order's row: `.stage-order-item.lifted`'s `box-shadow` spread."
       },
       "SLIDER_THUMB": {
-        "value": 16,
-        "note": "The side of a slider's round thumb."
+        "value": 20,
+        "note": "The diameter of a slider's round thumb."
       },
       "MENU_PADDING": {
         "value": 5,

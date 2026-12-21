@@ -9,7 +9,7 @@ mod options;
 pub mod preferences;
 
 pub use controls::{binding, binding_icon, checkbox, icon, info, section, text_field, tick_mark};
-pub use options::{list, option};
+pub use options::option;
 
 use crate::element::{
     Align, Element, Justify, Overflow, Position, Shown, TextAlign, column, row, text,
@@ -369,12 +369,6 @@ fn divider(inset: f32, gap: f32) -> Element {
         .justify_content(Justify::Center)
         .passes(true)
         .child(glint)
-}
-
-/// Use exactly the travel of the menu slider's larger thumb.
-#[must_use]
-pub fn level_at(x: f32, left: f32, width: f32) -> u8 {
-    super::slider::level_with_thumb(x, left, width, size::AMETHYST_THUMB)
 }
 
 /// Layout places this last child in the right gutter of the viewport.

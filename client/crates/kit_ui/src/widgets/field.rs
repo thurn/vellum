@@ -6,8 +6,9 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use crate::element::{Border, Element};
-use kit_base::tokens::{color, size, type_style};
+use crate::element::{Align, Element};
+use kit_base::paint::MenuSurface;
+use kit_base::tokens::{color, size, space, type_style};
 use kit_frame::frame::Role;
 
 /// What a text field holds and where its caret is.
@@ -47,33 +48,43 @@ impl Fields {
     }
 }
 
+/// Applies the shared Amethyst field chrome (field surface, 7-point corners, silver hairline
+/// border, and field background) to `element`, used by both text fields and dropdown triggers.
+#[must_use]
+pub(crate) fn field_face(element: Element) -> Element {
+    element
+        .surface(MenuSurface::Field)
+        .min_height(size::AMETHYST_TARGET)
+        .radius(size::AMETHYST_FIELD_RADIUS)
+        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
+        .background(color::AMETHYST_FIELD)
+        .color(color::AMETHYST_TEXT)
+        .padding(space::M)
+        .gap(space::S)
+        .align_items(Align::Center)
+        .min_width(0.0)
+        .shrink(0.0)
+}
+
 /// A text field named `name` holding `state`. It takes the focus when pressed, and shows its
-/// placeholder, faint, while it is empty. It looks like the web interface's bug report text
-/// (`.bug-text` in `ui/src/screens/styles/bug-report.css`): sunk, with a metal border and
-/// corners of 6 points, padded 10 points above and below and 12 at the sides.
+/// placeholder in silver while it is empty.
 #[must_use]
 pub fn field(name: &str, state: &FieldState) -> Element {
-    let mut element = Element::new(Role::Field).name(name);
-    element.focus = true;
     let empty = state.text.is_empty();
     let words = if empty {
         &state.placeholder
     } else {
         &state.text
     };
+    let mut element =
+        field_face(Element::new(Role::Field).name(name)).style(type_style::AMETHYST_VALUE);
+    element.focus = true;
     if !words.is_empty() {
         element.text = Some(words.clone());
     }
     if empty {
-        element.style.color = Some(color::TEXT_FAINT);
+        element.style.color = Some(color::AMETHYST_SILVER);
     }
-    element.style.text = type_style::FIELD;
-    let (y, x) = (size::FIELD_PADDING_Y, size::FIELD_PADDING_X);
-    element.style.padding = [y, x, y, x];
-    element.style.min_height = Some(type_style::FIELD.size * type_style::FIELD.line_height);
-    element.style.background = Some(color::SURFACE_SUNK);
-    element.style.border = Some(Border::uniform(color::METAL, size::FIELD_BORDER));
-    element.style.radius = size::FIELD_RADIUS;
     element.field = Some(Box::new(state.clone()));
     element
 }

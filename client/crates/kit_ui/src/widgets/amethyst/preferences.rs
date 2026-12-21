@@ -7,9 +7,12 @@ use super::Card;
 pub const NAME: &str = "settings";
 use super::controls::{chevron, label, setting};
 use crate::element::{
-    Action, Align, Anchor, Element, Justify, Position, Presence, Shown, Timing, column, row, text,
+    Action, Align, Anchor, Element, Justify, Position, Presence, Timing, column, row, text,
 };
-use crate::widgets::{ButtonStyle, ButtonTone, ButtonWidth, IconId, button_frame, icons};
+use crate::widgets::{
+    ButtonStyle, ButtonTone, ButtonWidth, IconButtonStyle, IconId, button_frame,
+    icon_button_styled, icons,
+};
 use kit_base::paint::MenuSurface;
 use kit_base::pose::Curve;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
@@ -72,13 +75,7 @@ fn annotation(name: &str, help: Help, width: f32) -> Element {
     let name = info_name(name);
     // The target has no face of its own: under the pointer or the focus
     // only the glyph turns violet, with no lit rim around it.
-    let mut info = Element::new(Role::Button)
-        .name(&name)
-        .width(size::AMETHYST_TARGET)
-        .height(size::AMETHYST_TARGET)
-        .shrink(0.0)
-        .background([0; 4])
-        .border(([0; 4], 0.0))
+    let mut info = icon_button_styled(icons::INFO, &name, IconButtonStyle::Bare)
         .color(if help.open {
             color::AMETHYST_TEXT
         } else {
@@ -91,7 +88,6 @@ fn annotation(name: &str, help: Help, width: f32) -> Element {
             help.open
                 .then(|| note(&name, &help.words, help.action.clone(), width)),
         );
-    info.shows = Some(Shown::Icon(icons::INFO, icons::BUTTON_SIDE));
     info.press = Some(help.action);
     info
 }
@@ -333,7 +329,7 @@ impl Card {
         close: Action,
         sections: impl IntoIterator<Item = Element>,
     ) -> Element {
-        let mut button = Element::new(Role::Button).name(close_name);
+        let mut button = Self::header_button(icons::CLOSE, close_name);
         button.press = Some(close);
         button.dismisses = true;
         let header = self.header(title, button);

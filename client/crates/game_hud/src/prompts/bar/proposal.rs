@@ -10,7 +10,7 @@ use kit_base::data::profiles::SizeClass;
 use kit_base::tokens::{color, space, type_style};
 use kit_ui::element::{Action, Align, Element, LayerDepth, column, row, text};
 use kit_ui::widgets::amethyst::{self, Card};
-use kit_ui::widgets::{MenuRow, button, icon_button, icons};
+use kit_ui::widgets::{ListOptions, MenuRow, button, icon_button, icons, list_with};
 use vellum_messages::Msg;
 use vellum_protocol::protocol::{ShortcutOffer, ShortcutRun, Side, Status};
 
@@ -51,7 +51,7 @@ fn proposer(input: &HudIn) -> Option<Element> {
         input.window,
         input.profile.size_class() == SizeClass::Compact,
     );
-    let close = icon_button(icons::CLOSE, &words.format(&Msg::screen_close()))
+    let close = Card::header_button(icons::CLOSE, &words.format(&Msg::screen_close()))
         .on_press(press(ShortcutMessage::Cancel));
     let mut body = card.body().gap(space::M);
     for (index, shown) in offers.iter().enumerate() {
@@ -130,7 +130,11 @@ fn configuration(
             column()
                 .gap(space::S)
                 .child(heading(&option.label))
-                .child(amethyst::list(&option.label, &rows)),
+                .child(list_with(
+                    &option.label,
+                    rows.iter().map(amethyst::option),
+                    ListOptions::INLINE,
+                )),
         );
     }
     if !offer.opponents.is_empty() {

@@ -6,7 +6,7 @@ use crate::screens::start::Inputs;
 use kit_base::tokens::{color, duration, ratio, size, space};
 use kit_ui::element::{Element, column, row};
 use kit_ui::widgets::amethyst::{self, Card, preferences};
-use kit_ui::widgets::{MenuRow, icons};
+use kit_ui::widgets::{ListOptions, MenuRow, icons, list_with};
 use vellum_messages::Msg;
 
 pub(super) fn view(card: Card, demo: &Demo, input: &Inputs) -> Element {
@@ -158,7 +158,11 @@ fn focus_demo(demo: &Demo, input: &Inputs) -> Element {
         .margin([space::M, 0.0, space::M, 0.0])
         .shrink(0.0)
         .child(help_note(&words.format(&Msg::screen_amethyst_focus_note())))
-        .child(amethyst::list("Focus vs selection", &focus_items))
+        .child(list_with(
+            "Focus vs selection",
+            focus_items.iter().map(amethyst::option),
+            ListOptions::INLINE,
+        ))
         .child(
             help_note(&words.format(&Msg::screen_amethyst_reduce_motion_note()))
                 .color(color::AMETHYST_HEADING),

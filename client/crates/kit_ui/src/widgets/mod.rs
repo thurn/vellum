@@ -24,9 +24,9 @@ pub use button::{
 };
 pub use dock::{captioned, captioned_dock, dock_action, dock_sized, fit_dock_to_stage};
 pub use field::{FieldState, Fields, field};
-pub use icon_button::icon_button;
+pub use icon_button::{IconButtonStyle, icon_button, icon_button_styled};
 pub use icons::IconId;
-pub use list::list;
+pub use list::{ListOptions, list, list_with};
 pub use menu::MenuRow;
 pub use slider::{STEP, level_at};
 pub use tooltip::{hover_tip, tip_label, tooltip};

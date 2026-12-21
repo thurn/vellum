@@ -2,12 +2,13 @@
 //! considers a different row. Only the owner's action changes the value.
 
 use super::Card;
-use super::controls::{field_face, mark};
+use super::controls::mark;
 use super::preferences::caret;
 use crate::element::{
-    Action, Align, Anchor, Element, Justify, Overflow, Presence, Timing, column, row, text,
+    Action, Align, Anchor, Element, Justify, Overflow, Presence, Timing, row, text,
 };
-use crate::widgets::MenuRow;
+use crate::widgets::field::field_face;
+use crate::widgets::{ListOptions, MenuRow, list_with};
 use glam::Vec2;
 use kit_base::paint::MenuSurface;
 use kit_base::pose::Curve;
@@ -78,13 +79,6 @@ pub fn option(item: &MenuRow) -> Element {
     choice
 }
 
-#[must_use]
-pub fn list(name: &str, items: &[MenuRow]) -> Element {
-    let mut list = column().name(name).children(items.iter().map(option));
-    list.role = Role::List;
-    list
-}
-
 impl Card {
     /// The saved setting carries a trailing check independent of keyboard focus.
     pub fn preference_dropdown(
@@ -142,16 +136,22 @@ impl Card {
         field.style.padding = [space::S, space::L, space::S, space::L];
         field.press = Some(toggle);
         if let Some(items) = open {
-            let mut popup = list(name, items)
-                .gap(size::AMETHYST_HAIRLINE)
-                .surface(MenuSurface::Popup)
-                .background(color::AMETHYST_PANEL)
-                .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-                .radius(size::AMETHYST_FIELD_RADIUS)
-                .box_shadow(shadow::AMETHYST_FACE.to_vec())
-                .width(width)
-                .overflow(Overflow::ScrollY)
-                .padding(space::S);
+            let mut popup = list_with(
+                name,
+                items.iter().map(option),
+                ListOptions {
+                    overflow: Overflow::ScrollY,
+                    focus: false,
+                },
+            )
+            .gap(size::AMETHYST_HAIRLINE)
+            .surface(MenuSurface::Popup)
+            .background(color::AMETHYST_PANEL)
+            .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
+            .radius(size::AMETHYST_FIELD_RADIUS)
+            .box_shadow(shadow::AMETHYST_FACE.to_vec())
+            .width(width)
+            .padding(space::S);
             popup.children.insert(
                 0,
                 text(name)

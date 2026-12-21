@@ -12,10 +12,7 @@ pub const STEP: u8 = 5;
 /// `width` points: where the thumb's centre would be, in steps of `STEP`.
 #[must_use]
 pub fn level_at(x: f32, left: f32, width: f32) -> u8 {
-    level_with_thumb(x, left, width, size::SLIDER_THUMB)
-}
-
-pub(super) fn level_with_thumb(x: f32, left: f32, width: f32, thumb: f32) -> u8 {
+    let thumb = size::SLIDER_THUMB;
     let room = (width - thumb).max(1.0);
     let share = ((x - left - thumb / 2.0) / room).clamp(0.0, 1.0);
     let step = f32::from(STEP);

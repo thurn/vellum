@@ -10,7 +10,7 @@ use kit_ui::element::{
     Action, Align, Element, Justify, Position, TextAlign, TipPlacement, TipSide, column, row, text,
 };
 use kit_ui::widgets::amethyst::{self, Card, preferences};
-use kit_ui::widgets::{FieldState, hover_tip, icon_button, icons};
+use kit_ui::widgets::{FieldState, hover_tip, icons};
 use vellum_messages::Msg;
 
 use super::super::menu::{MenuAction, Page};
@@ -67,15 +67,16 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     } else {
         Message::Menu(MenuAction::Back)
     };
-    let close = icon_button(icons::CLOSE, &words.format(&Msg::screen_close()))
+    let close = Card::header_button(icons::CLOSE, &words.format(&Msg::screen_close()))
         .enabled(!state.dealing())
         .on_press(close);
     let header = if page == Page::About {
         // The developer tools and Amethyst design system gallery open from header icon buttons
         // beside the close button, all at the same size.
-        let tools = icon_button(icons::WRENCH, &words.format(&Page::DeveloperTools.title()))
-            .on_press(Message::Menu(MenuAction::Visit(Page::DeveloperTools)));
-        let amethyst = icon_button(icons::AMETHYST, &words.format(&Page::Amethyst.title()))
+        let tools =
+            Card::header_button(icons::WRENCH, &words.format(&Page::DeveloperTools.title()))
+                .on_press(Message::Menu(MenuAction::Visit(Page::DeveloperTools)));
+        let amethyst = Card::header_button(icons::AMETHYST, &words.format(&Page::Amethyst.title()))
             .on_press(Message::Menu(MenuAction::Visit(Page::Amethyst)));
         card.header_tools(&title, [tools, amethyst], close)
     } else {

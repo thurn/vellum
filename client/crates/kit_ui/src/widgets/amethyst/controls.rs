@@ -5,7 +5,7 @@ use super::Card;
 use crate::element::{
     Align, Element, Justify, Position, Presence, Shown, TextAlign, Timing, column, row, text,
 };
-use crate::widgets::{FieldState, IconId, field, icon_button, icons};
+use crate::widgets::{FieldState, IconButtonStyle, IconId, field, icon_button_styled, icons};
 use kit_base::paint::MenuSurface;
 use kit_base::pose::Curve;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
@@ -63,11 +63,7 @@ pub(super) fn label(name: &str) -> Element {
 /// Give the glyph a target of its own even when it sits beside another action.
 #[must_use]
 pub fn icon(id: IconId, name: &str) -> Element {
-    icon_button(id, name)
-        .surface(MenuSurface::Button)
-        .background(color::AMETHYST_FIELD)
-        .box_shadow(shadow::AMETHYST_FACE.to_vec())
-        .color(color::AMETHYST_HEADING)
+    icon_button_styled(id, name, IconButtonStyle::Card)
 }
 
 #[must_use]
@@ -235,29 +231,9 @@ fn key_cap(name: &str, active: bool, content: Element) -> Element {
         .child(face)
 }
 
-pub(super) fn field_face(element: Element) -> Element {
-    element
-        .surface(MenuSurface::Field)
-        .min_height(size::AMETHYST_TARGET)
-        .radius(size::AMETHYST_FIELD_RADIUS)
-        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-        .background(color::AMETHYST_FIELD)
-        .color(color::AMETHYST_TEXT)
-        .padding(space::M)
-        .gap(space::S)
-        .align_items(Align::Center)
-        .min_width(0.0)
-        .shrink(0.0)
-}
-
 #[must_use]
 pub fn text_field(name: &str, state: &FieldState) -> Element {
-    let edit = field_face(field(name, state)).style(type_style::AMETHYST_VALUE);
-    if state.text.is_empty() {
-        edit.color(color::AMETHYST_SILVER)
-    } else {
-        edit
-    }
+    field(name, state)
 }
 
 impl Card {
@@ -347,7 +323,7 @@ impl Card {
     ) -> Element {
         let width = field_width - size::AMETHYST_READOUT;
         let track = size::AMETHYST_TRACK;
-        let thumb = size::AMETHYST_THUMB;
+        let thumb = size::SLIDER_THUMB;
         let height = size::AMETHYST_TARGET;
         let value = f32::from(level.min(100)) / ratio::PERCENT;
         let centre = (width - thumb) * value;

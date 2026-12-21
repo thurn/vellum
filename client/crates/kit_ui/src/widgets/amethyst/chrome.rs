@@ -1,7 +1,9 @@
 //! Shared glass, fixed header and scroll indicators on menu cards.
 use super::{Card, divider, preferences::caret};
-use crate::element::{Align, Element, Justify, Position, Shown, TextAlign, column, row, text};
-use crate::widgets::{IconId, icons};
+use crate::element::{Align, Element, Justify, Position, TextAlign, column, row, text};
+use crate::widgets::{
+    IconButtonStyle, IconId, icon_button::rimmed_mark, icon_button_styled, icons,
+};
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
 use kit_frame::frame::Role;
 
@@ -45,54 +47,22 @@ impl Card {
         sheet.children.extend([rail, thumb]);
     }
 
-    /// Redraws an icon button for the header: the caller's icon in a small silver rim.
-    fn header_button(mut button: Element) -> Element {
-        // Retain the caller's message, focus identity and dismissal policy.
-        // The painted rim stays inside the pointer target.
-        let icon = match button.shows.take() {
-            Some(Shown::Icon(icon, _)) => icon,
-            _ => icons::CLOSE,
-        };
-        button.style.surface = None;
-        button.style.box_shadow.clear();
-        let button = button
-            .background([0; 4])
-            .border(([0; 4], 0.0))
-            .align_items(Align::Center)
-            .width(size::ICON_BUTTON)
-            .height(size::ICON_BUTTON)
-            .justify_content(Justify::Center)
-            .shrink(0.0);
-        button.child(Self::rimmed(icon))
+    /// A rimmed icon button for a menu card header.
+    #[must_use]
+    pub fn header_button(icon: IconId, name: &str) -> Element {
+        icon_button_styled(icon, name, IconButtonStyle::Header)
     }
 
     /// Small silver rim for a larger dismiss target, including notices.
     #[must_use]
     pub fn close_mark() -> Element {
-        Self::rimmed(icons::CLOSE)
+        rimmed_mark(icons::CLOSE)
     }
 
     /// Small silver rim around `icon`, as drawn inside a menu header button.
     #[must_use]
     pub fn header_mark(icon: IconId) -> Element {
-        Self::rimmed(icon)
-    }
-
-    /// The silver rim of a header button, around `icon`, inside a larger target.
-    fn rimmed(icon: IconId) -> Element {
-        let side = size::ICON_BUTTON - space::M;
-        let mut x = row()
-            .width(side)
-            .height(side)
-            .radius(side / 2.0)
-            .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-            .background(color::AMETHYST_PANEL)
-            .color(color::AMETHYST_TEXT)
-            .box_shadow(shadow::AMETHYST_INSET.to_vec())
-            .parent_highlight_shadow(&shadow::AMETHYST_POINTED)
-            .passes(true);
-        x.shows = Some(Shown::Icon(icon, icons::BUTTON_SIDE));
-        x.shrink(0.0)
+        rimmed_mark(icon)
     }
 
     /// The title stays centered with or without a dismissal action. A spacer on the left as
@@ -114,7 +84,7 @@ impl Card {
             ratio::AMETHYST_STAR_SCALE
         };
         let gap = if self.compact { space::S } else { space::M };
-        let tools: Vec<Element> = tools.into_iter().map(Self::header_button).collect();
+        let tools: Vec<Element> = tools.into_iter().collect();
         let buttons = tools.len() + usize::from(close.is_some());
         let spacer = buttons as f32 * (size::ICON_BUTTON + gap) - gap;
         row()
@@ -146,7 +116,7 @@ impl Card {
                     .grow(1.0),
             )
             .children(tools)
-            .children(close.map(Self::header_button))
+            .children(close)
             .child(light)
             .margin([0.0, 0.0, space::L, 0.0])
     }
