@@ -263,8 +263,7 @@ impl TreeConfig {
             .get()
             .iter()
             .filter(|product| {
-                ranks.get(*product).copied().unwrap_or(3) <= 1
-                    && !package_scoped.contains(*product)
+                ranks.get(*product).copied().unwrap_or(3) <= 1 && !package_scoped.contains(*product)
             })
             .cloned()
             .collect();
