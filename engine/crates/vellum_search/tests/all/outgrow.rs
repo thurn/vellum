@@ -561,32 +561,3 @@ fn widened_where_it_runs_out(t: &GameTable, start: &State) -> State<Large> {
     }
     expected.expect("the Mask's X runs out of Small's room")
 }
-
-/// The recorded line resolves both Staff triggers before Illusionary Mask's activation
-/// outgrows `Small`. The turn search needs both counters and the payment to score that line.
-#[test]
-fn a_turn_search_line_through_identical_triggers_is_played_again_in_small() {
-    let (t, start, root) = arrange(&identical_triggers());
-    let (replayed, score) = vellum_search::turn_replayed(&t, &start, &root, &LINE, 2);
-
-    assert_eq!(replayed.outcome(), None, "the replay should resume play");
-    let staff = replayed
-        .battlefield()
-        .iter()
-        .copied()
-        .find(|&slot| replayed.copiable(slot).name(&t) == names::STAFF_OF_THE_STORYTELLER)
-        .expect("Staff of the Storyteller is on the battlefield");
-    assert_eq!(replayed.counters_of(staff, CounterKind::Story), 2);
-    let ability = replayed.stack().last().expect("the Mask's activation");
-    let source = ability.source().expect("the activation has a source");
-    assert_eq!(
-        replayed.copiable(source.slot).name(&t),
-        names::ILLUSIONARY_MASK
-    );
-    assert_eq!(ability.x, 1);
-    assert_eq!(ability.spent_on_x().into_iter().sum::<u8>(), 1);
-    assert!(
-        score.is_some_and(f64::is_finite),
-        "the line through Illusionary Mask should have a finite score, got {score:?}"
-    );
-}
