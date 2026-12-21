@@ -22,7 +22,7 @@ use super::{BugStage, DESCRIPTION, Inputs, Layout, Message, State, whole_window}
 use kit_base::tokens::{color, ratio, shadow, size, type_style};
 use kit_text::text::TypeStyle;
 use kit_ui::element::{Align, Anchor, Element, Justify, Position, TextAlign, column, row, text};
-use kit_ui::input::Rect;
+use kit_ui::input::{Rect, Size};
 use kit_ui::widgets::{self, amethyst, icon_button, primary};
 
 /// The least height of the description field: the `.bug-text` rule's `min-height`.
@@ -96,7 +96,7 @@ pub(super) fn overlay(state: &State, input: Inputs) -> Element {
             saving,
             error,
         } => describe(state, input, *region, *saving, error.as_deref(), window),
-        BugStage::Saved { region, .. } => saved(&input.words, *region, window, input.layout),
+        BugStage::Saved { region, .. } => saved(state, &input.words, *region, window, input.layout),
     };
     // The screen's top element may be no larger than the prompt bar.
     // The overlay is drawn over the frame held from when the report opened (`Client::frame`),
@@ -252,39 +252,84 @@ fn describe(
     }
     panel_children.push(actions);
     let mut children = framed(region, window, SHADE_DESCRIBE);
-    children.push(placed_panel(panel(words, panel_children), window, layout));
+    children.push(placed_panel(
+        panel(words, panel_children),
+        report.panel_origin,
+        report.panel_size,
+        window,
+        layout,
+    ));
     children.push(tools(words, None, layout, window));
     children
 }
 
 /// The stage once the report is saved: the region still framed, and "Saved".
-fn saved(words: &Words, region: Rect, window: Rect, layout: Layout) -> Vec<Element> {
+fn saved(
+    report: &State,
+    words: &Words,
+    region: Rect,
+    window: Rect,
+    layout: Layout,
+) -> Vec<Element> {
     let saved = words.format(&Msg::screen_saved());
     let line = text(&saved).style(SAVED).color(color::TYPE);
     let mut children = framed(region, window, SHADE_DESCRIBE);
     children.push(placed_panel(
         panel(words, vec![line]).name(&saved),
+        report.panel_origin,
+        report.panel_size,
         window,
         layout,
     ));
     children
 }
 
-/// The panel in the middle of the window or, on a phone whose safe area is `phone`, as a
-/// sheet along the window's foot (`body.phone .bug-panel`): as wide as the window, with rounded
-/// corners. A panel's corners all share one radius here, so its bottom corners are rounded too,
-/// unlike the web's. The available area ends at the safe inset, including the keyboard.
-fn placed_panel(mut panel: Element, window: Rect, layout: Layout) -> Element {
+/// The panel in the middle of the window (or where the player dragged it on desktop) or, on a
+/// phone whose safe area is `phone`, as a sheet along the window's foot
+/// (`body.phone .bug-panel`): as wide as the window, with rounded corners. A panel's corners
+/// all share one radius here, so its bottom corners are rounded too, unlike the web's. The
+/// available area ends at the safe inset, including the keyboard.
+fn placed_panel(
+    mut panel: Element,
+    origin: Option<Vec2>,
+    panel_size: Size,
+    window: Rect,
+    layout: Layout,
+) -> Element {
     let safe = layout.safe_area;
-    let available = Rect {
-        x: 0.0,
-        y: safe.top,
-        width: window.width,
-        height: (window.height - safe.top - safe.bottom).max(0.0),
-    };
+    let available = layout.available(window);
     let Some((slot, metrics)) = layout.sheet.zip(layout.metrics) else {
-        panel.style.max_height = Some(available.height);
         panel.style.overflow = kit_ui::element::Overflow::Scroll;
+        if let Some(origin) = origin {
+            let size = Size {
+                width: if panel_size.width > 0.0 {
+                    panel_size.width
+                } else {
+                    PANEL_WIDTH
+                },
+                height: panel_size.height,
+            };
+            let clamped = super::clamp_panel_origin(origin, size, available);
+            panel.style.max_height = Some((available.bottom() - clamped.y).max(0.0));
+            panel.style.position = Position::Absolute;
+            panel.style.inset = [
+                Some(clamped.y - available.y),
+                None,
+                None,
+                Some(clamped.x - available.x),
+            ];
+            return column()
+                .name("panel")
+                .background([0; 4])
+                .border(([0; 4], 0.0))
+                .position(Position::Absolute)
+                .inset([Some(available.y), None, None, Some(available.x)])
+                .width(available.width)
+                .height(available.height)
+                .text_align(TextAlign::Start)
+                .child(panel);
+        }
+        panel.style.max_height = Some(available.height);
         return centred("panel", panel, available);
     };
     panel.style.width = Some(window.width);

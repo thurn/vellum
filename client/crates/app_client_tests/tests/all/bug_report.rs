@@ -893,3 +893,128 @@ fn report_description_stays_above_keyboard() {
         assert!(saves(&mut page).iter().any(|request| matches!(request, Request::SaveBug { description, .. } if description == "keyboard report")));
     }
 }
+
+/// Drags the bug report panel by its title to `to`.
+fn drag_report_title(page: &mut Page, to: Vec2) {
+    let title = page.find("text \"Report bug\"").rect();
+    let grab = Vec2::new(title.x + 16.0, title.y + title.height * 0.5);
+    mouse(page, PointerPhase::Down, grab);
+    mouse(page, PointerPhase::Move, to);
+    mouse(page, PointerPhase::Up, to);
+    page.still();
+}
+
+/// Dragging the report panel by its non-interactive header moves it within the window bounds,
+/// clamps it to the edges, keeps text input and controls working, and resets to the centered
+/// default when reopened.
+#[test]
+fn report_panel_drags_clamps_and_resets_on_reopen() {
+    let mut page = sample();
+    open(&mut page);
+    page.press("button \"Whole window\"");
+    page.still();
+
+    let panel_locator = "region \"Report bug\"";
+    let initial = page.find(panel_locator).rect();
+    let title = page.find("text \"Report bug\"").rect();
+    let grab = Vec2::new(title.x + 16.0, title.y + title.height * 0.5);
+
+    // Drag left and up by a known delta.
+    let delta = Vec2::new(-280.0, -140.0);
+    drag_report_title(&mut page, grab + delta);
+
+    let moved = page.find(panel_locator).rect();
+    assert!(
+        (moved.x - (initial.x + delta.x)).abs() < 1.0
+            && (moved.y - (initial.y + delta.y)).abs() < 1.0,
+        "panel should move by {delta:?}: initial={initial:?}, moved={moved:?}"
+    );
+    let faults: Vec<_> = page
+        .faults()
+        .into_iter()
+        .filter(|fault| matches!(fault.rule, Rule::Overlap | Rule::OnScreen | Rule::Reachable))
+        .collect();
+    assert!(faults.is_empty(), "moved panel had UI faults: {faults:#?}");
+
+    // Drag past the top-left corner: panel clamps to (0, 0).
+    drag_report_title(&mut page, Vec2::new(-500.0, -500.0));
+    let top_left = page.find(panel_locator).rect();
+    assert!(
+        top_left.x.abs() < 1.0 && top_left.y.abs() < 1.0,
+        "panel should clamp to top-left: {top_left:?}"
+    );
+
+    // Drag past the bottom-right corner: panel clamps inside the window.
+    drag_report_title(
+        &mut page,
+        Vec2::new(SIZE.width + 500.0, SIZE.height + 500.0),
+    );
+    let bottom_right = page.find(panel_locator).rect();
+    assert!(
+        (bottom_right.right() - SIZE.width).abs() < 1.0
+            && (bottom_right.bottom() - SIZE.height).abs() < 1.0,
+        "panel should clamp to bottom-right of {SIZE:?}: {bottom_right:?}"
+    );
+
+    // Dragging on the dark backdrop outside the panel does not move it.
+    mouse(&mut page, PointerPhase::Down, Vec2::new(40.0, 40.0));
+    mouse(&mut page, PointerPhase::Move, Vec2::new(240.0, 240.0));
+    mouse(&mut page, PointerPhase::Up, Vec2::new(240.0, 240.0));
+    page.still();
+    assert_eq!(page.find(panel_locator).rect(), bottom_right);
+
+    // Typing, toggling AI play, and submitting still work after moving.
+    page.type_text(FIELD, "moved panel report");
+    assert_eq!(page.field("description").text, "moved panel report");
+    page.press("toggle \"AI play\"");
+    page.press(SUBMIT);
+    assert!(saves(&mut page).iter().any(|request| matches!(
+        request,
+        Request::SaveBug {
+            description,
+            ai: true,
+            ..
+        } if description == "moved panel report"
+    )));
+
+    // Closing and reopening starts cleanly at the centered default position.
+    page.key(KeyCode::Escape);
+    page.still();
+    open(&mut page);
+    page.press("button \"Whole window\"");
+    page.still();
+    let reopened = page.find(panel_locator).rect();
+    assert!(
+        (reopened.x - initial.x).abs() < 1.0 && (reopened.y - initial.y).abs() < 1.0,
+        "reopened panel should reset to {initial:?}, got {reopened:?}"
+    );
+}
+
+/// Compact layouts keep the report bottom sheet fixed when dragged.
+#[test]
+fn compact_report_sheet_stays_fixed_when_dragged() {
+    let compact_size = Size {
+        width: 393.0,
+        height: 759.0,
+    };
+    let mut view = ViewBuilder::sample();
+    view.script(ScriptBuilder::reset().build());
+    let mut compact = Page::new(
+        crate::test_data::data(),
+        Recording(vec![FixtureMessage::game_update(&view.update())]).into(),
+        Side::YOU,
+        compact_size,
+    )
+    .expect("the recording plays");
+    compact.still();
+    open(&mut compact);
+    compact.press("button \"Whole window\"");
+    compact.still();
+
+    let panel_locator = "region \"Report bug\"";
+    let sheet_before = compact.find(panel_locator).rect();
+    let sheet_title = compact.find("text \"Report bug\"").rect();
+    let target = Vec2::new(sheet_title.x + 16.0, sheet_title.y - 200.0);
+    drag_report_title(&mut compact, target);
+    assert_eq!(compact.find(panel_locator).rect(), sheet_before);
+}

@@ -48,6 +48,12 @@ pub enum BugStage {
     },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct PanelDrag {
+    grab_offset: Vec2,
+    size: Size,
+}
+
 #[derive(Debug)]
 pub struct State {
     pub stage: BugStage,
@@ -57,6 +63,9 @@ pub struct State {
     frozen: Option<u64>,
     behind: u64,
     from: Option<Vec2>,
+    panel_origin: Option<Vec2>,
+    panel_size: Size,
+    panel_drag: Option<PanelDrag>,
     selection_window: Size,
 }
 
@@ -73,6 +82,9 @@ impl Default for State {
             frozen: None,
             behind: 0,
             from: None,
+            panel_origin: None,
+            panel_size: Size::default(),
+            panel_drag: None,
             selection_window: Size::default(),
         }
     }
@@ -95,6 +107,12 @@ impl State {
     #[must_use]
     pub fn holds_picture(&self) -> bool {
         matches!(self.stage, BugStage::Capturing { drawn, .. } if drawn < CAPTURE_FRAMES)
+    }
+
+    /// Whether the player is currently dragging the desktop description panel.
+    #[must_use]
+    pub fn dragging_panel(&self) -> bool {
+        self.panel_drag.is_some()
     }
 
     #[must_use]
@@ -153,6 +171,41 @@ impl State {
             _ => return false,
         }
         true
+    }
+
+    fn drag_panel(&mut self, pointer: &Pointer, panel: Option<Rect>, available: Rect) -> bool {
+        let primary = pointer.button == Button::Primary;
+        let at = pointer.position;
+        match (pointer.phase, self.panel_drag) {
+            (PointerPhase::Down, _) if primary => {
+                let Some(rect) = panel else {
+                    return false;
+                };
+                self.panel_size = Size {
+                    width: rect.width,
+                    height: rect.height,
+                };
+                self.panel_drag = Some(PanelDrag {
+                    grab_offset: at - Vec2::new(rect.x, rect.y),
+                    size: self.panel_size,
+                });
+                true
+            }
+            (PointerPhase::Move, Some(drag)) => {
+                let raw = at - drag.grab_offset;
+                self.panel_origin = Some(clamp_panel_origin(raw, drag.size, available));
+                true
+            }
+            (PointerPhase::Up, Some(_)) if primary => {
+                self.panel_drag = None;
+                true
+            }
+            (PointerPhase::Cancel | PointerPhase::Leave, Some(_)) => {
+                self.panel_drag = None;
+                true
+            }
+            _ => false,
+        }
     }
 
     fn save(&mut self, context: &mut Effects<'_>) -> bool {
@@ -221,10 +274,24 @@ impl State {
 pub enum Message {
     Open,
     Close,
-    Opened { now: u64, screen_open: bool },
+    Opened {
+        now: u64,
+        screen_open: bool,
+    },
     Closed(u64),
-    Tick { now: u64, window: Rect },
-    Drag { pointer: Pointer, window: Rect },
+    Tick {
+        now: u64,
+        window: Rect,
+    },
+    Drag {
+        pointer: Pointer,
+        window: Rect,
+    },
+    DragPanel {
+        pointer: Pointer,
+        panel: Option<Rect>,
+        available: Rect,
+    },
     Whole(Rect),
     Ai,
     Description(String),
@@ -271,6 +338,26 @@ impl Layout {
             target: profile.data().checks.target_points,
         }
     }
+
+    /// Whether the current profile lays out the bug report as a phone bottom sheet rather than
+    /// a movable desktop panel.
+    #[must_use]
+    pub fn is_sheet(&self) -> bool {
+        self.sheet.is_some() && self.metrics.is_some()
+    }
+
+    /// The area of `window` clear of top and bottom safe insets (such as a camera notch or
+    /// on-screen keyboard) where the panel may stand.
+    #[must_use]
+    pub fn available(&self, window: Rect) -> Rect {
+        let safe = self.safe_area;
+        Rect {
+            x: 0.0,
+            y: safe.top,
+            width: window.width,
+            height: (window.height - safe.top - safe.bottom).max(0.0),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -307,12 +394,18 @@ impl Feature for BugReport {
                 return true;
             }
             Message::Closed(now) => {
+                state.panel_drag = None;
                 if let Some(frozen) = state.frozen.take() {
                     state.behind = now.saturating_sub(frozen);
                 }
             }
             Message::Tick { now, window } => return state.tick(*now, *window, context),
             Message::Drag { pointer, window } => return state.drag(pointer, *window, context),
+            Message::DragPanel {
+                pointer,
+                panel,
+                available,
+            } => return state.drag_panel(pointer, *panel, *available),
             Message::Whole(window) => match state.stage {
                 BugStage::Capturing { ref mut whole, .. } => *whole = true,
                 BugStage::Select { .. } => {
@@ -338,6 +431,7 @@ impl Feature for BugReport {
                 };
                 state.stage = match result {
                     Ok(()) => {
+                        state.panel_drag = None;
                         context.request(Request::ClearFocus);
                         BugStage::Saved {
                             region,
@@ -373,6 +467,15 @@ pub fn whole_window(size: Size) -> Rect {
         width: size.width,
         height: size.height,
     }
+}
+
+pub(super) fn clamp_panel_origin(origin: Vec2, size: Size, available: Rect) -> Vec2 {
+    let max_x = (available.right() - size.width).max(available.x);
+    let max_y = (available.bottom() - size.height).max(available.y);
+    Vec2::new(
+        origin.x.clamp(available.x, max_x),
+        origin.y.clamp(available.y, max_y),
+    )
 }
 
 fn span(a: Vec2, b: Vec2) -> Rect {

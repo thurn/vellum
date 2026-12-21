@@ -4,10 +4,11 @@ use super::features::BUG_REPORT;
 use super::menu::Location;
 use super::{Client, input::ScenePoint};
 use app_screens::screens::Sheet;
-use app_screens::screens::bug_report::{BugStage, Message, whole_window};
+use app_screens::screens::bug_report::{BugStage, Layout, Message, whole_window};
+use glam::Vec2;
 use kit_frame::frame::Wake;
 use kit_scene::input::KeyResponse;
-use kit_ui::input::{Button, Key, KeyCode, KeyPhase, Modifiers, PointerPhase};
+use kit_ui::input::{Button, Key, KeyCode, KeyPhase, Modifiers, PointerPhase, Rect};
 
 impl Client {
     /// Whether the bug report is open.
@@ -204,7 +205,8 @@ impl Client {
 
     /// A pointer event while the report is open: nothing reaches the table. While a region is
     /// being chosen, a drag outside the tools draws it, and a release chooses it (a click, the
-    /// whole window); otherwise the pointer presses the report's controls.
+    /// whole window); while the bug is described on desktop, dragging the panel's chrome moves
+    /// it within the window bounds; otherwise the pointer presses the report's controls.
     pub(super) fn bug_point(&mut self, point: &ScenePoint) {
         match self.features.bug().stage {
             BugStage::Capturing { .. } => return,
@@ -213,13 +215,98 @@ impl Client {
                     self.press_flat(point);
                 }
             }
-            _ => {
+            BugStage::Describe { .. } => {
+                if self.features.bug().dragging_panel() {
+                    self.drag_panel(point);
+                    return;
+                }
+                if !self.scroll_pointer(point) && !self.drag_panel(point) {
+                    self.press_flat(point);
+                }
+            }
+            BugStage::Saved { .. } => {
                 if !self.scroll_pointer(point) {
                     self.press_flat(point);
                 }
             }
         }
         self.hover_flat(point);
+    }
+
+    /// Repositions the desktop description panel while dragged by its non-interactive chrome.
+    /// Returns whether the pointer event was claimed by the panel drag.
+    fn drag_panel(&mut self, point: &ScenePoint) -> bool {
+        let layout = Layout::new(self.show.table().profile());
+        if layout.is_sheet() {
+            return false;
+        }
+        let pointer = &point.pointer;
+        let panel = if self.features.bug().dragging_panel() {
+            None
+        } else {
+            if pointer.phase != PointerPhase::Down || pointer.button != Button::Primary {
+                return false;
+            }
+            if point
+                .flat
+                .as_ref()
+                .is_some_and(|target| target.press.is_some() || target.focus)
+            {
+                return false;
+            }
+            let Some(rect) = self.bug_panel_rect() else {
+                return false;
+            };
+            if !rect.contains(pointer.position) {
+                return false;
+            }
+            Some(rect)
+        };
+        let available = layout.available(whole_window(self.window.size));
+        if !self.update_bug(&Message::DragPanel {
+            pointer: *pointer,
+            panel,
+            available,
+        }) {
+            return false;
+        }
+        self.layer.point_at(None, None);
+        self.show_screen();
+        true
+    }
+
+    /// The screen-space bounds of the report's dialog panel in the current resolved frame.
+    fn bug_panel_rect(&self) -> Option<Rect> {
+        let bug_index = self
+            .frame
+            .resolved
+            .iter()
+            .rposition(|element| self.frame.name(element.name) == "bug report")?
+            as u32;
+        let container_index = self.frame.resolved.iter().position(|element| {
+            element.parent == bug_index && self.frame.name(element.name) == "panel"
+        })? as u32;
+        let panel = self
+            .frame
+            .resolved
+            .iter()
+            .find(|element| element.parent == container_index)?;
+        let min = panel
+            .corners
+            .into_iter()
+            .reduce(Vec2::min)
+            .unwrap_or(Vec2::ZERO);
+        let max = panel
+            .corners
+            .into_iter()
+            .reduce(Vec2::max)
+            .unwrap_or(Vec2::ZERO);
+        Some(Rect {
+            x: min.x,
+            y: min.y,
+            width: max.x - min.x,
+            height: max.y - min.y,
+        })
     }
 
     /// Draws or chooses the region `pointer` drags out, unless it went down on a tool.
