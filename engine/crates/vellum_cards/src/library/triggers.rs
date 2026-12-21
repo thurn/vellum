@@ -469,9 +469,92 @@ pub const ENTERS_OR_ATTACKS: &[Scenario] =
             ]),
     ];
 
+const RAIDER: &str = names::ACADEMY_RAIDER;
+const WALL: &str = names::ACADEMY_WALL;
+const NOTE: &str = names::MENTAL_NOTE;
+const REASON: &str = names::ABANDON_REASON;
+
+pub const COMBAT_DISCARD: &[Scenario] = &[Scenario::new(
+    "Four damage from Academy Raider triggers one discard and draw before madness",
+)
+.interaction(&[names::GIANT_GROWTH, REASON])
+.hand(P0, &[names::GIANT_GROWTH, REASON])
+.battlefield(
+    P0,
+    &[RAIDER, names::FOREST, names::MOUNTAIN, names::MOUNTAIN],
+)
+.library(P0, &[names::SWAMP, names::ISLAND])
+.actions(&[
+    ME.casts(names::GIANT_GROWTH),
+    Resolve,
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(RAIDER),
+    advance_to(1, TurnStep::CombatDamage),
+    THEM.life(16),
+    stack(1),
+    Resolve,
+    ME.yes(),
+    ME.yes(),
+    ME.target_count(1),
+    ME.has(Zone::Hand, names::SWAMP, 1),
+    Resolve,
+    ME.pt(RAIDER, 5, 4),
+    stack(0),
+])];
+
+pub const CAST_AND_LOOT: &[Scenario] = &[
+    Scenario::new("Academy Wall draws and discards before Mental Note mills")
+        .interaction(&[NOTE])
+        .hand(P0, &[NOTE, names::SWAMP])
+        .battlefield(P0, &[WALL, names::ISLAND])
+        .library(
+            P0,
+            &[names::FOREST, names::PLAINS, names::ISLAND, names::MOUNTAIN],
+        )
+        .actions(&[
+            ME.casts(NOTE),
+            stack(2),
+            Resolve,
+            ME.yes(),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.picks(names::FOREST),
+            ME.has(Zone::Graveyard, names::FOREST, 1),
+            ME.has_cards(Zone::Library, 3),
+            Resolve,
+            ME.has(Zone::Hand, names::MOUNTAIN, 1),
+            ME.has(Zone::Hand, names::SWAMP, 1),
+        ]),
+    Scenario::new("Academy Wall still draws and discards after Mental Note is countered")
+        .interaction(&[NOTE])
+        .hand(P0, &[NOTE, names::SWAMP])
+        .battlefield(P0, &[WALL, names::ISLAND])
+        .hand(P1, &[props::INSTANT.card])
+        .battlefield(P1, &[names::ISLAND; 2])
+        .library(
+            P0,
+            &[names::FOREST, names::PLAINS, names::ISLAND, names::MOUNTAIN],
+        )
+        .actions(&[
+            ME.casts(NOTE),
+            THEM.casts(props::INSTANT.card),
+            Resolve,
+            ME.has(Zone::Graveyard, NOTE, 1),
+            stack(1),
+            Resolve,
+            ME.yes(),
+            ME.picks(names::SWAMP),
+            ME.has(Zone::Graveyard, names::SWAMP, 1),
+            ME.has(Zone::Hand, names::FOREST, 1),
+            ME.has_cards(Zone::Library, 3),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (RAIDER, COMBAT_DISCARD),
+    (WALL, CAST_AND_LOOT),
     (names::SENTINEL_OF_THE_NAMELESS_CITY, ENTERS_OR_ATTACKS),
     (names::THIEVING_SKYDIVER, X_FROM_SPELL),
     (names::OVERLORD_OF_THE_MISTMOORS, CONTROLLERS_END_STEP),

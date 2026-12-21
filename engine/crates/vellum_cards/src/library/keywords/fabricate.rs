@@ -84,6 +84,30 @@ pub const SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
+const ENTHUSIAST: &str = names::WEAPONCRAFT_ENTHUSIAST;
+
+pub const BEFORE_COUNTERS: &[Scenario] = &[Scenario::new(
+    "Cower in Fear kills Weaponcraft Enthusiast before fabricate creates two Servos",
+)
+.interaction(&[names::COWER_IN_FEAR])
+.hand(P0, &[ENTHUSIAST])
+.battlefield(P0, &[names::SWAMP; 3])
+.hand(P1, &[names::COWER_IN_FEAR])
+.battlefield(P1, &[names::SWAMP; 3])
+.actions(&[
+    ME.casts(ENTHUSIAST),
+    Resolve,
+    ME.pt(ENTHUSIAST, 0, 1),
+    stack(1),
+    ME.passes(),
+    THEM.casts(names::COWER_IN_FEAR),
+    Resolve,
+    ME.has(Zone::Graveyard, ENTHUSIAST, 1),
+    ME.controls(SERVO_TOKEN, 2),
+    stack(0),
+])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(APPRENTICE, SCENARIOS)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(APPRENTICE, SCENARIOS), (ENTHUSIAST, BEFORE_COUNTERS)];

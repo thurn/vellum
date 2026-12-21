@@ -618,3 +618,27 @@ fn a_discard_before_another_players_question_replays_in_every_world() {
     }
     assert!(redealt > 0, "every world kept player 0's Island");
 }
+
+/// A face-down spell and the permanent it becomes are visible to their controller alone.
+/// Returning the permanent to hand reveals it to both players.
+#[test]
+fn a_morph_is_private_on_the_stack_and_battlefield_then_revealed() {
+    let scenario = &crate::library::keywords::morph::HIDDEN[0];
+    let (table, initial) = vellum_scenario::position(&CARDS, scenario).unwrap();
+    let guide = slot_of(&table, &initial, P0, Zone::Hand, names::ABZAN_GUIDE);
+    let mut zones = Vec::new();
+    vellum_scenario::watch(&CARDS, scenario, |s, _| {
+        let zone = s.object(guide).zone();
+        if zones.last() != Some(&zone) {
+            zones.push(zone);
+        }
+        assert!(s.knows(P0, guide));
+        let returned = zone == Zone::Hand && zones.len() > 1;
+        assert_eq!(s.knows(P1, guide), returned, "{zones:?}");
+    })
+    .unwrap();
+    assert_eq!(
+        zones,
+        [Zone::Hand, Zone::Stack, Zone::Battlefield, Zone::Hand]
+    );
+}

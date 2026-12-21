@@ -114,6 +114,82 @@
       ]
     }
   ],
+  "Abandon Reason": [
+    {
+      "published_at": "2016-07-13",
+      "hash": "f15e9414e21a",
+      "scenario": [
+        "Abandon Reason must give its two bonuses to different creatures"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "b55fda5d0d61",
+      "scenario": [
+        "Chalice on three counters Abandon Reason cast for two mana",
+        "Madness resolves before the draw spell its discard paid for"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "b23035ebc8c2",
+      "scenario": [
+        "Declining madness leaves Abandon Reason in the graveyard"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "45df4a1e83b5",
+      "scenario": [
+        "Madness casts Gisa's Bidding during the opponent's upkeep"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "61d7212040d6",
+      "scenario": [
+        "Four damage from Academy Raider triggers one discard and draw before madness"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "19725c34026a",
+      "scenario": [
+        "Madness resolves before the draw spell its discard paid for",
+        "Four damage from Academy Raider triggers one discard and draw before madness",
+        "Discarding Abandon Reason to hand size permits casting it in cleanup"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "bf77bf9a6a3c",
+      "scenario": [
+        "Milling Abandon Reason triggers neither madness nor Currency Converter"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "e269708f139f",
+      "scenario": [
+        "Megrim deals damage even when the discarded Abandon Reason is cast from exile"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "3e3ff767ab2c",
+      "scenario": [
+        "Madness resolves before the draw spell its discard paid for"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "7abf27a484a7",
+      "scenario": [
+        "Thalia taxes the madness cost of Abandon Reason",
+        "Chalice on three counters Abandon Reason cast for two mana"
+      ]
+    }
+  ],
   "Abhorrent Oculus": [
     {
       "published_at": "2024-09-20",
@@ -285,6 +361,121 @@
       "scenario": [
         "Abzan Charm puts one counter on each of two creatures",
         "Abzan Charm loses the counter assigned to an illegal target"
+      ]
+    }
+  ],
+  "Abzan Guide": [
+    {
+      "published_at": "2014-09-20",
+      "hash": "1cb54deccc34",
+      "scenario": [
+        "Abzan Guide stays hidden until it leaves the battlefield for its owner's hand"
+      ]
+    },
+    {
+      "published_at": "2014-09-20",
+      "hash": "24643d14fbfc",
+      "scenario": [
+        "Chalice at zero counters a face-down Abzan Guide"
+      ]
+    },
+    {
+      "published_at": "2014-09-20",
+      "hash": "d654b9cb10a0",
+      "scenario": [
+        "Abzan Guide stays hidden until it leaves the battlefield for its owner's hand"
+      ]
+    },
+    {
+      "published_at": "2014-09-20",
+      "hash": "b7aa9a9ae220",
+      "scenario": [
+        "The second morph turns face up while the earlier one stays face down"
+      ]
+    },
+    {
+      "published_at": "2014-09-20",
+      "hash": "b7d9ac8de1e5",
+      "scenario": [
+        "Soul Warden gains life when Abzan Guide enters but not when it turns face up"
+      ]
+    },
+    {
+      "published_at": "2014-09-20",
+      "hash": "7b7d3d40bd93",
+      "scenario": [
+        "Giant Growth still targets Abzan Guide after it turns face up"
+      ]
+    },
+    {
+      "published_at": "2014-09-20",
+      "hash": "6a079940aa07",
+      "scenario": [
+        "Giant Growth still targets Abzan Guide after it turns face up"
+      ]
+    },
+    {
+      "published_at": "2014-09-20",
+      "hash": "afcbd704079b",
+      "scenario": [
+        "Abzan Guide stays hidden until it leaves the battlefield for its owner's hand"
+      ]
+    },
+    {
+      "published_at": "2014-09-20",
+      "hash": "ff639fefba1b",
+      "scenario": [
+        "Soul Warden gains life when Abzan Guide enters but not when it turns face up"
+      ]
+    }
+  ],
+  "Academy Raider": [
+    {
+      "published_at": "2013-07-01",
+      "hash": "1d0b28937bbe",
+      "scenario": [
+        "Four damage from Academy Raider triggers one discard and draw before madness"
+      ]
+    }
+  ],
+  "Academy Wall": [
+    {
+      "published_at": "2022-09-09",
+      "hash": "2342439c0ea2",
+      "scenario": [
+        "Academy Wall draws and discards before Mental Note mills",
+        "Academy Wall still draws and discards after Mental Note is countered"
+      ]
+    },
+    {
+      "published_at": "2022-09-09",
+      "hash": "ad1bea91258b",
+      "scenario": [
+        "Academy Wall draws and discards before Mental Note mills"
+      ]
+    }
+  ],
+  "Accomplished Automaton": [
+    {
+      "published_at": "2016-09-20",
+      "hash": "eb9772eb3395",
+      "scenario": [
+        "Fabricate whose creature left creates the Servo without asking"
+      ]
+    },
+    {
+      "published_at": "2016-09-20",
+      "hash": "dd61c1f43689",
+      "scenario": [
+        "Fabricate accepted puts the counter on the creature and creates no Servo",
+        "Fabricate declined creates a Servo, and the Servo dying drains each opponent"
+      ]
+    },
+    {
+      "published_at": "2016-09-20",
+      "hash": "b66307c8daab",
+      "scenario": [
+        "Cower in Fear kills Weaponcraft Enthusiast before fabricate creates two Servos"
       ]
     }
   ],
