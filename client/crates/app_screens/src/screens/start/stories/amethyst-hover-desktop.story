@@ -3,5 +3,5 @@ story table 1728x1117 desktop
 // the light on the face shows that it follows the pointer, not a fixed spot.
 message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
-action move 760,500
+action move 760,644
 action step 300ms

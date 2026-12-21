@@ -128,8 +128,8 @@ fn toggles_section(card: Card, demo: &Demo, input: &Inputs) -> [Element; 3] {
                 .basis(0.0)
                 .min_width(0.0),
         )
-        .child(amethyst::tick_mark(true))
-        .child(amethyst::tick_mark(false));
+        .child(amethyst::tick_mark(true).name("checked mark"))
+        .child(amethyst::tick_mark(false).name("unchecked mark"));
     [toggle_primary, toggle_secondary, tick_specimen]
 }
 

@@ -62,15 +62,21 @@ impl Card {
         pair.gap(space::M).shrink(0.0)
     }
 
+    /// The minimum height of a button or form control before its text is measured.
+    #[must_use]
+    pub fn control_height(self) -> f32 {
+        if self.compact {
+            size::AMETHYST_TARGET
+        } else {
+            size::AMETHYST_COMPACT_HEIGHT
+        }
+    }
+
     /// Keep the phone's minimum target while fitting desktop controls to one line.
     /// Leave `height` unset so larger text scales or wrapped labels can grow the control.
     #[must_use]
     pub fn compact_control(self, control: Element) -> Element {
-        let height = if self.compact {
-            size::AMETHYST_TARGET
-        } else {
-            size::AMETHYST_COMPACT_HEIGHT
-        };
+        let height = self.control_height();
         let mut control = control
             .min_height(height)
             .min_width(0.0)

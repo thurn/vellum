@@ -419,6 +419,40 @@ fn a_child_overflowing_a_box_that_does_not_clip_takes_presses_where_it_is_drawn(
     assert_eq!(pressed, id);
 }
 
+// The generic checks catch overlap and small touch targets, but an oversized
+// desktop button can pass both. Measure the three faces after layout.
+#[test]
+fn amethyst_buttons_grow_from_the_same_minimum_with_larger_or_wrapped_text() {
+    use kit_ui::widgets::amethyst::Card;
+
+    for (compact, minimum) in [(false, 36.0), (true, 40.0)] {
+        let card = Card::fit(window(), compact);
+        let mut layer = layer();
+        let long = "An action that needs several lines";
+        let answer = "A long answer that needs more than the entire width of a menu card";
+        layer.show(Some(
+            column()
+                .width(180.0)
+                .child(card.action("Play"))
+                .child(card.button("Back"))
+                .child(card.primary_button("Start"))
+                .child(card.action(long))
+                .child(card.button(answer)),
+        ));
+        let normal = write(&mut layer);
+        layer.set_font_scale(1.5);
+        let large = write(&mut layer);
+        for name in ["Play", "Back", "Start"] {
+            assert!(close(find(&normal, Role::Button, name).1[3], minimum));
+            assert!(find(&large, Role::Button, name).1[3] > minimum);
+        }
+        let [_, _, width, height] = find(&normal, Role::Button, answer).1;
+        assert!(width < card.width && height > minimum);
+        assert!(find(&normal, Role::Button, long).1[3] > minimum);
+        assert!(find(&large, Role::Button, long).1[3] > find(&normal, Role::Button, long).1[3]);
+    }
+}
+
 #[test]
 fn scrolling_the_card_keeps_the_heading_and_footer_in_place() {
     use kit_ui::widgets::amethyst::{BODY, Card};
@@ -454,7 +488,7 @@ fn a_clipped_menu_button_keeps_one_stationary_target_during_a_press() {
     layer.show(Some(
         column()
             .width(240.0)
-            .height(50.0)
+            .height(30.0)
             .overflow(Overflow::ScrollY)
             .child(card.action("Select").on_press(1_u8)),
     ));

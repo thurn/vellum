@@ -70,7 +70,7 @@ fn geometry_rows(card: Card, input: &Inputs) -> [Element; 8] {
             &format!(
                 "{:.0} pt · {:.0} pt",
                 size::AMETHYST_ROW,
-                size::AMETHYST_BUTTON_HEIGHT
+                card.control_height()
             ),
         ),
         spec_row(

@@ -72,16 +72,13 @@ impl Card {
         style
     }
 
-    /// A main action retains its accessible label when a translation needs
-    /// smaller lettering to fit the available width.
+    /// A full-width action grows with the text when its label wraps.
     #[must_use]
     pub fn action(self, label: &str) -> Element {
-        button(label)
+        self.compact_control(button(label))
             .surface(MenuSurface::Button)
-            .style(self.display_type(type_style::AMETHYST_ACTION, type_style::AMETHYST_LABEL.size))
-            .padding(0.0)
-            .height((self.height * ratio::AMETHYST_ACTION_HEIGHT).max(size::AMETHYST_TARGET))
-            .min_width(0.0)
+            .style(type_style::AMETHYST_ACTION)
+            .fit(false)
             .shrink(0.0)
             .radius(self.scale * size::AMETHYST_RADIUS)
             .background(color::AMETHYST_BUTTON)
@@ -92,24 +89,19 @@ impl Card {
             .color(color::AMETHYST_TEXT)
     }
 
-    /// An ordinary button, such as a dialog's answer or a page's single command. It is as
-    /// wide as its label and stays that wide in a column, so two answers fit side by side in a
-    /// footer. Only the main menu's list of pages uses the tall, wide [`Card::action`].
+    /// A dialog answer keeps its natural width so short answers can share a row.
+    /// Long labels wrap within the card even when the footer moves the button to its own row.
     #[must_use]
     pub fn button(self, label: &str) -> Element {
         let mut button = self
             .action(label)
             .style(type_style::AMETHYST_CAPTION)
-            .height(size::AMETHYST_BUTTON_HEIGHT)
             .min_width(size::AMETHYST_BUTTON_MIN_WIDTH)
+            .max_width(self.content_width())
             .radius(size::AMETHYST_FIELD_RADIUS)
             .align_self(Align::Center);
-        button.style.padding = [
-            0.0,
-            size::AMETHYST_BUTTON_PADDING,
-            0.0,
-            size::AMETHYST_BUTTON_PADDING,
-        ];
+        button.style.padding[1] = size::AMETHYST_BUTTON_PADDING;
+        button.style.padding[3] = size::AMETHYST_BUTTON_PADDING;
         button
     }
 
@@ -132,9 +124,8 @@ impl Card {
     /// inside the card's fixed outer size. The list keeps a margin of
     /// `AMETHYST_LIST_MARGIN` gaps above and below it. The wordmark takes what
     /// the list leaves, up to its masthead share, and a shorter list centers in
-    /// the rest. On a short card
-    /// the gaps shrink first, then the actions down to a touch target, before
-    /// the wordmark goes below its short-header share and the list scrolls.
+    /// the rest. The gaps shrink on a short card. Larger labels can use the
+    /// spare space above and below the list before it needs to scroll.
     #[must_use]
     pub fn home<const N: usize>(self, title: &str, actions: [Element; N]) -> Element {
         let count = actions.len() as f32;
@@ -143,23 +134,17 @@ impl Card {
         let spaces = (count - 1.0).max(0.0) + margins;
         let room = self.height - 2.0 * size::AMETHYST_HAIRLINE;
         let list_room = room - self.height * ratio::AMETHYST_SHORT_HEADER;
-        let mut action = (self.height * ratio::AMETHYST_ACTION_HEIGHT).max(size::AMETHYST_TARGET);
-        let mut gap = self.height * ratio::AMETHYST_ACTION_GAP;
-        if count * action + spaces * gap > list_room {
-            gap = ((list_room - count * action) / spaces).clamp(space::S.min(gap), gap);
-            action =
-                ((list_room - spaces * gap) / count.max(1.0)).clamp(size::AMETHYST_TARGET, action);
-        }
-        let list = count * action + (count - 1.0).max(0.0) * gap;
+        let actions_height = count * self.control_height();
+        let gap = self.height * ratio::AMETHYST_ACTION_GAP;
+        let gap = ((list_room - actions_height) / spaces).clamp(space::S.min(gap), gap);
+        let list = actions_height + (count - 1.0).max(0.0) * gap;
         let top = (room - list - margins * gap).clamp(
             self.height * ratio::AMETHYST_SHORT_HEADER,
             self.height * ratio::AMETHYST_MASTHEAD,
         );
-        let margin = ((room - top - list) / 2.0).max(gap);
         let inset = (self.width * (1.0 - ratio::AMETHYST_ACTION_WIDTH) / 2.0
             - size::AMETHYST_HAIRLINE)
             .max(0.0);
-        let actions = actions.map(|element| element.height(action));
         let header = column()
             .height(top)
             .justify_content(Justify::Center)
@@ -175,8 +160,12 @@ impl Card {
                     .min_width(0.0),
             )
             .child(divider(self.inset(), 0.0).height(2.0 * size::AMETHYST_HAIRLINE));
-        let mut body = column().gap(gap).children(actions);
-        body.style.padding = [margin, inset, margin, inset];
+        let mut body = column()
+            .gap(gap)
+            .child(column().grow(1.0))
+            .children(actions)
+            .child(column().grow(1.0));
+        body.style.padding = [0.0, inset, 0.0, inset];
         self.assemble(header, body, None)
     }
 

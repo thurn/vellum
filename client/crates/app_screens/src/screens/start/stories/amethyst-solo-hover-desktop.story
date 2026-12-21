@@ -6,5 +6,5 @@ message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action press button "Single Player"
 action still
-action move 700,485
+action move 700,558
 action step 300ms

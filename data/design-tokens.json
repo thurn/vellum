@@ -272,7 +272,7 @@
       "AMETHYST_ACTION": {
         "font": "CrimsonPro",
         "weight": 590,
-        "size": 34,
+        "size": 22,
         "line_height": 1.15,
         "note": "A main menu action."
       },
@@ -632,11 +632,7 @@
       },
       "AMETHYST_COMPACT_HEIGHT": {
         "value": 36,
-        "note": "The height of a desktop control in a compact form."
-      },
-      "AMETHYST_BUTTON_HEIGHT": {
-        "value": 44,
-        "note": "The height of a menu card's ordinary button, such as a dialog's answer or the Reset at the foot of Settings > Input. Main menu actions are taller."
+        "note": "The minimum height of a desktop menu button or compact form control."
       },
       "AMETHYST_BUTTON_MIN_WIDTH": {
         "value": 132,
@@ -1573,7 +1569,7 @@
       },
       "AMETHYST_SHORT_HEADER": {
         "value": 0.2,
-        "note": "Keep a fifth of the height for the wordmark when the main menu's actions need to shrink or scroll."
+        "note": "Keep a fifth of the height for the wordmark when the main menu's actions need to scroll."
       },
       "AMETHYST_HEIGHT_CAP": {
         "value": 0.7875,
@@ -1582,10 +1578,6 @@
       "AMETHYST_ACTION_WIDTH": {
         "value": 0.786,
         "note": "The main actions span this fraction of the card width."
-      },
-      "AMETHYST_ACTION_HEIGHT": {
-        "value": 0.088,
-        "note": "The main action height relative to the card height. Five actions fit under the wordmark."
       },
       "AMETHYST_ACTION_GAP": {
         "value": 0.028,

@@ -62,7 +62,7 @@ const DISPLAY_SAMPLES: [TypeSample; 4] = [
 const CONTROL_SAMPLES: [TypeSample; 4] = [
     TypeSample {
         role: "Main Action",
-        meta: "Crimson Pro · 34 pt · 590",
+        meta: "Crimson Pro · 22 pt · 590",
         sample: "Single Player",
         style: type_style::AMETHYST_ACTION,
         fit: true,
