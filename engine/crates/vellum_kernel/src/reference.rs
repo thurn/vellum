@@ -240,6 +240,15 @@ impl<L: Layout> State<L> {
             .then_some(Current(reference))
     }
 
+    /// Yields slots only for references that still name the same object. Keep the
+    /// incarnation until this check, since a new token can reuse a freed slot.
+    pub(crate) fn current_slots(
+        &self,
+        objects: impl Iterator<Item = ObjectRef<L>>,
+    ) -> impl Iterator<Item = L::Slot> {
+        objects.filter_map(|object| self.current(object).map(|live| live.reference().slot))
+    }
+
     /// Checks that the reference still names a phased-in permanent (see [CR 110.1]): "A permanent
     /// is a card or token on the battlefield." The permanent must be phased in (see [CR 702.26b]):
     /// "a phased-out permanent is treated as though it does not exist. It can’t affect or be

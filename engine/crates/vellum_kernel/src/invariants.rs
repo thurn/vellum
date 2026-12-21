@@ -8,8 +8,10 @@ use crate::ids::{CardId, Seat, SlotId, SlotPlace};
 use crate::layout::{Layout, Piles, Queue, Table};
 use crate::players::seated_entries;
 use crate::stacks::{StackedSet, TokenMultiplicity};
-use crate::state::RuleKind;
-use crate::state::{AbilityMask, AbilityTarget, Flag, Object, Pending, State, Zone, is_shared};
+use crate::state::{
+    AbilityMask, AbilityTarget, DelayedTrigger, Flag, Object, ObjectRef, Pending, RuleKind, State,
+    Zone, is_shared,
+};
 use crate::store::Store as _;
 use crate::table::GameTable;
 use vellum_card::{FaceIx, Governed, PlayerRules};
@@ -40,8 +42,8 @@ pub(crate) fn check(ok: bool, what: &'static str, at: Option<At>) -> Result<(), 
 
 impl<L: Layout> State<L> {
     /// Checks the invariants that hold whenever `next` has returned: zone bitboards and lists
-    /// agree with the objects' zones, no object is in two zones, every stack reference names
-    /// a live incarnation, knowledge covers the public zones, off-battlefield objects carry no
+    /// agree with the objects' zones, no object is in two zones, each spell on the stack names
+    /// its current incarnation, knowledge covers the public zones, off-battlefield objects carry no
     /// permanent status, no player who has lost is still playing, and derived characteristics
     /// are up to date (§9: reads never recompute).
     pub fn check_invariants(&self, t: &GameTable) -> Result<(), Violation> {
@@ -256,6 +258,25 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// A token named by one of these references must be represented individually.
+    /// [`State::named`] can keep candidates apart by slot, but this check must distinguish
+    /// a token from a later stack in its slot (see [CR 400.7]: "An object that moves
+    /// from one zone to another becomes a new object").
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    fn individual_token_references(&self) -> impl Iterator<Item = ObjectRef<L>> {
+        let carried = self.carried_objects.iter().map(|row| row.object);
+        let delayed = self
+            .delayed
+            .iter()
+            .flat_map(DelayedTrigger::object_references);
+        let targets = self
+            .stack
+            .iter()
+            .flat_map(|entry| entry.targets.iter().filter_map(|target| target.as_object()));
+        carried.chain(delayed).chain(targets)
+    }
+
     /// Validates that [`State::stacked`] equals `{ s | multiplicity(s) > 1 }`, and that every
     /// stacked slot is an unattached, un-named token on the battlefield.
     fn check_stacks(&self) -> Result<(), Violation> {
@@ -274,32 +295,8 @@ impl<L: Layout> State<L> {
             return Ok(());
         }
         let mut forbidden = self.memos.names();
-        // A carried object, delayed trigger or target names one incarnation of a slot: once that
-        // object is gone (see CR 400.7: "An object that moves from one zone to another becomes a
-        // new object with no memory of, or relation to, its previous existence."), a token made
-        // later in the same slot is not named, and may be a stack. A delayed trigger that
-        // returns exiled objects "until" something happens, for one, outlives a token it
-        // exiled, which ceased to exist.
-        for row in self.carried_objects.iter() {
-            if self.is_current(row.object) {
-                forbidden.insert(row.object.slot);
-            }
-        }
-        for trigger in self.delayed.iter() {
-            for r in trigger.object_references() {
-                if self.is_current(r) {
-                    forbidden.insert(r.slot);
-                }
-            }
-        }
-        for entry in self.stack.iter() {
-            for target in entry.targets.iter() {
-                if let Some(r) = target.as_object()
-                    && self.is_current(r)
-                {
-                    forbidden.insert(r.slot);
-                }
-            }
+        for slot in self.current_slots(self.individual_token_references()) {
+            forbidden.insert(slot);
         }
         for &slot in self.battlefield() {
             let o = self.object(slot);

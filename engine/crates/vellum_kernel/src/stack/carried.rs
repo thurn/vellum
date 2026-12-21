@@ -313,11 +313,14 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn carried_group(&self, info: TriggerInfo<L>) -> Bitboard<L::Slot> {
-        self.carried_objects
+        let group = self
+            .carried_objects
             .iter()
-            .filter(|row| row.group == info.subject && self.is_current(row.object))
-            .fold(Bitboard::EMPTY, |all, row| {
-                all | self.exiled_together(row.object.slot)
+            .filter(|row| row.group == info.subject)
+            .map(|row| row.object);
+        self.current_slots(group)
+            .fold(Bitboard::EMPTY, |all, slot| {
+                all | self.exiled_together(slot)
             })
     }
 

@@ -374,14 +374,7 @@ fn unstacked_hash_unchanged_and_stacked_hash_differs() {
     assert_eq!(s1.signature(slot), s2.signature(slot));
 }
 
-#[test]
-fn invariants_catch_named_stacked_token() {
-    let (t, mut s) = dealt_large();
-    let card = LargeCardIx::FIRST;
-    let slot = make_battlefield_stack(&t, &mut s, Seat::P0, 5, Copiable::of_card(card));
-    s.check_invariants(&t).unwrap();
-
-    // Targeting the stacked token makes it `named()`, which violates stacked invariants.
+fn target_token(s: &mut State<Large>, slot: LargeSlot) {
     let mut entry = StackEntry::<Large>::new(StackItem::Triggered {
         of: AbilityRef::default(),
         info: TriggerInfo::default(),
@@ -390,6 +383,35 @@ fn invariants_catch_named_stacked_token() {
         .targets
         .push(Target::object(SpecIx::new(0), s.object_ref(slot)));
     s.put_on_stack(&mut Sink::off(), entry).unwrap();
+}
+
+#[test]
+fn a_stale_target_does_not_name_a_stack_made_in_its_slot() {
+    let (t, mut s) = dealt_large();
+    let card = LargeCardIx::FIRST;
+    let token = make_battlefield_stack(&t, &mut s, Seat::P0, 1, Copiable::of_card(card));
+    target_token(&mut s, token);
+    s.move_object(&mut Sink::off(), token, Zone::Exile, Place::Top)
+        .unwrap();
+    s.cease_to_exist(token).unwrap();
+    let stack = make_battlefield_stack(&t, &mut s, Seat::P0, 2, Copiable::of_card(card));
+    assert_eq!(stack, token, "the new stack reuses the freed pool slot");
+    assert!(
+        s.named().contains(stack),
+        "candidate grouping still sees the slot"
+    );
+    s.check_invariants(&t).unwrap();
+}
+
+#[test]
+fn invariants_catch_named_stacked_token() {
+    let (t, mut s) = dealt_large();
+    let card = LargeCardIx::FIRST;
+    let slot = make_battlefield_stack(&t, &mut s, Seat::P0, 5, Copiable::of_card(card));
+    s.check_invariants(&t).unwrap();
+
+    // A current target must have been separated from the other tokens.
+    target_token(&mut s, slot);
     assert!(s.check_invariants(&t).is_err());
 }
 
@@ -491,14 +513,13 @@ fn a_stale_carried_object_does_not_name_a_stack_made_in_its_slot() {
     group.insert(second);
     s.delay_trigger(&mut Sink::off(), AbilityRef::default(), 0, group, None)
         .unwrap();
-    assert!(
-        !s.carried_objects.is_empty(),
-        "a multi-object delayed trigger records carried_objects rows"
-    );
+    let info = s.delayed()[0].info;
+    assert_eq!(s.carried_group(info), group);
     s.move_object(&mut Sink::off(), second, Zone::Exile, Place::Top)
         .unwrap();
     s.cease_to_exist(second).unwrap();
     let stack = make_battlefield_stack(&t, &mut s, Seat::P0, 2, Copiable::of_card(card));
     assert_eq!(stack, second, "the new stack reuses the freed pool slot");
+    assert_eq!(s.carried_group(info), Bitboard::single(first));
     s.check_invariants(&t).unwrap();
 }

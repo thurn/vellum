@@ -262,9 +262,13 @@ fixed in the same session. Newest first.
   matched delayed triggers and stack targets by slot alone, though every use of
   those references checks the incarnation (`State::current`), and
   `cease_to_exist` documents that they go stale. The invariant now counts only
-  those that name the current incarnation. Guard:
+  those that name the current incarnation. Guard: `individual_token_references`
+  yields `ObjectRef` values for carried objects, delayed triggers and targets.
+  `State::current_slots` checks each incarnation before the invariant sees a slot.
+  The tests `a_stale_target_does_not_name_a_stack_made_in_its_slot` and
   `a_stale_delayed_trigger_does_not_name_a_stack_made_in_its_slot` in
-  `vellum_kernel/src/stacks/tests.rs`, and seed 31 of the Commander rollouts.
+  `vellum_kernel/src/stacks/tests.rs` cover slot reuse, as does seed 31 of the
+  Commander rollouts.
   The other things the invariant forbids (attachments, combat, memos) name slots
   that are live by construction.
 
@@ -273,11 +277,12 @@ fixed in the same session. Newest first.
   an `ObjectRef` in `State::carried_objects` after one carried token ceased to
   exist and its pool slot was freed. When a new stack of tokens reused that
   slot, `check_stacks` inserted `row.object.slot` without checking
-  `self.is_current(row.object)`, even though `carried_group` already filters by
-  `self.is_current(row.object)`. The invariant now counts only `carried_objects`
-  rows that name the current incarnation. Guard:
+  `self.is_current(row.object)`, even though `carried_group` already checked
+  the incarnation. Guard: `carried_group` and `check_stacks` now both use
+  `State::current_slots`. The test
   `a_stale_carried_object_does_not_name_a_stack_made_in_its_slot` in
-  `vellum_kernel/src/stacks/tests.rs`.
+  `vellum_kernel/src/stacks/tests.rs` checks that the group keeps the surviving
+  token and the invariant accepts the new stack.
 
 - **Host game failed in the installed app after a fix that claimed to repair
   it.** This is a client and process bug, kept here because the class it belongs
