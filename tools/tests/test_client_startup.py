@@ -4,6 +4,7 @@ charging the software GPU driver's work apart, and holding the rest to its limit
 import shlex
 import shutil
 import subprocess
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
@@ -559,3 +560,195 @@ def test_count_builds_keep_incremental_state_across_a_dependency_edit(
         if caches:
             assert caches == found
         caches = found
+
+
+def test_measure_uses_delta_for_small_changes_and_recovers_safely(
+    tmp_path: Path, bash_executable: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """End-to-end `startup.measure()` fixture: cold full sync, warm reuse, one-file delta,
+    deletions-only delta, invalidation by another guest command, and lock-race fallback to full
+    sync. Reports transfer bytes and stage costs via `bench.log` without any timing gate.
+    """
+    repo = tmp_path / "repo"
+    for rel, content in {
+        "Cargo.toml": "[workspace]\n",
+        "Cargo.lock": "# lock\n",
+        "engine/lib.rs": "pub fn f() -> u32 { 1 }\n",
+        "engine/drop.rs": "pub fn drop_me() {}\n",
+        "client/main.rs": "fn main() {}\n",
+        "data/client/corpus.txt": "record-line\n" * 400,
+        "docs/sample-decks/deck.txt": "4 Island\n" * 200,
+    }.items():
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"], cwd=repo, check=True
+    )
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo, check=True)
+
+    home: Path = tmp_path / "home"
+    home.mkdir()
+    cache: Path = tmp_path / "cache"
+    callgrind_fixture = home / "callgrind.fixture"
+    callgrind_fixture.write_text(CALLGRIND)
+    builds_log = home / "builds.log"
+    counts_log = home / "counts.log"
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    fake_valgrind = bin_dir / "valgrind"
+    fake_valgrind.write_text(f"""#!/bin/sh
+out_file=""
+for arg in "$@"; do
+  case "$arg" in
+    --callgrind-out-file=*) out_file="${{arg#--callgrind-out-file=}}" ;;
+  esac
+done
+echo "count $*" >> {counts_log}
+cp {callgrind_fixture} "${{out_file}}-01"
+echo "first frame shown"
+""")
+    fake_valgrind.chmod(0o755)
+
+    rsync_shim = (
+        "rsync() {\n"
+        '  if [ "$3" = "--delete" ]; then\n'
+        '    rm -rf "$5" && mkdir -p "$5" && cp -R "$4/." "$5"\n'
+        "  else\n"
+        '    mkdir -p "$4" && cp -R "$3/." "$4"\n'
+        "  fi\n"
+        "}\n"
+        if shutil.which("rsync") is None
+        else ""
+    )
+    stubs = f"""export HOME={shlex.quote(str(home))}
+export PATH="{bin_dir}:$PATH"
+{rsync_shim}rustc() {{ echo "rustc 1.94.0-test"; }}
+cargo() {{
+  echo "build $*" >> {builds_log}
+  mkdir -p "$CARGO_TARGET_DIR/release"
+  cat > "$CARGO_TARGET_DIR/release/vellum" <<'EOF'
+#!/bin/sh
+echo "first frame shown"
+EOF
+  chmod +x "$CARGO_TARGET_DIR/release/vellum"
+}}
+"""
+
+    monkeypatch.setattr(source.repo_paths, "REPO", repo)
+    monkeypatch.setattr(source, "manifest_cache_dir", lambda: cache)
+    monkeypatch.setattr(source.system, "WINDOWS", False)
+    monkeypatch.setattr(source.vm_host, "LIMA_HOST_CWD", str(home))
+    monkeypatch.setattr(source.vm_host, "shell_host_cwd", lambda: str(home))
+    monkeypatch.setattr(
+        source.bench,
+        "vm_command",
+        lambda script_body, _vm, _wd: [bash_executable, "-c", stubs + script_body],
+    )
+    monkeypatch.setattr(startup.vm, "start", lambda: 0)
+    monkeypatch.setattr(startup.bench, "toolchain", lambda: "1.94.0")
+    monkeypatch.setattr(startup.bench, "locked", lambda body, **_kw: body)
+    monkeypatch.setattr(
+        startup.vm, "provision_script", lambda _ch: "set -euo pipefail\n"
+    )
+    monkeypatch.setattr(
+        startup.counts, "runtime_script", lambda _ch: "echo 'runtime arch=test'\n"
+    )
+    monkeypatch.setattr(startup.vm, "JOBS_SCRIPT", "export CARGO_BUILD_JOBS=2\n")
+    monkeypatch.setattr(startup.vm, "LAVAPIPE_SCRIPT", "")
+
+    logs: list[str] = []
+    monkeypatch.setattr(startup.bench, "log", logs.append)
+
+    def _transfer_field(log_line: str, key: str) -> str:
+        for token in log_line.split():
+            if token.startswith(f"{key}="):
+                return token.split("=", 1)[1]
+        raise AssertionError(f"missing {key}= in {log_line!r}")
+
+    # 1. Cold run: full sync transmits all 7 files, compiles once, warms, counts.
+    r0 = startup.measure()
+    assert r0 is not None and r0[1] == startup.Startup(total=3100, driver=2000)
+    cold_log = logs[-1]
+    assert _transfer_field(cold_log, "sync") == "full"
+    cold_files = int(_transfer_field(cold_log, "files"))
+    cold_bytes = int(_transfer_field(cold_log, "bytes"))
+    assert cold_files == 7 and cold_bytes > 0
+    assert "sources=" in cold_log and "compile=" in cold_log and "count=" in cold_log
+    assert len(builds_log.read_text().splitlines()) == 1
+
+    # 2. Warm run (unchanged): reuses sources and binary, 0 files / 0 bytes transferred.
+    r0_warm = startup.measure()
+    assert r0_warm is not None and r0_warm[1] == startup.Startup(
+        total=3100, driver=2000
+    )
+    warm_log = logs[-1]
+    assert _transfer_field(warm_log, "sync") == "reuse"
+    assert int(_transfer_field(warm_log, "files")) == 0
+    assert int(_transfer_field(warm_log, "bytes")) == 0
+    assert len(builds_log.read_text().splitlines()) == 1
+
+    # 3. One-file local edit: delta sends only 1 file and far fewer bytes than full sync.
+    (repo / "data" / "client" / "corpus.txt").write_text(
+        "record-line\n" * 400 + "one-edit\n"
+    )
+    r1 = startup.measure()
+    assert r1 is not None and r1[1] == startup.Startup(total=3100, driver=2000)
+    delta_log = logs[-1]
+    assert _transfer_field(delta_log, "sync") == "delta"
+    assert int(_transfer_field(delta_log, "files")) == 1
+    assert int(_transfer_field(delta_log, "del")) == 0
+    delta_bytes = int(_transfer_field(delta_log, "bytes"))
+    assert 0 < delta_bytes < cold_bytes
+    assert (
+        (home / "client-source" / "data" / "client" / "corpus.txt")
+        .read_text()
+        .endswith("one-edit\n")
+    )
+    assert len(builds_log.read_text().splitlines()) == 2
+
+    # 4. Deletions-only change: delta sends 0 files and 0 bytes, deletes the file on guest.
+    (repo / "engine" / "drop.rs").unlink()
+    r2 = startup.measure()
+    assert r2 is not None and r2[1] == startup.Startup(total=3100, driver=2000)
+    del_log = logs[-1]
+    assert _transfer_field(del_log, "sync") == "delta"
+    assert int(_transfer_field(del_log, "files")) == 0
+    assert int(_transfer_field(del_log, "del")) == 1
+    assert int(_transfer_field(del_log, "bytes")) == 0
+    assert not (home / "client-source" / "engine" / "drop.rs").exists()
+
+    # 5. Another guest command invalidates the shared stamp -> safe fallback to full sync.
+    (home / "client-source.digest").unlink()
+    (repo / "engine" / "lib.rs").write_text("pub fn f() -> u32 { 2 }\n")
+    r3 = startup.measure()
+    assert r3 is not None and r3[1] == startup.Startup(total=3100, driver=2000)
+    assert _transfer_field(logs[-1], "sync") == "full"
+    assert (
+        home / "client-source" / "engine" / "lib.rs"
+    ).read_text() == "pub fn f() -> u32 { 2 }\n"
+
+    # 6. Lock race between probe and delta: stamp changes before delta runs -> delta->full.
+    (repo / "engine" / "lib.rs").write_text("pub fn f() -> u32 { 3 }\n")
+    real_run_with_files: Callable[[str, Sequence[str]], source.StreamRun] = (
+        source.run_with_files_measured
+    )
+
+    def race_before_delta(
+        script_body: str, files: Sequence[str], **kwargs: object
+    ) -> source.StreamRun:
+        (home / "client-source.digest").write_text("raced-by-other-command\n")
+        return real_run_with_files(script_body, files)
+
+    monkeypatch.setattr(source, "run_with_files_measured", race_before_delta)
+    r4 = startup.measure()
+    assert r4 is not None and r4[1] == startup.Startup(total=3100, driver=2000)
+    assert _transfer_field(logs[-1], "sync") == "delta->full"
+    assert (
+        home / "client-source" / "engine" / "lib.rs"
+    ).read_text() == "pub fn f() -> u32 { 3 }\n"
+    assert len(counts_log.read_text().splitlines()) == 6

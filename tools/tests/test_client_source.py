@@ -338,3 +338,325 @@ def test_take_in_script_updates_changed_deletes_removed_and_stamps_digest(
         timeout=60,
     )
     assert not (home / "client-source.digest").exists()
+
+
+def _rsync_shim() -> str:
+    if shutil.which("rsync") is not None:
+        return ""
+    return (
+        "rsync() {\n"
+        '  if [ "$3" = "--delete" ]; then\n'
+        '    rm -rf "$5" && mkdir -p "$5" && cp -R "$4/." "$5"\n'
+        "  else\n"
+        '    mkdir -p "$4" && cp -R "$3/." "$4"\n'
+        "  fi\n"
+        "}\n"
+    )
+
+
+def _tree_snapshot(root: Path) -> dict[str, bytes]:
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
+
+
+def _pack_files(root: Path, files: list[str]) -> bytes:
+    return subprocess.run(
+        ["tar", "-c", "-f", "-", "-C", str(root), *files],
+        check=True,
+        capture_output=True,
+    ).stdout
+
+
+def test_manifest_cache_validates_digest_and_rejects_tampering(tmp_path: Path) -> None:
+    """Saved manifests reload only when their recomputed digest and paths validate, and the
+    cache prunes entries past `MANIFEST_CACHE_LIMIT`."""
+    cache = tmp_path / "cache"
+    files = {"Cargo.toml": "wf:100644:aaa", "engine/lib.rs": "g:100644:bbb"}
+    digest = source.manifest_digest(files)
+    manifest = source.SourceManifest(digest=digest, files=files)
+
+    saved = source.save_manifest(manifest, cache_dir=cache)
+    assert saved is not None and saved.is_file()
+    assert source.load_manifest(digest, cache_dir=cache) == manifest
+
+    # Tampering with a file token invalidates the manifest.
+    saved.write_text(saved.read_text().replace("bbb", "ccc"), encoding="utf-8")
+    assert source.load_manifest(digest, cache_dir=cache) is None
+
+    # Unsafe paths or invalid JSON are rejected.
+    saved.write_text("{not-json", encoding="utf-8")
+    assert source.load_manifest(digest, cache_dir=cache) is None
+    assert source.load_manifest("../escape", cache_dir=cache) is None
+
+    # Pruning retains at most MANIFEST_CACHE_LIMIT manifests.
+    for i in range(source.MANIFEST_CACHE_LIMIT + 3):
+        entry_files = {"Cargo.toml": f"wf:100644:{i:04d}"}
+        entry = source.SourceManifest(
+            digest=source.manifest_digest(entry_files), files=entry_files
+        )
+        assert source.save_manifest(entry, cache_dir=cache) is not None
+    kept = list(cache.glob(f"{source.MANIFEST_CACHE_PREFIX}*.json"))
+    assert len(kept) == source.MANIFEST_CACHE_LIMIT
+
+
+def test_delta_sync_matches_full_sync_for_additions_removals_and_local_edits(
+    tmp_path: Path, bash_executable: str
+) -> None:
+    """Delta sync transmits only changed files for a one-file edit and produces a guest tree
+    byte-identical to a full sync across local edits, untracked additions, and removals.
+    """
+    repo = tmp_path / "repo"
+    for rel, content in {
+        "Cargo.toml": "[workspace]\n",
+        "Cargo.lock": "# lock\n",
+        "engine/lib.rs": "pub fn one() -> u32 { 1 }\n",
+        "engine/obsolete/old.rs": "pub fn old() {}\n",
+        "client/main.rs": "fn main() {}\n",
+        "data/client/corpus.txt": "line-1\n" * 200,
+        "docs/sample-decks/a.txt": "4 Island\n" * 100,
+    }.items():
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"], cwd=repo, check=True
+    )
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo, check=True)
+
+    m0 = source.source_manifest(repo)
+    shell = 'export HOME="$PWD"\nset -e\n' + _rsync_shim()
+
+    home_delta = tmp_path / "home-delta"
+    home_delta.mkdir()
+    full_archive_0 = _pack_files(repo, sorted(m0.files))
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_script(m0.digest)),
+        ],
+        input=full_archive_0,
+        cwd=home_delta,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    unchanged_path = home_delta / "client-source" / "docs" / "sample-decks" / "a.txt"
+    unchanged_mtime_before = unchanged_path.stat().st_mtime_ns
+
+    # 1. One-file local edit transmits only that 1 file, far fewer files and bytes than full sync.
+    (repo / "data" / "client" / "corpus.txt").write_text("line-1\n" * 200 + "edited\n")
+    m1 = source.source_manifest(repo)
+    delta1 = source.diff_manifests(m0, m1)
+    assert delta1.changed == ("data/client/corpus.txt",)
+    assert delta1.deleted == ()
+    assert source.can_use_delta(delta1, len(m1.files))
+
+    delta_archive_1 = _pack_files(repo, list(delta1.changed))
+    full_archive_1 = _pack_files(repo, sorted(m1.files))
+    assert len(delta1.changed) < len(m1.files)
+    assert len(delta_archive_1) < len(full_archive_1)
+
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell
+            + source.stream_script(
+                source.take_in_delta_script(m0.digest, m1.digest, delta1.deleted)
+            ),
+        ],
+        input=delta_archive_1,
+        cwd=home_delta,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    assert (home_delta / "client-source.digest").read_text().strip() == m1.digest
+    assert unchanged_path.stat().st_mtime_ns == unchanged_mtime_before
+
+    # 2. Combined local edit, untracked addition, and tracked removal.
+    (repo / "engine" / "lib.rs").write_text("pub fn one() -> u32 { 2 }\n")
+    added = repo / "client" / "new_dir" / "extra.rs"
+    added.parent.mkdir(parents=True)
+    added.write_text("pub fn extra() {}\n")
+    (repo / "engine" / "obsolete" / "old.rs").unlink()
+
+    m2 = source.source_manifest(repo)
+    delta2 = source.diff_manifests(m1, m2)
+    assert set(delta2.changed) == {"client/new_dir/extra.rs", "engine/lib.rs"}
+    assert delta2.deleted == ("engine/obsolete/old.rs",)
+
+    delta_archive_2 = _pack_files(repo, list(delta2.changed))
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell
+            + source.stream_script(
+                source.take_in_delta_script(m1.digest, m2.digest, delta2.deleted)
+            ),
+        ],
+        input=delta_archive_2,
+        cwd=home_delta,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+
+    # Compare byte-for-byte with a fresh full sync of the exact same working tree.
+    home_full = tmp_path / "home-full"
+    home_full.mkdir()
+    full_archive_2 = _pack_files(repo, sorted(m2.files))
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_script(m2.digest)),
+        ],
+        input=full_archive_2,
+        cwd=home_full,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    assert _tree_snapshot(home_delta / "client-source") == _tree_snapshot(
+        home_full / "client-source"
+    )
+    assert not (home_delta / "client-source" / "engine" / "obsolete").exists()
+    assert (home_delta / "client-source.digest").read_text().strip() == m2.digest
+
+
+def test_delta_sync_recovers_from_interruption_mismatched_stamp_and_other_command(
+    tmp_path: Path, bash_executable: str
+) -> None:
+    """Delta sync refuses a mismatched stamp, leaves no stamp after an interrupted stream,
+    supports deletions-only updates without a tar stream, and is invalidated when another guest
+    command replaces sources."""
+    home = tmp_path / "home"
+    home.mkdir()
+    shell = 'export HOME="$PWD"\nset -e\n' + _rsync_shim()
+
+    stage1 = tmp_path / "stage1"
+    (stage1 / "engine").mkdir(parents=True)
+    (stage1 / "engine" / "keep.rs").write_text("v1\n")
+    (stage1 / "engine" / "drop.rs").write_text("drop\n")
+    archive1 = _pack_files(stage1, ["engine/keep.rs", "engine/drop.rs"])
+
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_script("d1")),
+        ],
+        input=archive1,
+        cwd=home,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+
+    stage2 = tmp_path / "stage2"
+    (stage2 / "engine").mkdir(parents=True)
+    (stage2 / "engine" / "keep.rs").write_text("v2\n")
+    delta_archive = _pack_files(stage2, ["engine/keep.rs"])
+
+    # 1. Mismatched base stamp: rejected cleanly without modifying sources or stamp.
+    mismatch = subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell
+            + source.stream_script(
+                source.take_in_delta_script(
+                    "wrong-base", "d2", on_mismatch='echo "MISMATCH"\nfalse'
+                )
+            ),
+        ],
+        input=delta_archive,
+        cwd=home,
+        capture_output=True,
+        timeout=60,
+    )
+    assert mismatch.returncode != 0
+    assert b"MISMATCH" in mismatch.stdout
+    assert (home / "client-source.digest").read_text().strip() == "d1"
+    assert (home / "client-source" / "engine" / "keep.rs").read_text() == "v1\n"
+
+    # 2. Interrupted delta transfer clears SOURCE_STAMP so no partial state is trusted.
+    interrupted = subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_delta_script("d1", "d2")),
+        ],
+        input=delta_archive[:64],
+        cwd=home,
+        capture_output=True,
+        timeout=60,
+    )
+    assert interrupted.returncode != 0
+    assert not (home / "client-source.digest").exists()
+
+    # 3. Full sync recovers cleanly, then a deletions-only delta needs no tar stream.
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_script("d1")),
+        ],
+        input=archive1,
+        cwd=home,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell
+            + source.take_in_delta_script(
+                "d1", "d2", ["engine/drop.rs"], has_stream=False
+            ),
+        ],
+        cwd=home,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    assert not (home / "client-source" / "engine" / "drop.rs").exists()
+    assert (home / "client-source.digest").read_text().strip() == "d2"
+
+    # 4. Another guest command (e.g. gpu.py's unstamped take_in_script) invalidates SOURCE_STAMP.
+    subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_script()),
+        ],
+        input=archive1,
+        cwd=home,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    assert not (home / "client-source.digest").exists()
+    after_other = subprocess.run(
+        [
+            bash_executable,
+            "-c",
+            shell + source.stream_script(source.take_in_delta_script("d2", "d3")),
+        ],
+        input=delta_archive,
+        cwd=home,
+        capture_output=True,
+        timeout=60,
+    )
+    assert after_other.returncode != 0

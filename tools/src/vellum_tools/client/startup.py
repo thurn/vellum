@@ -28,8 +28,10 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import subprocess
 import sys
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import cast
 
@@ -40,6 +42,8 @@ PROGRAM = "vellum"
 CHECK_KEY = "instructions"
 BUILD_STAMP = f"{counts.TARGET}/.vellum-startup-stamp"
 SOURCES_MISMATCH = "startup-sources-mismatch"
+SOURCES_BASE = "startup-sources-base"
+SOURCES_SYNCED = "startup-sources-synced"
 PHASE_NAMES: tuple[str, ...] = (
     "lock",
     "provision",
@@ -68,6 +72,16 @@ class Startup:
     def instructions(self) -> int:
         """What the limit holds: the instructions outside the driver."""
         return self.total - self.driver
+
+
+@dataclass(frozen=True)
+class TransferSummary:
+    """How [`measure`] synchronized guest sources and how many files and bytes it transmitted."""
+
+    mode: str
+    files: int
+    deletions: int
+    bytes_sent: int
 
 
 def self_costs(text: str) -> dict[str, int]:
@@ -153,13 +167,17 @@ def script(
     wait: bool = True,
     source_digest: str | None = None,
     send_sources: bool = True,
+    base_digest: str | None = None,
+    deletions: Sequence[str] = (),
+    has_stream: bool = True,
 ) -> str:
-    """Provisions the machine, takes in the sources (or verifies [`source.SOURCE_STAMP`] matches
-    `source_digest` when `send_sources` is false), builds the app with `tools` (reusing the
-    existing binary when [`BUILD_STAMP`] matches `source_digest`, the guest's `rustc`, and the
-    build command), warms Mesa's shader cache, runs the app once under Callgrind to its first
-    frame, and prints the runtime lines and `startup-file <path>` followed by the main thread's
-    output file."""
+    """Provisions the machine, takes in the sources (full tar sync, incremental delta against
+    `base_digest`, or verifying [`source.SOURCE_STAMP`] matches `source_digest` when
+    `send_sources` is false), builds the app with `tools` (reusing the existing binary when
+    [`BUILD_STAMP`] matches `source_digest`, the guest's `rustc`, and the build command), warms
+    Mesa's shader cache, runs the app once under Callgrind to its first frame, and prints the
+    runtime lines and `startup-file <path>` followed by the main thread's output file.
+    """
     channel = bench.toolchain()
     build = counts.release_build(channel) + [
         "-p",
@@ -196,13 +214,35 @@ def script(
 }
 _startup_mark lock
 """
-    if send_sources:
-        sync_block = source.take_in_script(source_digest)
+    if base_digest is not None:
+        assert source_digest is not None
+        on_mismatch = f'echo "{SOURCES_MISMATCH}"\n_startup_mark done\nfalse'
+        sync_block = (
+            source.take_in_delta_script(
+                base_digest,
+                source_digest,
+                deletions,
+                has_stream=has_stream,
+                on_mismatch=on_mismatch,
+            )
+            + f"printf '{SOURCES_SYNCED} %s\\n' {shlex.quote(source_digest)}\n"
+        )
+    elif send_sources:
+        synced = (
+            f"printf '{SOURCES_SYNCED} %s\\n' {shlex.quote(source_digest)}\n"
+            if source_digest is not None
+            else ""
+        )
+        sync_block = source.take_in_script(source_digest) + synced
     else:
         assert source_digest is not None
         sync_block = (
             f"if ! ( {source.sources_match_condition(source_digest)} ); then\n"
+            f"  if [ -d {source.SOURCE} ] && [ -f {source.SOURCE_STAMP} ]; then\n"
+            f"    printf '{SOURCES_BASE} %s\\n' \"$(cat {source.SOURCE_STAMP})\"\n"
+            "  fi\n"
             f'  echo "{SOURCES_MISMATCH}"\n'
+            "  _startup_mark done\n"
             "  false\n"
             "fi\n"
             'echo "startup: reusing synced sources" >&2\n'
@@ -302,19 +342,54 @@ def parse_phases(stdout: str) -> dict[str, float]:
     return phases
 
 
+def parse_base_digest(stdout: str) -> str | None:
+    """The guest's last stamped source digest reported before `startup-file`, or `None`."""
+    prefix = f"{SOURCES_BASE} "
+    for line in stdout.splitlines():
+        if line.startswith("startup-file "):
+            break
+        if line.startswith(prefix):
+            value = line.removeprefix(prefix).strip()
+            if value:
+                return value
+    return None
+
+
+def sources_synced(stdout: str, digest: str) -> bool:
+    """True when the guest confirmed [`source.SOURCE_STAMP`] was written for `digest`."""
+    expected = f"{SOURCES_SYNCED} {digest}"
+    for line in stdout.splitlines():
+        if line.startswith("startup-file "):
+            break
+        if line.strip() == expected:
+            return True
+    return False
+
+
 def format_phases(
     phases: dict[str, float],
     *,
     vm_start: float | None = None,
     total: float | None = None,
+    transfer: TransferSummary | None = None,
 ) -> str:
-    """Format phase timings into a single log line."""
+    """Format phase timings (and optional source transfer stats) into a single log line."""
     parts = [f"{name}={phases[name]:.2f}s" for name in PHASE_NAMES if name in phases]
     if vm_start is not None:
         parts.insert(0, f"vm_start={vm_start:.2f}s")
     if total is not None:
         parts.append(f"total={total:.2f}s")
+    if transfer is not None:
+        parts.append(
+            f"sync={transfer.mode} files={transfer.files}"
+            f" del={transfer.deletions} bytes={transfer.bytes_sent}"
+        )
     return "startup phases: " + " ".join(parts)
+
+
+def _accumulate_phases(target: dict[str, float], addition: dict[str, float]) -> None:
+    for name, seconds in addition.items():
+        target[name] = target.get(name, 0.0) + seconds
 
 
 def parse(stdout: str) -> Startup | None:
@@ -332,24 +407,94 @@ def measure(*, wait: bool = True) -> tuple[str, Startup] | None:
         return None
     vm_start_s = time.monotonic() - t0
     digest = source.source_digest()
-    run = source.run_without_sources(
+    run: subprocess.CompletedProcess[str] | None = source.run_without_sources(
         script(wait=wait, source_digest=digest, send_sources=False)
     )
-    probe: dict[str, float] = {}
+    prior_phases: dict[str, float] = {}
+    transfer = TransferSummary("reuse", 0, 0, 0)
+    target_manifest: source.SourceManifest | None = None
+
     if run.returncode != 0 and SOURCES_MISMATCH in run.stdout.splitlines():
-        # A changed revision takes the lock twice. The first wait can be the longer one.
-        probe = parse_phases(run.stdout)
-        run = source.run_with_sources(
-            script(wait=wait, source_digest=digest, send_sources=True)
-        )
+        # A changed revision takes the lock more than once. Account for every wait.
+        _accumulate_phases(prior_phases, parse_phases(run.stdout))
+        base_digest = parse_base_digest(run.stdout)
+        delta_attempted = False
+        delta_resolved = False
+
+        if base_digest is not None:
+            base_manifest = source.load_manifest(base_digest)
+            if base_manifest is not None:
+                candidate = source.source_manifest()
+                if candidate.digest == digest:
+                    target_manifest = candidate
+                    delta = source.diff_manifests(base_manifest, target_manifest)
+                    if source.can_use_delta(delta, len(target_manifest.files)):
+                        delta_attempted = True
+                        delta_script = script(
+                            wait=wait,
+                            source_digest=digest,
+                            send_sources=True,
+                            base_digest=base_digest,
+                            deletions=delta.deleted,
+                            has_stream=bool(delta.changed),
+                        )
+                        if delta.changed:
+                            stream_run = source.run_with_files_measured(
+                                delta_script, delta.changed
+                            )
+                            run = stream_run.result
+                            transfer = TransferSummary(
+                                "delta",
+                                stream_run.files_sent,
+                                len(delta.deleted),
+                                stream_run.bytes_sent,
+                            )
+                        else:
+                            run = source.run_without_sources(delta_script)
+                            transfer = TransferSummary(
+                                "delta", 0, len(delta.deleted), 0
+                            )
+                        if (
+                            run is not None
+                            and run.returncode != 0
+                            and SOURCES_MISMATCH in run.stdout.splitlines()
+                        ):
+                            _accumulate_phases(prior_phases, parse_phases(run.stdout))
+                        else:
+                            delta_resolved = True
+
+        if not delta_resolved:
+            source.reset_last_transfer_stats()
+            run = source.run_with_sources(
+                script(wait=wait, source_digest=digest, send_sources=True)
+            )
+            full_files, full_bytes = source.last_transfer_stats()
+            if delta_attempted:
+                transfer = TransferSummary(
+                    "delta->full",
+                    transfer.files + full_files,
+                    transfer.deletions,
+                    transfer.bytes_sent + full_bytes,
+                )
+            else:
+                transfer = TransferSummary("full", full_files, 0, full_bytes)
+
     total_s = time.monotonic() - t0
     if run is None:
         return None
+    if sources_synced(run.stdout, digest):
+        if target_manifest is None:
+            candidate = source.source_manifest()
+            if candidate.digest == digest:
+                target_manifest = candidate
+        if target_manifest is not None:
+            source.save_manifest(target_manifest)
     phases = parse_phases(run.stdout)
-    for name, seconds in probe.items():
-        phases[name] = phases.get(name, 0.0) + seconds
+    _accumulate_phases(phases, prior_phases)
     if phases:
-        bench.log(format_phases(phases, vm_start=vm_start_s, total=total_s))
+        bench.log(
+            format_phases(phases, vm_start=vm_start_s, total=total_s, transfer=transfer)
+        )
     if run.returncode != 0:
         sys.stderr.write(run.stdout)
         failed_in = last_phase(run.stdout)

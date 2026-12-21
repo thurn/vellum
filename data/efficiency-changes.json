@@ -2940,5 +2940,10 @@
     "label": "Replay visibility checks stop picking cell centres once the exposed area proves a card is visible, cutting picks from 1,736,669 to 759,806 across eight recordings in two layouts and reducing total CPU from 15.89 to 15.74 seconds over 20 paired runs of the sparse schedule.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Client startup counts (`source_manifest`, `diff_manifests`, `take_in_delta_script`, and `run_with_files_measured` in `tools/src/vellum_tools/client/source.py`, wired into `startup.script` and `startup.measure` in `tools/src/vellum_tools/client/startup.py`) now cache a digest-validated source manifest after each confirmed guest sync and stream only changed or added files plus explicit deletions against the guest's exact `SOURCE_STAMP` under the existing guest lock, updating only the incoming delta with `rsync -r --checksum` (without `--delete`) and falling back to full sync whenever the base cannot be proven or a stamp changes mid-flight. On a 7-file local fixture, a one-file edit dropped from `sync=full files=7 bytes=20480` (`total=0.79s`) to `sync=delta files=1 bytes=10240` (`total=0.29s`), a one-file deletion ran with `sync=delta files=0 del=1 bytes=0` (`total=0.22s`), and warm reuse stayed at `sync=reuse files=0 bytes=0` (`total=0.15s`).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
