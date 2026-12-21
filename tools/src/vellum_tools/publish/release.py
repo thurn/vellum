@@ -44,7 +44,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import http.client
-import json
 import os
 import shutil
 import subprocess
@@ -70,12 +69,13 @@ from . import (
     patches,
     symbols as symbols_module,
 )
-from .installers import IMMUTABLE, LATEST_CACHE_CONTROL, latest_key
+from .installers import IMMUTABLE, host_key, latest_key, write_host
 from .manifest import FileEntry
 from .store import MemoryStore, Store
 
 MACOS: str = "macos-arm64"
 PLATFORMS: tuple[str, ...] = (MACOS, pack_linux.PLATFORM)
+ALL_PLATFORMS: str = "all"
 # A recent macOS publish left 1.9 GB of newly modified target files and 0.51 GB of output.
 # Allow for rebuilding the full 8.1 GB target as well as linking and packaging overhead.
 PUBLISH_MIN_FREE_GB = 12.0
@@ -386,31 +386,13 @@ def put_file(
     return True
 
 
-def host_key(platform: str) -> str:
-    return f"installers/{platform}/host.json"
-
-
 def read_host(
     store: Store, platform: str
 ) -> tuple[manifest.HostRelease, list[FileEntry]] | None:
-    """The last host recorded in `host.json` and its files, or None before the first offer."""
-    found = store.get(host_key(platform))
-    if found is None:
-        return None
     try:
-        raw = json.loads(found[0])
-        release = manifest.HostRelease(
-            raw["serial"], raw["commit"], tuple(raw["interface"])
-        )
-        listed = [
-            FileEntry(
-                f["path"], f["sha256"], f["size"], manifest.HOST_GROUP, f.get("zst")
-            )
-            for f in raw["files"]
-        ]
-    except (ValueError, KeyError, TypeError) as e:
-        raise Stop(f"{host_key(platform)} is not a host record: {e!r}") from None
-    return release, listed
+        return installers.read_host(store, platform)
+    except ValueError as e:
+        raise Stop(str(e)) from None
 
 
 def upload_host_files(store: Store, files: list[tuple[str, Path]]) -> list[FileEntry]:
@@ -425,27 +407,6 @@ def upload_host_files(store: Store, files: list[tuple[str, Path]]) -> list[FileE
             FileEntry(rel, sha256, len(data), manifest.HOST_GROUP, prepared.zst)
         )
     return listed
-
-
-def write_host(
-    store: Store, platform: str, release: manifest.HostRelease, files: list[FileEntry]
-) -> None:
-    """Records the host offer in `host.json` for later pushes."""
-    record = {
-        "serial": release.serial,
-        "commit": release.commit,
-        "interface": list(release.interface),
-        "files": [
-            {"path": e.path, "sha256": e.sha256, "size": e.size, "zst": e.zst}
-            for e in files
-        ],
-    }
-    store.put(
-        host_key(platform),
-        (json.dumps(record, indent=2) + "\n").encode(),
-        "application/json",
-        LATEST_CACHE_CONTROL,
-    )
 
 
 def publish(
@@ -687,92 +648,126 @@ def publish(
     return m
 
 
+def target_platforms(requested: str, host: str | None = None) -> tuple[str, ...]:
+    """Platforms to publish for `--platform <requested>` on `host` (`sys.platform` by default).
+    Raises `Stop` when `host` cannot publish the requested platform(s)."""
+    os_name = sys.platform if host is None else host
+    supported = (
+        PLATFORMS
+        if os_name == "darwin"
+        else (pack_linux.PLATFORM,) if os_name == "linux" else ()
+    )
+    if requested == ALL_PLATFORMS:
+        if not supported:
+            raise Stop(f"cannot publish from {os_name}")
+        return supported
+    if requested not in supported:
+        raise Stop(f"cannot publish {requested} from {os_name}")
+    return (requested,)
+
+
+def _open_publish_context(
+    args: argparse.Namespace,
+    targets: tuple[str, ...],
+    installer: bool,
+    name: str,
+) -> tuple[Store, Signer, secrets.Secrets, str, str | None] | None:
+    """Loads secrets, store, signer and Apple credentials once for all target platforms."""
+    if args.dry_run:
+        return (
+            MemoryStore(),
+            Signer(minisign.generate()),
+            secrets.fake({}),
+            pack_macos.ADHOC_IDENTITY,
+            None,
+        )
+    from .cli import open_store
+
+    identity, profile = pack_macos.ADHOC_IDENTITY, None
+    try:
+        have = secrets.load()
+        have.require("manifest_key_path")
+        if MACOS in targets:
+            have.require("apple_identity")
+            if installer:
+                have.require("apple_notary_profile")
+        store = open_store(have)
+        if store is None:
+            return None
+        signer = Signer(secret_key(Path(have.get("manifest_key_path"))))
+        if MACOS in targets:
+            identity = str(have.get("apple_identity"))
+            # A push that changes the interface may need to pack an installer too.
+            if have.has("apple_notary_profile"):
+                profile = str(have.get("apple_notary_profile"))
+            if identity == pack_macos.ADHOC_IDENTITY:
+                # The hardened host refuses a library without its Team ID.
+                print(
+                    f"{name}: apple_identity is ad hoc ('-'); use --dry-run",
+                    file=sys.stderr,
+                )
+                return None
+    except (secrets.NotConfigured, secrets.SecretsError) as e:
+        print(f"{name}: {e}", file=sys.stderr)
+        return None
+    return store, signer, have, identity, profile
+
+
 def command(args: argparse.Namespace, r: Release | None = None) -> int:
     """`vl publish push` and `vl publish installer`. Exits 1 when a secret is missing or the
     publish stopped."""
     installer = args.verb == "installer"
     name = f"publish {args.verb}"
-    if r is None:
-        if sys.platform != "darwin" and not (
-            args.platform == pack_linux.PLATFORM and sys.platform == "linux"
-        ):
-            print(
-                f"{name}: cannot publish {args.platform} from {sys.platform}",
-                file=sys.stderr,
-            )
-            return 1
-        r = Release(args.platform, paths.cache_root())
-    store: Store
-    identity, profile = pack_macos.ADHOC_IDENTITY, None
-    if args.dry_run:
-        store = MemoryStore()
-        signer = Signer(minisign.generate())
-        have = secrets.fake({})
+    if r is not None:
+        releases = [r]
+        targets = (r.platform,)
     else:
-        from .cli import open_store
-
         try:
-            have = secrets.load()
-            have.require("manifest_key_path")
-            if r.platform == MACOS:
-                have.require("apple_identity")
-                if installer:
-                    have.require("apple_notary_profile")
-            opened = open_store(have)
-            if opened is None:
-                return 1
-            store = opened
-            signer = Signer(secret_key(Path(have.get("manifest_key_path"))))
-            if r.platform == MACOS:
-                identity = str(have.get("apple_identity"))
-                # A push that changes the interface may need to pack an installer too.
-                if have.has("apple_notary_profile"):
-                    profile = str(have.get("apple_notary_profile"))
-                if identity == pack_macos.ADHOC_IDENTITY:
-                    # The hardened host refuses a library without its Team ID.
-                    print(
-                        f"{name}: apple_identity is ad hoc ('-'); use --dry-run",
-                        file=sys.stderr,
-                    )
-                    return 1
-        except (secrets.NotConfigured, secrets.SecretsError) as e:
+            targets = target_platforms(args.platform)
+        except Stop as e:
             print(f"{name}: {e}", file=sys.stderr)
             return 1
-    r.root.mkdir(parents=True, exist_ok=True)
-    try:
-        with system.file_lock(r.root / "publish.lock"):
-            published = publish(
-                r,
-                store,
-                signer,
-                have,
-                commit=args.commit,
-                installer=installer,
-                identity=identity,
-                notary_profile=profile,
-            )
-            # Only macOS has a host the canary can run, and a dry run serves no install. The
-            # canary checks that an install of the previous release updates to this one and
-            # keeps it, with the tree still checked out at the published commit.
-            if not args.dry_run and r.platform == MACOS:
-                from . import canary
-
-                if canary.run_for(r, store, published.sha, signer) != 0:
-                    print(f"{name}: the canary failed", file=sys.stderr)
-                    return 1
-    except (
-        Stop,
-        release_build.Refused,
-        manifest.ManifestError,
-        pack_ios.PackError,
-        pack_linux.PackError,
-        pack_macos.PackError,
-        symbols_module.SymbolsError,
-    ) as e:
-        print(f"{name}: stopped: {e}", file=sys.stderr)
+        releases = [Release(platform, paths.cache_root()) for platform in targets]
+    ctx = _open_publish_context(args, targets, installer, name)
+    if ctx is None:
         return 1
+    store, signer, have, identity, profile = ctx
+    resolved_sha: str | None = args.commit
+    for target in releases:
+        target.root.mkdir(parents=True, exist_ok=True)
+        try:
+            with system.file_lock(target.root / "publish.lock"):
+                published = publish(
+                    target,
+                    store,
+                    signer,
+                    have,
+                    commit=resolved_sha,
+                    installer=installer,
+                    identity=identity,
+                    notary_profile=profile,
+                )
+                resolved_sha = published.sha
+                # Only macOS has a host the canary can run, and a dry run serves no install.
+                if not args.dry_run and target.platform == MACOS:
+                    from . import canary
+
+                    if canary.run_for(target, store, published.sha, signer) != 0:
+                        print(f"{name}: the canary failed", file=sys.stderr)
+                        return 1
+        except (
+            Stop,
+            release_build.Refused,
+            manifest.ManifestError,
+            pack_ios.PackError,
+            pack_linux.PackError,
+            pack_macos.PackError,
+            symbols_module.SymbolsError,
+        ) as e:
+            print(f"{name}: stopped: {e}", file=sys.stderr)
+            return 1
     if args.dry_run:
-        r.step(
+        releases[-1].step(
             "dry run: the uploads above went to a bucket in memory; nothing left this machine"
         )
     return 0
@@ -781,16 +776,17 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
 def register(verbs: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     for verb, help_text in (
         ("push", "build staging and send it to every installed copy"),
-        (
-            "installer",
-            "push the game and host updates and upload the installer",
-        ),
+        ("installer", "push the game and host updates and upload the installers"),
     ):
         v = verbs.add_parser(verb, help=help_text)
         v.add_argument(
             "--commit", metavar="SHA", help="a commit other than origin/staging"
         )
-        v.add_argument("--platform", choices=PLATFORMS, default=PLATFORMS[0])
+        v.add_argument(
+            "--platform",
+            choices=(*PLATFORMS, ALL_PLATFORMS),
+            default=ALL_PLATFORMS,
+        )
         v.add_argument(
             "--dry-run",
             action="store_true",

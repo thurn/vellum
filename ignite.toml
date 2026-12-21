@@ -301,7 +301,7 @@ steps = ["Building", "Installing", "Launching"]
 id = "publish-push"
 label = "Push update"
 group = "Publish"
-confirm = "Publish the latest staging update to installed copies?"
+confirm = "Publish the latest staging update for all platforms to installed copies?"
 machine = "jarvis"
 command = ["just", "publish", "push"]
 
@@ -309,7 +309,7 @@ command = ["just", "publish", "push"]
 id = "publish-installer"
 label = "Publish installer"
 group = "Publish"
-confirm = "Publish the latest staging update and replace the public installer?"
+confirm = "Publish the latest staging update and replace the public installers for all platforms?"
 machine = "jarvis"
 command = ["just", "publish", "installer"]
 

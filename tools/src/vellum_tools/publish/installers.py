@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+from . import manifest
+from .manifest import FileEntry
 from .store import Store
 
 IMMUTABLE = "public, max-age=31536000, immutable"
@@ -18,11 +20,59 @@ def latest_key(platform: str) -> str:
     return f"installers/{platform}/latest.json"
 
 
+def host_key(platform: str) -> str:
+    return f"installers/{platform}/host.json"
+
+
 def write_latest(store: Store, platform: str, sha: str, serial: int, key: str) -> None:
     latest = {"platform": platform, "sha": sha, "serial": serial, "installer": key}
     store.put(
         latest_key(platform),
         (json.dumps(latest, indent=2) + "\n").encode(),
+        "application/json",
+        LATEST_CACHE_CONTROL,
+    )
+
+
+def read_host(
+    store: Store, platform: str
+) -> tuple[manifest.HostRelease, list[FileEntry]] | None:
+    """The last host recorded in `host.json` and its files, or None before the first offer."""
+    found = store.get(host_key(platform))
+    if found is None:
+        return None
+    try:
+        raw = json.loads(found[0])
+        host = manifest.HostRelease(
+            raw["serial"], raw["commit"], tuple(raw["interface"])
+        )
+        listed = [
+            FileEntry(
+                f["path"], f["sha256"], f["size"], manifest.HOST_GROUP, f.get("zst")
+            )
+            for f in raw["files"]
+        ]
+    except (ValueError, KeyError, TypeError) as e:
+        raise ValueError(f"{host_key(platform)} is not a host record: {e!r}") from None
+    return host, listed
+
+
+def write_host(
+    store: Store, platform: str, host: manifest.HostRelease, files: list[FileEntry]
+) -> None:
+    """Records the host offer in `host.json` for later pushes."""
+    record = {
+        "serial": host.serial,
+        "commit": host.commit,
+        "interface": list(host.interface),
+        "files": [
+            {"path": e.path, "sha256": e.sha256, "size": e.size, "zst": e.zst}
+            for e in files
+        ],
+    }
+    store.put(
+        host_key(platform),
+        (json.dumps(record, indent=2) + "\n").encode(),
         "application/json",
         LATEST_CACHE_CONTROL,
     )
