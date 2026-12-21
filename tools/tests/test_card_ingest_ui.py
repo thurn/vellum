@@ -4,17 +4,29 @@ sampled one in eight by the nightly sweep."""
 
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
+import shutil
 import subprocess
+from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
 
-from vellum_tools import draft
-from vellum_tools.card_ingest import driver
+from vellum_tools import cache_prune, draft
+from vellum_tools import card as card_tools
+from vellum_tools.card_ingest import checkpoint_inputs, driver
 from vellum_tools.card_ingest.report import InfrastructureError, Report
 from vellum_tools.card_ingest.steps import ui
+from vellum_tools.card_ingest.steps.ui import baseline as ui_baseline
+from vellum_tools.card_ingest.steps.ui import swept as ui_sweep
 from vellum_tools.client import corpus
+
+from .test_card_ingest import commands, lea, sources
+from .test_card_ingest_checkpoint import args, cache, run
+from .test_client_pack import encode
 
 PASSING = "Kept Bear"
 SCRIPTED = "Panicking Bear"
@@ -371,20 +383,31 @@ def test_baseline_builds_clean_client_and_reports_failures(
         ui.client_cli, "scoped_build", lambda name: built.append(name) or 0
     )
     monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
-    monkeypatch.setattr(corpus, "baseline", lambda inspector, recorder, temp: snapshot)
-    assert ui.baseline() == snapshot
+    monkeypatch.setattr(corpus, "baseline", lambda *_, keep_local: snapshot)
+    with ExitStack() as resources:
+        assert ui.baseline(resources) == snapshot
     assert built == ["client"]
 
     monkeypatch.setattr(ui.client_cli, "scoped_build", lambda _name: 1)
-    assert ui.baseline() == "the client's recorder and inspector did not build"
+    with ExitStack() as resources:
+        assert (
+            ui.baseline(resources)
+            == "the client's recorder and inspector did not build"
+        )
 
     monkeypatch.setattr(ui.client_cli, "scoped_build", lambda _name: 0)
 
-    def broken_baseline(inspector: Path, recorder: Path, temp: Path) -> Path:
+    def broken_baseline(
+        inspector: Path, recorder: Path, temp: Path, *, keep_local: bool
+    ) -> Path:
         raise ValueError('corpus.txt names 1 unknown recording, first "x/y"')
 
     monkeypatch.setattr(corpus, "baseline", broken_baseline)
-    assert ui.baseline() == 'corpus.txt names 1 unknown recording, first "x/y"'
+    with ExitStack() as resources:
+        assert (
+            ui.baseline(resources)
+            == 'corpus.txt names 1 unknown recording, first "x/y"'
+        )
 
 
 def test_build_compiles_engine_cli_and_client_replay_tools(
@@ -436,9 +459,10 @@ def test_ui_builds_request_only_inspector_and_recorder_without_tests_or_examples
     )
     monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
     snapshot = tmp_path / "signatures.bin"
-    monkeypatch.setattr(corpus, "baseline", lambda inspector, recorder, temp: snapshot)
+    monkeypatch.setattr(corpus, "baseline", lambda *_, keep_local: snapshot)
 
-    assert ui.baseline() == snapshot
+    with ExitStack() as resources:
+        assert ui.baseline(resources) == snapshot
     assert ui.build() == ""
     assert len(cargo_calls) == 2
     for args in cargo_calls:
@@ -505,3 +529,103 @@ def test_swept_reuses_provided_baseline_and_reports_card_faults(
     assert [c.name for c in passed] == [PASSING]
     assert seen_signatures == [baseline_path]
     assert failures(report) == {CRAMPED: ["layout:overlap"]}
+
+
+@pytest.mark.parametrize(
+    "event", ["cache-hit", "evicted-during-copy", "layout-failure"]
+)
+def test_ingest_keeps_clean_signatures_through_layout_pruning(
+    args: argparse.Namespace,
+    sources: card_tools.Sources,
+    tmp_path: Path,
+    own_cache: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    event: str,
+) -> None:
+    Path(args.manifest).write_text(json.dumps([PASSING]))
+    clean: bytes = b"clean corpus signatures"
+    shared: Path = corpus.client_paths.cache() / "corpus-signatures-fixture.bin"
+    shared.write_bytes(clean)
+    clean_pack: Path = shared.with_name("recordings-clean-fixture.bin")
+    draft_pack: Path = own_cache / "draft.pack"
+    draft_pack.write_bytes(encode([("kept-bear/cast", 0, "[]")]))
+    clean_recordings: list[Path] = []
+    rebuilt: list[Path] = []
+    inspected: list[Path] = []
+    monkeypatch.delenv("VELLUM_CLIENT_DATA", raising=False)
+    monkeypatch.setattr(ui.client_cli, "scoped_build", lambda _: 0)
+    monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
+    monkeypatch.setattr(corpus, "_snapshot_cache_path", lambda *_: shared)
+    monkeypatch.setattr(ui, "baseline", ui_baseline)
+    monkeypatch.setattr(ui, "swept", ui_sweep)
+
+    if event == "evicted-during-copy":
+        copy: Callable[[Path, Path], Path] = shutil.copyfile
+
+        def evict_before_copy(source: Path, destination: Path) -> Path:
+            if source == shared:
+                assert shared.is_file()
+                cache_prune.prune(own_cache, limit=0)
+                assert not clean_pack.exists()
+            return copy(source, destination)
+
+        monkeypatch.setattr(shutil, "copyfile", evict_before_copy)
+
+    def record(_: Path, *selection: str) -> Path:
+        if not selection:
+            assert lea(sources) == ["written_bear.rs"]
+            clean_recordings.append(clean_pack)
+            clean_pack.write_bytes(encode([("written-bear/cast", 0, "[]")]))
+            return clean_pack
+        assert selection == ("--cards", PASSING)
+        assert "kept_bear.rs" in lea(sources)
+        assert shared.is_file()
+        cache_prune.prune(own_cache, limit=0)
+        assert not shared.exists()
+        return draft_pack
+
+    def inspect(
+        _: Path, selected: Path, operation: str, filename: str, *windows: str
+    ) -> subprocess.CompletedProcess[str]:
+        snapshot = Path(filename)
+        if operation == "--snapshot":
+            assert selected == clean_pack
+            assert clean_pack.is_file()
+            assert lea(sources) == ["written_bear.rs"]
+            rebuilt.append(snapshot)
+            snapshot.write_bytes(clean)
+            return subprocess.CompletedProcess[str]([], 0, "", "")
+        assert (selected, operation, windows) == (
+            draft_pack,
+            "--against",
+            ("--windows", ui.WINDOWS),
+        )
+        assert snapshot != shared
+        assert snapshot.read_bytes() == clean
+        inspected.append(snapshot)
+        if event == "layout-failure":
+            return subprocess.CompletedProcess[str]([], 2, "", "inspector failed")
+        body = {"missing": [], "faults": [], "tests": 1}
+        return subprocess.CompletedProcess[str]([], 0, json.dumps(body), "")
+
+    monkeypatch.setattr(ui.pack, "record", record)
+    monkeypatch.setattr(corpus, "inspect", inspect)
+    run(args, sources, expected=1 if event == "layout-failure" else 0)
+
+    (snapshot,) = inspected
+    if event == "evicted-during-copy":
+        assert clean_recordings == [clean_pack, clean_pack]
+        assert rebuilt == [snapshot]
+    else:
+        assert clean_recordings == [clean_pack]
+        assert not rebuilt
+    assert not snapshot.parent.exists()
+    assert (cache() / "oracles.json").is_file()
+    saved_ui = cache() / "ui.json"
+    if event == "layout-failure":
+        assert not saved_ui.exists()
+    else:
+        inputs = json.loads(saved_ui.read_text())["data"]["inputs"]
+        assert inputs["external"] == checkpoint_inputs.digest(
+            [hashlib.sha256(clean).hexdigest(), None]
+        )

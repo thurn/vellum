@@ -38,7 +38,7 @@ import re
 import subprocess
 import tempfile
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -146,16 +146,18 @@ def ran(checks: list[str]) -> dict[str, Result]:
         return found
 
 
-def baseline() -> Path | str:
+def baseline(resources: ExitStack[None]) -> Path | str:
     """Builds the clean client recorder and inspector and snapshots the corpus signatures,
-    or returns the error when building or snapshotting fails."""
+    keeping them until `resources` closes. Returns the error when setup fails."""
     if client_cli.scoped_build("client"):
         return "the client's recorder and inspector did not build"
     inspector = client_cli.program("client")
     recorder = client_cli.program("record")
     try:
-        with tempfile.TemporaryDirectory(prefix="ingest-ui-") as temp:
-            return corpus.baseline(inspector, recorder, Path(temp))
+        temp = resources.enter_context(
+            tempfile.TemporaryDirectory(prefix="ingest-baseline-")
+        )
+        return corpus.baseline(inspector, recorder, Path(temp), keep_local=True)
     except subprocess.CalledProcessError as error:
         return f"{Path(str(error.cmd[0])).name} exited {error.returncode}"
     except (OSError, ValueError) as error:
@@ -171,7 +173,7 @@ def swept(names: list[str], signatures: Path | None = None) -> Layout:
         against = (
             signatures
             if signatures is not None
-            else corpus.baseline(inspector, recorder, Path(temp))
+            else corpus.baseline(inspector, recorder, Path(temp), keep_local=True)
         )
         selected = pack.record(recorder, "--cards", *sorted(names))
         recordings = len({e.name for e in pack.read(selected.read_bytes())})

@@ -2,10 +2,13 @@
 generated-scenario report and the oracles replaced: nothing is built and no oracle runs.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import subprocess
 from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 from typing import cast
 
@@ -231,7 +234,7 @@ def commands(
     # The `ui` step's own runs: each card has one moment that passes, and no fault
     # (tools/tests/test_card_ingest_ui.py tests the step).
     monkeypatch.setattr(ui, "build", lambda: "")
-    monkeypatch.setattr(ui, "baseline", lambda: tmp_path / "baseline.bin")
+    monkeypatch.setattr(ui, "baseline", lambda _: tmp_path / "baseline.bin")
     monkeypatch.setattr(
         ui, "listed", lambda slugs: [f"script:{s}/cast/yours" for s in slugs]
     )
@@ -956,7 +959,7 @@ def test_clean_baseline_is_captured_before_writing_drafts_and_reused(
         [card_store.Json, draft.Draft, card.Sources], driver.Card
     ] = driver.write
 
-    def tracking_baseline() -> Path:
+    def tracking_baseline(_: ExitStack[None]) -> Path:
         events.append("baseline")
         assert lea(sources) == ["written_bear.rs"]
         return snapshot
@@ -997,7 +1000,7 @@ def test_clean_baseline_failure_stops_before_writing_or_checking_drafts(
     stale = (
         'corpus.txt names 25 unknown recordings, first "floodfarm-verge/generated-1"'
     )
-    monkeypatch.setattr(ui, "baseline", lambda: stale)
+    monkeypatch.setattr(ui, "baseline", lambda _: stale)
 
     report_path = tmp_path / "report.json"
     args = argparse.Namespace(
@@ -1075,7 +1078,7 @@ def test_manifest_selects_mixed_crates_records_skips_and_provenance(
     fake = Commands(mixed.cards, tmp_path / "oracle.json")
     monkeypatch.setattr(card_check, "command", fake)
     monkeypatch.setattr(ui, "build", lambda: "")
-    monkeypatch.setattr(ui, "baseline", lambda: tmp_path / "baseline.bin")
+    monkeypatch.setattr(ui, "baseline", lambda _: tmp_path / "baseline.bin")
     monkeypatch.setattr(
         ui, "listed", lambda slugs: [f"script:{s}/cast/yours" for s in slugs]
     )
@@ -1210,7 +1213,7 @@ def test_manifest_generation_partitions_deterministically_without_verification(
     monkeypatch.setattr(
         ui,
         "baseline",
-        lambda: (_ for _ in ()).throw(AssertionError("baseline ran")),
+        lambda _: (_ for _ in ()).throw(AssertionError("baseline ran")),
     )
     monkeypatch.setattr(
         card_check,

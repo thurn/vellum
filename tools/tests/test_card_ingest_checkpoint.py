@@ -6,6 +6,7 @@ import argparse
 import json
 import subprocess
 from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 from typing import cast
 
@@ -211,7 +212,7 @@ def test_setup_failure_preserves_the_previous_checks(
 
     with monkeypatch.context() as patch:
         if fault in ("baseline", "build"):
-            patch.setattr(ui, fault, lambda: "setup interrupted")
+            patch.setattr(ui, fault, lambda *_: "setup interrupted")
         else:
             patch.setattr(ui, "swept", broken)
         failed = packet(run(args, sources, 1))
@@ -365,7 +366,7 @@ def test_suffix_from_a_previous_attempt_requires_its_own_predecessor(
     # Rebuild the same drafts, then stop before replacing any verification result.
     (cache() / "draft.json").unlink()
     with monkeypatch.context() as patch:
-        patch.setattr(ui, "baseline", lambda: "setup failed")
+        patch.setattr(ui, "baseline", lambda _: "setup failed")
         run(args, sources, 1)
     calls.clear()
     assert comparable(run(args, sources)) == clean
@@ -417,7 +418,7 @@ def test_recover_interrupted_cleanup_without_deleting_user_files(
     if edit == "hidden":
         kept.rename(checkpoint_files.hidden(kept))
 
-        def baseline() -> Path:
+        def baseline(_: ExitStack[None]) -> Path:
             assert lea(sources) == ["written_bear.rs"]
             return paths.REPO / "baseline.bin"
 

@@ -54,6 +54,7 @@ import tempfile
 import time
 from collections import Counter
 from collections.abc import Sequence
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, cast
@@ -473,30 +474,32 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
         except OSError as error:
             print(f"card ingest: cannot write the report to {path}: {error}")
             return 1
-        try:
-            with Timer(report, "total"):
-                run(
-                    args,
-                    crates,
-                    report,
-                    sources,
-                    manifest_names=manifest_names,
-                    manifest_path=manifest_path,
-                    manifest_digest=manifest_digest,
-                    resume=resume,
+        with ExitStack() as resources:
+            try:
+                with Timer(report, "total"):
+                    run(
+                        args,
+                        crates,
+                        report,
+                        sources,
+                        resources=resources,
+                        manifest_names=manifest_names,
+                        manifest_path=manifest_path,
+                        manifest_digest=manifest_digest,
+                        resume=resume,
+                    )
+                if resume is not None:
+                    resume.validate()
+            except InfrastructureError as error:
+                report.fail_infrastructure(error)
+                print(
+                    f"card ingest: infrastructure failure in {error.step} "
+                    f"({error.bucket}): {error.detail}"
                 )
-            if resume is not None:
-                resume.validate()
-        except InfrastructureError as error:
-            report.fail_infrastructure(error)
-            print(
-                f"card ingest: infrastructure failure in {error.step} "
-                f"({error.bucket}): {error.detail}"
-            )
-        result = finish(report, path, exclusive=resume is not None)
-        if resume is not None and result == 0:
-            resume.files.finish(resume.keep)
-        return result
+            result = finish(report, path, exclusive=resume is not None)
+            if resume is not None and result == 0:
+                resume.files.finish(resume.keep)
+            return result
 
     try:
         if key is None:
@@ -527,6 +530,7 @@ def run(
     report: Report,
     sources: card.Sources,
     *,
+    resources: ExitStack[None],
     manifest_names: list[str] | None = None,
     manifest_path: Path | None = None,
     manifest_digest: str = "",
@@ -593,7 +597,7 @@ def run(
     signatures: Path | None = None
     if selection.chosen:
         progress.say("ingest: snapshotting the clean client corpus baseline")
-        baseline = ui.baseline()
+        baseline = ui.baseline(resources)
         if isinstance(baseline, str):
             for record, _ in selection.chosen:
                 report.add(engine_name(record))

@@ -301,22 +301,38 @@ def _persist_snapshot(source: Path, destination: Path) -> None:
         raise
 
 
-def baseline(inspector: Path, recorder: Path, temp: Path) -> Path:
+def baseline(
+    inspector: Path, recorder: Path, temp: Path, *, keep_local: bool = False
+) -> Path:
     """The signatures of the recordings `data/client/corpus.txt` names, recorded once and kept in
-    the cache by pack and inspector."""
+    the cache by pack and inspector. With `keep_local`, keep a copy in the caller's scratch
+    directory so cache pruning cannot remove it during verification."""
+    try:
+        return _baseline(inspector, recorder, temp, keep_local)
+    except FileNotFoundError:
+        if not keep_local:
+            raise
+        # Pruning can evict the shared snapshot before the copy opens it. Record the clean
+        # pack again, since the same prune can evict it too.
+        return _baseline(inspector, recorder, temp, keep_local)
+
+
+def _baseline(inspector: Path, recorder: Path, temp: Path, keep_local: bool) -> Path:
     corpus_pack = pack.record(recorder)
     cached = _snapshot_cache_path(corpus_pack, inspector)
+    local = temp / "signatures.bin"
     # Several gate batches can get the same newly recorded pack at once. Only the first
     # needs to measure it. Check for its result after acquiring the lock.
     with system.file_lock(cached.with_suffix(".lock")):
         if cached.is_file():
+            if keep_local:
+                shutil.copyfile(cached, local)
             progress.say("baseline snapshot reused")
-            return cached
-        built = temp / "signatures.bin"
-        output(inspect(inspector, corpus_pack, "--snapshot", str(built)), (0,))
-        _persist_snapshot(built, cached)
+            return local if keep_local else cached
+        output(inspect(inspector, corpus_pack, "--snapshot", str(local)), (0,))
+        _persist_snapshot(local, cached)
         progress.say("baseline snapshot recorded")
-    return cached
+    return local if keep_local else cached
 
 
 @dataclass(frozen=True)
