@@ -1,6 +1,6 @@
 ---
 name: arena-recordings
-description: Add MTG Arena gameplay recordings from YouTube to the reference corpus. Searches with yt-dlp, previews candidates to prefer videos with no face camera and every control visible, downloads and indexes the chosen ones (on-screen text, events, shots), and gets them onto every fleet machine. Use when asked to find, source or download Arena videos, or when the arena-video recordings lack a set, format, mechanic or screen you need, such as a few drafts of a new set.
+description: Add MTG Arena gameplay recordings from YouTube to the reference corpus. Searches with yt-dlp, previews candidates to prefer videos with no face camera and every control visible, downloads and indexes the chosen ones (on-screen text, events), and gets them onto every fleet machine. Use when asked to find, source or download Arena videos, or when the arena-video recordings lack a set, format, mechanic or screen you need, such as a few drafts of a new set.
 ---
 
 # Adding Arena recordings

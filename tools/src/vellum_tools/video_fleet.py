@@ -5,7 +5,8 @@ schedule (`[actions]` in ignite.toml): it copies from the Macs each indexed reco
 then tells them what it holds, which `fleet` prints. Pulling reaches a machine that was off when
 a recording was added, and needs no login to Cygnus, whose Tailscale SSH asks for a browser.
 
-Nothing is ever deleted or replaced. The copy goes over plain ssh with `tail` and `tar`: macOS
+No recording or index is ever deleted or replaced, only old event shots, which `video.cut_shot`
+makes again. The copy goes over plain ssh with `tail` and `tar`: macOS
 and Linux ship different rsyncs, which quote file names differently."""
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ from . import video
 # The machines that index recordings, by their ssh names.
 SOURCES = ("jarvis", "multivac")
 MACHINES: tuple[str, ...] = (*SOURCES, "cygnus")
+# Seconds that a shot cut from a video is kept.
+SHOT_LIFE: float = 7 * 24 * 3600
 # Disk space a copy must leave free.
 RESERVE: int = 10 * 1024**3
 SSH: tuple[str, ...] = (
@@ -126,13 +129,14 @@ def copy_video(host: str, holding: Holding) -> None:
 
 
 def copy_index(host: str, name: str) -> None:
-    """Copies an index without the filmstrips that sessions made there."""
+    """Copies an index without the filmstrips and shots, which are cut from the video."""
     incoming = video.root() / ".incoming"
     shutil.rmtree(incoming / name, ignore_errors=True)
     incoming.mkdir(parents=True, exist_ok=True)
     folder = shlex.quote(f"./{name}")
     # The options come first: BSD tar and GNU tar both read them there.
-    pack = f"tar -C arena --exclude={shlex.quote(f'./{name}/film')} -cf - {folder}"
+    skip = " ".join(f"--exclude=./{shlex.quote(name)}/{n}" for n in ("film", "shots"))
+    pack = f"tar -C arena {skip} -cf - {folder}"
     with subprocess.Popen(
         ssh(host, pack), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE
     ) as sender:
@@ -145,6 +149,14 @@ def copy_index(host: str, name: str) -> None:
     if target.exists():  # Never replace what is here: an index begun on this machine.
         raise FleetError(f"{target} has no timeline; index {name} here or remove it")
     (incoming / name).replace(target)
+
+
+def drop_old_shots() -> None:
+    """Deletes the shots cut over a week ago whose video is here to cut them from again."""
+    for name in video.known():
+        for shot in (video.root() / name / "shots").glob("*.jpg"):
+            if time.time() - shot.stat().st_mtime > SHOT_LIFE:
+                shot.unlink(missing_ok=True)
 
 
 def report(host: str, note: str) -> None:
@@ -190,6 +202,7 @@ def pull(_: argparse.Namespace) -> int:
             report(host, "; ".join(notes))
         except FleetError as error:
             print(error, file=sys.stderr)
+    drop_old_shots()
     print("\n".join([f"{len(held())} recordings here", *notes]))
     return 1 if failed else 0
 

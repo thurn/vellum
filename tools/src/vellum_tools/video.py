@@ -11,7 +11,7 @@ video_ocr.swift) and writes, into ~/arena/<id>/:
   type line "Ability", so a name appearing there is a cast or an ability. Prompts are the
   centered headings, with the buttons offered beside them. Life totals, turn banners, each new
   opponent and the draft are events too.
-- `shots/`: one frame per event.
+- `shots/`: the frame of each event that someone has looked at, cut by `fetch` or `card --sheet`.
 
 `find` searches both layers. `film` tiles the frames around a moment into one image, at any
 rate and crop, to study an animation without stepping through the video.
@@ -58,6 +58,9 @@ TABLE = "crop='min(iw,ih*16/9)':'min(ih,iw*9/16)'"
 # Two readings name the same thing when they are this alike: recognition drops and swaps
 # letters while a card flies in or a glow passes over it.
 ALIKE = 0.7
+# How long after a sample's time its frame is, at two samples a second: ffmpeg's fps filter
+# keeps the last frame before the next sample is nearer.
+SAMPLE_LATE = 0.21
 # Samples a reading may be missing for without ending its run.
 GAP = 2
 
@@ -567,32 +570,30 @@ def shot_name(t: float) -> str:
     return f"{clock(t).replace(':', '-')}.jpg"
 
 
-def save_shots(source: Path, out: Path, events: list[Event], fps: float) -> None:
-    """A frame per event into `out`/shots: the sampled one while `sample`'s are there, else
-    cut from the recording. A stack event's is half a second in, once its card has landed.
-    """
-    shots = out / "shots"
-    shutil.rmtree(shots, ignore_errors=True)
-    shots.mkdir(parents=True)
-    wanted: dict[str, float] = {}
+def name_shots(events: list[Event]) -> None:
+    """Names each event's shot by its time. A stack event's is half a second in, once its card
+    has landed."""
     for event in events:
         late = event.kind in ("spell", "ability") and event.end - event.t >= 0.5
-        t = event.t + 0.5 if late else event.t
-        event.shot = f"shots/{shot_name(t)}"
-        wanted[event.shot] = t
+        event.shot = f"shots/{shot_name(event.t + 0.5 if late else event.t)}"
 
-    def save(item: tuple[str, float]) -> None:
-        name, t = item
-        still = out / "frames" / f"{round(t * fps) + 1:06d}.jpg"
-        if still.exists():
-            shutil.copy(still, out / name)
-        else:
-            args = ("-vf", TABLE, "-frames:v", "1", "-q:v", "4", str(out / name))
-            ffmpeg("-ss", f"{t:.3f}", "-i", str(source), *args)
 
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        list(pool.map(save, wanted.items()))
-    shutil.rmtree(out / "frames", ignore_errors=True)
+def cut_shot(name: str, shot: str) -> Path:
+    """The path of a recording's `shot` ("shots/24-32.5.jpg"), cut from the video unless an
+    earlier use left it there. Storing one for every event took 9 GB."""
+    source, out = resolve(name)
+    path = out / shot
+    if not path.is_file():
+        t = parse_clock(path.stem.replace("-", ":")) + SAMPLE_LATE
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # Under a name of its own until it is whole: two sessions may want the same one.
+        part = path.with_name(f".{os.getpid()}-{path.name}")
+        still = ("-vf", TABLE, "-frames:v", "1", "-q:v", "4", str(part))
+        ffmpeg("-ss", f"{t:.3f}", "-i", str(source), *still)
+        if not part.is_file():
+            raise VideoError(f"{name} has no frame at {clock(t)}")
+        part.replace(path)
+    return path
 
 
 def index(args: argparse.Namespace) -> int:
@@ -627,7 +628,8 @@ def index_one(name: str, args: argparse.Namespace) -> int:
             meta.write_text(json.dumps({"source": str(source), "fps": fps}) + "\n")
         frames = read_text(text)
         events = derive(frames)
-        save_shots(source, out, events, fps)
+        name_shots(events)
+        shutil.rmtree(out / "frames", ignore_errors=True)
     except VideoError as error:
         print(error, file=sys.stderr)
         return 1
@@ -721,15 +723,24 @@ def film(args: argparse.Namespace) -> int:
 
 
 def fetch(args: argparse.Namespace) -> int:
-    """Prints the path of one file under the index folder. In a cloud session the command
-    runs on a fleet machine, and printing the path is what sends the file back."""
+    """Prints the paths of files under the index folder, cutting an event's shot from its video
+    first. In a cloud session the command runs on a fleet machine, and printing a path is what
+    sends the file back."""
     base = root().resolve()
-    path = (base / args.path).resolve()
-    if not path.is_relative_to(base) or not path.is_file():
-        print(f"{args.path}: no such file under {root()}", file=sys.stderr)
-        return 1
-    print(path)
-    return 0
+    failed = False
+    for name in args.path:
+        path = (base / name).resolve()
+        try:
+            if re.fullmatch(r"[\w-]+/shots/[\d.-]+\.jpg", name):
+                path = cut_shot(name.split("/")[0], name.split("/", 1)[1]).resolve()
+            if not path.is_relative_to(base) or not path.is_file():
+                raise VideoError(f"{name}: no such file under {root()}")
+        except (VideoError, ValueError) as error:
+            print(error, file=sys.stderr)
+            failed = True
+            continue
+        print(path)
+    return 1 if failed else 0
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -743,7 +754,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p.set_defaults(func=listing)
     video_cards.register(commands)
 
-    p = commands.add_parser("index", help="write a recording's text, events and shots")
+    p = commands.add_parser("index", help="write a recording's text and events")
     p.add_argument("video", nargs="?", help="the recording or its id")
     p.add_argument("--new", action="store_true", help="every recording not yet indexed")
     p.add_argument("--fps", default="2", help="samples a second (default 2)")
@@ -771,9 +782,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p.set_defaults(func=film)
 
     p = commands.add_parser(
-        "fetch", help="print the path of one file under the index folder"
+        "fetch", help="print the paths of files under the index folder"
     )
-    p.add_argument("path", help="its path under the folder, such as <id>/timeline.txt")
+    p.add_argument("path", nargs="+", help="such as <id>/timeline.txt")
     p.set_defaults(func=fetch)
 
     video_measure.register(commands)

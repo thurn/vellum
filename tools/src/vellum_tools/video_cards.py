@@ -23,6 +23,7 @@ import re
 import sys
 from collections import Counter
 from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
@@ -290,8 +291,8 @@ def dump(card: Card, recordings: list[Recording]) -> str:
     out = [
         f"# {card.name}",
         f"{card.count('spell')} casts, {card.count('ability')} abilities, "
-        f"{len(card.videos())} recordings. Times are into each recording; shots are in "
-        f"{video.root()}/<recording>/.",
+        f"{len(card.videos())} recordings. Times are into each recording; see a shot with "
+        f"`vl video fetch <recording>/<shot>`.",
     ]
     if types:
         out.append(f"type line: {types.most_common(1)[0][0]}")
@@ -328,9 +329,9 @@ def dump(card: Card, recordings: list[Recording]) -> str:
 
 def sheets(card: Card, folder: Path, slug: str) -> list[Path]:
     """The card's stack events' shots tiled `SHEET` to an image, in the dump's order."""
-    shots = [
-        video.root() / name / event.shot for name, event in ordered(card) if event.shot
-    ]
+    wanted = [(name, event.shot) for name, event in ordered(card) if event.shot]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        shots = list(pool.map(lambda item: video.cut_shot(*item), wanted))
     made: list[Path] = []
     height = SHEET_WIDTH * 9 // 16
     for n in range(0, len(shots), SHEET):

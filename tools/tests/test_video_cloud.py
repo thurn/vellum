@@ -32,6 +32,29 @@ def test_fetch_prints_a_file_under_the_index_folder_only(
         assert args.func(args) == 1
 
 
+def test_fetch_cuts_an_events_shot_from_the_video_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(video_cloud, "CLOUD_DIR", tmp_path / "no-session")
+    monkeypatch.delenv(video_cloud.CLOUD_DIR_ENV, raising=False)
+    monkeypatch.setenv(video.ARENA_ENV, str(tmp_path))
+    (tmp_path / "Draft [abcdefg].webm").write_bytes(b"")
+    starts: list[str] = []
+
+    def ffmpeg(*argv: str) -> None:
+        starts.append(argv[argv.index("-ss") + 1])
+        Path(argv[-1]).write_bytes(b"jpg")
+
+    monkeypatch.setattr(video, "ffmpeg", ffmpeg)
+    for _ in range(2):
+        args = parse("fetch", "abcdefg/shots/1-02-03.5.jpg")
+        assert args.func(args) == 0
+    shot = (tmp_path / "abcdefg/shots/1-02-03.5.jpg").resolve()
+    assert capsys.readouterr().out.split() == [str(shot)] * 2
+    assert shot.read_bytes() == b"jpg"
+    assert starts == ["3723.710"]
+
+
 def test_in_a_cloud_session_every_verb_but_index_runs_on_a_fleet_machine(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -36,7 +36,9 @@ indexed recording has a folder `~/arena/<id>/`:
 - `timeline.txt`: one line per event, `time  kind  name | detail [buttons]`.
   Read it with `grep`, or whole (about 600 lines an hour).
 - `events.jsonl`: the same with end times and each event's `shot`.
-- `shots/`: one full frame per event, named by its time.
+- `shots/`: full frames of events, named by their times. A shot is cut from the
+  video when you ask for it, so run `just video fetch <id>/shots/<time>.jpg` (it
+  takes several paths) and open the path it prints.
 - `text.jsonl`: every line of text on screen, twice a second, with its position
   in 1920x1080 pixels. `just video find` searches it.
 - `film/`: the filmstrips you make.
@@ -114,7 +116,7 @@ The kinds of event:
    action led to. Search every indexed recording before concluding Arena never
    shows something.
 
-3. **Look once, wide.** Open the event's shot, or film the whole exchange slowly
+3. **Look once, wide.** Fetch the event's shot, or film the whole exchange slowly
    to see its beats:
 
    ```

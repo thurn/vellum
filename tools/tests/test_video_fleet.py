@@ -3,6 +3,7 @@ remote commands copy the files."""
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -60,8 +61,7 @@ def test_pull_copies_whole_recordings_and_reports_them(
     assert video_fleet.pull(ARGS) == 0, "multivac being off is not a failure"
     assert (here / "Movies/arena" / FILE).read_bytes() == b"0123456789"
     index = here / "arena/abc123def45"
-    assert (index / "shots/a.jpg").is_file()
-    assert not (index / "film").exists(), "filmstrips stay where they were made"
+    assert [f.name for f in index.iterdir()] == ["timeline.txt"], "no images"
     assert video_fleet.held() == {"abc123def45"}, "an unfinished index is not copied"
 
     capsys.readouterr()
@@ -71,6 +71,24 @@ def test_pull_copies_whole_recordings_and_reports_them(
     printed = capsys.readouterr().out
     assert "cygnus: lacks new123def45, 0 minutes ago" in printed
     assert "multivac: has not reported here" in printed
+
+
+def test_pull_deletes_old_shots_that_the_video_can_give_again(
+    homes: tuple[Path, Path],
+) -> None:
+    _, here = homes
+    recording(here, FILE)
+    shots = here / "arena/abc123def45/shots"
+    (shots / "new.jpg").write_bytes(b"jpg")
+    orphan = here / "arena/novideo1234/shots/a.jpg"
+    orphan.parent.mkdir(parents=True)
+    orphan.write_bytes(b"jpg")
+    for old in (shots / "a.jpg", orphan):
+        os.utime(old, (0, 0))
+    assert video_fleet.pull(ARGS) == 0
+    assert [f.name for f in shots.iterdir()] == ["new.jpg"]
+    assert orphan.is_file()
+    assert (shots.parent / "film/a.jpg").is_file()
 
 
 def test_an_interrupted_copy_goes_on_where_it_stopped(
