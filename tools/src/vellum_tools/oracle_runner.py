@@ -343,7 +343,13 @@ def maven_egress(
 
 
 # Maven arguments that build XMage's test module and install its reactor jars into `<root>/m2`.
-XMAGE_INSTALL_ARGS: tuple[str, ...] = ("-pl", "Mage.Tests", "-am", "install", "-DskipTests")
+XMAGE_INSTALL_ARGS: tuple[str, ...] = (
+    "-pl",
+    "Mage.Tests",
+    "-am",
+    "install",
+    "-DskipTests",
+)
 
 
 def _run_xmage_mvn(
@@ -425,16 +431,14 @@ def xmage_classpath(
     cmd = mvn_argv(*oracle_pack.classpath_goal(raw_cp), "-q")
     log_offset = log.stat().st_size if log.is_file() else 0
     done = _run_xmage_mvn(cmd, xmage, java_home, log)
-    if (
-        done.returncode != 0 or not raw_cp.is_file()
-    ) and _missing_local_xmage(log, log_offset):
+    if (done.returncode != 0 or not raw_cp.is_file()) and _missing_local_xmage(
+        log, log_offset
+    ):
         # If `<root>/m2` was wiped or evicted while `xmage/` stayed intact, `build-classpath`
         # cannot fetch local `org.mage:*` reactor artifacts from remote repositories and leaves
         # `.lastUpdated` negative-cache markers behind. Reinstall them once and retry.
         _clear_xmage_last_updated(root)
-        installed = _run_xmage_mvn(
-            mvn_argv(*XMAGE_INSTALL_ARGS), xmage, java_home, log
-        )
+        installed = _run_xmage_mvn(mvn_argv(*XMAGE_INSTALL_ARGS), xmage, java_home, log)
         if installed.returncode == 0:
             done = _run_xmage_mvn(cmd, xmage, java_home, log)
     if done.returncode != 0 or not raw_cp.is_file():
