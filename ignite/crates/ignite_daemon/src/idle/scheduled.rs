@@ -413,6 +413,42 @@ impl Idle {
         }
     }
 
+    /// Worker count, per-command core request, optional fixed slice size, and meter parallelism
+    /// for a batch. A family with `grows = true` manages its own worker pool from
+    /// `IGNITE_CORES_FILE` and streams each check's result as it ends, so we run as few
+    /// commands as `Limits::max_per_command` allows to reach `parallel` cores rather than
+    /// slicing into dozens of 1-core commands that pay startup overhead and re-enter the
+    /// `batch` queue after every few checks.
+    fn batch_shape(
+        &self,
+        family: &Family,
+        parallel: usize,
+        count: usize,
+        meter: &meter::Meter,
+    ) -> (usize, u32, Option<usize>) {
+        let (workers, cores, slice) = if family.grows {
+            let per_cmd = self.settings.cores.max(1) as usize;
+            let workers = parallel.div_ceil(per_cmd).min(count).max(1);
+            let cores = parallel
+                .div_ceil(workers)
+                .min(per_cmd)
+                .min(count)
+                .max(1) as u32;
+            (workers, cores, Some(count.div_ceil(workers)))
+        } else {
+            (parallel.min(count).max(1), 1, None)
+        };
+        // Size the per-command wall-clock cap to the total cores this batch can use, so a
+        // leftover single check gets the full batch allowance instead of a quarter of it.
+        meter.set_parallel(
+            (workers as u32)
+                .saturating_mul(cores)
+                .min(count as u32)
+                .max(1),
+        );
+        (workers, cores, slice)
+    }
+
     // Deferred native coverage is independent of eligibility for this direct
     // run on a supported platform.
     fn audit_family(&self, ctx: &Context, path: &Path, name: &str) -> Result<Family> {
@@ -485,21 +521,17 @@ impl Idle {
         fs::create_dir_all(&self.settings.outputs)?;
         let parallel = self.parallel(job) as usize;
         let count = batch.len().min(parallel * 128);
-        // Size the per-command wall-clock cap to the actual worker count for this batch, so a
-        // leftover single check gets the full batch allowance instead of a quarter of it.
-        meter.set_parallel(parallel.min(count).max(1) as u32);
+        let (workers, cores, slice) = self.batch_shape(family, parallel, count, meter);
         let completed = std::sync::atomic::AtomicUsize::new(0);
-        let (groups, issued) = play_slices(&batch[..count], parallel, |index, slice| {
-            let outcome = self.run_slice(ctx, job, family, tree, path, index, slice);
+        let (groups, issued) = play_slices(&batch[..count], workers, slice, |index, slice| {
+            let outcome = self.run_slice(ctx, job, family, tree, path, index, slice, cores);
             if let Ok((done, _)) = &outcome
                 && !done.is_empty()
             {
                 let finished = completed
                     .fetch_add(done.len(), std::sync::atomic::Ordering::Relaxed)
                     + done.len();
-                crate::steps::step(format!(
-                    "running {name}: {finished}/{count} checks finished"
-                ));
+                crate::steps::step(format!("running {name}: {finished}/{count} checks finished"));
             }
             outcome
         });
@@ -568,6 +600,7 @@ impl Idle {
         path: &Path,
         index: usize,
         batch: &[super::state::NewCheck],
+        cores: u32,
     ) -> SliceResult {
         let command = family.run.as_deref().unwrap_or_default();
         let file = self
@@ -584,7 +617,7 @@ impl Idle {
             tree,
             family,
         );
-        spec.cores = 1;
+        spec.cores = cores;
         let run = ctx.launcher.run(&spec);
         let text = fs::read_to_string(&file).unwrap_or_default();
         // A command cut short may have been inside the check of its last line.
@@ -685,6 +718,7 @@ type SliceResult = std::result::Result<(Vec<super::state::NewCheck>, Vec<Explora
 fn play_slices<F>(
     batch: &[super::state::NewCheck],
     parallel: usize,
+    slice_size: Option<usize>,
     play: F,
 ) -> (Vec<SliceResult>, usize)
 where
@@ -692,10 +726,10 @@ where
 {
     let count = batch.len();
     let workers_n = parallel.min(count);
-    let slice = if workers_n == 1 {
-        count
-    } else {
-        (count / (workers_n * 4)).clamp(1, 4)
+    let slice = match slice_size {
+        Some(size) => size.max(1),
+        None if workers_n == 1 => count,
+        None => (count / (workers_n * 4)).clamp(1, 4),
     };
     let next = std::sync::atomic::AtomicUsize::new(0);
     let activity = crate::steps::current();

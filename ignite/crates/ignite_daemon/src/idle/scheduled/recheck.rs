@@ -95,7 +95,7 @@ impl Idle {
             })
             .collect();
         let Ok((played, failing)) =
-            self.run_slice(ctx, job, &family, tree, path, RECHECK_SLICE, &checks)
+            self.run_slice(ctx, job, &family, tree, path, RECHECK_SLICE, &checks, 1)
         else {
             return Ok(true);
         };

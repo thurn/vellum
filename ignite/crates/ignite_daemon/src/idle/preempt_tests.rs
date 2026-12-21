@@ -781,5 +781,7 @@ fn nightly_exploration_continues_past_a_failing_batch_and_a_timed_out_batch() {
     assert_eq!(s1_limits[1], Some(1800));
 }
 
+#[path = "preempt_growing_tests.rs"]
+mod growing;
 #[path = "preempt_nightly_tests.rs"]
 mod nightly_progress;

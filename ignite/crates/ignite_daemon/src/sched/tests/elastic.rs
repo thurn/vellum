@@ -294,3 +294,33 @@ fn a_grant_that_grew_gives_its_growth_back_while_land_waits() {
     assert_eq!(sizes, [15, 14, 13, 12]);
     assert_eq!(started.cores, 12);
 }
+
+#[test]
+fn a_growing_batch_grant_keeps_its_floor_under_load() {
+    let mut ledger = Ledger::new(limits());
+    // Fill 23 of the 24 cores with higher-class work so the growing batch grant starts short.
+    let a1 = ledger.enqueue(ask(Class::Agent, 16), T0);
+    let a2 = ledger.enqueue(ask(Class::Agent, 7), T0);
+    let step = ledger.step(T0);
+    assert_eq!(step.granted.len(), 2);
+
+    // Enqueue a growing batch command wanting 4 cores (under the 8-core batch floor).
+    let batch = ledger.enqueue(
+        growing(Class::Batch, 4, "/runs/b/cores".into()),
+        at(1.0),
+    );
+    let step = ledger.step(at(1.0));
+    let grant = step.granted.iter().find(|g| g.id == batch).unwrap();
+    assert_eq!(grant.cores, 1);
+
+    // More higher-class work waits when a1 finishes; the batch floor reserves only the 3 cores
+    // the short growing batch grant still lacks (not the whole 8-core floor), so batch grows
+    // to 4 and the waiting agent takes the remaining 13 of the 16 freed cores.
+    let a3 = ledger.enqueue(ask(Class::Agent, 16), at(2.0));
+    ledger.release(a1);
+    let step = ledger.step(at(2.0));
+    assert_eq!(step.resized, [(batch, 4)]);
+    let a3_grant = step.granted.iter().find(|g| g.id == a3).unwrap();
+    assert_eq!(a3_grant.cores, 13);
+    assert!(ledger.holds(a2));
+}

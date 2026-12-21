@@ -623,22 +623,27 @@ impl Ledger {
     }
 
     /// The cores held back for `class` so higher classes cannot take them: its floor less what
-    /// it already holds, while it has a request waiting. A floor with nothing waiting for it is
-    /// not held back.
+    /// it already holds, while it has a request waiting or a growing grant that still lacks
+    /// cores. A floor with nothing waiting or growing for it is not held back.
     fn floor_reserve(&self, class: Class) -> u32 {
         let floor = match class {
             Class::Tip => self.limits.floor.tip,
             Class::Batch => self.limits.floor.batch,
             _ => return 0,
         };
-        // Only a waiting request needs cores kept back for it. Counting a class's running
-        // commands as well kept cores idle: one `batch` command on one core kept seven more
-        // reserved for `batch` work that never came, while seven agent requests waited for
-        // the six free cores for over half an hour and every landing stood still.
+        let missing = floor.saturating_sub(self.class_cores(class));
+        if missing == 0 {
+            return 0;
+        }
+        // Only a waiting request or a short growing grant needs cores kept back for it.
+        // Counting non-growing running commands as well kept cores idle: one `batch` command
+        // on one core kept seven more reserved for `batch` work that never came, while seven
+        // agent requests waited for the six free cores for over half an hour and every landing
+        // stood still.
         if self.waiting.iter().any(|w| rank(&w.request) == class) {
-            floor.saturating_sub(self.class_cores(class))
+            missing
         } else {
-            0
+            missing.min(self.short_growing(class))
         }
     }
 
