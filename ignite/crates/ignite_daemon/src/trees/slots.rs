@@ -485,8 +485,8 @@ impl Trees {
                 if !evict || locked.build_space.reclaiming {
                     return Ok(None);
                 }
-                let Some((row, guard)) =
-                    self.reclaim_candidate(&locked, &mut rows, ordinary_full, spare)?
+                let Some(candidate) =
+                    self.reclaim_candidate(&mut locked, &mut rows, ordinary_full, spare)?
                 else {
                     // A repair can have a free checkout but still need the audit's slot.
                     // Retry admission after the owner stops and releases its outputs.
@@ -505,36 +505,9 @@ impl Trees {
                     }
                     return Ok(None);
                 };
-                let id = disk::id_of(&row)?;
-                let unheld = super::reset::is_unheld_lease(&row, &locked.vanished);
-                let from = if unheld {
-                    store::State::Leased
-                } else {
-                    store::State::Free
-                };
-                if !store::transition(
-                    &locked.db,
-                    &row.id,
-                    from,
-                    store::State::Resetting,
-                    &self.now(),
-                )
-                .map_err(|error| store_error(&error))?
-                {
-                    return Ok(None);
-                }
-                locked.build_space.reclaiming = true;
-                locked.build_space.measuring.remove(&id);
-                (
-                    row.clone(),
-                    guard,
-                    id,
-                    self.directories(&locked, &row),
-                    unheld,
-                )
+                candidate
             };
-            let (row, guard, id, directories, unheld) = candidate;
-            self.finish_reclaim(row, guard, &id, &directories, unheld)?;
+            self.finish_reclaim(candidate, "a build slot")?;
         }
     }
 

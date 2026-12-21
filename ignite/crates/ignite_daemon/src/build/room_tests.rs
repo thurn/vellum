@@ -567,6 +567,96 @@ fn a_lone_tree_below_disk_threshold_reclaims_outputs_and_proceeds_or_fails_at_on
     assert_eq!(room.pauses(), 0);
 }
 
+#[test]
+fn a_build_with_a_free_slot_reclaims_idle_output_and_reserves_from_the_new_reading() {
+    let trees = crate::trees::tests::Fixture::new(4, 1);
+    crate::trees::tests::set_slot_budget(&trees, 8);
+    let lease = trees.lease("T.1", false);
+    let other = trees.lease("T.2", false);
+    let status = trees.trees.status().unwrap();
+    let mut idle = status
+        .trees
+        .iter()
+        .filter(|row| row.kind == crate::trees::Kind::Ticket && row.state == "free")
+        .collect::<Vec<_>>();
+    idle.sort_by_key(|row| &row.tree);
+    let busy = crate::trees::command_lock(&idle[0].path).unwrap();
+    busy.lock_shared().unwrap();
+    let victim = &idle[1].tree;
+    for row in &status.trees {
+        fs::create_dir_all(row.path.join("out")).unwrap();
+        fs::write(row.path.join("out/bin"), "compiled").unwrap();
+    }
+    assert!(trees.trees.build_slots().free > 0);
+
+    // The tree ceiling is 100 GB. Local cleanup leaves 5 GB free, clearing the idle
+    // tree brings it to 55 GB, and the build finishes with 50 GB free.
+    let room = FakeRoom::new(&[Some(5 * GB), Some(5 * GB), Some(55 * GB), Some(50 * GB)]);
+    let git = fixture("room-idle-inputs", false).git;
+    let f = manager_in_tree(lease.tree.clone(), lease.path.clone(), git, false);
+    let manager = Arc::into_inner(f.manager).unwrap().with_room(room.clone());
+    manager.attach_trees(&trees.trees);
+    let result = manager.ensure(&lease.tree, "tests", &[]);
+    assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
+    assert_eq!(manager.growth_of("tests"), [5 * GB]);
+    assert_eq!(room.pauses(), 0);
+    assert!(other.path.join("out/bin").exists());
+    for row in &status.trees {
+        assert_eq!(
+            row.path.join("out/bin").exists(),
+            &row.tree != victim,
+            "{}",
+            row.tree
+        );
+    }
+}
+
+#[test]
+fn express_builds_clear_only_as_many_idle_trees_as_needed_up_to_the_limit() {
+    use ignite_core::protocol::host::ExpressBuildStage;
+
+    let trees = crate::trees::tests::Fixture::new(5, 1);
+    crate::trees::tests::set_slot_budget(&trees, 8);
+    let lease = trees.lease("T.1", false);
+    let mut idle = trees
+        .trees
+        .status()
+        .unwrap()
+        .trees
+        .into_iter()
+        .filter(|row| row.kind == crate::trees::Kind::Ticket && row.state == "free")
+        .collect::<Vec<_>>();
+    idle.sort_by(|a, b| a.tree.cmp(&b.tree));
+    let room = FakeRoom::new(&[]);
+    let f = fixture("room-idle-express", false);
+    let manager = Arc::into_inner(f.manager).unwrap().with_room(room.clone());
+    manager.attach_trees(&trees.trees);
+    let short = Some(5 * GB);
+    let enough = Some(50 * GB);
+    for (readings, cleared) in [
+        (vec![enough], 0),
+        (vec![short, enough], 0),
+        (vec![short, short, enough], 1),
+        (vec![short, short, short, enough], 2),
+        (vec![short; 5], 3),
+    ] {
+        for row in &idle {
+            fs::create_dir_all(row.path.join("out")).unwrap();
+        }
+        room.set(&readings);
+        let before = room.reads();
+        manager
+            .express_build(&lease.path, Path::new("out"), ExpressBuildStage::Prepare)
+            .unwrap();
+        assert_eq!(room.reads() - before, readings.len());
+        assert!(lease.path.join("out").is_dir());
+        for (i, row) in idle.iter().enumerate() {
+            assert_eq!(row.path.join("out").exists(), i >= cleared, "{}", row.tree);
+        }
+    }
+    assert_eq!(room.pauses(), 0);
+}
+
 /// A scratch volume whose free space increases only after the clippy cache is removed. One
 /// fixture KiB represents one GB on the container, so the regression uses real files cheaply.
 struct CloudScratch {

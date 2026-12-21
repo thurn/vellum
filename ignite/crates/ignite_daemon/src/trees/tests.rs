@@ -30,6 +30,8 @@ mod setup;
 mod slots;
 mod staging;
 
+pub(crate) use slots::set_slot_budget;
+
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 /// A directory under the system temp directory, deleted when dropped.

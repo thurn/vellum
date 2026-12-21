@@ -26,7 +26,7 @@ fn slots_use_the_configured_space_or_the_tree_volume_and_round_down() {
     assert_eq!(slot_count(&settings, volume), 1);
 }
 
-pub(super) fn set_slot_budget(f: &Fixture, slots: u32) {
+pub(crate) fn set_slot_budget(f: &Fixture, slots: u32) {
     crate::fleet_notice::write(
         &f.trees.lock().db,
         &FleetNotice {

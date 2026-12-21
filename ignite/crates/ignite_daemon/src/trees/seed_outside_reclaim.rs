@@ -192,12 +192,7 @@ fn try_lock(file: &File, lock: impl FnOnce(&File) -> Result<(), TryLockError>) -
 }
 
 #[cfg(unix)]
-fn same_volume(a: &Path, b: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    fs::metadata(a)
-        .and_then(|a| fs::metadata(b).map(|b| a.dev() == b.dev()))
-        .unwrap_or(false)
-}
+use ignite_os::clones::same_volume;
 
 #[cfg(not(unix))]
 fn same_volume(_: &Path, _: &Path) -> bool {

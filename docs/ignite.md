@@ -1509,9 +1509,16 @@ Rules for trees:
   every ten seconds until there is room or the work is stopped. It waits only
   while another build that is not itself waiting for room is running, since
   space comes back only when a build ends or cleans its tree, so two waiting
-  builds never wait for each other. With nothing that could free space, a build
-  starts at once, unless its measured growth alone is more than the free space:
-  then it fails before starting and says how many gigabytes to free. On
+  builds never wait for each other.
+- When no other build can free space, the daemon first cleans the requesting
+  tree. If the estimate still exceeds free space on a fleet machine, even with
+  a build slot available, it clears the build directories of up to three free
+  ticket trees on the same volume, oldest first. It skips busy trees, leases
+  and landing trees. It reads free space again after each tree and stops as
+  soon as the build fits. A cloud build cleans only its own checkout and
+  configured caches. After cleanup the build starts even below the estimate,
+  unless its measured growth alone exceeds free space. In that case it fails
+  before starting and says how many gigabytes to free. On
   2026-12-03 a cloud container's `ignite check` waited for hours with 27 GB free
   against the 30 GB that half the default 60 GB ceiling asks for: its one tree's
   outputs were under the ceiling, so nothing was cleaned, and nothing else was

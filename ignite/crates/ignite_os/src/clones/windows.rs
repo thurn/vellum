@@ -43,6 +43,11 @@ impl Clones for Native {
     }
 }
 
+/// Whether both paths are known to be on the same volume.
+pub fn same_volume(a: &Path, b: &Path) -> bool {
+    volume_of(a).zip(volume_of(b)).is_some_and(|(a, b)| a == b)
+}
+
 /// The root of the volume that holds `path`, such as `D:\`.
 fn volume_of(path: &Path) -> Option<PathBuf> {
     let name = wide(path.as_os_str());

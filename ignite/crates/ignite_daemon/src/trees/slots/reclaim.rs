@@ -1,5 +1,4 @@
-//! Clearing an idle tree's build directories so that a build in another tree can take its slot
-//! (`Trees::take_slot`).
+//! Clearing an idle tree's build directories for a build slot or disk space.
 //!
 //! Each clear is recorded as a `clean` tree event. It used to be only a daemon log line, so a
 //! tree's next build compiled every crate from nothing and the records showed no cause: in the
@@ -15,23 +14,60 @@ use ignite_core::ids::TreeId;
 use ignite_core::traits::Result;
 use ignite_store::local::{rows, trees as store};
 
-use super::super::{Locked, Trees, disk};
+use super::super::{Kind, Locked, Trees, disk, reset, store_error};
 use super::{invalidate_artifacts, try_exclusive, uses_ordinary_slot};
 
-/// The `family` of the `clean` tree event that records a clear.
-const RECLAIM_FAMILY: &str = "build directories for a build slot";
+pub(super) struct Reclaim {
+    row: rows::Tree,
+    guard: File,
+    id: TreeId,
+    directories: Vec<PathBuf>,
+    unheld: bool,
+}
 
 impl Trees {
+    /// A build can have a slot but too few free bytes. Only a free ticket tree on the
+    /// requesting volume can help here. Leave even unheld leases and landing trees alone.
+    pub(crate) fn reclaim_idle_for_room(
+        &self,
+        tree: &TreeId,
+        volume: &Path,
+        spare: &BTreeSet<String>,
+    ) -> Result<Option<TreeId>> {
+        let candidate = {
+            let mut locked = self.lock();
+            if locked.build_space.reclaiming {
+                return Ok(None);
+            }
+            let mut rows = store::all(&locked.db).map_err(|error| store_error(&error))?;
+            rows.retain(|row| {
+                row.id != tree.as_str()
+                    && row.kind == Kind::Ticket.as_str()
+                    && row.state == store::State::Free.as_str()
+                    && self.occupied(&locked, row)
+                    && ignite_os::clones::same_volume(volume, Path::new(&row.path))
+            });
+            self.reclaim_candidate(&mut locked, &mut rows, true, spare)?
+        };
+        let Some(candidate) = candidate else {
+            return Ok(None);
+        };
+        let id = candidate.id.clone();
+        let _step = crate::steps::during(format!("clearing idle outputs in {id} for disk space"));
+        self.finish_reclaim(candidate, "disk space")?;
+        Ok(Some(id))
+    }
+
     /// The free or unheld tree among the occupied `rows` that a build clears for its slot,
     /// locked for the deletion; only an ordinary tree when `ordinary_full`, and never one named
     /// in `spare`.
     pub(super) fn reclaim_candidate(
         &self,
-        locked: &Locked,
+        locked: &mut Locked,
         rows: &mut [rows::Tree],
         ordinary_full: bool,
         spare: &BTreeSet<String>,
-    ) -> Result<Option<(rows::Tree, File)>> {
+    ) -> Result<Option<Reclaim>> {
         // Evict free ticket and idle trees before landing trees, which tip verification and
         // foreground landings reuse every round.
         rows.sort_by(|a, b| {
@@ -48,21 +84,47 @@ impl Trees {
             if let Some(guard) = try_exclusive(Path::new(&row.path))?
                 && self.tree_processes_clear(&disk::id_of(row)?, Path::new(&row.path))?
             {
-                return Ok(Some((row.clone(), guard)));
+                let id = disk::id_of(row)?;
+                let unheld = reset::is_unheld_lease(row, &locked.vanished);
+                let from = if unheld {
+                    store::State::Leased
+                } else {
+                    store::State::Free
+                };
+                if !store::transition(
+                    &locked.db,
+                    &row.id,
+                    from,
+                    store::State::Resetting,
+                    &self.now(),
+                )
+                .map_err(|error| store_error(&error))?
+                {
+                    return Ok(None);
+                }
+                locked.build_space.reclaiming = true;
+                locked.build_space.measuring.remove(&id);
+                return Ok(Some(Reclaim {
+                    row: row.clone(),
+                    guard,
+                    id,
+                    directories: self.directories(locked, row),
+                    unheld,
+                }));
             }
         }
         Ok(None)
     }
 
-    pub(super) fn finish_reclaim(
-        &self,
-        mut row: rows::Tree,
-        mut guard: File,
-        id: &TreeId,
-        directories: &[PathBuf],
-        unheld: bool,
-    ) -> Result<()> {
-        self.inner.builds.forget(id);
+    pub(super) fn finish_reclaim(&self, candidate: Reclaim, reason: &str) -> Result<()> {
+        let Reclaim {
+            mut row,
+            mut guard,
+            id,
+            directories,
+            unheld,
+        } = candidate;
+        self.inner.builds.forget(&id);
         let cleared = invalidate_artifacts(&mut guard).and_then(|()| {
             directories
                 .iter()
@@ -85,13 +147,13 @@ impl Trees {
         // would add minutes of disk reads to the build waiting for the slot.
         self.record_tree_event(
             &self.lock(),
-            id,
+            &id,
             "clean",
-            Some(RECLAIM_FAMILY.to_owned()),
+            Some(format!("build directories for {reason}")),
             None,
             None,
         );
-        self.report_cleanup(format!("cleared {id}'s build directories for a build slot"));
+        self.report_cleanup(format!("cleared {id}'s build directories for {reason}"));
         Ok(())
     }
 }

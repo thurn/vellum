@@ -10,6 +10,18 @@ mod macos;
 #[cfg(windows)]
 mod windows;
 
+/// Whether both paths are known to be on the same volume.
+#[cfg(unix)]
+pub fn same_volume(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt as _;
+    std::fs::metadata(a)
+        .and_then(|a| std::fs::metadata(b).map(|b| a.dev() == b.dev()))
+        .unwrap_or(false)
+}
+
+#[cfg(windows)]
+pub use windows::same_volume;
+
 pub trait Clones {
     /// Whether `std::fs::copy` to a file beside `path` clones the source's blocks instead of
     /// writing them again, so that copying a tree's build costs seconds and almost no disk.

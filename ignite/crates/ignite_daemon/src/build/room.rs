@@ -29,6 +29,9 @@ pub(super) const RECHECK: Duration = Duration::from_secs(10);
 /// A mixed cloud gate can be running a check as a different family asks to build. Give that
 /// check time to drop its shared lock, while bounding the wait for a persistent tree occupant.
 const CLEANUP_RECHECKS: u8 = 3;
+/// Cloned outputs can share most of their blocks. Bound how many warm trees a single
+/// build can clear even if the deletions return almost no space.
+const MAX_IDLE_CLEARS: usize = 3;
 
 /// The available bytes on the tree volume and a way to wait.
 pub trait DiskRoom: Send + Sync {
@@ -308,8 +311,9 @@ impl BuildManager {
     /// half the tree ceiling, which a build over its own existing outputs halves
     /// (`growth::WARM_FALLBACK_SHARE`). Room comes back only when another build ends or cleans its tree,
     /// so the build waits only while some other build is running and not itself waiting for
-    /// room. Two builds that wait for room therefore never wait for each other. With nothing
-    /// that could free space, a build starts at once: in a cloud container the one tree's outputs
+    /// room. Two builds that wait for room therefore never wait for each other. After cleaning
+    /// its own tree, a fleet build can clear idle ticket trees one at a time. With no more
+    /// space to recover, a build starts at once. In a cloud container the one tree's outputs
     /// sit under the ceiling and nothing else builds, so waiting there would never end. The one
     /// exception is a build whose measured growth alone exceeds the free space after cleanup.
     /// A cloud checkout can also discard configured outputs to make room for that build. The
@@ -332,6 +336,7 @@ impl BuildManager {
         let mut waiting = None;
         let mut retries = self.cleanup_retries(product, cleanup.map(|(trees, _)| trees));
         let mut cleanup_attempt = None;
+        let mut idle = IdleCleanup::default();
         let result = loop {
             if stopped() {
                 break Err(Error::Conflict(format!(
@@ -343,19 +348,17 @@ impl BuildManager {
             crate::steps::waited::observe_free_bytes(free);
             let mut state = super::lock(&self.state);
             let estimate = Self::estimate(&state, own, present, fallback);
-            let Some(free) = free else {
+            let admit = |state: &mut super::State| {
                 if let Some(own) = own {
-                    state.reserve(own, estimate, root, None, cold);
+                    state.reserve(own, estimate, root.clone(), free, cold);
                 }
+            };
+            let Some(free) = free else {
+                admit(&mut state);
                 break Ok(());
             };
             let reserved = state.reserved_by_others(own, free);
             let needed = estimate.bytes.saturating_add(reserved);
-            let admit = |state: &mut super::State| {
-                if let Some(own) = own {
-                    state.reserve(own, estimate, root.clone(), Some(free), cold);
-                }
-            };
             if free >= needed {
                 admit(&mut state);
                 break Ok(());
@@ -380,6 +383,13 @@ impl BuildManager {
                     ));
                     continue;
                 }
+                if let Some((trees, _)) = cleanup
+                    && idle.can_clear(trees)
+                {
+                    drop(state);
+                    idle.clear_one(trees, tree, &root);
+                    continue;
+                }
                 if let Some(measured) = estimate.measured.filter(|measured| free < *measured) {
                     drop(state);
                     if let Some(reason) = cleanup_attempt.as_ref().and_then(CleanupAttempt::blocker)
@@ -401,13 +411,7 @@ impl BuildManager {
                         cleanup_attempt,
                     ));
                 }
-                let source = estimate_source(estimate, product, warm);
-                eprintln!(
-                    "ignite: {tree} builds {product} with {} GB free, under the {} GB it may \
-                     need ({source}), because no other build on this machine could free space",
-                    gb(free),
-                    gb(estimate.bytes),
-                );
+                report_short_build(tree, product, free, estimate, warm);
                 admit(&mut state);
                 break Ok(());
             }
@@ -467,6 +471,41 @@ impl BuildManager {
             outside,
         }
     }
+}
+
+#[derive(Default)]
+struct IdleCleanup {
+    cleared: BTreeSet<String>,
+    exhausted: bool,
+}
+
+impl IdleCleanup {
+    fn can_clear(&self, trees: &Trees) -> bool {
+        !trees.config().checkout_only && !self.exhausted && self.cleared.len() < MAX_IDLE_CLEARS
+    }
+
+    fn clear_one(&mut self, trees: &Trees, tree: &TreeId, volume: &Path) {
+        match trees.reclaim_idle_for_room(tree, volume, &self.cleared) {
+            Ok(Some(id)) => {
+                self.cleared.insert(id.to_string());
+            }
+            Ok(None) => self.exhausted = true,
+            Err(error) => {
+                eprintln!("ignite: could not clear idle outputs for {tree}: {error}");
+                self.exhausted = true;
+            }
+        }
+    }
+}
+
+fn report_short_build(tree: &TreeId, product: &str, free: u64, estimate: Estimate, warm: bool) {
+    let source = estimate_source(estimate, product, warm);
+    eprintln!(
+        "ignite: {tree} builds {product} with {} GB free, under the {} GB it may \
+                     need ({source}), because no other build on this machine could free space",
+        gb(free),
+        gb(estimate.bytes),
+    );
 }
 
 fn pause_for_room(probe: &dyn DiskRoom, stopped: &dyn Fn() -> bool) {
