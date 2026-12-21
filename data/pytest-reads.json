@@ -334,6 +334,8 @@
       "ignite/checks/client.toml"
     ],
     "tools/tests/test_ignite_commands.py": [
+      "client/.cargo/config.toml",
+      "engine/.cargo/config.toml",
       "ignite/checks"
     ],
     "tools/tests/test_ignite_inputs.py": [

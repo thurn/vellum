@@ -45,13 +45,17 @@ def test_no_command_quotes_an_argument() -> None:
 
 
 def test_nextest_reads_dep_info_from_the_shared_build_directory() -> None:
-    # Ignite observes each package's inputs under the first output of its first product.
-    # Only the shared build directory holds the dep-info and build scripts for these tests.
+    # Ignite looks under the first output of the first product for Cargo's dep-info
+    # and build-script output. Cargo writes both under its configured build directory.
     products = tables("product")
     checks = families()
     for name in ("rust", "iroh", "client-test", "client-platform-test"):
         product = products[checks[name]["needs"][0]]
-        assert product["outputs"] == ["target", f"{product['dir']}/target"], name
+        directory = REPO / product["dir"]
+        config = tomllib.loads((directory / ".cargo/config.toml").read_text())
+        build_dir = (directory / config["build"]["build-dir"]).resolve()
+        observed_dir = (REPO / product["outputs"][0]).resolve()
+        assert observed_dir == build_dir, name
 
 
 def test_nextest_runs_name_no_tests_and_print_libtest_json() -> None:
