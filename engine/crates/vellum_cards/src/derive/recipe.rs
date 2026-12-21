@@ -769,5 +769,16 @@ pub(super) fn opposite_player(def: &'static CardDef, place: Place, event: Trigge
         .collect()
 }
 
+/// A discard without cycling distinguishes the two events even though cycling
+/// also discards a card as its cost.
+pub(super) fn discard(def: &'static CardDef, place: Place, player: Seat) -> Option<Opening> {
+    open_recipe(def, place, Recipe::Discard(player, Filter::Any))
+}
+
+pub(super) fn matches_land(def: &CardDef, filter: Filter) -> bool {
+    def.front().types.contains(vellum_card::Types::LAND)
+        && opening::matches(filter, def, P0, Zone::Battlefield)
+}
+
 #[cfg(test)]
 mod tests;

@@ -176,6 +176,19 @@ fn trigger_event_subject_and_frequency_regressions() {
         ("Experiment One", Kind::TriggerEvent),
         ("Experiment One", Kind::TriggerSubject),
         ("Experiment One", Kind::TriggerFrequency),
+        // Evolve can trigger on toughness alone. Renown must stop after the first hit.
+        ("Experiment One", Kind::TriggerCondition),
+        ("Topan Freeblade", Kind::TriggerCondition),
+        // A counter placed on another creature must not make a Beast.
+        ("Herd Baloth", Kind::TriggerSubject),
+        // Follow a suspended card through the upkeep that removes its last counter.
+        ("Living End", Kind::TriggerEvent),
+        ("Living End", Kind::TriggerPlayer),
+        ("Living End", Kind::TriggerFrequency),
+        ("Living End", Kind::TriggerCondition),
+        // Cycling after the draw step reaches the third draw on the controller's turn.
+        ("Tamiyo, Inquisitive Student", Kind::TriggerPlayer),
+        ("Tamiyo, Inquisitive Student", Kind::TriggerFrequency),
         // A return to hand leaves the battlefield without putting a creature in a graveyard.
         ("Brokers Veteran", Kind::TriggerEvent),
         ("Brokers Veteran", Kind::TriggerFrequency),

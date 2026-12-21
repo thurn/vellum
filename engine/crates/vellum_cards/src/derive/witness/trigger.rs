@@ -14,6 +14,7 @@ use crate::derive::recipe::{self, Opening, source_name};
 use crate::{names, props};
 use events::{add_mana_for, equip_ability, has_subtype, with_targets};
 
+mod contrasts;
 mod events;
 
 fn attacks(ability: &Ability) -> bool {
@@ -402,6 +403,7 @@ pub(in crate::derive) fn trigger_contrasts(def: &'static CardDef) -> Vec<Opening
             }
         }
     }
+    contrasts::append(def, &mut out);
     out
 }
 

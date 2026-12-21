@@ -778,3 +778,21 @@ fn hand_trigger_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         out.push(opening);
     }
 }
+
+/// Add a cycling ability whose only costs are two mana and the card itself.
+/// Each activation both discards the card and draws a fresh one.
+pub(super) fn cycle_cards(def: &CardDef, opening: &mut Opening, player: Seat, count: u8) {
+    let card = names::KEENEYE_AVEN;
+    let setup = &mut opening.start.setup.players[player.index()];
+    let mut hand = setup.hand.to_vec();
+    hand.extend(std::iter::repeat_n(card, usize::from(count)));
+    setup.hand = Vec::leak(hand);
+    opening.admit(def, card);
+    for _ in 0..count {
+        opening.permanent(player, names::ISLAND);
+        opening.permanent(player, names::ISLAND);
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::activate(player, card, 0)));
+    }
+}

@@ -20,7 +20,7 @@ mod openings;
 
 use openings::{battlefield_openings, face_up_openings};
 pub(super) use openings::{
-    past_temporary_modifications, past_triggered_modifications, with_extra_stops,
+    past_temporary_modifications, past_triggered_modifications, step_stops, with_extra_stops,
 };
 
 /// The most actions one run takes before it is cut off, a bound no card reaches today.

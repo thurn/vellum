@@ -255,3 +255,14 @@ pub(in crate::derive) fn past_temporary_modifications(
     let stops = stops_of(def, |_| true);
     extended(&stops, stimuli).collect()
 }
+
+/// Stop on each side of a turn change after the trigger source is in place.
+/// For a beginning phase already past, the controller's next turn is two turns away.
+pub(in crate::derive) fn step_stops(step: TurnStep) -> [Stimulus; 3] {
+    let first = if step as u8 <= TurnStep::PrecombatMain as u8 {
+        TURN + 2
+    } else {
+        TURN
+    };
+    [LAST_TURN, first, first + 2].map(|turn| Stimulus::PassUntil(turn, step))
+}
