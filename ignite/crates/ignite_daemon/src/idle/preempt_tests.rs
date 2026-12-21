@@ -593,6 +593,7 @@ fn a_fleet_nightly_batch_uses_all_four_shared_cores_and_steals_slices_around_a_s
 }
 
 struct FailingAndHangingLauncher {
+    clock: Arc<ignite_core::fakes::FakeClock>,
     seeds: Arc<super::Seeds>,
     next_batches: Mutex<std::collections::VecDeque<Vec<String>>>,
     limits: Mutex<Vec<(String, Option<u64>)>>,
@@ -614,6 +615,7 @@ impl Launcher for FailingAndHangingLauncher {
             return self.seeds.run(spec);
         }
         let check = spec.args[2].clone();
+        self.clock.advance(7.);
         self.limits
             .lock()
             .unwrap()
@@ -685,6 +687,7 @@ fn nightly_exploration_continues_past_a_failing_batch_and_a_timed_out_batch() {
     ));
 
     let launcher = Arc::new(FailingAndHangingLauncher {
+        clock: f.clock.clone(),
         seeds: f.seeds.clone(),
         next_batches: Mutex::new(std::collections::VecDeque::from([
             super::next_lines(&[
@@ -732,8 +735,9 @@ fn nightly_exploration_continues_past_a_failing_batch_and_a_timed_out_batch() {
             .text
             .contains("2 batches with a result (1 with failures) used 35 CPU seconds")
             && reply.text.contains(
-                "1 run without a result used 20 CPU seconds (the command was stopped at its time limit before any of its 1 checks finished), 55 CPU seconds charged total"
-            ),
+                "1 run without a result used 20 CPU seconds (time limit before a result from seeds:s1), 55 CPU seconds charged total"
+            )
+            && reply.text.contains("1 assignment started with saved checks and took 7 seconds of wall time"),
         "{}",
         reply.text
     );

@@ -36,13 +36,13 @@ const NIGHTLY_WALL_S: f64 = 75.0 * 60.0;
 /// rather than burning its allowance on a broken environment.
 const MAX_CONSECUTIVE_NO_RESULT: usize = 3;
 
-/// How many missing-run reasons to keep in a nightly summary, and the longest each may be.
 /// What one scheduled audit run did.
 pub(crate) struct Ran {
     pub cpu_s: f64,
     pub outcome: Option<Outcome>,
     pub why: Option<String>,
     pub stopped: bool,
+    pub used_saved_checks: bool,
 }
 
 pub(crate) fn audit_options() -> RunOptions {
@@ -198,8 +198,10 @@ impl Idle {
                 job.family,
                 tally.charged_s
             ));
+            let assignment_started = self.clock.now();
             let ran = self.run_assignment(ctx, &job, Some(checkout))?;
-            tally.record(&ran);
+            let elapsed = self.clock.now().seconds_since(assignment_started);
+            tally.record(&ran, job.matrix.is_none().then_some(elapsed));
             let Some(outcome) = ran.outcome else {
                 if job.matrix.is_none() && !ran.stopped {
                     consecutive_no_result += 1;
@@ -265,7 +267,7 @@ impl Idle {
         };
         let (measured, meter) = meter::measure(ctx, job, self.parallel(job));
         let ran = self.run_pinned(&measured, job, checkout.as_deref_mut(), &meter, &mut result);
-        if matches!(ran, Ok(None))
+        if matches!(ran, Ok((None, _)))
             && let Err(error) = self.recheck(&measured, job, checkout, &meter, &mut result.finds)
         {
             // The finds are reported without a recheck, and the hub files them as before.
@@ -273,7 +275,7 @@ impl Idle {
         }
         result.cpu_s = meter.seconds();
         let mut why = match &ran {
-            Ok(why) => why.clone(),
+            Ok((why, _)) => why.clone(),
             Err(error) => Some(error.to_string()),
         };
         if ran.is_err() {
@@ -300,17 +302,17 @@ impl Idle {
             }
         })?;
         self.flush_audit(ctx)?;
-        ran?;
+        let (_, used_saved_checks) = ran?;
         Ok(Ran {
             cpu_s,
             outcome,
             why: why.filter(|_| outcome.is_none()),
             stopped,
+            used_saved_checks,
         })
     }
 
-    /// Runs the job and returns why it has no outcome, when it has none and the reason is
-    /// known.
+    /// Runs the job and returns any reason it has no outcome and whether it used saved checks.
     fn run_pinned(
         &self,
         ctx: &Context,
@@ -318,7 +320,7 @@ impl Idle {
         checkout: Option<&mut NightlyCheckout<'_>>,
         meter: &meter::Meter,
         result: &mut Completion,
-    ) -> Result<Option<String>> {
+    ) -> Result<(Option<String>, bool)> {
         if job.ticket.as_ref() != checkout.as_deref().map(NightlyCheckout::ticket) {
             return Err(Error::Invalid(
                 "audit assignment does not match its checkout".into(),
@@ -352,7 +354,7 @@ impl Idle {
                         };
                     }
                     result.report = Some(report);
-                    return Ok(why);
+                    return Ok((why, false));
                 }
                 self.play_batch(ctx, job, tree, path, meter, result)
             });
@@ -368,7 +370,7 @@ impl Idle {
             // built waited behind them.
             let until = self.clock.now().plus_seconds(NO_TREE_WAIT_S);
             self.update(|state| state.scheduled_wait = Some(until))?;
-            return Ok(Some("no landing tree was free".into()));
+            return Ok((Some("no landing tree was free".into()), false));
         };
         let ran = if let Some(key) = &job.omitted {
             if let Some((outcome, output)) = self.rerun.omitted(ctx, &tree, key) {
@@ -384,9 +386,9 @@ impl Idle {
                         recheck: None,
                     });
                 }
-                Ok(None)
+                Ok((None, false))
             } else {
-                Ok(Some(format!("{} did not run", key.check)))
+                Ok((Some(format!("{} did not run", key.check)), false))
             }
         } else {
             self.play_batch(ctx, job, &tree, &path, meter, result)
@@ -432,8 +434,8 @@ impl Idle {
         Ok(family)
     }
 
-    /// Plays the next batch of the family's new checks and returns why it has no outcome, if
-    /// it has none. A command stopped at its time limit keeps the results of the checks it
+    /// Plays the next batch, returning any reason it has no outcome and whether it used saved
+    /// checks. A command stopped at its time limit keeps the results of the checks it
     /// finished, and the checks it did not reach stay first in the saved batch. On 2026-12-13
     /// the nightly `exhaust` and `fuzz` batches built their products out of the same
     /// allowance, so each command's share of what was left ran out mid-batch. Every finished
@@ -446,14 +448,14 @@ impl Idle {
         path: &Path,
         meter: &meter::Meter,
         result: &mut Completion,
-    ) -> Result<Option<String>> {
+    ) -> Result<(Option<String>, bool)> {
         use super::state::NewCheck;
 
         let name = &job.family;
         let family = &self.audit_family(ctx, path, name)?;
         self.rerun.prepare_audit(ctx, tree, name, &family.needs)?;
         if let Some(why) = self.freshen(ctx, family, tree, path, meter)? {
-            return Ok(Some(why));
+            return Ok((Some(why), false));
         }
         let key = format!("audit:{}:{name}", job.commit);
         // A batch saved at an earlier commit is not played: the hub moves a night's batches
@@ -469,12 +471,13 @@ impl Idle {
             self.update(|state| state.batches.retain(|saved, _| !earlier(saved)))?;
         }
         let saved = self.state().batches.get(&key).cloned();
+        let used_saved_checks = saved.is_some();
         let batch = if let Some(saved) = saved {
             saved
         } else {
             let batch = self.ask_next(ctx, name, family, tree, path)?;
             if batch.is_empty() {
-                return Ok(Some(format!("{name} printed no new checks to play")));
+                return Ok((Some(format!("{name} printed no new checks to play")), false));
             }
             self.update(|state| state.batches.insert(key.clone(), batch.clone()))?;
             batch
@@ -530,7 +533,7 @@ impl Idle {
                     }
                 })?;
             }
-            return Ok(why);
+            return Ok((why, used_saved_checks));
         }
         result.outcome = Some(if finds.is_empty() {
             Outcome::Pass
@@ -551,7 +554,7 @@ impl Idle {
             }
             state.played.entry(name.clone()).or_default().extend(played);
         })?;
-        Ok(None)
+        Ok((None, used_saved_checks))
     }
 
     /// Runs one slice of an exploration batch and parses its JSONL results.
@@ -650,10 +653,16 @@ impl Idle {
         }
         if played.is_empty() {
             return Err(if run.hung {
-                format!(
-                    "the command was stopped at its time limit before any of its {} checks finished",
-                    batch.len()
-                )
+                let check = &batch[0].check;
+                let reason = if batch.len() == 1 {
+                    format!("time limit before a result from {check}")
+                } else {
+                    format!(
+                        "time limit (first listed of {} checks: {check})",
+                        batch.len()
+                    )
+                };
+                super::nightly_tally::bound_reason(&reason)
             } else if run.exit.is_none() {
                 "the command did not start, or a signal ended it before any check finished".into()
             } else {

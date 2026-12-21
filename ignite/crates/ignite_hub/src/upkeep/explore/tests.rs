@@ -334,6 +334,13 @@ fn nightly_dispatch_creates_one_bound_ticket_per_active_family_only_when_funded(
         let row = ticket(&db, &id);
         assert!(row.labels.contains(&"machine:cloud".to_owned()));
         assert!(row.body.contains("ignite audit --nightly"));
+        assert!(row.body.contains(
+            "In the closing note, add up the count and wall time of assignments that started with saved checks across all continuations."
+        ));
+        assert!(
+            row.body
+                .contains("bounded timeout examples from the command summaries")
+        );
         assert!(row.parent.is_none());
         assert_eq!(row.status, Status::Open);
     }

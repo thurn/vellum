@@ -166,6 +166,9 @@ fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
         reply
             .text
             .starts_with("Unfinished: 2 batches with a result")
+            && reply.text.contains(
+                "0 assignments started with saved checks and took 0 seconds of wall time"
+            )
             && reply.text.contains("ignite audit --nightly T.1"),
         "{}",
         reply.text
@@ -238,6 +241,7 @@ fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
 }
 
 struct TimeoutFirstWave {
+    clock: Arc<FakeClock>,
     seeds: Arc<dyn Launcher>,
     timed_out: Mutex<Vec<Vec<String>>>,
 }
@@ -261,6 +265,7 @@ impl Launcher for TimeoutFirstWave {
             };
         }
         drop(timed_out);
+        self.clock.advance((spec.args.len() - 2) as f64);
         let mut result = self.seeds.run(spec);
         result.usage.cpu_s = (spec.args.len() - 2) as f64;
         result
@@ -287,6 +292,7 @@ fn nightly_keeps_every_undispatched_check_when_all_four_commands_time_out() {
         .map(|name| format!(r#"{{"check":"{name}"}}"#))
         .collect();
     let launcher = Arc::new(TimeoutFirstWave {
+        clock: f.clock.clone(),
         seeds: f.seeds.clone(),
         timed_out: Mutex::default(),
     });
@@ -300,7 +306,18 @@ fn nightly_keeps_every_undispatched_check_when_all_four_commands_time_out() {
     let reply = verb.run(&ctx, &request("audit", &["--nightly", "T.1"]));
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
 
-    let mut attempted = launcher.timed_out.lock().unwrap().concat();
+    let timed_out = launcher.timed_out.lock().unwrap();
+    assert!(
+        timed_out.iter().any(|slice| reply.text.contains(&format!(
+            "time limit (first listed of 4 checks: {})",
+            slice[0]
+        ))) && reply
+            .text
+            .contains("1 assignment started with saved checks and took 49 seconds of wall time"),
+        "{}",
+        reply.text
+    );
+    let mut attempted = timed_out.concat();
     attempted.sort();
     assert_eq!(attempted, checks[..16]);
     let runs = f.seed_runs();
@@ -636,8 +653,13 @@ impl Launcher for PassingThenMissing {
                     .map(|i| format!(r#"{{"check": "seeds:p{i}", "inputs": ["src/**"]}}"#))
                     .collect()
             } else {
+                let suffix = if n == 3 {
+                    "é".repeat(150)
+                } else {
+                    String::new()
+                };
                 vec![format!(
-                    r#"{{"check": "seeds:miss_{n}", "inputs": ["src/**"]}}"#
+                    r#"{{"check": "seeds:miss_{n}{suffix}", "inputs": ["src/**"]}}"#
                 )]
             };
             return self.seeds.run(spec);
@@ -690,7 +712,8 @@ fn nightly_continuation_after_recovered_miss_distinguishes_charged_and_result_cp
     assert!(
         reply
             .text
-            .starts_with("Unfinished: 1 batches with a result (0 with failures) used 8 CPU seconds; 1 run without a result used 20 CPU seconds (the command was stopped at its time limit before any of its 1 checks finished), 28 CPU seconds charged total.")
+            .starts_with("Unfinished: 1 batches with a result (0 with failures) used 8 CPU seconds; 1 run without a result used 20 CPU seconds (time limit before a result from seeds:miss_1), 28 CPU seconds charged total.")
+            && reply.text.contains("0 assignments started with saved checks and took 0 seconds of wall time")
             && reply.text.contains("ignite audit --nightly T.1"),
         "{}",
         reply.text
@@ -738,11 +761,18 @@ fn nightly_no_result_exit_includes_terminal_and_recovered_misses_in_tally() {
         reply.text.starts_with("No result:")
             && reply
                 .text
-                .contains("1 batches with a result (0 with failures) used 8 CPU seconds; 3 runs without a result used 60 CPU seconds (the command was stopped at its time limit before any of its 1 checks finished")
-            && reply.text.contains("68 CPU seconds charged total"),
+                .contains("1 batches with a result (0 with failures) used 8 CPU seconds; 3 runs without a result used 60 CPU seconds (time limit before a result from seeds:miss_1")
+            && reply.text.contains("68 CPU seconds charged total")
+            && reply.text.contains("0 assignments started with saved checks and took 0 seconds of wall time"),
         "{}",
         reply.text
     );
+    let (_, details) = reply.text.split_once("seconds: ").unwrap();
+    let (reason, summary) = details.split_once(". 1 batches").unwrap();
+    assert!(reason.starts_with("time limit before a result from seeds:miss_3"));
+    assert!(reason.ends_with("..."));
+    assert_eq!(reason.chars().count(), 120);
+    assert!(summary.contains(reason));
     let finished: Vec<_> = f
         .hub
         .audit_work_requests()
