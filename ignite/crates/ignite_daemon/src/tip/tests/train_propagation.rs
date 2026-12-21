@@ -353,3 +353,100 @@ fn only_an_automatic_landings_freeze_admits_the_staging_copy() {
         Some(stop)
     );
 }
+
+#[test]
+fn verification_finishing_before_propagation_waits_then_promotes() {
+    #[derive(Clone, Copy)]
+    enum OutcomeKind {
+        Applied,
+        Equivalent,
+        Adaptation,
+    }
+    for kind in [
+        OutcomeKind::Applied,
+        OutcomeKind::Equivalent,
+        OutcomeKind::Adaptation,
+    ] {
+        let fleet = queued();
+        let mut fixed = check("a", 'f');
+        fixed.kind = TipCheckKind::Build;
+        fleet
+            .world
+            .work
+            .set_checks(&commit(FIX), vec![fixed.clone()]);
+
+        // One host holds the staging replay lease while the other verifies the train head,
+        // and then both verifiers finish before the replay settles.
+        let op = Operation::Propagate(commit(FIX));
+        train::send(
+            &fleet.windows,
+            Action::Claim {
+                pin: fleet.active().pin,
+                operation: op.clone(),
+            },
+        )
+        .unwrap();
+        fleet.local().verify(&fleet.linux, &commit(FIX)).unwrap();
+        fleet
+            .db
+            .lock()
+            .unwrap()
+            .execute("DELETE FROM train_leases", [])
+            .unwrap();
+
+        train::send(
+            &fleet.linux,
+            Action::Claim {
+                pin: fleet.active().pin,
+                operation: op,
+            },
+        )
+        .unwrap();
+        // The last verifier's evidence must be accepted (not refused with a staging-repair
+        // conflict) while the train stays in Verifying until propagation settles.
+        fleet.peer().verify(&fleet.windows, &commit(FIX)).unwrap();
+        assert_eq!(fleet.active().phase, Phase::Verifying);
+        assert_eq!(fleet.decisions()[0].staging, Branch::Pending);
+        fleet
+            .db
+            .lock()
+            .unwrap()
+            .execute("DELETE FROM train_leases", [])
+            .unwrap();
+
+        match kind {
+            OutcomeKind::Applied => {
+                replay(&fleet, CUT, COPY);
+                assert_eq!(fleet.recover(), TipOutcome::Recovered);
+                assert_eq!(fleet.decisions()[0].staging, Branch::Applied(commit(COPY)));
+            }
+            OutcomeKind::Equivalent => {
+                fleet.land(LATER, false);
+                replay(&fleet, LATER, LATER);
+                fleet.world.work.set_checks(&commit(LATER), vec![fixed]);
+                assert_eq!(fleet.recover(), TipOutcome::Recovered);
+                assert_eq!(
+                    fleet.decisions()[0].staging,
+                    Branch::Equivalent(commit(LATER))
+                );
+            }
+            OutcomeKind::Adaptation => {
+                fleet.world.git.set_replay_selected(
+                    &commit(CUT),
+                    &[commit("dddd003"), commit(FIX)],
+                    Rebase::Conflict {
+                        files: vec!["src/a".into()],
+                    },
+                );
+                assert_eq!(fleet.recover(), TipOutcome::Recovered);
+                assert!(matches!(
+                    fleet.decisions()[0].staging,
+                    Branch::Adaptation(_)
+                ));
+            }
+        }
+        // Settling the last pending propagation advances the already-verified train straight
+        // to Promoting without re-verifying.
+        assert_eq!(fleet.active().phase, Phase::Promoting);
+    }
+}

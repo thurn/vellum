@@ -156,16 +156,39 @@ fn settle(
     state.status.completed.insert(os);
     state.attempts.remove(&os);
     state.settle_slice(os);
-    let verifiers = state.status.policy.train_verifiers();
-    if !verifiers.keys().all(|p| state.status.completed.contains(p)) {
+    if !try_settle(tx, state, record, now)? {
         return train::release(tx, lease, now);
     }
-    let all = train::evidence(tx, &lease.pin)?;
+    Ok(())
+}
+
+/// Moves a verifying train to `Promoting` or `Repairing` once every canonical verifier has
+/// finished and no staging replay or unfinished push holds the transition.
+///
+/// Verification may run alongside a staging replay (`Operation::Propagate`), so the last
+/// verifier can finish before the replay does. Keeping its evidence and waiting here avoids
+/// refusing valid evidence; when the replay later finishes, calling `try_settle` again advances
+/// the train without re-verifying.
+pub(super) fn try_settle(
+    tx: &Transaction<'_>,
+    state: &mut State,
+    record: &Record,
+    now: Timestamp,
+) -> Result<bool> {
+    if record.phase != Phase::Verifying {
+        return Ok(false);
+    }
+    let verifiers = state.status.policy.train_verifiers();
+    if !verifiers.keys().all(|p| state.status.completed.contains(p)) {
+        return Ok(false);
+    }
+    let policy_hash = train::policy_hash::current(tx, &state.status.policy)?;
+    let all = train::evidence(tx, &record.pin)?;
     let mut obligations = HashSet::new();
     if all.len() != verifiers.len()
         || all.iter().any(|report| {
             !verifiers.contains_key(&report.platform)
-                || report.policy_hash != evidence.policy_hash
+                || report.policy_hash != policy_hash
                 || !report.listing_complete
                 || report.passed.len() + report.failed.len() != report.required.len()
                 || report
@@ -176,14 +199,14 @@ fn settle(
     {
         return Err(reject("incomplete or conflicting canonical train evidence"));
     }
-    let missing = missing_witnesses(tx, state, lease, record, &all, now)?;
+    let missing = missing_witnesses(tx, state, record, &all, now)?;
     if !missing.is_empty() {
         reopen(state, &all, &missing);
         eprintln!(
             "ignite hub: train {} generation {} is missing displaced checks ({} in all, such as \
              {}); its verifiers list the head again",
-            lease.pin.train.0,
-            lease.pin.generation,
+            record.pin.train.0,
+            record.pin.generation,
             missing.len(),
             missing
                 .iter()
@@ -192,7 +215,7 @@ fn settle(
                 .collect::<Vec<_>>()
                 .join(", ")
         );
-        return train::release(tx, lease, now);
+        return Ok(false);
     }
     let phase = if all.iter().any(|e| !e.failed.is_empty()) {
         Phase::Repairing
@@ -200,11 +223,18 @@ fn settle(
         if all.iter().all(|e| e.required.is_empty()) {
             return Err(reject("no train obligations were listed"));
         }
-        let (record, _) = train::authorize(tx, lease, now)?;
-        train::restoration::verified(tx, &record, &all)?;
         Phase::Promoting
     };
-    train::set_phase(tx, lease, phase, now)
+    if train::unfinished(tx, record.pin.train)?.is_some()
+        || (phase == Phase::Promoting && train::propagation::next(tx, record)?.is_some())
+    {
+        return Ok(false);
+    }
+    if phase == Phase::Promoting {
+        train::restoration::verified(tx, record, &all)?;
+    }
+    train::advance_phase(tx, &record.pin, phase, now)?;
+    Ok(true)
 }
 
 /// The checks whose failure a landing in the train displaced, or that an audit graduated, which
@@ -226,7 +256,6 @@ fn settle(
 fn missing_witnesses(
     tx: &Transaction<'_>,
     state: &State,
-    lease: &Lease,
     record: &Record,
     all: &[Evidence],
     now: Timestamp,
@@ -236,7 +265,7 @@ fn missing_witnesses(
         return Ok(vec![]);
     }
     let past = train::deadline::past(tx, record, now)?;
-    let switched_off = train::switch_offs::checks(tx, lease.pin.train)?;
+    let switched_off = train::switch_offs::checks(tx, record.pin.train)?;
     let listed: HashSet<_> = all
         .iter()
         .flat_map(|e| {

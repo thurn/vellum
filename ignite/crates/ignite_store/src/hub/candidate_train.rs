@@ -493,8 +493,7 @@ fn apply_operation(
     } else if !matches!(action, Action::Poll { .. }) {
         return Err(reject("there is no active train"));
     }
-    response.status = train::status(tx)?;
-    sync(tx, &mut state, response.status.active.as_ref())?;
+    refresh_status(tx, &mut state, action, draining, now, &mut response)?;
     if let Some(record) = &response.status.active {
         if matches!(action, Action::Poll { .. } | Action::Claim { .. }) {
             response.joined = selection::joined(tx)?;
@@ -544,6 +543,30 @@ fn apply_operation(
     meta::put(tx, KEY, &state)?;
     reply.train = Some(Box::new(response));
     Ok(reply)
+}
+
+fn refresh_status(
+    tx: &Transaction<'_>,
+    state: &mut State,
+    action: &Action,
+    draining: bool,
+    now: Timestamp,
+    response: &mut Response,
+) -> Result<()> {
+    response.status = train::status(tx)?;
+    sync(tx, state, response.status.active.as_ref())?;
+    if !draining
+        && matches!(
+            action,
+            Action::Forward { .. } | Action::ForwardFailed { .. } | Action::Observed { .. }
+        )
+        && let Some(record) = response.status.active.as_ref()
+        && verifier::try_settle(tx, state, record, now)?
+    {
+        response.status = train::status(tx)?;
+        sync(tx, state, response.status.active.as_ref())?;
+    }
+    Ok(())
 }
 
 /// A staging gate can span many polls. While its writer holds the lease,

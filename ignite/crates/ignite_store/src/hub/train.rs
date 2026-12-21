@@ -411,6 +411,27 @@ fn transition(
 /// Git observations drive the other transitions.
 pub fn set_phase(tx: &Transaction<'_>, lease: &Lease, phase: Phase, now: Timestamp) -> Result<()> {
     let (mut train, _) = authorize(tx, lease, now)?;
+    apply_phase(tx, &mut train, phase, now)
+}
+
+/// Moves a train whose verifiers have already finished once a concurrent
+/// staging replay or push clears.
+pub(super) fn advance_phase(
+    tx: &Transaction<'_>,
+    pin: &Pin,
+    phase: Phase,
+    now: Timestamp,
+) -> Result<()> {
+    let mut train = current(tx, pin)?;
+    apply_phase(tx, &mut train, phase, now)
+}
+
+fn apply_phase(
+    tx: &Transaction<'_>,
+    train: &mut Record,
+    phase: Phase,
+    now: Timestamp,
+) -> Result<()> {
     if !matches!(
         (train.phase, phase),
         (Phase::Verifying, Phase::Repairing | Phase::Promoting)
@@ -419,12 +440,12 @@ pub fn set_phase(tx: &Transaction<'_>, lease: &Lease, phase: Phase, now: Timesta
     {
         return Err(reject("the train cannot change phase now"));
     }
-    if phase == Phase::Promoting && propagation::next(tx, &train)?.is_some() {
+    if phase == Phase::Promoting && propagation::next(tx, train)?.is_some() {
         return Err(reject(
             "a staging repair still needs a verdict or an adaptation owner",
         ));
     }
-    transition(tx, &mut train, phase, now)
+    transition(tx, train, phase, now)
 }
 
 pub fn set_blocked(
