@@ -12,7 +12,6 @@
 //! Nightbound (If a player casts at least two spells during their own turn, it becomes day next
 //! turn.)
 // End of the generated card header.
-// Phase draft 341e67f89359: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -34,3 +33,38 @@ pub static CARD: CardDef = card_with_shape(
         ]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const PAINTER: &str = Card::SpellrunePainter;
+    const HOWLER: &str = "Spellrune Howler";
+    const BOLT: &str = Card::LightningBolt;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("It transforms after a turn with no spells and returns after two spells")
+                .at(1, P0, TurnStep::End)
+                .day()
+                .battlefield(P0, &[PAINTER])
+                .battlefield(P1, &[Card::Mountain, Card::Mountain])
+                .hand(P1, &[BOLT, BOLT])
+                .interaction(&[BOLT])
+                .actions(&[
+                    advance_to(2, TurnStep::Upkeep),
+                    it_is(TimeOfDay::Night),
+                    ME.controls(HOWLER, 1),
+                    advance_to(2, TurnStep::PrecombatMain),
+                    THEM.casts(BOLT),
+                    THEM.targets_player(ME),
+                    Resolve,
+                    THEM.casts(BOLT),
+                    THEM.targets_player(ME),
+                    Resolve,
+                    advance_to(3, TurnStep::Upkeep),
+                    it_is(TimeOfDay::Day),
+                    ME.controls(PAINTER, 1),
+                ]),
+        ];
+}

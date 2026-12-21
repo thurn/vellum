@@ -5768,6 +5768,7 @@ speedway-fanatic/crews-smugglers-copter-which-attacks-the-turn-it-entered
 speedway-fanatic/smugglers-copter-gains-haste-after-speedway-fanatic-dies
 speedway-fanatic/the-vehicles-haste-from-speedway-fanatic-ends-with-the-turn
 spell-snare/generated-3-respond-to-an-expensive-spell-from-hand
+spellrune-painter/it-transforms-after-a-turn-with-no-spells-and-returns-after-two-spells
 spellseeker/generated-1-cast-from-hand
 spellseeker/generated-1-cast-from-hand-0
 spellseeker/generated-1-cast-from-hand-no-1
