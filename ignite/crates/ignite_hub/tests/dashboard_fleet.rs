@@ -700,9 +700,9 @@ fn tips_count_the_checks_tip_verification_missed_by_family() {
     assert!(!body.contains("unit:old"), "{body}");
 }
 
-/// The dashboard names the provider, window, percentage and reset for fleet holds.
+/// Usage holds are not shown under "Needs a person" on the home page.
 #[test]
-fn the_first_line_names_a_provider_on_a_usage_hold() {
+fn a_provider_on_a_usage_hold_is_not_shown_under_needs_a_person() {
     let conn = seeded();
     let sample = |at: &str, window: &str, percent: f64, resets: &str| {
         hub::provider_usage::record(
@@ -739,19 +739,8 @@ fn the_first_line_names_a_provider_on_a_usage_hold() {
         "2026-11-17T08:00:00Z",
     );
     let body = page(&conn, "/");
-    assert!(
-        body.contains("codex is on a usage hold (5-hour at 99%, resets 2026-11-17T14:00:00Z)"),
-        "{body}"
-    );
+    assert!(!body.contains("usage hold"), "{body}");
     assert!(!body.contains("Fable at"), "{body}");
-
-    sample(
-        "2026-11-17T11:30:00Z",
-        "5-hour",
-        20.0,
-        "2026-11-17T14:00:00Z",
-    );
-    assert!(!page(&conn, "/").contains("usage hold"));
 }
 
 #[path = "dashboard_fleet/machine_snapshots.rs"]

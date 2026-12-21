@@ -378,9 +378,8 @@ fn paused_restricted_blocked_and_held_machines_do_not_alert() {
         },
     )
     .unwrap();
-    let section = attention(&conn).expect("usage hold card remains");
-    assert!(section.contains("usage hold"), "{section}");
-    assert!(!section.contains("is idle"), "{section}");
+    // Neither an idle card nor a usage hold card appears under "Needs a person".
+    assert!(attention(&conn).is_none());
 }
 
 #[test]

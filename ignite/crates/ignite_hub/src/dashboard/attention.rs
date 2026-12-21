@@ -244,20 +244,6 @@ fn machine_items(
     Ok(found)
 }
 
-/// The provider windows the hub is holding on every machine.
-fn usage_items(usage: &provider_usage::Usage) -> Vec<(Tone, String)> {
-    usage
-        .holds
-        .iter()
-        .flat_map(|(provider, holds)| {
-            holds.iter().map(move |hold| {
-                let text = format!("{provider} is on a usage hold ({})", hold.describe());
-                (Tone::Amber, esc(&text))
-            })
-        })
-        .collect()
-}
-
 /// Open regressions when no reporting machine can start a CLI worker: every machine is off,
 /// silent or paused, or none of them has the CLI of a provider that takes unpinned work (see
 /// [`provider_usage::taking_work`]).
@@ -488,7 +474,6 @@ fn warning_items(
         .collect();
     found.extend(native::overdue_items(conn, root, now)?);
     found.extend(machine_items(conn, settings, now)?);
-    found.extend(usage_items(usage));
     found.extend(regression_items(conn, &taking, settings, root, now)?);
     found.extend(held_items(conn, &taking, settings, root, now)?);
     found.extend(stranded_items(conn, root)?);
