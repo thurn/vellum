@@ -82,7 +82,7 @@ use crate::server::Context;
 pub const RENEW_EVERY: Duration = Duration::from_secs(300);
 
 /// How often a phase that yields to a train asks the hub, while a batch runs, whether one waits.
-const TRAIN_POLL: Duration = Duration::from_secs(60);
+pub(super) const TRAIN_POLL: Duration = Duration::from_secs(60);
 
 /// How long [`RunPhase::Owed`] runs overdue families past a newer `staging` tip before yielding
 /// to it, once at least one batch has finished. Long enough for each round to make steady
@@ -172,6 +172,11 @@ struct Round<'a> {
     shared_tree: Option<&'a TreeId>,
     /// Claimed families at one commit share the lease, including when they build concurrently.
     tree: OnceLock<Result<Option<BatchTree>>>,
+    /// The round's activity, used to cancel pending builds and waits when yielding to a train.
+    activity: Option<Arc<crate::steps::Activity>>,
+    /// Set when this round stopped its own activity to yield to a due train, so `run_workers`
+    /// withdraws the own stop before `require_running`.
+    own_stopped: AtomicBool,
     /// The commit that ended the round, or the error reading `staging` after promotion.
     ended: Mutex<Option<Result<Commit>>>,
     /// Set once a required check fails before `master` moves, so no worker starts another
@@ -211,7 +216,7 @@ impl Round<'_> {
     fn run_workers(&self, failed: &(impl Fn(&str, &[ResultKey]) + Sync)) {
         // Each family's thread works for the round's activity, so its builds run in the `tip`
         // class and `ignite status` shows which family it is on.
-        let activity = crate::steps::current();
+        let activity = self.activity.as_ref();
         let done = AtomicBool::new(false);
         let base = self.verifier.work.parallel().max(1);
         let split = self.phase == RunPhase::Train && {
@@ -229,7 +234,7 @@ impl Round<'_> {
                 // normal worker slots until none remain.
                 workers.push(scope.spawn(|| {
                     self.drain_queue(
-                        activity.as_ref(),
+                        activity,
                         || self.next_where(|f| self.exclusive.contains(f)),
                         failed,
                     );
@@ -237,7 +242,7 @@ impl Round<'_> {
                 for _ in 0..base {
                     workers.push(scope.spawn(|| {
                         self.drain_queue(
-                            activity.as_ref(),
+                            activity,
                             || self.next_where(|f| !self.exclusive.contains(f)),
                             failed,
                         );
@@ -246,11 +251,11 @@ impl Round<'_> {
             } else {
                 for _ in 0..base {
                     workers.push(scope.spawn(|| {
-                        self.drain_queue(activity.as_ref(), || self.next(), failed);
+                        self.drain_queue(activity, || self.next(), failed);
                     }));
                 }
             }
-            scope.spawn(|| self.renew_until(&done, self.verifier.renew_every));
+            let renewer = scope.spawn(|| self.renew_until(&done, self.verifier.renew_every));
             let mut panicked = None;
             for worker in workers {
                 if let Err(panic) = worker.join() {
@@ -258,6 +263,12 @@ impl Round<'_> {
                 }
             }
             done.store(true, Ordering::SeqCst);
+            let _ = renewer.join();
+            if self.own_stopped.load(Ordering::SeqCst)
+                && let Some(activity) = activity
+            {
+                activity.withdraw_own_stop();
+            }
             if let Some(panic) = panicked {
                 std::panic::resume_unwind(panic);
             }
@@ -323,17 +334,33 @@ impl Round<'_> {
         }
     }
 
-    /// The flag that stops `family`'s batches, raised already when another family has failed.
+    /// The flag that stops `family`'s batches, raised already when another family has failed or
+    /// the round has already ended.
     fn family_stop(&self, family: &str) -> Arc<AtomicBool> {
         let mut failing = lock(&self.failing);
-        let raised =
-            self.failed_required.load(Ordering::SeqCst) && !failing.families.contains(family);
+        let raised = (self.failed_required.load(Ordering::SeqCst)
+            && !failing.families.contains(family))
+            || lock(&self.ended).is_some();
         Arc::clone(
             failing
                 .stops
                 .entry(family.to_owned())
                 .or_insert_with(|| Arc::new(AtomicBool::new(raised))),
         )
+    }
+
+    /// Raises every running family's stop flag and, in a deferred sweep, stops the round's own
+    /// activity so pending builds, core waits and landing tree waits yield to the due train.
+    fn stop_for_train(&self) {
+        for stop in lock(&self.failing).stops.values() {
+            stop.store(true, Ordering::SeqCst);
+        }
+        if self.phase == RunPhase::Deferred
+            && let Some(activity) = self.activity.as_ref()
+            && activity.stop_itself()
+        {
+            self.own_stopped.store(true, Ordering::SeqCst);
+        }
     }
 
     /// Whether `family` should start no further batch: the round should stop, unless its only
@@ -392,11 +419,17 @@ impl Round<'_> {
         } else {
             candidate::ends_checks(self.ctx, self.tip, &self.verifier.replacement_grace).map(Ok)
         };
-        let mut state = lock(&self.ended);
-        if state.is_none() {
-            *state = ended;
+        let yielded = {
+            let mut state = lock(&self.ended);
+            if state.is_none() {
+                *state = ended;
+            }
+            state.is_some()
+        };
+        if yielded && self.phase == RunPhase::Deferred {
+            self.stop_for_train();
         }
-        state.is_some()
+        yielded
     }
 
     /// Claims and runs `family`'s batches, reporting each batch's failures to `failed`. Before
@@ -482,6 +515,9 @@ impl Round<'_> {
             {
                 Ok(tree) => tree.as_ref().map(BatchTree::id),
                 Err(error) => {
+                    if lock(&self.ended).is_some() {
+                        return Vec::new();
+                    }
                     return super::work::not_run(
                         batches.iter().flat_map(|(_, names)| names),
                         error,
@@ -695,26 +731,30 @@ impl Round<'_> {
     }
 
     /// Claims every running batch again each `every`, until `done`. In a phase that yields to
-    /// a train, it also asks each [`TRAIN_POLL`] whether one needs this platform, and if so stops
-    /// the batches under way, so a new generation does not wait for a long batch to finish.
+    /// a train, it also asks on each [`TRAIN_POLL`] and whenever a scheduled train boundary
+    /// passes on a canonical host whether one needs this platform, and if so stops pending
+    /// builds, waits and batches under way so a due train does not wait for them to finish.
     fn renew_until(&self, done: &AtomicBool, every: Duration) {
         let nap = every.min(Duration::from_millis(100));
         let mut last = Instant::now();
-        let mut asked = Instant::now();
         let yields = self.phase == RunPhase::Deferred;
+        let canonical = yields && self.verifier.canonical_platform(self.ctx).is_some();
+        let mut poll_schedule =
+            super::train::TrainPollSchedule::new(self.ctx, canonical, TRAIN_POLL);
         while !done.load(Ordering::SeqCst) {
             thread::sleep(nap);
             // The train lease's own timer records its loss (see `train::lease`). The batches
             // under way stop then, rather than run on for a generation the hub has retired.
             let lease_lost = self.phase == RunPhase::Train && self.verifier.train_lease_lost();
-            let due = yields && asked.elapsed() >= TRAIN_POLL;
-            if due {
-                asked = Instant::now();
-            }
-            if lease_lost || (due && self.should_stop_except_failure()) {
+            if lease_lost {
                 for stop in lock(&self.failing).stops.values() {
                     stop.store(true, Ordering::SeqCst);
                 }
+            } else if yields
+                && poll_schedule.due(self.ctx.clock.now())
+                && self.should_stop_except_failure()
+            {
+                self.stop_for_train();
             }
             if last.elapsed() < every {
                 continue;
@@ -754,6 +794,7 @@ impl TipVerifier {
 
     /// [`TipVerifier::run_families`], reusing `shared_tree` when the caller already leased a
     /// landing tree for this slice.
+    #[allow(clippy::too_many_lines)]
     pub(super) fn run_families_in_tree(
         &self,
         ctx: &Context,
@@ -807,6 +848,8 @@ impl TipVerifier {
             families,
             shared_tree,
             tree: OnceLock::new(),
+            activity: crate::steps::current(),
+            own_stopped: AtomicBool::new(false),
             ended: Mutex::new(None),
             failed_required: AtomicBool::new(false),
             failing: Mutex::new(Failing::default()),

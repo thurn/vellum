@@ -254,8 +254,10 @@ impl Checks {
                 }
                 BuildResult::Failed { output, .. } => {
                     // Every family that needs a product gets its remembered failure, which
-                    // the run reports once.
-                    if !run.build_failures.iter().any(|(p, _)| p == product) {
+                    // the run reports once. A build cancelled by a stop did not fail.
+                    if !crate::steps::current().is_some_and(|activity| activity.cancelled())
+                        && !run.build_failures.iter().any(|(p, _)| p == product)
+                    {
                         run.build_failures.push((product.clone(), output.clone()));
                     }
                     return Err((product.clone(), output));

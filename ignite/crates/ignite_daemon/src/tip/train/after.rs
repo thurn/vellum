@@ -42,22 +42,73 @@
 //!   claims, and `client-interface` went more than a day without a verdict there.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
+use std::thread;
+use std::time::Duration;
 
 use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{FoundBy, RegressionReport, ResultKey};
+use ignite_core::time::{Timestamp, next_pacific_boundary};
 use ignite_core::tipround::CulpritSearch;
 use ignite_core::tipround::shared::train::{Action, Phase, Pin};
 use ignite_core::traits::{Error, Result};
 
 use super::super::coverage::{Required, Scope};
 use super::super::culprit::BlameEntry;
-use super::super::families::{Elsewhere, FamilyBatches, RunPhase};
+use super::super::families::{Elsewhere, FamilyBatches, RunPhase, TRAIN_POLL};
 use super::super::verify::count;
 use super::super::{ListingPhase, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter, tail};
 use super::{Selected, distinct_keys, remote, require_running, send};
 use crate::server::Context;
+
+/// Decides when a deferred sweep should poll the hub for a due train while a listing, build,
+/// resource wait or batch is in flight.
+///
+/// Polls once every `interval` on the round's clock and immediately whenever a scheduled Pacific
+/// train boundary passes on a canonical host, without polling on every tick or every check.
+pub(in crate::tip) struct TrainPollSchedule {
+    asked: Timestamp,
+    interval_s: f64,
+    interval_hours: Option<u32>,
+    next_boundary: Option<Timestamp>,
+}
+
+impl TrainPollSchedule {
+    pub(in crate::tip) fn new(ctx: &Context, canonical: bool, interval: Duration) -> Self {
+        let now = ctx.clock.now();
+        let interval_hours = canonical
+            .then(|| ctx.config.effective_train().map(|t| t.interval_hours))
+            .flatten()
+            .filter(|&hours| hours > 0 && 24_u32.is_multiple_of(hours));
+        let next_boundary = interval_hours.map(|hours| next_pacific_boundary(now, hours));
+        Self {
+            asked: now,
+            interval_s: interval.as_secs_f64(),
+            interval_hours,
+            next_boundary,
+        }
+    }
+
+    /// Whether the sweep should ask the hub about trains at `now`, advancing its poll and
+    /// boundary deadlines when it should.
+    pub(in crate::tip) fn due(&mut self, now: Timestamp) -> bool {
+        let boundary_due = self.next_boundary.is_some_and(|boundary| now >= boundary);
+        let interval_due = now.seconds_since(self.asked) >= self.interval_s;
+        if !boundary_due && !interval_due {
+            return false;
+        }
+        self.asked = now;
+        if boundary_due {
+            self.next_boundary = self
+                .interval_hours
+                .map(|hours| next_pacific_boundary(now, hours));
+        }
+        true
+    }
+}
 
 impl TipVerifier {
     /// A sweep of the deferred checks at `master`, when `[train] sweep_deferred` is on and this
@@ -181,6 +232,59 @@ impl TipVerifier {
         outcome
     }
 
+    /// Lists `master`'s checks for a deferred sweep while watching for a due train. When a
+    /// scheduled boundary or poll interval elapses during a long listing build or tree wait and
+    /// the hub selects a train, cancels the listing through the round's own stop and yields.
+    fn list_deferred_checks(
+        &self,
+        ctx: &Context,
+        master: &Commit,
+        canonical: bool,
+    ) -> Result<std::result::Result<TipSet, Commit>> {
+        let activity = crate::steps::current();
+        let done = AtomicBool::new(false);
+        let own_stopped = AtomicBool::new(false);
+        let yielded: Mutex<Option<Commit>> = Mutex::new(None);
+        let nap = self.renew_every.min(Duration::from_millis(100));
+        let listing = thread::scope(|scope| {
+            let watcher = scope.spawn(|| {
+                let mut schedule = TrainPollSchedule::new(ctx, canonical, TRAIN_POLL);
+                while !done.load(Ordering::SeqCst) {
+                    thread::sleep(nap);
+                    if done.load(Ordering::SeqCst) || !schedule.due(ctx.clock.now()) {
+                        continue;
+                    }
+                    if let Some(by) = self.train_waiting(ctx) {
+                        *yielded.lock().unwrap_or_else(PoisonError::into_inner) = Some(by);
+                        if let Some(activity) = activity.as_ref()
+                            && activity.stop_itself()
+                        {
+                            own_stopped.store(true, Ordering::SeqCst);
+                        }
+                        break;
+                    }
+                }
+            });
+            let result = self.candidate_checks(ctx, master, ListingPhase::All);
+            done.store(true, Ordering::SeqCst);
+            let _ = watcher.join();
+            result
+        });
+        if own_stopped.load(Ordering::SeqCst)
+            && let Some(activity) = activity.as_ref()
+        {
+            activity.withdraw_own_stop();
+        }
+        require_running()?;
+        if let Some(by) = yielded.into_inner().unwrap_or_else(PoisonError::into_inner) {
+            eprintln!(
+                "ignite: the deferred checks at {master} yielded while listing to the train at {by}"
+            );
+            return Ok(Err(by));
+        }
+        Ok(Ok(listing?))
+    }
+
     /// Runs this platform's checks that have no verdict at `master`, or a helper's portable
     /// ones, oldest newest result first, and files a regression for each failure (see the
     /// module documentation).
@@ -207,7 +311,10 @@ impl TipVerifier {
         self.own_outputs.clear();
         let coverage = ctx.hub.tip_coverage()?;
         let scope = Scope::new(ctx, self, master, master, &coverage)?;
-        let mut listing = self.candidate_checks(ctx, master, ListingPhase::All)?;
+        let mut listing = match self.list_deferred_checks(ctx, master, platform.is_some())? {
+            Ok(listing) => listing,
+            Err(by) => return Ok(TipOutcome::Superseded { by }),
+        };
         require_running()?;
         let host = self.host.clone();
         sweep_scope(ctx, &host, platform, &mut listing);

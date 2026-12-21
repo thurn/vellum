@@ -41,7 +41,7 @@ mod undo;
 mod upload;
 mod witnesses;
 
-pub(super) use after::oldest_first;
+pub(super) use after::{TrainPollSchedule, oldest_first};
 pub(super) use idle::IdleBackoff;
 use idle::RepairState;
 use lease::VerifyNotice;

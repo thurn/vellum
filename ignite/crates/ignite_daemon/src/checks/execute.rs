@@ -52,7 +52,7 @@ impl Checks {
     /// in the landing gate, no further command starts once a check's failure is confirmed; with
     /// an external `stop`, as in tip batches, this run only observes the flag and never raises
     /// it.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
     pub(crate) fn execute(
         &self,
         ctx: &Context,
@@ -140,6 +140,12 @@ impl Checks {
         let (_outside, _products) = match products {
             Ok(guard) => guard,
             Err(error) => {
+                if stopped(stop)
+                    || crate::steps::current().is_some_and(|activity| activity.cancelled())
+                {
+                    run.skipped += u32::try_from(pending.len()).unwrap_or(u32::MAX);
+                    return;
+                }
                 // A build check keeps the input hash it was keyed by, so that a tip round can
                 // take it as failed when the build's output shows the source does not compile
                 // (see `tip::work::tip_runs`).

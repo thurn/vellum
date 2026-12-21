@@ -3,10 +3,13 @@
 //! touching a train, and yields to a new train between batches. A `[train] helpers` machine
 //! sweeps the portable ones too, while the canonical host verifies the next train.
 
+use std::time::Duration;
+
 use super::selection::{fleet as selecting, scored, verify};
 use super::*;
 use ignite_core::protocol::hub::OpenRegression;
 use ignite_core::tipround::shared::train::{BranchDisposition, Disposition};
+use ignite_core::traits::Clock;
 
 const LATER: &str = "cccc006";
 const HELPER: &str = "helper";
@@ -527,4 +530,194 @@ fn a_canonical_host_sweeps_master_while_a_promoted_train_awaits_reconciliation()
     );
     assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
     assert_eq!(fleet.active().phase, Phase::Reconciling);
+}
+
+#[test]
+fn train_poll_schedule_polls_at_each_boundary_and_interval_without_spinning() {
+    let (fleet, _, _) = promoting();
+    let start = fleet.world.clock.now();
+    let boundary = ignite_core::time::next_pacific_boundary(start, 6);
+    let mut canonical =
+        super::super::train::TrainPollSchedule::new(&fleet.linux, true, Duration::from_secs(60));
+    assert!(!canonical.due(start));
+    assert!(!canonical.due(start.plus_seconds(59.0)));
+    assert!(canonical.due(start.plus_seconds(60.0)));
+    assert!(!canonical.due(start.plus_seconds(61.0)));
+
+    // Crossing a scheduled boundary triggers a poll even right after the previous poll,
+    // and then advances the deadline so the next tick does not spin-poll.
+    let just_before = boundary.plus_seconds(-10.0);
+    assert!(canonical.due(just_before));
+    assert!(!canonical.due(boundary.plus_seconds(-1.0)));
+    assert!(canonical.due(boundary));
+    assert!(!canonical.due(boundary.plus_seconds(1.0)));
+
+    // Non-canonical helpers follow only the fixed poll interval.
+    let mut helper_sched =
+        super::super::train::TrainPollSchedule::new(&fleet.linux, false, Duration::from_secs(60));
+    assert!(helper_sched.due(just_before));
+    assert!(!helper_sched.due(boundary));
+    assert!(helper_sched.due(just_before.plus_seconds(60.0)));
+}
+
+/// Crossing a scheduled train boundary while a deferred sweep is waiting (for a build, cores or
+/// an in-flight batch) polls the hub, cancels the wait through the round's own stop, yields to
+/// the due train before starting more sweep work, preserves already-completed sweep verdicts, and
+/// finishes the remaining checks on the next sweep.
+#[test]
+fn a_sweep_yields_when_a_scheduled_boundary_passes_while_waiting_and_finishes_later() {
+    let (fleet, expensive, old) = promoting();
+    let mut verifier = fleet
+        .local()
+        .renewing_claims_every(Duration::from_millis(5));
+    ship(&fleet, &mut verifier);
+
+    fleet.land(LATER, false);
+    fleet.history(CUT, LATER, &[LATER]);
+    let listed = fleet.world.work.listed(&commit(CUT));
+    fleet.world.work.set_checks(&commit(LATER), listed);
+
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+    let work = fleet.world.work.clone();
+    fleet.world.work.before_batches.lock().unwrap().insert(
+        "unit".to_owned(),
+        Arc::new(move || {
+            work.until_stopped.lock().unwrap().insert(commit(CUT));
+            let _ = entered_tx.send(());
+        }),
+    );
+
+    let steps = crate::steps::Steps::new(fleet.world.clock.clone());
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("tip".to_owned()),
+        crate::steps::Work::default(),
+    );
+    let before = fleet.world.work.runs().len();
+    let boundary = ignite_core::time::next_pacific_boundary(fleet.world.clock.now(), 6);
+    let clock = fleet.world.clock.clone();
+    let outcome = std::thread::scope(|scope| {
+        let driver = scope.spawn(move || {
+            entered_rx
+                .recv_timeout(Duration::from_secs(5))
+                .expect("unit family started");
+            clock.advance(boundary.seconds_since(clock.now()));
+        });
+        let _entered = activity.enter();
+        let outcome = round(&fleet, &mut verifier);
+        driver.join().unwrap();
+        outcome
+    });
+
+    assert!(
+        matches!(outcome, TipOutcome::Superseded { .. }),
+        "{outcome:?}"
+    );
+    assert!(
+        !activity.stop_requested(),
+        "the sweep's own stop must be withdrawn after yielding"
+    );
+    assert_eq!(fleet.active().phase, Phase::Preparing);
+    assert_eq!(fleet.active().cut, commit(LATER));
+    assert_eq!(
+        ran_at(&fleet, CUT, before),
+        std::slice::from_ref(&old.check),
+        "completed sweep work is preserved and no further sweep work runs after the boundary"
+    );
+
+    fleet.world.work.until_stopped.lock().unwrap().clear();
+    fleet.world.work.before_batches.lock().unwrap().clear();
+
+    // Linux selects, verifies, promotes and reconciles the due train first.
+    let selected = verifier.next_candidate(&fleet.linux).unwrap().unwrap();
+    assert!(selected.pin.is_some(), "{selected:?}");
+    assert_eq!(round(&fleet, &mut verifier), TipOutcome::TrainChecked);
+    assert_eq!(round(&fleet, &mut verifier), TipOutcome::Verified);
+    assert_eq!(fleet.world.master(), commit(LATER));
+    assert_eq!(round(&fleet, &mut verifier), TipOutcome::Recovered);
+    assert!(
+        journal::status(&fleet.db.lock().unwrap())
+            .unwrap()
+            .active
+            .is_none()
+    );
+
+    // The resumed sweep skips already-cached `old` and finishes only `expensive`.
+    let resumed = fleet.world.work.runs().len();
+    assert_eq!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Swept {
+            ran: 1,
+            failed: vec![]
+        }
+    );
+    assert_eq!(
+        ran_at(&fleet, LATER, resumed),
+        std::slice::from_ref(&expensive.check)
+    );
+}
+
+/// Crossing a scheduled boundary while waiting when no landing qualifies for a train polls the
+/// hub once for that boundary and leaves the deferred sweep running to completion.
+#[test]
+fn a_boundary_without_a_qualifying_train_leaves_the_sweep_running() {
+    let (fleet, expensive, old) = promoting();
+    let mut verifier = fleet
+        .local()
+        .renewing_claims_every(Duration::from_millis(5));
+    ship(&fleet, &mut verifier);
+
+    let boundary = ignite_core::time::next_pacific_boundary(fleet.world.clock.now(), 6);
+    let clock = fleet.world.clock.clone();
+    let db = fleet.db.clone();
+    fleet.world.work.before_batches.lock().unwrap().insert(
+        "unit".to_owned(),
+        Arc::new(move || {
+            clock.advance(boundary.seconds_since(clock.now()));
+            let deadline = std::time::Instant::now() + Duration::from_secs(2);
+            while std::time::Instant::now() < deadline {
+                let recorded: Option<String> = db
+                    .lock()
+                    .unwrap()
+                    .query_row(
+                        "SELECT value FROM meta WHERE key = 'train_schedule'",
+                        [],
+                        |row| row.get(0),
+                    )
+                    .ok();
+                if recorded
+                    .as_deref()
+                    .is_some_and(|json| json.contains(&boundary.to_string()))
+                {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }),
+    );
+
+    let steps = crate::steps::Steps::new(fleet.world.clock.clone());
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("tip".to_owned()),
+        crate::steps::Work::default(),
+    );
+    let before = fleet.world.work.runs().len();
+    let outcome = {
+        let _entered = activity.enter();
+        round(&fleet, &mut verifier)
+    };
+    assert_eq!(
+        outcome,
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![]
+        }
+    );
+    assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
+    assert!(!activity.stop_requested());
+    assert!(
+        journal::status(&fleet.db.lock().unwrap())
+            .unwrap()
+            .active
+            .is_none()
+    );
 }

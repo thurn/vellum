@@ -149,7 +149,12 @@ impl CheckTipWork {
             |waited| self.lease_after(holder, commit, products, waited),
             || {
                 let napped = ctx.clock.now();
-                std::thread::sleep(TREE_POLL);
+                match crate::steps::current() {
+                    Some(activity) => {
+                        let _ = activity.wait_stop_requested(TREE_POLL);
+                    }
+                    None => std::thread::sleep(TREE_POLL),
+                }
                 self.tree_wait.add(ctx.clock.now().seconds_since(napped));
             },
         )

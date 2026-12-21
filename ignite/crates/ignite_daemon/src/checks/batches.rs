@@ -191,6 +191,7 @@ impl Checks {
     /// Runs `batches` of the family `family` in `tree`, listing and keying the family once.
     /// `claim` is asked right before each batch, with the batch's number, and a batch it
     /// refuses is skipped. Returns the run and how many batches ran.
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn run_batches(
         &self,
         ctx: &Context,
@@ -226,6 +227,9 @@ impl Checks {
         // between discovery and running a batch.
         tree.signals.required.extend(only.iter().cloned());
         let prepared = checks.prepare_only(ctx, &tree, &[family], options, &mut run, Some(&only));
+        if stopped() || crate::steps::stop_requested() {
+            return (run, 0);
+        }
         let family_failed = run.incomplete_families.iter().any(|(f, _)| f == family);
         let keyed_by_name: HashMap<_, _> = prepared
             .iter()
