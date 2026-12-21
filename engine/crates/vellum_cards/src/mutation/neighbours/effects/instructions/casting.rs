@@ -129,25 +129,3 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         add(Kind::FreeCast, format!("within_x: {}", !within_x), limit);
     }
 }
-
-/// Neighbours of `Effect::ExileUntil`'s mana-value threshold, when it has one (as cascade does).
-pub(super) fn exile_until(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
-    let Effect::ExileUntil {
-        player,
-        matching: vellum_card::ExileMatch::ManaValueBelow { filter, below },
-        when_found,
-    } = *effect
-    else {
-        return;
-    };
-    let build = |below| Effect::ExileUntil {
-        player,
-        matching: vellum_card::ExileMatch::ManaValueBelow { filter, below },
-        when_found,
-    };
-    for (name, below) in super::super::super::operands::amounts_matching(below, &|b| {
-        super::super::accepted(build(b))
-    }) {
-        add(Kind::Amount, name, build(below));
-    }
-}

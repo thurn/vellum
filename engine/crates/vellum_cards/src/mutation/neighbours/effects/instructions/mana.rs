@@ -2,13 +2,14 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, Amount, BasicLandTypes, Behavior, Effect, Face, Kinds, ManaColor, ManaSet, Term,
-    Timing,
+    Ability, AlsoPays, Amount, BasicLandTypes, Behavior, Effect, Face, Kinds, ManaColor,
+    ManaRestriction, ManaSet, RuleChange, Term, Timing,
 };
 use vellum_kernel::table::{is_sacrificed, is_simple};
 
 use super::super::super::abilities::{Placed, mana_ability, preserve};
-use super::super::super::{Neighbours, costs, here, leak_slice, operands};
+use super::super::super::targets::{self, Scope};
+use super::super::super::{Neighbours, costs, here, leak, leak_slice, operands};
 use super::{Kind, player_count};
 
 /// Change the recipient or the amount, keeping the kind of mana and any spending deadline.
@@ -79,7 +80,9 @@ pub(in super::super::super) fn ability_products(
     }
     let product = ability.produces();
     if product == ManaSet::NONE {
-        return term_amounts(ability, valid);
+        let mut out = term_amounts(ability, valid);
+        spend_and_control(ability, valid, &mut out);
+        return out;
     }
     let native = face.map_or(0, |face| {
         BasicLandTypes::of(face.subtypes.read(&Words::NONE))
@@ -144,7 +147,80 @@ pub(in super::super::super) fn ability_products(
         &Amount::Fixed(product.amount),
         amount_mutants,
     ));
+    spend_and_control(ability, valid, &mut out);
     out
+}
+
+/// Neighbours of a mana ability's `if_you_control` filter and `spent_only` spending
+/// restriction (its cast filter, any `AlsoPays::AbilitiesOf` filter, and any rider's players).
+fn spend_and_control(ability: &Ability, valid: &Placed, out: &mut Neighbours<Ability>) {
+    if let Some(filter) = ability.only_if_you_control() {
+        let found = targets::filters_matching(*filter, Scope::Battlefield, &|f| {
+            valid(ability.if_you_control(leak(f))).is_ok()
+        });
+        for (name, f) in found {
+            out.push((
+                format!("if you control {name}"),
+                ability.if_you_control(leak(f)),
+            ));
+        }
+    }
+    if let Some(restriction) = ability.spend() {
+        let cast_found = targets::filters_matching(restriction.cast, Scope::Stack, &|cast| {
+            let next = ManaRestriction {
+                cast,
+                ..*restriction
+            };
+            valid(ability.spent_only(leak(next))).is_ok()
+        });
+        for (name, cast) in cast_found {
+            let next = ManaRestriction {
+                cast,
+                ..*restriction
+            };
+            out.push((format!("spend cast {name}"), ability.spent_only(leak(next))));
+        }
+        if let AlsoPays::AbilitiesOf(filter) = restriction.also {
+            let also_found = targets::filters_matching(*filter, Scope::Battlefield, &|f| {
+                let next = ManaRestriction {
+                    also: AlsoPays::AbilitiesOf(leak(f)),
+                    ..*restriction
+                };
+                valid(ability.spent_only(leak(next))).is_ok()
+            });
+            for (name, f) in also_found {
+                let next = ManaRestriction {
+                    also: AlsoPays::AbilitiesOf(leak(f)),
+                    ..*restriction
+                };
+                out.push((
+                    format!("spend abilities {name}"),
+                    ability.spent_only(leak(next)),
+                ));
+            }
+        }
+        if let Some(rider) = restriction.rider {
+            let players_found = operands::chooser_matching(rider.players, &|players| {
+                let next_rider = leak(RuleChange { players, ..*rider });
+                let next = ManaRestriction {
+                    rider: Some(next_rider),
+                    ..*restriction
+                };
+                valid(ability.spent_only(leak(next))).is_ok()
+            });
+            for (name, players) in players_found {
+                let next_rider = leak(RuleChange { players, ..*rider });
+                let next = ManaRestriction {
+                    rider: Some(next_rider),
+                    ..*restriction
+                };
+                out.push((
+                    format!("spend rider {name}"),
+                    ability.spent_only(leak(next)),
+                ));
+            }
+        }
+    }
 }
 
 /// Neighbours of each term's amount in an [`Ability::mana_of`] product.

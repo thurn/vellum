@@ -725,6 +725,9 @@ fn triggers(
             changed,
         ));
     }
+    for (name, changed) in super::targets::attacks_with_other_flips(trigger, at) {
+        out.push(("trigger event filter", Kind::TriggerEvent, name, changed));
+    }
     if trigger.batched {
         out.push((
             "trigger frequency",

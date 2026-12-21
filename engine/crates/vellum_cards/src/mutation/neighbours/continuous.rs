@@ -348,6 +348,25 @@ fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, R
             )
         }));
     }
+    if let Rewrite::ForEach {
+        action,
+        per,
+        filter,
+    } = replacement.rewrite
+    {
+        out.extend(
+            for_each_rewrite(action, per, filter)
+                .into_iter()
+                .map(|(name, r)| {
+                    (
+                        "replacement rewrite",
+                        Kind::ReplacementRewrite,
+                        name,
+                        rewrite(r),
+                    )
+                }),
+        );
+    }
     modifications::counter_rewrites(replacement, &mut out);
     if let Rewrite::ToZone(zone) = replacement.rewrite {
         out.extend(operands::zones(zone).into_iter().map(|(name, zone)| {
@@ -360,6 +379,47 @@ fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, R
         }));
     }
     noted("Rewrite", &replacement.rewrite, out.len() - events);
+    out
+}
+
+/// The neighbours of "enters with `per` +1/+1 counters for each [`filter`] sacrificed/revealed"
+/// (devour, amplify): another count, and the filter's neighbours.
+fn for_each_rewrite(
+    action: vellum_card::EntryAction,
+    per: u8,
+    filter: &'static Filter,
+) -> Neighbours<Rewrite> {
+    let mut out: Neighbours<Rewrite> = costs::unsigned(per)
+        .filter(|&n| n >= 1)
+        .map(|n| {
+            (
+                n.to_string(),
+                Rewrite::ForEach {
+                    action,
+                    per: n,
+                    filter,
+                },
+            )
+        })
+        .collect();
+    let scope = match action {
+        vellum_card::EntryAction::Sacrifice => targets::Scope::Battlefield,
+        vellum_card::EntryAction::RevealFromHand => targets::Scope::Card,
+    };
+    out.extend(
+        targets::filters_in(*filter, scope)
+            .into_iter()
+            .map(|(name, changed)| {
+                (
+                    name,
+                    Rewrite::ForEach {
+                        action,
+                        per,
+                        filter: leak(changed),
+                    },
+                )
+            }),
+    );
     out
 }
 
@@ -540,7 +600,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             unless_defender_controls,
         } => {
             let mut out = vec![("block".to_owned(), G::Block(attackers))];
-            if unless_defender_controls.is_some() {
+            if let Some(filter) = unless_defender_controls {
                 out.push((
                     "no exception".to_owned(),
                     G::Attack {
@@ -548,6 +608,15 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
                         unless_defender_controls: None,
                     },
                 ));
+                out.extend(filters(filter).into_iter().map(|(name, f)| {
+                    (
+                        format!("unless defender controls {name}"),
+                        G::Attack {
+                            attackers,
+                            unless_defender_controls: Some(f),
+                        },
+                    )
+                }));
             }
             out.extend(combat::attack_objects(
                 attackers,

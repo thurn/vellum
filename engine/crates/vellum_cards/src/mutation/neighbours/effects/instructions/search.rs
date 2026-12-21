@@ -1,9 +1,9 @@
 //! Neighbours of library and outside-the-game search instructions.
 
-use vellum_card::{Effect, Filter};
+use vellum_card::{Effect, ExileMatch, Filter};
 
 use super::super::super::Kind;
-use super::super::super::operands::amounts;
+use super::super::super::operands::{amounts, amounts_matching, recipients};
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
 
@@ -93,6 +93,85 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                 add(Kind::Amount, name, with(filter, count));
             }
         }
+        Effect::ExileUntil {
+            player,
+            matching,
+            when_found,
+        } => exile_until(player, matching, when_found, add),
+        Effect::RevealUntil {
+            player,
+            filter,
+            then,
+        } => reveal_until(player, filter, then, add),
         _ => unreachable!("only search instructions"),
+    }
+}
+
+fn exile_until(
+    player: vellum_card::Players,
+    matching: ExileMatch,
+    when_found: &'static Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    for (name, player) in recipients(player) {
+        add(
+            Kind::EffectPlayers,
+            name,
+            Effect::ExileUntil {
+                player,
+                matching,
+                when_found,
+            },
+        );
+    }
+    if let ExileMatch::ManaValueBelow { filter, below } = matching {
+        let with = |filter, below| Effect::ExileUntil {
+            player,
+            matching: ExileMatch::ManaValueBelow { filter, below },
+            when_found,
+        };
+        for (name, changed) in filters_matching(filter, Scope::Card, &|f| accepted(with(f, below)))
+        {
+            add(Kind::SearchFilter, name, with(changed, below));
+        }
+        for (name, changed) in amounts_matching(below, &|b| accepted(with(filter, b))) {
+            add(Kind::Amount, name, with(filter, changed));
+        }
+    }
+}
+
+fn reveal_until(
+    player: vellum_card::Players,
+    filter: Filter,
+    then: Option<&'static vellum_card::Revealed>,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    for (name, player) in recipients(player) {
+        add(
+            Kind::EffectPlayers,
+            name,
+            Effect::RevealUntil {
+                player,
+                filter,
+                then,
+            },
+        );
+    }
+    for (name, changed) in filters_matching(filter, Scope::Card, &|f| {
+        accepted(Effect::RevealUntil {
+            player,
+            filter: f,
+            then,
+        })
+    }) {
+        add(
+            Kind::SearchFilter,
+            name,
+            Effect::RevealUntil {
+                player,
+                filter: changed,
+                then,
+            },
+        );
     }
 }

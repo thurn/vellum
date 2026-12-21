@@ -14,6 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN, preamble, printed, start};
 use crate::{CARDS, names, props, scenario_names};
 
 mod mana;
+mod mana_control;
 mod unblocked;
 
 pub(super) use mana::lands_for_mana_spent;

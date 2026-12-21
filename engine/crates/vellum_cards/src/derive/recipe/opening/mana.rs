@@ -455,6 +455,7 @@ pub(in crate::derive) fn product_openings(
     // Append openings for multi-term and spend-restricted priced/sacrificed mana abilities
     // so existing scenario numbers stay stable.
     append_extra_product_openings(cards, def, &mut openings);
+    super::mana_control::append_if_you_control_openings(cards, def, &mut openings);
     openings
 }
 
@@ -567,7 +568,7 @@ fn reflect(out: &mut Opening, def: &CardDef) {
     out.admit(def, names::MANA_REFLECTION);
 }
 
-fn spend(
+pub(super) fn spend(
     cards: &CardTable,
     def: &CardDef,
     out: Opening,

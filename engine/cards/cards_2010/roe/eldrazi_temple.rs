@@ -114,5 +114,17 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(Card::GlaringFleshraker, 1),
             ]),
+        // One Temple's restricted {C}{C} pays Essence Depleter's {1}{C} activated ability
+        // because Essence Depleter is a colorless Eldrazi (devoid).
+        Scenario::new("Eldrazi Temple pays for a colorless Eldrazi's activated ability")
+            .interaction(&[Card::EssenceDepleter])
+            .battlefield(P0, &[TEMPLE, Card::EssenceDepleter])
+            .actions(&[
+                Action::activate(P0, Card::EssenceDepleter, 0),
+                ME.tapped(TEMPLE, 1),
+                Resolve,
+                THEM.life(19),
+                ME.life(21),
+            ]),
     ];
 }

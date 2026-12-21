@@ -2,7 +2,7 @@
 
 use vellum_card::{BlockedBy, Governed, Objects};
 
-use super::{Neighbours, costs};
+use super::{Neighbours, costs, leak, targets};
 
 /// The neighbours of "can't be blocked by ...", "except by ..." and "by more than ...": the
 /// other side of a filter, one more or one fewer blocker, and no blocker at all.
@@ -10,13 +10,25 @@ pub(super) fn blocked_by_neighbours(attackers: Objects, by: BlockedBy) -> Neighb
     let with = |name: String, by| (name, Governed::BlockedBy { attackers, by });
     match by {
         BlockedBy::Matching(filter) => {
-            vec![with(
+            let mut out = vec![with(
                 "except by".to_owned(),
                 BlockedBy::OnlyMatching(filter),
-            )]
+            )];
+            out.extend(
+                targets::filters_in(*filter, targets::Scope::Battlefield)
+                    .into_iter()
+                    .map(|(name, f)| with(name, BlockedBy::Matching(leak(f)))),
+            );
+            out
         }
         BlockedBy::OnlyMatching(filter) => {
-            vec![with("not by".to_owned(), BlockedBy::Matching(filter))]
+            let mut out = vec![with("not by".to_owned(), BlockedBy::Matching(filter))];
+            out.extend(
+                targets::filters_in(*filter, targets::Scope::Battlefield)
+                    .into_iter()
+                    .map(|(name, f)| with(name, BlockedBy::OnlyMatching(leak(f)))),
+            );
+            out
         }
         // The checker refuses fewer than two and more than none.
         BlockedBy::AtLeast(n) => costs::unsigned(n)

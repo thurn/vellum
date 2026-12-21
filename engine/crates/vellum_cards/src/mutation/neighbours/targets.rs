@@ -10,8 +10,8 @@ use std::cell::Cell;
 use vellum_card::trigger::Subject;
 use vellum_card::words::{ColorWords, SubtypeWord, Words};
 use vellum_card::{
-    Ability, Colors, Comparison, Filter, Keywords, Players, StatValue, Subtype, Supertypes,
-    TargetKind, TargetSpec, Trigger, TriggerEvent, Types, Zone,
+    Ability, Colors, Comparison, CounterKind, Declared, Filter, Keywords, Players, StatValue,
+    Subtype, Supertypes, TargetKind, TargetSpec, Trigger, TriggerEvent, Types, Zone,
 };
 use vellum_kernel::listener::listens_to;
 
@@ -87,12 +87,12 @@ impl Scope {
             )],
             // An ability on the stack has no characteristics the filter of a card could name.
             Self::Target(kind) if kind.abilities().is_some() && !kind.spells() => Vec::new(),
-            // Every declared attacker is a creature. Only some are artifacts.
-            Self::Attackers => vec![(
+            // Combat events already restrict the subject to creatures, so narrow with a
+            // card type ordinary attackers and blockers do not share.
+            Self::Attackers | Self::Fixed => vec![(
                 "filter artifacts".to_owned(),
                 Filter::Types(Types::ARTIFACT),
             )],
-            Self::Fixed => Vec::new(),
             Self::Battlefield | Self::Stack | Self::TriggerStack | Self::Card | Self::Target(_) => {
                 vec![(
                     "filter creatures".to_owned(),
@@ -215,35 +215,12 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 Filter::Supertypes(other),
             )]
         }
-        Filter::SubtypeWord(word) => {
-            let current = word.read(&Words::NONE);
-            let other = match current {
-                Subtype::Island => Subtype::Mountain,
-                Subtype::Plains | Subtype::Swamp | Subtype::Mountain | Subtype::Forest => {
-                    Subtype::Island
-                }
-                // A non-creature subtype excludes changelings, which have every creature type.
-                Subtype::Aura => Subtype::Equipment,
-                _ => Subtype::Aura,
-            };
-            vec![(
-                format!("filter subtype {other:?}"),
-                Filter::SubtypeWord(SubtypeWord::new(other)),
-            )]
-        }
-        Filter::ColorWords(words) => {
-            let current = words.read(&Words::NONE);
-            let other = Colors::EACH
-                .into_iter()
-                .find(|&color| !current.contains(color))
-                .unwrap_or(Colors::WHITE);
-            vec![(
-                format!("filter colors {other:?}"),
-                Filter::ColorWords(ColorWords::new(other)),
-            )]
-        }
+        Filter::SubtypeWord(word) => subtype_parts(word),
+        Filter::ColorWords(words) => color_parts(words),
         Filter::Colorless => vec![("filter colored".to_owned(), Filter::Colored)],
-        Filter::Colored => vec![("filter colorless".to_owned(), Filter::Colorless)],
+        Filter::Colored | Filter::SharesColorWithThis => {
+            vec![("filter colorless".to_owned(), Filter::Colorless)]
+        }
         Filter::Keywords(keywords) => {
             let other = if keywords.contains(Keywords::FLYING) {
                 Keywords::DEFENDER
@@ -281,6 +258,29 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
             format!("enchanted ours {}", !ours),
             Filter::Enchanted { ours: !ours },
         )],
+        Filter::WithCounter(Some(kind)) => {
+            let other = if kind == CounterKind::PlusOne {
+                CounterKind::MinusOne
+            } else {
+                CounterKind::PlusOne
+            };
+            vec![(
+                format!("with counter {other:?}"),
+                Filter::WithCounter(Some(other)),
+            )]
+        }
+        Filter::WithCounter(None) => vec![(
+            "not with counter".to_owned(),
+            Filter::Not(leak(Filter::WithCounter(None))),
+        )],
+        Filter::Chosen(kind) => vec![(
+            format!("not chosen {kind:?}"),
+            Filter::Not(leak(Filter::Chosen(kind))),
+        )],
+        Filter::SharesCreatureTypeWithThis => vec![(
+            "filter types Artifact".to_owned(),
+            Filter::Types(Types::ARTIFACT),
+        )],
         Filter::InZone(zone) => {
             let other = if zone == Zone::Graveyard {
                 Zone::Battlefield
@@ -291,6 +291,32 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         }
         _ => Vec::new(),
     }
+}
+
+fn subtype_parts(word: SubtypeWord) -> Neighbours<Filter> {
+    let other = match word.read(&Words::NONE) {
+        Subtype::Island => Subtype::Mountain,
+        Subtype::Plains | Subtype::Swamp | Subtype::Mountain | Subtype::Forest => Subtype::Island,
+        // A non-creature subtype excludes changelings, which have every creature type.
+        Subtype::Aura => Subtype::Equipment,
+        _ => Subtype::Aura,
+    };
+    vec![(
+        format!("filter subtype {other:?}"),
+        Filter::SubtypeWord(SubtypeWord::new(other)),
+    )]
+}
+
+fn color_parts(words: ColorWords) -> Neighbours<Filter> {
+    let current = words.read(&Words::NONE);
+    let other = Colors::EACH
+        .into_iter()
+        .find(|&color| !current.contains(color))
+        .unwrap_or(Colors::WHITE);
+    vec![(
+        format!("filter colors {other:?}"),
+        Filter::ColorWords(ColorWords::new(other)),
+    )]
 }
 
 fn role_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
@@ -435,6 +461,8 @@ fn not_parts(
                 | Filter::Saddled
                 | Filter::Unpaired
                 | Filter::Commander
+                | Filter::WithCounter(None)
+                | Filter::Chosen(_)
         ))
     } else {
         inner_found.len()
@@ -470,7 +498,11 @@ pub(super) fn subject_only_flips(
         );
         return Vec::new();
     }
-    let tests_subject = !fixed_subject && !matches!(trigger.event, TriggerEvent::AttacksWith(_));
+    let tests_subject = !fixed_subject
+        && !matches!(
+            trigger.event,
+            TriggerEvent::AttacksWith(declared) if declared != Declared::ALONE
+        );
     let scope = Scope::for_trigger(trigger.event);
     let zones = ability.zones();
     let valid = |f: Filter| {
@@ -491,6 +523,26 @@ pub(super) fn subject_only_flips(
                 name,
                 Trigger {
                     subject: wrap(filter),
+                    ..*trigger
+                },
+            )
+        })
+        .collect()
+}
+
+/// `trigger` with one part of its `AttacksWithOther` filter substituted at a time.
+pub(super) fn attacks_with_other_flips(trigger: &Trigger, node: &str) -> Neighbours<Trigger> {
+    let TriggerEvent::AttacksWithOther(filter) = trigger.event else {
+        return Vec::new();
+    };
+    let event_node = format!("{node}, trigger event filter");
+    at(&event_node, || filters_in(*filter, Scope::Battlefield))
+        .into_iter()
+        .map(|(name, changed)| {
+            (
+                name,
+                Trigger {
+                    event: TriggerEvent::AttacksWithOther(leak(changed)),
                     ..*trigger
                 },
             )

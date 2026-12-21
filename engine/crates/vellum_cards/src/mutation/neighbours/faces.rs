@@ -38,48 +38,7 @@ pub(super) fn neighbours(face: &Face, prefix: &str) -> Vec<(String, Kind, String
                 ..copy()
             },
         ));
-        let ((cost, parts), rebuild): (_, fn(_, _, _) -> CastingOption) = match *option {
-            CastingOption::Evoke { cost, parts } => ((cost, parts), |cost, parts, _| {
-                CastingOption::Evoke { cost, parts }
-            }),
-            CastingOption::Alternative { cost, parts, .. } => {
-                ((cost, parts), |cost, parts, condition| {
-                    CastingOption::Alternative {
-                        condition,
-                        cost,
-                        parts,
-                    }
-                })
-            }
-            CastingOption::Escape { cost, parts } => ((cost, parts), |cost, parts, _| {
-                CastingOption::Escape { cost, parts }
-            }),
-            CastingOption::Flashback { cost, parts } => ((cost, parts), |cost, parts, _| {
-                CastingOption::Flashback { cost, parts }
-            }),
-            CastingOption::Morph(cost) => ((cost.mana, cost.parts()), |mana, parts, _| {
-                CastingOption::Morph(Cost::of(mana, parts))
-            }),
-            _ => continue,
-        };
-        let found = at(&format!("{prefix}{node}"), || costs::parts(parts));
-        for (name, changed) in found {
-            let mut casting = face.casting.to_vec();
-            let condition = match option {
-                CastingOption::Alternative { condition, .. } => *condition,
-                _ => None,
-            };
-            casting[index] = rebuild(cost, changed, condition);
-            out.push((
-                node.clone(),
-                Kind::CastingOptionPart,
-                name,
-                Face {
-                    casting: leak_slice(casting),
-                    ..copy()
-                },
-            ));
-        }
+        casting_option_parts(face, index, option, prefix, &node, &mut out);
     }
     if !face.additional_cost.is_empty() {
         out.push((
@@ -111,6 +70,83 @@ pub(super) fn neighbours(face: &Face, prefix: &str) -> Vec<(String, Kind, String
     }
     out.extend(keywords(face, prefix));
     out
+}
+
+fn casting_option_parts(
+    face: &Face,
+    index: usize,
+    option: &CastingOption,
+    prefix: &str,
+    node: &str,
+    out: &mut Vec<(String, Kind, String, Face)>,
+) {
+    let copy = || with(face, face.abilities, face.grants);
+    let mut push_parts =
+        |parts: &'static [vellum_card::CostPart],
+         rebuild: &dyn Fn(&'static [vellum_card::CostPart]) -> CastingOption| {
+            let found = at(&format!("{prefix}{node}"), || costs::parts(parts));
+            for (name, changed) in found {
+                let mut casting = face.casting.to_vec();
+                casting[index] = rebuild(changed);
+                out.push((
+                    node.to_owned(),
+                    Kind::CastingOptionPart,
+                    name,
+                    Face {
+                        casting: leak_slice(casting),
+                        ..copy()
+                    },
+                ));
+            }
+        };
+    match *option {
+        CastingOption::Evoke { cost, parts } => {
+            push_parts(parts, &|parts| CastingOption::Evoke { cost, parts });
+        }
+        CastingOption::Alternative {
+            condition,
+            cost,
+            parts,
+        } => {
+            push_parts(parts, &|parts| CastingOption::Alternative {
+                condition,
+                cost,
+                parts,
+            });
+        }
+        CastingOption::Escape { cost, parts } => {
+            push_parts(parts, &|parts| CastingOption::Escape { cost, parts });
+        }
+        CastingOption::Flashback { cost, parts } => {
+            push_parts(parts, &|parts| CastingOption::Flashback { cost, parts });
+        }
+        CastingOption::Blitz { cost, parts } => {
+            push_parts(parts, &|parts| CastingOption::Blitz { cost, parts });
+        }
+        CastingOption::Entwine { cost, parts } => {
+            push_parts(parts, &|parts| CastingOption::Entwine { cost, parts });
+        }
+        CastingOption::Morph(cost) => {
+            push_parts(cost.parts(), &|parts| {
+                CastingOption::Morph(Cost::of(cost.mana, parts))
+            });
+        }
+        CastingOption::Kicker { cost, min_x, parts } => {
+            push_parts(parts, &|parts| CastingOption::Kicker { cost, min_x, parts });
+        }
+        CastingOption::Reduced {
+            keyword,
+            cost,
+            parts,
+        } => {
+            push_parts(parts, &|parts| CastingOption::Reduced {
+                keyword,
+                cost,
+                parts,
+            });
+        }
+        _ => record_fixed_option_parts(&format!("{prefix}{node}"), option.parts()),
+    }
 }
 
 /// Each keyword of `face` dropped.
@@ -146,6 +182,17 @@ fn keywords(face: &Face, prefix: &str) -> Vec<(String, Kind, String, Face)> {
         }
     }
     out
+}
+
+/// Records single-occurrence coverage for the fixed cost parts of a keyword casting option
+/// (such as `Casualty`, `Bargain`, `Conspire`, `Retrace`, or `Evidence`) that has no
+/// editable `CostPart` or `Filter` field and is already exercised by dropping the option.
+fn record_fixed_option_parts(node: &str, parts: &[vellum_card::CostPart]) {
+    for part in parts {
+        part.walk(&mut |walked| {
+            record(node, || super::node_what(walked), 1);
+        });
+    }
 }
 
 /// Calls `visit` with each node of `face` that [`vellum_card::CardDef::walk`] meets outside its abilities:

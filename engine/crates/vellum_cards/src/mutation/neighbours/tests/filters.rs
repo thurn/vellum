@@ -99,3 +99,27 @@ fn library_top_count_and_reference_count_are_mutated() {
         })
     )));
 }
+
+#[test]
+fn remaining_filter_variants_and_token_mana_filters_are_mutated() {
+    for name in [
+        "Dead Reveler",
+        "Aven Warhawk",
+        "Mycoloth",
+        "Argothian Opportunist",
+        "Eldrazi Temple",
+        "Floodfarm Verge",
+        "Cavern of Souls",
+        "Juggernaut",
+        "Treetop Rangers",
+        "Bloodbraid Elf",
+        "A Little Chat",
+    ] {
+        let def = card(name);
+        let missing: Vec<String> = unmutated(def)
+            .into_iter()
+            .filter(|line| line.contains("Filter::"))
+            .collect();
+        assert!(missing.is_empty(), "{name}: {missing:?}");
+    }
+}

@@ -174,6 +174,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             for (name, player) in chooser(player) {
                 add(Kind::EffectPlayers, name, Effect::LookAt { player, cards });
             }
+            objects_of(cards, |cards| Effect::LookAt { player, cards }, &mut add);
         }
         Effect::CounterInto { spells, zone } => {
             objects_of(spells, |spells| Effect::CounterInto { spells, zone }, &mut add);
@@ -324,7 +325,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 &mut add,
             );
         }
-        Effect::Wish { .. } | Effect::Search { .. } | Effect::SearchZones { .. } => {
+        Effect::Wish { .. }
+        | Effect::Search { .. }
+        | Effect::SearchZones { .. }
+        | Effect::ExileUntil { .. }
+        | Effect::RevealUntil { .. } => {
             search::neighbours(*effect, &mut add);
         }
         Effect::Draw { player, count } => {
@@ -771,9 +776,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::CumulativeUpkeep | Effect::Proliferate => {
             add(Kind::Keyword, "no effect".to_owned(), Effect::NOTHING);
         }
-        Effect::ExileUntil { .. } => casting::exile_until(effect, &mut add),
-        Effect::RevealUntil { .. }
-        | Effect::ChooseValue { .. }
+        Effect::ChooseValue { .. }
         | Effect::MarkAbilityUsed
         | Effect::ChangeMana { .. }
         | Effect::GetEmblem { .. }

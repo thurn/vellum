@@ -299,7 +299,8 @@ fn a_placeholder_accounts_for_exactly_one_subject_filter() {
     }
 }
 
-/// "Whenever you attack" counts the attackers that match the filter.
+/// "Whenever you attack" counts the attackers that match the filter, and narrows its
+/// `Filter::Any` subject to artifacts.
 #[test]
 fn a_player_attack_can_count_only_artifact_creatures() {
     let def = card("Sparring Regimen");
