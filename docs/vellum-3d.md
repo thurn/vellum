@@ -867,12 +867,12 @@ draw in 30 reflects the load, not the GPU, and a wrong choice of Enhanced
 corrects itself when the rate rule drops the tier. The warmup draw is excluded
 because it creates resources and first uses the pipelines. The result is logged
 with the median and the slowest draw. Repeated animation frames that are late
-because they wait on the GPU step down to Baseline for the rest of the run.
-On iOS and Android the probe uses the mobile Enhanced profile and measures five
+because they wait on the GPU step down to Baseline for the rest of the run. On
+iOS and Android the probe uses the mobile Enhanced profile and measures five
 draws instead of 30 to limit startup time. Both use the same threshold of one
 third of the refresh interval. When the OS reports serious or critical heat,
-Automatic drops Enhanced to Baseline without lowering the frame rate.
-Choosing Baseline or Enhanced explicitly fixes the tier when the renderer supports it.
+Automatic drops Enhanced to Baseline without lowering the frame rate. Choosing
+Baseline or Enhanced explicitly fixes the tier when the renderer supports it.
 Settings disables Enhanced when the renderer cannot draw it, and the FPS monitor
 reports Baseline.
 
