@@ -26,7 +26,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("activated ability adds blue to a green creature until end of turn")
-                .at(1, P0, TurnStep::PrecombatMain)
+                .at(1, P0, TurnStep::PostcombatMain)
                 .battlefield(P0, &[Card::IndigoFaerie, Card::Island, Prop::GreenCreature])
                 .actions(&[
                     ME.colored(Zone::Battlefield, Prop::GreenCreature, Colors::GREEN),
