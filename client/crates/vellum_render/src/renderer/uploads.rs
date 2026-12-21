@@ -98,7 +98,7 @@ impl Renderer {
     /// again, empty, and the full-size faces waiting to be uploaded. The client forgets its
     /// full-size layers on the same `Lifecycle::LowMemory`, so those cards draw from their
     /// board-size faces. Board-size faces and glyph pages are kept. The Enhanced tier's
-    /// four-sample targets are freed too, and made again by its next frame.
+    /// main pass targets are freed too, and made again by its next frame.
     pub fn low_memory(&mut self) {
         self.waiting.drop_full();
         if let Some(enhanced) = &mut self.enhanced {

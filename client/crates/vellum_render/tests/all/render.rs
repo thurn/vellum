@@ -22,8 +22,12 @@ pub(super) const BOTH: [Limits; 2] = [Limits::Default, Limits::Downlevel];
 const TOLERANCE: u8 = 2;
 
 pub(super) fn renderer(limits: Limits) -> Renderer {
-    let mut renderer =
-        Renderer::headless(limits, crate::lighting()).expect("a GPU adapter and device");
+    renderer_for_profile(limits, false)
+}
+
+pub(super) fn renderer_for_profile(limits: Limits, mobile: bool) -> Renderer {
+    let mut renderer = Renderer::headless_for_profile(limits, crate::lighting(), mobile)
+        .expect("a GPU adapter and device");
     let format = Format::choose(&renderer.formats());
     let tuning = (
         kit_base::data::light::Light::parse(include_str!("../../../../../data/client/light.json"))

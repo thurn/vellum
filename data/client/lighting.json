@@ -11,6 +11,14 @@
     }
   },
   "enhanced": {
+    "samples": 4,
+    "render_scale": 100,
+    "mobile": {
+      "samples": 2,
+      "shadow_map": { "size": 1024 },
+      "bloom": { "scale": 0.25, "taps": 5 },
+      "render_scale": 85
+    },
     "light": {
       "key": 0.38,
       "fill": 0.12,

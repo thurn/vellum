@@ -227,7 +227,8 @@ impl VellumClient {
                     place, stand_in, display_hz, resume, monitor, recovery, inbox, staged,
                 )
             }
-        });
+        })
+        .with_mobile_profile(!computer);
         if in_recovery {
             // Safe mode uses Baseline tier without running the GPU tier probe.
             surface_host.resume_tier(kit_ui::input::Tier::Baseline);

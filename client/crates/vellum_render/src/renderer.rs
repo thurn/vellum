@@ -16,7 +16,7 @@ use crate::atlas::Atlas;
 use crate::backdrop::Filter;
 use crate::count::FragmentCounter;
 use crate::draw::{Draws, baseline_pass, over_pass};
-use crate::enhanced::{Enhanced, LIT_OFFSET, Lit, observatory};
+use crate::enhanced::{Enhanced, LIT_OFFSET, Lit, Profile, observatory, profile_features};
 use crate::faces::{COMPRESSION, FaceArray, Waiting, empty_arrays, supported};
 use crate::mesh::meshes;
 use crate::panel_blur::{self, PanelBlur};
@@ -92,6 +92,7 @@ pub struct Renderer {
     table: Option<observatory::Scene>,
     /// The gameplay background `table` was built for (`Frame::table_scene`).
     table_scene: TableScene,
+    profile: Profile,
     lighting: Lighting,
     /// Faces that arrived during play, waiting to be uploaded (`hold`).
     waiting: Waiting,
@@ -132,6 +133,18 @@ impl Renderer {
         target_format: wgpu::TextureFormat,
         lighting: Lighting,
     ) -> Self {
+        Self::with_profile(device, queue, target_format, lighting, None)
+    }
+
+    pub(crate) fn with_profile(
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        target_format: wgpu::TextureFormat,
+        lighting: Lighting,
+        mobile_adapter: Option<&wgpu::Adapter>,
+    ) -> Self {
+        let profile = Profile::new(&device, target_format, mobile_adapter);
+        let lighting = profile.lighting(lighting);
         let faults = crate::faults::watch(&device);
         let layout = bind_group_layout(&device);
         let pipelines = pipelines(&device, &layout, target_format);
@@ -196,6 +209,7 @@ impl Renderer {
             atlas,
             table: None,
             table_scene: TableScene::default(),
+            profile,
             lighting,
             menu: None,
             waiting: Waiting::default(),
@@ -219,7 +233,17 @@ impl Renderer {
     /// A renderer on the default GPU adapter with no window or surface, drawing into offscreen
     /// targets of RGBA bytes, lit by `lighting`.
     pub fn headless(limits: Limits, lighting: Lighting) -> Result<Self, String> {
-        Self::headless_with(limits, wgpu::Features::empty(), lighting).map(|(renderer, _)| renderer)
+        Self::headless_for_profile(limits, lighting, false)
+    }
+
+    /// Like `headless`, with the same profile selection as the native host.
+    pub fn headless_for_profile(
+        limits: Limits,
+        lighting: Lighting,
+        mobile: bool,
+    ) -> Result<Self, String> {
+        Self::headless_with(limits, wgpu::Features::empty(), lighting, mobile)
+            .map(|(renderer, _)| renderer)
     }
 
     /// A headless renderer that counts the fragments each frame shades, read with `fragments`
@@ -227,8 +251,12 @@ impl Renderer {
     /// queries: Vulkan or DirectX 12, not Metal. The gate counts on Mesa's software Vulkan
     /// driver, whose count is exact and repeatable.
     pub fn counting(limits: Limits, lighting: Lighting) -> Result<Self, String> {
-        let (mut renderer, adapter) =
-            Self::headless_with(limits, wgpu::Features::PIPELINE_STATISTICS_QUERY, lighting)?;
+        let (mut renderer, adapter) = Self::headless_with(
+            limits,
+            wgpu::Features::PIPELINE_STATISTICS_QUERY,
+            lighting,
+            false,
+        )?;
         renderer.counter = Some(FragmentCounter::new(&renderer.device, adapter));
         Ok(renderer)
     }
@@ -238,6 +266,7 @@ impl Renderer {
         limits: Limits,
         features: wgpu::Features,
         lighting: Lighting,
+        mobile: bool,
     ) -> Result<(Self, String), String> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -260,20 +289,28 @@ impl Renderer {
         };
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("vellum_render"),
-            required_features: features | mapped | (adapter.features() & COMPRESSION),
+            required_features: features
+                | mapped
+                | profile_features(&adapter, mobile)
+                | (adapter.features() & COMPRESSION),
             required_limits,
             ..Default::default()
         }))
         .map_err(|error| format!("no GPU device: {error}"))?;
         // Stored as sRGB values and blended as they are, as a browser blends colors.
-        let mut renderer = Self::new(device, queue, wgpu::TextureFormat::Rgba8Unorm, lighting);
+        let mut renderer = Self::with_profile(
+            device,
+            queue,
+            wgpu::TextureFormat::Rgba8Unorm,
+            lighting,
+            mobile.then_some(&adapter),
+        );
         renderer.adapter.clone_from(&name);
         Ok((renderer, name))
     }
 
     /// Whether it draws frames in `Tier::Enhanced` in that tier. A renderer that cannot, on a
-    /// device made with the floor's limits or without four-sample targets, draws them in
-    /// Baseline.
+    /// device made with the floor's limits, draws them in Baseline.
     #[must_use]
     pub fn enhanced_available(&self) -> bool {
         self.enhanced.is_some()
@@ -282,7 +319,10 @@ impl Renderer {
     /// Lights later frames with `lighting`, as when a watched data file changes. Nothing is
     /// made when it equals the tuning in use, so a host may call it before every frame.
     pub fn set_lighting(&mut self, lighting: Lighting) {
-        if self.lighting.enhanced.shadow_map != lighting.enhanced.shadow_map {
+        let lighting = self.profile.lighting(lighting);
+        if self.lighting.enhanced.shadow_map != lighting.enhanced.shadow_map
+            || self.lighting.enhanced.samples != lighting.enhanced.samples
+        {
             self.table = None;
         }
         self.lighting = lighting;

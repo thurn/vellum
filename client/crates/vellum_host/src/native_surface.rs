@@ -44,6 +44,7 @@ pub struct NativeSurface {
     display_hz: f32,
     /// Whether the desktop window was actually fullscreen at the last tick.
     fullscreen: bool,
+    mobile: bool,
     /// The platform's time of the last tick that drew a frame, in nanoseconds since
     /// `started`.
     last_drawn: Option<u64>,
@@ -110,6 +111,7 @@ impl NativeSurface {
             inbox,
             display_hz,
             fullscreen: false,
+            mobile: false,
             last_drawn: None,
             started: None,
             shown: 0,
@@ -118,6 +120,13 @@ impl NativeSurface {
             automatic: Tier::Baseline,
             setup: None,
         }
+    }
+
+    /// Selects the phone's Enhanced settings before the host creates its GPU device.
+    #[must_use]
+    pub fn with_mobile_profile(mut self, mobile: bool) -> Self {
+        self.mobile = mobile;
+        self
     }
 
     /// Runs `setup` on the renderer before the first frame, to choose the tier the client starts
@@ -209,7 +218,8 @@ impl NativeSurface {
             State::Waiting(waiting) => {
                 let lighting = waiting.0.data().lighting;
                 // SAFETY: the caller's promise, passed on.
-                match unsafe { Renderer::for_native(native, width, height, lighting) } {
+                match unsafe { Renderer::for_native(native, width, height, lighting, self.mobile) }
+                {
                     Ok((renderer, surface)) => {
                         let opening = self.opening(width, height, scale);
                         self.open(
@@ -263,8 +273,11 @@ impl NativeSurface {
         match std::mem::replace(&mut self.state, State::Moving) {
             State::Waiting(waiting) => {
                 let lighting = waiting.0.data().lighting;
-                let renderer = match Renderer::headless(vellum_render::Limits::Downlevel, lighting)
-                {
+                let renderer = match Renderer::headless_for_profile(
+                    vellum_render::Limits::Downlevel,
+                    lighting,
+                    self.mobile,
+                ) {
                     Ok(renderer) => renderer,
                     Err(error) => {
                         self.state = State::Waiting(waiting);

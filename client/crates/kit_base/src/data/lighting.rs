@@ -20,6 +20,21 @@ pub struct Lighting {
 }
 
 impl Lighting {
+    /// Applies the phone's target sizes and blur kernel without changing the light,
+    /// shadow bias, bloom strength or Gaussian width.
+    #[must_use]
+    pub fn effective(mut self, mobile: bool) -> Self {
+        if mobile {
+            let tier = &mut self.enhanced;
+            tier.samples = tier.mobile.samples;
+            tier.render_scale = tier.mobile.render_scale;
+            tier.shadow_map.size = tier.mobile.shadow_map.size;
+            tier.bloom.scale = tier.mobile.bloom.scale;
+            tier.bloom.taps = tier.mobile.bloom.taps;
+        }
+        self
+    }
+
     /// Parses and validates the text of `lighting.json`. Errors name the file and the key.
     pub fn parse(text: &str) -> Result<Self, String> {
         read("lighting.json", text)
@@ -84,9 +99,85 @@ pub struct Contact {
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Enhanced {
+    /// Requested samples per pixel for the main pass, before checking the GPU.
+    #[serde(default = "default_samples", deserialize_with = "samples")]
+    pub samples: u32,
+    /// The table's resolution as a percentage of the display resolution.
+    #[serde(default = "full_scale", deserialize_with = "render_scale")]
+    pub render_scale: u32,
+    #[serde(default)]
+    pub mobile: Mobile,
     pub light: Lights,
     pub shadow_map: ShadowMap,
     pub bloom: Bloom,
+}
+
+/// The settings phones override in the Enhanced tier.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Mobile {
+    #[serde(deserialize_with = "samples")]
+    pub samples: u32,
+    #[serde(deserialize_with = "render_scale")]
+    pub render_scale: u32,
+    pub shadow_map: MobileShadowMap,
+    pub bloom: MobileBloom,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct MobileShadowMap {
+    #[serde(deserialize_with = "map_size")]
+    pub size: u32,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct MobileBloom {
+    #[serde(deserialize_with = "positive_fraction")]
+    pub scale: f32,
+    #[serde(deserialize_with = "taps")]
+    pub taps: usize,
+}
+
+impl Default for Mobile {
+    fn default() -> Self {
+        Self {
+            samples: 2,
+            render_scale: 85,
+            shadow_map: MobileShadowMap { size: 1024 },
+            bloom: MobileBloom {
+                scale: 0.25,
+                taps: 5,
+            },
+        }
+    }
+}
+
+fn default_samples() -> u32 {
+    4
+}
+
+fn full_scale() -> u32 {
+    100
+}
+
+fn samples<'de, D: Deserializer<'de>>(de: D) -> Result<u32, D::Error> {
+    match u32::deserialize(de)? {
+        value @ (1 | 2 | 4) => Ok(value),
+        value => Err(D::Error::custom(format!(
+            "expected 1, 2 or 4 samples, got {value}"
+        ))),
+    }
+}
+
+fn render_scale<'de, D: Deserializer<'de>>(de: D) -> Result<u32, D::Error> {
+    match u32::deserialize(de)? {
+        value @ 1..=100 => Ok(value),
+        value => Err(D::Error::custom(format!(
+            "expected a percentage from 1 to 100, got {value}"
+        ))),
+    }
 }
 
 /// The strengths of the Enhanced tier's lights. The ambient term is computed from them, so that

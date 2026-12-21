@@ -6,7 +6,7 @@ mod motion;
 use kit_frame::frame::{Band, Frame, Material, sprites};
 use wgpu::util::DeviceExt;
 
-use super::{DEPTH, Enhanced, SAMPLES, SHADER, shadow};
+use super::{DEPTH, Enhanced, SHADER, shadow};
 use crate::slots::Slots;
 
 pub(crate) fn floor(frame: &Frame) -> Option<f32> {
@@ -134,6 +134,7 @@ impl Scene {
         } else {
             "instrument_baseline"
         };
+        let samples = tier.map_or(1, |tier| tier.tuning.enhanced.samples);
         let pipeline = |caster: bool, glass: bool| {
             let label = Some(if caster {
                 "instrument shadows"
@@ -192,7 +193,7 @@ impl Scene {
                     },
                 }),
                 multisample: wgpu::MultisampleState {
-                    count: if caster || tier.is_none() { 1 } else { SAMPLES },
+                    count: if caster { 1 } else { samples },
                     ..Default::default()
                 },
                 multiview_mask: None,

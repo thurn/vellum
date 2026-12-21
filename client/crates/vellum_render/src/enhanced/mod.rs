@@ -1,9 +1,9 @@
 //! The Enhanced tier's renderer (docs/vellum-3d.md, "The Enhanced tier"): the same draw list as
-//! the Baseline tier, drawn into a four-sample target and resolved, with a shadow map, lighting
+//! the Baseline tier, drawn with optional MSAA, a shadow map, lighting
 //! and bloom. Menu pipelines are created on the first menu frame.
 //!
 //! A frame is drawn in four steps: the shadow map (`shadow::Shadow::draw`); the main pass over
-//! every record before the flat layer, multisampled and resolved into the frame's target; bloom
+//! every record before the flat layer, resolved or drawn directly into the frame's target; bloom
 //! (`bloom::Bloom::apply`), on the resolved picture; then the flat layer, in a pass of one sample
 //! that loads the resolved picture, with the Baseline tier's flat-layer pipelines, so that text
 //! and ordinary panels are drawn exactly as in Baseline. A menu reuses the shadow
@@ -32,8 +32,62 @@ use self::bloom::Bloom;
 use self::shadow::Shadow;
 use self::vfx::Vfx;
 
-/// How many samples each pixel of the main pass holds.
-pub(crate) const SAMPLES: u32 = 4;
+/// Two samples are outside WebGPU's guarantees. Both querying the adapter and
+/// enabling its format features on the device are necessary to use them.
+pub(crate) fn profile_features(adapter: &wgpu::Adapter, mobile: bool) -> wgpu::Features {
+    if mobile {
+        adapter.features() & wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES
+    } else {
+        wgpu::Features::empty()
+    }
+}
+
+/// Format support stays fixed across watched edits of the lighting file.
+pub(crate) struct Profile {
+    mobile: bool,
+    samples: wgpu::TextureFormatFeatureFlags,
+}
+
+impl Profile {
+    pub(crate) fn new(
+        device: &wgpu::Device,
+        format: wgpu::TextureFormat,
+        mobile_adapter: Option<&wgpu::Adapter>,
+    ) -> Self {
+        let features = device.features();
+        let flags = |format: wgpu::TextureFormat| {
+            if let Some(adapter) = mobile_adapter
+                && features.contains(wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES)
+            {
+                adapter.get_texture_format_features(format).flags
+            } else {
+                format.guaranteed_format_features(features).flags
+            }
+        };
+        let color = flags(format);
+        let samples = if color.contains(wgpu::TextureFormatFeatureFlags::MULTISAMPLE_RESOLVE) {
+            color & flags(DEPTH)
+        } else {
+            wgpu::TextureFormatFeatureFlags::empty()
+        };
+        Self {
+            mobile: mobile_adapter.is_some(),
+            samples,
+        }
+    }
+
+    pub(crate) fn lighting(&self, lighting: Lighting) -> Lighting {
+        let mut lighting = lighting.effective(self.mobile);
+        lighting.enhanced.samples = [4, 2, 1]
+            .into_iter()
+            .find(|&count| {
+                count <= lighting.enhanced.samples && self.samples.sample_count_supported(count)
+            })
+            .unwrap_or(1);
+        lighting
+    }
+}
+
 /// Where `Lit` starts in a frame's uniform buffer: after the Baseline uniforms, at the largest
 /// offset alignment a device may ask of a uniform binding.
 pub(crate) const LIT_OFFSET: u64 = 256;
@@ -111,9 +165,9 @@ impl Lit {
 
 const _: () = assert!(LIT == 272);
 
-/// The four-sample color and depth targets of the main pass, and their size.
+/// At one sample the main pass writes the output directly and needs only depth.
 struct Targets {
-    color: wgpu::TextureView,
+    color: Option<wgpu::TextureView>,
     depth: wgpu::TextureView,
     width: u32,
     height: u32,
@@ -121,10 +175,8 @@ struct Targets {
 
 /// The Enhanced tier's pipelines and the textures they draw with.
 pub(crate) struct Enhanced {
-    /// The pipelines for the three passes, indexed by `Pass as usize`, with four samples. The
-    /// flat layer is drawn with the Baseline tier's one-sample pipeline instead, after the
-    /// resolve; its four-sample pipeline is made with the others so that a frame drawn some
-    /// other way later needs none made during play.
+    /// The main pass uses the profile's sample count. The flat layer always uses
+    /// the Baseline tier's single-sample pipelines.
     pipelines: Pipelines,
     /// Dedicated pipelines for procedural Enhanced VFX (`Material::Vfx`).
     vfx: Vfx,
@@ -145,8 +197,8 @@ pub(crate) struct Enhanced {
 
 impl Enhanced {
     /// The Enhanced tier for a device drawing into targets of `format`, or `None` when the
-    /// device was made with less than wgpu's default limits (the floor's, `Limits::Downlevel`)
-    /// or cannot draw four samples into `format` and `DEPTH`. `layout` is bind group 0's,
+    /// device was made with less than wgpu's default limits (`Limits::Downlevel`).
+    /// `layout` is bind group 0's,
     /// `uniforms` the uniform buffer of each of the renderer's slots, in order, and `tuning` the
     /// lights, shadow map and bloom.
     pub(crate) fn new<'a>(
@@ -156,7 +208,7 @@ impl Enhanced {
         uniforms: impl Iterator<Item = &'a wgpu::Buffer>,
         tuning: Lighting,
     ) -> Option<Self> {
-        if !supported(device, format) {
+        if !wgpu::Limits::default().check_limits(&device.limits()) {
             return None;
         }
         let lit_layout = lit_layout(device);
@@ -168,7 +220,7 @@ impl Enhanced {
             shader: &shader,
             entry_points: ("vs_lit", "fs_lit"),
             format,
-            samples: SAMPLES,
+            samples: tuning.enhanced.samples,
         };
         let pipelines = pipeline_set(device, &[layout, &lit_layout], &shape);
         let comparison = device.create_sampler(&wgpu::SamplerDescriptor {
@@ -181,7 +233,7 @@ impl Enhanced {
         let uniforms: Vec<&wgpu::Buffer> = uniforms.collect();
         let mut enhanced = Self {
             pipelines,
-            vfx: Vfx::new(device, format, layout),
+            vfx: Vfx::new(device, format, layout, tuning.enhanced.samples),
             layout: lit_layout,
             shadow: Shadow::new(device, &uniforms, &tuning.enhanced.shadow_map),
             bloom: Bloom::new(device, format, layout, tuning.enhanced.bloom),
@@ -209,6 +261,11 @@ impl Enhanced {
         uniforms: impl Iterator<Item = &'a wgpu::Buffer>,
         tuning: Lighting,
     ) {
+        if self.tuning.enhanced.samples != tuning.enhanced.samples {
+            *self = Self::new(device, self.format, layout, uniforms, tuning)
+                .expect("the device limits have not changed");
+            return;
+        }
         let old = std::mem::replace(&mut self.tuning, tuning);
         if old.enhanced.bloom != tuning.enhanced.bloom {
             self.bloom = Bloom::new(device, self.format, layout, tuning.enhanced.bloom);
@@ -276,13 +333,16 @@ impl Enhanced {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("enhanced"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &targets.color,
+                    view: targets.color.as_ref().unwrap_or(view),
                     depth_slice: None,
-                    resolve_target: Some(view),
+                    resolve_target: targets.color.as_ref().map(|_| view),
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
-                        // Only the resolved picture is kept.
-                        store: wgpu::StoreOp::Discard,
+                        store: if targets.color.is_some() {
+                            wgpu::StoreOp::Discard
+                        } else {
+                            wgpu::StoreOp::Store
+                        },
                     },
                 })],
                 depth_stencil_attachment: Some(depth_attachment(&targets.depth)),
@@ -373,7 +433,7 @@ impl Enhanced {
                             depth_or_array_layers: 1,
                         },
                         mip_level_count: 1,
-                        sample_count: SAMPLES,
+                        sample_count: self.tuning.enhanced.samples,
                         dimension: wgpu::TextureDimension::D2,
                         format,
                         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
@@ -382,7 +442,8 @@ impl Enhanced {
                     .create_view(&wgpu::TextureViewDescriptor::default())
             };
             self.targets = Some(Targets {
-                color: texture("enhanced color", self.format),
+                color: (self.tuning.enhanced.samples > 1)
+                    .then(|| texture("enhanced color", self.format)),
                 depth: texture("enhanced depth", DEPTH),
                 width,
                 height,
@@ -409,20 +470,6 @@ fn depth_attachment(view: &wgpu::TextureView) -> wgpu::RenderPassDepthStencilAtt
         }),
         stencil_ops: None,
     }
-}
-
-/// Whether `device` can draw the Enhanced tier into targets of `format`: it has at least wgpu's
-/// default limits, and both `format` and `DEPTH` take four samples, with `format` resolving
-/// them. Without adapter-specific format features, wgpu reports the formats' features as
-/// WebGPU guarantees them.
-fn supported(device: &wgpu::Device, format: wgpu::TextureFormat) -> bool {
-    let features = device.features();
-    let color = format.guaranteed_format_features(features).flags;
-    let depth = DEPTH.guaranteed_format_features(features).flags;
-    wgpu::Limits::default().check_limits(&device.limits())
-        && color.sample_count_supported(SAMPLES)
-        && color.contains(wgpu::TextureFormatFeatureFlags::MULTISAMPLE_RESOLVE)
-        && depth.sample_count_supported(SAMPLES)
 }
 
 /// The layout of bind group 1: `Lit`, the shadow map and its comparison sampler.
@@ -475,8 +522,15 @@ mod tests {
     /// groups, a stall on a slow device at the moment an animation starts.
     #[test]
     fn the_first_enhanced_frame_makes_bloom_targets_without_a_glow() {
-        let mut renderer =
-            Renderer::headless(Limits::Default, crate::test_lighting()).expect("a GPU adapter");
+        check_targets(false, 2048, (32, 24), 9, 100);
+        check_targets(true, 1024, (16, 12), 5, 85);
+    }
+
+    fn check_targets(mobile: bool, shadow: u32, bloom: (u32, u32), taps: usize, scale: u32) {
+        let lighting = crate::test_lighting();
+        let mut renderer = Renderer::headless_for_profile(Limits::Default, lighting, mobile)
+            .expect("a GPU adapter");
+        renderer.set_lighting(lighting);
         assert!(renderer.enhanced_available(), "no Enhanced support");
         let mut frame = Frame::with_capacity(0, 1, 0);
         let mut builder =
@@ -492,7 +546,37 @@ mod tests {
         let mut target = Target::offscreen(&renderer, 64, 48);
         renderer.render(frame, &mut target);
         let enhanced = renderer.enhanced.as_ref().expect("the Enhanced tier");
-        assert_eq!(enhanced.bloom.sized_for(), Some((64, 48)));
-        assert!(enhanced.targets.is_some());
+        let map = enhanced.shadow.view.texture().size();
+        assert_eq!((map.width, map.height), (shadow, shadow));
+        assert_eq!(enhanced.bloom.target_size(), Some(bloom));
+        assert_eq!(enhanced.tuning.enhanced.bloom.taps, taps);
+        assert_eq!(enhanced.tuning.enhanced.render_scale, scale);
+        let targets = enhanced.targets.as_ref().unwrap();
+        let samples = targets.depth.texture().sample_count();
+        assert_eq!(
+            targets
+                .color
+                .as_ref()
+                .map(|view| view.texture().sample_count()),
+            (samples > 1).then_some(samples)
+        );
+        if mobile {
+            assert!(matches!(samples, 1 | 2));
+        } else {
+            assert_eq!(samples, 4);
+        }
+    }
+
+    #[test]
+    fn mobile_uses_two_samples_only_when_supported() {
+        use wgpu::TextureFormatFeatureFlags as Flags;
+        let lighting = crate::test_lighting();
+        for (samples, expected) in [(Flags::MULTISAMPLE_X4, 1), (Flags::MULTISAMPLE_X2, 2)] {
+            let profile = super::Profile {
+                mobile: true,
+                samples,
+            };
+            assert_eq!(profile.lighting(lighting).enhanced.samples, expected);
+        }
     }
 }

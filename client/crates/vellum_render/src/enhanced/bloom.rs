@@ -364,10 +364,14 @@ impl Bloom {
         })
     }
 
-    /// The frame size the small targets were made for, if they exist.
+    /// The dimensions of the two blur targets, if they exist.
     #[cfg(test)]
-    pub(super) fn sized_for(&self) -> Option<(u32, u32)> {
-        self.targets.as_ref().map(|targets| targets.frame)
+    pub(super) fn target_size(&self) -> Option<(u32, u32)> {
+        self.targets.as_ref().map(|targets| {
+            let first = targets.first.texture().size();
+            assert_eq!(first, targets.second.texture().size());
+            (first.width, first.height)
+        })
     }
 
     /// Frees the small targets, which the next Enhanced frame makes again.

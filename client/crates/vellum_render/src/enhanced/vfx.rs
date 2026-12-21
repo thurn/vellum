@@ -1,5 +1,5 @@
 //! The Enhanced tier's dedicated procedural VFX pipelines: main-pass premultiplied shading
-//! (4x MSAA, depth-tested against the table) and additive bloom extraction (1x, no depth).
+//! (optional MSAA, depth-tested against the table) and additive bloom extraction (1x, no depth).
 //!
 //! Keeping procedural effects in their own shader module prevents them from adding dispatch
 //! branches or wasted shadow-map / texture-atlas samples to Baseline's `shader.wgsl` or
@@ -9,7 +9,6 @@
 use crate::pipeline::{Pipelines, Shape, VERTEX_BUFFERS, pipeline_set};
 use crate::runs::Pass;
 
-use super::SAMPLES;
 use super::bloom::ADD;
 
 /// The procedural Enhanced VFX shader: entry points followed by each effect module.
@@ -73,6 +72,7 @@ impl Vfx {
         device: &wgpu::Device,
         format: wgpu::TextureFormat,
         records: &wgpu::BindGroupLayout,
+        samples: u32,
     ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("enhanced vfx"),
@@ -82,7 +82,7 @@ impl Vfx {
             shader: &shader,
             entry_points: ("vs_vfx", "fs_vfx"),
             format,
-            samples: SAMPLES,
+            samples,
         };
         let pipelines = pipeline_set(device, &[records], &shape);
         let layer_shape = Shape {

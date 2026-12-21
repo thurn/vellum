@@ -85,7 +85,15 @@ fn darkening(shaded: [u8; 3], lit: [u8; 3]) -> f32 {
 // of 0.55), and unchanged 40 mm the other side.
 #[test]
 fn a_lifted_card_shadows_the_table_where_cast_puts_its_shadow() {
-    let mut renderer = enhanced();
+    check_lifted_shadow(enhanced());
+}
+
+#[test]
+fn a_lifted_card_casts_its_shadow_on_mobile() {
+    check_lifted_shadow(super::enhanced::mobile());
+}
+
+fn check_lifted_shadow(mut renderer: vellum_render::Renderer) {
     let lifted = small_card(Vec3::new(0.0, 0.0, 20.0));
     let with = draw(&mut renderer, Tier::Enhanced, &[lifted, table()]);
     let without = draw(&mut renderer, Tier::Enhanced, &[table()]);

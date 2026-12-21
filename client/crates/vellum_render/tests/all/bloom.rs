@@ -36,9 +36,17 @@ fn first_dark(picture: &Picture, (x, y): (u32, u32)) -> u32 {
 
 #[test]
 fn a_glow_blooms_past_its_edge_and_not_far_away() {
+    check_glow(enhanced());
+}
+
+#[test]
+fn a_glow_blooms_past_its_edge_on_mobile() {
+    check_glow(super::enhanced::mobile());
+}
+
+fn check_glow(mut renderer: vellum_render::Renderer) {
     let glow = Draw::glow(placed(Vec2::splat(60.0)), [255; 4], sprites::DISC, 0.0);
     let records = [(Band::Opaque, table()), (Band::Glows, glow)];
-    let mut renderer = enhanced();
     let [baseline, enhanced] = both_tiers(&mut renderer, &records);
     // The first black pixel right of the centre in Baseline lies just outside the disc.
     let outside = first_dark(&baseline, (100, 100));

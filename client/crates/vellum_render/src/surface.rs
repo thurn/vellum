@@ -178,7 +178,7 @@ impl Renderer {
         let surface = instance
             .create_surface(window)
             .map_err(|error| format!("no surface for the window: {error}"))?;
-        Self::on_surface(instance, surface, width, height, lighting)
+        Self::on_surface(instance, surface, width, height, lighting, false)
     }
 
     /// A renderer on the GPU adapter that can present to a host's `native` surface, and that
@@ -195,6 +195,7 @@ impl Renderer {
         width: u32,
         height: u32,
         lighting: Lighting,
+        mobile: bool,
     ) -> Result<(Self, Surface), String> {
         let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
         // No debug names on GPU objects. The Android emulator's Vulkan driver
@@ -206,7 +207,7 @@ impl Renderer {
         let instance = wgpu::Instance::new(descriptor);
         // SAFETY: the caller's promise, passed on.
         let surface = unsafe { create_native(&instance, native) }?;
-        Self::on_surface(instance, surface, width, height, lighting)
+        Self::on_surface(instance, surface, width, height, lighting, mobile)
     }
 
     /// A new surface on this renderer's GPU, for the native surface a host supplies after it
@@ -245,8 +246,9 @@ impl Renderer {
         width: u32,
         height: u32,
         lighting: Lighting,
+        mobile: bool,
     ) -> Result<(Self, Surface), String> {
-        let (adapter, device, queue) = window_device(&instance, Some(&surface))?;
+        let (adapter, device, queue) = window_device(&instance, Some(&surface), mobile)?;
         let surface = configure(&device, &adapter, surface, width, height, None)?;
         let renderer = Self::from_window_device(
             instance,
@@ -255,6 +257,7 @@ impl Renderer {
             queue,
             surface.config.format,
             lighting,
+            mobile,
         );
         Ok((renderer, surface))
     }
@@ -266,14 +269,14 @@ impl Renderer {
         let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
         descriptor.flags.remove(wgpu::InstanceFlags::DEBUG);
         let instance = wgpu::Instance::new(descriptor);
-        let (adapter, device, queue) = window_device(&instance, None)?;
+        let (adapter, device, queue) = window_device(&instance, None, false)?;
         let format = if adapter.get_info().backend == wgpu::Backend::Gl {
             wgpu::TextureFormat::Rgba8Unorm
         } else {
             wgpu::TextureFormat::Bgra8Unorm
         };
         Ok(Self::from_window_device(
-            instance, adapter, device, queue, format, lighting,
+            instance, adapter, device, queue, format, lighting, false,
         ))
     }
 
@@ -284,8 +287,10 @@ impl Renderer {
         queue: wgpu::Queue,
         format: wgpu::TextureFormat,
         lighting: Lighting,
+        mobile: bool,
     ) -> Self {
-        let mut renderer = Self::new(device, queue, format, lighting);
+        let mut renderer =
+            Self::with_profile(device, queue, format, lighting, mobile.then_some(&adapter));
         let info = adapter.get_info();
         renderer.adapter = format!("{} ({:?})", info.name, info.backend);
         renderer.gpu = Some((instance, adapter));
@@ -432,6 +437,7 @@ impl Renderer {
 fn window_device(
     instance: &wgpu::Instance,
     compatible_surface: Option<&wgpu::Surface<'_>>,
+    mobile: bool,
 ) -> Result<(wgpu::Adapter, wgpu::Device, wgpu::Queue), String> {
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::HighPerformance,
@@ -445,6 +451,7 @@ fn window_device(
         // Frames write their buffers directly where that saves the driver's blit pool.
         required_features: (adapter.features() & crate::faces::COMPRESSION)
             | crate::slots::mapped_features(&adapter)
+            | crate::enhanced::profile_features(&adapter, mobile)
             | if cfg!(target_os = "macos") {
                 adapter.features() & wgpu::Features::TIMESTAMP_QUERY
             } else {

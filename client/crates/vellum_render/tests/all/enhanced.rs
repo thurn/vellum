@@ -44,6 +44,29 @@ pub(super) fn enhanced() -> Renderer {
     renderer
 }
 
+pub(super) fn mobile() -> Renderer {
+    let renderer = super::render::renderer_for_profile(Limits::Default, true);
+    assert!(renderer.enhanced_available());
+    renderer
+}
+
+#[test]
+fn mobile_keeps_the_main_pass_when_drawing_without_a_resolve() {
+    let mut renderer = mobile();
+    let table = rectangle(Vec2::ZERO, Vec2::splat(400.0), 0.0, [30, 90, 120]);
+    let records = [(Band::Opaque, table)];
+    let draw = |renderer: &mut Renderer| {
+        draw_in(Tier::Enhanced, renderer, overhead(), (200, 200), &records).0
+    };
+    let original = draw(&mut renderer);
+    let mut lighting = crate::lighting();
+    lighting.enhanced.mobile.samples = 1;
+    renderer.set_lighting(lighting);
+    let single = draw(&mut renderer);
+    assert!(within(single.at(100, 100), [30, 90, 120], TOLERANCE));
+    assert_eq!(single.at(100, 100), original.at(100, 100));
+}
+
 /// `records` drawn in each tier, seen from overhead into a 200 by 200 target.
 pub(super) fn both_tiers(renderer: &mut Renderer, records: &[(Band, Draw)]) -> [Picture; 2] {
     [Tier::Baseline, Tier::Enhanced]
