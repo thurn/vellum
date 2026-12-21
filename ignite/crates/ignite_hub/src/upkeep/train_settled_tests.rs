@@ -607,6 +607,89 @@ fn finish_append(
     .unwrap();
 }
 
+fn claim_on(conn: &mut Connection, id: &str, machine: &str, session: &str, at: Timestamp) {
+    let mut body = claim(id, session);
+    body["machine"] = json!(machine);
+    assert_eq!(post(conn, "/claims", &body, at).0, 200);
+}
+
+fn owner_checks(conn: &Connection, pin: &Pin, id: &str) -> Vec<String> {
+    train::repairs::owners(conn, pin.train)
+        .unwrap()
+        .into_iter()
+        .find(|(ticket, _)| ticket.as_str() == id)
+        .unwrap()
+        .1
+        .evidence
+        .into_iter()
+        .filter_map(|s| s.result.map(|r| r.check.to_string()))
+        .collect()
+}
+
+fn ticket_status(conn: &Connection, id: &str) -> Status {
+    tickets::load(conn, id).unwrap().unwrap().status
+}
+
+fn open_two_claimed_provisionals(
+    conn: &mut Connection,
+    pin: &Pin,
+    required: &[&str],
+    upkeep: &mut Upkeep,
+    clock: &FakeClock,
+) -> (String, String) {
+    // First failure opens `first` (claimed); another family opens `second`.
+    report_verdicts(conn, pin, required, &[], &["rust:a"], clock);
+    clock.advance(60.0);
+    let first = upkeep.pass(conn, clock.now()).unwrap().tickets_filed[0].clone();
+    claim_on(conn, &first, "m-1", "local_1", clock.now());
+
+    report_verdicts(conn, pin, required, &[], &["rust:a", "pytest:x"], clock);
+    clock.advance(60.0);
+    let second = upkeep.pass(conn, clock.now()).unwrap().tickets_filed[0].clone();
+    assert_ne!(second, first);
+
+    // Same-family failures reuse their matching owner, and repeat sightings are deduplicated.
+    report_verdicts(
+        conn,
+        pin,
+        required,
+        &[],
+        &["rust:a", "rust:b", "pytest:x", "pytest:y"],
+        clock,
+    );
+    clock.advance(60.0);
+    assert_eq!(
+        upkeep.pass(conn, clock.now()).unwrap().tickets_filed.len(),
+        2
+    );
+    assert!(
+        upkeep
+            .pass(conn, clock.now())
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
+    claim_on(conn, &second, "m-2", "local_2", clock.now());
+
+    // A third family overflows onto the earliest open provisional owner instead of opening a third.
+    report_verdicts(conn, pin, required, &[], required, clock);
+    clock.advance(60.0);
+    assert_eq!(
+        upkeep.pass(conn, clock.now()).unwrap().tickets_filed,
+        vec![first.clone()]
+    );
+    assert_eq!(train::repairs::owners(conn, pin.train).unwrap().len(), 2);
+    assert_eq!(
+        owner_checks(conn, pin, &first),
+        vec!["rust:a", "rust:b", "docs:z"]
+    );
+    assert_eq!(
+        owner_checks(conn, pin, &second),
+        vec!["pytest:x", "pytest:y"]
+    );
+    (first, second)
+}
+
 #[test]
 fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_and_recut() {
     let clock = start();
@@ -615,99 +698,19 @@ fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_
     let pin = record.pin.clone();
     let required = ["rust:a", "rust:b", "pytest:x", "pytest:y", "docs:z"];
     let mut upkeep = Upkeep::new(None).unwrap();
+    let (first, second) =
+        open_two_claimed_provisionals(&mut conn, &pin, &required, &mut upkeep, &clock);
 
-    // First failure opens the first provisional owner, and a worker claims it.
-    report_verdicts(&mut conn, &pin, &required, &[], &["rust:a"], &clock);
-    clock.advance(60.0);
-    let first = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed[0].clone();
-    assert_eq!(
-        post(&mut conn, "/claims", &claim(&first, "local_1"), clock.now()).0,
-        200
-    );
-
-    // Another family arrives while `first` is claimed: it gets a second provisional owner.
-    report_verdicts(
-        &mut conn,
-        &pin,
-        &required,
-        &[],
-        &["rust:a", "pytest:x"],
-        &clock,
-    );
-    clock.advance(60.0);
-    let second = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed[0].clone();
-    assert_ne!(second, first);
-
-    // Same-family failures reuse their matching owner, and repeat sightings are deduplicated.
-    report_verdicts(
-        &mut conn,
-        &pin,
-        &required,
-        &[],
-        &["rust:a", "rust:b", "pytest:x", "pytest:y"],
-        &clock,
-    );
-    clock.advance(60.0);
-    assert_eq!(
-        upkeep
-            .pass(&mut conn, clock.now())
-            .unwrap()
-            .tickets_filed
-            .len(),
-        2
-    );
-    assert!(
-        upkeep
-            .pass(&mut conn, clock.now())
-            .unwrap()
-            .tickets_filed
-            .is_empty()
-    );
-
-    // A second worker claims `second`, so both causes are worked concurrently.
-    let mut claim_second = claim(&second, "local_2");
-    claim_second["machine"] = json!("m-2");
-    assert_eq!(
-        post(&mut conn, "/claims", &claim_second, clock.now()).0,
-        200
-    );
-
-    // A third family overflows onto the earliest open provisional owner instead of opening a third.
-    report_verdicts(&mut conn, &pin, &required, &[], &required, &clock);
-    clock.advance(60.0);
-    assert_eq!(
-        upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed,
-        vec![first.clone()]
-    );
-    let owners = train::repairs::owners(&conn, pin.train).unwrap();
-    assert_eq!(owners.len(), 2);
-    let checks_of = |id: &str| -> Vec<String> {
-        owners
-            .iter()
-            .find(|(ticket, _)| ticket.as_str() == id)
-            .unwrap()
-            .1
-            .evidence
-            .iter()
-            .filter_map(|s| s.result.as_ref().map(|r| r.check.to_string()))
-            .collect()
-    };
-    assert_eq!(checks_of(&first), vec!["rust:a", "rust:b", "docs:z"]);
-    assert_eq!(checks_of(&second), vec!["pytest:x", "pytest:y"]);
-
-    // Generation 1 is settled: `first` appends its repair and advances to generation 2, while
-    // `second`'s stale append against generation 1 is refused with no duplicate append.
+    // Settled generation 1: `first` appends and advances to gen 2; `second`'s stale append fails.
     let second_stale = active_target(&conn, &second);
     let (m1, m2): (MachineId, MachineId) = ("m-1".parse().unwrap(), "m-2".parse().unwrap());
     finish_append(&mut conn, &m1, &first, "local_1", "cccc", clock.now());
-    assert_eq!(
-        tickets::load(&conn, &first).unwrap().unwrap().status,
-        Status::Closed
-    );
+    assert_eq!(ticket_status(&conn, &first), Status::Closed);
     let gen2 = active(&conn);
-    assert_eq!(gen2.pin.generation, pin.generation + 1);
-    assert_eq!(gen2.phase, Phase::Verifying);
-
+    assert_eq!(
+        (gen2.pin.generation, gen2.phase),
+        (pin.generation + 1, Phase::Verifying)
+    );
     let err = candidate_round::apply_by(
         &mut conn,
         &m2,
@@ -718,8 +721,7 @@ fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_
     assert!(err.to_string().contains("target changed"), "{err}");
     assert_eq!(active_target(&conn, &second).pin, gen2.pin);
 
-    // On generation 2, `first`'s checks pass and `pytest:x`/`pytest:y` still fail: `second`
-    // keeps owning them, and confirmed attribution reassigns both and closes `second`.
+    // Gen 2: `second` keeps owning `pytest:*`; confirmed attribution reassigns both and closes it.
     let gen2_lease = report_verdicts(
         &mut conn,
         &gen2.pin,
@@ -733,14 +735,8 @@ fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_
         upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed,
         vec![second.clone()]
     );
-    assert_eq!(
-        tickets::load(&conn, &first).unwrap().unwrap().status,
-        Status::Closed
-    );
-    assert_eq!(
-        tickets::load(&conn, &second).unwrap().unwrap().status,
-        Status::InProgress
-    );
+    assert_eq!(ticket_status(&conn, &first), Status::Closed);
+    assert_eq!(ticket_status(&conn, &second), Status::InProgress);
 
     let attr_lease = write(&mut conn, |tx| {
         train::set_phase(tx, &gen2_lease, Phase::Repairing, clock.now())?;
@@ -759,10 +755,7 @@ fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_
         clock.now(),
     );
     assert_ne!(landed, second);
-    assert_eq!(
-        tickets::load(&conn, &second).unwrap().unwrap().status,
-        Status::InProgress
-    );
+    assert_eq!(ticket_status(&conn, &second), Status::InProgress);
     assert_eq!(
         attribute(
             &mut conn,
@@ -773,10 +766,7 @@ fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_
         ),
         landed
     );
-    assert_eq!(
-        tickets::load(&conn, &second).unwrap().unwrap().status,
-        Status::Closed
-    );
+    assert_eq!(ticket_status(&conn, &second), Status::Closed);
     assert!(
         upkeep
             .pass(&mut conn, clock.now())

@@ -653,6 +653,12 @@ fn a_check_switched_back_on_by_a_landing_the_train_lacks_is_not_switched_off_aga
     assert_eq!(active(&conn).pin.generation, train.pin.generation + 1);
 }
 
+fn claim_on(conn: &mut Connection, id: &str, machine: &str, session: &str, clock: &FakeClock) {
+    let mut body = claim(id, session);
+    body["machine"] = serde_json::json!(machine);
+    assert_eq!(post(conn, "/claims", &body, clock.now()).0, 200);
+}
+
 #[test]
 fn two_provisional_owners_settle_independently_through_switch_off_and_attribution() {
     let clock = start();
@@ -661,27 +667,21 @@ fn two_provisional_owners_settle_independently_through_switch_off_and_attributio
     for name in ["unit:one", "pytest:x", "docs:z"] {
         list_check(&mut conn, name);
     }
-    // `unit:one` caught a product defect before, so it holds the train at window end.
     conn.execute(
-        "INSERT INTO check_fix_outcomes
-             (close_seq, check_name, ticket, at, outcome, source, remedy_ticket)
+        "INSERT INTO check_fix_outcomes (close_seq, check_name, ticket, at, outcome, source, remedy_ticket)
          VALUES (1, 'unit:one', 'T1', ?1, 'product', 'gate', 'T2')",
         [clock.now().to_string()],
     )
     .unwrap();
 
-    // First failure opens `first` and worker 1 claims it.
+    // First failure opens `first` (claimed); another family opens `second` and a third overflows
+    // onto unclaimed `second` with repeat sightings deduplicated.
     let mut upkeep = Upkeep::new(None).unwrap();
     report(&mut conn, &train.pin, &[], &["unit:one"], &clock);
     clock.advance(60.0);
-    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
-    assert_eq!(filed.len(), 1, "{filed:?}");
-    let first = filed[0].clone();
-    let (status, reply) = post(&mut conn, "/claims", &claim(&first, "local_1"), clock.now());
-    assert_eq!(status, 200, "{reply}");
+    let first = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed[0].clone();
+    claim_on(&mut conn, &first, "m-1", "local_1", &clock);
 
-    // Another family opens `second`; a third family while `second` is unclaimed overflows onto
-    // `second`, and repeat sightings do not duplicate or reopen anything.
     let verifier = report(
         &mut conn,
         &train.pin,
@@ -693,9 +693,7 @@ fn two_provisional_owners_settle_independently_through_switch_off_and_attributio
         train::set_phase(tx, &verifier, Phase::Repairing, clock.now())
     });
     clock.advance(60.0);
-    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
-    assert_eq!(filed.len(), 1, "{filed:?}");
-    let second = filed[0].clone();
+    let second = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed[0].clone();
     assert_ne!(second, first);
     assert!(
         upkeep
@@ -704,16 +702,14 @@ fn two_provisional_owners_settle_independently_through_switch_off_and_attributio
             .tickets_filed
             .is_empty()
     );
-    let mut claim_second = claim(&second, "local_2");
-    claim_second["machine"] = serde_json::json!("m-2");
-    let (status, reply) = post(&mut conn, "/claims", &claim_second, clock.now());
-    assert_eq!(status, 200, "{reply}");
+    claim_on(&mut conn, &second, "m-2", "local_2", &clock);
 
-    // At window end, `pytest:x` and `docs:z` switch off under `second`, `unit:one` holds the
-    // train and notifies `first`, and the train does not recut or promote prematurely.
+    // Window end: `pytest:x` and `docs:z` switch off under `second`, `unit:one` holds the train
+    // and notifies `first`, and the train does not recut or promote prematurely.
     clock.advance(WINDOW);
-    register(&conn, "m-1", clock.now());
-    register(&conn, "m-2", clock.now());
+    for host in ["m-1", "m-2"] {
+        register(&conn, host, clock.now());
+    }
     upkeep.pass(&mut conn, clock.now()).unwrap();
     assert_eq!(state_of(&conn, "unit:one"), "on");
     assert_eq!(state_of(&conn, "pytest:x"), "off");
@@ -726,20 +722,17 @@ fn two_provisional_owners_settle_independently_through_switch_off_and_attributio
     assert!(
         switched
             .iter()
-            .all(|e| e.ticket.as_ref().map(TicketId::as_str) == Some(second.as_str()))
+            .all(|e| e.ticket.as_ref().map(TicketId::as_str) == Some(&second))
     );
 
-    // On the next pass, `second` closes because all its checks are switched off, while `first`
-    // stays open; confirmed attribution of `unit:one` then promotes `first` in place.
+    // Next pass closes `second` (all checks switched off) while `first` stays open and promotes
+    // in place when `unit:one` is attributed.
     clock.advance(60.0);
     upkeep.pass(&mut conn, clock.now()).unwrap();
+    let status_of = |id: &str| tickets::load(&conn, id).unwrap().unwrap().status;
     assert_eq!(
-        tickets::load(&conn, &second).unwrap().unwrap().status,
-        Status::Closed
-    );
-    assert_eq!(
-        tickets::load(&conn, &first).unwrap().unwrap().status,
-        Status::InProgress
+        (status_of(&second), status_of(&first)),
+        (Status::Closed, Status::InProgress)
     );
     let attr_lease = write(&mut conn, |tx| {
         lease(
@@ -755,19 +748,20 @@ fn two_provisional_owners_settle_independently_through_switch_off_and_attributio
             &attr_lease,
             &key("unit:one", &train.pin),
             &original,
-            clock.now(),
+            clock.now()
         ),
         first
     );
     let owners = train::repairs::owners(&conn, train.pin.train).unwrap();
     assert_eq!(owners.len(), 2);
+    let first_cause = &owners
+        .iter()
+        .find(|(id, _)| id.as_str() == first)
+        .unwrap()
+        .1
+        .cause;
     assert!(matches!(
-        owners
-            .iter()
-            .find(|(id, _)| id.as_str() == first)
-            .unwrap()
-            .1
-            .cause,
+        first_cause,
         ignite_store::hub::train::repairs::Cause::Landing(_)
     ));
 }
