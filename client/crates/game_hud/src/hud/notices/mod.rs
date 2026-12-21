@@ -10,8 +10,8 @@
 //! - `Draw` shows in each float the notice under way there that began last, as
 //!   the web's `announced` picks one, and sets its look: it fades in and out over the shares
 //!   of its run its kind gives (`notice::Fade`).
-//! - The turn banner stands down while a line of the screen's text lies under its band
-//!   (`NoticeFloats::turn_hidden`), as the step banner does.
+//! - The turn banner stands down while screen text or a card in a viewer or prompt tray
+//!   crosses its band (`NoticeFloats::turn_hidden`).
 
 use glam::Vec2;
 use std::convert::Infallible;
@@ -25,8 +25,8 @@ use game_table::words::Words;
 use kit_base::data::profiles::SizeClass;
 use kit_base::geometry::{Rect, zoom_rect};
 use kit_base::tokens::{ratio, size, space};
-use kit_frame::frame::{Anchor, NodeRef};
-use kit_scene::hit::intersection;
+use kit_frame::frame::{Anchor, FrameBuilder, NodeRef, StateBits};
+use kit_scene::hit::{intersection, visible_bounds};
 use kit_scene::{Context, Feature, StateUpdate};
 use kit_ui::element::{Element, FloatId, floats};
 use kit_ui::layout::{FloatLook, Layer};
@@ -152,8 +152,8 @@ pub struct Draw<'a> {
     pub notices: &'a [Announced],
     pub now: u64,
     pub table: &'a Table,
-    /// Current bounds of the table anchors, before the flat layer places its floats.
-    pub anchor_bounds: &'a dyn Fn(&NodeRef) -> Option<Rect>,
+    /// The current frame's cards and anchors, before the flat layer places its floats.
+    pub builder: &'a FrameBuilder<'a>,
     pub visible: bool,
 }
 
@@ -166,7 +166,7 @@ impl StateUpdate<NoticeFloats> for Draw<'_> {
             self.notices,
             self.now,
             self.table,
-            self.anchor_bounds,
+            self.builder,
             self.visible,
         );
         (false, ())
@@ -253,7 +253,7 @@ impl NoticeFloats {
         notices: &[Announced],
         now: u64,
         table: &Table,
-        anchor_bounds: &dyn Fn(&NodeRef) -> Option<Rect>,
+        builder: &FrameBuilder<'_>,
         visible: bool,
     ) {
         let layout = table.layout();
@@ -265,7 +265,7 @@ impl NoticeFloats {
                 .find(|announced| visible && announced.place == place && announced.under_way(now))
                 .filter(|announced| {
                     !(announced.turn.is_some()
-                        && self.turn_hidden(layer, table, slide(announced, now) * units))
+                        && self.turn_hidden(layer, table, builder, slide(announced, now) * units))
                 });
             let want = showing.map(|announced| announced.turn.map_or(announced.key, turn_key));
             if want != self.shown[at] {
@@ -344,7 +344,7 @@ impl NoticeFloats {
                     layer,
                     (id, scale, player),
                     &anchor,
-                    anchor_bounds(&anchor.to),
+                    builder.anchor_bounds(&anchor.to),
                     table.camera().window.safe_rect(),
                 );
             }
@@ -486,12 +486,16 @@ fn life_change_rect(layer: &Layer, table: &Table, player: Side) -> Option<Rect> 
 }
 
 impl NoticeFloats {
-    /// Whether the turn banner stands down because a line of the screen's text, an open
-    /// inspector or refusal float, or another notice's pill or coin lies under its band, as the phone's prompt pill does when a
-    /// prompt opens in the upkeep, such as "Pay {U}." for Stasis, or an inspected card crosses the
-    /// middle of the table. The banner only marks the moment, as the step banner does, so what the
-    /// prompt or inspector shows matters more.
-    fn turn_hidden(&self, layer: &Layer, table: &Table, y_slide: f32) -> bool {
+    /// Prompts, the inspector and other notices take precedence over the turn banner.
+    /// Cards in a viewer or prompt tray draw above the banner and can obscure its title
+    /// even when the surrounding text is clear. Ordinary table cards move underneath it.
+    fn turn_hidden(
+        &self,
+        layer: &Layer,
+        table: &Table,
+        builder: &FrameBuilder<'_>,
+        y_slide: f32,
+    ) -> bool {
         let Some(turn) = self.turn else {
             return false;
         };
@@ -507,6 +511,11 @@ impl NoticeFloats {
             height,
         };
         layer.screen_text_meets(band)
+            || builder.resolved_elements().iter().any(|card| {
+                card.state.has(StateBits::SHOWN)
+                    && card.opacity > 0.0
+                    && visible_bounds(card).is_some_and(|rect| intersection(rect, band).is_some())
+            })
             || layer.float_text_meets(floats::INSPECTOR, band)
             || layer.float_text_meets(floats::REFUSAL, band)
             || FLOATS
