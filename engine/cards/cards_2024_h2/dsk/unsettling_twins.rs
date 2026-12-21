@@ -1,0 +1,15 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Unsettling Twins {3}{W}
+//! Creature — Human, 2/2
+//!
+//! When this creature enters, manifest dread. (Look at the top two cards of your library. Put one
+//! onto the battlefield face down as a 2/2 creature and the other into your graveyard. Turn it face
+//! up any time for its mana cost if it's a creature card.)
+// End of the generated card header.
+// Phase draft d9bf7c883cd6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::UnsettlingTwins
+    .abilities(&[when_enters(&manifest_dread(you()))])
+    .card();
