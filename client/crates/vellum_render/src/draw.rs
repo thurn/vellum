@@ -13,6 +13,7 @@ use crate::slots::Slot;
 
 /// What every pass of one frame draws from: the frame, the buffers its records were written
 /// into and the meshes, in a target `width` by `height` physical pixels.
+#[derive(Clone, Copy)]
 pub(crate) struct Draws<'a> {
     pub(crate) frame: &'a Frame,
     pub(crate) lit: Option<&'a crate::enhanced::Lit>,

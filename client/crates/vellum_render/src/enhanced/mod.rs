@@ -201,6 +201,14 @@ pub(crate) struct Enhanced {
     pub(crate) tuning: Lighting,
 }
 
+/// Scaled offscreen target and upscaler used when the 3D scene renders at a lower resolution
+/// than the native-resolution flat UI layer.
+#[derive(Clone, Copy)]
+pub(crate) struct SplitTarget<'a> {
+    pub(crate) scene: &'a wgpu::TextureView,
+    pub(crate) upscale: &'a crate::scale::Upscale,
+}
+
 impl Enhanced {
     /// The Enhanced tier for a device drawing into targets of `format`, or `None` when the
     /// device was made with less than wgpu's default limits (`Limits::Downlevel`).
@@ -323,7 +331,10 @@ impl Enhanced {
     /// Records the frame `draws` describes into `encoder`, ending in `view`, and returns how
     /// many draw calls every pass took. `layer` is the Baseline tier's pipelines, of which the
     /// flat layer's are used, and `layer_depth` a one-sample depth buffer the size of `view`.
-    /// `counter`, when present, counts the fragments every pass shades.
+    /// When `split` is `Some`, the 3D main pass and bloom render at `draws.width` by
+    /// `draws.height` into `split.scene`, upscale (with bloom) into `view`, and the flat layer
+    /// renders at `draws.display` resolution onto `view`. `counter`, when present, counts the
+    /// fragments every pass shades.
     #[expect(
         clippy::too_many_arguments,
         reason = "each is a separate input of the frame"
@@ -334,6 +345,7 @@ impl Enhanced {
         encoder: &mut wgpu::CommandEncoder,
         draws: &Draws,
         view: &wgpu::TextureView,
+        split: Option<SplitTarget<'_>>,
         layer: &Pipelines,
         layer_depth: &wgpu::TextureView,
         counter: Option<&FragmentCounter>,
@@ -343,13 +355,14 @@ impl Enhanced {
         // the first frame with a glow, often the first of a script, makes none.
         self.bloom.size_targets(device, draws.width, draws.height);
         let targets = self.targets(device, draws.width, draws.height);
+        let scene_view = split.as_ref().map_or(view, |target| target.scene);
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("enhanced"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: targets.color.as_ref().unwrap_or(view),
+                    view: targets.color.as_ref().unwrap_or(scene_view),
                     depth_slice: None,
-                    resolve_target: targets.color.as_ref().map(|_| view),
+                    resolve_target: targets.color.as_ref().map(|_| scene_view),
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
                         store: if targets.color.is_some() {
@@ -384,49 +397,88 @@ impl Enhanced {
             });
             count::end(counter, &mut pass);
         }
-        draw_calls += self
-            .bloom
-            .apply(encoder, draws, view, self.vfx.bloom(), counter);
+        if let Some(target) = &split {
+            let bloomed = self
+                .bloom
+                .apply(encoder, draws, None, self.vfx.bloom(), counter);
+            if let Some(calls) = bloomed {
+                draw_calls += calls;
+            }
+            target.upscale.paint(
+                encoder,
+                view,
+                bloomed.map(|_| self.bloom.composite()),
+                counter,
+            );
+            draw_calls += 1;
+        } else if let Some(calls) =
+            self.bloom
+                .apply(encoder, draws, Some(view), self.vfx.bloom(), counter)
+        {
+            draw_calls += calls;
+        }
         draw_calls += self.prepare_menu(device, encoder, draws, counter);
         if draws.frame.layer < draws.kept {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("flat layer"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: Some(depth_attachment(layer_depth)),
-                timestamp_writes: draws.timestamps(crate::GpuPass::FlatLayer),
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            count::begin(counter, &mut pass);
-            draw_calls += if let Some(lighting) = self.menu_lighting(draws) {
-                draws.record_menu(
-                    &mut pass,
-                    layer,
-                    draws.frame.layer..draws.kept,
-                    Some(lighting),
-                )
+            let layer_draws = if split.is_some() {
+                Draws {
+                    width: draws.display[0],
+                    height: draws.display[1],
+                    ..*draws
+                }
             } else {
-                draws.record_with(&mut pass, |run| {
-                    run.pass.is_layer().then(|| {
-                        if run.vfx {
-                            self.vfx.layer()
-                        } else {
-                            &layer[run.pass as usize]
-                        }
-                    })
-                })
+                *draws
             };
-            count::end(counter, &mut pass);
+            draw_calls += self.flat_layer(encoder, &layer_draws, view, layer, layer_depth, counter);
         }
         draw_calls
+    }
+
+    fn flat_layer(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        draws: &Draws,
+        view: &wgpu::TextureView,
+        layer: &Pipelines,
+        layer_depth: &wgpu::TextureView,
+        counter: Option<&FragmentCounter>,
+    ) -> u32 {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("flat layer"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Load,
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: Some(depth_attachment(layer_depth)),
+            timestamp_writes: draws.timestamps(crate::GpuPass::FlatLayer),
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        count::begin(counter, &mut pass);
+        let calls = if let Some(lighting) = self.menu_lighting(draws) {
+            draws.record_menu(
+                &mut pass,
+                layer,
+                draws.frame.layer..draws.kept,
+                Some(lighting),
+            )
+        } else {
+            draws.record_with(&mut pass, |run| {
+                run.pass.is_layer().then(|| {
+                    if run.vfx {
+                        self.vfx.layer()
+                    } else {
+                        &layer[run.pass as usize]
+                    }
+                })
+            })
+        };
+        count::end(counter, &mut pass);
+        calls
     }
 
     /// The main pass's targets for a target `width` by `height`, made again only when the size

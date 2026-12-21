@@ -178,25 +178,26 @@ impl Bloom {
         }
     }
 
-    /// Records bloom for the frame `draws` describes into `encoder`, over the resolved picture
-    /// in `view`, and returns how many draw calls it took: none, recording nothing, when the
-    /// frame has no glows; otherwise the glows' runs and one call for each of the blur across,
-    /// the blur down and the composite. `counter`, when present, counts each pass's fragments.
+    /// Records bloom for the frame `draws` describes into `encoder` and returns how many draw
+    /// calls it took, or `None` when the frame has no glows. When `view` is `Some`, the blurred
+    /// light is additively composited onto `view`; when `None`, the caller composites it during
+    /// the upscale pass using `composite()`. `counter`, when present, counts each pass's
+    /// fragments.
     pub(crate) fn apply(
         &self,
         encoder: &mut wgpu::CommandEncoder,
         draws: &Draws,
-        view: &wgpu::TextureView,
+        view: Option<&wgpu::TextureView>,
         vfx_glows: &wgpu::RenderPipeline,
         counter: Option<&FragmentCounter>,
-    ) -> u32 {
+    ) -> Option<u32> {
         let bands = &draws.frame.bands;
         let ranges = [Band::Glows, Band::LayerCover].map(|band| {
             let band = band as usize;
             bands[band]..bands[band + 1].min(draws.kept)
         });
         if ranges.iter().all(std::ops::Range::is_empty) {
-            return 0;
+            return None;
         }
         let Some(targets) = self
             .targets
@@ -204,7 +205,7 @@ impl Bloom {
             .filter(|targets| targets.frame == (draws.width, draws.height))
         else {
             debug_assert!(false, "bloom's targets are sized before it is applied");
-            return 0;
+            return None;
         };
         let [start, end] =
             crate::gpu_timing::split_timestamps(draws.timestamps(crate::GpuPass::Bloom));
@@ -227,8 +228,8 @@ impl Bloom {
             count::end(counter, &mut pass);
             calls
         };
-        draw_calls += self.filter(encoder, targets, Some(view), counter, end);
-        draw_calls
+        draw_calls += self.filter(encoder, targets, view, counter, end);
+        Some(draw_calls)
     }
 
     /// Menu emission is masked in paint order. A closed, opaque surface

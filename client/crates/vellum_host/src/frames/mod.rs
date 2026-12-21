@@ -10,6 +10,7 @@ use app_client::Client;
 use app_client::Input;
 use app_client::command::{Reply, Request};
 use app_client::settings::{FpsLimit, Graphics, RenderScale};
+use kit_base::atlas::Tier;
 use kit_frame::frame::{Frame, Wake};
 use kit_ui::input::Lifecycle;
 use vellum_render::{Readback, Renderer};
@@ -141,6 +142,12 @@ pub enum Sleep {
     Until(u64),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RenderProfile {
+    Standard,
+    Mobile,
+}
+
 /// The client, its source of ticks and the app's feed.
 pub struct FrameLoop<T> {
     client: Client,
@@ -177,6 +184,7 @@ pub struct FrameLoop<T> {
     /// carried out.
     fps_limit: FpsLimit,
     render_scale: RenderScale,
+    render_profile: RenderProfile,
     /// The drive script being played, if any (`--drive`).
     #[cfg(feature = "drive")]
     drive: Option<crate::drive::Drive>,
@@ -213,6 +221,7 @@ impl<T: Ticks> FrameLoop<T> {
             enhanced_available: false,
             fps_limit: FpsLimit::Display,
             render_scale,
+            render_profile: RenderProfile::Standard,
             #[cfg(feature = "drive")]
             drive: None,
             #[cfg(feature = "drive")]
@@ -224,6 +233,17 @@ impl<T: Ticks> FrameLoop<T> {
 
     pub(crate) fn with_assets(mut self, assets: Assets) -> Self {
         self.assets = Some(assets);
+        self
+    }
+
+    /// Applies the mobile Enhanced profile's render scale when `mobile` is true.
+    #[must_use]
+    pub fn with_mobile_profile(mut self, mobile: bool) -> Self {
+        self.render_profile = if mobile {
+            RenderProfile::Mobile
+        } else {
+            RenderProfile::Standard
+        };
         self
     }
 
@@ -563,14 +583,29 @@ impl<T: Ticks> FrameLoop<T> {
 
     /// The render scale for the host's actual window mode. The display scale supplied to
     /// the client through `Input::Surface` is independent of this setting.
+    ///
+    /// On mobile in the Enhanced tier, the mobile profile's `render_scale` applies even
+    /// without desktop fullscreen.
     #[must_use]
     pub fn render_scale(&self, fullscreen: bool) -> u32 {
-        if fullscreen {
+        let user = if fullscreen {
             self.render_scale
         } else {
             RenderScale::Full
         }
-        .percent()
+        .percent();
+        if self.render_profile == RenderProfile::Mobile && self.client.tier() == Tier::Enhanced {
+            let profile = self
+                .client
+                .data()
+                .lighting
+                .effective(true)
+                .enhanced
+                .render_scale;
+            user.min(profile)
+        } else {
+            user
+        }
     }
 
     /// The client, for draining what it asks of the platform after a frame.

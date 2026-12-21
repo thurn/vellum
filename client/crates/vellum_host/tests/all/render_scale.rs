@@ -1,15 +1,16 @@
 //! The render scale setting changes the desktop picture's rasterization, even on a Retina
 //! display, while the same table still responds to the same pointer coordinates.
 
-use app_client::settings::{RenderScale, Setting, Settings};
+use app_client::settings::{Graphics, RenderScale, Setting, Settings};
 use app_client::{Client, Config, Input};
 use app_screens::screens::settings::Message;
 use glam::Vec2;
+use kit_base::atlas::Tier;
 use kit_frame::frame::{Frame, Role};
 use kit_probe::agent::{TreeOptions, tree};
 use kit_ui::element::Action;
 use kit_ui::input::{Input as DeviceInput, Insets, Size};
-use vellum_host::{Draw, FrameLoop, Shown, Ticks};
+use vellum_host::{Chosen, Draw, FrameLoop, Shown, Ticks};
 use vellum_protocol::testing::ViewBuilder;
 use vellum_render::{Limits, Renderer, Target};
 
@@ -99,6 +100,66 @@ fn full_screen_render_scale_keeps_the_element_tree_and_press_targets() {
     );
     assert!(
         half_pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|pixel| pixel[..3] != [0, 0, 0])
+    );
+}
+
+#[test]
+fn mobile_enhanced_uses_profile_render_scale_without_fullscreen() {
+    let data = crate::test_data::data();
+    let expected = data.lighting.effective(true).enhanced.render_scale;
+    assert_eq!(expected, 85);
+
+    // Standard (non-mobile) Enhanced stays at 100% when windowed.
+    let standard_client = Client::new(data.clone(), Config::LARGEST);
+    let standard = FrameLoop::new(standard_client, Display)
+        .paced(60.0, Chosen::new(Graphics::Enhanced, true, Tier::Baseline));
+    assert_eq!(standard.render_scale(false), 100);
+
+    // Mobile Baseline stays at 100% even with the mobile profile enabled.
+    let baseline_client = Client::new(data.clone(), Config::LARGEST);
+    let mobile_baseline = FrameLoop::new(baseline_client, Display)
+        .with_mobile_profile(true)
+        .paced(60.0, Chosen::new(Graphics::Baseline, true, Tier::Baseline));
+    assert_eq!(mobile_baseline.render_scale(false), 100);
+
+    // Mobile Enhanced applies the profile's default 85% scale even with fullscreen = false.
+    let mobile_client = Client::new(data.clone(), Config::LARGEST);
+    let mut mobile = FrameLoop::new(mobile_client, Display)
+        .with_mobile_profile(true)
+        .paced(60.0, Chosen::new(Graphics::Enhanced, true, Tier::Baseline));
+    assert_eq!(mobile.render_scale(false), expected);
+
+    let mut renderer =
+        Renderer::headless_for_profile(Limits::Default, data.lighting, true).expect("a GPU device");
+    assert!(renderer.enhanced_available());
+    let [width, height] = [1600, 1000];
+    let mut target = Target::offscreen(&renderer, width, height);
+    mobile.handle(Input::Device(DeviceInput::Surface {
+        size: Size {
+            width: 800.0,
+            height: 500.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    }));
+    mobile.handle(Input::Update(Box::new(ViewBuilder::sample().update())));
+    let mut probe = FrameProbe::default();
+    mobile.tick(1, &mut probe).expect("the table is drawn");
+    let frame = probe.0.take().expect("the frame");
+    assert_eq!(frame.tier, Tier::Enhanced);
+
+    renderer.set_render_scale(mobile.render_scale(false));
+    assert_eq!(renderer.raster_size([width, height]), [1360, 850]);
+    let drawn = renderer.render(&frame, &mut target);
+    assert!(drawn.draw_calls > 0);
+    let pixels = renderer.try_read(&target).expect("the mobile picture");
+    assert_eq!(pixels.len(), (width * height * 4) as usize);
+    assert!(
+        pixels
             .as_chunks::<4>()
             .0
             .iter()

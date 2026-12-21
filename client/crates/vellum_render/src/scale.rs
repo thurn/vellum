@@ -5,6 +5,8 @@ use kit_base::geometry::Rect;
 use kit_frame::frame::Backdrop;
 
 use crate::blit::Blit;
+use crate::count::{self, FragmentCounter};
+use crate::screen;
 
 pub(crate) const FULL: u32 = 100;
 
@@ -60,18 +62,65 @@ impl SceneSize {
 pub(crate) struct Upscale {
     pub(crate) blit: Blit,
     pub(crate) sampler: wgpu::Sampler,
+    bloom: wgpu::RenderPipeline,
 }
 
 impl Upscale {
     pub(crate) fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
+        let blit = Blit::new(device, format, "upscale scene");
+        let bloom_layout = crate::enhanced::bloom::layout(device);
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("upscale bloom"),
+            bind_group_layouts: &[Some(blit.bind_group_layout()), Some(&bloom_layout)],
+            immediate_size: 0,
+        });
+        let shader = screen::shader(device, "upscale bloom", include_str!("upscale_bloom.wgsl"));
+        let bloom = screen::pipeline(
+            device,
+            "upscale bloom",
+            &shader,
+            Some(&layout),
+            "upscale_bloom",
+            format,
+            None,
+        );
         Self {
-            blit: Blit::new(device, format, "upscale scene"),
+            blit,
             sampler: device.create_sampler(&wgpu::SamplerDescriptor {
                 label: Some("render scale linear sampler"),
                 mag_filter: wgpu::FilterMode::Linear,
                 min_filter: wgpu::FilterMode::Linear,
                 ..Default::default()
             }),
+            bloom,
         }
+    }
+
+    /// Blits the scaled scene target into `output`, clearing `output` first. When `bloom` is
+    /// `Some`, adds the blurred bloom light in the same full-screen pass.
+    pub(crate) fn paint(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        output: &wgpu::TextureView,
+        bloom: Option<&wgpu::BindGroup>,
+        counter: Option<&FragmentCounter>,
+    ) {
+        let Some(bloom_group) = bloom else {
+            self.blit.paint(encoder, output, None, counter);
+            return;
+        };
+        let mut pass = screen::pass(
+            encoder,
+            "upscale bloom",
+            output,
+            wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+            None,
+        );
+        count::begin(counter, &mut pass);
+        pass.set_pipeline(&self.bloom);
+        pass.set_bind_group(0, self.blit.binding(), &[]);
+        pass.set_bind_group(1, bloom_group, &[]);
+        pass.draw(0..3, 0..1);
+        count::end(counter, &mut pass);
     }
 }

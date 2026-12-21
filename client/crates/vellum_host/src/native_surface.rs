@@ -336,6 +336,7 @@ impl NativeSurface {
         });
         crate::threads::interactive_thread();
         let mut frames = FrameLoop::new(client, Platform::default())
+            .with_mobile_profile(self.mobile)
             .with_feed(feed)
             .with_assets(Assets::live({
                 let inbox = self.inbox.clone();
@@ -345,6 +346,7 @@ impl NativeSurface {
             }))
             .paced(self.display_hz, chosen);
         frames.handle(size);
+        renderer.set_render_scale(frames.render_scale(self.fullscreen));
         self.state = State::Running(Box::new(Running {
             frames,
             screen: Screen::new(renderer, output),

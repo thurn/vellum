@@ -10,6 +10,13 @@ use crate::scale::{self, SceneSize, Upscale};
 pub(super) enum FinalPass<'a> {
     Direct,
     Upscale(&'a wgpu::TextureView),
+    /// The 3D Enhanced pass draws into `scene` (scaled), upscales (+ bloom) into the display
+    /// target, and draws the flat layer at display resolution. When `defer` is true, an inset or
+    /// overlay follows so the fragment counter is resolved after it.
+    Split {
+        scene: &'a wgpu::TextureView,
+        defer: bool,
+    },
     /// The inset and upscale follow. Keep their queries in this frame.
     Defer,
 }
@@ -63,6 +70,7 @@ impl Renderer {
             return self.render_over_under(frame, under, view, size, timing);
         }
         let scaled = size.raster != size.display;
+        let split = self.is_split_enhanced(frame, size);
         let target = scaled.then(|| {
             let upscale = self
                 .upscale
@@ -72,14 +80,35 @@ impl Renderer {
                 .target(&self.device, self.format, size.raster, &upscale.sampler)
         });
         let scene = target.as_ref().unwrap_or(view);
-        let last = match (scaled, frame.inset.is_some()) {
-            (false, _) => FinalPass::Direct,
-            (true, false) => FinalPass::Upscale(view),
-            (true, true) => FinalPass::Defer,
+        let (destination, last) = if split {
+            (
+                view,
+                FinalPass::Split {
+                    scene,
+                    defer: frame.inset.is_some(),
+                },
+            )
+        } else {
+            let last = match (scaled, frame.inset.is_some()) {
+                (false, _) => FinalPass::Direct,
+                (true, false) => FinalPass::Upscale(view),
+                (true, true) => FinalPass::Defer,
+            };
+            (scene, last)
         };
-        let mut drawn = self.encode_scene(frame, kept, scene, size, timing, last);
+        let mut drawn = self.encode_scene(frame, kept, destination, size, timing, last);
         if let Some(inset) = &frame.inset {
-            let inside = self.render_inset(inset, size, last);
+            let outer_size = if split {
+                SceneSize::new(size.display, scale::FULL)
+            } else {
+                size
+            };
+            let inset_last = if scaled {
+                FinalPass::Defer
+            } else {
+                FinalPass::Direct
+            };
+            let inside = self.render_inset(inset, outer_size, inset_last);
             if inside.is_some() || scaled {
                 let mut encoder = self
                     .device
@@ -87,18 +116,18 @@ impl Renderer {
                 if let Some((viewport, inset_drawn)) = inside {
                     self.inset.blit.paint(
                         &mut encoder,
-                        scene,
+                        destination,
                         Some(viewport),
                         self.counter.as_ref().filter(|_| scaled),
                     );
                     drawn.draw_calls += inset_drawn.draw_calls + 1;
                 }
-                if scaled {
+                if scaled && !split {
                     self.encode_upscale(&mut encoder, view);
-                    if let Some(counter) = &self.counter {
-                        counter.resolve(&mut encoder);
-                    }
                     drawn.draw_calls += 1;
+                }
+                if scaled && let Some(counter) = &self.counter {
+                    counter.resolve(&mut encoder);
                 }
                 self.queue.submit([encoder.finish()]);
             }
@@ -130,7 +159,7 @@ impl Renderer {
             .blit
             .target(&self.device, self.format, size.raster, &self.sampler);
         self.fit_card_mesh(inset.frame.card);
-        let kept = self.write_scene(&inset.frame, size)?;
+        let kept = self.write_scene_with(&inset.frame, size, false)?;
         std::mem::swap(&mut self.depth, &mut self.inset.depth);
         let drawn = self.encode_scene(&inset.frame, kept, &target, size, None, last);
         std::mem::swap(&mut self.depth, &mut self.inset.depth);

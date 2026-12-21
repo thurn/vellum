@@ -16,7 +16,9 @@ use crate::atlas::Atlas;
 use crate::backdrop::Filter;
 use crate::count::FragmentCounter;
 use crate::draw::{Draws, baseline_pass, over_pass};
-use crate::enhanced::{Enhanced, LIT_OFFSET, Lit, Profile, observatory, profile_features};
+use crate::enhanced::{
+    Enhanced, LIT_OFFSET, Lit, Profile, SplitTarget, observatory, profile_features,
+};
 use crate::faces::{COMPRESSION, FaceArray, Waiting, empty_arrays, supported};
 use crate::mesh::meshes;
 use crate::panel_blur::{self, PanelBlur};
@@ -412,6 +414,10 @@ impl Renderer {
         self.render_view(frame, kept, &target.view, size, None)
     }
 
+    pub(crate) fn is_split_enhanced(&self, frame: &Frame, size: SceneSize) -> bool {
+        size.raster != size.display && frame.tier == Tier::Enhanced && self.enhanced.is_some()
+    }
+
     /// Writes `frame`'s uniforms, for its display and raster sizes, and its
     /// records into the next slot, and returns how many records it kept, or `None` when the
     /// device was lost. On Metal this may wait for the GPU to finish an earlier frame, so a
@@ -419,6 +425,15 @@ impl Renderer {
     /// no drawable the next frame could need. The slot is drawn by `encode_scene`, or given
     /// back with `Slots::skip` when the frame is not drawn.
     pub(crate) fn write_scene(&mut self, frame: &Frame, size: SceneSize) -> Option<u32> {
+        self.write_scene_with(frame, size, self.is_split_enhanced(frame, size))
+    }
+
+    pub(crate) fn write_scene_with(
+        &mut self,
+        frame: &Frame,
+        size: SceneSize,
+        layer_at_display: bool,
+    ) -> Option<u32> {
         let tier = self
             .enhanced
             .as_ref()
@@ -448,7 +463,7 @@ impl Renderer {
                 .write(&self.queue, frame, size.display);
         }
         let mut uniforms = [0_u8; UNIFORM_BUFFER as usize];
-        let written = write_uniforms(frame, size, lit.as_ref(), &mut uniforms);
+        let written = write_uniforms(frame, size, lit.as_ref(), layer_at_display, &mut uniforms);
         // A client made with `Config::LARGEST` never writes more records than the buffer holds.
         // Records past it are not drawn, rather than making a buffer during play.
         let kept = frame.draws.len().min(RECORDS as usize);
@@ -490,6 +505,10 @@ impl Renderer {
 
     /// Encodes and submits the passes that draw `frame` into `view`, `width` by `height` physical
     /// pixels, from the slot `write_scene` just filled with its first `kept` records.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "scene encoding keeps disjoint borrows of `self` inline across passes"
+    )]
     fn encode_scene(
         &mut self,
         frame: &Frame,
@@ -501,7 +520,17 @@ impl Renderer {
     ) -> Drawn {
         let [width, height] = size.raster;
         let enhanced = frame.tier == Tier::Enhanced && self.enhanced.is_some();
-        let depth = self.depth_view(width, height);
+        let (split_scene, defer) = match last {
+            FinalPass::Split { scene, defer } => (Some(scene), defer),
+            FinalPass::Defer => (None, true),
+            FinalPass::Direct | FinalPass::Upscale(_) => (None, false),
+        };
+        let output_size = if split_scene.is_some() {
+            size.display
+        } else {
+            size.raster
+        };
+        let depth = self.depth_view(output_size[0], output_size[1]);
         let work = timing
             .as_ref()
             .and_then(|(timer, tick, _)| timer.begin(*tick));
@@ -525,12 +554,18 @@ impl Renderer {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         // With a backdrop filter, the records before it are drawn offscreen, then filtered into
         // `view`, and the rest of the flat layer is drawn over them.
-        let backdrop = active_backdrop(frame, size, kept, enhanced);
+        let backdrop_size = if split_scene.is_some() {
+            SceneSize::new(size.display, scale::FULL)
+        } else {
+            size
+        };
+        let backdrop = active_backdrop(frame, backdrop_size, kept, enhanced);
         let offscreen = backdrop.map(|backdrop| {
             if let (Some(_), Some(blur)) = (backdrop.panel, &mut self.panel_blur) {
-                blur.source(&self.device, [width, height])
+                blur.source(&self.device, output_size)
             } else {
-                self.backdrop.drawn(&self.device, width, height)
+                self.backdrop
+                    .drawn(&self.device, output_size[0], output_size[1])
             }
         });
         let under = Draws {
@@ -545,6 +580,10 @@ impl Renderer {
                 &mut encoder,
                 &under,
                 into,
+                split_scene.map(|scene| SplitTarget {
+                    scene,
+                    upscale: self.upscale.as_ref().expect("upscale pipeline"),
+                }),
                 &self.pipelines,
                 &depth,
                 counter,
@@ -560,7 +599,7 @@ impl Renderer {
                         encoder: &mut encoder,
                         source: into,
                         output: view,
-                        size: [width, height],
+                        size: output_size,
                         timestamps: draws.timestamps(crate::GpuPass::PanelBlur),
                         counter,
                     },
@@ -572,19 +611,23 @@ impl Renderer {
                     .backdrop
                     .apply(&self.queue, &mut encoder, &backdrop, view);
             }
+            let over_draws = Draws {
+                width: output_size[0],
+                height: output_size[1],
+                ..draws
+            };
+            let lighting = self
+                .enhanced
+                .as_ref()
+                .filter(|_| enhanced)
+                .and_then(|tier| tier.menu_lighting(&over_draws));
             draw_calls += over_pass(
                 &mut encoder,
-                &draws,
+                &over_draws,
                 backdrop.at + u32::from(backdrop.panel.is_some()),
                 view,
                 &depth,
-                (
-                    &self.pipelines,
-                    self.enhanced
-                        .as_ref()
-                        .filter(|_| enhanced)
-                        .and_then(|tier| tier.menu_lighting(&draws)),
-                ),
+                (&self.pipelines, lighting),
                 counter,
             );
         }
@@ -595,7 +638,7 @@ impl Renderer {
             self.encode_upscale(&mut encoder, output);
             draw_calls += 1;
         }
-        self.submit(encoder, measured, !matches!(last, FinalPass::Defer));
+        self.submit(encoder, measured, !defer);
         Drawn { draw_calls }
     }
 
@@ -630,6 +673,7 @@ fn write_uniforms(
     frame: &Frame,
     size: SceneSize,
     lit: Option<&Lit>,
+    layer_at_display: bool,
     uniforms: &mut [u8; UNIFORM_BUFFER as usize],
 ) -> u64 {
     let mut baseline = [0.0_f32; (UNIFORMS / 4) as usize];
@@ -637,7 +681,12 @@ fn write_uniforms(
     let [width, height] = size.display;
     baseline[16..20].copy_from_slice(&[width as f32, height as f32, frame.shake.x, frame.shake.y]);
     baseline[20] = f32::from_bits(u32::from(frame.paints.masked));
-    baseline[22..24].copy_from_slice(&size.raster_per_display().recip().to_array());
+    let display_per_raster = if layer_at_display {
+        [1.0, 1.0]
+    } else {
+        size.raster_per_display().recip().to_array()
+    };
+    baseline[22..24].copy_from_slice(&display_per_raster);
     uniforms[..UNIFORMS as usize].copy_from_slice(bytemuck::cast_slice(&baseline));
     let mut written = UNIFORMS;
     if let Some(lighting) = lit {

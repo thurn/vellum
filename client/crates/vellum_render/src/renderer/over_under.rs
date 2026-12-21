@@ -8,7 +8,7 @@ use kit_frame::frame::Frame;
 use super::composition::FinalPass;
 use super::{Drawn, Renderer};
 use crate::draw::{Draws, over_pass};
-use crate::scale::{SceneSize, Upscale};
+use crate::scale::{self, SceneSize, Upscale};
 
 impl Renderer {
     /// Draws `under` into `view`, then `frame`'s records over it. `write_scene` has already
@@ -24,6 +24,7 @@ impl Renderer {
     ) -> Drawn {
         self.slots.skip();
         let scaled = size.raster != size.display;
+        let split = self.is_split_enhanced(under, size);
         let target = scaled.then(|| {
             let upscale = self
                 .upscale
@@ -34,19 +35,33 @@ impl Renderer {
         });
         let scene = target.as_ref().unwrap_or(view);
         self.fit_card_mesh(under.card);
-        let Some(kept) = self.write_scene(under, size) else {
+        let Some(kept) = self.write_scene_with(under, size, split) else {
             return Drawn::default();
         };
-        let mut drawn = self.encode_scene(under, kept, scene, size, None, FinalPass::Defer);
-        let Some(kept) = self.write_scene(frame, size) else {
+        let (under_view, under_last) = if split {
+            (view, FinalPass::Split { scene, defer: true })
+        } else {
+            (scene, FinalPass::Defer)
+        };
+        let mut drawn = self.encode_scene(under, kept, under_view, size, None, under_last);
+        let (over_size, over_view, over_last) = if split {
+            (
+                SceneSize::new(size.display, scale::FULL),
+                view,
+                FinalPass::Direct,
+            )
+        } else {
+            let last = if scaled {
+                FinalPass::Upscale(view)
+            } else {
+                FinalPass::Direct
+            };
+            (size, scene, last)
+        };
+        let Some(kept) = self.write_scene_with(frame, over_size, false) else {
             return drawn;
         };
-        let last = if scaled {
-            FinalPass::Upscale(view)
-        } else {
-            FinalPass::Direct
-        };
-        drawn.draw_calls += self.encode_over(frame, kept, scene, size, timing, last);
+        drawn.draw_calls += self.encode_over(frame, kept, over_view, over_size, timing, over_last);
         drawn
     }
 

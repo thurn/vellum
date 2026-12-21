@@ -271,3 +271,77 @@ fn a_particle_lights_its_centre_while_young_and_nothing_when_old() {
     assert!(young >= 255 - TOLERANCE, "at age 0 the centre is {young}");
     assert_eq!(centre(1.0), [0, 0, 0], "at age 1 the centre is lit");
 }
+
+/// With `render_scale < 100`, Enhanced renders the 3D scene and bloom at the scaled raster
+/// size, upscales with bloom composited in one pass, and draws the flat layer at native
+/// display resolution so UI edges stay crisp and unbloomed.
+#[test]
+fn split_resolution_enhanced_keeps_the_flat_layer_at_native_resolution() {
+    let table = rectangle(Vec2::ZERO, Vec2::splat(400.0), 0.0, [0, 0, 0]);
+    let glow = Draw::glow(
+        Affine3A::from_scale_rotation_translation(
+            Vec3::new(40.0, 40.0, 1.0),
+            Quat::IDENTITY,
+            Vec3::new(-50.0, 0.0, 1.0),
+        ),
+        [255, 160, 40, 255],
+        sprites::DISC,
+        0.0,
+    );
+    let panel = turned(Vec2::splat(30.0), 500.0, [40, 180, 60]);
+    let records = [
+        (Band::Opaque, table),
+        (Band::Glows, glow),
+        (Band::Layer, panel),
+    ];
+
+    let mut renderer = mobile();
+    let (native_baseline, _) = draw_in(
+        Tier::Baseline,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &records,
+    );
+    let (full_enhanced, full_calls) = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &records,
+    );
+    renderer.set_render_scale(50);
+    let (scaled_enhanced, scaled_calls) = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &records,
+    );
+
+    // Upscale and bloom composite merge into one pass, so scaled Enhanced adds no draw call
+    // over full-resolution Enhanced when bloom is active.
+    assert_eq!(scaled_calls, full_calls);
+    // The merged upscale+bloom pass still illuminates the halo just outside the glow at (-50, 0)
+    // (pixel (50, 100) with radius 20).
+    let outside = (50..100)
+        .find(|&x| native_baseline.at(x, 100) == [0, 0, 0])
+        .expect("the glow ends before the centre");
+    let halo = scaled_enhanced.at(outside, 100);
+    assert!(
+        halo[0] > 0,
+        "bloom halo should survive the merged upscale pass at ({outside}, 100), got {halo:?}"
+    );
+    // Every pixel of the turned flat-layer panel at the centre matches native Baseline, proving
+    // the flat layer rendered at native display resolution rather than being upscaled from 50%.
+    for y in 79..=121 {
+        for x in 79..=121 {
+            let (found, expected) = (scaled_enhanced.at(x, y), native_baseline.at(x, y));
+            assert!(
+                within(found, expected, 2),
+                "at ({x}, {y}) split Enhanced drew {found:?} and native Baseline {expected:?}"
+            );
+        }
+    }
+    assert!(full_enhanced.at(outside, 100)[0] > 0);
+}
