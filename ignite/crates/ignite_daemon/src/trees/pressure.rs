@@ -1,17 +1,55 @@
 //! Report build slots, output availability and build directory sizes to the hub.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::thread;
 
 use ignite_core::capacity::BYTES_PER_GIB;
 use ignite_core::dispatch_pressure::DispatchPressure;
 use ignite_core::ids::TicketId;
+use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
 
 use super::{Kind, Trees, choice, disk, volume_space};
 
+/// Returns true when build cores are queued or saturated so speculative prebuilds should be
+/// skipped. Idle prebuilds also yield whenever any Ignite command holds a core or outside load
+/// takes at least half the machine.
+pub(crate) fn scheduler_prebuild_pressure(
+    scheduler: Arc<crate::sched::Scheduler>,
+) -> Arc<dyn Fn(Class) -> bool + Send + Sync> {
+    Arc::new(move |class| {
+        let status = scheduler.status();
+        let queued = status.classes.iter().any(|entry| entry.waiting > 0);
+        if queued || status.memory_pressed {
+            return true;
+        }
+        match class {
+            Class::Idle => status.granted > 0 || status.outside * 2 >= status.cores,
+            _ => status.committed >= status.cores,
+        }
+    })
+}
+
 impl Trees {
+    pub(crate) fn with_prebuild_pressure(
+        mut self,
+        check: Arc<dyn Fn(Class) -> bool + Send + Sync>,
+    ) -> Self {
+        Arc::get_mut(&mut self.inner)
+            .expect("prebuild pressure configured before sharing the trees")
+            .prebuild_pressured = Some(check);
+        self
+    }
+
+    pub(super) fn prebuild_pressured(&self, class: Class) -> bool {
+        self.inner
+            .prebuild_pressured
+            .as_ref()
+            .is_some_and(|check| check(class))
+    }
+
     pub(crate) fn dispatch_pressure(
         &self,
         queue_seconds: u32,

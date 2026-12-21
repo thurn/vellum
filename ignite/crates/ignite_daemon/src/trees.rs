@@ -37,7 +37,7 @@ pub use kind::Kind;
 pub use landing::{owner_alive, owner_alive_in};
 mod main_checkout;
 mod pressure;
-pub(crate) use pressure::LargestTree;
+pub(crate) use pressure::{LargestTree, scheduler_prebuild_pressure};
 mod reset;
 mod retire;
 pub(crate) mod root;
@@ -130,6 +130,9 @@ pub struct TreeConfig {
     pub prebuild_dirs: Live<BTreeMap<String, String>>,
     /// Forced-path patterns declared by gate families that need each prebuild product.
     pub prebuild_triggers: Live<BTreeMap<String, Vec<String>>>,
+    /// Prebuild products whose build command takes `{packages}` and would build the whole
+    /// workspace when invoked speculatively with no package list.
+    pub prebuild_package_scoped: Live<BTreeSet<String>>,
     /// Each family's prebuild products, which a lease for a ticket repairing that family
     /// prebuilds ([`TreeConfig::lease_prebuild_products`]).
     pub family_prebuilds: Live<BTreeMap<String, Vec<String>>>,
@@ -164,6 +167,7 @@ impl TreeConfig {
             family_prebuilds: Self::family_prebuilds(manifest, &prebuild).into(),
             prebuild_dirs: Self::prebuild_dirs(manifest, &prebuild).into(),
             prebuild_triggers: Self::prebuild_triggers(manifest, &prebuild).into(),
+            prebuild_package_scoped: Self::prebuild_package_scoped(manifest, &prebuild).into(),
             prebuild: prebuild.into(),
             prebuild_outputs: prebuild_outputs.into(),
             compiled_outputs: Self::compiled_outputs(manifest).into(),
@@ -268,6 +272,7 @@ struct Inner {
     clock: Arc<dyn Clock>,
     builds: Arc<dyn Builds>,
     events: Option<events::Source>,
+    prebuild_pressured: Option<Arc<dyn Fn(Class) -> bool + Send + Sync>>,
     /// The running verbs, which are stopped before their tree is freed (see `crate::steps`).
     steps: Arc<crate::steps::Steps>,
     /// How long freeing a tree waits for its running verbs to end once asked to stop.
@@ -361,6 +366,7 @@ impl Trees {
                 clock,
                 builds,
                 events: None,
+                prebuild_pressured: None,
                 steps: crate::steps::global(),
                 stop_wait: crate::stop::STOP_WAIT,
                 locked: Mutex::new(Locked {
@@ -533,7 +539,7 @@ impl Trees {
     /// them succeeded, records `at` as the commit its build directories match.
     fn build(&self, tree: &TreeId, at: &Commit, products: &[String], class: Class) -> bool {
         let built = products.iter().all(|product| {
-            if crate::steps::stop_requested() {
+            if crate::steps::stop_requested() || self.prebuild_pressured(class) {
                 return false;
             }
             let result = self.inner.builds.ensure(tree, product, &[]);
@@ -682,7 +688,7 @@ impl Trees {
         tip: &Commit,
         products: &[String],
     ) -> Result<Option<JoinHandle<Result<()>>>> {
-        if products.is_empty() {
+        if products.is_empty() || self.prebuild_pressured(Class::Idle) {
             return Ok(None);
         }
         let tree = {

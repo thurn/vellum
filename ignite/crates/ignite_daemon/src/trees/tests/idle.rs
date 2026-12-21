@@ -294,9 +294,10 @@ fn a_prebuild_records_each_build_under_the_lease() {
     assert!((record.wall_s - 40.0).abs() < f64::EPSILON);
 }
 
-/// Shared root outputs (such as `target`) do not warm unrelated Cargo products on tools-only
-/// leases or idle prebuilds, while forced-path protocol edits and explicit family repairs still
-/// prebuild the checks their gate will run.
+/// Shared root outputs (such as `target`), `zero_extra_builds_only` gate checks, and
+/// `{packages}` whole-workspace test products do not warm unrelated or rarely reused builds on
+/// file-based leases or idle prebuilds, while fixed-target products beside edited files and
+/// explicit family repairs still prebuild.
 #[test]
 fn shared_target_idle_and_lease_prebuilds_skip_tools_only_and_keep_protocol_forced_checks() {
     use ignite_core::protocol::Class;
@@ -310,9 +311,15 @@ build = "cargo check -p ui"
 inputs = ["crate-lib:ui"]
 outputs = ["target"]
 
+[product.engine-bins]
+dir = "engine"
+build = "cargo build -p engine-cli"
+inputs = ["crate-lib:engine-cli"]
+outputs = ["target", "engine/target/debug"]
+
 [product.engine-tests]
 dir = "engine"
-build = "cargo build -p engine"
+build = "cargo nextest run --no-run {packages}"
 inputs = ["crate-closure"]
 outputs = ["target", "engine/target/debug"]
 
@@ -345,6 +352,16 @@ kind = "regression"
 adapter = "jsonl"
 platforms = "any"
 needs = ["engine-tests"]
+list = "list"
+run = "run {checks}"
+inputs = ["engine/**"]
+
+[family.scenarios]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["engine-bins"]
 list = "list"
 run = "run {checks}"
 inputs = ["engine/**"]
@@ -422,21 +439,152 @@ inputs = ["tools/**"]
             ("T.2".to_owned(), Vec::<String>::new()),
             ("T.3".to_owned(), Vec::<String>::new()),
             ("T.4".to_owned(), Vec::<String>::new()),
-            (
-                "T.5".to_owned(),
-                vec!["engine-tests".to_owned(), "boundary".to_owned()]
-            ),
+            ("T.5".to_owned(), vec!["engine-bins".to_owned()]),
             ("T.6".to_owned(), vec!["boundary".to_owned()]),
         ]
     );
 
-    // Every tools-only lease made 0 speculative Cargo calls; the protocol edit warmed both
-    // `engine-tests` and forced `boundary`; the explicit repair warmed `boundary`.
+    // Every tools-only lease made 0 speculative Cargo calls; the protocol edit warmed only the
+    // fixed-target `engine-bins` (skipping `{packages}` `engine-tests` and `zero_extra_builds_only`
+    // `boundary`); the explicit repair warmed `boundary`.
     let built: Vec<String> = f
         .builds
         .requests()
         .into_iter()
         .map(|(_, product, _)| product)
         .collect();
-    assert_eq!(built, ["engine-tests", "boundary", "boundary"]);
+    assert_eq!(built, ["engine-bins", "boundary"]);
+}
+
+#[test]
+fn idle_and_lease_prebuilds_skip_when_build_cores_are_pressured() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use ignite_core::protocol::Class;
+
+    struct FlipPressure {
+        pressured: Arc<AtomicBool>,
+        seen: Mutex<Vec<String>>,
+    }
+    impl Builds for FlipPressure {
+        fn ensure(&self, _: &TreeId, product: &str, _: &[String]) -> BuildResult {
+            self.seen.lock().unwrap().push(product.to_owned());
+            self.pressured.store(true, Ordering::SeqCst);
+            BuildResult::Current
+        }
+    }
+
+    let pressured = Arc::new(AtomicBool::new(true));
+    let mut f = Fixture::new(0, 1);
+    let mut config = f.trees.config().clone();
+    config.ticket_tree_ceiling = 2;
+    let flag = pressured.clone();
+    f.trees = Trees::new(
+        config,
+        open_in_memory().unwrap(),
+        f.clock.clone(),
+        f.builds.clone(),
+    )
+    .with_prebuild_pressure(Arc::new(move |_| flag.load(Ordering::SeqCst)));
+    f.trees.setup(&f.tip()).unwrap();
+
+    // Under pressure, lease prebuilds run no speculative builds.
+    let lease = f.lease("T.1", true);
+    assert!(f.builds.requests().is_empty());
+    assert!(
+        !f.trees
+            .build(&lease.tree, &f.tip(), &["bin".to_owned()], Class::Agent)
+    );
+    assert!(f.builds.requests().is_empty());
+
+    // Release the tree so it is free; under pressure, idle prebuilds return None without touching it.
+    f.trees.release(&lease.tree, &f.tip(), None).unwrap();
+    assert_eq!(f.state(lease.tree.as_str()), "free");
+    assert!(
+        f.trees
+            .start_idle_prebuild(&f.tip(), &["bin".to_owned()])
+            .unwrap()
+            .is_none()
+    );
+    assert!(f.builds.requests().is_empty());
+    assert_eq!(f.state(lease.tree.as_str()), "free");
+
+    // Once pressure clears, prebuilds resume; if pressure returns mid-sequence, later products stop.
+    pressured.store(false, Ordering::SeqCst);
+    let flip = Arc::new(FlipPressure {
+        pressured: pressured.clone(),
+        seen: Mutex::new(Vec::new()),
+    });
+    let flag = pressured.clone();
+    let trees = Trees::new(
+        f.trees.config().clone(),
+        open_in_memory().unwrap(),
+        f.clock.clone(),
+        flip.clone(),
+    )
+    .with_prebuild_pressure(Arc::new(move |_| flag.load(Ordering::SeqCst)));
+    assert!(!trees.build(
+        &lease.tree,
+        &f.tip(),
+        &["first".to_owned(), "second".to_owned()],
+        Class::Agent,
+    ));
+    assert_eq!(*flip.seen.lock().unwrap(), ["first"]);
+}
+
+#[test]
+fn scheduler_prebuild_pressure_gates_when_cores_are_queued_or_saturated() {
+    use ignite_core::capacity::Floor;
+    use ignite_core::protocol::Class;
+    use ignite_os::Native;
+
+    use crate::sched::{GrantRequest, Limits, Scheduler};
+
+    let ask = |class: Class, cores: u32| GrantRequest {
+        class,
+        cores,
+        resources: Vec::new(),
+        memory_mb: None,
+        shrinks: false,
+        grows: false,
+        cores_file: None,
+        reserve: None,
+        priority_ticket: None,
+        urgency: None,
+    };
+
+    let clock = Arc::new(FakeClock::new(
+        Timestamp::parse("2026-12-21T00:00:00.000Z").unwrap(),
+    ));
+    let limits = Limits {
+        cores: 4,
+        reserved: 0,
+        tip_build: 0,
+        floor: Floor { batch: 0, tip: 0 },
+        resources: BTreeMap::new(),
+    };
+    let scheduler = Arc::new(Scheduler::new(limits, clock, Arc::new(Native)));
+    scheduler.ignore_outside_load();
+    let pressured = crate::trees::scheduler_prebuild_pressure(scheduler.clone());
+
+    // Empty machine: neither agent nor idle prebuilds are pressured.
+    assert!(!pressured(Class::Agent));
+    assert!(!pressured(Class::Idle));
+
+    // One core held (below total): idle prebuilds yield, agent lease prebuilds still allowed.
+    let g1 = scheduler.acquire(&ask(Class::Agent, 1));
+    assert!(!pressured(Class::Agent));
+    assert!(pressured(Class::Idle));
+
+    // All cores committed: both agent and idle prebuilds are gated.
+    let g2 = scheduler.acquire(&ask(Class::Agent, 2));
+    let g3 = scheduler.acquire(&ask(Class::Agent, 1));
+    assert!(pressured(Class::Agent));
+    assert!(pressured(Class::Idle));
+
+    scheduler.release(&g3);
+    scheduler.release(&g2);
+    scheduler.release(&g1);
+    assert!(!pressured(Class::Agent));
+    assert!(!pressured(Class::Idle));
 }

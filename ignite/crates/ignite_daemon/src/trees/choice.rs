@@ -125,7 +125,8 @@ impl TreeConfig {
 
     /// Forced-path patterns declared by gate families that need each prebuild product:
     /// `always_when`, `zero_extra_builds_always_when`, `gate_inputs`, and `gate_list_paths`
-    /// when `own_inputs_run_in_gate` is set.
+    /// when `own_inputs_run_in_gate` is set. Families marked `zero_extra_builds_only` are
+    /// skipped because they run only in the landing gate and are never reused during a lease.
     pub(super) fn prebuild_triggers(
         manifest: &Manifest,
         prebuild: &[String],
@@ -134,7 +135,7 @@ impl TreeConfig {
         let mut triggers: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for declared in manifest.families.values() {
             let family = &declared.family;
-            if family.stage != Stage::Gate {
+            if family.stage != Stage::Gate || family.zero_extra_builds_only {
                 continue;
             }
             let mut patterns: BTreeSet<String> = BTreeSet::new();
@@ -172,6 +173,25 @@ impl TreeConfig {
             .collect()
     }
 
+    /// Prebuild products whose build command uses `{packages}`. Speculative prebuilds pass no
+    /// package list and would compile the whole workspace, whereas sessions and zero-extra-builds
+    /// gates build only the edited packages, so file-based lease and idle prebuilds skip them.
+    pub(super) fn prebuild_package_scoped(
+        manifest: &Manifest,
+        prebuild: &[String],
+    ) -> BTreeSet<String> {
+        prebuild
+            .iter()
+            .filter(|name| {
+                manifest
+                    .products
+                    .get(*name)
+                    .is_some_and(|product| product.build.contains("{packages}"))
+            })
+            .cloned()
+            .collect()
+    }
+
     pub(super) fn compiled_outputs(manifest: &Manifest) -> BTreeSet<String> {
         manifest
             .products
@@ -191,6 +211,8 @@ impl TreeConfig {
             .set(Self::prebuild_dirs(manifest, &prebuild));
         self.prebuild_triggers
             .set(Self::prebuild_triggers(manifest, &prebuild));
+        self.prebuild_package_scoped
+            .set(Self::prebuild_package_scoped(manifest, &prebuild));
         self.prebuild.set(prebuild);
         self.prebuild_outputs.set(outputs);
         self.compiled_outputs.set(Self::compiled_outputs(manifest));
@@ -235,35 +257,60 @@ impl TreeConfig {
             return Vec::new();
         }
         let ranks = self.prebuild_ranks(files);
+        let package_scoped = self.prebuild_package_scoped.get();
         let mut selected: Vec<String> = self
             .prebuild
             .get()
             .iter()
-            .filter(|product| ranks.get(*product).copied().unwrap_or(3) <= 1)
+            .filter(|product| {
+                ranks.get(*product).copied().unwrap_or(3) <= 1
+                    && !package_scoped.contains(*product)
+            })
             .cloned()
             .collect();
         selected.sort_by_key(|product| ranks.get(product).copied().unwrap_or(3));
         selected
     }
 
-    /// The products the idle prebuild of a free tree builds: those that a lease would prebuild
-    /// ([`TreeConfig::lease_prebuild_products`]) for any of the `ready` tickets, each given as
-    /// the files it names and the check families it repairs, in [`TreeConfig::prebuild_order`].
-    /// With no ready ticket that needs a product, nothing.
+    /// The product the idle prebuild of a free tree builds: at most one non-package-scoped
+    /// product that [`TreeConfig::lease_prebuild_products`] would prebuild for the `ready`
+    /// tickets, picking the product needed by the most ready tickets (breaking ties by earliest
+    /// ready ticket, then [`TreeConfig::prebuild_order`]). With no ready ticket that needs a
+    /// product, nothing.
     ///
-    /// The idle prebuild used to build every product. In the week to 2026-12-18, 1,147 such
-    /// builds cost 84.8 core-hours, and no later command in the tree used 73% of that CPU
-    /// before the tree was reset again. A free tree is next leased to a ticket that is ready
-    /// now, so what that ticket's lease would prebuild is the best guess at what it will use.
+    /// A single free tree is leased to one next ticket, so building the union of every ready
+    /// ticket's products wastes work across unrelated workspaces and leaves the tree more likely
+    /// to be cleaned, re-seeded, or overwritten as staging moves before any lease uses it.
     pub fn idle_prebuild_products(&self, ready: &[(Vec<String>, Vec<String>)]) -> Vec<String> {
-        let wanted: BTreeSet<String> = ready
-            .iter()
-            .flat_map(|(files, families)| self.lease_prebuild_products(files, families))
-            .collect();
-        self.prebuild_order(&[])
+        let package_scoped = self.prebuild_package_scoped.get();
+        let mut demand: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+        for (ticket_index, (files, families)) in ready.iter().enumerate() {
+            let mut seen = BTreeSet::new();
+            for product in self.lease_prebuild_products(files, families) {
+                if package_scoped.contains(&product) || !seen.insert(product.clone()) {
+                    continue;
+                }
+                demand
+                    .entry(product)
+                    .and_modify(|(count, _)| *count += 1)
+                    .or_insert((1, ticket_index));
+            }
+        }
+        let order = self.prebuild_order(&[]);
+        order
             .into_iter()
-            .filter(|product| wanted.contains(product))
-            .collect()
+            .enumerate()
+            .filter_map(|(pos, product)| {
+                let &(count, first_ticket) = demand.get(&product)?;
+                Some((product, count, first_ticket, pos))
+            })
+            .max_by(|a, b| {
+                a.1.cmp(&b.1)
+                    .then_with(|| b.2.cmp(&a.2))
+                    .then_with(|| b.3.cmp(&a.3))
+            })
+            .map(|(product, ..)| vec![product])
+            .unwrap_or_default()
     }
 
     fn prebuild_ranks(&self, files: &[String]) -> BTreeMap<String, u8> {
@@ -387,403 +434,5 @@ pub(super) fn best<'a, 'b>(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn keep() -> Vec<String> {
-        [
-            "rust/target",
-            "rust/second/target",
-            "rust/target/lint",
-            "ui/node_modules",
-        ]
-        .map(String::from)
-        .to_vec()
-    }
-
-    #[test]
-    fn a_file_of_the_second_workspace_wants_its_target_and_the_outer_one() {
-        let files = ["rust/second/crates/scene/src/lib.rs".to_owned()];
-        assert_eq!(
-            wanted(&keep(), &files),
-            ["rust/target", "rust/second/target"]
-        );
-    }
-
-    #[test]
-    fn files_elsewhere_want_only_the_directories_beside_them() {
-        let files = ["ui/src/app.ts".to_owned(), "docs/notes.md".to_owned()];
-        assert_eq!(wanted(&keep(), &files), ["ui/node_modules"]);
-        assert!(wanted(&keep(), &[]).is_empty());
-    }
-
-    #[test]
-    fn a_lease_prebuilds_the_products_beside_the_tickets_files_first() {
-        let config = config(&[
-            ("cli", "rust/target"),
-            ("fuzz", "rust/target"),
-            ("tool-tests", "tool/target"),
-        ]);
-        let tool = ["tool/crates/daemon/src/lib.rs".to_owned()];
-        assert_eq!(config.prebuild_order(&tool), ["tool-tests", "cli", "fuzz"]);
-        let game = ["rust/crates/kernel/src/lib.rs".to_owned()];
-        assert_eq!(config.prebuild_order(&game), ["cli", "fuzz", "tool-tests"]);
-        assert_eq!(config.prebuild_order(&[]), ["cli", "fuzz", "tool-tests"]);
-    }
-
-    /// A tree configuration whose prebuild products write the directories given.
-    fn config(products: &[(&str, &str)]) -> TreeConfig {
-        let outputs: BTreeMap<String, Vec<String>> = products
-            .iter()
-            .map(|(name, dir)| ((*name).to_owned(), vec![(*dir).to_owned()]))
-            .collect();
-        let keep: BTreeSet<String> = products.iter().map(|(_, dir)| (*dir).to_owned()).collect();
-        TreeConfig {
-            repo: "repo".into(),
-            dir: "repo/trees".into(),
-            remote: "origin".to_owned(),
-            saved: "ignite/".to_owned(),
-            branches: Vec::new(),
-            ticket_tree_ceiling: 1,
-            landing_trees: 0,
-            keep: keep.into_iter().collect::<Vec<_>>().into(),
-            prebuild: outputs.keys().cloned().collect::<Vec<_>>().into(),
-            compiled_outputs: BTreeSet::from(["out".to_owned()]).into(),
-            prebuild_outputs: outputs.into(),
-            prebuild_dirs: BTreeMap::new().into(),
-            prebuild_triggers: BTreeMap::new().into(),
-            family_prebuilds: BTreeMap::new().into(),
-            outside_reclaim: None.into(),
-            checkout_only: false,
-        }
-    }
-
-    #[test]
-    fn products_excludes_candidate_and_nightly_only_products_from_prebuild() {
-        let manifest = ignite_core::manifest::Manifest::from_files(&[(
-            std::path::PathBuf::from("checks.toml"),
-            r#"
-[product.app]
-build = "cargo build -p app"
-inputs = ["crate-lib:app"]
-outputs = ["target", "ui/target"]
-
-[product.headless]
-build = "cargo build -p headless"
-inputs = ["crate-lib:headless"]
-outputs = ["target", "ui/target"]
-
-[product.nightly-bin]
-build = "cargo build -p nightly"
-inputs = ["crate:nightly"]
-outputs = ["ui/target/nightly"]
-
-[family.gate-check]
-stage = "gate"
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-needs = ["headless"]
-list = "list"
-run = "run {checks}"
-inputs = ["ui/**"]
-
-[family.candidate-check]
-stage = "candidate"
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-needs = ["app"]
-list = "list"
-run = "run {checks}"
-inputs = ["ui/**"]
-
-[family.nightly-check]
-stage = "nightly"
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-needs = ["nightly-bin"]
-list = "list"
-run = "run {checks}"
-inputs = ["ui/**"]
-"#
-            .to_owned(),
-        )])
-        .unwrap();
-        let (keep, prebuild, _outputs) = TreeConfig::products(&manifest);
-        assert_eq!(prebuild, ["headless"]);
-        assert!(keep.contains(&"ui/target/nightly".to_owned()));
-        assert!(keep.contains(&"target".to_owned()));
-    }
-
-    #[test]
-    fn lease_prebuild_products_prefers_workspace_local_outputs_over_shared_root_target() {
-        let outputs: BTreeMap<String, Vec<String>> = [
-            ("boundary", vec!["target"]),
-            ("engine-tests", vec!["target", "engine/target"]),
-            ("headless", vec!["target", "ui/target"]),
-            ("tool-tests", vec!["tool/target"]),
-        ]
-        .into_iter()
-        .map(|(name, dirs)| {
-            (
-                name.to_owned(),
-                dirs.into_iter().map(String::from).collect(),
-            )
-        })
-        .collect();
-        let keep: BTreeSet<String> = outputs.values().flatten().cloned().collect();
-        let config = TreeConfig {
-            repo: "repo".into(),
-            dir: "repo/trees".into(),
-            remote: "origin".to_owned(),
-            saved: "ignite/".to_owned(),
-            branches: Vec::new(),
-            ticket_tree_ceiling: 1,
-            landing_trees: 0,
-            keep: keep.into_iter().collect::<Vec<_>>().into(),
-            prebuild: outputs.keys().cloned().collect::<Vec<_>>().into(),
-            compiled_outputs: BTreeSet::from(["target".to_owned()]).into(),
-            prebuild_outputs: outputs.into(),
-            prebuild_dirs: BTreeMap::new().into(),
-            prebuild_triggers: BTreeMap::new().into(),
-            family_prebuilds: BTreeMap::new().into(),
-            outside_reclaim: None.into(),
-            checkout_only: false,
-        };
-        let engine = ["engine/crates/kernel/src/lib.rs".to_owned()];
-        assert_eq!(
-            config.prebuild_order(&engine),
-            ["engine-tests", "boundary", "headless", "tool-tests"]
-        );
-        assert_eq!(
-            config.lease_prebuild_products(&engine, &[]),
-            ["engine-tests"]
-        );
-        let ui = ["ui/crates/hud/src/lib.rs".to_owned()];
-        assert_eq!(config.lease_prebuild_products(&ui, &[]), ["headless"]);
-    }
-
-    /// A ticket that repairs a check prebuilds what that check's family needs, whatever files it
-    /// names, and a ticket that names neither files nor families prebuilds nothing: its session
-    /// builds what its first command asks for.
-    #[test]
-    fn a_lease_prebuilds_what_its_families_need_and_nothing_without_files_or_families() {
-        let manifest = ignite_core::manifest::Manifest::from_files(&[(
-            std::path::PathBuf::from("checks.toml"),
-            r#"
-[product.engine-tests]
-build = "cargo build -p engine"
-inputs = ["crate-closure"]
-outputs = ["target", "engine/target"]
-
-[product.headless]
-build = "cargo build -p headless"
-inputs = ["crate-lib:headless"]
-outputs = ["target", "ui/target"]
-
-[family.engine]
-stage = "gate"
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-needs = ["engine-tests"]
-list = "list"
-run = "run {checks}"
-inputs = ["engine/**"]
-
-[family.screens]
-stage = "gate"
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-needs = ["headless"]
-list = "list"
-run = "run {checks}"
-inputs = ["ui/**"]
-
-[family.lint]
-stage = "gate"
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-list = "list"
-run = "run {checks}"
-inputs = ["**"]
-"#
-            .to_owned(),
-        )])
-        .unwrap();
-        let (keep, prebuild, outputs) = TreeConfig::products(&manifest);
-        let config = TreeConfig {
-            repo: "repo".into(),
-            dir: "repo/trees".into(),
-            remote: "origin".to_owned(),
-            saved: "ignite/".to_owned(),
-            branches: Vec::new(),
-            ticket_tree_ceiling: 1,
-            landing_trees: 0,
-            keep: keep.into(),
-            family_prebuilds: TreeConfig::family_prebuilds(&manifest, &prebuild).into(),
-            prebuild_dirs: TreeConfig::prebuild_dirs(&manifest, &prebuild).into(),
-            prebuild_triggers: TreeConfig::prebuild_triggers(&manifest, &prebuild).into(),
-            prebuild: prebuild.into(),
-            compiled_outputs: BTreeSet::new().into(),
-            prebuild_outputs: outputs.into(),
-            outside_reclaim: None.into(),
-            checkout_only: false,
-        };
-        let engine = ["engine/crates/kernel/src/lib.rs".to_owned()];
-        let families = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
-        assert_eq!(
-            config.lease_prebuild_products(&engine, &families(&["screens"])),
-            ["headless"]
-        );
-        assert_eq!(
-            config.lease_prebuild_products(&[], &families(&["screens", "engine"])),
-            ["engine-tests", "headless"]
-        );
-        assert!(
-            config
-                .lease_prebuild_products(&[], &families(&["lint"]))
-                .is_empty()
-        );
-        assert!(config.lease_prebuild_products(&[], &[]).is_empty());
-        // An idle prebuild builds what the ready tickets' leases would, together, in name order.
-        let ready = [
-            (Vec::new(), families(&["screens"])),
-            (engine.to_vec(), Vec::new()),
-            (Vec::new(), families(&["lint"])),
-        ];
-        assert_eq!(
-            config.idle_prebuild_products(&ready),
-            ["engine-tests", "headless"]
-        );
-        assert!(config.idle_prebuild_products(&ready[2..]).is_empty());
-        assert_eq!(
-            config.lease_prebuild_products(&engine, &[]),
-            ["engine-tests"]
-        );
-    }
-
-    #[test]
-    fn shared_root_target_skips_unrelated_leases_and_keeps_forced_and_explicit_checks() {
-        let manifest = ignite_core::manifest::Manifest::from_files(&[(
-            std::path::PathBuf::from("checks.toml"),
-            r#"[product.boundary]
-dir = "ui"
-build = "cargo check -p ui"
-inputs = ["crate-lib:ui"]
-outputs = ["target"]
-[product.engine-tests]
-dir = "engine"
-build = "cargo build -p engine"
-inputs = ["crate-closure"]
-outputs = ["target", "engine/target/debug"]
-[product.headless]
-dir = "ui"
-build = "cargo build -p headless"
-inputs = ["crate-lib:headless"]
-outputs = ["target", "ui/target/debug"]
-[product.python-env]
-build = "uv sync"
-inputs = ["tools/**"]
-outputs = ["tools/.venv"]
-[family.boundary]
-stage = "gate"
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-zero_extra_builds_only = true
-zero_extra_builds_always_when = ["engine/crates/protocol/src/*.rs"]
-needs = ["python-env", "boundary"]
-list = "list"
-run = "run {checks}"
-inputs = ["tools/src/ui.py", "engine/crates/protocol/**"]
-[family.engine]
-stage = "gate"
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-needs = ["engine-tests"]
-list = "list"
-run = "run {checks}"
-inputs = ["engine/**"]
-[family.screens]
-stage = "gate"
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-needs = ["headless"]
-list = "list"
-run = "run {checks}"
-inputs = ["ui/**"]
-[family.pytest]
-stage = "gate"
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-needs = ["python-env"]
-list = "list"
-run = "run {checks}"
-inputs = ["tools/**"]"#
-                .to_owned(),
-        )])
-        .unwrap();
-        let config = config(&[]);
-        config.reload(&manifest);
-
-        let tools = [
-            "tools/src/ingest.py".to_owned(),
-            "data/catalog.json".to_owned(),
-        ];
-        assert!(config.lease_prebuild_products(&tools, &[]).is_empty());
-        let kernel = ["engine/crates/kernel/src/lib.rs".to_owned()];
-        assert_eq!(
-            config.lease_prebuild_products(&kernel, &[]),
-            ["engine-tests"]
-        );
-        let protocol_test = ["engine/crates/protocol/tests/timing.rs".to_owned()];
-        assert_eq!(
-            config.lease_prebuild_products(&protocol_test, &[]),
-            ["engine-tests"]
-        );
-        let protocol_src = ["engine/crates/protocol/src/lib.rs".to_owned()];
-        assert_eq!(
-            config.lease_prebuild_products(&protocol_src, &[]),
-            ["engine-tests", "boundary"]
-        );
-        let ui = ["ui/crates/hud/src/lib.rs".to_owned()];
-        assert_eq!(config.lease_prebuild_products(&ui, &[]), ["headless"]);
-        let repair = ["boundary".to_owned()];
-        assert_eq!(
-            config.lease_prebuild_products(&tools, &repair),
-            ["boundary"]
-        );
-        assert!(
-            config
-                .idle_prebuild_products(&[(tools.to_vec(), Vec::new())])
-                .is_empty()
-        );
-        assert_eq!(
-            config.idle_prebuild_products(&[
-                (tools.to_vec(), Vec::new()),
-                (protocol_src.to_vec(), Vec::new()),
-            ]),
-            ["boundary", "engine-tests"]
-        );
-    }
-
-    #[test]
-    fn an_empty_directory_counts_as_missing() {
-        let root = ignite_core::test_files::temp_dir()
-            .join(format!("ignite-choice-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(root.join("rust/target/debug")).unwrap();
-        fs::create_dir_all(root.join("rust/second/target")).unwrap();
-        let wanted = ["rust/target", "rust/second/target", "ui/node_modules"];
-        assert_eq!(missing(&root, &wanted), 2);
-        let _ = fs::remove_dir_all(&root);
-    }
-}
+#[path = "choice_tests.rs"]
+mod tests;

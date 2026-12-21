@@ -286,10 +286,13 @@ impl Trees {
             // Without it the seed still runs, but a restart during it is not resumed.
             eprintln!("ignite: {tree}'s seed is not marked on disk: {error}");
         }
-        let products = self
-            .inner
-            .config
-            .lease_prebuild_products(&request.files, &request.families);
+        let products = if self.prebuild_pressured(Class::Agent) {
+            Vec::new()
+        } else {
+            self.inner
+                .config
+                .lease_prebuild_products(&request.files, &request.families)
+        };
         self.spawn_builds(
             seeding,
             tree,
@@ -333,7 +336,10 @@ impl Trees {
             if let Some(seeding) = seeding {
                 trees.seed_marked(seeding, &tree, &tip, None);
             }
-            if !crate::steps::stop_requested() && !products.is_empty() {
+            if !crate::steps::stop_requested()
+                && !products.is_empty()
+                && !trees.prebuild_pressured(Class::Agent)
+            {
                 trees.build(&tree, &at, &products, Class::Agent);
             }
         });

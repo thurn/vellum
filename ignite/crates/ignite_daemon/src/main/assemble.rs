@@ -240,7 +240,8 @@ pub fn machinery(base: &Base, setup: TreeSetup) -> Result<Machinery> {
         base.clock.clone(),
         builds.clone(),
     )
-    .with_tree_records(base.machine.clone(), base.options.version.clone(), None);
+    .with_tree_records(base.machine.clone(), base.options.version.clone(), None)
+    .with_prebuild_pressure(crate::trees::scheduler_prebuild_pressure(scheduler.clone()));
     builds.attach_trees(&trees);
     supervised.attach_trees(&trees);
     trees.on_freeze_eviction(crate::trees::hub_freeze_notice(base.hub.clone()));
