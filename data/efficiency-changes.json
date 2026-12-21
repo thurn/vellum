@@ -2825,5 +2825,10 @@
     "label": "Phase card ingest now times clean baseline setup separately under `notes.seconds.baseline` (`tools/src/vellum_tools/card_ingest/driver.py`) and reuses proven-clean corpus baseline snapshots across matching manifest runs on one host via a bounded, single-writer cache under `$VELLUM_CACHE/phase/baselines` (`tools/src/vellum_tools/card_ingest/baseline_cache.py`, wired into `steps/ui.py` and `cache_prune.py`) with atomic publication, SHA-256 validation, and private per-attempt copies without sharing worktree outputs. On Dec 20, 2026 in a clean `tree-01` checkout with a fresh cache, cold clean baseline setup (`scoped_build(\"client\")`, `record` [148.1 s], and `client corpus --snapshot`) took 921.653 s, while a matching cached hit took 5.678 s (916.0 s avoided, 99.4% faster) and returned an independent byte-identical 232,631 B snapshot (`sha256` prefix `7a05a1d271e80402`).",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Interface replay visibility checks now cache card element lookups per frame inside `game_probe::agent::steps::Visibility::card_of`, wired through `steps::sample`, `Window::sample`, and `subject_at`. The first lookup scans `frame.resolved` directly with no allocation and caches that single slot so a matching `subject_at` call hits in O(1); a second distinct slot builds one `BTreeMap<u32, u32>` for the rest of the frame, cutting worst-case element visits per frame from `(K + S) * N` to at most `2 * N` while preserving first-match order, shared piles, missing slots, filtering, and occlusion checks.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

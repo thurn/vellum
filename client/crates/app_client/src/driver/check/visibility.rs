@@ -1,6 +1,6 @@
 //! Step visibility samples in replay clock order.
 
-use super::{Audit, Judged, ScriptRecord, Visibility, steps, subject};
+use super::{Audit, Judged, ScriptRecord, Visibility, steps, subject_at};
 use kit_ui::input::Size;
 
 /// Steps before `first` have expired. Steps at or after `end` have yet to start.
@@ -46,8 +46,9 @@ impl Window {
             }
             if let Some(s) = steps::sample(visibility, slot, t, size, audit) {
                 step.samples.push(s);
-                step.subject
-                    .get_or_insert_with(|| subject(visibility.frame(), slot));
+                step.subject.get_or_insert_with(|| {
+                    subject_at(visibility.frame(), visibility.card_of(slot), slot)
+                });
             }
         }
     }

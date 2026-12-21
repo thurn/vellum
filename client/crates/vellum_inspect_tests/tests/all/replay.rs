@@ -272,3 +272,149 @@ fn assert_named_moments_match_schedule(
         );
     }
 }
+
+fn test_resolved(
+    id: u32,
+    role: kit_frame::frame::Role,
+    place: kit_frame::frame::Place,
+    x: f32,
+) -> kit_frame::frame::Resolved {
+    kit_frame::frame::Resolved {
+        id: kit_frame::frame::ElementId(id),
+        parent: u32::MAX,
+        role,
+        name: kit_frame::frame::NameRef::default(),
+        place,
+        pose: None,
+        corners: [
+            glam::Vec2::new(x, 10.0),
+            glam::Vec2::new(x + 63.0, 10.0),
+            glam::Vec2::new(x + 63.0, 98.0),
+            glam::Vec2::new(x, 98.0),
+        ],
+        depth: 0.0,
+        opacity: 1.0,
+        clip: None,
+        interactive: false,
+        state: kit_frame::frame::StateBits(0),
+        face: None,
+        count: 1,
+        annotations: Default::default(),
+    }
+}
+
+fn make_test_frame(elements: Vec<(&str, kit_frame::frame::Resolved)>) -> kit_frame::frame::Frame {
+    let mut frame = kit_frame::frame::Frame::with_capacity(elements.len(), 0, 256);
+    let mut builder = kit_frame::frame::FrameBuilder::new(
+        &mut frame,
+        kit_ui::input::Tier::Baseline,
+        glam::Vec2::new(63.0, 88.0),
+    );
+    for (name, element) in elements {
+        builder.resolved(name, element);
+    }
+    builder.finish();
+    frame
+}
+
+#[test]
+fn visibility_reuses_card_lookups_equivalently_within_one_frame() {
+    use game_probe::agent::steps::{Visibility, card_of, sample};
+    use game_table::table::Place;
+    use kit_base::data::Audit;
+    use kit_frame::frame::{Place as FramePlace, Role};
+    use kit_ui::input::Size;
+    use vellum_protocol::protocol::{RowName, Side, ZoneName};
+
+    let card_place: FramePlace = Place::Card {
+        zone: ZoneName::Battlefield,
+        side: Side::YOU,
+        row: Some(RowName::Creatures),
+    }
+    .into();
+    let shared_place: FramePlace = Place::SharedPile(ZoneName::Library).into();
+    let non_card_place: FramePlace = Place::Layer.into();
+
+    let frame1 = make_test_frame(vec![
+        // Filtered out: matching id but wrong role.
+        ("region-1", test_resolved(1, Role::Region, card_place, 0.0)),
+        // Filtered out: Role::Card but neither Place::Card nor Place::SharedPile.
+        ("zone-2", test_resolved(2, Role::Card, non_card_place, 0.0)),
+        // First match for slot 1.
+        (
+            "card-1-first",
+            test_resolved(1, Role::Card, card_place, 20.0),
+        ),
+        // Shared pile card for slot 3.
+        (
+            "shared-3",
+            test_resolved(3, Role::Card, shared_place, 120.0),
+        ),
+        // Duplicate for slot 1 must not override the first match.
+        (
+            "card-1-second",
+            test_resolved(1, Role::Card, card_place, 220.0),
+        ),
+        // Valid card for slot 2 after its filtered element.
+        ("card-2", test_resolved(2, Role::Card, card_place, 320.0)),
+    ]);
+
+    let size = Size {
+        width: 1280.0,
+        height: 720.0,
+    };
+    let audit = Audit {
+        line_end_points: 1.0,
+        line_reshape_points: 1.0,
+        mark_points: 1.0,
+        anchor_points: 1.0,
+        step_ms: 100.0,
+        step_points: 4.0,
+        seen: 0.5,
+        transparent: 0.05,
+        crowded: 1.0,
+    };
+
+    // First lookup (single-slot fast path) and repeated lookups (indexed path) must match
+    // direct `card_of` and a fresh `Visibility` per slot.
+    let shared = Visibility::new(&frame1);
+    for slot in [1, 1, 2, 3, 99, usize::MAX, 1, 3, 99, 2] {
+        let expected = card_of(&frame1, slot);
+        assert_eq!(shared.card_of(slot), expected, "frame1 slot {slot}");
+        let fresh = Visibility::new(&frame1);
+        assert_eq!(
+            sample(&shared, slot, 100, size, audit),
+            sample(&fresh, slot, 100, size, audit),
+            "frame1 sample slot {slot}"
+        );
+    }
+    assert_eq!(shared.card_of(1), Some(2));
+    assert_eq!(shared.card_of(2), Some(5));
+    assert_eq!(shared.card_of(3), Some(3));
+    assert_eq!(shared.card_of(99), None);
+    assert_eq!(shared.card_of(usize::MAX), None);
+
+    // A changed frame gets a fresh Visibility and never reuses indices from frame1.
+    let frame2 = make_test_frame(vec![
+        (
+            "card-2-moved",
+            test_resolved(2, Role::Card, card_place, 40.0),
+        ),
+        (
+            "card-4-new",
+            test_resolved(4, Role::Card, shared_place, 140.0),
+        ),
+    ]);
+    let shared2 = Visibility::new(&frame2);
+    for slot in [1, 2, 3, 4, 99] {
+        assert_eq!(
+            shared2.card_of(slot),
+            card_of(&frame2, slot),
+            "frame2 slot {slot}"
+        );
+    }
+    assert_eq!(shared2.card_of(1), None);
+    assert_eq!(shared2.card_of(2), Some(0));
+    assert_eq!(shared2.card_of(3), None);
+    assert_eq!(shared2.card_of(4), Some(1));
+}

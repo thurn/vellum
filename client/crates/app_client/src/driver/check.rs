@@ -679,7 +679,11 @@ fn check_shown_steps(
 
 /// The object in `slot` as `frame` names it, or by its slot alone if the frame does not draw it.
 fn subject(frame: &Frame, slot: usize) -> Subject {
-    match card_of(frame, slot) {
+    subject_at(frame, card_of(frame, slot), slot)
+}
+
+fn subject_at(frame: &Frame, index: Option<u32>, slot: usize) -> Subject {
+    match index {
         Some(index) => Subject {
             locator: locator_of(frame, index),
             rect: bounds(&frame.resolved[index as usize]),

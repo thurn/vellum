@@ -7,6 +7,9 @@
 //! All but "every step shown" read the script records alone, with no frame. That one reads a
 //! sample of the step's subject from each frame evaluated while the step plays.
 
+use std::cell::{OnceCell, RefCell};
+use std::collections::BTreeMap;
+
 use glam::Vec2;
 use vellum_protocol::script::Verb;
 
@@ -15,7 +18,7 @@ use game_table::table::Camera;
 use game_table::table::{Place, labels::OVERLAPPED};
 use kit_base::data::Audit;
 use kit_base::pose::{Pose, Segment};
-use kit_frame::frame::{Frame, Role, StateBits};
+use kit_frame::frame::{Frame, Resolved, Role, StateBits};
 use kit_probe::agent::motion::{self, Jump, same, seen};
 use kit_probe::agent::{Judged, Rule};
 use kit_scene::hit::{bounds, covered, hit};
@@ -317,6 +320,26 @@ pub struct Sample {
     pub hidden: Option<&'static str>,
 }
 
+fn is_card_element(element: &Resolved) -> bool {
+    element.role == Role::Card
+        && matches!(
+            Place::in_frame(element.place),
+            Some(Place::Card { .. } | Place::SharedPile(_))
+        )
+}
+
+fn build_card_map(frame: &Frame) -> BTreeMap<u32, u32> {
+    let mut index_map = BTreeMap::new();
+    for (index, element) in frame.resolved.iter().enumerate() {
+        if is_card_element(element)
+            && let Ok(index) = u32::try_from(index)
+        {
+            index_map.entry(element.id.0).or_insert(index);
+        }
+    }
+    index_map
+}
+
 /// The index of the card element of the scene object in `slot`, if the frame draws it.
 #[must_use]
 pub fn card_of(frame: &Frame, slot: usize) -> Option<u32> {
@@ -324,21 +347,26 @@ pub fn card_of(frame: &Frame, slot: usize) -> Option<u32> {
     frame
         .resolved
         .iter()
-        .position(|element| {
-            element.role == Role::Card
-                && element.id.0 == id
-                && matches!(
-                    Place::in_frame(element.place),
-                    Some(Place::Card { .. } | Place::SharedPile(_))
-                )
-        })
+        .position(|element| element.id.0 == id && is_card_element(element))
         .and_then(|index| u32::try_from(index).ok())
+}
+
+/// Card element lookup state for a single replay frame.
+///
+/// The first lookup scans `frame.resolved` directly without allocating. A lookup for a
+/// second distinct slot builds a map from object slot to its first matching card element
+/// index once for the remainder of the frame.
+enum CardLookup {
+    Empty,
+    Single { slot: usize, index: Option<u32> },
+    Indexed(BTreeMap<u32, u32>),
 }
 
 /// The frame shared by the card checks and all the step samples at one replay time.
 pub struct Visibility<'a> {
     frame: &'a Frame,
-    opening: std::cell::OnceCell<bool>,
+    opening: OnceCell<bool>,
+    cards: RefCell<CardLookup>,
 }
 
 impl<'a> Visibility<'a> {
@@ -346,13 +374,43 @@ impl<'a> Visibility<'a> {
     pub fn new(frame: &'a Frame) -> Self {
         Self {
             frame,
-            opening: std::cell::OnceCell::new(),
+            opening: OnceCell::new(),
+            cards: RefCell::new(CardLookup::Empty),
         }
     }
 
     #[must_use]
     pub fn frame(&self) -> &'a Frame {
         self.frame
+    }
+
+    /// The index of the first card element of the scene object in `slot`, if the frame
+    /// draws it. Reuses lookups made through this `Visibility` for the same frame.
+    #[must_use]
+    pub fn card_of(&self, slot: usize) -> Option<u32> {
+        let mut cards = self.cards.borrow_mut();
+        match &*cards {
+            CardLookup::Empty => {
+                let index = card_of(self.frame, slot);
+                *cards = CardLookup::Single { slot, index };
+                index
+            }
+            CardLookup::Single {
+                slot: cached_slot,
+                index,
+            } if *cached_slot == slot => *index,
+            CardLookup::Single { .. } => {
+                let index_map = build_card_map(self.frame);
+                let found = u32::try_from(slot)
+                    .ok()
+                    .and_then(|id| index_map.get(&id).copied());
+                *cards = CardLookup::Indexed(index_map);
+                found
+            }
+            CardLookup::Indexed(index_map) => u32::try_from(slot)
+                .ok()
+                .and_then(|id| index_map.get(&id).copied()),
+        }
     }
 
     /// The opening shows the hands dealt, the mulligans and the cards put back in
@@ -378,7 +436,7 @@ pub fn sample(
     audit: Audit,
 ) -> Option<Sample> {
     let frame = visibility.frame;
-    let index = card_of(frame, slot)?;
+    let index = visibility.card_of(slot)?;
     let element = &frame.resolved[index as usize];
     let rect = bounds(element);
     let hidden = if visibility.opening_up() {
