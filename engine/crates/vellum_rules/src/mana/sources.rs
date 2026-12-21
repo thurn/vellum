@@ -566,14 +566,10 @@ impl<L: Layout> Sources<L> {
             }
         }
         if scan.rich_mana {
-            out.has_consumed |= out
-                .extras
-                .iter()
-                .any(|e| e.activations.iter().any(|a| a.consumed));
-            out.has_untap = out
-                .extras
-                .iter()
-                .any(|e| e.activations.iter().any(|a| a.untaps));
+            for a in out.extras.iter().flat_map(|e| &e.activations) {
+                out.has_consumed |= a.consumed;
+                out.has_untap |= a.untaps;
+            }
         }
         Ok(out)
     }
@@ -686,8 +682,7 @@ impl<L: Layout> Sources<L> {
         class_total + plan.sequence.map_or(0, |seq| seq.sacrificed(&self.extras))
     }
 
-    /// Whether paying by `plan` untaps a permanent (`{Q}`, see CR 107.6), which can
-    /// invalidate an additional cost that requires a tapped permanent.
+    /// Whether `plan` untaps a permanent (`{Q}`, CR 107.6), which can invalidate a tapped cost.
     #[inline]
     pub(super) fn untaps(&self, plan: PlanRef<'_, L>) -> bool {
         self.has_untap && plan.sequence.is_some_and(|seq| seq.untaps(&self.extras))
