@@ -69,6 +69,7 @@ impl Renderer {
             .and_then(|(timer, tick, _)| timer.begin(*tick));
         let draws = Draws {
             frame,
+            lit: None,
             table: None,
             menu: self.menu.as_ref().filter(|_| !frame.menu_faces.is_empty()),
             kept,

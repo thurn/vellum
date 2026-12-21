@@ -93,6 +93,7 @@ impl Enhanced {
             .menu
             .get_or_insert_with(|| Passes::new(device, self.format, &self.layout));
         // Metal can finish filtering emission before it starts drawing the shadow map.
+        self.shadow.invalidate();
         passes.shadows(
             encoder,
             menu,

@@ -3,6 +3,8 @@
 mod model;
 mod motion;
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use kit_frame::frame::{Band, Frame, Material, sprites};
 use wgpu::util::DeviceExt;
 
@@ -75,14 +77,17 @@ pub(super) fn flash(frame: &Frame) -> [[f32; 4]; 2] {
     result
 }
 
+static NEXT_MESH_ID: AtomicU64 = AtomicU64::new(1);
+
 pub(crate) struct Scene {
     motion: motion::Motion,
     vertices: wgpu::Buffer,
     count: u32,
+    mesh_id: u64,
     /// The mesh rearranged for the shared library the latest frame named, made when a shared
     /// table first appears or its library moves by a rack tooth. A table whose players each
     /// have their own library never makes it.
-    shared: Option<(model::Cradle, wgpu::Buffer, u32)>,
+    shared: Option<(model::Cradle, wgpu::Buffer, u32, u64)>,
     /// Whether the latest frame's table is shared, so that `draw` and `cast` use `shared`.
     arranged: bool,
     surface: wgpu::RenderPipeline,
@@ -90,14 +95,15 @@ pub(crate) struct Scene {
     crystal: wgpu::RenderPipeline,
 }
 
-fn mesh(device: &wgpu::Device, cradle: Option<model::Cradle>) -> (wgpu::Buffer, u32) {
+fn mesh(device: &wgpu::Device, cradle: Option<model::Cradle>) -> (wgpu::Buffer, u32, u64) {
     let mesh = model::instruments(cradle);
     let vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some("observatory"),
         contents: bytemuck::cast_slice(&mesh),
         usage: wgpu::BufferUsages::VERTEX,
     });
-    (vertices, mesh.len() as u32)
+    let id = NEXT_MESH_ID.fetch_add(1, Ordering::Relaxed);
+    (vertices, mesh.len() as u32, id)
 }
 
 enum Lighting {
@@ -118,7 +124,7 @@ impl Scene {
         tier: Option<&Enhanced>,
         mobile: bool,
     ) -> Self {
-        let (vertices, count) = mesh(device, None);
+        let (vertices, count, mesh_id) = mesh(device, None);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("observatory"),
             source: wgpu::ShaderSource::Wgsl(
@@ -205,6 +211,7 @@ impl Scene {
             motion: motion::Motion::default(),
             vertices,
             count,
+            mesh_id,
             shared: None,
             arranged: false,
             surface: pipeline(false, false),
@@ -248,8 +255,8 @@ impl Scene {
                 .as_ref()
                 .is_none_or(|(made, ..)| *made != cradle)
         {
-            let (vertices, count) = mesh(device, Some(cradle));
-            self.shared = Some((cradle, vertices, count));
+            let (vertices, count, id) = mesh(device, Some(cradle));
+            self.shared = Some((cradle, vertices, count, id));
         }
     }
 
@@ -258,9 +265,17 @@ impl Scene {
         self.motion = motion::Motion::default();
     }
 
+    /// Identifies the vertex buffer currently drawn and cast into the shadow map.
+    pub(super) fn shadow_mesh_id(&self) -> u64 {
+        match &self.shared {
+            Some((_, _, _, id)) if self.arranged => *id,
+            _ => self.mesh_id,
+        }
+    }
+
     fn vertices(&self) -> (&wgpu::Buffer, u32) {
         match &self.shared {
-            Some((_, vertices, count)) if self.arranged => (vertices, *count),
+            Some((_, vertices, count, _)) if self.arranged => (vertices, *count),
             _ => (&self.vertices, self.count),
         }
     }

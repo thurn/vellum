@@ -586,3 +586,74 @@ fn the_racks_start_at_rest_after_a_crowded_board_was_drawn() {
         }
     }
 }
+
+#[test]
+fn consecutive_static_frames_skip_the_shadow_pass() {
+    let mut renderer = enhanced();
+    let records = [small_card(Vec3::new(0.0, 0.0, 20.0)), table()];
+    let (first, first_draws) = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &records,
+    );
+    let (second, second_draws) = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &records,
+    );
+    assert!(
+        second_draws < first_draws,
+        "expected second static frame to skip shadow pass: first={first_draws}, second={second_draws}"
+    );
+    for y in (-30..=10).step_by(2) {
+        for x in (-20..=20).step_by(2) {
+            let (x, y) = (x as f32, y as f32);
+            assert_eq!(first.overhead(x, y), second.overhead(x, y), "at ({x}, {y})");
+        }
+    }
+
+    // Moving a shadow-casting card invalidates the cached fingerprint and redraws.
+    let moved_records = [small_card(Vec3::new(20.0, 0.0, 20.0)), table()];
+    let (_, moved_draws) = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &moved_records,
+    );
+    assert_eq!(
+        moved_draws, first_draws,
+        "moving a caster must redraw the shadow map"
+    );
+
+    // Repeating the moved frame skips again.
+    let (_, moved_again_draws) = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &moved_records,
+    );
+    assert_eq!(
+        moved_again_draws, second_draws,
+        "repeated moved frame should skip the shadow pass again"
+    );
+
+    // Drawing a menu overwrites the shadow map and invalidates the fingerprint.
+    super::text::render_menu(&mut renderer, &super::text::raised_row());
+    let (_, after_menu_draws) = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &moved_records,
+    );
+    assert_eq!(
+        after_menu_draws, first_draws,
+        "menu pass must invalidate the cached shadow map"
+    );
+}

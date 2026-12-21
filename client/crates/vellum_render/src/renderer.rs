@@ -94,6 +94,8 @@ pub struct Renderer {
     table_scene: TableScene,
     profile: Profile,
     lighting: Lighting,
+    /// The lighting uniforms written for the most recent `write_scene` call.
+    last_lit: Option<Lit>,
     /// Faces that arrived during play, waiting to be uploaded (`hold`).
     waiting: Waiting,
     /// The format of the full-size array that `low_memory` freed, which the next full-size
@@ -211,6 +213,7 @@ impl Renderer {
             table_scene: TableScene::default(),
             profile,
             lighting,
+            last_lit: None,
             menu: None,
             waiting: Waiting::default(),
             freed_full: None,
@@ -438,6 +441,7 @@ impl Renderer {
         }
         let lit = (tier.is_some() || floor.is_some())
             .then(|| Lit::of(frame, &self.lighting, self.table.as_mut(), floor));
+        self.last_lit = lit;
         if !frame.menu_faces.is_empty() {
             self.menu
                 .get_or_insert_with(|| crate::menu::Menu::new(&self.device, self.format))
@@ -503,6 +507,7 @@ impl Renderer {
             .and_then(|(timer, tick, _)| timer.begin(*tick));
         let draws = Draws {
             frame,
+            lit: self.last_lit.as_ref(),
             table: observatory::floor(frame).and(self.table.as_ref()),
             menu: self.menu.as_ref().filter(|_| !frame.menu_faces.is_empty()),
             kept,

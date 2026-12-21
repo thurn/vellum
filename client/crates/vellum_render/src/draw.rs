@@ -15,6 +15,7 @@ use crate::slots::Slot;
 /// into and the meshes, in a target `width` by `height` physical pixels.
 pub(crate) struct Draws<'a> {
     pub(crate) frame: &'a Frame,
+    pub(crate) lit: Option<&'a crate::enhanced::Lit>,
     pub(crate) table: Option<&'a crate::enhanced::observatory::Scene>,
     pub(crate) menu: Option<&'a crate::menu::Menu>,
     /// How many of the frame's records the instance buffer holds.

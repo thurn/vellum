@@ -15,7 +15,7 @@ use std::num::NonZeroU64;
 use glam::camera::rh::{proj::directx, view::look_to_mat4};
 use glam::{Mat4, Vec3, Vec4, Vec4Swizzles};
 use kit_base::data::lighting::ShadowMap;
-use kit_frame::frame::{Band, Frame, Mesh};
+use kit_frame::frame::{Band, Frame, Material, Mesh};
 
 use super::{LIT, LIT_OFFSET, SHADER};
 use crate::count::{self, FragmentCounter};
@@ -135,6 +135,9 @@ pub(crate) struct Shadow {
     /// The map pass's bind group 1 for each of the renderer's slots, by `Slot::index`, each
     /// naming the `Lit` in that slot's uniform buffer. Made with the map, at startup.
     groups: Vec<wgpu::BindGroup>,
+    /// Deterministic fingerprint of the inputs written into `view`, or `None` when the map must
+    /// be redrawn (startup, retune, or after a menu pass overwrote `view`).
+    fingerprint: Option<u64>,
 }
 
 impl Shadow {
@@ -163,12 +166,19 @@ impl Shadow {
             view,
             pipeline: pipeline(device, &layout, map),
             groups,
+            fingerprint: None,
         }
+    }
+
+    /// Marks the stored shadow map stale so the next table frame redraws it.
+    pub(super) fn invalidate(&mut self) {
+        self.fingerprint = None;
     }
 
     /// Records the shadow map's pass for the frame `draws` describes into `encoder`, and returns
     /// how many draw calls it took: one for each run of card-mesh records on the table or
-    /// held by the pointer. The vertex stage leaves out records of other materials.
+    /// held by the pointer. Returns 0 and skips the pass when the shadow-casting inputs match
+    /// the map already stored in `self.view`.
     /// `counter`, when present, counts the pass's fragments, of which a depth-only pass has none.
     pub(crate) fn draw(
         &mut self,
@@ -176,6 +186,10 @@ impl Shadow {
         draws: &Draws,
         counter: Option<&FragmentCounter>,
     ) -> u32 {
+        let current = fingerprint(draws);
+        if current.is_some() && current == self.fingerprint {
+            return 0;
+        }
         let Some(group) = self.groups.get(draws.slot.index) else {
             debug_assert!(
                 false,
@@ -237,8 +251,100 @@ impl Shadow {
             draw_calls += 1;
         }
         count::end(counter, &mut pass);
+        self.fingerprint = current;
         draw_calls
     }
+}
+
+/// Deterministic 64-bit FNV-1a hasher for shadow-map invalidation without heap allocation.
+struct Hasher(u64);
+
+impl Hasher {
+    const fn new() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+
+    fn bytes(&mut self, bytes: &[u8]) {
+        for &byte in bytes {
+            self.0 ^= u64::from(byte);
+            self.0 = self.0.wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+
+    fn u8(&mut self, value: u8) {
+        self.bytes(&[value]);
+    }
+
+    fn u64(&mut self, value: u64) {
+        self.bytes(&value.to_le_bytes());
+    }
+
+    fn f32(&mut self, value: f32) {
+        // Treat -0.0 and +0.0 identically so signed zero does not trigger a redundant redraw.
+        let bits = if value == 0.0 {
+            0.0_f32.to_bits()
+        } else {
+            value.to_bits()
+        };
+        self.bytes(&bits.to_le_bytes());
+    }
+
+    fn f32s(&mut self, values: &[f32]) {
+        for &value in values {
+            self.f32(value);
+        }
+    }
+}
+
+/// Fingerprints every input read by `vs_shadow` and `instrument_shadow`.
+fn fingerprint(draws: &Draws) -> Option<u64> {
+    let lit = draws.lit?;
+    let mut hasher = Hasher::new();
+    hasher.f32s(&lit.light_view_projection);
+    if let Some(scene) = draws.table {
+        hasher.u8(1);
+        hasher.u64(scene.shadow_mesh_id());
+        hasher.f32(lit.shade[1]);
+        hasher.f32(lit.shade[3]);
+        hasher.f32s(&lit.travel);
+        hasher.f32s(&lit.wheels);
+        hasher.f32s(&lit.upper);
+    } else {
+        hasher.u8(0);
+    }
+    let dragged =
+        draws.frame.bands[Band::Dragged as usize]..draws.frame.bands[Band::Foreground as usize];
+    let mut caster_count = 0_u64;
+    for run in runs(draws.frame) {
+        if run.edge_at.is_some() {
+            continue;
+        }
+        if run.mesh != Mesh::Card as u8 && run.mesh != Mesh::CardEdge as u8 {
+            continue;
+        }
+        let mut records = run.records.start..run.records.end.min(draws.kept);
+        if run.pass.is_layer() {
+            records.start = records.start.max(dragged.start);
+            records.end = records.end.min(dragged.end);
+        }
+        if records.is_empty() {
+            continue;
+        }
+        for record in &draws.frame.draws[records.start as usize..records.end as usize] {
+            if record.material != Material::Card as u8
+                || record.tint[3] < 128
+                || record.is_edge_only()
+            {
+                continue;
+            }
+            hasher.f32s(&record.model);
+            hasher.u8(record.tint[3]);
+            hasher.f32(record.params[0]);
+            caster_count += 1;
+        }
+    }
+    hasher.u64(caster_count);
+    Some(hasher.0)
 }
 
 /// The depth-only pipeline that draws cards into the map: `vs_shadow`, no fragment stage, the
