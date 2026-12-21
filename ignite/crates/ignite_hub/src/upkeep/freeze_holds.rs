@@ -288,12 +288,20 @@ pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
             }
             if ended_now {
                 ended += 1;
+                let note = tickets::load(conn, blocker)?
+                    .map(|ticket| super::triage::owner_work_note(&ticket))
+                    .unwrap_or_default();
+                let mut text = format!(
+                    "{blocker} closed, so the hold from \
+                     `ignite release --hold-until {blocker}` ended."
+                );
+                if !note.is_empty() {
+                    text.push(' ');
+                    text.push_str(&note);
+                }
                 ops.push(Operation::Comment {
                     id: id.clone(),
-                    text: format!(
-                        "{blocker} closed, so the hold from \
-                         `ignite release --hold-until {blocker}` ended."
-                    ),
+                    text,
                 });
             }
             ops.push(unhold(id, ended_now, HOLD_TICKET));

@@ -26,15 +26,19 @@ use rusqlite::{OptionalExtension, Transaction, params};
 use serde_json::json;
 
 use ignite_core::manifest::Platforms;
-use ignite_core::protocol::tickets::{BatchRequest, Operation, Status, TicketFields, TicketType};
+use ignite_core::protocol::hub::CheckState;
+use ignite_core::protocol::tickets::{
+    BatchRequest, Operation, Status, Ticket, TicketFields, TicketType,
+};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::batch::{self, BatchOutcome};
-use ignite_store::hub::tips;
+use ignite_store::hub::{check_state, tickets, tips};
 use ignite_store::{Result, StoreError};
 
-use crate::routes::dispatch::family_platforms;
+use crate::routes::dispatch::{SAVED_BRANCH, family_platforms};
 
 use super::filing::{HUB_LABEL, UPKEEP};
+use super::freeze_holds::{HOLD_TICKET, TICKET_HOLD_LASTS_S};
 use super::regressions::ADDED_KEY;
 
 /// The most checks one triage ticket holds: switched-off checks plus unsettled retire
@@ -279,4 +283,177 @@ pub(crate) fn holder(tx: &Transaction<'_>, check: &str) -> Result<Option<String>
             |row| row.get(0),
         )
         .optional()?)
+}
+
+/// Whether `check` has a verified restoration owner: either it is not currently switched off, or an
+/// open triage ticket holds it as an active regression.
+pub(crate) fn handoff_verified(tx: &Transaction<'_>, check: &str) -> Result<bool> {
+    Ok(check_state::state(tx, check)? != Some(CheckState::Off) || holder(tx, check)?.is_some())
+}
+
+/// A short note naming any saved fix branch or landed commits recorded on `ticket`.
+pub(crate) fn owner_work_note(ticket: &Ticket) -> String {
+    let mut parts = Vec::new();
+    if let Some(branch) = ticket
+        .metadata
+        .get(SAVED_BRANCH)
+        .and_then(serde_json::Value::as_str)
+        .filter(|branch| !branch.is_empty())
+    {
+        parts.push(format!("Saved fix on `{branch}`."));
+    }
+    if let Some(landed) = ticket
+        .landed
+        .as_ref()
+        .filter(|work| !work.commits.is_empty())
+    {
+        let commits = landed
+            .commits
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ");
+        parts.push(format!("Landed repair commit(s): {commits}."));
+    }
+    parts.join(" ")
+}
+
+/// Sequence `ticket` behind an actively claimed repair `owner` so dispatch does not start a
+/// concurrent duplicate patch while `owner`'s worker is still active.
+pub(crate) fn defer_for_owner(
+    tx: &mut Transaction<'_>,
+    ticket: &str,
+    owner: &Ticket,
+    now: Timestamp,
+) -> Result<()> {
+    let Some(triage) = tickets::load(tx, ticket)? else {
+        return Ok(());
+    };
+    if triage.status == Status::Closed {
+        return Ok(());
+    }
+    let owner_id = owner.id.as_str();
+    let work = owner_work_note(owner);
+    if triage.status == Status::Open {
+        if triage
+            .metadata
+            .get(HOLD_TICKET)
+            .and_then(serde_json::Value::as_str)
+            == Some(owner_id)
+            && triage.defer_until.is_some_and(|until| until > now)
+        {
+            return Ok(());
+        }
+        let until = now.plus_seconds(TICKET_HOLD_LASTS_S);
+        let defer_until = triage
+            .defer_until
+            .filter(|existing| *existing > until)
+            .unwrap_or(until);
+        let mut text = format!(
+            "Repair ticket {owner_id} is actively claimed, so this triage ticket waits until \
+             {owner_id} finishes to avoid a concurrent duplicate patch. Reuse {owner_id}'s saved \
+             fix or propagated receipt once it finishes."
+        );
+        if !work.is_empty() {
+            let _ = write!(text, " {work}");
+        }
+        let request = BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![
+                Operation::Update {
+                    id: ticket.to_owned(),
+                    set: Some(TicketFields {
+                        defer_until: Some(Some(defer_until)),
+                        ..TicketFields::default()
+                    }),
+                    add_labels: Vec::new(),
+                    remove_labels: Vec::new(),
+                    set_meta: BTreeMap::from([(HOLD_TICKET.to_owned(), json!(owner_id))]),
+                    unset_meta: Vec::new(),
+                },
+                Operation::Comment {
+                    id: ticket.to_owned(),
+                    text,
+                },
+            ],
+        };
+        apply(tx, &request, now)?;
+    } else {
+        let mut text = format!(
+            "Repair ticket {owner_id} is still actively claimed for checks handed off here; \
+             check {owner_id}'s saved fix or propagated receipt to avoid a duplicate patch."
+        );
+        if !work.is_empty() {
+            let _ = write!(text, " {work}");
+        }
+        comment(tx, ticket, &text, now)?;
+    }
+    Ok(())
+}
+
+/// Release any open triage ticket waiting on `owner` via [`HOLD_TICKET`] once `owner` closes,
+/// pointing it to any saved fix or landed commit recorded on `owner`.
+pub(crate) fn release_owner_holds(
+    tx: &mut Transaction<'_>,
+    owner: &Ticket,
+    now: Timestamp,
+) -> Result<()> {
+    let ids: Vec<String> = {
+        let mut select = tx.prepare(
+            "SELECT id FROM tickets
+             WHERE status = 'open' AND json_extract(metadata, '$.hold_ticket') = ?1
+             ORDER BY id",
+        )?;
+        select
+            .query_map([owner.id.as_str()], |row| row.get(0))?
+            .collect::<rusqlite::Result<Vec<String>>>()?
+    };
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let work = owner_work_note(owner);
+    let mut ops = Vec::new();
+    for id in ids {
+        let Some(ticket) = tickets::load(tx, &id)? else {
+            continue;
+        };
+        let clear = ticket.defer_until.is_some_and(|until| until >= now);
+        let mut text = format!(
+            "{} closed after its switched-off checks handed off to triage, so this ticket is \
+             offered now.",
+            owner.id
+        );
+        if work.is_empty() {
+            text.push_str(
+                " Check that ticket for any saved fix or propagated receipt before writing a new \
+                 patch.",
+            );
+        } else {
+            let _ = write!(text, " {work}");
+        }
+        ops.push(Operation::Comment {
+            id: id.clone(),
+            text,
+        });
+        ops.push(Operation::Update {
+            id,
+            set: Some(TicketFields {
+                defer_until: clear.then_some(None),
+                ..TicketFields::default()
+            }),
+            add_labels: Vec::new(),
+            remove_labels: Vec::new(),
+            set_meta: BTreeMap::default(),
+            unset_meta: vec![HOLD_TICKET.to_owned()],
+        });
+    }
+    if ops.is_empty() {
+        return Ok(());
+    }
+    let request = BatchRequest {
+        preconditions: Vec::new(),
+        ops,
+    };
+    apply(tx, &request, now)?;
+    Ok(())
 }

@@ -57,13 +57,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use ignite_core::config::{Os, Rules};
-use ignite_core::ids::{MachineId, TicketId};
+use ignite_core::ids::{CheckName, MachineId, TicketId};
 use ignite_core::protocol::hub::{CheckState, ResultKey};
 use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
 use ignite_core::tipround::shared::Policy;
-use ignite_core::tipround::shared::train::{Phase, Record, Settings};
+use ignite_core::tipround::shared::train::{Evidence, Phase, Record, Settings};
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::check_state::{self, Switch};
 use ignite_store::hub::train::deadline;
@@ -76,6 +76,7 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
 use super::filing::{self, Filed, UPKEEP};
 use super::master_lag::trains;
 use super::orphaned_off;
+use super::train_repairs::{self, Clearance};
 use super::triage::{self, Member};
 use super::unproven_holds::caught_a_defect;
 
@@ -115,16 +116,18 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
         return Ok(Vec::new());
     };
     let owners = train::repairs::owners(&tx, record.pin.train)?;
+    let evidence = train::evidence(&tx, &record.pin)?;
     let policy = candidate_round::policy(&tx)?;
     let relisted = relisted(&tx, &record)?;
-    let mut recorded: BTreeSet<_> = switch_offs::checks(&tx, record.pin.train)?
+    let mut recorded: BTreeSet<CheckName> = switch_offs::checks(&tx, record.pin.train)?
         .into_iter()
         .collect();
     let mut held: BTreeMap<TicketId, BTreeSet<String>> = BTreeMap::new();
+    let mut already_off_owners: BTreeSet<TicketId> = BTreeSet::new();
     let mut failing = false;
     let mut still_on = false;
     let mut switched = Vec::new();
-    for snapshot in train::evidence(&tx, &record.pin)? {
+    for snapshot in &evidence {
         for key in &snapshot.failed {
             failing = true;
             // Already switched off for this train. Its verifiers leave it out whatever its switch
@@ -136,7 +139,9 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
             let state = check_state::state(&tx, check)?;
             if state == Some(CheckState::Off) {
                 recorded.insert(key.check.clone());
-                already_off(&tx, &owners, &record, key, now)?;
+                if let Some(owner) = already_off(&tx, &owners, &record, key, now)? {
+                    already_off_owners.insert(owner);
+                }
                 continue;
             }
             let Some(owner) = unattributed_owner(&tx, &owners, key)? else {
@@ -155,7 +160,16 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
             recorded.insert(key.check.clone());
         }
     }
-    hold(&mut tx, &record, switched, now)?;
+    hold(
+        &mut tx,
+        &record,
+        &owners,
+        &evidence,
+        &recorded,
+        already_off_owners,
+        switched,
+        now,
+    )?;
     // Past the deadline a platform still verifying would only add verdicts to a generation that
     // cannot ship, so the new generation starts without waiting for it to finish.
     if failing
@@ -380,7 +394,7 @@ fn already_off(
     record: &Record,
     key: &ResultKey,
     now: Timestamp,
-) -> Result<()> {
+) -> Result<Option<TicketId>> {
     let owner = owners
         .iter()
         .find(|(_, repair)| {
@@ -397,7 +411,7 @@ fn already_off(
             check: key.check.clone(),
             result: key.clone(),
             pin: record.pin.clone(),
-            ticket: owner,
+            ticket: owner.clone(),
             reason: format!(
                 "{} failed on release train {} while already switched off, so the train \
                  verifies again without it.",
@@ -405,14 +419,21 @@ fn already_off(
             ),
             at: now,
         },
-    )
+    )?;
+    Ok(owner)
 }
 
-/// Put the checks switched off in this pass on their families' triage tickets, and say on each
-/// repair ticket why its check is off and which ticket now holds it.
+/// Put the checks switched off in this pass on their families' triage tickets, tell each repair
+/// ticket why its check is off and which ticket now holds it, and transactionally settle each
+/// affected repair owner so a newly switched check has one dispatchable owner immediately.
+#[allow(clippy::too_many_arguments)]
 fn hold(
     tx: &mut Transaction<'_>,
     record: &Record,
+    owners: &[(TicketId, Repair)],
+    evidence: &[Evidence],
+    recorded: &BTreeSet<CheckName>,
+    already_off_owners: BTreeSet<TicketId>,
     switched: Vec<Switched>,
     now: Timestamp,
 ) -> Result<()> {
@@ -422,6 +443,7 @@ fn hold(
     for item in switched {
         groups.entry(item.family.clone()).or_default().push(item);
     }
+    let mut owner_triage: BTreeMap<TicketId, BTreeSet<String>> = BTreeMap::new();
     for (family, group) in groups {
         let mut members = Vec::new();
         for item in &group {
@@ -431,11 +453,15 @@ fn hold(
                 "failed on {on} with input hash `{}` (repair ticket {}).",
                 key.hash, item.owner
             );
-            let notes = tickets::load(tx, item.owner.as_str())?
-                .map(|ticket| ticket.notes.trim().to_owned())
-                .unwrap_or_default();
-            if !notes.is_empty() {
-                let _ = write!(line, " The diagnosis recorded there: {notes}");
+            if let Some(ticket) = tickets::load(tx, item.owner.as_str())? {
+                let notes = ticket.notes.trim();
+                if !notes.is_empty() {
+                    let _ = write!(line, " The diagnosis recorded there: {notes}");
+                }
+                let work = triage::owner_work_note(&ticket);
+                if !work.is_empty() {
+                    let _ = write!(line, " {work}");
+                }
             }
             members.push(Member {
                 name: key.check.to_string(),
@@ -460,9 +486,89 @@ fn hold(
                 item.key.check
             );
             comment(tx, &item.owner, &reason, now)?;
+            if !restore.is_empty() {
+                owner_triage
+                    .entry(item.owner.clone())
+                    .or_default()
+                    .insert(restore);
+            }
+        }
+    }
+    let affected: BTreeSet<TicketId> = owner_triage
+        .keys()
+        .cloned()
+        .chain(already_off_owners)
+        .collect();
+    for owner in affected {
+        let Some((_, repair)) = owners.iter().find(|(id, _)| id == &owner) else {
+            continue;
+        };
+        let Some(ticket) = tickets::load(tx, owner.as_str())? else {
+            continue;
+        };
+        if ticket.status == Status::Closed {
+            continue;
+        }
+        if ticket.status == Status::InProgress {
+            if let Some(triage_ids) = owner_triage.get(&owner) {
+                for triage_id in triage_ids {
+                    triage::defer_for_owner(tx, triage_id, &ticket, now)?;
+                }
+            }
+            continue;
+        }
+        if train_repairs::clearance(repair, evidence, recorded) == Clearance::SwitchedOff {
+            settle_switched(tx, &owner, repair, recorded, now)?;
         }
     }
     Ok(())
+}
+
+/// Close an unclaimed repair whose remaining checks were switched off for the train once every
+/// switched-off check has a verified restoration owner, and release any triage ticket waiting on
+/// it. Preserves active claims and any saved branch metadata on the repair ticket.
+pub(super) fn settle_switched(
+    tx: &mut Transaction<'_>,
+    owner: &TicketId,
+    repair: &Repair,
+    switched_off: &BTreeSet<CheckName>,
+    now: Timestamp,
+) -> Result<bool> {
+    let mut holders = BTreeSet::new();
+    for sighting in &repair.evidence {
+        let Some(result) = sighting.result.as_ref() else {
+            return Ok(false);
+        };
+        if !switched_off.contains(&result.check) {
+            continue;
+        }
+        let check = result.check.as_str();
+        if !triage::handoff_verified(tx, check)? {
+            return Ok(false);
+        }
+        if let Some(holder) = triage::holder(tx, check)? {
+            holders.insert(holder);
+        }
+    }
+    let Some(ticket) = tickets::load(tx, owner.as_str())? else {
+        return Ok(false);
+    };
+    if ticket.status == Status::Closed || ticket.status == Status::InProgress {
+        return Ok(false);
+    }
+    let reason = if holders.is_empty() {
+        "Every remaining failing check on this repair was switched off for the release train."
+            .to_owned()
+    } else {
+        format!(
+            "Every remaining failing check on this repair was switched off for the release train \
+             and handed to triage ({}).",
+            holders.into_iter().collect::<Vec<_>>().join(", ")
+        )
+    };
+    train_repairs::close(tx, owner, &reason, now)?;
+    triage::release_owner_holds(tx, &ticket, now)?;
+    Ok(true)
 }
 
 /// The family `check` is listed in, or its name's prefix when it is not listed.

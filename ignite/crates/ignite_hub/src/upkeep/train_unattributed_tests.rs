@@ -18,8 +18,10 @@ use ignite_store::hub::{candidate_round, open_in_memory, tickets, train};
 use rusqlite::Connection;
 
 use super::super::train_repairs::tests::{attribute, lease, register, setup_on, sha, write};
-use crate::routes::dispatch::tests::{claim, post};
+use crate::routes::dispatch::SAVED_BRANCH;
+use crate::routes::dispatch::tests::{claim, claim_reserved, free, post, release, share_providers};
 use crate::upkeep::Upkeep;
+use crate::upkeep::freeze_holds::HOLD_TICKET;
 use crate::upkeep::invalid_checks::review;
 use crate::upkeep::tests::{check_state as state_of, list_check, start};
 
@@ -217,6 +219,368 @@ fn assert_restore_ticket(conn: &Connection, train: &Record, owner: &str) {
     ] {
         assert!(said.contains(&text), "{text}: {said}");
     }
+}
+
+/// Linux reports partial or complete `evidence` at `pin` with explicit `required`, `passed` and
+/// `failed` checks, and returns its lease.
+fn report_partial(
+    conn: &mut Connection,
+    pin: &Pin,
+    listing_complete: bool,
+    required: &[&str],
+    passed: &[&str],
+    failed: &[&str],
+    clock: &FakeClock,
+) -> Lease {
+    let required: Vec<_> = required.iter().map(|name| key(name, pin)).collect();
+    let passed: Vec<_> = passed.iter().map(|name| key(name, pin)).collect();
+    let failed: Vec<_> = failed.iter().map(|name| key(name, pin)).collect();
+    write(conn, |tx| {
+        let lease = lease(tx, pin, &TrainOperation::Verify(Os::Linux), clock.now())?;
+        train::save_evidence(
+            tx,
+            &lease,
+            &Evidence {
+                pin: pin.clone(),
+                platform: Os::Linux,
+                policy_hash: policy_hash(),
+                listing_complete,
+                required,
+                passed,
+                failed,
+                dropped_witnesses: Vec::new(),
+                deferred: Vec::new(),
+                incomplete: Vec::new(),
+            },
+            clock.now(),
+        )?;
+        Ok(lease)
+    })
+}
+
+fn triage_holder(conn: &Connection, check: &str) -> (String, String) {
+    conn.query_row(
+        "SELECT ticket, state FROM regressions WHERE check_name = ?1",
+        [check],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )
+    .unwrap()
+}
+
+fn next_linux(conn: &mut Connection, session: &str, clock: &FakeClock) -> serde_json::Value {
+    let mut body = free("m-1", &[session]);
+    body["os"] = serde_json::json!("linux");
+    let (status, offer) = post(conn, "/next", &body, clock.now());
+    assert_eq!(status, 200, "{offer}");
+    offer
+}
+
+fn advance_to_gen2_after_window(
+    conn: &mut Connection,
+    train: &Record,
+    upkeep: &mut Upkeep,
+    clock: &FakeClock,
+) -> Record {
+    let gen1 = report(
+        conn,
+        &train.pin,
+        &["unit:pending"],
+        &["unit:earlier"],
+        clock,
+    );
+    write(conn, |tx| {
+        train::set_phase(tx, &gen1, Phase::Repairing, clock.now())
+    });
+    clock.advance(60.0);
+    upkeep.pass(conn, clock.now()).unwrap();
+    clock.advance(WINDOW);
+    register(conn, "m-1", clock.now());
+    upkeep.pass(conn, clock.now()).unwrap();
+    let gen2 = active(conn);
+    assert_eq!(
+        (gen2.pin.generation, gen2.phase),
+        (train.pin.generation + 1, Phase::Verifying)
+    );
+    let (unit_triage, _) = triage_holder(conn, "unit:earlier");
+    claim_on(conn, &unit_triage, "m-1", "local_unit", clock);
+    gen2
+}
+
+fn assert_relisted_generation_stays_clean(
+    conn: &mut Connection,
+    gen2: &Record,
+    corpus_owner: &str,
+    holder: &str,
+    upkeep: &mut Upkeep,
+    clock: &FakeClock,
+) {
+    let verifier = report(
+        conn,
+        &gen2.pin,
+        &["unit:pending"],
+        &["corpus:cards_2006", "corpus:cards_2016"],
+        clock,
+    );
+    write(conn, |tx| {
+        train::set_phase(tx, &verifier, Phase::Repairing, clock.now())
+    });
+    clock.advance(60.0);
+    register(conn, "m-1", clock.now());
+    upkeep.pass(conn, clock.now()).unwrap();
+    let recut = active(conn);
+    assert_eq!(recut.pin.generation, gen2.pin.generation + 1);
+    report(conn, &recut.pin, &["unit:pending"], &[], clock);
+    clock.advance(60.0);
+    register(conn, "m-1", clock.now());
+    upkeep.pass(conn, clock.now()).unwrap();
+    assert_eq!(active(conn).pin.generation, gen2.pin.generation + 1);
+    assert_eq!(
+        tickets::load(conn, corpus_owner).unwrap().unwrap().status,
+        Status::Closed
+    );
+    assert_eq!(next_linux(conn, "local_2", clock), serde_json::Value::Null);
+    assert_eq!(
+        triage_holder(conn, "corpus:cards_2006"),
+        (holder.to_owned(), "open".into())
+    );
+    assert_eq!(
+        triage_holder(conn, "corpus:cards_2016"),
+        (holder.to_owned(), "open".into())
+    );
+}
+
+#[test]
+fn same_family_failures_after_window_hand_off_to_single_triage_owner_immediately() {
+    let clock = start();
+    let (mut conn, train, _) = hub(&clock);
+    share_providers(&mut conn, &["claude", "codex"]);
+    for name in [
+        "corpus:cards_2006",
+        "corpus:cards_2016",
+        "unit:earlier",
+        "unit:pending",
+    ] {
+        list_check(&mut conn, name);
+    }
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let gen2 = advance_to_gen2_after_window(&mut conn, &train, &mut upkeep, &clock);
+
+    // After the window has ended, two same-family failures arrive on generation 2 in a partial
+    // verdict while `unit:pending` is still pending.
+    report_partial(
+        &mut conn,
+        &gen2.pin,
+        false,
+        &["corpus:cards_2006", "corpus:cards_2016", "unit:pending"],
+        &[],
+        &["corpus:cards_2006", "corpus:cards_2016"],
+        &clock,
+    );
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+
+    // Both checks switched off and handed off to one open triage ticket, while the unclaimed
+    // repair ticket settled transactionally without waiting for another upkeep pass or listing.
+    assert_eq!(state_of(&conn, "corpus:cards_2006"), "off");
+    assert_eq!(state_of(&conn, "corpus:cards_2016"), "off");
+    let (holder, state_a) = triage_holder(&conn, "corpus:cards_2006");
+    assert_eq!(
+        triage_holder(&conn, "corpus:cards_2016"),
+        (holder.clone(), "open".into())
+    );
+    assert_eq!(state_a, "open");
+    let corpus_owner = train::repairs::owners(&conn, train.pin.train)
+        .unwrap()
+        .into_iter()
+        .find(|(_, r)| {
+            r.evidence.iter().any(|s| {
+                s.result
+                    .as_ref()
+                    .is_some_and(|k| k.check.as_str() == "corpus:cards_2006")
+            })
+        })
+        .expect("a repair ticket was filed for the corpus failures")
+        .0;
+    let repair = tickets::load(&conn, corpus_owner.as_str())
+        .unwrap()
+        .unwrap();
+    assert_eq!(repair.status, Status::Closed);
+    assert!(
+        repair
+            .close_reason
+            .as_deref()
+            .is_some_and(|r| r.contains(&holder) && !r.contains("required verdicts")),
+        "{:?}",
+        repair.close_reason
+    );
+
+    // Between upkeep passes, dispatch offers only the triage ticket (a single patch owner).
+    let offer = next_linux(&mut conn, "local_1", &clock);
+    assert_eq!(offer["ticket"], holder);
+    assert_eq!(
+        post(
+            &mut conn,
+            "/claims",
+            &claim_reserved(&offer, "local_1"),
+            clock.now(),
+        )
+        .0,
+        200
+    );
+    assert_eq!(
+        next_linux(&mut conn, "local_2", &clock),
+        serde_json::Value::Null
+    );
+
+    // Once verification finishes, relisting never reopens the repair or adds a duplicate fix.
+    assert_relisted_generation_stays_clean(
+        &mut conn,
+        &gen2,
+        corpus_owner.as_str(),
+        &holder,
+        &mut upkeep,
+        &clock,
+    );
+}
+
+#[test]
+fn mixed_evidence_keeps_repair_open_for_unswitched_check_while_triage_owns_switched_check() {
+    let clock = start();
+    let (mut conn, train, _) = hub(&clock);
+    share_providers(&mut conn, &["claude", "codex"]);
+    conn.execute(
+        "INSERT INTO check_fix_outcomes (close_seq, check_name, ticket, at, outcome, source)
+         VALUES (10, 'unit:held', 'T-old', '2026-11-01T00:00:00Z', 'product', 'regression')",
+        [],
+    )
+    .unwrap();
+    list_check(&mut conn, "unit:one");
+    list_check(&mut conn, "unit:held");
+    let verifier = report(
+        &mut conn,
+        &train.pin,
+        &[],
+        &["unit:one", "unit:held"],
+        &clock,
+    );
+    write(&mut conn, |tx| {
+        train::set_phase(tx, &verifier, Phase::Repairing, clock.now())
+    });
+    let mut upkeep = Upkeep::new(None).unwrap();
+    clock.advance(60.0);
+    let owner = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed[0].clone();
+
+    clock.advance(WINDOW);
+    register(&conn, "m-1", clock.now());
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+
+    assert_eq!(state_of(&conn, "unit:one"), "off");
+    assert_eq!(state_of(&conn, "unit:held"), "on");
+    assert_eq!(
+        tickets::load(&conn, &owner).unwrap().unwrap().status,
+        Status::Open,
+        "a repair with an unswitched failure must retain ownership"
+    );
+    let (holder, state) = triage_holder(&conn, "unit:one");
+    assert_eq!(state, "open");
+    assert_ne!(holder, owner);
+    assert_eq!(active(&conn).pin, train.pin);
+}
+
+#[test]
+fn claimed_repair_with_saved_work_sequences_triage_and_hands_off_on_release() {
+    let clock = start();
+    let (mut conn, train, _) = hub(&clock);
+    share_providers(&mut conn, &["claude", "codex"]);
+    list_check(&mut conn, "unit:one");
+    list_check(&mut conn, "unit:two");
+    let verifier = report(
+        &mut conn,
+        &train.pin,
+        &[],
+        &["unit:one", "unit:two"],
+        &clock,
+    );
+    write(&mut conn, |tx| {
+        train::set_phase(tx, &verifier, Phase::Repairing, clock.now())
+    });
+    let mut upkeep = Upkeep::new(None).unwrap();
+    clock.advance(60.0);
+    let owner = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed[0].clone();
+
+    // Claim the repair and record a saved fix branch on it (as after a release and reclaim).
+    claim_on(&mut conn, &owner, "m-1", "local_1", &clock);
+    let saved_branch = format!("refs/ignite/tickets/{owner}");
+    conn.execute(
+        "UPDATE tickets SET metadata = json_set(metadata, '$.saved_branch', ?1) WHERE id = ?2",
+        [&saved_branch, &owner],
+    )
+    .unwrap();
+
+    clock.advance(WINDOW);
+    register(&conn, "m-1", clock.now());
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+
+    assert_eq!(state_of(&conn, "unit:one"), "off");
+    assert_eq!(state_of(&conn, "unit:two"), "off");
+    let repair = tickets::load(&conn, &owner).unwrap().unwrap();
+    assert_eq!(repair.status, Status::InProgress, "active claim preserved");
+    assert_eq!(repair.metadata[SAVED_BRANCH], saved_branch);
+
+    // The triage ticket holds the restoration obligation but is sequenced behind the claimed
+    // repair and points to its saved fix branch, so dispatch does not start a concurrent patch.
+    let (holder, state) = triage_holder(&conn, "unit:one");
+    assert_eq!(
+        triage_holder(&conn, "unit:two"),
+        (holder.clone(), "open".into())
+    );
+    assert_eq!(state, "open");
+    let triage = tickets::load(&conn, &holder).unwrap().unwrap();
+    assert_eq!(triage.metadata[HOLD_TICKET], owner);
+    assert!(triage.defer_until.is_some_and(|until| until > clock.now()));
+    let comments: String = tickets::comments(&conn, &holder)
+        .unwrap()
+        .into_iter()
+        .map(|c| c.text)
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(comments.contains(&saved_branch), "{comments}");
+    assert!(comments.contains(&owner), "{comments}");
+
+    assert_eq!(
+        next_linux(&mut conn, "local_2", &clock),
+        serde_json::Value::Null,
+        "triage must wait while repair is claimed"
+    );
+
+    // Another upkeep pass while still claimed keeps the active claim and sequencing intact.
+    clock.advance(60.0);
+    register(&conn, "m-1", clock.now());
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(
+        tickets::load(&conn, &owner).unwrap().unwrap().status,
+        Status::InProgress
+    );
+    assert_eq!(
+        next_linux(&mut conn, "local_2", &clock),
+        serde_json::Value::Null
+    );
+
+    // Releasing the repair with its saved fix lets upkeep close the repair (preserving its
+    // saved branch) and immediately offer the triage ticket pointing to that saved fix.
+    let mut rel = release(&owner, "local_1");
+    rel["branch"] = serde_json::json!(saved_branch);
+    assert_eq!(post(&mut conn, "/release", &rel, clock.now()).0, 200);
+    clock.advance(60.0);
+    register(&conn, "m-1", clock.now());
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+
+    let closed_repair = tickets::load(&conn, &owner).unwrap().unwrap();
+    assert_eq!(closed_repair.status, Status::Closed);
+    assert_eq!(closed_repair.metadata[SAVED_BRANCH], saved_branch);
+    let woken = tickets::load(&conn, &holder).unwrap().unwrap();
+    assert_eq!(woken.defer_until, None);
+    assert!(!woken.metadata.contains_key(HOLD_TICKET));
+    assert_eq!(next_linux(&mut conn, "local_2", &clock)["ticket"], holder);
 }
 
 /// Switches `check` off with the candidate's actor and returns the checks the next weekly
@@ -659,6 +1023,12 @@ fn claim_on(conn: &mut Connection, id: &str, machine: &str, session: &str, clock
     assert_eq!(post(conn, "/claims", &body, clock.now()).0, 200);
 }
 
+fn release_on(conn: &mut Connection, id: &str, machine: &str, session: &str, clock: &FakeClock) {
+    let mut body = release(id, session);
+    body["machine"] = serde_json::json!(machine);
+    assert_eq!(post(conn, "/release", &body, clock.now()).0, 200);
+}
+
 #[test]
 fn two_provisional_owners_settle_independently_through_switch_off_and_attribution() {
     let clock = start();
@@ -725,15 +1095,19 @@ fn two_provisional_owners_settle_independently_through_switch_off_and_attributio
             .all(|e| e.ticket.as_ref().map(TicketId::as_str) == Some(&second))
     );
 
-    // Next pass closes `second` (all checks switched off) while `first` stays open and promotes
-    // in place when `unit:one` is attributed.
+    // While `second` is still claimed, its active claim is preserved; once released, the next
+    // pass closes `second` (all checks switched off) while `first` stays open and promotes in
+    // place when `unit:one` is attributed.
     clock.advance(60.0);
     upkeep.pass(&mut conn, clock.now()).unwrap();
-    let status_of = |id: &str| tickets::load(&conn, id).unwrap().unwrap().status;
-    assert_eq!(
-        (status_of(&second), status_of(&first)),
-        (Status::Closed, Status::InProgress)
-    );
+    let status_of = |c: &Connection, id: &str| tickets::load(c, id).unwrap().unwrap().status;
+    assert_eq!(status_of(&conn, &second), Status::InProgress);
+    assert_eq!(status_of(&conn, &first), Status::InProgress);
+    release_on(&mut conn, &second, "m-2", "local_2", &clock);
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(status_of(&conn, &second), Status::Closed);
+    assert_eq!(status_of(&conn, &first), Status::InProgress);
     let attr_lease = write(&mut conn, |tx| {
         lease(
             tx,

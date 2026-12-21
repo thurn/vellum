@@ -178,25 +178,54 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
         .filter(|m| available(m))
         .map(|m| m.id.as_str())
         .collect();
-    for (owner, repair) in &owners {
-        if repair.evidence.is_empty() {
-            continue;
-        }
-        if cleared(repair, &evidence, &switched_off) {
-            close(
-                &mut tx,
-                owner,
-                "The current train head has the required verdicts.",
-                now,
-            )?;
-        } else if let Some(ticket) = tickets::load(&tx, owner.as_str())? {
-            requeue_abandoned(&mut tx, &ticket, &available, now)?;
-        }
-    }
+    reconcile_owners(&mut tx, &owners, &evidence, &switched_off, &available, now)?;
     tx.commit()?;
     let mut reported = BTreeSet::new();
     filed.retain(|change| reported.insert(change.ticket.clone()));
     Ok(filed)
+}
+
+fn reconcile_owners(
+    tx: &mut Transaction<'_>,
+    owners: &[(TicketId, Repair)],
+    evidence: &[Evidence],
+    switched_off: &BTreeSet<CheckName>,
+    available: &BTreeSet<&str>,
+    now: Timestamp,
+) -> Result<()> {
+    for (owner, repair) in owners {
+        if repair.evidence.is_empty() {
+            continue;
+        }
+        match clearance(repair, evidence, switched_off) {
+            Clearance::Passed => {
+                close(
+                    tx,
+                    owner,
+                    "The current train head has the required verdicts.",
+                    now,
+                )?;
+            }
+            Clearance::SwitchedOff => {
+                if !super::train_unattributed::settle_switched(
+                    tx,
+                    owner,
+                    repair,
+                    switched_off,
+                    now,
+                )? && let Some(ticket) = tickets::load(tx, owner.as_str())?
+                {
+                    requeue_abandoned(tx, &ticket, available, now)?;
+                }
+            }
+            Clearance::Active => {
+                if let Some(ticket) = tickets::load(tx, owner.as_str())? {
+                    requeue_abandoned(tx, &ticket, available, now)?;
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// How many of one family's checks without a verdict a repair ticket names. A cause such as a
@@ -235,25 +264,58 @@ fn same_check(a: &ResultKey, b: &ResultKey) -> bool {
     a.check == b.check && a.platform == b.platform
 }
 
-fn cleared(repair: &Repair, evidence: &[Evidence], switched_off: &BTreeSet<CheckName>) -> bool {
+/// Whether a repair ticket's evidence still holds the train, passed on the current head, or
+/// only cleared because one or more of its checks were switched off for the train.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Clearance {
+    Active,
+    Passed,
+    SwitchedOff,
+}
+
+pub(super) fn clearance(
+    repair: &Repair,
+    evidence: &[Evidence],
+    switched_off: &BTreeSet<CheckName>,
+) -> Clearance {
     if let Cause::Infrastructure(platform) = repair.cause {
-        return evidence
+        return if evidence
             .iter()
-            .any(|e| e.platform == platform && complete(e));
+            .any(|e| e.platform == platform && complete(e))
+        {
+            Clearance::Passed
+        } else {
+            Clearance::Active
+        };
     }
-    repair
-        .evidence
-        .iter()
-        .filter_map(|s| s.result.as_ref())
-        .all(|result| {
-            switched_off.contains(&result.check)
-                || (!evidence
-                    .iter()
-                    .any(|e| e.failed.iter().any(|r| same_check(r, result)))
-                    && evidence
-                        .iter()
-                        .any(|e| e.passed.iter().any(|r| same_check(r, result))))
-        })
+    if repair.evidence.is_empty() {
+        return Clearance::Active;
+    }
+    let mut used_switch_off = false;
+    for sighting in &repair.evidence {
+        let Some(result) = sighting.result.as_ref() else {
+            return Clearance::Active;
+        };
+        let passed = !evidence
+            .iter()
+            .any(|e| e.failed.iter().any(|r| same_check(r, result)))
+            && evidence
+                .iter()
+                .any(|e| e.passed.iter().any(|r| same_check(r, result)));
+        if passed {
+            continue;
+        }
+        if switched_off.contains(&result.check) {
+            used_switch_off = true;
+            continue;
+        }
+        return Clearance::Active;
+    }
+    if used_switch_off {
+        Clearance::SwitchedOff
+    } else {
+        Clearance::Passed
+    }
 }
 
 /// Maximum number of open provisional (`Cause::Unattributed`) repair tickets a train can hold
