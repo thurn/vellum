@@ -18,7 +18,7 @@ pub(super) mod editor;
 #[cfg(windows)]
 mod windows;
 
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::Shutdown;
 #[cfg(unix)]
@@ -143,9 +143,41 @@ fn wake(path: &Path) -> std::io::Result<()> {
     connected.map(drop)
 }
 
+/// Shutdown connects to the listener by name. If two clients bind the same name, the other
+/// listener can accept the wake and the closing client waits forever. Unix can replace a live
+/// socket by renaming over it, and Wine can allow two first instances of a named pipe.
+static LISTENING: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+
+/// Keep the name reserved until the listener has stopped, including while it is waking up.
+struct ListenerPath(PathBuf);
+
+impl ListenerPath {
+    fn claim(path: PathBuf) -> Result<Self, String> {
+        let mut paths = LISTENING
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !paths.insert(path.clone()) {
+            return Err(format!(
+                "the console socket {} is already open",
+                path.display()
+            ));
+        }
+        Ok(Self(path))
+    }
+}
+
+impl Drop for ListenerPath {
+    fn drop(&mut self) {
+        LISTENING
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&self.0);
+    }
+}
+
 /// The console socket listener and its frame-thread request queue.
 pub struct ConsoleSocket {
-    path: PathBuf,
+    path: ListenerPath,
     queue: Arc<Mutex<VecDeque<FrameRequest>>>,
     shutdown: Arc<AtomicBool>,
     listener: Option<vellum_host::Handle<()>>,
@@ -204,8 +236,9 @@ impl ConsoleSocket {
         } else {
             dir.join(format!("vellum-service-{pid}.sock"))
         };
-        let mut accept = listen(&path)
-            .map_err(|error| format!("the console socket {}: {error}", path.display()))?;
+        let path = ListenerPath::claim(path)?;
+        let mut accept = listen(&path.0)
+            .map_err(|error| format!("the console socket {}: {error}", path.0.display()))?;
         let shutdown = Arc::new(AtomicBool::new(false));
         let stop = Arc::clone(&shutdown);
         let active = Arc::new(AtomicUsize::new(0));
@@ -255,7 +288,7 @@ impl ConsoleSocket {
     /// The path of this socket on disk.
     #[must_use]
     pub fn path(&self) -> &Path {
-        &self.path
+        &self.path.0
     }
 
     /// Whether the frame thread has a queued legacy request (`tree`, `png`, `do`, or `quit`).
@@ -295,7 +328,7 @@ impl Drop for ConsoleSocket {
     fn drop(&mut self) {
         self.shutdown.store(true, Ordering::Release);
         // Wake the listener thread out of `accept()` so it exits and drops its handle.
-        if wake(&self.path).is_ok()
+        if wake(&self.path.0).is_ok()
             && let Some(listener) = self.listener.take()
         {
             let _ = listener.join();

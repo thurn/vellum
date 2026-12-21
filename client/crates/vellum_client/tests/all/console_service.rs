@@ -509,6 +509,27 @@ fn report_command_writes_console_txt() {
 }
 
 #[test]
+fn a_second_console_can_bind_the_same_name_only_after_close() {
+    use vellum_client::console::socket::ConsoleSocket;
+
+    let (root, _) = socket_test_dirs();
+    let sessions = Arc::new(Sessions::new(&vellum_cards::CARDS, None, |_| {}));
+    let service = ConsoleService::for_sessions(sessions, dummy_inbox(), None);
+    let open = || {
+        ConsoleSocket::start(
+            root.path(),
+            std::process::id(),
+            service.handle().expect("console handle"),
+            dummy_inbox(),
+        )
+    };
+    let first = open().expect("the first client owns the console");
+    assert!(open().is_err(), "the second client must not take its wake");
+    drop(first);
+    drop(open().expect("closing the first client released the name"));
+}
+
+#[test]
 fn socket_rejects_oversized_lines_and_caps_connections() {
     use vellum_client::console::socket::ConsoleSocket;
 

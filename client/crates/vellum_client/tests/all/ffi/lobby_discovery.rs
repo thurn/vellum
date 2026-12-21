@@ -6,8 +6,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -55,27 +54,13 @@ impl Mesh {
                 .lock()
                 .unwrap()
                 .insert(key, HostSlot { relay, links: tx });
-            let closed = Arc::new(AtomicBool::new(false));
-            let shut = Arc::clone(&closed);
-            let rx = Mutex::new(rx);
-            let accept = move || -> Result<Box<dyn Link>, LinkError> {
-                loop {
-                    if shut.load(Ordering::SeqCst) {
-                        return Err(LinkError::Closed);
-                    }
-                    match rx.lock().unwrap().recv_timeout(Duration::from_millis(10)) {
-                        Ok(link) => return Ok(link),
-                        Err(RecvTimeoutError::Timeout) => {}
-                        Err(RecvTimeoutError::Disconnected) => return Err(LinkError::Closed),
-                    }
-                }
-            };
+            // Removing the host drops the only sender, waking accept even with no guests.
+            let accept = move || rx.recv().map_err(|_| LinkError::Closed);
             let close_mesh = Arc::clone(&mesh);
             Ok(Endpoint {
                 invite: Invite { relay, key },
                 accept: Box::new(accept),
                 close: Box::new(move || {
-                    closed.store(true, Ordering::SeqCst);
                     close_mesh.hosts.lock().unwrap().remove(&key);
                 }),
             })
@@ -175,10 +160,11 @@ impl TestApp {
         this
     }
 
-    fn frame(&mut self) {
+    fn frame(&mut self) -> bool {
         self.now += 100_000_000;
         // SAFETY: `app` is live on this thread.
-        unsafe { vellum_client_frame(self.app, self.now) };
+        let wake = unsafe { vellum_client_frame(self.app, self.now) };
+        wake.kind != VELLUM_WAKE_NEVER
     }
 
     fn shows(&self, name: &str) -> bool {
@@ -189,7 +175,7 @@ impl TestApp {
     fn wait_for(&mut self, description: &str, mut predicate: impl FnMut(&Self) -> bool) {
         let deadline = Instant::now() + WAIT;
         loop {
-            self.frame();
+            let scheduled = self.frame();
             if predicate(self) {
                 return;
             }
@@ -197,8 +183,25 @@ impl TestApp {
                 Instant::now() < deadline,
                 "timed out waiting for {description}"
             );
-            let _ = self.woke.recv_timeout(Duration::from_millis(20));
+            // Advance the simulated display clock for scheduled frames. When the host would
+            // pause, only an input from another thread can change what the client shows.
+            if !scheduled {
+                self.woke
+                    .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                    .unwrap_or_else(|error| panic!("waiting for {description}: {error}"));
+            }
         }
+    }
+
+    fn close(self, dir: &Path) {
+        let dirs = vellum_shell::Dirs::new(dir, dir.join("logs"), vellum_shell::Profile::current());
+        // The restart reads the first quit marker but can leave it in place.
+        let marker = dirs.quit_marker();
+        if marker.exists() {
+            std::fs::remove_file(&marker).expect("remove the previous quit marker");
+        }
+        drop(self);
+        assert!(marker.exists(), "the desktop client exited cleanly");
     }
 
     fn click_point(&mut self, x: f32, y: f32) {
@@ -327,39 +330,22 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     client_b.wait_for("Client B Join button", |app| app.shows("Join"));
     client_b.click("Join");
 
-    let deadline = Instant::now() + WAIT;
-    loop {
-        client_a.frame();
-        client_b.frame();
-        let a_has_b = Peers::load(dir_a.path()).contains(&KEY_B);
-        let b_has_a = Peers::load(dir_b.path()).contains(&KEY_A);
-        let b_in_room = client_b.shows("Ready") && !client_b.shows("Host game");
-        if a_has_b && b_has_a && b_in_room {
-            break;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "timed out waiting for initial invite join and peers.json (a_has_b={a_has_b}, b_has_a={b_has_a}, b_in_room={b_in_room})"
-        );
-        std::thread::sleep(Duration::from_millis(20));
-    }
+    client_b.wait_for("Client B in the invited room", |app| {
+        app.shows("Ready") && !app.shows("Host game")
+    });
+    // The host records the guest before sending Welcome. The guest records the host before
+    // showing the room, so both histories must already be on disk.
+    assert!(Peers::load(dir_a.path()).contains(&KEY_B));
+    assert!(Peers::load(dir_b.path()).contains(&KEY_A));
 
     // Client B leaves the room and both apps close so the hosted room shuts down cleanly.
     client_b.click("close");
     client_b.wait_for("Client B back on Multiplayer after leaving", |app| {
         app.shows("Host game")
     });
-    drop(client_b);
-    drop(client_a);
-
-    let deadline = Instant::now() + WAIT;
-    while mesh.is_hosting(KEY_A) {
-        assert!(
-            Instant::now() < deadline,
-            "timed out waiting for Client A's first hosted room to close"
-        );
-        std::thread::sleep(Duration::from_millis(20));
-    }
+    client_b.close(dir_b.path());
+    client_a.close(dir_a.path());
+    assert!(!mesh.is_hosting(KEY_A));
 
     // 2. Restart both clients with the same data dirs; Client B hosts a brand-new room (roles swapped).
     let mut client_b = TestApp::start(&mesh, KEY_B, RELAY_B, dir_b.path());
@@ -382,33 +368,14 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
         app.shows("Multiplayer")
     });
     client_a.click("Multiplayer");
-    let deadline = Instant::now() + WAIT;
-    loop {
-        client_a.frame();
-        client_b.frame();
-        if client_a.shows("Open game 1") {
-            break;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "timed out waiting for Client A to discover Client B's open lobby"
-        );
-        std::thread::sleep(Duration::from_millis(20));
-    }
-
+    client_a.wait_for("Client B's open game", |app| app.shows("Open game 1"));
     client_a.click_in("Open game 1", "Join");
-    let deadline = Instant::now() + WAIT;
-    loop {
-        client_a.frame();
-        client_b.frame();
-        let a_in_room = client_a.shows("Ready") && !client_a.shows("Host game");
-        if a_in_room {
-            break;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "timed out waiting for Client A to join Client B's room from Open games"
-        );
-        std::thread::sleep(Duration::from_millis(20));
-    }
+    client_a.wait_for("Client A in the discovered room", |app| {
+        app.shows("Ready") && !app.shows("Host game")
+    });
+
+    // This time close the guest while still connected, then close the host.
+    client_a.close(dir_a.path());
+    client_b.close(dir_b.path());
+    assert!(!mesh.is_hosting(KEY_B));
 }
