@@ -68,7 +68,9 @@ inputs = [
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/system.py",
 ]
-outputs = ["target", "client/target"]
+# Cargo shares compiled units in target. Only reserve the client's artifact profile so
+# builds with their own target and build directories under client/target can run alongside it.
+outputs = ["target", "client/target/debug"]
 
 # Autoplay also needs the native app. Neither product generates recordings. The
 # recorder locks the source hash when a replay or a corpus check requests a pack.
@@ -109,7 +111,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/system.py",
 ]
-outputs = ["target", "client/target"]
+outputs = ["target", "client/target/debug"]
 
 # Check the client library against changes to the shared interfaces. This
 # Cargo product shares the workspace writer and has its own input fingerprint.
@@ -240,7 +242,7 @@ inputs = [
   "data/audio/loops.json",
   "docs/sample-decks/**",
 ]
-outputs = ["target", "client/target"]
+outputs = ["target", "client/target/debug"]
 
 # Clippy's pass over the client workspace in its own target directory, `client/target/clippy`.
 # Clippy's check units differ from the units `client` and `client-tests` build.

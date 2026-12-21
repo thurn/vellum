@@ -363,7 +363,9 @@ inputs = [
   "docs/sample-decks/**",
   "data/set-groups.json",
 ]
-outputs = ["target", "engine/target"]
+# Cargo shares compiled units in target. Only reserve the engine's artifact profile so
+# builds with their own target and build directories under engine/target can run alongside it.
+outputs = ["target", "engine/target/debug"]
 
 # Clippy's pass over the workspace in its own target directory, engine/target/clippy. Cargo holds
 # one lock on a target directory for the whole of a command, and clippy's check units are not the
@@ -433,4 +435,4 @@ inputs = [
   "data/words/**",
   "data/set-groups.json",
 ]
-outputs = ["target", "engine/target"]
+outputs = ["target", "engine/target/debug"]

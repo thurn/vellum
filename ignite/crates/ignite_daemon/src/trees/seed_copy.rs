@@ -22,7 +22,7 @@ use std::time::SystemTime;
 use ignite_os::Native;
 use ignite_os::clones::Clones as _;
 
-use super::super::disk::{FINGERPRINTS, profile_dirs};
+use super::super::disk::{FINGERPRINTS, is_artifact_profile, profile_dirs};
 use super::remove;
 
 /// Copies the Cargo target directory `from` to `to`, which must not exist: every file at its
@@ -30,6 +30,9 @@ use super::remove;
 /// file keeping its modification time. Other directories, written by tests outside Cargo's
 /// lock, are left out, and so is an entry that disappears while it is copied.
 pub(super) fn clone_target(from: &Path, to: &Path) -> io::Result<()> {
+    if is_artifact_profile(from) {
+        return clone_dir(from, to);
+    }
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;

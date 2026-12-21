@@ -526,6 +526,11 @@ fn skipped(file_name: &str) -> bool {
 /// and checked every crate above them again: a phone-target clippy run that takes about 10 CPU
 /// seconds after a one-crate edit took about 110 in a seeded tree.
 pub(super) fn profile_dirs(target: &Path) -> Vec<PathBuf> {
+    // With a separate build directory, a product can name the artifact profile itself.
+    // Its fingerprints live in the build directory, but donor copies still need its lock.
+    if is_artifact_profile(target) {
+        return vec![target.to_owned()];
+    }
     let mut found = profiles_under(target);
     for child in children(target) {
         if !is_fingerprint_dir(&child) && child.join("CACHEDIR.TAG").is_file() {
@@ -568,6 +573,11 @@ fn children(dir: &Path) -> Vec<PathBuf> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+pub(super) fn is_artifact_profile(dir: &Path) -> bool {
+    fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir())
+        && dir.join(".cargo-artifact-lock").is_file()
 }
 
 fn is_fingerprint_dir(profile: &Path) -> bool {

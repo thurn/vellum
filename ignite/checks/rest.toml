@@ -470,7 +470,7 @@ inputs = [
 build = "cargo nextest run --no-run --locked --cargo-quiet -p vellum_link_iroh"
 dir = "engine"
 inputs = ["engine/.cargo/config.toml", "crate:vellum_link_iroh", "Cargo.toml"]
-outputs = ["target", "engine/target"]
+outputs = ["target", "engine/target/debug"]
 
 # The integration test binaries the fuzz runner selects, optimized with debug assertions and
 # overflow checks on. The `rust` and `allocations` families build their own test binaries.
@@ -490,14 +490,15 @@ inputs = [
   "docs/sample-decks/**",
   "data/set-groups.json",
 ]
-outputs = ["target", "engine/target"]
+# Both optimized test builds put their final artifacts in the release profile.
+outputs = ["target", "engine/target/release"]
 
 # The exhaustive search's test binary, built the same way.
 [product.exhaust-tests]
 build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --no-run -p vellum_cards --test cards"
 dir = "engine"
 inputs = ["engine/.cargo/config.toml", "crate:vellum_cards", "Cargo.toml", "data/card-store.tsv", "data/catalogs.json", "data/save-breaks.json", "data/ui-conventions.json", "data/words/**", "docs/sample-decks/**", "data/set-groups.json"]
-outputs = ["target", "engine/target"]
+outputs = ["target", "engine/target/release"]
 
 # Build the same targets the `ignite` family lists and runs. `--tests` includes unit and
 # integration tests and the `ignite` executable the CLI integration tests launch. It skips

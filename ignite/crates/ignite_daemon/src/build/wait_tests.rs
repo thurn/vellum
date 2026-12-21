@@ -8,6 +8,48 @@ use super::*;
 use crate::steps::{Kind, Steps, Work};
 
 #[test]
+fn a_private_target_runs_beside_an_artifact_profile_while_shared_units_serialize() {
+    let f = fixture("artifact-profile", true);
+    let mut manifest = (*f.manager.settings.manifest.get()).clone();
+    manifest.products.get_mut("tests").unwrap().outputs = names(&["units", "app/out/debug"]);
+    manifest.products.get_mut("lint").unwrap().outputs = names(&["app/out/lint"]);
+    manifest.products.get_mut("fixed").unwrap().outputs = names(&["units", "lib/out/debug"]);
+    f.manager.settings.manifest.set(manifest);
+    let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+    let steps = Steps::new(clock.clone());
+    let check = || steps.begin(Kind::Verb("check".to_owned()), Work::default());
+    let ensure = |work: &Arc<crate::steps::Activity>, product| {
+        let (manager, work) = (f.manager.clone(), work.clone());
+        thread::spawn(move || {
+            let _entered = work.enter();
+            manager.ensure(&tree(), product, &[])
+        })
+    };
+
+    let first = ensure(&check(), "tests");
+    f.launcher.wait_for(|s| s.active == 1);
+    let shared = check();
+    let progress = shared.subscribe();
+    let queued = ensure(&shared, "fixed");
+    while !progress.recv().unwrap().starts_with("waiting for ") {}
+    let private = check();
+    let concurrent = ensure(&private, "lint");
+    f.launcher.wait_for(|s| s.active == 2);
+    assert_eq!(f.launcher.builds()[1][1], "clippy");
+    assert!(private.build_wait().is_none());
+    clock.advance(12.0);
+    f.launcher.release_one();
+    f.launcher.wait_for(|s| s.builds == 3);
+    f.launcher.release_one();
+    f.launcher.release_one();
+    for build in [first, concurrent, queued] {
+        assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+    }
+    assert_eq!(private.waited_for("build-outputs"), None);
+    assert_eq!(shared.waited_for("build-outputs"), Some(12.0));
+}
+
+#[test]
 fn a_queued_build_reports_the_holder_and_keeps_the_wait_age_when_it_changes() {
     let f = fixture("wait-holder", true);
     let mut manifest = (*f.manager.settings.manifest.get()).clone();

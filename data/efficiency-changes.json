@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite reserves only the engine and client artifact profiles alongside the shared Cargo build directory so private Clippy and cross-build targets can run concurrently during tip verification.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Compute visibility-only frame counts directly from the sampled set minus checked and naming times, and merge overlapping windows in schedule::sampled before inserting ticks.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

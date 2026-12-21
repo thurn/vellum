@@ -56,6 +56,33 @@ fn write(path: &Path, text: &str) {
     fs::write(path, text).unwrap();
 }
 
+#[test]
+fn an_artifact_profile_is_copied_under_its_own_lock_without_fingerprints() {
+    let dir = scratch("artifact-profile");
+    let from = dir.join("from");
+    let to = dir.join("to");
+    let profile = "out/debug";
+    let dirs = [profile.to_owned()];
+    let lock = from.join(profile).join(".cargo-artifact-lock");
+    write(&lock, "");
+    write(&from.join(profile).join("examples/demo"), "binary");
+    let busy = File::open(lock).unwrap();
+    busy.try_lock().unwrap();
+    assert!(cargo_locks(&from, &dirs).unwrap().is_none());
+    drop(busy);
+
+    let held = cargo_locks(&from, &dirs).unwrap().unwrap();
+    assert_eq!(held.len(), 1);
+    assert_eq!(tree_profiles(&from, &to, &[], &dirs), [to.join(profile)]);
+    clone_target(&from.join(profile), &to.join(profile)).unwrap();
+    assert_eq!(
+        fs::read(to.join(profile).join("examples/demo")).unwrap(),
+        b"binary"
+    );
+    drop(held);
+    let _ = fs::remove_dir_all(dir);
+}
+
 /// A seed failed with "No such file or directory" (os error 2) when a file of the donor's
 /// target directory was deleted while it was copied, as a leased donor's tests delete their
 /// scratch files. Such a file is left out and the rest is copied.

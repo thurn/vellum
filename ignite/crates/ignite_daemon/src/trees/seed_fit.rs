@@ -15,6 +15,7 @@
 //! the first-listed workspace's build fits, nothing is unpacked.
 
 use std::fmt;
+use std::path::Path;
 
 /// Free space kept beyond the unpacked folders, for what Cargo writes while it builds.
 pub(super) const MARGIN: u64 = 4_000_000_000;
@@ -135,7 +136,13 @@ pub(super) fn fit_required(
     loop {
         let droppable: Vec<String> = sizes
             .iter()
-            .filter(|(dir, _)| !(targets.contains(dir) && is_required(dir, &required[..kept])))
+            .filter(|(dir, _)| {
+                // A pack can hold a whole Cargo target while products name its profiles.
+                let used = targets
+                    .iter()
+                    .any(|target| Path::new(target).starts_with(dir));
+                !(used && is_required(dir, &required[..kept]))
+            })
             .map(|(dir, _)| dir.clone())
             .collect();
         match fit(sizes, &droppable, free) {
@@ -175,7 +182,7 @@ mod tests {
     #[test]
     fn a_disk_short_for_every_required_target_keeps_the_first_listed_workspace() {
         let sizes = sizes(&[("engine/target", 10), ("client/target", 10), ("gate", 2)]);
-        let targets = ["engine/target".to_owned(), "client/target".to_owned()];
+        let targets = ["engine/target/debug".to_owned(), "client/target".to_owned()];
         let required = ["engine/crates/**".to_owned(), "client/crates/**".to_owned()];
         // Both targets need 24 GB with the margin; the engine's alone, 14 GB.
         let Fit::Without(shortfall) =
