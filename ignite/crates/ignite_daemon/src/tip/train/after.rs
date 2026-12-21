@@ -131,15 +131,16 @@ impl TipVerifier {
                     remote: remote(ctx)?,
                 },
             )?;
-            let Some(record) = response.status.active else {
+            let Some(record) = &response.status.active else {
                 return Ok(None);
             };
-            let head = record.pin.head;
+            let head = record.pin.head.clone();
             let wanted = response.recovery.is_some()
                 || record.phase == Phase::Preparing
                 || (record.phase == Phase::Verifying
                     && response.status.rollback.is_none()
-                    && reply.selected.as_ref() == Some(&head));
+                    && reply.selected.as_ref() == Some(&head)
+                    && !self.train_idle_for(record, &response, ctx.clock.now()));
             Ok(wanted.then_some(head))
         };
         poll().unwrap_or_else(|error| {

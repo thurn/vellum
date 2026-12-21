@@ -530,6 +530,8 @@ pub struct TipVerifier {
     /// The lease of a running train recovery. Each probe it makes checks the lease first.
     recovery: Option<Arc<train::Claim>>,
     train_conflicts: Option<train::ConflictStreak>,
+    /// Backoff after a zero-run, zero-verdict train round on an unchanged head and repair state.
+    train_idle: Option<train::IdleBackoff>,
     /// The wall time of the current train generation's rounds on this platform.
     train_spent: Option<train::Spent>,
     /// The last `master` at which this verifier ran every deferred check to the end (see
@@ -621,6 +623,7 @@ impl TipVerifier {
             train: None,
             recovery: None,
             train_conflicts: None,
+            train_idle: None,
             train_spent: None,
             swept: None,
             built: None,

@@ -23,6 +23,7 @@ use crate::server::Context;
 
 mod after;
 mod delivery;
+mod idle;
 mod incomplete;
 mod interim;
 mod lease;
@@ -41,6 +42,8 @@ mod upload;
 mod witnesses;
 
 pub(super) use after::oldest_first;
+pub(super) use idle::IdleBackoff;
+use idle::RepairState;
 use lease::VerifyNotice;
 pub(crate) use lease::verifying;
 pub(super) use lease::{Claim, train_moved};
@@ -199,7 +202,15 @@ impl TipVerifier {
                 portable: false,
             });
         }
-        self.next_candidate(ctx)?
+        let selected = match self.canonical_platform(ctx) {
+            Some(platform) => {
+                let staging = ctx.git.tip(&ctx.config.repository.staging)?;
+                self.train_candidate_with_idle(ctx, platform, &staging, false)?
+                    .or_else(|| self.portable_candidate(ctx))
+            }
+            None => self.next_candidate(ctx)?,
+        };
+        selected
             .filter(|s| s.commit == *tip)
             .ok_or_else(|| Error::Conflict(format!("the train did not select {tip}")))
     }
@@ -209,6 +220,16 @@ impl TipVerifier {
         ctx: &Context,
         platform: Os,
         staging: &Commit,
+    ) -> Result<Option<Selected>> {
+        self.train_candidate_with_idle(ctx, platform, staging, true)
+    }
+
+    fn train_candidate_with_idle(
+        &self,
+        ctx: &Context,
+        platform: Os,
+        staging: &Commit,
+        respect_idle: bool,
     ) -> Result<Option<Selected>> {
         let master = ctx.git.tip(&ctx.config.repository.master)?;
         let history = if &master == staging {
@@ -310,7 +331,10 @@ impl TipVerifier {
                 pin.head
             )));
         }
-        Ok(self.verify_or_sweep(ctx, reply.selected, pin, &master))
+        let selected = reply
+            .selected
+            .filter(|_| !respect_idle || !self.train_idle_for(record, &response, ctx.clock.now()));
+        Ok(self.verify_or_sweep(ctx, selected, pin, &master))
     }
 
     pub(super) fn claim_train(&mut self, ctx: &Context, selected: &Selected) -> Result<()> {
@@ -363,6 +387,8 @@ impl TipVerifier {
                     estimates: HashMap::new(),
                     estimated_seconds: 0.0,
                     partial: Arc::default(),
+                    repair_state: RepairState::from_response(record, &response),
+                    initial_verdicts: 0,
                 });
                 // Reserve the retry before fetching. A fetch conflict still ends a claimed round.
                 ctx.git.fetch_commit(&pin.head)?;
@@ -395,6 +421,7 @@ impl TipVerifier {
                     return Err(Error::Conflict("stale train evidence".into()));
                 }
                 attempt.partial.begin(policy_hash);
+                attempt.initial_verdicts = evidence.passed.len() + evidence.failed.len();
                 attempt.progress = Some(evidence);
                 attempt.resumed = resumed;
                 attempt.rechecks = response.rechecks;
@@ -546,6 +573,10 @@ pub(super) struct Attempt {
     estimated_seconds: f64,
     /// What the round has gathered to post before it ends.
     partial: Arc<partial::Sink>,
+    /// The generation's repair state when claimed, refreshed after uploading evidence.
+    repair_state: RepairState,
+    /// How many verdicts the generation's evidence already held when this round claimed it.
+    initial_verdicts: usize,
 }
 
 impl Attempt {
@@ -633,7 +664,8 @@ impl TipVerifier {
         };
         let posting = ctx.clock.now();
         if let Some(build) = build {
-            claim.with_lease(ctx, |lease| {
+            let pin = evidence.pin.clone();
+            let (_, response) = claim.with_lease(ctx, |lease| {
                 send(
                     ctx,
                     Action::BrokenBuild {
@@ -644,6 +676,11 @@ impl TipVerifier {
                 )
                 .map_err(refusal)
             })?;
+            if let Some(record) = response.status.active.as_ref().filter(|r| r.pin == pin)
+                && let Some(attempt) = self.train.as_mut()
+            {
+                attempt.repair_state.update_from_record(record);
+            }
             tally.phases.since(ctx, "posting", posting);
             tally.train_verdicts = verdicts;
             return Ok(TipOutcome::Failed {
@@ -651,9 +688,15 @@ impl TipVerifier {
                 promoted: None,
             });
         }
+        let pin = evidence.pin.clone();
         let relisted = self.train.as_ref().is_some_and(|attempt| attempt.relisted);
         let upload = upload::Upload { evidence, relisted };
         let response = upload::deliver(ctx, &claim, &upload).map_err(refusal)?;
+        if let Some(record) = response.status.active.as_ref().filter(|r| r.pin == pin)
+            && let Some(attempt) = self.train.as_mut()
+        {
+            attempt.repair_state.update_from_record(record);
+        }
         tally.phases.since(ctx, "posting", posting);
         if !response.refused.is_empty() {
             eprintln!(

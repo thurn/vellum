@@ -741,6 +741,7 @@ impl TipVerifier {
         self.report_round(ctx, selected, started_at, &tally, &outcome);
         self.note_train_spent(ctx, selected, started_at);
         self.note_train_conflict(ctx, selected, &outcome);
+        self.note_train_idle(ctx, selected, &tally, &outcome);
         outcome
     }
 

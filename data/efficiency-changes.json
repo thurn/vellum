@@ -2865,5 +2865,10 @@
     "label": "Release train rounds past `[train] deadline_minutes` (`TipVerifier::deadline_families` in `ignite/crates/ignite_daemon/src/tip/train/select.rs`, wired through `collect_train`, `CheckTipWork::candidate_checks`, and `Checks::regression_with_witnesses_in`) now skip building products and listing families that cannot contribute a required check or displaced catch. Only build families, families named by exact check in `[rules] protected`, families with edited checks, families with displaced catches, and families with failures, rechecks, or already-settled verdicts at the current head are built and listed, avoiding ~20 minutes of wall time and ~1,900 CPU-s of unused builds and listings on post-deadline train generations.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Canonical train verifiers (`ignite/crates/ignite_daemon/src/tip/train/idle.rs`, wired into `tip/train.rs`, `tip/train/after.rs`, `tip/round.rs`, and `tip/state.rs`) now back off exponentially (5 to 30 minutes) and yield to portable work or a `master` sweep after a verification round finishes with zero checks run and no new verdicts on an unchanged pin and repair state, waking immediately when the train head, generation, or repair state changes instead of repeating redundant 0-run rounds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
