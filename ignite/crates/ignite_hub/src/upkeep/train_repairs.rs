@@ -256,13 +256,76 @@ fn cleared(repair: &Repair, evidence: &[Evidence], switched_off: &BTreeSet<Check
         })
 }
 
-fn owner_index(
+/// Maximum number of open provisional (`Cause::Unattributed`) repair tickets a train can hold
+/// at once, so independent failing check families can be worked concurrently without flooding
+/// the queue.
+const MAX_PROVISIONAL_OWNERS: usize = 2;
+
+fn provisional_owner_index(
+    tx: &Transaction<'_>,
     owners: &[(TicketId, Repair)],
-    cause: &Cause,
-    provisional: Option<usize>,
     sighting: &Sighting,
     matches_check: impl Fn(&Sighting) -> bool + Copy,
-) -> Option<usize> {
+) -> Result<Option<usize>> {
+    // Keep one owner per failure through repairs, recuts and closure.
+    if let Some(i) = owners.iter().position(|(_, repair)| {
+        repair.cause == Cause::Unattributed && repair.evidence.iter().any(matches_check)
+    }) {
+        return Ok(Some(i));
+    }
+    let mut active = Vec::new();
+    for (i, (id, repair)) in owners.iter().enumerate() {
+        if repair.cause != Cause::Unattributed {
+            continue;
+        }
+        let Some(ticket) = tickets::load(tx, id.as_str())? else {
+            continue;
+        };
+        if ticket.status != Status::Closed {
+            active.push((
+                ticket.created_at,
+                ticket.id,
+                i,
+                ticket.status == Status::InProgress,
+            ));
+        }
+    }
+    active.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+
+    // Reuse an active provisional owner that already owns this check's family.
+    let family = sighting.result.as_ref().map(|r| r.check.family());
+    if let Some((_, _, i, _)) = active.iter().find(|(_, _, i, _)| {
+        family.is_some_and(|fam| {
+            owners[*i]
+                .1
+                .evidence
+                .iter()
+                .any(|seen| seen.result.as_ref().is_some_and(|r| r.check.family() == fam))
+        })
+    }) {
+        return Ok(Some(*i));
+    }
+    // Prefer an unclaimed provisional owner so an unclaimed ticket absorbs new families before
+    // splitting, and overflow prefers an unclaimed owner over a claimed one.
+    if let Some((_, _, i, _)) = active.iter().find(|(_, _, _, claimed)| !claimed) {
+        return Ok(Some(*i));
+    }
+    // Every active provisional owner is already claimed: split if under the cap, otherwise
+    // overflow onto the earliest active provisional owner.
+    if active.len() < MAX_PROVISIONAL_OWNERS {
+        Ok(None)
+    } else {
+        Ok(active.first().map(|(_, _, i, _)| *i))
+    }
+}
+
+fn owner_index(
+    tx: &Transaction<'_>,
+    owners: &[(TicketId, Repair)],
+    cause: &Cause,
+    sighting: &Sighting,
+    matches_check: impl Fn(&Sighting) -> bool + Copy,
+) -> Result<Option<usize>> {
     let index = owners.iter().position(|(_, repair)| repair.cause == *cause);
     match (cause, index) {
         (Cause::Unattributed, _) => {
@@ -273,28 +336,29 @@ fn owner_index(
                     && repair.evidence.iter().any(matches_check)
             });
             let previous = matching.next().map(|(i, _)| i);
-            previous
-                .filter(|_| matching.next().is_none())
-                .or_else(|| {
-                    owners.iter().position(|(_, repair)| {
-                        matches!(repair.cause, Cause::Landing(_))
-                            && repair.evidence.iter().any(|seen| {
-                                seen.pin == sighting.pin
-                                    && seen.result == sighting.result
-                                    && seen
-                                        .attribution
-                                        .as_ref()
-                                        .is_some_and(|report| report.caused_by.is_some())
-                            })
-                    })
+            if let Some(i) = previous.filter(|_| matching.next().is_none()).or_else(|| {
+                owners.iter().position(|(_, repair)| {
+                    matches!(repair.cause, Cause::Landing(_))
+                        && repair.evidence.iter().any(|seen| {
+                            seen.pin == sighting.pin
+                                && seen.result == sighting.result
+                                && seen
+                                    .attribution
+                                    .as_ref()
+                                    .is_some_and(|report| report.caused_by.is_some())
+                        })
                 })
-                .or(index)
+            }) {
+                return Ok(Some(i));
+            }
+            provisional_owner_index(tx, owners, sighting, matches_check)
         }
-        (Cause::Landing(_), None) => provisional.filter(|i| {
-            let evidence = &owners[*i].1.evidence;
-            !evidence.is_empty() && evidence.iter().all(matches_check)
-        }),
-        _ => index,
+        (Cause::Landing(_), None) => Ok(owners.iter().position(|(_, repair)| {
+            repair.cause == Cause::Unattributed
+                && !repair.evidence.is_empty()
+                && repair.evidence.iter().all(matches_check)
+        })),
+        _ => Ok(index),
     }
 }
 
@@ -311,15 +375,13 @@ fn assign(
         (None, Some(_)) => Cause::Unattributed,
         (None, None) => Cause::Infrastructure(sighting.platform),
     };
-    let lookup = |cause: &Cause| owners.iter().position(|(_, repair)| repair.cause == *cause);
-    let provisional = lookup(&Cause::Unattributed);
     let matches_check = |seen: &Sighting| {
         seen.result
             .as_ref()
             .zip(sighting.result.as_ref())
             .is_some_and(|(old, incoming)| same_check(old, incoming))
     };
-    let index = owner_index(owners, &cause, provisional, &sighting, matches_check);
+    let index = owner_index(tx, owners, &cause, &sighting, matches_check)?;
     let mut repair = index.map_or_else(
         || Repair {
             cause,
@@ -329,15 +391,18 @@ fn assign(
         },
         |index| owners[index].1.clone(),
     );
-    let mut rest = None;
+    let mut rest = Vec::new();
     if let Some(group) = group {
         repair.cause = Cause::Landing(group.receipt.clone());
         repair.landing = Some(group.clone());
         if repair.original_authors.is_empty() {
             repair.original_authors = original_authors(tx, group)?;
         }
-        if let Some(i) = provisional.filter(|i| Some(*i) != index) {
-            let mut unassigned = owners[i].1.clone();
+        for (i, (_, existing)) in owners.iter().enumerate() {
+            if existing.cause != Cause::Unattributed || Some(i) == index {
+                continue;
+            }
+            let mut unassigned = existing.clone();
             let (joined, remaining): (Vec<_>, Vec<_>) =
                 unassigned.evidence.into_iter().partition(matches_check);
             if !joined.is_empty() {
@@ -347,7 +412,7 @@ fn assign(
                     }
                 }
                 unassigned.evidence = remaining;
-                rest = Some((i, unassigned));
+                rest.push((i, unassigned));
             }
         }
     }
@@ -383,7 +448,7 @@ fn assign(
     } else {
         owners.push((ticket.clone(), repair));
     }
-    if let Some((i, remaining)) = rest {
+    for (i, remaining) in rest {
         let (id, repair) = &mut owners[i];
         if remaining.evidence.is_empty() {
             close(

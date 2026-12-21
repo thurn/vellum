@@ -3,21 +3,24 @@
 
 use ignite_core::config::{Candidate, Os};
 use ignite_core::fakes::FakeClock;
-use ignite_core::ids::InputHash;
-use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
+use ignite_core::ids::{InputHash, MachineId};
+use ignite_core::protocol::emergency::{EmergencyHeard, HeardFrom};
+use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression, TrainRepairTarget};
+use ignite_core::protocol::tickets::{LandedWork, Status};
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::shared::Policy;
 use ignite_core::tipround::shared::train::partial::Part;
 use ignite_core::tipround::shared::train::{
-    Evidence, Lease, Operation as TrainOperation, Phase, Pin, Record, Settings, VERSION,
+    Action, Append, Evidence, Lease, Operation as TrainOperation, Phase, Pin, Record, Request,
+    Settings, VERSION,
 };
+use ignite_core::tipround::shared::{Command, Policy};
 use ignite_core::traits::Clock;
 use ignite_store::hub::{candidate_round, open_in_memory, tickets, train};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
 use super::super::train_repairs::tests::{
-    file_report, lease, push, register, report, setup_on, sha, write,
+    attribute, file_report, lease, push, register, report, setup_on, sha, write,
 };
 use crate::routes::dispatch::tests::{claim, post, release};
 use crate::upkeep::Upkeep;
@@ -530,4 +533,197 @@ fn a_train_hold_holds_nothing_once_the_generation_accepts_the_repair() {
     assert_eq!(deferred(&conn, &owner), None);
     assert!(!marked(&conn, &owner));
     assert!(comments(&conn, &owner).contains("Not held"));
+}
+
+fn active_target(conn: &Connection, id: &str) -> TrainRepairTarget {
+    match train::repairs::target(conn, &id.parse().unwrap()).unwrap() {
+        train::repairs::Target::Active(target) => target,
+        other => panic!("expected active target for {id}: {other:?}"),
+    }
+}
+
+fn append_request(
+    id: &str,
+    session: &str,
+    target: TrainRepairTarget,
+    head: &str,
+    at: Timestamp,
+) -> Command {
+    Command::Train(Box::new(Request {
+        version: VERSION,
+        action: Action::Append(Box::new(Append {
+            reference: "refs/builds/cut".into(),
+            target,
+            ticket: id.parse().unwrap(),
+            session: session.parse().unwrap(),
+            tree: "tree-01".parse().unwrap(),
+            work: LandedWork {
+                commits: vec![sha(head)],
+                files: vec!["src/fix.rs".into()],
+                emergency_heard: Some(EmergencyHeard {
+                    at,
+                    from: HeardFrom::Hub,
+                    emergency: None,
+                }),
+                ..LandedWork::default()
+            },
+            touched_families: None,
+        })),
+    }))
+}
+
+fn finish_append(
+    conn: &mut Connection,
+    machine: &MachineId,
+    id: &str,
+    session: &str,
+    head: &str,
+    at: Timestamp,
+) {
+    let target = active_target(conn, id);
+    let grant = candidate_round::apply_by(
+        conn,
+        machine,
+        &append_request(id, session, target, head, at),
+        at,
+    )
+    .unwrap()
+    .train
+    .unwrap();
+    assert!(grant.push_authorized);
+    candidate_round::apply_by(
+        conn,
+        machine,
+        &Command::Train(Box::new(Request {
+            version: VERSION,
+            action: Action::Observed {
+                lease: grant.lease.unwrap(),
+                effect: grant.effect.unwrap().intent.id(),
+                remote: Some(sha(head)),
+            },
+        })),
+        at,
+    )
+    .unwrap();
+}
+
+#[test]
+fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_and_recut() {
+    let clock = start();
+    let (mut conn, record, original) = hub(&clock, true);
+    register(&conn, "m-2", clock.now());
+    let pin = record.pin.clone();
+    let required = ["rust:a", "rust:b", "pytest:x", "pytest:y", "docs:z"];
+    let mut upkeep = Upkeep::new(None).unwrap();
+
+    // First failure opens the first provisional owner, and a worker claims it.
+    report_verdicts(&mut conn, &pin, &required, &[], &["rust:a"], &clock);
+    clock.advance(60.0);
+    let first = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed[0].clone();
+    assert_eq!(
+        post(&mut conn, "/claims", &claim(&first, "local_1"), clock.now()).0,
+        200
+    );
+
+    // Another family arrives while `first` is claimed: it gets a second provisional owner.
+    report_verdicts(&mut conn, &pin, &required, &[], &["rust:a", "pytest:x"], &clock);
+    clock.advance(60.0);
+    let second = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed[0].clone();
+    assert_ne!(second, first);
+
+    // Same-family failures reuse their matching owner, and repeat sightings are deduplicated.
+    report_verdicts(
+        &mut conn,
+        &pin,
+        &required,
+        &[],
+        &["rust:a", "rust:b", "pytest:x", "pytest:y"],
+        &clock,
+    );
+    clock.advance(60.0);
+    assert_eq!(
+        upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed.len(),
+        2
+    );
+    assert!(upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed.is_empty());
+
+    // A second worker claims `second`, so both causes are worked concurrently.
+    let mut claim_second = claim(&second, "local_2");
+    claim_second["machine"] = json!("m-2");
+    assert_eq!(post(&mut conn, "/claims", &claim_second, clock.now()).0, 200);
+
+    // A third family overflows onto the earliest open provisional owner instead of opening a third.
+    report_verdicts(&mut conn, &pin, &required, &[], &required, &clock);
+    clock.advance(60.0);
+    assert_eq!(
+        upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed,
+        vec![first.clone()]
+    );
+    let owners = train::repairs::owners(&conn, pin.train).unwrap();
+    assert_eq!(owners.len(), 2);
+    let checks_of = |id: &str| -> Vec<String> {
+        owners
+            .iter()
+            .find(|(ticket, _)| ticket.as_str() == id)
+            .unwrap()
+            .1
+            .evidence
+            .iter()
+            .filter_map(|s| s.result.as_ref().map(|r| r.check.to_string()))
+            .collect()
+    };
+    assert_eq!(checks_of(&first), vec!["rust:a", "rust:b", "docs:z"]);
+    assert_eq!(checks_of(&second), vec!["pytest:x", "pytest:y"]);
+
+    // Generation 1 is settled: `first` appends its repair and advances to generation 2, while
+    // `second`'s stale append against generation 1 is refused with no duplicate append.
+    let second_stale = active_target(&conn, &second);
+    let (m1, m2): (MachineId, MachineId) = ("m-1".parse().unwrap(), "m-2".parse().unwrap());
+    finish_append(&mut conn, &m1, &first, "local_1", "cccc", clock.now());
+    assert_eq!(tickets::load(&conn, &first).unwrap().unwrap().status, Status::Closed);
+    let gen2 = active(&conn);
+    assert_eq!(gen2.pin.generation, pin.generation + 1);
+    assert_eq!(gen2.phase, Phase::Verifying);
+
+    let err = candidate_round::apply_by(
+        &mut conn,
+        &m2,
+        &append_request(&second, "local_2", second_stale, "dddd", clock.now()),
+        clock.now(),
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("target changed"), "{err}");
+    assert_eq!(active_target(&conn, &second).pin, gen2.pin);
+
+    // On generation 2, `first`'s checks pass and `pytest:x`/`pytest:y` still fail: `second`
+    // keeps owning them, and confirmed attribution reassigns both and closes `second`.
+    let gen2_lease = report_verdicts(
+        &mut conn,
+        &gen2.pin,
+        &required,
+        &["rust:a", "rust:b", "docs:z"],
+        &["pytest:x", "pytest:y"],
+        &clock,
+    );
+    clock.advance(60.0);
+    assert_eq!(
+        upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed,
+        vec![second.clone()]
+    );
+    assert_eq!(tickets::load(&conn, &first).unwrap().unwrap().status, Status::Closed);
+    assert_eq!(tickets::load(&conn, &second).unwrap().unwrap().status, Status::InProgress);
+
+    let attr_lease = write(&mut conn, |tx| {
+        train::set_phase(tx, &gen2_lease, Phase::Repairing, clock.now())?;
+        lease(tx, &gen2.pin, &TrainOperation::Attribute(Os::Linux), clock.now())
+    });
+    let landed = attribute(&mut conn, &attr_lease, &key("pytest:x", &gen2.pin), &original, clock.now());
+    assert_ne!(landed, second);
+    assert_eq!(tickets::load(&conn, &second).unwrap().unwrap().status, Status::InProgress);
+    assert_eq!(
+        attribute(&mut conn, &attr_lease, &key("pytest:y", &gen2.pin), &original, clock.now()),
+        landed
+    );
+    assert_eq!(tickets::load(&conn, &second).unwrap().unwrap().status, Status::Closed);
+    assert!(upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed.is_empty());
 }

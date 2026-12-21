@@ -18,6 +18,7 @@ use ignite_store::hub::{candidate_round, open_in_memory, tickets, train};
 use rusqlite::Connection;
 
 use super::super::train_repairs::tests::{attribute, lease, register, setup_on, sha, write};
+use crate::routes::dispatch::tests::{claim, post};
 use crate::upkeep::Upkeep;
 use crate::upkeep::invalid_checks::review;
 use crate::upkeep::tests::{check_state as state_of, list_check, start};
@@ -650,4 +651,118 @@ fn a_check_switched_back_on_by_a_landing_the_train_lacks_is_not_switched_off_aga
     clock.advance(60.0);
     upkeep.pass(&mut conn, clock.now()).unwrap();
     assert_eq!(active(&conn).pin.generation, train.pin.generation + 1);
+}
+
+#[test]
+fn two_provisional_owners_settle_independently_through_switch_off_and_attribution() {
+    let clock = start();
+    let (mut conn, train, original) = hub(&clock);
+    register(&conn, "m-2", clock.now());
+    for name in ["unit:one", "pytest:x", "docs:z"] {
+        list_check(&mut conn, name);
+    }
+    // `unit:one` caught a product defect before, so it holds the train at window end.
+    conn.execute(
+        "INSERT INTO check_fix_outcomes
+             (close_seq, check_name, ticket, at, outcome, source, remedy_ticket)
+         VALUES (1, 'unit:one', 'T1', ?1, 'product', 'gate', 'T2')",
+        [clock.now().to_string()],
+    )
+    .unwrap();
+
+    // First failure opens `first` and worker 1 claims it.
+    let mut upkeep = Upkeep::new(None).unwrap();
+    report(&mut conn, &train.pin, &[], &["unit:one"], &clock);
+    clock.advance(60.0);
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    let first = filed[0].clone();
+    let (status, reply) = post(&mut conn, "/claims", &claim(&first, "local_1"), clock.now());
+    assert_eq!(status, 200, "{reply}");
+
+    // Another family opens `second`; a third family while `second` is unclaimed overflows onto
+    // `second`, and repeat sightings do not duplicate or reopen anything.
+    let verifier = report(
+        &mut conn,
+        &train.pin,
+        &[],
+        &["unit:one", "pytest:x", "docs:z"],
+        &clock,
+    );
+    write(&mut conn, |tx| {
+        train::set_phase(tx, &verifier, Phase::Repairing, clock.now())
+    });
+    clock.advance(60.0);
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    let second = filed[0].clone();
+    assert_ne!(second, first);
+    assert!(
+        upkeep
+            .pass(&mut conn, clock.now())
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
+    let mut claim_second = claim(&second, "local_2");
+    claim_second["machine"] = serde_json::json!("m-2");
+    let (status, reply) = post(&mut conn, "/claims", &claim_second, clock.now());
+    assert_eq!(status, 200, "{reply}");
+
+    // At window end, `pytest:x` and `docs:z` switch off under `second`, `unit:one` holds the
+    // train and notifies `first`, and the train does not recut or promote prematurely.
+    clock.advance(WINDOW);
+    register(&conn, "m-1", clock.now());
+    register(&conn, "m-2", clock.now());
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(state_of(&conn, "unit:one"), "on");
+    assert_eq!(state_of(&conn, "pytest:x"), "off");
+    assert_eq!(state_of(&conn, "docs:z"), "off");
+    assert_eq!(active(&conn).pin, train.pin);
+    assert_eq!(held_notices(&conn, &first).len(), 1);
+    assert!(held_notices(&conn, &second).is_empty());
+    let switched = switch_offs::entries(&conn, train.pin.train).unwrap();
+    assert_eq!(switched.len(), 2);
+    assert!(
+        switched
+            .iter()
+            .all(|e| e.ticket.as_ref().map(TicketId::as_str) == Some(second.as_str()))
+    );
+
+    // On the next pass, `second` closes because all its checks are switched off, while `first`
+    // stays open; confirmed attribution of `unit:one` then promotes `first` in place.
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(
+        tickets::load(&conn, &second).unwrap().unwrap().status,
+        Status::Closed
+    );
+    assert_eq!(
+        tickets::load(&conn, &first).unwrap().unwrap().status,
+        Status::InProgress
+    );
+    let attr_lease = write(&mut conn, |tx| {
+        lease(tx, &train.pin, &TrainOperation::Attribute(Os::Linux), clock.now())
+    });
+    assert_eq!(
+        attribute(
+            &mut conn,
+            &attr_lease,
+            &key("unit:one", &train.pin),
+            &original,
+            clock.now(),
+        ),
+        first
+    );
+    let owners = train::repairs::owners(&conn, train.pin.train).unwrap();
+    assert_eq!(owners.len(), 2);
+    assert!(matches!(
+        owners
+            .iter()
+            .find(|(id, _)| id.as_str() == first)
+            .unwrap()
+            .1
+            .cause,
+        ignite_store::hub::train::repairs::Cause::Landing(_)
+    ));
 }

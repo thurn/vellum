@@ -5030,15 +5030,24 @@ within 19 hours.
 A failure files a P0 ticket bound to the train ID and current head. A verifier
 posts a failure to the hub, in a part of its evidence, as soon as the batch that
 ran the check ends, without waiting for the next five-minute post or for its
-round to end, and upkeep files the repair ticket from it at once. Each later
-failure of the generation joins the same ticket. On train 7 a check failed at
+round to end, and upkeep files the repair ticket from it at once. While that
+provisional repair ticket is unclaimed, each later failure of the generation
+joins it. Once it is claimed, a later failure without a confirmed landing from a
+different check family opens a second provisional repair ticket so both causes
+can be worked concurrently. A train holds at most two open provisional tickets
+at once: later failures reuse an open provisional ticket for the same check
+family first, then an unclaimed provisional ticket, and otherwise overflow onto
+the earliest open provisional ticket. Each failing check keeps one owner through
+repeat sightings, repairs, recuts and closure, and confirmed attribution
+reassigns only the attributed check from whichever provisional ticket held it.
+On train 7 a check failed at
 3:09 PM, its round posted the failure only at about 3:48 PM, and the ticket was
 filed only at the train's 3:58 PM deadline. A failed build check is still left
 to the round's report. With `repair_after_verdicts = true`, the hub waits until
 every canonical verifier of the generation has reported a verdict for every
 obligation before it accepts the repair: until then it refuses a repair append
-and an attribution report, and the train stays verifying, so the one repair that
-lands fixes every failure of the generation. The ticket tells its worker to land
+and an attribution report, and the train stays verifying, and repair appends
+remain serialized one per generation. The ticket tells its worker to land
 again once the train is repairing, or to release the ticket until the train's
 deadline. On train 3 a repair of the first Rust failure moved the first
 generation to repairing with 4,183 of its 4,191 Rust checks never run, and two

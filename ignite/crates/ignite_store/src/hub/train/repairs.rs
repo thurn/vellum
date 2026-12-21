@@ -64,6 +64,15 @@ pub fn owners(conn: &Connection, train: TrainId) -> Result<Vec<(TicketId, Repair
         .collect()
 }
 
+fn cause_key(cause: &Cause, ticket: &TicketId) -> Result<String> {
+    match cause {
+        // A train can hold up to two provisional owners at once, so key each one by its ticket
+        // while keeping one row per attributed landing or infrastructure platform.
+        Cause::Unattributed => Ok(format!("unattributed:{ticket}")),
+        Cause::Landing(_) | Cause::Infrastructure(_) => json(cause),
+    }
+}
+
 pub fn save(
     tx: &Transaction<'_>,
     train: TrainId,
@@ -75,7 +84,7 @@ pub fn save(
          ON CONFLICT(ticket) DO UPDATE SET cause=excluded.cause,repair_json=excluded.repair_json",
         params![
             sql_id(train.0)?,
-            json(&repair.cause)?,
+            cause_key(&repair.cause, ticket)?,
             ticket.as_str(),
             json(repair)?
         ],

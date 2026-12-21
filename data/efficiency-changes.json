@@ -2835,5 +2835,10 @@
     "label": "Ignite lease and idle prebuilds (`TreeConfig::lease_prebuild_products` and `prebuild_ranks` in `ignite/crates/ignite_daemon/src/trees/choice.rs`) no longer warm unrelated Cargo products solely from a shared root output directory such as `target`. `TreeConfig` now reads each prebuild product's working directory (`prebuild_dirs`) and its gate families' forced-path triggers (`prebuild_triggers`: `always_when`, `zero_extra_builds_always_when`, `gate_inputs`, and `gate_list_paths`) from the manifests, prebuilding only workspace-local matches, forced-path matches, and explicit family repairs. On a 6-ticket synthetic workload (4 tools-only leases, 1 protocol source edit, and 1 explicit `boundary` repair) over three shared-target Cargo products, speculative Cargo `Builds::ensure` calls dropped from 16 (12 on tools-only leases) to 3 (0 on tools-only leases, 2 on the protocol edit, and 1 on explicit repair), and idle prebuilds for tools-only queues dropped from 3 to 0 with no loss of explicit or forced gate checks.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Release train repair upkeep (`ignite/crates/ignite_hub/src/upkeep/train_repairs.rs`) now opens a second provisional repair ticket when a later unattributed failure from a different check family arrives after the first provisional ticket is already claimed, capped at two simultaneous open provisional owners per train, reusing matching families first and preserving overflow, deduplication, and reassignment on confirmation.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]
