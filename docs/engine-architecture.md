@@ -2357,6 +2357,21 @@ scenario that an independent engine played and agreed with. A card that fails a
 step is not written, and the report in `$VELLUM_CACHE/phase/` names its outcome
 and bucket. The adding of an entry to an allowlist never helps a card pass.
 
+**The landing rule for a provisional card.** Finishing a whole set waits for the
+slowest card, so a card of a set epic may land before everything about it is
+settled. `just set check` runs every new card file through one build, one
+render, one play of its scenarios, one oracle run and one interface run.
+Anything wrong keeps the card out: text that differs from the Oracle text, a
+scenario that fails in Vellum or in either oracle, a moment that does not play
+from both seats. What is only not shown yet is written on a `// Provisional`
+line in the card's own file (`tools/src/vellum_tools/provisional.py`): a mutant
+that survives (`proof`), a scenario that no oracle could play (`oracle-gap`,
+`no-oracle`), a ruling with no ledger entry (`rulings`), or moments nobody has
+looked at (`ui`). The card's `card-scenarios` check then accepts unproven parts
+and still fails on wrong ones, and the interface corpus leaves the card's
+recordings out as it does a draft's. A card that had passed the whole check
+can't become provisional.
+
 `vellum_engine::coverage`, kept in every build with debug assertions, records
 each ability that resolves, mana ability that makes mana, static ability whose
 effect applies or rule bites, replacement that modifies an event, and casting

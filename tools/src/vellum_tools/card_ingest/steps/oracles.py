@@ -118,47 +118,13 @@ class Oracles:
             passed |= {card.name for card in self.judged(rest, full, report)}
         return [c for c in cards if c.name in passed]
 
-    @staticmethod
-    def judged(cards: list[Card], full: Json, report: Report) -> list[Card]:
+    def judged(self, cards: list[Card], full: Json, report: Report) -> list[Card]:
         """Rejects each card whose scenarios the report says did not all pass. Returns the
         others."""
         if not cards:
             return []
-        missing_engines = [
-            engine
-            for engine in ENGINES
-            if not isinstance(full.get(engine), dict)
-            or not isinstance(cast(Json, full[engine]).get("scenarios"), list)
-        ]
-        if missing_engines:
-            raise InfrastructureError(
-                Oracles.name,
-                "oracle:incomplete",
-                f"oracle report missing engine(s): {', '.join(missing_engines)}",
-            )
-        engine_scenarios = {
-            engine: cast(list[Json], cast(Json, full[engine])["scenarios"])
-            for engine in ENGINES
-        }
-        card_names = {card.name for card in cards}
-        present_engines = [
-            engine
-            for engine, scenarios in engine_scenarios.items()
-            if any(s.get("card") in card_names for s in scenarios)
-        ]
-        empty_engines = [engine for engine in ENGINES if engine not in present_engines]
-        if present_engines and empty_engines:
-            raise InfrastructureError(
-                Oracles.name,
-                "oracle:incomplete",
-                f"oracle report has no scenarios from {', '.join(empty_engines)}",
-            )
         passed: list[Card] = []
-        for card in cards:
-            by_engine = {
-                engine: [s for s in scenarios if s["card"] == card.name]
-                for engine, scenarios in engine_scenarios.items()
-            }
+        for card, by_engine in scenarios_of(cards, full):
             if not any(by_engine.values()):
                 report.reject(
                     card, "oracle", "no scenario was exported", "oracle:no scenarios"
@@ -172,6 +138,52 @@ class Oracles:
             for bucket, detail in found:
                 report.reject(card, "oracle", detail, bucket, old_rule=earlier)
         return passed
+
+
+def scenarios_of(
+    cards: list[Card], full: Json
+) -> list[tuple[Card, dict[str, list[Json]]]]:
+    """Each card with its scenarios in each engine, from a run's full report. A report that
+    lacks an engine is a fault of the run, not of a card."""
+    missing_engines = [
+        engine
+        for engine in ENGINES
+        if not isinstance(full.get(engine), dict)
+        or not isinstance(cast(Json, full[engine]).get("scenarios"), list)
+    ]
+    if missing_engines:
+        raise InfrastructureError(
+            STEP.name,
+            "oracle:incomplete",
+            f"oracle report missing engine(s): {', '.join(missing_engines)}",
+        )
+    engine_scenarios = {
+        engine: cast(list[Json], cast(Json, full[engine])["scenarios"])
+        for engine in ENGINES
+    }
+    card_names = {card.name for card in cards}
+    present_engines = [
+        engine
+        for engine, scenarios in engine_scenarios.items()
+        if any(s.get("card") in card_names for s in scenarios)
+    ]
+    empty_engines = [engine for engine in ENGINES if engine not in present_engines]
+    if present_engines and empty_engines:
+        raise InfrastructureError(
+            STEP.name,
+            "oracle:incomplete",
+            f"oracle report has no scenarios from {', '.join(empty_engines)}",
+        )
+    return [
+        (
+            card,
+            {
+                engine: [s for s in scenarios if s["card"] == card.name]
+                for engine, scenarios in engine_scenarios.items()
+            },
+        )
+        for card in cards
+    ]
 
 
 STEP = Oracles()

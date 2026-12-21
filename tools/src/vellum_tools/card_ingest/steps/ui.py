@@ -16,7 +16,7 @@ code reruns.
    signatures, as `just client corpus --sweep` does, but only in the narrowest desktop window
    and the phone window (`WINDOWS`), where space is tightest. A card whose recording has a fault
    is rejected (bucket `layout:<rule>`). Signatures missing from the corpus are ignored, since
-   the corpus never names a draft. When recording or inspecting the pack fails, the cards are
+   the corpus never names a draft. `just set check --moments` lists them from `found`. When recording or inspecting the pack fails, the cards are
    split in halves and swept again (`split_runs.py`), so only a card whose own sweep fails is
    rejected (`layout:crashed`). When the first card alone fails with the same error as the
    whole pack, the fault is in the sweep's setup, not in a card: for example a
@@ -247,6 +247,8 @@ class Ui:
 
     def __init__(self, baseline: Path | None = None) -> None:
         self.baseline = baseline
+        # What the last run's interface sweep found, for a caller that wants its new moments.
+        self.found: Layout | None = None
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         if not cards:
@@ -262,7 +264,7 @@ class Ui:
             if measure
             else [c for c in cards if c.name not in failed]
         )
-        layout = self.layout(rest, report, failed) if rest else None
+        layout = self.found = self.layout(rest, report, failed) if rest else None
         report.note(
             "ui",
             {

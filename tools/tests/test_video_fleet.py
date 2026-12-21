@@ -4,6 +4,7 @@ remote commands copy the files."""
 import argparse
 import json
 import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -113,3 +114,68 @@ def test_a_full_disk_is_reported_and_copies_nothing(
     assert video_fleet.held() == set()
     record = json.loads((mac / "arena/.machines/cygnus.json").read_text())
     assert record["note"] == "no room for abc123def45"
+
+
+def retire(*names: str) -> int:
+    return video_fleet.retire(argparse.Namespace(video=list(names)))
+
+
+def test_a_retired_video_goes_from_every_machine_and_leaves_its_index_and_cited_shots(
+    homes: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    mac, here = homes
+    recording(mac, FILE)
+    recording(mac, "Kept [keep23def45].webm")
+    assert video_fleet.pull(ARGS) == 0
+    assert retire("abc123def45") == 1, "only a Mac that the others copy retires one"
+    assert (here / "Movies/arena" / FILE).is_file()
+
+    become(monkeypatch, mac)
+    monkeypatch.setattr(video_fleet, "cited", lambda name: ["1:02.5"])
+
+    def ffmpeg(*args: str) -> None:
+        Path(args[-1]).write_bytes(b"cut")
+
+    monkeypatch.setattr(video, "ffmpeg", ffmpeg)
+    assert retire("abc123def45", "missing") == 1, "a wrong id deletes nothing"
+    assert (mac / "Movies/arena" / FILE).is_file()
+    assert retire("abc123def45") == 0
+    assert not (mac / "Movies/arena" / FILE).exists()
+    assert (mac / "Movies/arena/Kept [keep23def45].webm").is_file()
+    assert (mac / "arena/abc123def45/timeline.txt").is_file()
+    video_fleet.fleet(ARGS)
+    assert "still holds the retired abc123def45" in capsys.readouterr().out
+
+    become(monkeypatch, here)
+    assert video_fleet.pull(ARGS) == 0
+    assert not (here / "Movies/arena" / FILE).exists()
+    index = here / "arena/abc123def45"
+    assert (index / "timeline.txt").is_file()
+    shot = "shots/" + video.shot_name(62.5)
+    assert (index / shot).read_bytes() == b"cut"
+    assert video.cut_shot("keep23def45", "shots/0-01.0.jpg").is_file()
+
+    # A Mac that still has the video gives it to nobody, until someone adds it again.
+    recording(mac, FILE)
+    assert video_fleet.pull(ARGS) == 0
+    assert video_fleet.held() == {"keep23def45"}
+    become(monkeypatch, mac)
+    video_fleet.restored("abc123def45")
+    become(monkeypatch, here)
+    assert video_fleet.pull(ARGS) == 0
+    assert video_fleet.held() == {"abc123def45", "keep23def45"}
+
+
+def test_cited_moments_are_found_in_text_and_json(tmp_path: Path) -> None:
+    (tmp_path / "a.rs").write_text(
+        "// `abc123def45` at 51:13.0 (victory) and\n// 1:02:03.\n"
+    )
+    (tmp_path / "b.json").write_text(
+        json.dumps({"x": [{"time": "4:05", "note": "9", "recording": "abc123def45"}]})
+    )
+    (tmp_path / "c.txt").write_text("other123456 7:07\n")
+    for command in (["init", "-q"], ["add", "."]):
+        subprocess.run(["git", "-C", str(tmp_path), *command], check=True)
+    assert video_fleet.cited("abc123def45", tmp_path) == ["4:05", "51:13.0", "1:02:03"]

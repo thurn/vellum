@@ -45,6 +45,20 @@ COMMAND: list[str] = [
     "vellum_scenario",
 ]
 
+# Runs that binary; its arguments follow.
+COMMAND_RUN: list[str] = [
+    "cargo",
+    "run",
+    "--quiet",
+    "-p",
+    "vellum_cards",
+    "--features",
+    "scenarios",
+    "--bin",
+    "vellum_scenario",
+    "--",
+]
+
 # Where rustc says an error is: `  --> cards/cards_1993/lea/bad_card.rs:4:9`.
 LOCATION: re.Pattern[str] = re.compile(r"^\s*--> (\S+?\.rs):\d+")
 # rustc's error code: `error[E0425]: cannot find value ...`.

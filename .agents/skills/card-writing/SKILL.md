@@ -37,6 +37,23 @@ clause where applicable. Use the same handoff if there are no generated
 scenarios or the card needs a hand-written scenario for oracle coverage or
 a ruling. Keep any useful draft edits in the handoff.
 
+## Several cards at once
+
+A ticket with a batch of cards writes every definition first and then tests them
+together. `just set check` takes the card files your change touches, and runs each
+step once for all of them: the build, the rendered text, the scenarios in Vellum,
+both oracles, and the spec moments from both seats in one desktop and one phone
+window. `--fast` stops before the oracles. It says everything that is wrong with
+each card in one run, so fix all of it before the next.
+
+`just set check --mark` writes what each passing card still owes on a
+`// Provisional` line in its file (`tools/src/vellum_tools/provisional.py`): a
+surviving mutant, a scenario no oracle played, an unrecorded ruling, or moments
+nobody has looked at. A card with that line may land. Use it only when your
+ticket says that its cards land provisionally, as those of an epic filed with the
+`set-epic` skill do. A card that owes nothing any more loses its line the next
+time `--mark` runs. `just set debt <code>` lists what a set's cards owe.
+
 ## Which cards to write
 
 Use the classification from `just set plan <code>`.

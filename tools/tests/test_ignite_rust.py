@@ -408,3 +408,25 @@ def test_card_scenarios_reports_each_cards_line() -> None:
         card_scenarios.LIBRARY_CHECK: "fail",
     }
     assert "survives every scenario" in results[1].message
+
+
+def test_a_provisional_card_may_show_too_little_but_not_be_wrong() -> None:
+    def line(card: str, failures: list[str], unproven: list[str]) -> str:
+        said = {"card": card, "outcome": "fail"}
+        return json.dumps({**said, "failures": failures, "unproven": unproven})
+
+    asked: dict[str, str | None] = {
+        "x:owes": "Owes",
+        "x:wrong": "Wrong",
+        "x:not": "Not",
+    }
+    output = "\n".join(
+        [
+            line("Owes", [], ["a mutant survives"]),
+            line("Wrong", ["life 18, not 20"], ["a mutant survives"]),
+            line("Not", [], ["a mutant survives"]),
+        ]
+    )
+    results = card_scenarios.results(list(asked), asked, output, {"x:owes", "x:wrong"})
+    assert [r.outcome for r in results] == ["pass", "fail", "fail"]
+    assert results[1].message == "life 18, not 20\na mutant survives"

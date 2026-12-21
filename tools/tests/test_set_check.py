@@ -1,0 +1,255 @@
+"""`just set check`, `seen` and `debt` on a small fake store and card tree, with the build, the
+scenario binary, the oracles and the interface sweep replaced: nothing is built or played.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import signal
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from vellum_tools import (
+    card,
+    card_check,
+    card_header,
+    card_store,
+    count_relative,
+    paths,
+    provisional,
+    set_check,
+    set_debt,
+    set_plan,
+)
+from vellum_tools.card_ingest import marker
+
+from .test_card_ingest import (
+    BROKEN,
+    FAILING,
+    KEPT,
+    OLD,
+    WEAK,
+    WORDY,
+    Commands,
+    commands,
+    sources,
+)
+
+__all__ = ["commands", "sources"]  # fixtures
+
+# Its definition is one no other step finds wrong, and its scenario fails.
+LOSING = "Loose Bear"
+# Neither oracle plays any of its scenarios.
+LONELY = "Bare Bear"
+NAMES: list[str] = [KEPT, *BROKEN, WORDY, WEAK, FAILING, OLD, LOSING, LONELY]
+
+
+class HandCommands(Commands):
+    def __call__(
+        self,
+        args: list[str],
+        cwd: Path = paths.ENGINE,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        if "check" not in args and "run" not in args[2:]:
+            return super().__call__(args, cwd, env)
+        self.ran.append(args)
+        names = [args[i + 1] for i, a in enumerate(args) if a == "--card"]
+        if "run" in args[2:]:
+            said = f"fail names: {names[0]} names Old Bear\n"
+            return subprocess.CompletedProcess[str](args, 1, said, "")
+        out = "".join(
+            json.dumps(
+                {
+                    "card": n,
+                    "outcome": "fail",
+                    "failures": ["life 18, not 20"] if n == LOSING else [],
+                    "unproven": ["a mutant survives"] if n == WEAK else [],
+                }
+            )
+            + "\n"
+            for n in names
+        )
+        return subprocess.CompletedProcess[str](args, 1, out, "")
+
+    @staticmethod
+    def played(name: str, engine: str) -> list[card_store.Json]:
+        if name == LONELY:
+            why = {"status": "unsupported", "reason": "no exporter"}
+            return [{"card": name, "name": "generated a", **why}]
+        # `Commands` fails a scenario of the weak card, which here only shows too little.
+        asked = KEPT if name == WEAK else name
+        return [{**s, "card": name} for s in Commands.played(asked, engine)]
+
+
+def written(name: str, line: str = "") -> str:
+    return f"//! {name}\n{card_header.END}\n{line}pub static CARD: CardDef = x;\n"
+
+
+@pytest.fixture
+def tree(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> HandCommands:
+    """Every card of `NAMES` that builds with a new file, and git and the rulings replaced."""
+    fake = HandCommands(sources.cards, tmp_path / "oracle.json")
+    monkeypatch.setattr(card_check, "command", fake)
+    monkeypatch.setattr(paths, "REPO", tmp_path)
+    monkeypatch.setattr(paths, "cache_root", lambda: tmp_path / "cache")
+    monkeypatch.setattr(count_relative, "started_from", lambda: "base")
+    monkeypatch.setattr(set_check, "at_base", lambda path, base: None)
+    bulk = tmp_path / "rulings.jsonl"
+    ruling = {"oracle_id": OLD, "published_at": "2020-01-01", "comment": "It draws."}
+    bulk.write_text(json.dumps(ruling) + "\n")
+    monkeypatch.setattr(card, "ruling_bulk", lambda: bulk)
+    for name in NAMES:
+        if name not in BROKEN:
+            fake.path(name).write_text(written(name))
+    return fake
+
+
+def check(sources: card.Sources, *names: str, **flags: bool) -> int:
+    chosen = {"fast": False, "mark": False, "moments": False, **flags}
+    return set_check.run(argparse.Namespace(names=list(names), **chosen), sources)
+
+
+def test_one_run_says_what_is_wrong_with_each_card_and_marks_the_others(
+    sources: card.Sources, tree: HandCommands, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in BROKEN:
+        tree.path(name).write_text(written(name))
+    before = {name: tree.path(name).read_text() for name in NAMES}
+    assert check(sources, *NAMES, mark=True) == 1
+    printed = capsys.readouterr().out
+    for name in (*BROKEN, WORDY, FAILING, LOSING):
+        assert f"FAIL  {name}" in printed
+        assert tree.path(name).read_text() == before[name], "back, and not marked"
+    assert "life 18, not 20" in printed
+    words = {n: provisional.read(tree.path(n)) for n in (KEPT, WEAK, OLD, LONELY)}
+    assert words == {
+        KEPT: ("ui",),
+        WEAK: ("proof", "ui"),
+        OLD: ("oracle-gap", "rulings", "ui"),
+        LONELY: ("no-oracle", "ui"),
+    }
+    assert f"Neither oracle confirmed anything about: {LONELY}." in printed
+    # Each step ran once for the whole batch, and a card that failed one went on to the next.
+    [oracle] = [args for args in tree.ran if "oracle" in args]
+    assert {WORDY, LOSING, KEPT} <= set(oracle)
+    assert not set(BROKEN) & set(oracle)
+    assert not list(sources.cards.glob("*/*/*.hidden"))
+
+
+def test_fast_stops_before_the_oracles(
+    sources: card.Sources, tree: HandCommands
+) -> None:
+    assert check(sources, KEPT, fast=True) == 0
+    assert not any("oracle" in args for args in tree.ran)
+    assert check(sources, KEPT, fast=True, mark=True) == 2
+
+
+def test_a_card_that_was_settled_may_not_become_unproven(
+    sources: card.Sources, tree: HandCommands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(set_check, "at_base", lambda path, base: written(WEAK))
+    assert check(sources, WEAK, mark=True) == 1
+    assert provisional.read(tree.path(WEAK)) == ()
+    # One that was provisional may still owe it, and nobody need look at it again.
+    line = "// Provisional (proof): x\n"
+    monkeypatch.setattr(set_check, "at_base", lambda path, base: written(WEAK, line))
+    assert check(sources, WEAK, mark=True) == 0
+    assert provisional.read(tree.path(WEAK)) == ("proof",)
+
+
+def test_an_edited_phase_draft_must_lose_its_line(
+    sources: card.Sources, tree: HandCommands, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tree.path(KEPT)
+    path.write_text(marker.stamp(path.read_text()))
+    assert check(sources, KEPT, mark=True) == 0, "an untouched draft is left alone"
+    assert marker.untouched(path)
+    path.write_text(path.read_text() + "// edited\n")
+    assert check(sources, KEPT, mark=True) == 1
+    assert "delete its `// Phase draft` line" in capsys.readouterr().out
+
+
+def test_a_cards_own_scenarios_may_name_only_cards_they_list(
+    sources: card.Sources, tree: HandCommands, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tree.path(KEPT)
+    path.write_text(path.read_text() + "pub mod scenarios {}\n")
+    assert check(sources, KEPT, fast=True) == 1
+    assert "names Old Bear" in capsys.readouterr().out
+
+
+def test_a_stopped_run_puts_every_file_back(
+    sources: card.Sources, tree: HandCommands
+) -> None:
+    path = tree.path(KEPT)
+    with pytest.raises(SystemExit), set_check.hiding(sources.cards):
+        path.rename(path.with_name(path.name + ".hidden"))
+        os.kill(os.getpid(), signal.SIGTERM)
+    assert path.is_file()
+    # A run that was killed outright left one hidden: the next one puts it back first.
+    path.rename(path.with_name(path.name + ".hidden"))
+    assert check(sources, KEPT, fast=True) == 0
+
+
+def test_seen_settles_the_ui_and_debt_lists_what_is_left(
+    sources: card.Sources,
+    tree: HandCommands,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert check(sources, KEPT, WEAK, mark=True) == 0
+    named = argparse.Namespace(names=[KEPT, WEAK], corpus=False)
+    assert set_debt.run_seen(named, sources) == 0
+    assert provisional.read(tree.path(KEPT)) == ("sampled",)
+    assert check(sources, KEPT, WEAK, mark=True) == 0
+    assert provisional.read(tree.path(WEAK)) == ("proof", "sampled"), "still seen"
+    named.corpus = True
+    assert set_debt.run_seen(named, sources) == 0
+    assert "Provisional" not in tree.path(KEPT).read_text()
+
+    with card_store.Store(sources.store) as store:
+        records = store.cards([KEPT, WEAK, "Flip Bear"])
+    monkeypatch.setattr(set_plan, "members", lambda code, store: records)
+    capsys.readouterr()
+    assert set_debt.run_debt(argparse.Namespace(code="LEA", json=True), sources) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        KEPT: [],
+        WEAK: ["proof"],
+        "Flip Bear": ["unwritten"],
+    }
+
+
+def test_the_line_goes_below_the_header_and_leaves_with_its_last_debt() -> None:
+    assert provisional.HEADER_END == card_header.END
+    text = written(KEPT)
+    marked = provisional.stamp(text, ["ui", "proof"])
+    assert provisional.words(marked) == ("proof", "ui")
+    assert marked.index("// Provisional") > marked.index(card_header.END)
+    assert provisional.words(provisional.stamp(marked, ["ui"])) == ("ui",)
+    assert provisional.stamp(marked, []) == text
+    with pytest.raises(ValueError):
+        provisional.stamp(text, ["later"])
+
+
+def test_the_moments_to_look_at_are_one_of_each_kind() -> None:
+    names = [
+        "a/cast",
+        "b/generated-1-cast",
+        "b/generated-12-cast",
+        "b/generated-2-draw",
+    ]
+    assert set_check.kinds(names) == [
+        ("a/cast", 1),
+        ("b/generated-1-cast", 2),
+        ("b/generated-2-draw", 1),
+    ]

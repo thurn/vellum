@@ -263,6 +263,18 @@ def oracles(target: Card, requires_generated: bool) -> Outcome:
     return Outcome("pass", said)
 
 
+def pinned_reason(name: str, diff: render_diff.Diff) -> str | None:
+    """The reason data/card-text-allowlist.json gives for exactly this difference, if it does."""
+    allowlist = card_text.load(card_text.ALLOWLIST)
+    escalations = card_text.load(card_text.ESCALATIONS)
+    if name not in allowlist:
+        return None
+    pinned = {name: allowlist[name]}
+    if card_text.problems({name: diff}, pinned, escalations):
+        return None
+    return str(cast(Json, pinned[name])["reason"])
+
+
 def render(target: Card) -> Outcome:
     found = render_diff.parse(command(render_diff.render_command([target.name])))
     if isinstance(found, str):
@@ -272,11 +284,7 @@ def render(target: Card) -> Outcome:
     diff = render_diff.compare(target.name, list(target.oracle), found[0][1])
     if diff.matches:
         return Outcome("pass", "matches its Oracle text")
-    allowlist = card_text.load(card_text.ALLOWLIST)
-    escalations = card_text.load(card_text.ESCALATIONS)
-    pinned = {target.name: allowlist[target.name]} if target.name in allowlist else {}
-    if not card_text.problems({target.name: diff}, pinned, escalations):
-        reason = cast(Json, pinned[target.name])["reason"]
+    if reason := pinned_reason(target.name, diff):
         return Outcome("pass", f"differs as {card_text.ALLOWLIST.name} pins ({reason})")
     return Outcome(
         "fail",

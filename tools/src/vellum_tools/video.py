@@ -584,6 +584,8 @@ def cut_shot(name: str, shot: str) -> Path:
     source, out = resolve(name)
     path = out / shot
     if not path.is_file():
+        if not source.is_file():
+            raise VideoError(f"{name}: its video was deleted, and it kept no such shot")
         t = parse_clock(path.stem.replace("-", ":")) + SAMPLE_LATE
         path.parent.mkdir(parents=True, exist_ok=True)
         # Under a name of its own until it is whole: two sessions may want the same one.

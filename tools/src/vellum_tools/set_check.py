@@ -1,0 +1,512 @@
+"""`just set check`: tests a batch of hand-written card files with one command per step.
+
+`just card check` takes one card and starts the oracles for each. This runs every card through
+the steps of `just card ingest` that say whether a card is right, each step once for the whole
+batch:
+
+1. `build`: the card files compile. A file that does not is hidden (`.rs.hidden`) for the rest
+   of the run and always put back, so the other cards are still tested.
+2. `render`: the rules text matches the Oracle text, or differs as
+   `data/card-text-allowlist.json` pins.
+3. `play`: `vellum_scenario check`, as the `card-scenarios` family runs it, and the check that a
+   card's own scenarios name only cards they may.
+4. `oracles`: no scenario fails in XMage or Forge.
+5. `ui`: the moments play from both seats, and the recordings pass the interface rules in one
+   desktop and one phone window.
+
+With no names it takes the card files this change adds or edits. `--fast` stops after `play`.
+A card goes on to the later steps after a failure, so one run says everything that is wrong
+with it.
+
+What a run finds is a failure or a debt. A failure means the card is wrong. A debt means that
+something is not settled yet (`provisional.DEBTS`), and `--mark` writes the debts on the
+card's `// Provisional` line, with which the card may land. `--mark` marks a card file that is
+new in this change, that was a Phase draft, or that is provisional already. For any other card
+an unproven part is a failure, because the card had passed the whole check before.
+
+`--moments` measures the interface corpus first, which takes minutes, and then lists the
+recordings that show something no recording in the corpus shows, one for each name less its
+number (`kinds`), because a card's generated recordings are mostly variations of a few. The
+report file names them all. Without it the interface rules are the same, but the run cannot
+say which moments are new.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import time
+import zlib
+from collections.abc import Iterable, Iterator
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import cast
+
+from . import (
+    card,
+    card_check,
+    card_files,
+    card_store,
+    count_relative,
+    draft,
+    paths,
+    progress,
+    provisional,
+    rulings,
+    set_groups,
+)
+from .card_ingest import driver, marker
+from .card_ingest.report import InfrastructureError, Report
+from .card_ingest.steps import build, generated, oracles, render, ui
+from .split_runs import split
+
+Json = card_store.Json
+# How many lines of a failure are printed. The report file holds all of them.
+SHOWN = 8
+# The signatures of a corpus with no recording, as `client corpus --snapshot` writes them:
+# compressed with no header. Every recording is then new, and the interface rules run the same.
+NO_SIGNATURES: bytes = b"\0"
+OWN_SCENARIOS: re.Pattern[str] = re.compile(
+    r"^\s*(?:pub )?(?:mod|const) scenarios\b", re.I | re.M
+)
+STEPS = ("build", "render", "play", "oracles", "ui")
+
+
+@dataclass(eq=False)
+class HandCard(driver.Card):
+    """A card file someone wrote. The steps call `remove` for a file nothing later can run, and
+    this one hides it instead."""
+
+    @property
+    def hidden(self) -> Path:
+        return self.path.with_name(self.path.name + build.HIDDEN)
+
+    def remove(self) -> None:
+        if self.path.is_file():
+            self.path.rename(self.hidden)
+
+
+@dataclass
+class Verdicts:
+    """What the steps found, by card name: `report` holds the failures."""
+
+    report: Report
+    debts: dict[str, set[str]] = field(default_factory=dict)
+    # What each unproven part is, and what neither oracle could play.
+    unproven: dict[str, list[str]] = field(default_factory=dict)
+    gaps: dict[str, list[str]] = field(default_factory=dict)
+    # The recordings that show something new to the corpus.
+    moments: list[str] = field(default_factory=list)
+
+    def owe(self, name: str, debt: str) -> None:
+        self.debts.setdefault(name, set()).add(debt)
+
+
+def restore(root: Path) -> None:
+    """Puts back every card file a run hid and did not put back, such as one that was killed."""
+    for hidden in root.glob(f"*/*/*.rs{build.HIDDEN}"):
+        path = hidden.with_name(hidden.name.removesuffix(build.HIDDEN))
+        if path.exists():
+            raise ValueError(f"both {path} and {hidden.name} exist: keep the right one")
+        hidden.rename(path)
+
+
+@contextmanager
+def hiding(root: Path) -> Iterator[None]:
+    """Whatever ends the block, a stop signal too, no card file stays hidden."""
+
+    def stop(*_: object) -> None:
+        sys.exit(143)
+
+    restore(root)
+    before = signal.signal(signal.SIGTERM, stop)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, before)
+        restore(root)
+
+
+def git(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", "-C", str(paths.REPO), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def changed(base: str) -> list[str]:
+    """The card files that differ from the commit `base`, committed or not."""
+    found: list[str] = []
+    for command in (
+        ("diff", "--name-only", "--diff-filter=d", base, "--", "engine/cards"),
+        ("ls-files", "--others", "--exclude-standard", "--", "engine/cards"),
+    ):
+        done = git(*command)
+        if done.returncode:
+            raise ValueError(done.stderr.strip())
+        found += done.stdout.splitlines()
+    return sorted(set(found))
+
+
+def at_base(path: Path, base: str) -> str | None:
+    """The file's text in the commit `base`, or None when it had no such file."""
+    done = git("show", f"{base}:{path.relative_to(paths.REPO).as_posix()}")
+    return None if done.returncode else done.stdout
+
+
+def may_owe(path: Path, base: str) -> bool:
+    """Whether the card in this file may be marked provisional: the file is new since `base`, or
+    was a Phase draft or provisional there, or is provisional now."""
+    if provisional.read(path):
+        return True
+    before = at_base(path, base)
+    return (
+        before is None
+        or marker.split(before)[1] is not None
+        or bool(provisional.words(before))
+    )
+
+
+def named(names: Iterable[str], sources: card.Sources) -> list[HandCard]:
+    """Each named card with its file."""
+    groups = set_groups.SetGroups()
+    found: dict[Path, HandCard] = {}
+    with card_store.Store(sources.store) as store:
+        for name in names:
+            record = card.find(name, store)
+            if isinstance(record, str):
+                raise ValueError(record)
+            path = groups.card_path(record, sources.cards)
+            if not path.is_file():
+                raise ValueError(f"{record['name']} has no card file")
+            found[path] = HandCard(
+                driver.engine_name(record),
+                path,
+                groups.group_of(record),
+                draft.Draft(""),
+                record,
+            )
+    return [found[path] for path in sorted(found)]
+
+
+def checked(cards: list[driver.Card]) -> dict[str, Json] | str:
+    """What `vellum_scenario check` prints for each card, or how the process died."""
+    names = [arg for c in cards for arg in ("--card", c.name)]
+    done = card_check.command([*build.COMMAND_RUN, "check", *names])
+    found = generated.lines(done.stdout)
+    if any(c.name not in found for c in cards):
+        return generated.crash(done.stdout + done.stderr)
+    return found
+
+
+def play(cards: list[driver.Card], found: Verdicts) -> None:
+    """The third step."""
+    ran = split(cards, checked)
+    for one, error in ran.crashed:
+        found.report.reject(one, "play", error, "play:crashed")
+    for group, lines in ran.finished:
+        for one in group:
+            line = lines[one.name]
+            if failures := cast(list[str], line["failures"]):
+                found.report.reject(one, "play", "\n".join(failures), "play:failed")
+            if unproven := cast(list[str], line["unproven"]):
+                found.unproven[one.name] = unproven
+                found.owe(one.name, provisional.PROOF)
+    for one in cards:
+        if not OWN_SCENARIOS.search(one.path.read_text(encoding="utf-8")):
+            continue
+        done = card_check.command([*build.COMMAND_RUN, "run", "--card", one.name])
+        wrong = [x for x in done.stdout.splitlines() if x.startswith("fail names:")]
+        if wrong:
+            found.report.reject(one, "play", "\n".join(wrong), "play:names")
+
+
+class Oracles(oracles.Oracles):
+    """The oracle step, except that a scenario neither oracle can play is a debt."""
+
+    def __init__(self, found: Verdicts) -> None:
+        self.found = found
+
+    def judged(
+        self, cards: list[driver.Card], full: Json, report: Report
+    ) -> list[driver.Card]:
+        passed: list[driver.Card] = []
+        for one, by_engine in oracles.scenarios_of(cards, full) if cards else []:
+            wrong = False
+            for bucket, detail in oracles.problems(by_engine):
+                if bucket.endswith(":failed"):
+                    report.reject(one, "oracle", detail, bucket)
+                    wrong = True
+                else:
+                    names = ", ".join(detail.splitlines())
+                    self.found.gaps.setdefault(one.name, []).append(
+                        f"{bucket.removeprefix('oracle:')}: {names}"
+                    )
+            confirmed = any(
+                s["status"] == "pass" for x in by_engine.values() for s in x
+            )
+            if not confirmed and not wrong:
+                self.found.owe(one.name, provisional.NO_ORACLE)
+            elif self.found.gaps.get(one.name):
+                self.found.owe(one.name, provisional.ORACLE_GAP)
+            if not wrong:
+                passed.append(one)
+        return passed
+
+
+def look(
+    cards: list[driver.Card], found: Verdicts, moments: bool, resources: ExitStack[None]
+) -> None:
+    """The fifth step."""
+    if moments:
+        against = ui.baseline(resources)
+        if isinstance(against, str):
+            raise InfrastructureError("ui", "ui:setup", against)
+    else:
+        against = paths.cache_root() / "set-check" / "no-signatures.bin"
+        against.parent.mkdir(parents=True, exist_ok=True)
+        packer = zlib.compressobj(wbits=-15)
+        against.write_bytes(packer.compress(NO_SIGNATURES) + packer.flush())
+    step = ui.Ui(against)
+    step.run(cards, found.report, True)
+    if moments and step.found is not None:
+        found.moments = sorted(step.found.sweep.missing)
+    # A card with nothing to show, such as one whose every ability is a keyword, is not wrong.
+    for failures in found.report.failures.values():
+        failures[:] = [f for f in failures if f["bucket"] != "script:no-moments"]
+
+
+def unrecorded(cards: Iterable[driver.Card], ledger_path: Path) -> dict[str, int]:
+    """How many of each card's Scryfall rulings neither the ledger nor the groups record."""
+    records = {c.name: c.record for c in cards}
+    ledger = rulings.load(ledger_path) if ledger_path.is_file() else {}
+    held = rulings.load_groups(rulings.GROUPS)
+    ids = {str(r["oracle_id"]) for r in records.values()}
+    found = rulings.from_bulk(card.ruling_bulk(), ids)
+    out: dict[str, int] = {}
+    for name, record in records.items():
+        entries = rulings.indexed(ledger.get(str(record["name"]), []))
+        done = {
+            key
+            for key, entry in entries.items()
+            if any(entry.get(word) for word in rulings.DISPOSITIONS)
+        }
+        names = rulings.card_names_of(record)
+        out[name] = sum(
+            rulings.key(r) not in done and rulings.group_key(r, names) not in held
+            for r in found[str(record["oracle_id"])]
+        )
+    return out
+
+
+def verify(
+    cards: list[HandCard],
+    report: Report,
+    ledger: Path,
+    *,
+    fast: bool = False,
+    moments: bool = False,
+) -> Verdicts:
+    """Runs the steps. `InfrastructureError` when one could not run at all."""
+    found = Verdicts(report)
+    for one in cards:
+        report.add(one.name)
+    alive: list[driver.Card] = list(cards)
+
+    def begin(name: str) -> driver.Timer:
+        progress.say(f"set check {name}: {len(alive)} cards")
+        print(f"set check: {name}, {len(alive)} cards", file=sys.stderr, flush=True)
+        return driver.Timer(report, name)
+
+    with begin("build"):
+        alive = build.STEP.run(alive, report, True)
+    if not alive:
+        return found
+    with begin("render"):
+        render.Render(pins=True).run(alive, report, True)
+    with begin("play"):
+        play(alive, found)
+    if fast:
+        return found
+    with begin("oracles"):
+        Oracles(found).run(alive, report, True)
+    with begin("ui"), ExitStack() as resources:
+        look(alive, found, moments, resources)
+    for name, count in unrecorded(alive, ledger).items():
+        if count:
+            found.owe(name, provisional.RULINGS)
+    return found
+
+
+def settle(cards: Iterable[HandCard], found: Verdicts, base: str) -> dict[str, bool]:
+    """Fails a card that owes something it may not owe. Whether each card may owe anything."""
+    allowed: dict[str, bool] = {}
+    for one in cards:
+        text = one.path.read_text(encoding="utf-8")
+        digits = marker.split(text)[1]
+        if digits is not None and not marker.untouched(one.path):
+            found.report.reject(
+                one,
+                "marker",
+                "the file was edited: delete its `// Phase draft` line",
+                "marker:edited draft",
+            )
+        allowed[one.name] = digits is None and may_owe(one.path, base)
+        if not allowed[one.name] and digits is None and found.unproven.get(one.name):
+            detail = "\n".join(found.unproven[one.name])
+            found.report.reject(one, "play", detail, "play:unproven")
+    return allowed
+
+
+def mark(one: HandCard, debts: set[str], base: str) -> tuple[str, ...]:
+    """Writes the card's provisional line, and returns its words. Only `just set seen` settles
+    `ui`, so a card new in this change owes it until then."""
+    text = one.path.read_text(encoding="utf-8")
+    kept = set(provisional.words(text)) & {provisional.UI, provisional.SAMPLED}
+    if not kept and not provisional.words(at_base(one.path, base) or ""):
+        kept = {provisional.UI}
+    stamped = provisional.stamp(text, debts | kept)
+    if stamped != text:
+        one.path.write_text(stamped, encoding="utf-8")
+    return provisional.words(stamped)
+
+
+def lines(
+    cards: Iterable[HandCard], found: Verdicts, verbose: int = SHOWN
+) -> list[str]:
+    """What the command prints: a line for each card, then what is wrong with it."""
+    out: list[str] = []
+    for one in cards:
+        failures = found.report.failures[one.name]
+        debts = found.debts.get(one.name, set())
+        owes = [w for w in provisional.ORDER if w in debts]
+        out.append(
+            f"{'FAIL' if failures else 'pass'}  {one.name}"
+            + (f"  (owes {', '.join(owes)})" if owes else "")
+        )
+        for failure in failures:
+            detail = str(failure["detail"]).splitlines()
+            out.append(f"      {failure['bucket']}")
+            out += [f"        {line[:300]}" for line in detail[:verbose]]
+            if len(detail) > verbose:
+                out.append(f"        ... {len(detail) - verbose} more lines")
+    if cold := [
+        c.name for c in cards if provisional.NO_ORACLE in found.debts.get(c.name, set())
+    ]:
+        out += [
+            "",
+            f"Neither oracle confirmed anything about: {', '.join(cold)}.",
+            "Have a fresh subagent read each one's Oracle text, rulings and definition, and say "
+            "what the card would do.",
+            "Fix what differs from what you meant, and write one scenario from its reading.",
+        ]
+    if found.moments:
+        shown = kinds(found.moments)
+        out += [
+            "",
+            f"{len(found.moments)} recordings show something new, of {len(shown)} kinds:",
+        ]
+        for first, count in shown:
+            out.append(f"  {first}" + (f"  (and {count - 1} like it)" * (count > 1)))
+    return out
+
+
+def kinds(moments: Iterable[str]) -> list[tuple[str, int]]:
+    """The first recording of each kind and how many there are: `bear/generated-3-cast` and
+    `bear/generated-12-cast` are one kind."""
+    found: dict[str, list[str]] = {}
+    for moment in moments:
+        found.setdefault(re.sub(r"/generated-\d+-", "/", moment), []).append(moment)
+    return [(same[0], len(same)) for same in found.values()]
+
+
+def packet(found: Verdicts) -> Json:
+    return {
+        **found.report.packet(),
+        "debts": {name: sorted(owed) for name, owed in found.debts.items()},
+        "unproven": found.unproven,
+        "gaps": found.gaps,
+        "moments": found.moments,
+    }
+
+
+def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
+    if args.fast and (args.mark or args.moments):
+        print("set check: --fast skips what --mark and --moments need", file=sys.stderr)
+        return 2
+    base = count_relative.started_from()
+    if base is None:
+        print("set check: git cannot tell where this change starts", file=sys.stderr)
+        return 2
+    start = time.monotonic()
+    report = Report([])
+    destination = paths.cache_root() / "set-check" / f"{paths.REPO.name}.json"
+    try:
+        with hiding(sources.cards):
+            names = args.names or card_files.cards_in(changed(base))
+            if not names:
+                print("set check: this change touches no card file")
+                return 0
+            cards = named(names, sources)
+            found = verify(
+                cards, report, sources.ledger, fast=args.fast, moments=args.moments
+            )
+    except InfrastructureError as error:
+        print(
+            f"set check: could not run, no card is to blame: {error}", file=sys.stderr
+        )
+        return 2
+    except ValueError as error:
+        print(f"set check: {error}", file=sys.stderr)
+        return 2
+    allowed = settle(cards, found, base)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps(packet(found), indent=1) + "\n", encoding="utf-8")
+    print("\n".join(lines(cards, found)))
+    failed = [c for c in cards if found.report.failures[c.name]]
+    if args.mark:
+        for one in cards:
+            if one not in failed and allowed[one.name]:
+                words = mark(one, found.debts.get(one.name, set()), base)
+                print(f"marked {one.name}: {', '.join(words) or 'nothing owed'}")
+    elif any(allowed[c.name] and c.name in found.debts for c in cards):
+        print("\n`--mark` writes what a card owes in its file, so that it may land.")
+    seconds = cast(dict[str, float], report.notes.get("seconds", {}))
+    spent = ", ".join(
+        f"{name} {seconds[name]:.0f}" for name in STEPS if name in seconds
+    )
+    print(
+        f"\n{len(cards) - len(failed)} of {len(cards)} cards pass, in "
+        f"{time.monotonic() - start:.0f} s ({spent}). Everything found: {destination}"
+    )
+    if failed:
+        again = shlex.join(c.name for c in failed)
+        print(f"After fixing them: just set check {again}")
+    return 1 if failed else 0
+
+
+def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    p = commands.add_parser(
+        "check", help="test this change's card files in one batch, oracles and UI too"
+    )
+    p.add_argument("names", nargs="*", help="cards to test instead")
+    p.add_argument(
+        "--fast", action="store_true", help="stop before the oracles and the UI"
+    )
+    p.add_argument(
+        "--mark", action="store_true", help="write what each passing card still owes"
+    )
+    p.add_argument(
+        "--moments",
+        action="store_true",
+        help="list the recordings that show something new (takes minutes more)",
+    )
+    p.set_defaults(func=run)

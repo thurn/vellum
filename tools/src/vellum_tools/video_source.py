@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import video
+from . import video, video_fleet
 
 WATCH = "https://www.youtube.com/watch?v="
 # 1080 lines, the size the index's regions are read at, then the most frames a second, to study
@@ -179,6 +179,7 @@ def obtain(text: str) -> Path | None:
     except (video.VideoError, OSError) as error:
         print(error, file=sys.stderr)
         return None
+    video_fleet.restored(video.video_id(source))
     print(source, flush=True)
     return source
 

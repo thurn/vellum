@@ -328,6 +328,7 @@ inputs = [
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_store.py",
   "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/provisional.py",
   "tools/src/vellum_tools/set_groups.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/workspace.py",

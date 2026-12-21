@@ -224,13 +224,19 @@ Each of these checks explains itself when it fails.
   compare what a scenario reaches, so a part no scenario shows is untested. When
   a scenario needs a card nobody has implemented, implement one, even one in no
   deck (the `card-writing` skill, "Cards for scenarios").
-- `just set list <code>` lists the cards first printed in a set and how each is
-  implemented or escalated. `just set plan <code>` groups unwritten cards by
-  what they need and writes `$VELLUM_CACHE/set-plan-<code>.json`. The `drafted`
-  tier records complete drafts; each new definition still goes through render
-  and card checks. The planner reuses the local renderer and census report when
-  available. Add `--tickets` to print draft ticket commands for vocabulary
-  groups and batches of drafted or composed cards.
+- `just set check` tests every card file a change touches with one run of each
+  step, the oracles and the interface among them, and `--mark` writes what a
+  card still owes on its `// Provisional` line. `just set debt <code>` lists
+  what a set's cards owe, and `just set seen <name>` records that someone looked
+  at a card's moments (`docs/engine-architecture.md` §17.3).
+- `just set list <code>` lists the cards printed in a set, reprints included,
+  and how each is implemented or escalated. `just set plan <code>` groups
+  unwritten cards by what they need and writes
+  `$VELLUM_CACHE/set-plan-<code>.json`. The `drafted` tier records complete
+  drafts; each new definition still goes through render and card checks. The
+  planner reuses the local renderer and census report when available. Add
+  `--tickets` to print draft ticket commands for vocabulary groups and batches
+  of drafted or composed cards.
 - `just census` counts which mechanics Forge's card scripts use that
   `vellum_card` has no entry for, and how many cards each one blocks, from the
   mapping in `data/census-coverage.json`. It writes its report to

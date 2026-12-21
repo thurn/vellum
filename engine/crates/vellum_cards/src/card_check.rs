@@ -19,6 +19,10 @@
 //! - each of its mutants ([`mutation`]) is killed by its scenarios, but those
 //!   [`mutation::EQUIVALENT`] lists, each of which is still a survivor.
 //!
+//! The last two, and generated scenarios that miss a mutant, say that the scenarios show too
+//! little, not that the card is wrong, so [`Findings`] keeps them apart from the failures. A card
+//! file with a `// Provisional` line (`tools/src/vellum_tools/provisional.py`) may land with them.
+//!
 //! Debug builds check the engine's invariants at every position, and record what the
 //! scenarios exercise (`vellum_engine::coverage`): in a build without debug assertions, the
 //! check finds every part unexercised.
@@ -30,6 +34,17 @@ use vellum_engine::coverage;
 use vellum_scenario::{Scenario, Slots};
 
 use crate::{CARDS, derive, library, mutation};
+
+/// What a card's check found. The check passes when both lists are empty.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Findings {
+    /// What is wrong: a scenario that fails or plays differently in one layout, a card with no
+    /// scenario at all, or a stale entry in a list of mutants.
+    pub failures: Vec<String>,
+    /// What the card's scenarios do not show: a mutant none of them tells from the card, or an
+    /// ability none of them exercises.
+    pub unproven: Vec<String>,
+}
 
 /// The name `vellum_scenario check` runs [`library`] under, which no card has.
 pub const LIBRARY: &str = "(rules library)";
@@ -56,7 +71,7 @@ pub fn library() -> Vec<String> {
 }
 
 /// What one card's check found: nothing when it passes.
-pub fn check(def: &'static CardDef) -> Vec<String> {
+pub fn check(def: &'static CardDef) -> Findings {
     check_with(def, mutation::EQUIVALENT, mutation::ORACLE_BLIND)
 }
 
@@ -66,9 +81,10 @@ pub fn check_with(
     def: &'static CardDef,
     equivalent: &[(&str, &str, &str, &str)],
     oracle_blind: &[(&str, &str, &str)],
-) -> Vec<String> {
+) -> Findings {
     let card = def.name;
     let mut failures = Vec::new();
+    let mut unproven = Vec::new();
     let written = crate::written_scenarios_for(card);
     let shared: Vec<&'static Scenario> = library::by_card()
         .filter(|&(of, _)| of == card)
@@ -108,17 +124,13 @@ pub fn check_with(
     let hits = coverage::take();
     for (what, address) in parts(def) {
         if !hits.contains(&address) {
-            failures.push(format!("{card}: no scenario exercises {what}"));
+            unproven.push(format!("{card}: no scenario exercises {what}"));
         }
     }
 
-    failures.extend(generated_failures(
-        def,
-        written,
-        &shared,
-        &generated,
-        oracle_blind,
-    ));
+    let of_generated = generated_findings(def, written, &shared, &generated, oracle_blind);
+    failures.extend(of_generated.failures);
+    unproven.extend(of_generated.unproven);
 
     let report = mutation::check(def, &generated);
     let mut listed: Vec<String> = equivalent
@@ -130,7 +142,7 @@ pub fn check_with(
         if let Some(i) = listed.iter().position(|l| *l == survivor) {
             listed.swap_remove(i);
         } else {
-            failures.push(format!(
+            unproven.push(format!(
                 "{card}: a mutant survives every scenario: {survivor}. Add a witness that tells \
                  it from the card (engine/crates/vellum_cards/src/derive/witness.rs), or list it \
                  in `EQUIVALENT` with why the two definitions always do the same."
@@ -142,7 +154,7 @@ pub fn check_with(
             "{card}: a scenario now kills {killed}, so drop it from `EQUIVALENT`"
         ));
     }
-    failures
+    Findings { failures, unproven }
 }
 
 /// The parts of `def` its scenarios must exercise, each described and with its coverage
@@ -161,15 +173,16 @@ pub(crate) fn parts(def: &'static CardDef) -> Vec<(String, usize)> {
 /// scenario, and, with none from the rules library either, that its generated scenarios tell
 /// each mutant from the card where the oracles see it, but those `oracle_blind` lists, each
 /// still needed.
-fn generated_failures(
+fn generated_findings(
     def: &'static CardDef,
     written: &[Scenario],
     shared: &[&Scenario],
     generated: &[Scenario],
     oracle_blind: &[(&str, &str, &str)],
-) -> Vec<String> {
+) -> Findings {
     let card = def.name;
     let mut failures = Vec::new();
+    let mut unproven = Vec::new();
     let mut blind = Vec::new();
     if written.is_empty() {
         if generated.is_empty() {
@@ -179,7 +192,7 @@ fn generated_failures(
         } else {
             let report = mutation::generated(def, generated);
             if shared.is_empty() {
-                failures.extend(
+                unproven.extend(
                     report
                         .survivors
                         .iter()
@@ -196,7 +209,7 @@ fn generated_failures(
             ));
         }
     }
-    failures
+    Findings { failures, unproven }
 }
 
 /// Why `scenario` of `card` plays otherwise in the two layouts, if it does, even if an engine
@@ -244,28 +257,31 @@ pub fn plays_alike_in_every_slot_order(card: &str, scenario: &Scenario) -> Optio
 
 #[cfg(test)]
 mod tests {
-    use super::check_with;
+    use super::{Findings, check_with};
     use crate::CARDS;
     use crate::mutation::EQUIVALENT;
 
     /// A card whose scenarios leave a mutant alive fails its own check, and passes once the
-    /// mutant is listed as equivalent; a listed mutant that a scenario kills fails it too.
+    /// mutant is listed as equivalent; a listed mutant that a scenario kills fails it too. Only
+    /// the first is something a provisional card may land with.
     #[test]
     fn a_surviving_mutant_fails_its_cards_check() {
         let &(card, node, neighbour, _) = EQUIVALENT.first().expect("an equivalent mutant");
         let def = CARDS.get(card).expect("the card has a file");
         let theirs: Vec<_> = EQUIVALENT.iter().copied().filter(|e| e.0 == card).collect();
-        assert_eq!(check_with(def, &theirs, &[]), Vec::<String>::new());
+        assert_eq!(check_with(def, &theirs, &[]), Findings::default());
         let others: Vec<_> = theirs.iter().copied().skip(1).collect();
-        let failures = check_with(def, &others, &[]);
-        assert_eq!(failures.len(), 1, "{failures:?}");
+        let found = check_with(def, &others, &[]);
+        assert_eq!(found.failures, Vec::<String>::new());
+        assert_eq!(found.unproven.len(), 1, "{found:?}");
         assert!(
-            failures[0].contains(&format!("survives every scenario: {node}: {neighbour}")),
-            "{failures:?}"
+            found.unproven[0].contains(&format!("survives every scenario: {node}: {neighbour}")),
+            "{found:?}"
         );
         let killed = [(card, "ability 0", "no such neighbour", "")];
-        let failures = check_with(def, &[theirs.as_slice(), &killed].concat(), &[]);
-        assert_eq!(failures.len(), 1, "{failures:?}");
-        assert!(failures[0].contains("drop it from `EQUIVALENT`"));
+        let found = check_with(def, &[theirs.as_slice(), &killed].concat(), &[]);
+        assert_eq!(found.unproven, Vec::<String>::new());
+        assert_eq!(found.failures.len(), 1, "{found:?}");
+        assert!(found.failures[0].contains("drop it from `EQUIVALENT`"));
     }
 }

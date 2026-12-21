@@ -16,6 +16,9 @@ One more check, `card-scenarios:library`, plays the rules library's scenarios th
 check plays: those listed under a card with no file that no card file creates, such as a prop
 complete from the card store. They are in `vellum_cards`, so its only inputs are the family's.
 
+A card file with the debt `proof` on its `// Provisional` line (`provisional.py`) passes when
+its scenarios show too little (`unproven`) and nothing is wrong (`failures`).
+
 The modules this one imports are imported inside its functions, as card-text's are, so that
 they are inputs of this family alone (`rust.py` says why).
 """
@@ -26,7 +29,7 @@ import hashlib
 import json
 import subprocess
 import sys
-from collections.abc import Iterable, Mapping
+from collections.abc import Container, Iterable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -148,11 +151,15 @@ def card_scenarios_list() -> list[Listed]:
 
 
 def results(
-    wanted: list[str], named: Mapping[str, str | None], output: str
+    wanted: list[str],
+    named: Mapping[str, str | None],
+    output: str,
+    provisional: Container[str] = (),
 ) -> list[Result]:
     """Each wanted check's result from the lines `vellum_scenario check` printed, where `named`
     maps each wanted check to the card name it was run under. A check whose card the store
-    lacks, or which the binary printed no line for, fails."""
+    lacks, or which the binary printed no line for, fails. A check in `provisional` passes
+    with unproven parts."""
     lines: dict[str, Mapping[str, object]] = {}
     for line in output.splitlines():
         if line.startswith("{"):
@@ -178,18 +185,31 @@ def results(
             continue
         failures = entry.get("failures", [])
         assert isinstance(failures, list)
+        unproven = entry.get("unproven", [])
+        assert isinstance(unproven, list)
+        if check in provisional and not failures:
+            out.append(Result(check, "pass", ""))
+            continue
         passed = entry.get("outcome") == "pass"
-        out.append(
-            Result(check, "pass" if passed else "fail", "\n".join(map(str, failures)))
-        )
+        said = "\n".join(map(str, [*failures, *unproven]))
+        out.append(Result(check, "pass" if passed else "fail", said))
     return out
 
 
 def card_scenarios_run(checks: list[str]) -> list[Result]:
+    from .. import provisional
+
     wanted = [c for c in checks if c.startswith(f"{FAMILY}:")]
     if not wanted:
         return []
-    named = {check_name(paths.REPO / rel): name for rel, name in card_names().items()}
+    names = card_names()
+    files = {check_name(paths.REPO / rel): paths.REPO / rel for rel in names}
+    named = {check_name(paths.REPO / rel): name for rel, name in names.items()}
+    unproven = {
+        c
+        for c in wanted
+        if c in files and provisional.PROOF in provisional.read(files[c])
+    }
     named[LIBRARY_CHECK] = LIBRARY
     asked = {c: named.get(c) for c in wanted}
     # The names go on standard input: a batch of thousands overflows a command line on Windows.
@@ -210,4 +230,4 @@ def card_scenarios_run(checks: list[str]) -> list[Result]:
             )
             return []
         output = done.stdout
-    return results(wanted, asked, output)
+    return results(wanted, asked, output, unproven)

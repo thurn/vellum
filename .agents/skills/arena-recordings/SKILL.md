@@ -90,8 +90,13 @@ and a machine that is off catches up when it is back.
 `just video fleet`, on the Mac where you added them, shows what each machine
 lacked at its last pull and why, such as a full disk (a pull leaves 10 GB free).
 It exits with 0 once every machine has everything. Don't wait for it in a loop.
-A pull never deletes, so a recording removed on one machine comes back until it
-is removed from all of them.
+A video deleted by hand on one machine comes back with the next pull. To free
+its space everywhere, run `just video retire <id>...` on jarvis or multivac. It
+deletes the video there, and every machine's next pull deletes its own copy.
+The index stays, so `find` and `card` still search it, and so does a shot of
+each moment that a file in the repository cites, but nothing can be filmed from
+it again. `just video add` brings a retired recording back. Retire only what the
+user or your ticket names.
 
 ## 6. Report
 

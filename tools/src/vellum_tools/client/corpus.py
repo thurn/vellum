@@ -4,7 +4,9 @@ A card file that `just card ingest` wrote and nobody has read (a draft, `card_in
 its recordings checked once, by ingest's `ui` step, and never named in `data/client/corpus.txt`:
 at about six recordings a card, adding every draft's would multiply what each rerun of the
 interface checks costs. So `--update` leaves drafts' recordings out, a sweep does not report them
-as missing, and each part sweeps only one draft in eight (`sampled`)."""
+as missing, and each part sweeps only one draft in eight (`sampled`). A provisional card whose
+line says `ui` or `sampled` (`provisional.outside_corpus`) is treated as a draft here.
+"""
 
 from __future__ import annotations
 
@@ -22,7 +24,7 @@ from dataclasses import asdict, dataclass
 from itertools import groupby
 from pathlib import Path
 
-from .. import card_files, paths, progress, system
+from .. import card_files, paths, progress, provisional, system
 from ..card_ingest import marker
 from ..ignite.script import slug
 from . import pack
@@ -51,6 +53,7 @@ SHARED = (
     "tools/src/vellum_tools/client/pack.py",
     "tools/src/vellum_tools/card_files.py",
     "tools/src/vellum_tools/card_ingest/marker.py",
+    "tools/src/vellum_tools/provisional.py",
     "tools/src/vellum_tools/ignite/script.py",
 )
 # A part sweeps one draft in this many (`sampled`).
@@ -110,6 +113,17 @@ def without_drafts(result: Sweep, drafted: set[str]) -> Sweep:
     )
 
 
+def left_out() -> set[str]:
+    """The slugs of the cards whose recordings the corpus never names: the drafts nobody has
+    read, and the provisional cards that keep theirs out."""
+    kept = {
+        name
+        for name, path in card_files.implemented().items()
+        if provisional.outside_corpus(path)
+    }
+    return set(map(slug, {*marker.drafts(), *kept}))
+
+
 def update_arguments(arguments: list[str], scratch: Path) -> list[str]:
     """`arguments` of `just client corpus`, with `--without` naming a file in `scratch` of the
     drafts' slugs when they ask for `--update`, so the corpus names no draft's recording.
@@ -118,7 +132,7 @@ def update_arguments(arguments: list[str], scratch: Path) -> list[str]:
         return arguments
     listed = scratch / "drafts.txt"
     listed.write_text(
-        "".join(f"{each}\n" for each in sorted(map(slug, marker.drafts()))),
+        "".join(f"{each}\n" for each in sorted(left_out())),
         encoding="utf-8",
     )
     return [*arguments, f"--without={listed}"]
@@ -354,8 +368,8 @@ def _baseline(
 
 @dataclass(frozen=True)
 class Cards:
-    """The implemented cards by crate: those an agent wrote or read (audited), and the drafts
-    nobody has read, with the drafts' slugs."""
+    """The implemented cards by crate: those an agent wrote or read (audited), and those whose
+    recordings the corpus leaves out (`left_out`), with the latter's slugs."""
 
     audited: dict[str, list[str]]
     drafts: dict[str, list[str]]
@@ -366,7 +380,7 @@ def cards_by_crate() -> Cards:
     found = Cards({}, {}, set())
     for name, path in card_files.implemented().items():
         crate = path.parent.parent.name
-        if marker.digits(path) is None:
+        if marker.digits(path) is None and not provisional.outside_corpus(path):
             found.audited.setdefault(crate, []).append(name)
         else:
             found.drafts.setdefault(crate, []).append(name)

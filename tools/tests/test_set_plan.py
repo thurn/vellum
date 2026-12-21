@@ -1,6 +1,7 @@
-"""Set planning uses first printings, typed drafting gaps and sentence fallback."""
+"""Set planning uses first printings and reprints, typed drafting gaps and sentence fallback."""
 
 import argparse
+import gzip
 import hashlib
 import json
 import shlex
@@ -8,7 +9,15 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import card, card_store, catalogs, paths, phase_data, set_plan
+from vellum_tools import (
+    card,
+    card_store,
+    catalogs,
+    paths,
+    phase_data,
+    scryfall,
+    set_plan,
+)
 
 Json = card_store.Json
 
@@ -44,7 +53,8 @@ def test_list_and_plan_partition_a_sets_first_printings(
         spell("No shape", "", layout="meld"),
         spell("Escalated", "Draw a card."),
         spell("Census gap", "Sample keyword.", keywords=["Sample Keyword"]),
-        spell("Old printing", "Draw a card.", first_set="lea", set="ths"),
+        spell("Old printing", "Draw a card.", first_set="lea", oracle_id="old"),
+        spell("Elsewhere", "Draw a card.", first_set="lea", oracle_id="elsewhere"),
         {
             "name": "Store",
             "first_set": "ths",
@@ -71,10 +81,19 @@ def test_list_and_plan_partition_a_sets_first_printings(
     sources = card.Sources(
         store=store, cards=tmp_path / "cards", escalations=escalations
     )
+    bulk = tmp_path / "default_cards.jsonl.gz"
+    rows = [
+        {"set": "ths", "oracle_id": "old"},
+        {"set": "lea", "oracle_id": "elsewhere", "reprint": {"set": "ths"}},
+    ]
+    with gzip.open(bulk, "wt", encoding="utf-8") as out:
+        out.writelines(json.dumps(row, separators=(",", ":")) + "\n" for row in rows)
+    monkeypatch.setattr(scryfall, "bulk_file", lambda kind: bulk)
 
     assert set_plan.run_list(argparse.Namespace(code="THS"), sources) == 0
     listing = dict(row.split("\t") for row in capsys.readouterr().out.splitlines())
-    assert len(listing) == 10
+    assert len(listing) == 11, "the set's ten first printings and its one reprint"
+    assert listing["Old printing"] == "unwritten"
     assert listing["Built"] == "implemented"
     assert listing["Escalated"] == "escalated"
     assert listing["Store"] == "store"
@@ -134,7 +153,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
     assert result["tiers"] == {
         "store": ["Store"],
         "drafted": ["Exact draft"],
-        "composed": ["Near clause"],
+        "composed": ["Near clause", "Old printing"],
         "vocabulary": ["Tokens A", "Tokens B", "Unparsed"],
         "mechanism": ["Census gap", "Escalated", "No shape"],
     }

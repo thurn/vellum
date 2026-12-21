@@ -1,8 +1,15 @@
-"""List a set's first printings and group its unwritten cards by what they need."""
+"""`just set list` and `just set plan`: the cards printed under a set's code, reprints
+included, and what its unwritten cards need.
+
+The card store keeps one printing of a card, so a reprint is found in Scryfall's list of every
+printing (`printed`). A card file lives with its first printing's set, so a reprint's file is in
+another set's directory. Commander decks, bonus sheets and special guests have codes of their
+own and are not part of the set."""
 
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import shlex
 import sys
@@ -23,6 +30,7 @@ from . import (
     phase_data,
     phase_draft,
     render_diff,
+    scryfall,
     set_groups,
     store_cards,
     system,
@@ -88,12 +96,43 @@ class Plan:
         }
 
 
-def first_printings(code: str, store: Path) -> list[Json]:
+def printed(code: str) -> set[str]:
+    """The Oracle ids of the cards with a printing under the set code `code`, from Scryfall's
+    bulk file of every English printing: the last one downloaded when a refresh fails.
+    """
+    try:
+        path = scryfall.bulk_file("default_cards")
+    except (OSError, LookupError, ValueError) as error:
+        path = scryfall.cache_dir() / "default_cards.jsonl.gz"
+        if not path.is_file():
+            raise ValueError(
+                f"Scryfall's list of printings is not cached and could not be fetched ({error})"
+            ) from error
+    found: set[str] = set()
+    # Only the few hundred lines that spell the code are parsed: the file has over 100,000.
+    spelled = f'"set":"{code}"'
+    with gzip.open(path, "rt", encoding="utf-8") as lines:
+        for line in lines:
+            if spelled in line:
+                row = cast(Json, json.loads(line))
+                if row.get("set") != code:
+                    continue
+                # A reversible card has an Oracle id on each face instead.
+                faces = cast(list[Json], row.get("card_faces", []))
+                ids = (each.get("oracle_id") for each in (row, *faces))
+                found.update(str(each) for each in ids if each)
+    return found
+
+
+def members(code: str, store: Path) -> list[Json]:
+    """The store's record of each card printed under `code`, first printings and reprints."""
+    ids = printed(code)
     with card_store.Store(store) as opened:
         return [
             record
             for kind, record in opened
-            if kind == "card" and record.get("first_set") == code
+            if kind == "card"
+            and (record.get("first_set") == code or record.get("oracle_id") in ids)
         ]
 
 
@@ -278,9 +317,9 @@ def bead_lines(code: str, plan: Plan) -> Iterator[str]:
 
 
 def run_list(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
-    records = first_printings(args.code.lower(), sources.store)
+    records = members(args.code.lower(), sources.store)
     if not records:
-        print(f"No first printings for set {args.code!r}", file=sys.stderr)
+        print(f"No cards printed in set {args.code!r}", file=sys.stderr)
         return 1
     files = draft.Drafter(sources).files
     escalations = read_object(sources.escalations)
@@ -312,9 +351,9 @@ def planning_render(names: list[str]) -> render_diff.Rendered | str:
 
 def run_plan(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
     code = args.code.lower()
-    records = first_printings(code, sources.store)
+    records = members(code, sources.store)
     if not records:
-        print(f"No first printings for set {args.code!r}", file=sys.stderr)
+        print(f"No cards printed in set {args.code!r}", file=sys.stderr)
         return 1
     cache = paths.cache_root()
     drafter = draft.Drafter(sources, planning_render)
@@ -350,7 +389,10 @@ def run_plan(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
 
     summary = sys.stderr if args.beads else sys.stdout
     print(
-        f"{code} · {len(records)} first printings\n\nTier          Cards", file=summary
+        f"{code} · {len(records)} cards, "
+        f"{sum(r.get('first_set') != code for r in records)} of them reprints"
+        "\n\nTier          Cards",
+        file=summary,
     )
     print(f"{'implemented':14}{len(plan.implemented):5}", file=summary)
     for tier in TIERS:
@@ -373,7 +415,7 @@ def run_plan(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     commands = sub.add_parser(
-        "set", help="list or plan a set's first printings"
+        "set", help="list, plan and check a set's cards"
     ).add_subparsers(dest="set_command", required=True)
     listing = commands.add_parser(
         "list", help="list each card and its implementation status"
@@ -392,3 +434,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         "--beads", dest="beads", action="store_true", help=argparse.SUPPRESS
     )
     planner.set_defaults(func=run_plan)
+    from . import set_check, set_debt  # they import this module
+
+    set_check.register(commands)
+    set_debt.register(commands)

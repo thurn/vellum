@@ -33,11 +33,12 @@
 //! `vellum_scenario check [--card NAME]...`: runs each named card's check
 //! ([`vellum_cards::card_check`]), or that of each card named on a line of standard input when
 //! no `--card` names one, the cards shared among threads, and prints one JSON object per
-//! card and line, `{"card": NAME, "outcome": "pass" | "fail", "failures": [..]}`, in the order
-//! named, for the `card-scenarios` check family (`tools/src/vellum_tools/ignite/rust.py`). The
-//! name [`vellum_cards::card_check::LIBRARY`] runs the check of the rules library's scenarios
-//! that no card's check plays. A name no built card has, or a check that panics, is a failure of
-//! that card. It exits 1 when any card fails.
+//! card and line, `{"card": NAME, "outcome": "pass" | "fail", "failures": [..], "unproven":
+//! [..]}` ([`vellum_cards::card_check::Findings`]), in the order named, for the
+//! `card-scenarios` check family (`tools/src/vellum_tools/ignite/rust.py`). A card passes when
+//! both lists are empty. The name [`vellum_cards::card_check::LIBRARY`] runs the check of the
+//! rules library's scenarios that no card's check plays. A name no built card has, or a check
+//! that panics, is a failure of that card. It exits 1 when any card fails.
 //!
 //! `vellum_scenario sources`: prints one JSON object per card file and line, `{"card": NAME,
 //! "interaction": [..], "generated": [..]}`, in the order of the card files: the cards the
@@ -489,13 +490,15 @@ fn check_cards(names: &[String]) -> ExitCode {
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         let Some(name) = names.get(i) else { break };
-                        let failures = check_card(name);
+                        let found = check_card(name);
+                        let passed = found.failures.is_empty() && found.unproven.is_empty();
                         let line = serde_json::json!({
                             "card": name,
-                            "outcome": if failures.is_empty() { "pass" } else { "fail" },
-                            "failures": failures,
+                            "outcome": if passed { "pass" } else { "fail" },
+                            "failures": found.failures,
+                            "unproven": found.unproven,
                         });
-                        out.push((i, line, failures.is_empty()));
+                        out.push((i, line, passed));
                     }
                     out
                 })
@@ -577,24 +580,27 @@ fn sources_of(def: &'static vellum_card::CardDef) -> serde_json::Value {
 }
 
 /// What the check of the card called `name` found, a panic among it.
-fn check_card(name: &str) -> Vec<String> {
-    use vellum_cards::card_check;
+fn check_card(name: &str) -> vellum_cards::card_check::Findings {
+    use vellum_cards::card_check::{self, Findings};
 
-    let check: Box<dyn Fn() -> Vec<String> + std::panic::UnwindSafe> =
-        if name == card_check::LIBRARY {
-            Box::new(card_check::library)
-        } else if let Some(def) = find(name) {
-            Box::new(move || card_check::check(def))
-        } else {
-            return vec![format!("no card named {name} is built")];
-        };
+    let failed = |failures| Findings {
+        failures,
+        unproven: Vec::new(),
+    };
+    let check: Box<dyn Fn() -> Findings + std::panic::UnwindSafe> = if name == card_check::LIBRARY {
+        Box::new(move || failed(card_check::library()))
+    } else if let Some(def) = find(name) {
+        Box::new(move || card_check::check(def))
+    } else {
+        return failed(vec![format!("no card named {name} is built")]);
+    };
     std::panic::catch_unwind(check).unwrap_or_else(|panic| {
         let why = panic
             .downcast_ref::<String>()
             .map(String::as_str)
             .or_else(|| panic.downcast_ref::<&str>().copied())
             .unwrap_or("no message");
-        vec![format!("{name}: the check panicked: {why}")]
+        failed(vec![format!("{name}: the check panicked: {why}")])
     })
 }
 

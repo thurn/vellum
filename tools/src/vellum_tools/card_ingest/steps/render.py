@@ -1,6 +1,7 @@
 """Step 2 of the landing rule: the card's rendered rules text equals its Oracle text exactly
 (`render_diff.compare`). No entry of `data/card-text-allowlist.json` applies: that list pins
-the differences of cards someone read. Every card renders in one call. A rejected card's
+the differences of cards someone read. `just set check`, whose cards an agent wrote, passes
+`pins=True` and accepts them. Every card renders in one call. A rejected card's
 bucket is the first difference found, as `'removed' -> 'added'` words."""
 
 from __future__ import annotations
@@ -17,6 +18,9 @@ if TYPE_CHECKING:
 
 class Render:
     name = "render"
+
+    def __init__(self, pins: bool = False) -> None:
+        self.pins = pins
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         if not cards:
@@ -40,7 +44,9 @@ class Render:
                 )
             oracle = render_diff.oracle_faces(card.record)
             diff = render_diff.compare(card.name, oracle, faces)
-            if diff.matches:
+            if diff.matches or (
+                self.pins and card_check.pinned_reason(card.name, diff)
+            ):
                 passed.append(card)
                 continue
             first = diff.causes[0] if diff.causes else "differs"

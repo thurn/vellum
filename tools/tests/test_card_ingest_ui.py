@@ -240,10 +240,17 @@ def test_update_names_the_drafts_to_leave_out(
         "drafts",
         lambda: {"Kept Bear": Path("x"), "Æther Bear": Path("y")},
     )
+    files = {}
+    for name, line in (("Seen", "sampled"), ("Unseen", "proof, ui"), ("Weak", "proof")):
+        files[name] = tmp_path / f"{name}.rs"
+        files[name].write_text(f"// Provisional ({line}): x\n")
+    monkeypatch.setattr(corpus.card_files, "implemented", lambda: files)
     assert corpus.update_arguments(["island/"], tmp_path) == ["island/"]
     arguments = corpus.update_arguments(["--update"], tmp_path)
     assert arguments == ["--update", f"--without={tmp_path / 'drafts.txt'}"]
-    assert (tmp_path / "drafts.txt").read_text() == "kept-bear\nther-bear\n"
+    assert (tmp_path / "drafts.txt").read_text() == (
+        "kept-bear\nseen\nther-bear\nunseen\n"
+    )
 
 
 def test_the_sweep_records_audited_cards_and_sampled_drafts(
@@ -259,7 +266,7 @@ def test_the_sweep_records_audited_cards_and_sampled_drafts(
     monkeypatch.setattr(
         corpus.marker,
         "digits",
-        lambda path: None if path.name == "audited_bear.rs" else "0" * 12,
+        lambda path: "0" * 12 if path.name.startswith("draft") else None,
     )
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
     monkeypatch.setattr(corpus, "baseline", lambda *_: tmp_path / "signatures.bin")
@@ -297,13 +304,19 @@ def test_the_landing_gate_records_only_audited_cards(
     lea.mkdir(parents=True)
     files = {
         n: lea / f"{n.lower().replace(' ', '_')}.rs"
-        for n in ("Audited Bear", "Draft Bear")
+        for n in ("Audited Bear", "Draft Bear", "Unseen Bear")
     }
+    for name, path in files.items():
+        path.write_text(
+            "// Provisional (ui): x\n"
+            if name == "Unseen Bear"
+            else "// Provisional (proof): x\n"
+        )
     monkeypatch.setattr(corpus.card_files, "implemented", lambda: files)
     monkeypatch.setattr(
         corpus.marker,
         "digits",
-        lambda path: None if path.name == "audited_bear.rs" else "0" * 12,
+        lambda path: "0" * 12 if path.name.startswith("draft") else None,
     )
     monkeypatch.setattr(corpus, "baseline", lambda *_: tmp_path / "signatures.bin")
     recorded: list[tuple[str, ...]] = []

@@ -189,9 +189,11 @@ count-gate *args:
 card command *args:
     {{ vl }} card "$@"
 
-# List a set's first printings or plan its unwritten cards (plan <code> [--beads])
+# A set's cards: list <code>, plan <code> sorts the unwritten ones into tiers, check [<name>...] [--fast]
+# [--mark] [--moments] tests the card files this change touches in one batch, seen <name>... [--corpus] records
+# that someone looked at a card's moments, debt <code> says what is left to settle
 [group('data')]
-set command code *args:
+set command *args:
     {{ vl }} set "$@"
 
 # Build the card store from Scryfall's bulk data (--refresh)
