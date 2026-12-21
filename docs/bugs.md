@@ -6,6 +6,23 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A tapping self-sacrifice mana ability of a different kind and amount beside
+  a `{T}` mana ability was undercounted by `Funds` and `rich::pays`.** When a
+  permanent had both a `{T}` mana ability (such as one granted by Cryptolith
+  Rite) and a tapping self-sacrifice mana ability of different kinds and amount
+  (such as `{T}, Sacrifice this creature: Add {W}{W}`), `capacity`
+  conservatively recorded the smaller amount in `Funds::units`, but
+  `Funds::gather` in `engine/crates/vellum_rules/src/mana/pool.rs` did not set
+  `amounts = true`, and `rich::pays` in
+  `engine/crates/vellum_rules/src/mana/rich/mod.rs` only added a `Split` for
+  `other.is_alternative()`. Both now check tapping twin classes with different
+  kinds and amounts. Guard:
+  `granted_tap_and_self_sacrifice_agree_with_reference_sequences` in
+  `engine/crates/vellum_rules_tests/tests/all/payment/granted_sacrifice.rs`
+  verifies 300 generated boards mixing granted `{T}` mana with tapping and
+  non-tapping self-sacrifice abilities against `reference_sequences` on both the
+  plain and priced-source paths.
+
 - **Venerated Rotpriest triggered for a creature card targeted in a graveyard.**
   When a spell targeted both a creature permanent on the battlefield and a
   creature card in its controller's graveyard (such as Soul Transfer choosing

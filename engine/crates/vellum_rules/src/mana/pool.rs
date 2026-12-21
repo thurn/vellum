@@ -95,7 +95,8 @@ pub struct Funds<L: Layout = Small> {
     all: Groups<L::ManaSupply>,
     /// What each permanent source added to `units`, for the checks that exclude one.
     shares: Shares<L>,
-    /// Whether a source's mana abilities make two amounts ([`amount_alternatives`]), which
+    /// Whether a source's mutually exclusive mana abilities make two different amounts of
+    /// different kinds ([`amount_alternatives`] or a tapping [`sacrifice_alternative`]), which
     /// `units` counts as the smaller amount of either's kinds: where those say no,
     /// [`Funds::pays`] asks the sources' twin classes ([`Sources::pays`]).
     amounts: bool,
@@ -211,6 +212,9 @@ impl<L: Layout> Funds<L> {
                     .flatten();
                 if let Some(alt) = alternative {
                     classes.push((alt.kinds, alt.amount, true, Some(s.definition(slot).key())))?;
+                    if alt.taps && alt.kinds != kinds && alt.amount != amount {
+                        amounts = true;
+                    }
                 } else if other
                     && amount == 1
                     && may_make_two_amounts(t, s.definition(slot).facts(t))
@@ -595,6 +599,7 @@ impl<L: Layout> Funds<L> {
         kinds: impl Fn(L::Slot) -> u8,
     ) -> Option<FreeSubstitutes<L>> {
         if self.may_have_rich
+            || self.amounts
             || t.can(Capability::RemembersMana)
             || !(objects & self.slots).is_empty()
         {

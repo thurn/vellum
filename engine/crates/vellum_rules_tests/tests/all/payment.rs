@@ -1922,6 +1922,7 @@ static WASTES: CardDef = CardDef {
 };
 
 mod any_color;
+mod granted_sacrifice;
 mod linked_exile;
 
 #[test]

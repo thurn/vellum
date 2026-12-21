@@ -361,10 +361,12 @@ fn pays_from_units_with<L: Layout>(
                     avail,
                     either_pays_price: false,
                 });
-            } else if other.is_alternative() {
-                // A source whose mana abilities make two amounts, as Ancient Tomb under
-                // Yavimaya, Cradle of Growth taps for {G} or for {C}{C}: tapped for either,
-                // its mana may pay a price.
+            } else if other.is_alternative() || (other.kinds != c.kinds && other.amount != c.amount)
+            {
+                // A source whose mutually exclusive mana abilities make two amounts of different
+                // kinds (as Ancient Tomb under Yavimaya, Cradle of Growth, or a creature with
+                // `{T}, Sacrifice: Add {W}{W}` under Cryptolith Rite): tapped for either, its
+                // mana may pay a price.
                 splits.push(Split {
                     plain: (c.kinds, c.amount),
                     either: (other.kinds, other.amount),
