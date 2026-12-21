@@ -173,6 +173,27 @@ impl Client {
         self.features.menu = Some(menu);
     }
 
+    /// Navigates to `Page::Room`, preserving the current menu's parent stack when the player
+    /// is navigating from a menu page. When no menu is mounted, or when a room arrives on
+    /// Home without a user-initiated command, falls back to `begin_menu(Page::Room)`.
+    pub(super) fn enter_room(&mut self, from_command: bool) {
+        if let Some(parent) = self.menu_page()
+            && (from_command || parent != Page::Home)
+            && let Some(menu) = &mut self.features.menu
+        {
+            if menu.page != Page::Room {
+                menu.parents.push((parent, menu.position(&self.layer)));
+                menu.page = Page::Room;
+                menu.arriving = Some(Position::default());
+                menu.returning = false;
+                menu.editing_tool = None;
+                self.features.screen = Screen::Start;
+            }
+            return;
+        }
+        self.begin_menu(Page::Room);
+    }
+
     /// Opens the Multiplayer page with the code of a `vellum://j/<code>` link in its Join game
     /// field. A link that is not of that form is put in the field as it is. A game on screen
     /// keeps the screen, and the code waits in the field.
@@ -303,6 +324,7 @@ impl Client {
         let Some(parent) = self.menu_page() else {
             return false;
         };
+        self.features.awaiting_room = false;
         // Closing a replacement setup returns to the match without conceding.
         if parent == Page::SinglePlayer && action == MenuAction::Back && self.game_in_progress() {
             self.features.screen = Screen::Game;

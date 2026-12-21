@@ -21,6 +21,7 @@ impl Client {
     /// start screen stops waiting for one and comes back, if the player had already been taken
     /// to the game screen, and the failure notice says the game could not start.
     pub(crate) fn start_refused(&mut self) {
+        self.features.awaiting_room = false;
         self.update_analytics(AnalyticsMessage::MatchChosen(false));
         self.update_start(&start::Message::StartRefused);
         self.features.screen = Screen::Start;
@@ -30,11 +31,15 @@ impl Client {
 }
 
 impl Client {
-    /// Shows the room of a game with several human players as it changed. A room that gathers
-    /// takes a player on the Multiplayer pages or the main menu to its card. When the room's
-    /// game has started and its first view is already here, the player goes to the table;
-    /// otherwise that view takes them there (`start::Message::Room`).
+    /// Shows the room of a game with several human players as it changed. A newly gathering
+    /// room—or one the player just asked to open, join or resume—takes a player on the
+    /// Multiplayer pages or the main menu to its card without discarding the menu's parent
+    /// stack. Later updates to a room that is already gathering leave the current menu page
+    /// alone so background updates never pop `Page::Room` over a page the host backed out to.
+    /// When the room's game has started and its first view is already here, the player goes
+    /// to the table; otherwise that view takes them there (`start::Message::Room`).
     pub(crate) fn take_room(&mut self, room: RoomView) {
+        let was_gathering = self.features.room_gathers();
         // The game table also uses the room to show who is away.
         self.features.room.set(room.clone());
         let session = match room.state {
@@ -45,8 +50,10 @@ impl Client {
         if session.is_some() && session == self.session && self.features.start_dealing() {
             self.update_start(&start::Message::NewSession { resuming: false });
         }
+        let requested = std::mem::take(&mut self.features.awaiting_room);
         let page = self.menu_page();
-        if self.features.room_gathers()
+        if (requested || !was_gathering)
+            && self.features.room_gathers()
             && self.features.screen == Screen::Start
             && self.features.sheet.is_none()
             && matches!(
@@ -54,7 +61,7 @@ impl Client {
                 None | Some(Page::Home | Page::Multiplayer | Page::HostGame)
             )
         {
-            self.begin_menu(Page::Room);
+            self.enter_room(requested);
         }
         self.show_screen();
     }
@@ -130,6 +137,16 @@ impl Mounted for StartScreen {
         ) {
             client.update_start(&start::Message::WatchLobbies(false));
         }
+        if matches!(
+            command,
+            start::Command::Continue
+                | start::Command::Join { .. }
+                | start::Command::OpenRoom { .. }
+                | start::Command::Rejoin { .. }
+                | start::Command::ResumeHosted
+        ) {
+            client.features.awaiting_room = true;
+        }
         // Any game the player goes to replaces what Continue offered, which the session
         // offers again once it is worth going back to.
         if matches!(
@@ -197,10 +214,12 @@ impl Mounted for StartScreen {
                 true
             }
             start::Request::EnterGame => {
+                client.features.awaiting_room = false;
                 client.features.screen = Screen::Game;
                 client.change_sheet(None)
             }
             start::Request::ResumeGame => {
+                client.features.awaiting_room = false;
                 if client.features.menu.take().is_some() {
                     client.change_sheet(None);
                 }

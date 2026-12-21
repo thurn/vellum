@@ -82,6 +82,8 @@ fn multiplayer() -> Page {
             payload: "start".into(),
         },
         FixtureMessage::response("join", &()),
+        FixtureMessage::response("open_room", &()),
+        FixtureMessage::response("resume_room", &()),
     ]);
     page.press("button \"Multiplayer\"");
     page.still();
@@ -233,4 +235,129 @@ fn a_join_refused_for_another_version_offers_update_once_a_newer_one_is_ready() 
     page.press("button \"Update\"");
     page.still();
     assert!(requests(&mut page).contains(&Request::UpdateNow));
+}
+
+#[test]
+fn host_backing_out_of_room_keeps_parent_stack_and_ignores_background_room_updates() {
+    let mut page = multiplayer();
+    page.press("button \"Host game\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![SessionCommand::WatchLobbies(false)]
+    );
+
+    page.press("button \"Constructed\"");
+    page.still();
+    assert!(matches!(
+        page.take_commands().as_slice(),
+        [SessionCommand::OpenRoom(_)]
+    ));
+
+    // Initial RoomView after hosting opens Page::Room on top of HostGame.
+    let mut connecting = room(0, false);
+    connecting.invite.clear();
+    page.give_input(Input::Room(connecting));
+    page.still();
+    page.find("button \"Start\"");
+
+    // Pressing X returns to HostGame, and a subsequent RoomView (e.g. invite ready)
+    // does not pop Page::Room back on top of it.
+    page.press("button \"close\"");
+    page.still();
+    page.find("button \"Constructed\"");
+    assert!(page.try_find("button \"Start\"").is_err());
+
+    page.give_input(Input::Room(room(0, false)));
+    page.still();
+    page.find("button \"Constructed\"");
+    assert!(page.try_find("button \"Start\"").is_err());
+
+    // Pressing X again returns to Multiplayer, and another RoomView keeps Multiplayer visible.
+    page.press("button \"close\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![SessionCommand::WatchLobbies(true)]
+    );
+    page.find("button \"Host game\"");
+
+    page.give_input(Input::Room(room(0, true)));
+    page.still();
+    page.find("button \"Host game\"");
+    assert!(page.try_find("button \"Start\"").is_err());
+
+    // Pressing X once more returns to Home, and background RoomViews still stay on Home.
+    page.press("button \"close\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![SessionCommand::WatchLobbies(false)]
+    );
+    page.find("button \"Multiplayer\"");
+
+    page.give_input(Input::Room(room(0, false)));
+    page.still();
+    page.find("button \"Multiplayer\"");
+    assert!(page.try_find("button \"Start\"").is_err());
+}
+
+#[test]
+fn host_resuming_open_room_from_multiplayer_opens_room_and_backs_out_to_multiplayer_then_home() {
+    let mut page = multiplayer();
+    page.press("button \"Host game\"");
+    page.still();
+    page.take_commands();
+    page.press("button \"Constructed\"");
+    page.still();
+    page.take_commands();
+
+    page.give_input(Input::Room(room(0, false)));
+    page.still();
+    page.find("button \"Start\"");
+
+    // Back out to HostGame, then to Multiplayer.
+    page.press("button \"close\"");
+    page.still();
+    page.find("button \"Constructed\"");
+    page.press("button \"close\"");
+    page.still();
+    page.take_commands();
+
+    // Resume on Multiplayer sends ResumeRoom and re-enters Page::Room on the next RoomView.
+    page.give_input(Input::Multiplayer {
+        rejoin: None,
+        resumable: true,
+    });
+    page.still();
+    page.press("button \"Resume\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![
+            SessionCommand::WatchLobbies(false),
+            SessionCommand::ResumeRoom,
+        ]
+    );
+
+    page.give_input(Input::Room(room(0, true)));
+    page.still();
+    page.find("button \"Start\"");
+
+    // Closing from the resumed Room returns to Multiplayer, then Home.
+    page.press("button \"close\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![SessionCommand::WatchLobbies(true)]
+    );
+    page.find("button \"Host game\"");
+
+    page.press("button \"close\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![SessionCommand::WatchLobbies(false)]
+    );
+    page.find("button \"Multiplayer\"");
 }

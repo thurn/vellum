@@ -281,6 +281,7 @@ impl Client {
             Input::LeaveRecovery => self.leave_recovery(),
             Input::ResumeRoom => {
                 self.leave_recovery();
+                self.features.awaiting_room = true;
                 self.commands.push_back(SessionCommand::ResumeRoom);
             }
             Input::SafeMode(enabled) => self.set_safe_mode(enabled),

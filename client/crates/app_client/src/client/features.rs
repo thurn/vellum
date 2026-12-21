@@ -215,6 +215,9 @@ pub(super) struct Features {
     /// The room of a game played with other people's apps, as the host last sent it
     /// (`Input::Room`), which says whom the game waits for.
     pub room: game_hud::hud::waiting::Room,
+    /// Whether the player just asked to open, join or resume a room, so the next gathering
+    /// `Input::Room` should navigate to `Page::Room` even if a room was already open.
+    pub awaiting_room: bool,
     pub screen_cards: super::viewing::ScreenCards,
     pub screen: Screen,
     pub music: Option<Music>,
@@ -286,6 +289,7 @@ impl Default for Features {
             saved_game: None,
             faceless: super::faceless::Faceless::default(),
             room: game_hud::hud::waiting::Room::default(),
+            awaiting_room: false,
             screen_cards: super::viewing::ScreenCards::default(),
             screen: Screen::Game,
             music: None,
