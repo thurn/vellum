@@ -20,7 +20,10 @@ MAX_AGE_DAYS = 14
 PRUNE_INTERVAL_S = 3600
 STAMP = "prune.stamp"
 # Directories under the cache root whose entries are expensive to rebuild: removed by age only.
-AGE_ONLY = ("oracles", "llvm")
+# `oracles/` is never pruned here: its top-level directory mtimes (such as `oracles/m2`) stay
+# old even while XMage and Forge read from them continuously, so evicting children by age
+# leaves the oracle installation half-deleted.
+AGE_ONLY = ("llvm",)
 # Subdirectories of `b3d/` whose children are per-run disposable outputs (rendered pictures,
 # frame traces, match comparisons, phone smoke runs, motion filmstrips).
 DISPOSABLE_DIRS = ("out", "frames", "match", "phone", "motion-film")

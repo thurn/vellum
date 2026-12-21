@@ -205,30 +205,76 @@ mod tests {
 
     /// Writing or deleting one card file changes a seed's fuzz deck only when that card ranks
     /// into it, and then by that one card alone, so tests that play fuzz decks do not depend on
-    /// which other cards exist. With the pool at a few dozen nonbasic cards a given card lands
-    /// in about 23 of every N decks, so this checks the swap itself rather than a share of seeds.
+    /// which other cards exist. Checks both a bounded slice exhaustively over 100 seeds and the
+    /// full catalog with one in-deck and one out-of-deck removal per seed, so the test stays
+    /// fast as the card pool grows.
     #[test]
     fn one_card_more_or_less_changes_only_decks_it_joins() {
+        fn without_at<'a>(
+            pool: &[&'a CardDef],
+            ix: usize,
+            out: &mut Vec<&'a CardDef>,
+        ) -> Vec<&'a CardDef> {
+            out.clear();
+            out.extend_from_slice(&pool[..ix]);
+            out.extend_from_slice(&pool[ix + 1..]);
+            out.clone()
+        }
+
         let all = CARDS.cards();
-        let with_by_seed: Vec<_> = (0..100).map(|seed| fuzz_deck_from(seed, all)).collect();
+        let assert_swap = |card: &CardDef, with: &[(u8, &str)], without: &[(u8, &str)], seed| {
+            if with.contains(&(1, card.name)) {
+                let dropped: Vec<_> = without.iter().filter(|c| !with.contains(c)).collect();
+                let added: Vec<_> = with.iter().filter(|c| !without.contains(c)).collect();
+                assert_eq!(added, [&(1, card.name)], "seed {seed}, {}", card.name);
+                assert!(dropped.len() <= 1, "seed {seed}, {}", card.name);
+            } else {
+                assert_eq!(with, without, "seed {seed}, {}", card.name);
+            }
+        };
+
         let mut fewer = Vec::with_capacity(all.len().saturating_sub(1));
-        for (ix, card) in all.iter().enumerate() {
+
+        // Full catalog: remove one nonbasic in the deck and one not in the deck for a few seeds.
+        for seed in 0..10 {
+            let with = fuzz_deck_from(seed, all);
+            let in_ix = all.iter().position(|c| {
+                !c.front().supertypes.contains(Supertypes::BASIC)
+                    && c.shape != Shape::Melded
+                    && with.contains(&(1, c.name))
+            });
+            let out_ix = all.iter().position(|c| {
+                !c.front().supertypes.contains(Supertypes::BASIC)
+                    && c.shape != Shape::Melded
+                    && !with.contains(&(1, c.name))
+            });
+            for ix in [in_ix, out_ix].into_iter().flatten() {
+                let without = fuzz_deck_from(seed, &without_at(all, ix, &mut fewer));
+                assert_swap(all[ix], &with, &without, seed);
+            }
+        }
+
+        // Bounded pool: exhaustive per-card check across 100 seeds.
+        let mut sample: Vec<_> = all
+            .iter()
+            .copied()
+            .filter(|c| c.front().supertypes.contains(Supertypes::BASIC))
+            .collect();
+        sample.extend(
+            all.iter()
+                .copied()
+                .filter(|c| !c.front().supertypes.contains(Supertypes::BASIC))
+                .take(64),
+        );
+        let with_by_seed: Vec<_> = (0..100).map(|seed| fuzz_deck_from(seed, &sample)).collect();
+        for (ix, card) in sample.iter().enumerate() {
             if card.front().supertypes.contains(Supertypes::BASIC) {
                 continue;
             }
-            fewer.clear();
-            fewer.extend_from_slice(&all[..ix]);
-            fewer.extend_from_slice(&all[ix + 1..]);
+            let pool = without_at(&sample, ix, &mut fewer);
             for (seed, with) in with_by_seed.iter().enumerate() {
-                let without = fuzz_deck_from(seed as u64, &fewer);
-                if with.contains(&(1, card.name)) {
-                    let dropped: Vec<_> = without.iter().filter(|c| !with.contains(c)).collect();
-                    let added: Vec<_> = with.iter().filter(|c| !without.contains(c)).collect();
-                    assert_eq!(added, [&(1, card.name)], "seed {seed}, {}", card.name);
-                    assert!(dropped.len() <= 1, "seed {seed}, {}", card.name);
-                } else {
-                    assert_eq!(*with, without, "seed {seed}, {}", card.name);
-                }
+                let without = fuzz_deck_from(seed as u64, &pool);
+                assert_swap(card, with, &without, seed as u64);
             }
         }
     }

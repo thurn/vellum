@@ -140,7 +140,10 @@ impl Card {
         // The gaps between actions, plus the margins above the first and below the last.
         let margins = 2.0 * ratio::AMETHYST_LIST_MARGIN;
         let spaces = (count - 1.0).max(0.0) + margins;
-        let room = (self.height - 2.0 * size::AMETHYST_HAIRLINE - reserved).max(0.0);
+        // The divider's glint star sits on the header's bottom edge and extends half its
+        // height below it; reserving that overhang keeps scrolled buttons clear of the star.
+        let overhang = f32::from(icons::BUTTON_SIDE) / 2.0;
+        let room = (self.height - 2.0 * size::AMETHYST_HAIRLINE - reserved - overhang).max(0.0);
         let list_room = room - self.height * ratio::AMETHYST_SHORT_HEADER;
         let actions_height = count * self.control_height();
         let gap = self.height * ratio::AMETHYST_ACTION_GAP;
@@ -155,6 +158,7 @@ impl Card {
             .max(0.0);
         let header = column()
             .height(top)
+            .margin([0.0, 0.0, overhang, 0.0])
             .justify_content(Justify::Center)
             .padding(inset)
             .child(

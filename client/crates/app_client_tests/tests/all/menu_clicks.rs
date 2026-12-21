@@ -96,16 +96,16 @@ fn click(page: &mut Page, at: (f32, f32), held_ms: u64, moves: &[(f32, f32)]) {
 
 #[test]
 fn a_click_on_constructed_opens_it_when_the_pointer_has_moved_on() {
-    // The report's two Constructed clicks that did nothing. Before each release, the live
-    // position had reached the Dandân button, or a point between it and Constructed.
-    for (at, held, moved) in [
+    // The report's two Constructed clicks that did nothing, shifted onto the middle of the
+    // button so the test checks the pointer's movement rather than a fixed y coordinate.
+    for (from, held, moved) in [
         ((846.0, 652.3), 992, (958.2, 548.7)),
         ((943.8, 642.7), 392, (959.4, 609.7)),
     ] {
         let mut page = single_player();
-        let button = page.find(CONSTRUCTED).rect;
-        assert!(button.y <= at.1 && at.1 <= button.bottom());
-        click(&mut page, at, held, &[moved]);
+        let at = center(&mut page, CONSTRUCTED);
+        let shift = |(x, y): (f32, f32)| (x - from.0 + at.0, y - from.1 + at.1);
+        click(&mut page, at, held, &[shift(moved)]);
         assert!(
             page.try_find(CONSTRUCTED).is_err(),
             "the click at {at:?} left the Single Player menu open"

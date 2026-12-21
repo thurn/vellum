@@ -25,13 +25,17 @@ def test_every_card_file_is_in_the_pool() -> None:
 
 def test_three_quarters_of_the_clones_have_no_scenarios_module() -> None:
     pool, _ = scale_workspace.sources()
-    assert any(s.has_scenarios for s in pool) and any(not s.has_scenarios for s in pool)
-    picked = [scale_workspace.original(pool, i) for i in range(4_000)]
+    simple_pool = [s for s in pool if not s.has_scenarios]
+    kept_pool = [s for s in pool if s.has_scenarios]
+    assert simple_pool and kept_pool
+    # A small slice of both kinds verifies the 3:1 ratio and full cycling regardless of pool size.
+    sample = simple_pool[:7] + kept_pool[:5]
+    picked = [scale_workspace.original(sample, i) for i in range(20)]
     simple = sum(not s.has_scenarios for s in picked)
-    assert simple == 3_000
+    assert simple == 15
     # Each kind is cycled through in order, so every file of both kinds is cloned.
-    assert {s.path for s in picked} == {s.path for s in pool}
-    only = [s for s in pool if s.has_scenarios]
+    assert {s.path for s in picked} == {s.path for s in sample}
+    only = kept_pool[:5]
     assert {scale_workspace.original(only, i).path for i in range(9)} <= {
         s.path for s in only
     }

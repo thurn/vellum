@@ -1318,6 +1318,9 @@ chalice-of-the-void/eye-and-temple-reduce-payments-without-changing-mana-value-f
 chalice-of-the-void/leaving-the-battlefield-after-it-triggered-it-still-counters-the-spell
 chalice-of-the-void/sacrificed-to-cast-a-spell-it-does-not-counter-that-spell
 chalice-of-the-void/with-one-counter-it-counters-brainstorm
+chameleon-colossus/leaves-the-other-green-creature-vulnerable-to-deathmark
+chameleon-colossus/with-negative-power-gets-no-bonus
+chameleon-colossus/with-negative-power-gets-no-bonus-bounced-2
 channel-reduced-theirs
 channeled-dragonfire/cast-from-the-graveyard-though-never-cast-before
 channeled-dragonfire/from-the-graveyard-tapping-a-3-power-creature-pays-2rr-and-deals-2-then-exiled
