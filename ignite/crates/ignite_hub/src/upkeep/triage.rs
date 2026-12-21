@@ -185,11 +185,13 @@ pub(crate) fn held(tx: &Transaction<'_>, ticket: &str) -> Result<usize> {
 /// The body of every triage ticket: what its worker does with each check, in order.
 pub(crate) const ORDER: &str = "Every check this ticket holds is switched off, so no tip \
 round runs it and nothing else will ever repair or remove it. Settle each one, in this order:\n\n\
-1. **Retire it** with `ignite land --retire-check <check>` if it is a stale name that no listing \
-of its family contains, or if it has caught no product bug in 30 days and another check covers \
-the same behavior. `ignite why <check>` prints its record.\n\
-2. **Rewrite it** to be faster or deterministic if it covers something no other check does.\n\
-3. **Fix the product** if its failure is a real bug.\n\n\
+1. **Retire it** with `ignite land --retire-check <check>` by default: delete the check (or \
+retire the stale name if no listing of its family contains it) unless you can name a concrete \
+product bug it catches and show why it is worth keeping. Always preserve a card's last behavioral \
+test and all protected checks. `ignite why <check>` prints its record.\n\
+2. **Fix the product** if its failure is a real product bug.\n\
+3. **Rewrite it** to be faster or deterministic only if it catches a concrete product bug worth \
+its cost and cannot be retired.\n\n\
 Run `ignite land` to verify the checks. If the fix already reached staging, the same command \
 runs the gate there without a new commit. After it restores the checks, run `ignite close`. The \
 ticket cannot close while one of its checks is still off. The comments below name each check, \

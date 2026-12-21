@@ -5453,13 +5453,15 @@ owner, whoever switched it off.
   ticket being worked.
 - Each check is held as a regression, so its ticket cannot close while it is
   still off. The worker settles each check, in this order: retire it with
-  `ignite land --retire-check` if it is a stale name that no listing of its
-  family contains, or if it has caught no product bug in 30 days and another
-  check covers the same behavior; rewrite it to be faster or deterministic if it
-  covers something no other check does; fix the product if its failure is a real
-  bug. A check goes back on only through a landing that changes the test or the
-  product, whose gate then runs and passes it. Switching it on by hand with no
-  change is not an outcome.
+  `ignite land --retire-check` by default (deleting the check or retiring the
+  stale name if no listing of its family contains it) unless they can name a
+  concrete product bug it catches and show why it is worth keeping, while
+  preserving every card's last behavioral test and all protected checks; fix
+  the product if its failure is a real product bug; rewrite it to be faster or
+  deterministic only if it catches a concrete product bug worth its cost and
+  cannot be retired. A check goes back on only through a landing that changes
+  the test or the product, whose gate then runs and passes it. Switching it on
+  by hand with no change is not an outcome.
 - `ignite flaky list` and the Checks page of the dashboard show how many
   switched-off checks have no open owner. Upkeep files a P1 alert if any has
   been unowned for an hour, since its own pass should have owned it.

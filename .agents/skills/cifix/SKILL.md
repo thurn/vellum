@@ -102,14 +102,17 @@ Its comments say who switched each one off and why, and which ones the
 weekly deletion batch proposes to retire. Settle each check, in this order,
 and record the outcome per check on the ticket:
 
-1. **Retire it** with `ignite land --retire-check <check>` if it is a stale
-   name that no listing of its family contains, such as one a renamed test
-   left behind, or if it has caught no product bug in 30 days
-   (`ignite why <check>`) and another check covers the same behavior.
-2. **Rewrite it** to be faster or deterministic, following "A check to
-   change" above, if it covers something no other check does.
-3. **Fix the product** if its failure is a real bug, following "A failure"
-   above.
+1. **Retire it** with `ignite land --retire-check <check>` by default:
+   delete the check (or retire the stale name if no listing of its family
+   contains it, such as one a renamed test left behind) unless you can
+   name a concrete product bug it catches and show why it is worth
+   keeping. Always preserve a card's last behavioral test and all
+   protected checks. `ignite why <check>` prints its record.
+2. **Fix the product** if its failure is a real product bug, following
+   "A failure" above.
+3. **Rewrite it** to be faster or deterministic, following "A check to
+   change" above, only if it catches a concrete product bug worth its
+   cost and cannot be retired.
 
 A check goes back on only through a landing that changes the test or the
 product, whose gate runs and passes it. `ignite flaky on` with no change is
