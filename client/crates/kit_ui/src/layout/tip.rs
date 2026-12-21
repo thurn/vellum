@@ -8,7 +8,7 @@
 
 use glam::Vec2;
 
-use super::{Layer, menu::fit, write::intersection, write::pressable};
+use super::{Layer, menu::fit, write::intersection};
 use crate::element::{Anchor, Display, TipSide};
 use crate::input::Rect;
 use kit_frame::frame::{
@@ -198,7 +198,7 @@ impl Layer {
         let blocked = |node: &super::Node| {
             node.id != id
                 && node.id != tip.target
-                && pressable(node)
+                && is_control(node)
                 && !siblings.iter().any(|sibling| sibling.id == node.id)
                 && !contains(node, tip.target)
                 && painted(node.id, builder).is_some_and(|rect| overlaps(rect, stands))
@@ -255,7 +255,7 @@ impl Layer {
             };
             let controls = siblings
                 .iter()
-                .filter(|child| child.id != target_id && pressable(child))
+                .filter(|child| child.id != target_id && is_control(child))
                 .filter_map(|child| painted(child.id, builder));
             let text_lines = builder.written_lines().filter_map(|(line, element)| {
                 if element.id == target_id || element.opacity <= 0.0 {
@@ -310,6 +310,12 @@ impl Layer {
             .as_ref()
             .and_then(|node| search(node, name, role))
     }
+}
+
+/// Whether a tooltip must keep clear of `node`: any enabled element with a press action or
+/// focus (such as a text field, which takes presses to focus even without a press action).
+fn is_control(node: &super::Node) -> bool {
+    node.element.enabled && (node.element.press.is_some() || node.element.focus)
 }
 
 /// The box `id` was painted in this frame, if it was.

@@ -320,3 +320,73 @@ fn a_tooltip_hides_when_it_overlaps_a_hovered_shown_card() {
         "a hovered shown card suppresses the overlapping tooltip"
     );
 }
+
+#[test]
+fn a_tooltip_hides_when_it_overlaps_a_focusable_field() {
+    use glam::{Affine3A, Vec2};
+    use kit_base::geometry::{Window, plane::ScreenPlane};
+    use kit_frame::frame::{Frame, FrameBuilder};
+    use kit_ui::element::{Anchor, TipPlacement, TipSide};
+    use kit_ui::input::Tier;
+    use kit_ui::widgets::{FieldState, field, hover_tip};
+
+    let write_with_field = |at: Vec2, enabled: bool| {
+        let mut layer = Layer::new();
+        let window = Window::default();
+        layer.resize(window);
+        let mut target = pressable("stop");
+        target.anchor = Some(Anchor::Point(Vec2::new(300.0, 200.0), Vec2::splat(0.5)));
+        let tip = hover_tip(
+            "Opponent's main 2".to_owned(),
+            "stop",
+            kit_base::data::flat::Flat::shipped().tooltip,
+            TipPlacement {
+                target: target.role,
+                side: TipSide::Below,
+            },
+        );
+        let mut filter = field(
+            "Filter...",
+            &FieldState {
+                placeholder: "Filter...".to_owned(),
+                ..FieldState::default()
+            },
+        )
+        .width(200.0)
+        .height(40.0);
+        filter.enabled = enabled;
+        filter.anchor = Some(Anchor::Point(at, Vec2::splat(0.5)));
+        // Put the field inside its own container so it is not a sibling of the target.
+        let panel = column().name("panel").child(filter);
+        layer.show(Some(
+            column()
+                .name("screen")
+                .child(target)
+                .child(panel)
+                .child(tip),
+        ));
+        layer.move_focus(true, true);
+        layer.focus_tip();
+        layer.tick(0);
+
+        let mut frame = Frame::with_capacity(64, 256, 4096);
+        let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+        let plane = ScreenPlane::new(Affine3A::IDENTITY, window, 1.0, 1.0);
+        layer.write(&mut builder, &plane, true);
+        builder.finish();
+        (frame.resolved.iter()).any(|element| frame.name(element.name) == "tooltip stop")
+    };
+
+    assert!(
+        write_with_field(Vec2::new(300.0, 500.0), true),
+        "a field away from the tooltip does not suppress it"
+    );
+    assert!(
+        !write_with_field(Vec2::new(300.0, 240.0), true),
+        "an enabled focusable field suppresses an overlapping tooltip"
+    );
+    assert!(
+        write_with_field(Vec2::new(300.0, 240.0), false),
+        "a disabled field does not suppress an overlapping tooltip"
+    );
+}
