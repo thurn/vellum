@@ -2173,7 +2173,8 @@ def test_a_tap_cost_is_what_taps_the_source_for_its_own_ability() -> None:
     assert xmage_guards.taps_itself(card(taps), "Card", "Own", 0)
 
 
-def test_a_stop_before_a_targeted_step_trigger_is_unsupported() -> None:
+@pytest.mark.parametrize("in_setup", [True, False])
+def test_a_stop_before_a_targeted_step_trigger_is_unsupported(in_setup: bool) -> None:
     # XMage asks for the target of "At the beginning of combat ... up to one target" as that
     # step begins, before the stop, where Vellum's last position is before the step.
     trigger = {
@@ -2188,11 +2189,25 @@ def test_a_stop_before_a_targeted_step_trigger_is_unsupported() -> None:
             "turn": 1,
             "active": 0,
             "step": "PrecombatMain",
-            "players": [{"battlefield": [{"card": "Bones"}]}, {"battlefield": []}],
+            "players": [
+                {"battlefield": [{"card": "Bones"}] if in_setup else []},
+                {"battlefield": []},
+            ],
         },
         "actions": [],
         "cards": {"Bones": {"faces": [{"name": "Bones", "abilities": [trigger]}]}},
     }
+    if not in_setup:
+        entry["snapshot"] = 0
+        entry["actions"] = [
+            {
+                "action": "Assert",
+                "assertion": {
+                    "assert": "PermanentState",
+                    "object": {"zone": "Battlefield", "name": "Bones"},
+                },
+            }
+        ]
     export = xmage_java.Export(card="Bones", scenario="stop", method="stop")
     writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
     with pytest.raises(card_facts.Unsupported):

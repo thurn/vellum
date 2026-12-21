@@ -913,7 +913,8 @@ public final class VellumForgeHarness {
             }
             boolean mine = head != null && isPriorityStep(head, player);
             boolean stop;
-            if (stopped || (mine && op(head).equals("answer")) || (mine && paysForItself(head))) {
+            if (stopped || mine && (op(head).equals("answer") || paysForItself(head)
+                    || head.has("tap_position") && at(head.getAsJsonObject("tap_position")))) {
                 stop = true;
             } else if (head != null && op(head).equals("resolve")) {
                 stop = active || hasChoice(player);
@@ -2508,7 +2509,8 @@ public final class VellumForgeHarness {
                 }
             }
             String modeMana = run.modeMana(player, paying);
-            if (!ordered && made.values().stream().noneMatch(tap -> tap.has("ability"))) {
+            // A sacrificed source can provide another land's reflected color before it leaves.
+            if (!ordered && made.values().stream().noneMatch(tap -> tap.has("ability") || tap.has("sacrifice"))) {
                 sources.sort(java.util.Comparator.comparingInt(card -> manaOptions(card).size()));
             }
             for (Card card : sources) {
@@ -4188,13 +4190,17 @@ public final class VellumForgeHarness {
                 return 0;
             }
             JsonObject pick = run.take(player, Set.of("TriggerOrder"), "order " + remaining);
-            if (pick == null || !pick.get("pick").getAsString().equals("Trigger")) {
-                return 0; // Legacy answers by card name keep Forge's order.
+            if (pick == null) {
+                return 0;
             }
+            boolean byCard = pick.get("pick").getAsString().equals("Card");
             String card = pick.get("card").getAsString();
             List<SpellAbility> matches = remaining.stream()
                     .filter(sa -> sa.isTrigger() && Run.named(sa.getHostCard(), card))
                     .filter(sa -> {
+                        if (byCard) {
+                            return true;
+                        }
                         var trigger = sa.getTrigger();
                         if (pick.has("keyword")) {
                             return trigger.getKeyword() != null
@@ -4214,7 +4220,7 @@ public final class VellumForgeHarness {
             SpellAbility first = matches.get(0);
             // Select the first instance when one printed ability on this source triggered
             // more than once. A selector matching different abilities is still ambiguous.
-            if (matches.stream().anyMatch(sa -> !first.getHostCard().equals(sa.getHostCard())
+            if (!byCard && matches.stream().anyMatch(sa -> !first.getHostCard().equals(sa.getHostCard())
                     || !first.getTrigger().toString().equals(sa.getTrigger().toString()))) {
                 throw new StepFailed("Different trigger abilities match " + pick + " among " + remaining);
             }

@@ -40,6 +40,29 @@ pub mod scenarios {
     const GATES: &str = Card::TalonGatesOfMadara;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The Gates can filter freshly fetched mana in the same main phase")
+            .interaction(&[Card::FloodedStrand, Card::MightyLeap])
+            .battlefield(
+                P0,
+                &[
+                    Card::FloodedStrand,
+                    Card::Mountain,
+                    GATES,
+                    Prop::GreenCreature,
+                ],
+            )
+            .hand(P0, &[Card::MightyLeap])
+            .library(P0, &[Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island])
+            .actions(&[
+                ME.activates(Card::FloodedStrand, 0),
+                Resolve,
+                ME.picks_up_to(Card::Island),
+                ME.casts(Card::MightyLeap),
+                Resolve,
+                ME.has(Zone::Graveyard, Card::MightyLeap, 1),
+                ME.has(Zone::Library, Card::Island, 1),
+            ]),
         Scenario::new("Putting the Gates onto the battlefield from hand stops an attacker")
             .at(2, P1, TurnStep::BeginningOfCombat)
             .battlefield(P0, &[Card::Plains; 4])

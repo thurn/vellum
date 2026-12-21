@@ -673,6 +673,17 @@ def export(
                             else converted
                         )
                         destination["taps"] = tapped
+                        if (
+                            converted["op"] in ("cast", "activate")
+                            and position.get("kind") == "Priority"
+                            and any(
+                                isinstance(t, dict) and "ability" in t for t in tapped
+                            )
+                        ):
+                            # Forge's affordability check can miss a filter that spends
+                            # mana made by the preceding taps. Give the recorded payment
+                            # a chance at the priority where the action was taken.
+                            converted["tap_position"] = advance_step(position)
                     paid_as_made = any(isinstance(t, dict) for t in tapped) and len(
                         tapped
                     ) == len(payment(action, actions, trace, i))

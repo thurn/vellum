@@ -1644,6 +1644,29 @@ def test_a_priced_tap_paid_from_hand_activates_the_hand_card_first() -> None:
     )
 
 
+def test_a_triggered_mana_ability_does_not_hide_a_gained_land_color() -> None:
+    # Yavimaya lets Plains tap for green and Mana Flare adds another green.
+    white_tap = {
+        "kind": "Mana",
+        "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+        "produces": {"colors": ["White"], "amount": 1},
+    }
+    yavimaya = {"kind": "Static", "changes_land_types": True}
+    cards = Cards(
+        {
+            "Plains": {"faces": [{"name": "Plains", "abilities": [white_tap]}]},
+            "Yavimaya": {"faces": [{"name": "Yavimaya", "abilities": [yavimaya]}]},
+        }
+    )
+    spell: Json = {"action": "Cast", "player": 0, "card": "Spell", "costs": 0}
+    actions: list[Json] = [spell, {"action": "Resolve"}]
+    made = {"source": "Plains", "color": "Green", "amount": 1, "restricted": False}
+    trace: list[Json] = [{}, {"taps": ["Plains"], "mana": [made, made]}]
+    assert forge.taps(spell, actions, trace, 0, cards, {"Plains"}) == [
+        {"card": "Plains", "color": "G", "restricted": False}
+    ]
+
+
 def test_a_land_with_no_recorded_price_taps_for_its_gained_land_type() -> None:
     # Under Yavimaya, Cradle of Growth, Talon Gates of Madara is a Forest. Its {G} matches the
     # text of "{1}, {T}: Add one mana of any color", but the trace records no price for the

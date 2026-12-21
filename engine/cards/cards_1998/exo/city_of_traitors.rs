@@ -40,6 +40,20 @@ pub mod scenarios {
         Scenario::new("playing the land itself does not sacrifice it")
             .hand(P0, &[CITY])
             .actions(&[ME.plays(CITY), ME.controls(CITY, 1)]),
+        Scenario::new("Putting surveil on the stack first sacrifices the City before surveilling")
+            .interaction(&[Card::UndercitySewers])
+            .battlefield(P0, &[CITY])
+            .hand(P0, &[Card::UndercitySewers])
+            .library(P0, &[Card::Island, Card::Plains])
+            .actions(&[
+                ME.plays(Card::UndercitySewers),
+                ME.chooses(DecisionKind::TriggerOrder, Card::UndercitySewers),
+                Resolve,
+                ME.has(Zone::Graveyard, CITY, 1),
+                Resolve,
+                ME.picks_up_to(Card::Island),
+                ME.has(Zone::Graveyard, Card::Island, 1),
+            ]),
         // "Another land played" means the special action: Show and Tell puts a land onto the
         // battlefield without playing it, so the trigger does not fire.
         Scenario::new("a land put onto the battlefield by Show and Tell does not sacrifice it")

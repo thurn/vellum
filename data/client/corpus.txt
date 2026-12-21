@@ -1422,6 +1422,7 @@ circle-of-protection-red/stops-their-end
 city-of-traitors/a-land-put-onto-the-battlefield-by-show-and-tell-does-not-sacrifice-it
 city-of-traitors/playing-a-second-land-sacrifices-it
 city-of-traitors/playing-the-land-itself-does-not-sacrifice-it
+city-of-traitors/putting-surveil-on-the-stack-first-sacrifices-the-city-before-surveilling
 citys-blessing-both
 clever-impersonator/copies-transformed-jace
 clever-impersonator/copies-transformed-jace-0
@@ -5150,6 +5151,7 @@ redirect/changes-one-target-of-a-spell-and-keeps-the-other-4
 reflecting-pool/ignores-the-restriction-on-a-lands-mana-ability
 reflecting-pool/makes-unrestricted-mana-of-a-type-cavern-of-souls-makes
 reflecting-pool/reads-a-lands-ability-whose-cost-cannot-be-paid
+reflecting-pool/taps-before-its-only-blue-source-is-sacrificed
 reflecting-pool/under-blood-moon-is-a-mountain
 reflecting-pool/with-a-tundra-makes-white-or-blue
 reki-the-history-of-kamigawa/generated-1-cast-from-hand
@@ -6086,6 +6088,7 @@ talon-gates-of-madara/phasing-thought-knot-seer-triggers-neither-of-its-abilitie
 talon-gates-of-madara/putting-the-gates-onto-the-battlefield-from-hand-stops-an-attacker
 talon-gates-of-madara/putting-the-gates-onto-the-battlefield-from-hand-stops-an-attacker-1
 talon-gates-of-madara/putting-the-gates-onto-the-battlefield-from-hand-stops-an-attacker-ways-1
+talon-gates-of-madara/the-gates-can-filter-freshly-fetched-mana-in-the-same-main-phase
 talon-gates-of-madara/the-hand-ability-leaves-the-normal-land-play-available
 tamiyo-inquisitive-student/2-shrinks-creatures-that-attack-her-controller-until-her-controllers-next-turn
 tamiyo-inquisitive-student/3-returns-a-card-that-is-not-green-without-adding-mana

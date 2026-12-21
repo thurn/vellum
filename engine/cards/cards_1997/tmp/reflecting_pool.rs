@@ -76,5 +76,24 @@ pub mod scenarios {
                 ME.tapped(Card::ReflectingPool, 1),
                 ME.tapped(Card::FloodfarmVerge, 1),
             ]),
+        Scenario::new("Reflecting Pool taps before its only blue source is sacrificed")
+            .interaction(&[Card::SvyeluniteTemple, Card::JaceWielderOfMysteries])
+            .battlefield(
+                P0,
+                &[
+                    Card::ReflectingPool,
+                    Card::SvyeluniteTemple,
+                    Card::Forest,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::JaceWielderOfMysteries])
+            .actions(&[
+                ME.casts(Card::JaceWielderOfMysteries),
+                Resolve,
+                ME.controls(Card::JaceWielderOfMysteries, 1),
+                ME.tapped(Card::ReflectingPool, 1),
+                ME.has(Zone::Graveyard, Card::SvyeluniteTemple, 1),
+            ]),
     ];
 }

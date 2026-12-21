@@ -399,6 +399,23 @@ def taps(
                 {"card": name, "color": color, "restricted": made["restricted"]}
             )
         elif (
+            land_types_change
+            and name in lands
+            and produced
+            and (made_color := produced[0]["color"]) != "Colorless"
+            and all(
+                m["color"] == made_color
+                and m.get("amount", 1) == 1
+                and not m["restricted"]
+                for m in produced
+            )
+            and cards.made_text(name, produced[0]) is None
+        ):
+            # A land can tap for the mana of a gained basic land type (CR 305.6).
+            # Name the color even when a triggered mana ability adds another of it.
+            color = SYMBOLS[cast(str, made_color)].strip("{}")
+            tapped.append({"card": name, "color": color, "restricted": False})
+        elif (
             cards.taps_for_one_mana(name)
             # Replay a single fixed-output tap when the trace confirms what it made.
             # Forge can float extra mana if its AI chooses a different set of sources.
@@ -413,13 +430,6 @@ def taps(
             )
         ):
             tapped.append(name)
-        elif land_types_change and name in lands and len(produced) == 1:
-            # A land with a printed mana ability can still tap for a basic land
-            # type's mana (CR 305.6). Name the color so Forge uses the gained ability.
-            made = produced[0]
-            color = SYMBOLS[cast(str, made["color"])].strip("{}")
-            if color != "C" and made.get("amount", 1) == 1 and not made["restricted"]:
-                tapped.append({"card": name, "color": color, "restricted": False})
     return tapped
 
 

@@ -96,11 +96,11 @@ def refuse_tapped_by_xmage(exporter: Exporter, who: str, card: str) -> None:
 
 
 def refuse_targeted_step_trigger(exporter: Exporter, step: str) -> None:
-    """Refuses a stop at a step that a permanent of the setup has a targeted trigger for.
+    """Refuses a stop at a step that a permanent in play has a targeted trigger for.
     XMage puts that trigger on the stack, and asks its controller for the target, as the
     step begins, before it stops there, where Vellum's last position is before the step.
     The script has no target for it ("Missing TARGET def")."""
-    permanent = targeted_trigger_at(exporter, step)
+    permanent = targeted_trigger_at(exporter, step, include_snapshot=True)
     if permanent is not None:
         raise Unsupported(
             f"a stop at {step}, which {permanent}'s targeted trigger begins"
@@ -142,22 +142,33 @@ def refuse_targeted_start_trigger(exporter: Exporter) -> None:
         )
 
 
-def targeted_trigger_at(exporter: Exporter, step: str) -> str | None:
-    """The name of a permanent of the setup with a targeted trigger at the beginning of
+def targeted_trigger_at(
+    exporter: Exporter, step: str, *, include_snapshot: bool = False
+) -> str | None:
+    """The name of a permanent with a targeted trigger at the beginning of
     `step`: a step trigger of that step, or a main phase trigger when it is a main phase.
     """
     main = step in ("PrecombatMain", "PostcombatMain")
-    for seat in cast(list[Json], exporter.setup["players"]):
-        for permanent in cast(list[Json], seat.get("battlefield", [])):
-            for a in exporter.cards.abilities(
-                cast(str, permanent["card"]), cast(int, permanent.get("face", 0))
+    permanents = [
+        (cast(str, permanent["card"]), cast(int, permanent.get("face", 0)))
+        for seat in cast(list[Json], exporter.setup["players"])
+        for permanent in cast(list[Json], seat.get("battlefield", []))
+    ]
+    snapshot = cast("int | None", exporter.entry.get("snapshot"))
+    if include_snapshot and snapshot is not None:
+        for action in exporter.actions[snapshot:]:
+            assertion = cast(Json, action.get("assertion", {}))
+            if assertion.get("assert") == "PermanentState":
+                permanent = cast(Json, assertion["object"])
+                permanents.append((cast(str, permanent["name"]), 0))
+    for name, face in permanents:
+        for a in exporter.cards.abilities(name, face):
+            if a["kind"] != "Triggered" or not a.get("targets"):
+                continue
+            if (a.get("trigger") == "Step" and a.get("trigger_step") == step) or (
+                a.get("trigger") == "MainPhase" and main
             ):
-                if a["kind"] != "Triggered" or not a.get("targets"):
-                    continue
-                if (a.get("trigger") == "Step" and a.get("trigger_step") == step) or (
-                    a.get("trigger") == "MainPhase" and main
-                ):
-                    return cast(str, permanent["card"])
+                return name
     return None
 
 
