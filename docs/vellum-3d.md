@@ -1537,9 +1537,9 @@ loads nothing from outside and has no analytics. The invite code stays in the
 URL fragment, so the Worker never receives it. The page's script checks that the
 code is 46 base64url characters, tries `vellum://j/<code>` once, and shows an
 Open in Vellum link, the code with a Copy button, and install instructions
-linking to `https://releases.playvellum.com`. `just worker deploy join`
-uploads it to `workers.dev` and adds the route `playvellum.com/j*`. When the API
-token gets HTTP 403 on routes, the command says which permission to add (Zone |
+linking to `https://releases.playvellum.com`. `just worker deploy join` uploads
+it to `workers.dev` and adds the route `playvellum.com/j*`. When the API token
+gets HTTP 403 on routes, the command says which permission to add (Zone |
 Workers Routes | Edit) and still succeeds.
 
 ## Telemetry and consent
