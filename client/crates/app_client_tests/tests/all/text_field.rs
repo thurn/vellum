@@ -3,8 +3,8 @@
 //! table a bug report froze.
 
 use app_client::Input;
-use app_client::command::Request;
-use app_client::driver::{Duration, KeyChord, Moment, Page, Recording};
+use app_client::command::{Request, SessionCommand};
+use app_client::driver::{Duration, KeyChord, Moment, OPEN, Page, Recording};
 use game_probe::story::{Body, Story};
 use glam::Vec2;
 use kit_base::tokens::color;
@@ -12,7 +12,8 @@ use kit_frame::frame::Material;
 use kit_probe::agent::Rule;
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{
-    Button, Key, KeyCode, KeyPhase, Modifiers, Pointer, PointerKind, PointerPhase, Size, TextChange,
+    Button, Insets, Key, KeyCode, KeyPhase, Modifiers, Pointer, PointerKind, PointerPhase, Size,
+    TextChange,
 };
 use vellum_protocol::ipc::FixtureMessage;
 use vellum_protocol::protocol::Side;
@@ -323,5 +324,210 @@ fn typing_over_a_reported_table_shows_each_character_next_frame_and_nothing_else
     assert!(
         table_draws(&mut page) == table,
         "the table under the report stays as it froze"
+    );
+}
+
+/// The iPad landscape window and safe-area insets recorded when tapping Submit required two taps.
+const IPAD_WINDOW: Size = Size {
+    width: 1180.0,
+    height: 820.0,
+};
+const IPAD_RESTING_BOTTOM: f32 = 25.0;
+const IPAD_KEYBOARD_BOTTOM: f32 = 422.0;
+
+fn touch(phase: PointerPhase, point: Vec2) -> Input {
+    Input::Device(DeviceInput::Pointer(Pointer {
+        id: 1,
+        kind: PointerKind::Touch,
+        phase,
+        position: point,
+        button: Button::Primary,
+        wheel: Vec2::ZERO,
+        modifiers: Modifiers::default(),
+    }))
+}
+
+fn set_bottom_inset(page: &mut Page, bottom: f32) {
+    page.give_input(Input::Device(DeviceInput::Surface {
+        size: IPAD_WINDOW,
+        scale: 2.0,
+        safe_area: Insets {
+            bottom,
+            ..Insets::default()
+        },
+    }));
+    page.frame();
+}
+
+/// Opens the bug report over the Settings menu at the iPad landscape dimensions and keyboard
+/// safe-area insets recorded when tapping Submit required two taps.
+fn ipad_bug_report_with_keyboard() -> Page {
+    let messages = vec![FixtureMessage::Event {
+        event: OPEN.to_owned(),
+        payload: "start".into(),
+    }];
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(messages).into(),
+        Side::YOU,
+        IPAD_WINDOW,
+    )
+    .unwrap()
+    .with_scale(2.0)
+    .with_safe_area(Insets {
+        bottom: IPAD_RESTING_BOTTOM,
+        ..Insets::default()
+    });
+    page.still();
+    page.press("button \"Settings\"");
+    page.still();
+    page.chord("Cmd+B");
+    page.still();
+    page.key(KeyCode::Space);
+    page.still();
+    page.type_text(FIELD, "Why do I need to hit submit twice");
+    set_bottom_inset(&mut page, IPAD_KEYBOARD_BOTTOM);
+    requests(&mut page);
+    page
+}
+
+/// Tapping a button while an iOS on-screen keyboard is open must not dismiss the keyboard on
+/// Touch Down: iOS shrinks the bottom safe-area inset on `EndTextEntry`, shifting the dialog
+/// down before Touch Up arrives at the original tap point.
+#[test]
+fn tapping_submit_with_the_ios_keyboard_open_submits_on_the_first_tap() {
+    let mut page = ipad_bug_report_with_keyboard();
+    let submit = page.find("button \"Submit\"").rect().centre();
+
+    page.give_input(touch(PointerPhase::Down, submit));
+    let down_requests = requests(&mut page);
+    if down_requests
+        .iter()
+        .any(|request| matches!(request, Request::EndTextEntry))
+    {
+        // Simulate iOS's `UIResponder.keyboardWillHideNotification` arriving before Touch Up.
+        set_bottom_inset(&mut page, IPAD_RESTING_BOTTOM);
+    }
+    page.give_input(touch(PointerPhase::Up, submit));
+    let up_requests = requests(&mut page);
+
+    assert!(
+        up_requests
+            .iter()
+            .any(|request| matches!(request, Request::SaveBug { description, .. } if description == "Why do I need to hit submit twice")),
+        "first tap on Submit must save the report; down={down_requests:?}, up={up_requests:?}"
+    );
+    assert!(
+        up_requests
+            .iter()
+            .any(|request| matches!(request, Request::EndTextEntry)),
+        "submitting must still end text entry on release; up={up_requests:?}"
+    );
+}
+
+#[test]
+fn pressing_submit_and_dragging_off_cancels_the_press() {
+    let mut page = ipad_bug_report_with_keyboard();
+    let submit = page.find("button \"Submit\"").rect().centre();
+    let outside = Vec2::new(100.0, 100.0);
+
+    page.give_input(touch(PointerPhase::Down, submit));
+    let down_requests = requests(&mut page);
+    page.give_input(touch(PointerPhase::Move, outside));
+    page.give_input(touch(PointerPhase::Up, outside));
+    let up_requests = requests(&mut page);
+
+    assert!(
+        !down_requests
+            .iter()
+            .chain(up_requests.iter())
+            .any(|request| matches!(request, Request::SaveBug { .. })),
+        "dragging off Submit before lifting must cancel the press"
+    );
+    assert!(
+        !down_requests
+            .iter()
+            .chain(up_requests.iter())
+            .any(|request| matches!(request, Request::EndTextEntry)),
+        "cancelling a press by dragging off must keep the description field focused"
+    );
+}
+
+#[test]
+fn tapping_outside_the_text_field_dismisses_the_keyboard() {
+    let mut page = ipad_bug_report_with_keyboard();
+    let outside = Vec2::new(100.0, 100.0);
+
+    page.give_input(touch(PointerPhase::Down, outside));
+    page.give_input(touch(PointerPhase::Up, outside));
+    let tapped = requests(&mut page);
+
+    assert!(
+        tapped
+            .iter()
+            .any(|request| matches!(request, Request::EndTextEntry)),
+        "tapping a non-button area outside the text field must end text entry; requests={tapped:?}"
+    );
+    assert!(
+        !tapped
+            .iter()
+            .any(|request| matches!(request, Request::SaveBug { .. })),
+        "tapping outside must not submit the report"
+    );
+}
+
+#[test]
+fn tapping_join_with_the_ios_keyboard_open_joins_on_the_first_tap() {
+    let messages = vec![
+        FixtureMessage::Event {
+            event: OPEN.to_owned(),
+            payload: "start".into(),
+        },
+        FixtureMessage::response("join", &()),
+    ];
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(messages).into(),
+        Side::YOU,
+        IPAD_WINDOW,
+    )
+    .unwrap()
+    .with_scale(2.0)
+    .with_safe_area(Insets {
+        bottom: IPAD_RESTING_BOTTOM,
+        ..Insets::default()
+    });
+    page.still();
+    page.press("button \"Multiplayer\"");
+    page.still();
+    page.type_text("field \"invite\"", "424242");
+    set_bottom_inset(&mut page, IPAD_KEYBOARD_BOTTOM);
+    requests(&mut page);
+    page.take_commands();
+
+    let join = page.find("button \"Join\"").rect().centre();
+    page.give_input(touch(PointerPhase::Down, join));
+    let down_requests = requests(&mut page);
+    if down_requests
+        .iter()
+        .any(|request| matches!(request, Request::EndTextEntry))
+    {
+        set_bottom_inset(&mut page, IPAD_RESTING_BOTTOM);
+    }
+    page.give_input(touch(PointerPhase::Up, join));
+    let up_requests = requests(&mut page);
+    let commands = page.take_commands();
+
+    assert!(
+        commands.iter().any(
+            |command| matches!(command, SessionCommand::Join { invite, .. } if invite == "424242")
+        ),
+        "first tap on Join must send Join; down={down_requests:?}, up={up_requests:?}, commands={commands:?}"
+    );
+    assert!(
+        up_requests
+            .iter()
+            .any(|request| matches!(request, Request::EndTextEntry)),
+        "joining must still end text entry on release; up={up_requests:?}"
     );
 }

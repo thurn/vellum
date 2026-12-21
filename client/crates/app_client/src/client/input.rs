@@ -552,28 +552,36 @@ impl Client {
         true
     }
 
+    fn flat_focus(&self, point: &ScenePoint) -> Option<ElementId> {
+        let flat = point.flat.as_ref()?;
+        if flat.focus || (self.menu_location().is_some() && point.action().is_some()) {
+            Some(flat.id)
+        } else if self.menu_location().is_none() {
+            flat.scroller.map(|(id, _)| id)
+        } else {
+            None
+        }
+    }
+
     /// Applies the captured press to the screen control that owns it.
     pub(super) fn press_flat(&mut self, point: &ScenePoint) {
         let pointer = &point.pointer;
         match pointer.phase {
             PointerPhase::Down if pointer.button == Button::Primary => {
-                let Some(flat) = &point.flat else {
+                // Keep text-field focus while an enabled control is pressed: moving focus on
+                // Down emits `EndTextEntry`, which hides a mobile keyboard and shrinks the
+                // bottom safe area before Up arrives, shifting the control away from the finger.
+                if self.layer.edited_id().is_some() && point.action().is_some() {
                     return;
-                };
-                let focus =
-                    if flat.focus || (self.menu_location().is_some() && point.action().is_some()) {
-                        Some(flat.id)
-                    } else if self.menu_location().is_none() {
-                        flat.scroller.map(|(id, _)| id)
-                    } else {
-                        None
-                    };
-                if let Some(id) = focus {
+                }
+                if let Some(id) = self.flat_focus(point) {
                     self.layer.focus(Some(id));
                     if self.layer.edited_id() == Some(id) {
                         self.routes.control = Control::Field(id);
                         self.press_field(pointer);
                     }
+                } else if self.layer.edited_id().is_some() {
+                    self.layer.focus(None);
                 }
             }
             PointerPhase::Move if self.editing_pointer(point) => {
@@ -585,6 +593,9 @@ impl Client {
                     && let Some(action) = point.action()
                     && Some(action) == self.routes.action.as_ref()
                 {
+                    if let Some(id) = self.flat_focus(point) {
+                        self.layer.focus(Some(id));
+                    }
                     self.dispatch(action);
                 }
             }
