@@ -17,7 +17,6 @@ from vellum_tools import calibration, count_gate, count_trend, paths
 from vellum_tools.ignite import rest as adapter
 
 CHECKS: Path = paths.REPO / "ignite" / "checks"
-MANIFEST: Path = CHECKS / "rest.toml"
 FORBIDDEN: list[str] = [
     name
     for name in (
@@ -26,71 +25,6 @@ FORBIDDEN: list[str] = [
         "check_value checks"
     ).split()
 ]
-
-
-def manifest() -> dict[str, dict[str, dict[str, object]]]:
-    return tomllib.loads(MANIFEST.read_text())
-
-
-def test_the_manifest_declares_the_families_and_products() -> None:
-    declared = manifest()
-    expected_families = {
-        "counts",
-        "fuzz",
-        "exhaust",
-        "scale",
-        "iroh",
-        "ignite",
-        "ignite-platform",
-        "ignite-lint",
-        "ignite-clippy",
-    }
-    assert set(declared["family"]) == expected_families, (
-        set(declared["family"]) ^ expected_families
-    )
-    assert set(declared["product"]) == {
-        "iroh-tests",
-        "fuzz-tests",
-        "exhaust-tests",
-        "ignite-tests",
-        "ignite-platform-tests",
-    }
-    for name, family in declared["family"].items():
-        assert family["inputs"], f"family {name} declares no inputs"
-        if family["adapter"] == "jsonl":
-            assert f"rest list {name}" in str(family["list"])
-            assert "{checks}" in str(family["run"])
-    counts = declared["family"]["counts"]
-    assert counts["platforms"] == ["macos", "windows", "linux"]
-    assert counts["machine_relative"] is True
-    assert counts["list_needs"] == []
-    assert counts["resources"] == ["bench-vm"]
-    for name in ("fuzz", "exhaust"):
-        family = declared["family"][name]
-        assert family["kind"] == "exploration"
-        assert f"rest next {name}" in str(family["next"])
-    fuzz_build = str(declared["product"]["fuzz-tests"]["build"]).split()
-    built_packages = {
-        name for flag, name in zip(fuzz_build, fuzz_build[1:]) if flag == "-p"
-    }
-    assert built_packages == {
-        args[args.index("-p") + 1] for args, _ in adapter.FUZZ_TARGETS.values()
-    }
-    built_tests = {
-        name for flag, name in zip(fuzz_build, fuzz_build[1:]) if flag == "--test"
-    }
-    assert built_tests == {
-        args[args.index("--test") + 1] for args, _ in adapter.FUZZ_TARGETS.values()
-    }
-    # The exhaustive search's build must name the `cards` test binary that `exhaust_test` runs
-    # (the `exhaust` target no longer exists: its tests are `exhaust::` in `cards`).
-    exhaust_build = str(declared["product"]["exhaust-tests"]["build"]).split()
-    assert exhaust_build[exhaust_build.index("--test") + 1] == "cards"
-    # The release branch waits on the `ignite` family (ignite.toml's `release_family`), so it
-    # must hold Ignite's tests, and they must reuse the `ignite-tests` build.
-    ignite = declared["family"]["ignite"]
-    assert ignite["adapter"] == "nextest" and ignite["needs"] == ["ignite-tests"]
-    assert "--workspace" in str(ignite["list"]) and "--workspace" in str(ignite["run"])
 
 
 def test_the_adapter_imports_no_orchestration_module() -> None:

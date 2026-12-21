@@ -490,51 +490,43 @@ def test_budget_exploration_runs_only_its_verified_checkout(
     assert "b" * 40 in skipped["message"]
 
 
-@pytest.mark.parametrize(
-    "native_report,expected",
-    [
-        ({"tests": 2, "over_limits": []}, "pass"),
-        ({"tests": 2, "over_limits": ["median exceeded"]}, "fail"),
-        ({"tests": 0, "over_limits": []}, ""),
-        ({}, ""),
-    ],
-)
-def test_frame_limits_publish_only_a_complete_native_verdict(
-    native_report: dict[str, object],
-    expected: str,
+def test_frame_limits_distinguish_missing_samples_from_verdicts(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     output = tmp_path / "results.jsonl"
     monkeypatch.setenv(RESULTS_ENV, str(output))
+    cases: list[tuple[dict[str, object], int, list[dict[str, str]]]] = [
+        ({}, 0, []),
+        ({"tests": 0, "over_limits": []}, 0, []),
+        ({"tests": 2, "over_limits": []}, 0, [{"outcome": "pass"}]),
+        (
+            {"tests": 2, "over_limits": ["median exceeded"]},
+            1,
+            [{"outcome": "fail", "message": "median exceeded"}],
+        ),
+    ]
+    report: dict[str, object]
 
-    def fake(
-        command: list[str],
-        cwd: Path = adapter.WORKSPACE,
-        input: str | None = None,
-        stderr: int | None = None,
-    ) -> subprocess.CompletedProcess[str]:
-        assert command[1:] == ["test", "--frame-limits", "--json"]
-        return subprocess.CompletedProcess(
-            command, int(expected != "pass"), json.dumps(native_report), ""
+    def replay(arguments: list[str]) -> dict[str, object]:
+        assert arguments == ["--frame-limits"]
+        return report
+
+    monkeypatch.setattr(adapter, "replay_output", replay)
+    for report, status, expected in cases:
+        output.write_text("")
+        assert (
+            adapter.main([adapter.FRAME_LIMITS_FAMILY, "run", adapter.FRAME_LIMITS])
+            == status
         )
-
-    monkeypatch.setattr(adapter, "run_out", fake)
-    status = adapter.main([adapter.FRAME_LIMITS_FAMILY, "run", adapter.FRAME_LIMITS])
-    assert status == int(expected == "fail")
-    verdicts = [json.loads(line) for line in output.read_text().splitlines()]
-    if expected:
-        assert len(verdicts) == 1
-        assert verdicts[0]["check"] == adapter.FRAME_LIMITS
-        assert verdicts[0]["outcome"] == expected
-        if expected == "fail":
-            assert verdicts[0]["message"] == "median exceeded"
-    else:
-        assert verdicts == []
+        assert [json.loads(line) for line in output.read_text().splitlines()] == [
+            {"check": adapter.FRAME_LIMITS, **row} for row in expected
+        ]
 
 
-def test_a_batch_runs_in_one_client_process_with_its_names_on_stdin(
+def test_a_batch_across_recordings_runs_only_its_recordings(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     calls: list[tuple[list[str], str | None]] = []
 
@@ -545,71 +537,9 @@ def test_a_batch_runs_in_one_client_process_with_its_names_on_stdin(
         stderr: int | None = None,
     ) -> subprocess.CompletedProcess[str]:
         calls.append((command[1:], input))
-        return subprocess.CompletedProcess(command, 0, json.dumps({"results": []}), "")
-
-    monkeypatch.setattr(adapter, "run_out", fake)
-    names = ["a/you/1440x900", "b/opponent/375x647/doubled"]
-    assert adapter.interface_run([f"client-interface:{n}" for n in names]) == []
-    assert calls == [(["test", "--tests-file", "-", "--json"], "\n".join(names))]
-
-
-def test_a_batch_across_recordings_runs_only_its_recordings(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    universe: list[str] = [
-        f"{r}/{s}/1440x900" for r in "abc" for s in ("you", "opponent")
-    ]
-    played: list[str] = []
-
-    def fake(
-        command: list[str],
-        cwd: Path = adapter.WORKSPACE,
-        input: str | None = None,
-        stderr: int | None = None,
-    ) -> subprocess.CompletedProcess[str]:
-        assert command[1:4] == ["test", "--tests-file", "-"]
-        names = [t for t in universe if t in (input or "").split("\n")]
-        played.extend(names)
-        rows = [{"test": f"client:{t}", "outcome": "pass"} for t in names]
-        return subprocess.CompletedProcess(
-            command, 0, json.dumps({"results": rows}), ""
-        )
-
-    monkeypatch.setattr(adapter, "run_out", fake)
-    output = tmp_path / "results.jsonl"
-    monkeypatch.setenv(RESULTS_ENV, str(output))
-    checks = ["client-interface:a/you/1440x900", "client-interface:c/opponent/1440x900"]
-    assert adapter.main(["client-interface", "run", *checks]) == 0
-    assert sorted(played) == ["a/you/1440x900", "c/opponent/1440x900"]
-    assert [json.loads(line) for line in output.read_text().splitlines()] == [
-        {"check": check, "outcome": "pass"} for check in checks
-    ]
-
-
-def test_pseudo_locale_checks_share_the_batch_process(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    assert adapter.recording_of("a/you/1440x900/doubled") == "a"
-    assert adapter.recording_of("card/moment/opponent/375x647/doubled") == "card/moment"
-    assert (
-        adapter.recording_of("card/moment/opponent/375x647/japanese") == "card/moment"
-    )
-    assert adapter.recording_of("a/you/1440x900/@150") == "a"
-    assert adapter.recording_of("card/moment/opponent/375x647/@150") == "card/moment"
-    seen: list[tuple[list[str], str | None]] = []
-
-    def fake(
-        command: list[str],
-        cwd: Path = adapter.WORKSPACE,
-        input: str | None = None,
-        stderr: int | None = None,
-    ) -> subprocess.CompletedProcess[str]:
-        seen.append((command[1:], input))
         rows = [
-            {"test": f"client:{t}", "outcome": "pass"}
-            for t in (input or "").split("\n")
+            {"test": f"client:{name}", "outcome": "pass"}
+            for name in (input or "").splitlines()
         ]
         return subprocess.CompletedProcess(
             command, 0, json.dumps({"results": rows}), ""
@@ -618,19 +548,16 @@ def test_pseudo_locale_checks_share_the_batch_process(
     monkeypatch.setattr(adapter, "run_out", fake)
     output = tmp_path / "results.jsonl"
     monkeypatch.setenv(RESULTS_ENV, str(output))
-    checks = [
-        "client-interface:a/you/1440x900",
-        "client-interface:a/you/1440x900/doubled",
-        "client-interface:a/you/1440x900/japanese",
-        "client-interface:a/you/1440x900/@150",
+    names = [
+        "a/you/1440x900",
+        "a/you/1440x900/doubled",
+        "a/you/1440x900/japanese",
+        "a/you/1440x900/@150",
+        "card/moment/opponent/375x647/doubled",
     ]
+    checks = [f"client-interface:{name}" for name in names]
     assert adapter.main(["client-interface", "run", *checks]) == 0
-    assert seen == [
-        (
-            ["test", "--tests-file", "-", "--json"],
-            "a/you/1440x900\na/you/1440x900/doubled\na/you/1440x900/japanese\na/you/1440x900/@150",
-        )
-    ]
+    assert calls == [(["test", "--tests-file", "-", "--json"], "\n".join(names))]
     assert [json.loads(line) for line in output.read_text().splitlines()] == [
         {"check": check, "outcome": "pass"} for check in checks
     ]

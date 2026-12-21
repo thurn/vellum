@@ -591,67 +591,61 @@ fi
 cp "$file" "$R2_TEST_BUCKET/$key"
 """)
     wrangler.chmod(0o755)
-    curl = commands / "curl"
-    curl.write_text("""#!/bin/sh
-set -eu
-while [ "$#" -gt 1 ]; do
+    shell_fixture: Path = tmp_path / "mirror-functions.sh"
+    shell_fixture.write_text("""curl() {
+  local output key
+  while [ "$#" -gt 1 ]; do
+    case "$1" in
+      --output) output=$2; shift 2 ;;
+      --header|--max-time|--write-out) shift 2 ;;
+      --silent|--show-error) shift ;;
+      *) return 2 ;;
+    esac
+  done
   case "$1" in
-    --output) output=$2; shift 2 ;;
-    --header|--max-time|--write-out) shift 2 ;;
-    --silent|--show-error) shift ;;
-    *) exit 2 ;;
+    "$R2_TEST_URL/"*) key=${1#"$R2_TEST_URL/"} ;;
+    *) return 2 ;;
   esac
-done
-case "$1" in
-  "$R2_TEST_URL/"*) key=${1#"$R2_TEST_URL/"} ;;
-  *) exit 2 ;;
-esac
-case "$R2_TEST_READ:$key" in
-  missing:*.parts) printf 404; exit 0 ;;
-  stale:*.parts) printf 'stale part list\\n' > "$output"; printf 200; exit 0 ;;
-  unavailable:cloud-target-recent-v1.txt) printf 503; exit 0 ;;
-esac
-if [ -f "$R2_TEST_BUCKET/$key" ]; then
-  cp "$R2_TEST_BUCKET/$key" "$output"
-  printf 200
-else
-  printf 404
-fi
+  case "$R2_TEST_READ:$key" in
+    missing:*.parts) printf 404; return ;;
+    stale:*.parts) printf 'stale part list\\n' > "$output"; printf 200; return ;;
+    unavailable:cloud-target-recent-v1.txt) printf 503; return ;;
+  esac
+  if [ -f "$R2_TEST_BUCKET/$key" ]; then
+    cp "$R2_TEST_BUCKET/$key" "$output" || return
+    printf 200
+  else
+    printf 404
+  fi
+}
 """)
-    curl.chmod(0o755)
+    trace: Path = tmp_path / "upload.log"
 
     def upload(
         name: str, *, read: str = "", failed_put: str = "", succeeds: bool = True
     ) -> None:
-        try:
-            result = subprocess.run(
-                # `-x` traces each command to stderr, so a hang's `TimeoutExpired` carries the last
-                # command the script started instead of an empty output.
-                ["bash", "-x", str(script), str(artifact), name],
-                env={
-                    **os.environ,
-                    "PATH": f"{commands}{os.pathsep}{os.environ['PATH']}",
-                    "R2_TEST_BUCKET": str(bucket),
-                    "R2_TEST_URL": mirror_url,
-                    "R2_TEST_FAILED_PUT": failed_put,
-                    "R2_TEST_READ": read,
-                },
-                capture_output=True,
-                text=True,
-                # The script finishes in well under a second. This only ends a hang: on a loaded
-                # machine the many small processes it starts can take far longer than 10 seconds,
-                # and a slow run must not fail.
-                timeout=120,
-            )
-        except subprocess.TimeoutExpired as hang:
-            # `subprocess` hands back the partial stderr of a timed-out run as bytes even with
-            # `text=True`. Name the last commands the `-x` trace shows in the failure itself.
-            partial = hang.stderr or b""
-            if isinstance(partial, bytes):
-                partial = partial.decode(errors="replace")
-            tail = "\n".join(partial.splitlines()[-20:])
-            pytest.fail(f"r2_put.sh {name} hung. Its last traced commands:\n{tail}")
-        assert (result.returncode == 0) == succeeds, result.stdout + result.stderr
+        with trace.open("w") as log:
+            try:
+                result = subprocess.run(
+                    ["bash", "-x", str(script), str(artifact), name],
+                    env={
+                        "PATH": f"{commands}{os.pathsep}{os.defpath}",
+                        "BASH_ENV": str(shell_fixture),
+                        "TMPDIR": str(tmp_path),
+                        "R2_TEST_BUCKET": str(bucket),
+                        "R2_TEST_URL": mirror_url,
+                        "R2_TEST_FAILED_PUT": failed_put,
+                        "R2_TEST_READ": read,
+                    },
+                    # Write the trace directly so background uploads never hold a capture pipe open.
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    timeout=120,
+                )
+            except subprocess.TimeoutExpired:
+                tail = "\n".join(trace.read_text().splitlines()[-20:])
+                pytest.fail(f"r2_put.sh {name} hung. Its last traced commands:\n{tail}")
+        assert (result.returncode == 0) == succeeds, trace.read_text()
 
     commits = [f"{number:040x}" for number in range(17)]
     first = cloud_pack.pack_name(commits[0])
@@ -667,12 +661,14 @@ fi
         upload(second, failed_put=key, succeeds=False)
         assert recent.read_text() == f"{commits[0]}\n"
 
-    for commit in commits[1:]:
-        upload(cloud_pack.pack_name(commit))
-    assert recent.read_text().splitlines() == list(reversed(commits[1:]))
+    # Seed the mirror at capacity so checking the bound takes only one successful upload.
+    previous = list(reversed(commits[1:]))
+    recent.write_text("\n".join(previous) + "\n")
+    upload(first)
+    assert recent.read_text().splitlines() == [commits[0], *previous[:-1]]
 
     upload(second)
-    expected = [commits[1], *reversed(commits[2:])]
+    expected = [commits[1], commits[0], *reversed(commits[3:])]
     assert recent.read_text().splitlines() == expected
 
     other = cloud_pack.ignite_name(commits[0])

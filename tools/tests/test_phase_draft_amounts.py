@@ -100,7 +100,10 @@ def test_the_stat_of_a_sacrificed_object_is_read_from_the_cost() -> None:
     ability = phase_draft.ability(
         section("cinder_shade", "abilities"), build("cinder_shade")
     )
-    assert ability.expression().endswith(
+    expression = ability.expression()
+    assert ".target(&TargetSpec::creature())" in expression
+    assert expression.endswith(
+        "Recipients::Permanents(target()), "
         "amount: Amount::Power(Objects::Paid(CostAction::Sacrifice)) })"
     )
 
@@ -112,16 +115,14 @@ def test_the_stat_of_a_triggering_object() -> None:
     )
 
 
-def test_the_stat_of_the_one_object_target() -> None:
+def test_a_stat_amount_requires_the_objects_named_in_the_spell() -> None:
     assert spell("crumble").endswith(
         "amount: Amount::ManaValue(Objects::Target(SpecIx::new(0))) }]))"
     )
 
-
-def test_a_spell_whose_source_object_was_dropped_is_refused() -> None:
+    # Phase kept only one of the two creature targets named in Aggressive Instinct.
     with pytest.raises(phase_draft.Unsupported) as error:
         spell("aggressive_instinct")
-    # The sentence names two targets and Phase kept one, so the draft stops there.
     assert error.value.node_kind == "ability.target@count"
 
 

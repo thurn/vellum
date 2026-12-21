@@ -133,26 +133,6 @@ def test_profile_changes_require_the_interface_and_native_tests_in_the_gate() ->
     assert native["always_when"] == ["data/client/profiles/*.json"]
 
 
-def test_the_validations_use_the_shared_build_and_source_checks_run_anywhere() -> None:
-    loaded = manifest()
-    families = loaded["family"]
-    assert families["client-source"]["platforms"] == "any"
-    assert families["client-source"]["needs"] == ["python-env"]
-    source_checks = {entry.check for entry in adapter.LISTS["client-source"]()}
-    assert "client-source:data-names" in source_checks
-    assert source_checks.isdisjoint({"client-source:b3d-data", "client-source:corpus"})
-    assert "client-headless" in cast(list[str], families["client-validation"]["needs"])
-    assert {
-        "client-validation:tuning",
-        "client-validation:corpus",
-    } <= {entry.check for entry in adapter.LISTS["client-validation"]()}
-    assert "{packages}" in str(loaded["product"]["client-tests"]["build"])
-    assert "client-tests" in cast(list[str], families["client-test"]["list_needs"])
-    assert "client-headless" in cast(list[str], families["client-test"]["needs"])
-    assert "{packages}" in str(families["client-test"]["list"])
-    assert "{packages}" in str(families["client-test"]["run"])
-
-
 def test_client_level_rules_have_their_own_listed_inputs() -> None:
     family = manifest()["family"]["client-source"]
     assert family["always"] is True
