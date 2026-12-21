@@ -143,6 +143,18 @@ fn growth(def: &'static CardDef, place: Place, ability: &Ability, out: &mut Vec<
                 }
             }
             mine.permanents = Vec::leak(permanents);
+            // A counter cost can become payable as the creature grows. Show the
+            // offer after combat so the client keeps the distinct precombat stop
+            // on the turn after an activation.
+            if def
+                .front()
+                .abilities
+                .iter()
+                .any(|a| a.cost().removes().is_some())
+            {
+                opening.start = opening.start.at(TURN, P0, TurnStep::PostcombatMain);
+                opening.stimuli.clear();
+            }
             opening.cast(def, P0, card);
             opening.stimuli.push(Stimulus::Keep);
             out.push(opening);
