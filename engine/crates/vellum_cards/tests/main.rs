@@ -4,6 +4,7 @@
 
 mod agree;
 mod commander_decks;
+mod dump;
 mod exhaust;
 mod land_types;
 mod million_tokens;

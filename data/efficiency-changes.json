@@ -1,5 +1,10 @@
 [
   {
+    "label": "Oracle dumps look up card names and scenario label prefixes in ordered sets so each absent card skips a scan of the entire selection.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Replay interface checks count shared arrows, check their shape and save them for the next checked frame in a single pass.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

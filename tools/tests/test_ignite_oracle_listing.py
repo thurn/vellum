@@ -164,6 +164,54 @@ def test_run_dumps_only_the_scenarios_its_checks_name(
     assert "--names" in args
 
 
+def test_selected_keeps_mixed_labels_in_dump_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool: list[dict[str, object]] = [
+        {"card": "Generated", "name": "Generated 2"},
+        {"card": "Mana", "name": "counters a spell"},
+    ]
+    pool.extend(ENTRIES)
+    fake = Fake(tmp_path, monkeypatch, pool)
+    entries, wanted = adapter.selected(
+        "oracle",
+        [
+            adapter.check_name("oracle", ENTRIES[0], "forge"),
+            "oracle:Mana+Tithe/missing/xmage",
+            adapter.check_name("oracle", pool[0], "xmage"),
+            adapter.check_name("oracle", ENTRIES[0], "xmage"),
+        ],
+        fake.repo,
+    )
+    assert entries == [pool[0], ENTRIES[0]]
+    assert wanted == {
+        "Generated / Generated 2": {"xmage"},
+        "Mana Tithe / counters a spell": {"forge", "xmage"},
+        "Mana Tithe / missing": {"xmage"},
+    }
+
+
+def test_dump_intersects_exact_labels_with_card_and_face_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool: list[dict[str, object]] = [
+        dict[str, object](card=card, name="cast")
+        for card in ["Front", "Front // Back", "Front // Other", "Frontier", "Other"]
+    ]
+    fake: Fake = Fake(tmp_path, monkeypatch, pool)
+    full = list(adapter.dump_lines(fake.repo, 0))
+
+    def scoped(names: list[str] | None, cards: list[str] | None) -> list[bytes]:
+        return list(adapter.dump_lines(fake.repo, 0, names=names, cards=cards))
+
+    assert scoped([], None) == []
+    assert scoped(None, []) == []
+    assert scoped(None, ["Front"]) == full[:3]
+    assert scoped(None, ["Front // Back"]) == full[:2]
+    labels = ["Front // Other / cast", "Front / cast", "Other / cast"]
+    assert scoped(labels, ["Front // Back", "Frontier"]) == full[:1]
+
+
 def export_in_worker(
     checkout: Path,
     cards: set[str],

@@ -60,8 +60,14 @@
 //! ([`vellum_cards::agree`]). Each line also holds both abilities as `Debug` prints them, under
 //! `"draft_debug"` and `"audited_debug"`. An unknown card or index exits 2.
 
+#[path = "vellum_scenario/selectors.rs"]
+mod selectors;
+
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::process::ExitCode;
+
+use selectors::Cards;
 
 use vellum_cards::{derive, generate};
 use vellum_scenario::Scenario;
@@ -117,16 +123,16 @@ fn main() -> ExitCode {
         Ok(set) => set,
         Err(code) => return code,
     };
-    let only_cards = match take_lines_flag(&mut args, "--cards") {
+    let only_cards = match take_lines_flag::<Vec<_>>(&mut args, "--cards") {
         Ok(set) => set,
         Err(code) => return code,
     };
     let dump = Dump {
         generated,
         seed,
-        named: &named,
+        named: Cards::new(&named),
         only: only.as_ref(),
-        only_cards: only_cards.as_ref(),
+        only_cards: only_cards.as_ref().map(Cards::new),
     };
     match (args.as_slice(), named.as_slice()) {
         ([command], []) if command == "inventory" => inventory(),
@@ -154,11 +160,11 @@ fn main() -> ExitCode {
     }
 }
 
-/// Parses an optional `flag FILE` pair from `args` into a set of non-empty lines.
-fn take_lines_flag(
+/// Parses an optional `flag FILE` pair from `args` and reads its non-empty lines.
+fn take_lines_flag<T: FromIterator<String>>(
     args: &mut Vec<String>,
     flag: &str,
-) -> Result<Option<std::collections::BTreeSet<String>>, ExitCode> {
+) -> Result<Option<T>, ExitCode> {
     let Some(i) = args.iter().position(|a| a == flag) else {
         return Ok(None);
     };
@@ -185,21 +191,16 @@ fn take_lines_flag(
 struct Dump<'a> {
     generated: usize,
     seed: u64,
-    named: &'a [String],
-    only: Option<&'a std::collections::BTreeSet<String>>,
-    only_cards: Option<&'a std::collections::BTreeSet<String>>,
+    named: Cards<'a>,
+    only: Option<&'a BTreeSet<String>>,
+    only_cards: Option<Cards<'a>>,
 }
 
 impl Dump<'_> {
-    fn card_matches(selector: &str, card: &str) -> bool {
-        selector == card
-            || selector.split(" // ").next() == Some(card)
-            || card.split(" // ").next() == Some(selector)
-    }
-
     fn matches_only_cards(&self, card: &str) -> bool {
         self.only_cards
-            .is_none_or(|cards| cards.iter().any(|c| Self::card_matches(c, card)))
+            .as_ref()
+            .is_none_or(|cards| cards.matches(card))
     }
 
     fn wants(&self, card: &str, scenario: &str) -> bool {
@@ -209,22 +210,13 @@ impl Dump<'_> {
                 .is_none_or(|only| only.contains(&format!("{card} / {scenario}")))
     }
 
-    /// Whether `card` is one of the named cards. The tools may name a card with two faces by
-    /// its card store name ("Front // Back"), and the engine knows it by its front face's.
-    fn names(&self, card: &str) -> bool {
-        self.named
-            .iter()
-            .any(|n| n == card || n.split(" // ").next() == Some(card))
-    }
-
     /// Whether any scenario of `card` is wanted, so its derived scenarios and witnesses are worth
     /// generating.
     fn wants_card(&self, card: &str) -> bool {
         self.matches_only_cards(card)
-            && self.only.is_none_or(|only| {
-                let prefix = format!("{card} / ");
-                only.iter().any(|n| n.starts_with(&prefix))
-            })
+            && self
+                .only
+                .is_none_or(|only| selectors::has_label(only, card))
     }
 
     fn is_scoped(&self) -> bool {
@@ -278,7 +270,8 @@ fn dump_lines(
                 .iter()
                 .copied()
                 .filter(|def| {
-                    (dump.named.is_empty() || dump.names(def.name)) && dump.wants_card(def.name)
+                    (dump.named.is_empty() || dump.named.contains(def.name))
+                        && dump.wants_card(def.name)
                 })
                 .collect();
             derive_selected(&defs)
@@ -289,7 +282,7 @@ fn dump_lines(
                 .collect()
         };
     for &def in vellum_cards::CARDS.from_store() {
-        if dump.names(def.name) && dump.wants_card(def.name) {
+        if dump.named.contains(def.name) && dump.wants_card(def.name) {
             derived.push((def, derive::for_card(def).scenarios.leak()));
         }
     }

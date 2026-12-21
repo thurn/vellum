@@ -1,0 +1,78 @@
+//! Compare the oracle dump's filters against the complete output for named cards.
+//! Naming two cards keeps the test from generating witnesses for the whole pool.
+
+use std::fs;
+use std::process::Command;
+
+use vellum_cards::names::{CUT_RIBBONS, FIRE_ICE, LIGHTNING_BOLT};
+
+fn dump(named: [&str; 2], filters: Option<(&str, &str)>) -> String {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_vellum_scenario"));
+    command.args(["dump", "--generated", "2", "--seed", "17"]);
+    for name in named {
+        command.args(["--card", name]);
+    }
+    let dir = std::env::temp_dir().join(format!("vellum-dump-{}", std::process::id()));
+    if let Some((names, cards)) = filters {
+        fs::create_dir_all(&dir).unwrap();
+        for (flag, lines) in [("--names", names), ("--cards", cards)] {
+            let path = dir.join(flag);
+            fs::write(&path, lines).unwrap();
+            command.arg(flag).arg(path);
+        }
+    }
+    let out = command.output().unwrap();
+    if filters.is_some() {
+        fs::remove_dir_all(dir).unwrap();
+    }
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout).unwrap()
+}
+
+#[test]
+fn scoped_dump_preserves_witnesses_and_generated_seeds_in_order() {
+    let full = dump([LIGHTNING_BOLT, CUT_RIBBONS], None);
+    let split = format!("{LIGHTNING_BOLT} // Back");
+    let (cut, _) = CUT_RIBBONS.split_once(" // ").unwrap();
+    let (fire, _) = FIRE_ICE.split_once(" // ").unwrap();
+    let cards = format!("Generated\n{split}\n{cut}\n{fire} // Other\n");
+    let mut expected = Vec::new();
+    let mut labels = Vec::new();
+    let mut generated = false;
+    let mut witness = false;
+    for line in full.lines() {
+        let entry: serde_json::Value = serde_json::from_str(line).unwrap();
+        let card = entry["card"].as_str().unwrap();
+        let name = entry["name"].as_str().unwrap();
+        let derived = name.starts_with("generated ");
+        let keep = match card {
+            "Generated" if !generated => {
+                generated = true;
+                true
+            }
+            LIGHTNING_BOLT if derived => {
+                witness = true;
+                true
+            }
+            // A front in `--cards` selects the full name, but in `--card` it
+            // cannot request that full name's generated witnesses.
+            CUT_RIBBONS => !derived,
+            // Listing a different back in `--cards` excludes this card entirely.
+            FIRE_ICE => false,
+            _ => continue,
+        };
+        labels.push(format!("{card} / {name}"));
+        if keep {
+            expected.push(line);
+        }
+    }
+    assert!(generated && witness);
+    labels.reverse();
+    labels.push(format!("{LIGHTNING_BOLT} / missing"));
+    let scoped = dump([&split, cut], Some((&labels.join("\n"), &cards)));
+    assert_eq!(scoped.lines().collect::<Vec<_>>(), expected);
+}
