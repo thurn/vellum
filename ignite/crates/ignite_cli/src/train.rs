@@ -13,7 +13,8 @@ use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
 use ignite_core::tipround::shared::train::{
-    Action, Effect, EvidenceCount, Operation, Remedy, RemedyEntry, Request, Response, VERSION,
+    Action, Effect, EvidenceCount, Operation, Phase, Remedy, RemedyEntry, Request, Response,
+    VERSION,
 };
 use ignite_core::tipround::shared::{self, Command};
 
@@ -41,15 +42,14 @@ pub enum TrainCommand {
         #[arg(long)]
         reason: String,
     },
-    /// Name a landing already in the train's cut as the replacement for an earlier train's
-    /// deferred landing, when another ticket landed the fix. Every canonical verifier runs the
-    /// original failing checks again, and the exclusion lifts only if they pass.
+    /// Name another ticket's fix for a deferred landing during verification or for a
+    /// closed staging adaptation during reconciliation.
     Nominate {
-        /// The receipt of the deferred landing.
+        /// The deferred landing or the train repair awaiting adaptation.
         source: String,
-        /// The receipt of the landing in this cut that fixed it.
+        /// The receipt of the staging landing that fixed it.
         receipt: String,
-        /// The ticket that owns the deferred landing.
+        /// The deferred landing owner or the closed adaptation ticket.
         #[arg(long)]
         owner: String,
         /// Why the receipt fixes the failure, recorded in the train's journal.
@@ -100,11 +100,11 @@ pub fn execute(hub: &Hub, command: &TrainCommand) -> Result<Reply> {
         return Err(usage("give the reason with --reason"));
     }
     let (_, shown) = send(hub, Action::Show)?;
-    let pin = shown
+    let record = shown
         .status
         .active
-        .map(|record| record.pin)
         .ok_or_else(|| Failure::new(Exit::Conflict, "no release train is active"))?;
+    let pin = record.pin;
     let (value, after) = send(
         hub,
         Action::Remedy {
@@ -127,6 +127,11 @@ pub fn execute(hub: &Hub, command: &TrainCommand) -> Result<Reply> {
                 .status
                 .active
                 .map_or(pin.generation + 1, |record| record.pin.generation)
+        ),
+        Remedy::Nominate { receipt, owner, .. } if record.phase == Phase::Reconciling => format!(
+            "Nominated {receipt} for adaptation {owner}. Release train {} will wait for the \
+             verifier to confirm the receipt in staging history.",
+            pin.train.0
         ),
         Remedy::Nominate {
             source, receipt, ..

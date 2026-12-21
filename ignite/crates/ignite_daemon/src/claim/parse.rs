@@ -166,8 +166,8 @@ pub(super) struct CloseArgs {
     pub discard: bool,
     /// `--abandon-reverted <why>`: close a reverted ticket without applying its work again.
     pub abandon_reverted: Option<String>,
-    /// `--replaced-by <commit>`: a commit of the staging landing that already repaired the
-    /// deferred landing this ticket owns.
+    /// `--replaced-by <commit>` names a staging landing that already delivered the
+    /// deferred repair or staging adaptation this ticket owns.
     pub replaced_by: Option<Commit>,
 }
 

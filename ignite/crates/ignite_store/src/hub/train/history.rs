@@ -156,12 +156,17 @@ pub(crate) fn adaptations_ready(
         let Adaptation(owner) = &d.staging else {
             continue;
         };
-        let Some(receipt) = tickets::load(tx, owner.as_str())?
-            .filter(|t| t.status == Status::Closed && t.landed_at.is_some())
-            .and_then(|t| t.landed)
-            .and_then(|work| work.commits.last().cloned())
-            .filter(|sha| history.contains(sha))
+        let Some(ticket) =
+            tickets::load(tx, owner.as_str())?.filter(|t| t.status == Status::Closed)
         else {
+            return Ok(false);
+        };
+        let receipt = if ticket.landed_at.is_some() {
+            ticket.landed.and_then(|work| work.commits.last().cloned())
+        } else {
+            super::adaptation::replacement(tx, &d)?
+        };
+        let Some(receipt) = receipt.filter(|sha| history.contains(sha)) else {
             return Ok(false);
         };
         if !tx.query_row(

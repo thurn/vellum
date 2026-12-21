@@ -9,7 +9,7 @@ use ignite_store::hub::train::restoration;
 
 impl Fleet {
     /// `ignite close` of `owner` as the hub runs it, committed only when it succeeds.
-    fn close(&self, owner: &str, replaced_by: Option<&str>) -> ignite_store::Result<()> {
+    pub(super) fn close(&self, owner: &str, replaced_by: Option<&str>) -> ignite_store::Result<()> {
         let mut db = self.db.lock().unwrap();
         let tx = db.transaction().unwrap();
         restoration::close(&tx, &ticket(owner), replaced_by.map(commit).as_ref())?;

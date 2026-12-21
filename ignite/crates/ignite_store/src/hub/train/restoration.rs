@@ -88,6 +88,7 @@ fn first_replacement(conn: &Connection, source: &Commit) -> Result<Option<String
 /// already repaired the failure. That landing's receipt then becomes the replacement, which the
 /// next train containing it verifies against the original failing checks.
 pub fn close(tx: &Transaction<'_>, owner: &TicketId, replaced_by: Option<&Commit>) -> Result<()> {
+    super::adaptation::close(tx, owner, replaced_by)?;
     let Some(deferred) = owed(tx, owner)? else {
         return Ok(());
     };
@@ -193,7 +194,7 @@ pub fn replaced(
 
 /// The ticket whose landing recorded `commit`, which may be abbreviated, and that landing's
 /// receipt (its last commit). A commit recorded by two landings belongs to the later one.
-fn landing_of(conn: &Connection, commit: &Commit) -> Result<(TicketId, Commit)> {
+pub(super) fn landing_of(conn: &Connection, commit: &Commit) -> Result<(TicketId, Commit)> {
     const CURRENT: &str = "SELECT c.value, t.id, t.landed_at, t.landed
          FROM tickets t, json_each(t.landed, '$.commits') c
          WHERE t.landed IS NOT NULL AND c.value LIKE ?1 || '%' ORDER BY 3";
@@ -236,7 +237,7 @@ fn landing_of(conn: &Connection, commit: &Commit) -> Result<(TicketId, Commit)> 
 }
 
 /// When the hub accepted the landing whose receipt is `receipt` onto staging.
-fn accepted_at(conn: &Connection, receipt: &Commit) -> Result<Option<Timestamp>> {
+pub(super) fn accepted_at(conn: &Connection, receipt: &Commit) -> Result<Option<Timestamp>> {
     let text: Option<String> = conn
         .query_row(
             "SELECT accepted_at FROM candidate_receipts WHERE commit_sha=?1",

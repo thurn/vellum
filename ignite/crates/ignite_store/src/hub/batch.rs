@@ -722,6 +722,7 @@ impl<'a> Run<'a> {
             releases::reset(self.conn, id)?;
         }
         if closing {
+            super::train::adaptation::guard_close(self.conn, before)?;
             // Whoever closes the ticket, an improvement's finding for it is then closed too.
             findings::close_ticket(self.conn, id, self.now)?;
             // A closed justiciar ticket for a held-back ticket lets the pool take it again.

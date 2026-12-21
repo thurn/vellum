@@ -243,7 +243,9 @@ pub(crate) fn failed(
     let body = format!(
         "The release repair {source} by {author} could not land on staging at {base}. {reason}\n\n\
          Adapt the change from {} to {source} to current staging and run the covering checks. \
-         The repair changed these files: {files}.\n\n{}",
+         The repair changed these files: {files}. \
+         If another ticket already landed the repair on staging, close with `ignite close \
+         -m \"<reason>\" --replaced-by <commit>`.\n\n{}",
         repair.target.pin.head, repair.work.note
     );
     let mut labels = vec![

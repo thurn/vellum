@@ -293,11 +293,11 @@ pub enum Remedy {
     /// Start the next generation on the same head, so every platform's evidence restarts.
     /// Passes already stored for the same inputs come back through result lookups.
     Recut,
-    /// Name `receipt`, a landing already in this train's cut, as the replacement for the
-    /// earlier train's deferred landing `source`, when a ticket other than its owner landed the
-    /// fix. `owner` must be the deferred landing's current owner. The exclusion lifts only once
-    /// every canonical verifier passes the source's original failing checks at this head, and
-    /// the verifiers are told to run those checks again.
+    /// During reconciliation, name the staging landing that delivered repair `source`
+    /// for closed adaptation `owner`. The verifier must see it in staging history.
+    /// During verification, name a landing in this cut that fixed the deferred landing
+    /// `source` for its current `owner`. The exclusion lifts only once every canonical
+    /// verifier passes the original failing checks again at this head.
     Nominate {
         source: Commit,
         receipt: Commit,

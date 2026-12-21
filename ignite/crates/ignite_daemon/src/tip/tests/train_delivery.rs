@@ -264,8 +264,7 @@ fn a_gate_conflict_keeps_master_and_assigns_one_owner_until_a_fresh_gate_passes(
     assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(FRESH));
 }
 
-#[test]
-fn a_pending_adaptation_allows_shipment_but_blocks_a_later_cut_until_it_lands() {
+fn awaiting_adaptation() -> (Fleet, TicketId) {
     let fleet = propagation::queued();
     propagation::replay(&fleet, CUT, COPY);
     *fleet.world.work.gate_fails.lock().unwrap() = true;
@@ -288,6 +287,12 @@ fn a_pending_adaptation_allows_shipment_but_blocks_a_later_cut_until_it_lands() 
             .is_none()
     );
     assert_eq!(fleet.active().phase, Phase::Reconciling);
+    (fleet, owner)
+}
+
+#[test]
+fn a_pending_adaptation_allows_shipment_but_blocks_a_later_cut_until_it_lands() {
+    let (fleet, owner) = awaiting_adaptation();
     fleet
         .db
         .lock()
@@ -323,6 +328,116 @@ fn a_pending_adaptation_allows_shipment_but_blocks_a_later_cut_until_it_lands() 
     assert_eq!(fleet.recover(), TipOutcome::Recovered);
     fleet.complete();
     assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(FRESH));
+}
+
+/// Another ticket landed a two-commit fix. The hub records the landing before
+/// the verifier reports the receipt in the history since promotion.
+fn other_landing(fleet: &Fleet) {
+    fleet
+        .db
+        .lock()
+        .unwrap()
+        .execute(
+            "INSERT INTO tickets(id,title,status,created_at,created_by,updated_at,version,
+           landed_at,landed) VALUES ('OTHER','Fix','closed','a','agent','b',1,?2,?1)",
+            rusqlite::params![
+                serde_json::json!({"commits":[COPY,LATER],"files":[],"note":""}).to_string(),
+                NOW.to_string(),
+            ],
+        )
+        .unwrap();
+}
+
+fn confirm_adaptation(fleet: &Fleet) {
+    fleet.history(FIX, LATER, &[COPY, LATER]);
+    fleet.merge(LATER, FRESH);
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    fleet.complete();
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(FRESH));
+}
+
+#[test]
+fn closing_an_adaptation_requires_a_staging_landing_and_reconciliation_checks_its_receipt() {
+    use ignite_core::protocol::tickets::{BatchRequest, Operation as Edit};
+    use ignite_store::hub::batch;
+
+    let (fleet, owner) = awaiting_adaptation();
+    let close = || {
+        batch::apply(
+            &mut fleet.db.lock().unwrap(),
+            &BatchRequest {
+                ops: vec![Edit::Close {
+                    id: owner.to_string(),
+                    reason: "already on staging".into(),
+                    include_ready: false,
+                }],
+                ..Default::default()
+            },
+            "agent",
+            "m-1",
+            NOW,
+        )
+    };
+    let id = owner.as_str();
+    assert!(close().is_err());
+    let refusal = fleet.close(id, None).unwrap_err().to_string();
+    assert!(refusal.contains("--replaced-by"), "{refusal}");
+    assert!(fleet.close(id, Some("abcd999")).is_err());
+    other_landing(&fleet);
+    assert!(fleet.close(id, Some(COPY)).is_err());
+    candidate_round::accept(&fleet.db.lock().unwrap(), &commit(LATER), NOW, false).unwrap();
+    fleet.close(id, Some(&COPY[..6])).unwrap();
+    assert!(matches!(close().unwrap(), batch::BatchOutcome::Applied(_)));
+    assert!(
+        fleet
+            .local()
+            .next_candidate(&fleet.linux)
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(
+        fleet.decisions()[0].staging,
+        BranchDisposition::Adaptation(owner)
+    );
+    fleet.land(LATER, false);
+    confirm_adaptation(&fleet);
+}
+
+#[test]
+fn a_reconciling_train_can_recover_an_adaptation_closed_without_landing() {
+    use ignite_core::tipround::shared::train::Remedy;
+
+    let (fleet, owner) = awaiting_adaptation();
+    other_landing(&fleet);
+    fleet.land(LATER, false);
+    let nominate = |source: &str, owner: &TicketId| {
+        train::send(
+            &fleet.linux,
+            Action::Remedy {
+                pin: fleet.active().pin,
+                remedy: Remedy::Nominate {
+                    source: commit(source),
+                    receipt: commit(LATER),
+                    owner: owner.clone(),
+                },
+                reason: "another ticket landed the same repair".into(),
+            },
+        )
+    };
+    assert!(nominate(FIX, &owner).is_err());
+    fleet
+        .db
+        .lock()
+        .unwrap()
+        .execute(
+            "UPDATE tickets SET status='closed' WHERE id=?1",
+            [owner.as_str()],
+        )
+        .unwrap();
+    assert!(nominate(CUT, &owner).is_err());
+    assert!(nominate(FIX, &ticket("OTHER")).is_err());
+    nominate(FIX, &owner).unwrap();
+    confirm_adaptation(&fleet);
 }
 
 #[test]

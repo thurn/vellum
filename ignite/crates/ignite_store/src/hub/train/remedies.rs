@@ -20,8 +20,8 @@ use crate::Result;
 
 /// Apply `remedy` to the train at `pin` and return the train as it now stands.
 ///
-/// Every remedy applies only while the train is verifying with no Git effect waiting for an
-/// observation, so neither can strand a push or restart a repair.
+/// Only a staging adaptation can be nominated during reconciliation. No remedy
+/// can interrupt a Git operation waiting for an observation.
 pub fn apply(
     tx: &Transaction<'_>,
     pin: &Pin,
@@ -35,9 +35,11 @@ pub fn apply(
         return Err(reject("a train remedy needs a reason"));
     }
     let mut train = current(tx, pin)?;
-    if train.phase != Phase::Verifying {
+    if train.phase != Phase::Verifying
+        && !(train.phase == Phase::Reconciling && matches!(remedy, Remedy::Nominate { .. }))
+    {
         return Err(reject(
-            "a train remedy applies only while the train is verifying",
+            "this remedy applies only while the train is verifying",
         ));
     }
     if journal::unfinished(tx, train.pin.train)?.is_some() {
@@ -49,7 +51,13 @@ pub fn apply(
             source,
             receipt,
             owner,
-        } => super::nomination::nominate(tx, &mut train, source, receipt, owner)?,
+        } => {
+            if train.phase == Phase::Reconciling {
+                super::adaptation::nominate(tx, &train, source, receipt, owner)?;
+            } else {
+                super::nomination::nominate(tx, &mut train, source, receipt, owner)?;
+            }
+        }
         Remedy::Recut => {
             // A new generation invalidates every lease and starts every platform's evidence
             // empty. The head, the cut and the repair window stay as they were.
