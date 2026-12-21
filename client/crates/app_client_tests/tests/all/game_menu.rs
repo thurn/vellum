@@ -110,7 +110,9 @@ fn the_gear_opens_the_actions_in_order() {
 #[test]
 fn without_a_decision_the_card_lists_the_same_actions() {
     let mut page = game(WIDE, false, false);
+    page.client_mut().set_build_commit("abcd123456789");
     open(&mut page);
+    page.find("text \"abcd123\"");
     assert_eq!(
         actions(&mut page),
         ["Return to Game", "Settings", "Concede"]

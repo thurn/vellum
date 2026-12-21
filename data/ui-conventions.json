@@ -4671,7 +4671,7 @@
     {
       "kind": "not-seen",
       "name": "The build at the game menu's foot",
-      "rule": "The foot of the game menu's card holds one line of small, dim text with the first seven characters of the commit the app was built from, with no label. A build whose commit is unknown shows nothing. Settings shows no build; the main menu's About page shows it."
+      "rule": "The game menu footer shows the running build's serial version (for example, v21) and the first seven characters of its commit on one line in small, dim text. It shows each value when the host supplies it. The main menu's About page also shows the build."
     },
     {
       "kind": "not-seen",

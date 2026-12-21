@@ -2453,10 +2453,10 @@ recordings do not show them.
   hand and mulligan controls appear after either answer, and the panel never
   opens again. The words are the owner's. It is an Amethyst card that takes
   every press meant for the table.
-- **The build at the game menu's foot.** The foot of the game menu's card holds
-  one line of small, dim text with the first seven characters of the commit the
-  app was built from, with no label. A build whose commit is unknown shows
-  nothing. Settings shows no build; the main menu's About page shows it.
+- **The build at the game menu's foot.** The game menu footer shows the running
+  build's serial version (for example, v21) and the first seven characters of
+  its commit on one line in small, dim text. It shows each value when the host
+  supplies it. The main menu's About page also shows the build.
 - **The companion action button.** The player's companion line shows the
   three-mana cost. Press the line to inspect the card and open the action when
   the player can pay. The card flies from the line into the hand, then the line

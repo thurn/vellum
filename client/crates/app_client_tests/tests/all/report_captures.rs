@@ -44,6 +44,22 @@ fn captured(name: &str) -> Page {
 }
 
 #[test]
+fn the_game_menu_footer_shows_the_host_version_and_commit() {
+    let mut page = captured("game-menu-build-version");
+    page.client_mut().set_build_commit("fef747553c24");
+    page.still();
+    page.press("button \"Menu\"");
+    page.still();
+
+    let body = page.find("region \"menu body\"").rect;
+    let version = page.find("text \"v21\"").rect;
+    let commit = page.find("text \"fef7475\"").rect;
+    assert!(version.y >= body.bottom());
+    assert!(commit.y >= body.bottom());
+    assert!(version.right() <= commit.x);
+}
+
+#[test]
 fn the_pick_centres_its_cards_in_the_safe_area() {
     let mut page = captured("telling-time-phone-pick");
     let first = page.find("card \"Memory Lapse\" #54").rect;

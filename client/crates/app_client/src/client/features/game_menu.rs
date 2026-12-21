@@ -9,12 +9,14 @@ use crate::client::{Client, SessionCommand};
 
 impl Mounted for GameMenu {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
+        let version = features.update_notice.version;
         let commit = features.settings_state().short_commit();
         Some(features.slot::<Self>().view(game_menu::Inputs {
             window: inputs.window,
             words: inputs.hud.words.clone(),
             compact: inputs.profile.size_class() == SizeClass::Compact,
             game_over: inputs.game_over,
+            version,
             commit,
         }))
     }

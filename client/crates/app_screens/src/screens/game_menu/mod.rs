@@ -60,6 +60,8 @@ pub struct Inputs {
     /// Whether the window is compact, where the card also holds the log and the bug report.
     pub compact: bool,
     pub game_over: bool,
+    /// The serial version of the running build, if the host supplied it.
+    pub version: Option<u64>,
     /// The first seven characters of the commit the app was built from, if the host knows it.
     pub commit: Option<&'static str>,
 }

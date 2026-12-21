@@ -2,7 +2,7 @@
 //! whether to concede, over the dimmed table.
 
 use kit_base::tokens::{color, space, type_style};
-use kit_ui::element::{Align, Element, LayerDepth, column, text};
+use kit_ui::element::{Element, Justify, LayerDepth, row, text};
 use kit_ui::widgets::amethyst::Card;
 use kit_ui::widgets::{icon_button, icons};
 use vellum_messages::Msg;
@@ -39,12 +39,20 @@ pub(super) fn view(state: State, input: &Inputs) -> Element {
         ];
         let close =
             icon_button(icons::CLOSE, &words.format(&Msg::screen_close())).on_press(Message::Close);
-        let foot = input.commit.map(|commit| {
-            let mut foot = column().align_items(Align::Center).child(
-                text(commit)
+        let foot = (input.version.is_some() || input.commit.is_some()).then(|| {
+            let label = |value: &str| {
+                text(value)
                     .style(type_style::AMETHYST_HELP)
-                    .color(color::AMETHYST_SILVER),
-            );
+                    .color(color::AMETHYST_SILVER)
+            };
+            let version = input
+                .version
+                .map(|serial| label(&words.format(&Msg::screen_version(serial.to_string()))));
+            let mut foot = row()
+                .justify_content(Justify::Center)
+                .gap(space::M)
+                .children(version)
+                .children(input.commit.map(label));
             foot.style.padding = [space::S, space::L, space::M, space::L];
             foot
         });
