@@ -117,6 +117,7 @@ fn buttons_section(card: Card, demo: &Demo, input: &Inputs) -> Element {
                         ButtonStyle::compact(ButtonTone::Ghost, ButtonWidth::Intrinsic),
                     )
                     .surface(MenuSurface::Button)
+                    .min_height(card.control_height())
                     .on_press(msg(Message::Press)),
                 )
                 .child(
@@ -125,6 +126,7 @@ fn buttons_section(card: Card, demo: &Demo, input: &Inputs) -> Element {
                         ButtonStyle::compact(ButtonTone::Ghost, ButtonWidth::Intrinsic),
                     )
                     .surface(MenuSurface::Button)
+                    .min_height(card.control_height())
                     .enabled(false),
                 ),
         )
