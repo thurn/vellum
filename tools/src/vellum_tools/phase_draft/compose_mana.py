@@ -65,10 +65,11 @@ def any_one_color(node: Node, build: Build, payment: str) -> str:
         amount = read_amount(raw, build)
         return counted_ability(payment, f"Term::counted_of_one_color({amount})")
     count = fixed(raw)
+    mask_bits = f"0b{mask >> 4:02b}_{mask & 0b1111:04b}"
     produced = (
         f"ManaSet::any_color({count})"
         if mask == 31
-        else f"ManaSet {{ colors: {mask:#08b}, amount: {count} }}"
+        else f"ManaSet {{ colors: {mask_bits}, amount: {count} }}"
     )
     return mana_ability(payment, produced)
 

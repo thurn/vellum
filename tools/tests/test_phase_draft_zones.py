@@ -290,3 +290,61 @@ def test_rejects_a_permission_whose_text_ends_later_than_the_turn() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         phase_draft.triggered(value)
     assert raised.value.node_kind == "GrantCastingPermission.wording"
+
+
+def _any_one_color_mana(options: list[str], amount: int = 1) -> str:
+    return phase_draft.ability(
+        {
+            "kind": "Activated",
+            "cost": {"type": "Tap"},
+            "effect": {
+                "type": "Mana",
+                "produced": {
+                    "type": "AnyOneColor",
+                    "color_options": options,
+                    "count": {"type": "Fixed", "value": amount},
+                },
+            },
+        }
+    ).expression()
+
+
+def test_any_one_color_emits_grouped_binary_masks() -> None:
+    assert (
+        _any_one_color_mana(["White", "Blue"])
+        == "Ability::tap_for_mana(ManaSet { colors: 0b00_0011, amount: 1 })"
+    )
+    assert (
+        _any_one_color_mana(["Blue", "White"])
+        == "Ability::tap_for_mana(ManaSet { colors: 0b00_0011, amount: 1 })"
+    )
+    assert (
+        _any_one_color_mana(["White", "Blue", "Black"], amount=2)
+        == "Ability::tap_for_mana(ManaSet { colors: 0b00_0111, amount: 2 })"
+    )
+    assert (
+        _any_one_color_mana(["White", "Blue", "Black", "Red", "Green"])
+        == "Ability::tap_for_mana(ManaSet::any_color(1))"
+    )
+
+
+def test_every_supported_color_subset_encodes_the_same_bits() -> None:
+    import re
+
+    from vellum_tools.phase_draft.node import COLORS
+
+    names = tuple(COLORS)
+    for mask in range(1, 1 << len(names)):
+        options = [name for bit, name in enumerate(names) if mask & (1 << bit)]
+        drafted = _any_one_color_mana(options)
+        if mask == 31:
+            assert drafted == "Ability::tap_for_mana(ManaSet::any_color(1))"
+            continue
+        match = re.fullmatch(
+            r"Ability::tap_for_mana\(ManaSet \{ colors: (0b[01_]+), amount: 1 \}\)",
+            drafted,
+        )
+        assert match is not None, drafted
+        literal = match.group(1)
+        assert int(literal, 2) == mask
+        assert all(len(group) <= 4 for group in literal[2:].split("_")), literal
