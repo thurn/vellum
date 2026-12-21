@@ -317,7 +317,7 @@ impl<L: Layout> Runner<L> {
             });
             let makes_mana = named.iter().any(|&slot| {
                 let face = s.copiable(slot).face(&self.t);
-                face.abilities.iter().any(|a| a.kind() == AbilityKind::Mana)
+                face.abilities.iter().any(battlefield_mana_ability)
             });
             if !makes_mana {
                 out.push(Assertion::Tapped {
@@ -370,7 +370,7 @@ impl<L: Layout> Runner<L> {
                 let mut abilities = s
                     .abilities(&self.t, slot)
                     .map(|(_, a)| a)
-                    .filter(|a| a.kind() == AbilityKind::Mana)
+                    .filter(|a| battlefield_mana_ability(a))
                     .peekable();
                 if !intrinsic && abilities.peek().is_none() {
                     return None;
@@ -570,6 +570,15 @@ impl<L: Layout> Runner<L> {
             .filter(|(c, action)| answer(&self.t, &self.s, d, action) == Some(*c))
             .collect()
     }
+}
+
+/// A creature that makes mana only from hand can tap to attack without counting as a
+/// tapped mana source. See [CR 113.6b]: "An ability that states which zones it functions
+/// in functions only from those zones."
+///
+/// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
+fn battlefield_mana_ability(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Mana && a.zones().contains(Zone::Battlefield)
 }
 
 /// Whether the mana ability `a` adds one mana for its controller, its whole cost a tap of its
