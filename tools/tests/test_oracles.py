@@ -168,10 +168,12 @@ def test_xmage_classpath_reinstalls_missing_local_mage_artifacts(
 ) -> None:
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path))
     monkeypatch.setattr(oracle_runner.shutil, "which", lambda _: None)
-    marker = tmp_path / "m2" / "org" / "mage" / "mage" / "1.4.63" / "mage.lastUpdated"
+    marker: Path = (
+        tmp_path / "m2" / "org" / "mage" / "mage" / "1.4.63" / "mage.lastUpdated"
+    )
     marker.parent.mkdir(parents=True)
     marker.write_text("cached failure")
-    jar = tmp_path / "resolved.jar"
+    jar: Path = tmp_path / "resolved.jar"
     jar.touch()
     calls: list[list[str]] = []
 
