@@ -15,6 +15,9 @@ use crate::timing::Timing;
 /// views), what it does with the client's queues after one (commands for the session thread),
 /// and when it next needs a tick of its own.
 pub trait Feed {
+    /// The host attached an offscreen target. Called before it can draw a frame there.
+    fn offscreen(&mut self) {}
+
     /// Called once, when the host has opened its window or target and before the first frame.
     fn opened(&mut self, _opened: &Opened) {}
 

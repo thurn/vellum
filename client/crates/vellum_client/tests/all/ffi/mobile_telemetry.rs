@@ -34,6 +34,8 @@ fn mobile_automatic_reports_the_probe_and_background_frame_timings() {
     vellum_client::settings::save(
         dir.path(),
         Settings {
+            // This test attaches a native layer, so the offscreen audio guard does not run.
+            muted: true,
             analytics_answered: true,
             collect_gameplay_logs: true,
             ..Settings::default()

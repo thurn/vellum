@@ -2,7 +2,7 @@
 
 use rodio::{ChannelCount, SampleRate, Source};
 
-use super::Thread;
+use super::{Audio, Thread};
 
 /// Opens an output on the audio thread.
 pub trait Sink: Send + 'static {
@@ -88,6 +88,15 @@ impl Sink for DefaultSink {
     #[cfg(target_os = "android")]
     fn open(&mut self) -> Result<Box<dyn Mixer>, String> {
         Err("Android's host does not play sound yet".to_owned())
+    }
+}
+
+impl Audio {
+    /// Only a permanently muted thread can keep playing offscreen. The desktop host
+    /// uses one to check music across updates. Direct calls to the C API have no
+    /// `--offscreen` flag, so stop their thread before a frame can open the device.
+    pub(crate) fn for_offscreen(self) -> Option<Self> {
+        self.muted.then_some(self)
     }
 }
 

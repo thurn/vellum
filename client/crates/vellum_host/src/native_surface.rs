@@ -272,7 +272,7 @@ impl NativeSurface {
     pub fn offscreen(&mut self, width: u32, height: u32) -> Result<(), String> {
         let size = surface_input(width, height, 1.0, Insets::default());
         match std::mem::replace(&mut self.state, State::Moving) {
-            State::Waiting(waiting) => {
+            State::Waiting(mut waiting) => {
                 let lighting = waiting.0.data().lighting;
                 let renderer = match Renderer::headless_for_profile(
                     vellum_render::Limits::Downlevel,
@@ -287,9 +287,11 @@ impl NativeSurface {
                 };
                 let target = Target::offscreen(&renderer, width, height);
                 let opening = self.opening(width, height, 1.0);
+                waiting.1.offscreen();
                 self.open(*waiting, renderer, Output::Target(target), (size, opening));
             }
             State::Running(mut running) => {
+                running.frames.feed().offscreen();
                 let screen = &mut running.screen;
                 screen.output = Output::Target(Target::offscreen(&screen.renderer, width, height));
                 running.frames.handle(size);

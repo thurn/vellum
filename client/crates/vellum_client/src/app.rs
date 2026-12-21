@@ -2,16 +2,14 @@
 //! client on the frame thread, under the desktop host or the windowless one, fed by the
 //! session thread or by a replayed recording, writing its frame log.
 
-use kit_ui::input::Input as DeviceInput;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use app_client::Client;
-use app_client::Input;
 use app_client::command::Request;
+use app_client::{Client, Input};
 use kit_frame::frame::Wake;
-use kit_ui::input::{Lifecycle, Size};
+use kit_ui::input::{Input as DeviceInput, Lifecycle, Size};
 use vellum_host::{Feed, Inbox, Opened, Reached, Ticked};
 #[cfg(feature = "tools")]
 use vellum_session::protocol::Side;
@@ -99,8 +97,7 @@ struct AppFeed {
     log_dir: PathBuf,
     /// When the frame log is summarized.
     finish: Finish,
-    /// Whether the source has ended: a replayed recording has played to its end, or a view of
-    /// the live game has said the game is over.
+    /// Whether the recording or live game has ended.
     ended: bool,
     /// Whether the player asked to quit, and what the run's end writes.
     exit: Exit,
@@ -109,7 +106,6 @@ struct AppFeed {
     /// Whether the latest view says the AI is searching.
     searching: bool,
     shown_first: bool,
-    /// The audio thread, which plays each frame's sounds and the music the client asks for.
     audio: Option<Audio>,
     /// Writes the settings the client asks to save, in a live game.
     saver: Option<Saver>,
@@ -390,6 +386,10 @@ impl AppFeed {
 }
 
 impl Feed for AppFeed {
+    fn offscreen(&mut self) {
+        self.audio = self.audio.take().and_then(Audio::for_offscreen);
+    }
+
     fn handoff(&mut self, handoff: &mut serde_json::Map<String, serde_json::Value>) {
         self.exit.handed_off = true;
         if let Some(swap) = &self.swap {

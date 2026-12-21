@@ -516,7 +516,11 @@ fn with_no_recording_the_app_plays_a_live_game_whose_views_wake_the_host() {
     assert!(!app.is_null(), "the app starts with no recording");
     // SAFETY: `app` came from `vellum_client_new` and is used on this thread only.
     unsafe {
-        vellum_client_offscreen(app, 800, 600);
+        assert_eq!(vellum_client_offscreen(app, 800, 600), VELLUM_STATUS_OK);
+        // This isolated host has no --offscreen argument. It must stop the audio thread
+        // before the first frame can ask it to play the menu music on a real device.
+        let running = vellum_host::registry::running();
+        assert!(!running.iter().any(|name| name == "audio"));
         let mut now = 1_000_000_000;
         loop {
             // Startup inputs can wake the host before the session sends the main menu.
