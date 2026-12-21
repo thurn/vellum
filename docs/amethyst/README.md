@@ -259,18 +259,18 @@ The following views show positions in **one scroll**, in reading order.
 | [Language & Privacy](images/settings-language.webp) | Language and the two independent choices to send crash reports and gameplay logs. Both start unchecked.                              |
 | [Input](images/settings-input.webp)                 | Expand a group to edit the keyboard and controller bindings for its actions. Reset at the end applies to bindings.                   |
 
-### In-game buttons and the game menu
+### Table HUD and the game menu
 
-During a game the buttons keep the Amethyst silver edge, the glint and the
-sinking press, so they read as the menu's controls laid over the table.
+Menu cards and the game table share the same unified rectangular button widget
+(`button_styled`), with one `7 pt` corner radius (`size::FIELD_RADIUS`) and the
+same silver edge (`color::SILVER`, `#969db6`), glint, and sinking press. Over
+the table, the action dock adds table-specific chrome alongside those buttons.
 
-| Button                                                               | Look and size                                          |
-| -------------------------------------------------------------------- | ------------------------------------------------------ |
-| Primary (the action that answers the prompt, such as Submit or Done) | Violet face under a silver hairline.                   |
-| Secondary (Cancel and other ways out)                                | Black face under a silver hairline.                    |
-| Dock button                                                          | 250 × 48 points, in the action dock beside the prompt. |
-| Pass-on button                                                       | 48 points high, stacked with the dock buttons.         |
-| Icon button (log, bug, undo)                                         | Round, 44 points across.                               |
+| HUD element                  | Look and size                                          |
+| ---------------------------- | ------------------------------------------------------ |
+| Dock button                  | 250 × 48 points, in the action dock beside the prompt. |
+| Pass-on button               | 48 points high, stacked with the dock buttons.         |
+| Icon button (log, bug, undo) | Round, 44 points across.                               |
 
 The **game menu** is an Amethyst card over the shaded table, the same 5∶7 card
 as the main menu. The player opens it with the gear at the edge of the table on
@@ -319,31 +319,46 @@ it a larger hit region. Fade the last few points of clipped content and show the
 down chevron only while more content remains below. A click, a wheel, a drag and
 directional focus all update the same scroll position.
 
-### In-game buttons
+### Unified buttons
 
-The game screen has its own buttons, separate from the menu card's. Every action
-the player can take, such as passing priority, paying mana or cancelling, sits
-in the **action dock** at the bottom right of the table. The dock draws no panel
-of its own. Each button in it is the same size: 250 points wide and 48 points
-tall, with a 10-point gap between buttons that stack. The label is 24-point
-Crimson Pro at weight 590. A button is never narrower than 192 points.
+Menus and the game screen share one rectangular button widget in
+[`button.rs`](../../client/crates/kit_ui/src/widgets/button.rs). Every button
+uses a `7 pt` corner radius (`size::FIELD_RADIUS`) and varies along three
+explicit axes:
 
-- The one action the prompt puts forward, such as **Next** or **Auto Pay**, is
-  the **primary button**. It has a violet face (`#5d469c`), a pale lavender rim
-  (`#d6c5ff`) and a near-white label. It stays the only violet button in the
-  dock, so a hovered or focused secondary button never turns violet.
-- Every other action is a **secondary button**. It has a near-black ink-blue
-  face (`#101520`) under a silver-grey hairline rim (`#969db6`). Its label is
-  the same near-white as the primary button's.
-- A disabled button stays readable. It queues nothing when pressed.
+- **Tone (`ButtonTone`):**
+  - `Primary`: violet gradient (`gradient::PRIMARY`, `#5d469c` middle stop,
+    `color::PRIMARY`), lavender rim (`color::PRIMARY_RIM`, `#d6c5ff`), and
+    `shadow::PRIMARY`. It marks the one expected action on a screen or dock, so
+    a hovered or focused secondary button never turns violet.
+  - `Secondary`: dark ink-blue gradient (`gradient::SECONDARY`, `#1a202d` →
+    `#101520` → `#0b101b`, `color::SECONDARY`), silver hairline rim
+    (`color::SILVER`, `#969db6`), and `shadow::SECONDARY`. Used for main menu
+    actions and all non-primary buttons.
+  - `Ghost`: transparent at rest with no border or shadow, lit on hover or
+    keyboard focus.
+- **Size (`ButtonSize`):** `Standard` uses a fixed `BUTTON_HEIGHT` (48 pt) with
+  single-line shrink-to-fit text (`type_style::BUTTON`, 24 pt Crimson Pro at
+  weight 590); `Compact` uses `COMPACT_HEIGHT` (36 pt min) with wrapping text
+  (`type_style::CAPTION`) for menu cards and dialogs.
+- **Width (`ButtonWidth`):** `Intrinsic` sizes to the label above its minimum
+  width (`BUTTON_MIN_WIDTH` 192 pt for standard, `BUTTON_COMPACT_MIN_WIDTH` 132
+  pt for compact); `Full` stretches across its container without shrinking.
+
+Disabled buttons render flat slate with dim type and queue nothing when pressed.
+In the **action dock** at the bottom right of the table, every action button is
+250 points wide and 48 points tall, with a 10-point gap between stacked buttons
+and no panel behind them.
+
 - The **pass-on button** is a button 48 points tall beside the turn button. It
   shows a glyph, and its caption sits under it. Neither takes room in the dock,
   so the turn button keeps the dock's corner and its width. The glyph stands 1.5
   points right of centre, because its ink leans left of its box.
 - **Icon buttons**, such as the settings gear and the bug button in the corner,
-  are 44-point discs of dark glass with a faint blue-grey rim and a soft drop
-  shadow.
-- A button under the pointer brightens by 10%.
+  are 44-point discs of dark glass (`color::ICON_BUTTON`) with a faint blue-grey
+  rim and a soft drop shadow (`shadow::ICON_BUTTON`). Card icon buttons and
+  header marks share the same widget via `IconButtonStyle`.
+- A button under the pointer brightens by `BUTTON_HOVER_BRIGHTNESS` (10%).
 
 ### Game menu
 
@@ -473,32 +488,41 @@ Amethyst also draws the controls that float over the table during play. The
 table itself keeps Arena's look, so only buttons and cards of the interface are
 Amethyst's.
 
-### The two buttons
+### Button tones and surfaces
 
-A button is one height, with a hairline rim and a gradient face. The button that
-a prompt expects, such as Keep 7 at the mulligan or Submit, is **violet** under
-a pale lavender rim. Every other button is **near-black ink-blue under a silver
-hairline** (a pale blue-grey rim). Both use the same light label colour. A
-hovered black button rises in its own slate under a brighter silver rim, so it
-never turns violet like the expected one. A disabled button is flat slate with
-dim type.
+Both menu cards and the game table render buttons from the same `ButtonTone`,
+`ButtonSize`, and `ButtonWidth` definitions, with the `7 pt` `FIELD_RADIUS` and
+unprefixed design tokens (`color::PRIMARY`, `color::PRIMARY_RIM`,
+`color::SECONDARY`, `color::SILVER`, `gradient::PRIMARY`, `gradient::SECONDARY`,
+`shadow::PRIMARY`, `shadow::SECONDARY`).
+
+- `ButtonTone::Primary` uses the violet gradient under a pale lavender rim for
+  the action a prompt expects, such as Keep 7 at the mulligan or Submit.
+- `ButtonTone::Secondary` uses the near-black ink-blue gradient under a silver
+  hairline rim (`color::SILVER`). Hovering lifts it toward `color::BUTTON_HOVER`
+  under a brighter rim, so it never turns violet like the primary button.
+- `ButtonTone::Ghost` is transparent at rest and lights only on hover or focus.
+- Disabled buttons are flat slate with dim type.
 
 Focus still reads on a violet button because the focus ring is not its rim. The
 ring is a lavender border at least the border-width token wide, inside the
 button's box, and it is wider than the hairline rim. The ring appears only while
 keyboard or controller navigation is active, and moving the pointer hides it.
 
-### Lit surfaces over the table
+### Card surfaces vs table surfaces
 
-Action and icon buttons (including the round pass-on button and the gear or Menu
-button) are table surfaces. A label too long for its button shrinks to fit it.
+Menu cards opt buttons into a lit card surface with
+`.surface(MenuSurface::Button)`. Action and icon buttons over the table default
+to `Element::table_surface(MenuSurface::Button)`:
 
 - **Enhanced** draws each as a lit face floating over the table: an analytic
   contact shadow that widens with elevation, the pointer's light, a lift on
-  hover and a sink on press, and the ripple of a press. The violet of the
-  expected button is its base colour.
-- **Baseline** draws the element's ordinary flat paint, with no lit face and no
-  light. A Baseline table at rest requests no frames for its buttons.
+  hover and a sink on press, and the ripple of a press. Both Enhanced and
+  Baseline paint `Secondary` buttons with `color::SECONDARY` (`#101520`) and
+  `Primary` buttons with `color::PRIMARY` (`#5d469c`).
+- **Baseline** draws table-surface buttons with ordinary flat paint, with no lit
+  face and no light. A Baseline table at rest requests no frames for its
+  buttons.
 
 Nothing on a button moves on its own. A frame is requested only while a face
 rises, sinks, ripples or follows the pointer, and with Reduce Motion on, hover

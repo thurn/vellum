@@ -18,10 +18,10 @@ use kit_frame::frame::Role;
 use kit_ui::element::{Action, Align, Element, Justify, Shown, TextAlign, column, row, text};
 use kit_ui::input::PadButton;
 use kit_ui::widgets::amethyst::{Card, preferences};
-use kit_ui::widgets::{IconId, button, icon_button, icons as ui_icons, pass_on, primary};
+use kit_ui::widgets::{IconId, icons as ui_icons, pass_on};
 use vellum_messages::Msg;
 
-/// The name of the interactive text field inside the Menu Controls detail page.
+/// The name of the interactive text field inside the Controls detail page.
 pub const SAMPLE_FIELD: &str = "amethyst sample";
 
 /// The six reference topics linked from the top-level Amethyst gallery page.
@@ -336,18 +336,6 @@ fn overview_in_game(input: &Inputs) -> Element {
         .align_items(Align::Center)
         .shrink(0.0)
         .child(
-            primary(&words.format(&Msg::screen_amethyst_submit()))
-                .surface(MenuSurface::Button)
-                .min_width(size::BUTTON_COMPACT_MIN_WIDTH)
-                .on_press(msg(Message::Press)),
-        )
-        .child(
-            button(&words.format(&Msg::screen_amethyst_cancel()))
-                .surface(MenuSurface::Button)
-                .min_width(size::BUTTON_COMPACT_MIN_WIDTH)
-                .on_press(msg(Message::Press)),
-        )
-        .child(
             pass_on(
                 &words.format(&Msg::screen_amethyst_pass_on()),
                 size::BUTTON_HEIGHT,
@@ -355,6 +343,16 @@ fn overview_in_game(input: &Inputs) -> Element {
             .surface(MenuSurface::Button)
             .on_press(msg(Message::Press)),
         )
+        .child(table_icon_specimen(
+            ui_icons::GEAR,
+            "Sample gear icon",
+            msg(Message::Press),
+        ))
+        .child(table_icon_specimen(
+            ui_icons::LOG,
+            "Sample log icon",
+            msg(Message::Press),
+        ))
 }
 
 fn overview_icons() -> Element {
@@ -459,7 +457,7 @@ pub(super) fn icon_glyph(id: IconId, tint: [u8; 4]) -> Element {
 }
 
 pub(super) fn table_icon_specimen(id: IconId, label: &str, press: StartMessage) -> Element {
-    icon_button(id, label)
+    kit_ui::widgets::icon_button(id, label)
         .surface(MenuSurface::Button)
         .on_press(press)
 }

@@ -53,8 +53,8 @@ fn about_opens_amethyst_gallery_and_visits_all_six_topic_detail_pages() {
     let topics = [
         ("Color & Materials", "Core Palette"),
         ("Typography", "Display & Headings"),
-        ("Menu Controls", "Checkboxes & Help"),
-        ("In-Game Controls", "Action Dock"),
+        ("Controls", "Checkboxes & Help"),
+        ("Table HUD", "Table Icon Buttons"),
         ("Icons & Symbols", "Interface & Header"),
         ("Light, Motion & Input", "Card Geometry & Tokens"),
     ];
@@ -78,18 +78,32 @@ fn about_opens_amethyst_gallery_and_visits_all_six_topic_detail_pages() {
 fn menu_controls_detail_page_exercises_all_interactive_widgets() {
     let mut page = home();
     open_amethyst(&mut page);
-    press_in_body(&mut page, "button \"Menu Controls\"");
+    press_in_body(&mut page, "button \"Controls\"");
 
-    // Primary and secondary buttons increment the ephemeral press counter.
+    // Primary, secondary, and ghost buttons increment the ephemeral press counter.
     press_in_body(&mut page, "button \"Primary\"");
     page.find("text \"Pressed once.\"");
     press_in_body(&mut page, "button \"Secondary\"");
     page.find("text \"Pressed 2 times.\"");
+    press_in_body(&mut page, "button \"Ghost\"");
+    page.find("text \"Pressed 3 times.\"");
     assert!(
         page.find("button \"Primary (Disabled)\"")
             .states()
             .has(StateBits::DISABLED)
     );
+    assert!(
+        page.find("button \"Secondary (Disabled)\"")
+            .states()
+            .has(StateBits::DISABLED)
+    );
+    assert!(
+        page.find("button \"Ghost (Disabled)\"")
+            .states()
+            .has(StateBits::DISABLED)
+    );
+    page.find("button \"Primary Table\"");
+    page.find("button \"Secondary Table\"");
 
     // Segmented choice toggles selection.
     press_in_body(&mut page, "button \"3\"");
@@ -114,8 +128,8 @@ fn menu_controls_detail_page_exercises_all_interactive_widgets() {
     page.nav(Nav::Cancel);
     page.still();
     assert!(page.try_find("text \"Active option info card\"").is_err());
-    // Still on Menu Controls after dismissing the popup.
-    page.find("text \"Menu Controls\"");
+    // Still on Controls after dismissing the popup.
+    page.find("text \"Controls\"");
 
     // Dropdown opens, disables unavailable option, and updates chosen value.
     press_in_body(&mut page, "button \"Sample choice\"");
@@ -142,7 +156,7 @@ fn menu_controls_detail_page_exercises_all_interactive_widgets() {
     assert_eq!(page.field("amethyst sample").text, "Vellum");
     page.nav(Nav::Cancel);
     page.still();
-    page.find("text \"Menu Controls\"");
+    page.find("text \"Controls\"");
 
     // Disclosure collapses and re-expands its helper text.
     page.find("text \"Disclosure groups collapse related rows and return focus to the heading when closed.\"");
@@ -157,20 +171,11 @@ fn menu_controls_detail_page_exercises_all_interactive_widgets() {
 fn in_game_and_motion_detail_pages_have_live_controls() {
     let mut page = home();
     open_amethyst(&mut page);
-    press_in_body(&mut page, "button \"In-Game Controls\"");
+    press_in_body(&mut page, "button \"Table HUD\"");
 
-    press_in_body(&mut page, "button \"Submit\"");
+    press_in_body(&mut page, "button \"Pass on\"");
     page.find("text \"Pressed once.\"");
-    assert!(
-        page.find("button \"Submit (Disabled)\"")
-            .states()
-            .has(StateBits::DISABLED)
-    );
-    assert!(
-        page.find("button \"Cancel (Disabled)\"")
-            .states()
-            .has(StateBits::DISABLED)
-    );
+    page.find("text \"Preserved Arena Colors\"");
 
     assert!(
         !page

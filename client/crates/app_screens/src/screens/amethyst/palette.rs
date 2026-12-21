@@ -65,10 +65,10 @@ const SUPPORTING_SWATCHES: [Swatch; 5] = [
         note: "Structural hairlines and borders",
     },
     Swatch {
-        name: "Button",
+        name: "Secondary",
         hex: "#101520",
         rgba: color::SECONDARY,
-        note: "Resting neutral action face",
+        note: "Unified resting secondary button face",
     },
     Swatch {
         name: "Button Hover",
@@ -151,8 +151,16 @@ pub(super) fn view(card: Card, input: &Inputs) -> Element {
     let materials = [
         material_bar("Panel glass", gradient::PANEL, color::SILVER),
         material_bar("Action face", gradient::FACE, color::SILVER),
-        material_bar("Primary violet", gradient::PRIMARY, color::PRIMARY_RIM),
-        material_bar("Secondary dark", gradient::SECONDARY, color::SILVER),
+        material_bar(
+            "Primary (gradient::PRIMARY)",
+            gradient::PRIMARY,
+            color::PRIMARY_RIM,
+        ),
+        material_bar(
+            "Secondary (gradient::SECONDARY)",
+            gradient::SECONDARY,
+            color::SILVER,
+        ),
         material_bar("Checked fill", gradient::CHECKED, color::HEADING),
         material_bar("Slider rail", gradient::RAIL, color::RIM),
         material_bar("Scroll thumb", gradient::SCROLL, color::HEADING),

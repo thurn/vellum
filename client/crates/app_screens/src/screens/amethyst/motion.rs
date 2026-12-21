@@ -63,7 +63,7 @@ fn geometry_rows(card: Card, input: &Inputs) -> [Element; 8] {
             &format!("{:.0} pt · {:.0} pt", size::ROW, card.control_height()),
         ),
         spec_row(
-            "Card / Field radius",
+            "Card / Button & Field radius",
             &format!("{:.0} pt · {:.0} pt", size::RADIUS, size::FIELD_RADIUS),
         ),
         spec_row(

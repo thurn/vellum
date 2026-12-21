@@ -1,13 +1,15 @@
-//! In-Game Controls detail page: action dock buttons, pass-on disc, table icon buttons, modal
-//! game menu structure, prompt pills, and Arena stat/badge plaques.
+//! Table HUD detail page: table-specific controls and indicators (pass-on disc, table icon
+//! buttons, modal game menu structure, turn banner, scry pill, stat/badge plaques, and preserved
+//! Arena gameplay colors). Standard button variants live on the Controls page.
 
 use super::{Demo, Message, help_note, msg, pad_xy, specimen_card, table_icon_specimen};
 use crate::screens::start::Inputs;
 use kit_base::paint::MenuSurface;
+use kit_base::palette::Palette;
 use kit_base::tokens::{badge, color, gradient, shadow, size, space, type_style};
 use kit_ui::element::{Align, Element, Justify, TextAlign, column, row, text};
 use kit_ui::widgets::amethyst::{Card, preferences};
-use kit_ui::widgets::{button, captioned, dock_sized, icons, pass_on, primary};
+use kit_ui::widgets::{icons, pass_on};
 use vellum_messages::Msg;
 
 pub(super) fn view(card: Card, demo: &Demo, input: &Inputs) -> Element {
@@ -18,9 +20,9 @@ pub(super) fn view(card: Card, demo: &Demo, input: &Inputs) -> Element {
             &words.format(&Msg::screen_amethyst_in_game_summary()),
         ))
         .child(preferences::heading(
-            icons::CARDS,
-            &words.format(&Msg::screen_amethyst_action_dock()),
-            [dock_section(demo, input)],
+            icons::PASS_ON,
+            &words.format(&Msg::screen_amethyst_pass_on()),
+            [pass_on_section(demo, input)],
         ))
         .child(preferences::heading(
             icons::GEAR,
@@ -37,44 +39,21 @@ pub(super) fn view(card: Card, demo: &Demo, input: &Inputs) -> Element {
             &words.format(&Msg::screen_amethyst_stat_plaques()),
             [plaques_section()],
         ))
+        .child(preferences::heading(
+            icons::MONITOR,
+            &words.format(&Msg::screen_amethyst_arena_colors()),
+            [arena_colors_section(input)],
+        ))
 }
 
-fn dock_section(demo: &Demo, input: &Inputs) -> Element {
+fn pass_on_section(demo: &Demo, input: &Inputs) -> Element {
     let words = input.words;
-    let submit = words.format(&Msg::screen_amethyst_submit());
-    let cancel = words.format(&Msg::screen_amethyst_cancel());
-    let submit_disabled = words.format(&Msg::screen_amethyst_disabled_variant(submit.clone()));
-    let cancel_disabled = words.format(&Msg::screen_amethyst_disabled_variant(cancel.clone()));
     let count = words.format(&Msg::screen_amethyst_pressed_count(i64::from(demo.presses)));
     column()
         .gap(space::M)
         .margin([space::M, 0.0, space::M, 0.0])
         .shrink(0.0)
-        .child(help_note(&words.format(&Msg::screen_amethyst_dock_note())))
         .child(help_note(&count).color(color::HEADING))
-        .child(captioned(
-            dock_sized(
-                primary(&submit)
-                    .surface(MenuSurface::Button)
-                    .on_press(msg(Message::Press)),
-            ),
-            "Space · Pass Priority",
-        ))
-        .child(dock_sized(
-            button(&cancel)
-                .surface(MenuSurface::Button)
-                .on_press(msg(Message::Press)),
-        ))
-        .child(dock_sized(
-            primary(&submit_disabled)
-                .surface(MenuSurface::Button)
-                .enabled(false),
-        ))
-        .child(dock_sized(
-            button(&cancel_disabled)
-                .surface(MenuSurface::Button)
-                .enabled(false),
-        ))
         .child(
             row()
                 .gap(space::M)
@@ -89,10 +68,12 @@ fn dock_section(demo: &Demo, input: &Inputs) -> Element {
                     .on_press(msg(Message::Press)),
                 )
                 .child(
-                    help_note("48 pt pass-on disc beside the turn button")
-                        .color(color::SILVER)
-                        .grow(1.0)
-                        .basis(0.0),
+                    help_note(
+                        "48 pt pass-on disc beside the turn button; glyph shifts 1.5 pt right",
+                    )
+                    .color(color::SILVER)
+                    .grow(1.0)
+                    .basis(0.0),
                 ),
         )
 }
@@ -230,6 +211,52 @@ fn plaques_section() -> Element {
         .child(counter_disc("-1/-1", color::STAT_DOWN))
         .child(count_badge("42"))
         .child(copy_badge("Copy"))
+}
+
+fn arena_colors_section(input: &Inputs) -> Element {
+    let words = input.words;
+    let chip = |label: &str, rgba: [u8; 4]| {
+        row()
+            .gap(space::S)
+            .align_items(Align::Center)
+            .shrink(0.0)
+            .child(
+                row()
+                    .width(size::CHECK)
+                    .height(size::CHECK)
+                    .shrink(0.0)
+                    .radius(space::S)
+                    .background(rgba)
+                    .border((color::SILVER, size::HAIRLINE)),
+            )
+            .child(
+                text(label)
+                    .style(type_style::BINDING)
+                    .color(color::TEXT)
+                    .fit(true),
+            )
+    };
+    column()
+        .gap(space::M)
+        .margin([space::M, 0.0, space::M, 0.0])
+        .shrink(0.0)
+        .child(help_note(
+            &words.format(&Msg::screen_amethyst_arena_colors_note()),
+        ))
+        .child(
+            row()
+                .wrap(true)
+                .gap(space::M)
+                .shrink(0.0)
+                .child(chip("Picked", Palette::DEFAULT.mark_selected))
+                .child(chip("Eligible", Palette::DEFAULT.mark_eligible))
+                .child(chip("Friendly", Palette::DEFAULT.mark_friendly_target))
+                .child(chip("Hostile", Palette::DEFAULT.mark_hostile_target)),
+        )
+        .child(
+            help_note("Turn glows on life orbs and spell/damage effects also stay Arena colors.")
+                .color(color::SILVER),
+        )
 }
 
 fn plaque(label: &str, fill: [u8; 4], ink: [u8; 4]) -> Element {

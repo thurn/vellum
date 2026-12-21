@@ -61,7 +61,7 @@ const DISPLAY_SAMPLES: [TypeSample; 4] = [
 
 const CONTROL_SAMPLES: [TypeSample; 4] = [
     TypeSample {
-        role: "Main Action",
+        role: "Main Action (Full)",
         meta: "Crimson Pro · 22 pt · 590",
         sample: "Single Player",
         style: type_style::ACTION,
@@ -70,7 +70,7 @@ const CONTROL_SAMPLES: [TypeSample; 4] = [
         shadowed: true,
     },
     TypeSample {
-        role: "In-Game Action Button",
+        role: "Standard Button",
         meta: "Crimson Pro · 24 pt · 590",
         sample: "Keep 7",
         style: type_style::BUTTON,

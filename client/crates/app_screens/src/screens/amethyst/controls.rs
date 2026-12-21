@@ -1,13 +1,18 @@
-//! Menu Controls detail page: interactive specimens and explicit state variants for every
-//! widget used inside Amethyst menu cards.
+//! Controls detail page: unified button variants (tone, size, width, enabled/disabled, card vs
+//! table surface) and interactive specimens for every shared widget.
 
-use super::{Demo, Message, SAMPLE_FIELD, action, help_note, msg, specimen_card};
+use super::{
+    Demo, Message, SAMPLE_FIELD, action, help_note, msg, specimen_card, table_icon_specimen,
+};
 use crate::screens::start::Inputs;
+use kit_base::paint::MenuSurface;
 use kit_base::tokens::{color, gradient, shadow, size, space, type_style};
 use kit_ui::element::{Align, Element, Justify, column, row, text};
 use kit_ui::input::PadButton;
 use kit_ui::widgets::amethyst::{self, Card, preferences};
-use kit_ui::widgets::{FieldState, MenuRow, icons};
+use kit_ui::widgets::{
+    ButtonStyle, ButtonTone, ButtonWidth, FieldState, MenuRow, button_styled, icons,
+};
 use vellum_messages::Msg;
 
 const CHOICES: [&str; 4] = ["Enhanced", "Baseline", "Automatic", "Unavailable"];
@@ -55,6 +60,7 @@ fn buttons_section(card: Card, demo: &Demo, input: &Inputs) -> Element {
     let words = input.words;
     let primary_label = words.format(&Msg::screen_amethyst_primary_action());
     let secondary_label = words.format(&Msg::screen_amethyst_secondary_action());
+    let ghost_label = "Ghost";
     let main_label = words.format(&Msg::screen_amethyst_main_action());
     let primary_disabled = words.format(&Msg::screen_amethyst_disabled_variant(
         primary_label.clone(),
@@ -62,13 +68,25 @@ fn buttons_section(card: Card, demo: &Demo, input: &Inputs) -> Element {
     let secondary_disabled = words.format(&Msg::screen_amethyst_disabled_variant(
         secondary_label.clone(),
     ));
+    let ghost_disabled = words.format(&Msg::screen_amethyst_disabled_variant(
+        ghost_label.to_owned(),
+    ));
     let main_disabled = words.format(&Msg::screen_amethyst_disabled_variant(main_label.clone()));
     let count = words.format(&Msg::screen_amethyst_pressed_count(i64::from(demo.presses)));
+    let variant_label = |label: &str| {
+        text(label)
+            .style(type_style::VALUE)
+            .color(color::SILVER)
+            .min_width(0.0)
+    };
     column()
         .gap(space::M)
         .margin([space::M, 0.0, space::M, 0.0])
         .shrink(0.0)
         .child(help_note(&count).color(color::HEADING))
+        .child(variant_label(
+            "Compact · Intrinsic · Card surface (7 pt radius)",
+        ))
         .child(
             row()
                 .wrap(true)
@@ -88,6 +106,33 @@ fn buttons_section(card: Card, demo: &Demo, input: &Inputs) -> Element {
                 .child(card.button(&secondary_label).on_press(msg(Message::Press)))
                 .child(card.button(&secondary_disabled).enabled(false)),
         )
+        .child(
+            row()
+                .wrap(true)
+                .gap(space::M)
+                .shrink(0.0)
+                .child(
+                    button_styled(
+                        ghost_label,
+                        ButtonStyle::compact(ButtonTone::Ghost, ButtonWidth::Intrinsic),
+                    )
+                    .surface(MenuSurface::Button)
+                    .on_press(msg(Message::Press)),
+                )
+                .child(
+                    button_styled(
+                        &ghost_disabled,
+                        ButtonStyle::compact(ButtonTone::Ghost, ButtonWidth::Intrinsic),
+                    )
+                    .surface(MenuSurface::Button)
+                    .enabled(false),
+                ),
+        )
+        .child(variant_label("Standard · Intrinsic · Card surface"))
+        .child(standard_button_rows(true))
+        .child(variant_label("Standard · Intrinsic · Table surface"))
+        .child(standard_button_rows(false))
+        .child(variant_label("Full width · Card surface"))
         .child(card.action(&main_label).on_press(msg(Message::Press)))
         .child(card.action(&main_disabled).enabled(false))
         .child(segmented_row(
@@ -95,6 +140,28 @@ fn buttons_section(card: Card, demo: &Demo, input: &Inputs) -> Element {
             demo,
             &words.format(&Msg::screen_amethyst_segmented()),
         ))
+}
+
+fn standard_button_rows(on_card: bool) -> Element {
+    let (primary_label, secondary_label) = if on_card {
+        ("Primary Std", "Secondary Std")
+    } else {
+        ("Primary Table", "Secondary Table")
+    };
+    let mut primary_btn =
+        button_styled(primary_label, ButtonStyle::PRIMARY).on_press(msg(Message::Press));
+    let mut secondary_btn =
+        button_styled(secondary_label, ButtonStyle::SECONDARY).on_press(msg(Message::Press));
+    if on_card {
+        primary_btn = primary_btn.surface(MenuSurface::Button);
+        secondary_btn = secondary_btn.surface(MenuSurface::Button);
+    }
+    row()
+        .wrap(true)
+        .gap(space::M)
+        .shrink(0.0)
+        .child(primary_btn)
+        .child(secondary_btn)
 }
 
 fn toggles_section(card: Card, demo: &Demo, input: &Inputs) -> [Element; 3] {
@@ -254,7 +321,12 @@ fn chrome_section(card: Card, input: &Inputs) -> Element {
                 .child(Card::close_mark())
                 .child(
                     amethyst::icon(icons::EXIT, "Sample exit icon").on_press(msg(Message::Press)),
-                ),
+                )
+                .child(table_icon_specimen(
+                    icons::GEAR,
+                    "Sample gear icon button",
+                    msg(Message::Press),
+                )),
         )
         .child(specimen_card([
             help_note(&words.format(&Msg::screen_amethyst_dialog_note())),

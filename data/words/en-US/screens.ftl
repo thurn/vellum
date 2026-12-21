@@ -554,10 +554,10 @@ screen-amethyst-palette = Color & Materials
 screen-amethyst-typography = Typography
 
 # Composed.
-screen-amethyst-controls = Menu Controls
+screen-amethyst-controls = Controls
 
 # Composed.
-screen-amethyst-in-game = In-Game Controls
+screen-amethyst-in-game = Table HUD
 
 # Composed.
 screen-amethyst-icons = Icons & Symbols
@@ -593,7 +593,7 @@ screen-amethyst-control-type = Controls & Labels
 screen-amethyst-body-type = Values & Help
 
 # Composed.
-screen-amethyst-controls-summary = Interactive controls and explicit state variants inside the 5:7 menu card.
+screen-amethyst-controls-summary = Unified button variants (tone, size, width, surface) and shared interactive controls.
 
 # Composed.
 screen-amethyst-buttons = Buttons
@@ -676,7 +676,7 @@ screen-amethyst-dialog-note = Two-answer dialogs place the safe answer first and
 screen-amethyst-notice-sample = Inline notices attach to the foot of the card while the body scrolls.
 
 # Composed.
-screen-amethyst-in-game-summary = Controls over the live table keep Amethyst’s silver edge, violet primary cue, and sinking press.
+screen-amethyst-in-game-summary = Table-specific HUD elements and preserved Arena gameplay colors.
 
 # Composed.
 screen-amethyst-action-dock = Action Dock
