@@ -1875,6 +1875,22 @@
       "covered": "Ability::EXTORT"
     }
   ],
+  "Basri, Devoted Paladin": [
+    {
+      "published_at": "2020-06-23",
+      "hash": "251c295a962f",
+      "scenario": [
+        "A creature cast after Basri's last ability resolves gets no bonus"
+      ]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "6d61f886637f",
+      "scenario": [
+        "Basri puts a counter on the attacker before blockers are chosen"
+      ]
+    }
+  ],
   "Batterskull": [
     {
       "published_at": "2020-08-07",
