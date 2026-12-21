@@ -572,6 +572,78 @@
       ]
     }
   ],
+  "Adeline, Resplendent Cathar": [
+    {
+      "published_at": "2021-09-24",
+      "hash": "960f4e5f513c",
+      "scenario": [
+        "Adeline creates an attacking Human for each opponent in multiplayer"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "d6699d8f6364",
+      "scenario": [
+        "Adeline's power is defined in hand and graveyard and counts herself on the battlefield"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "9472462b4cff",
+      "scenario": [
+        "Adeline's attacking Human token does not stop exalted"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "39566bcb2b7c",
+      "scenario": [
+        "Adeline triggers when another creature attacks without her"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "dddbd1da86b8",
+      "scenario": [
+        "Adeline's Human attacks a planeswalker"
+      ]
+    }
+  ],
+  "Adorned Pouncer": [
+    {
+      "published_at": "2017-07-14",
+      "hash": "7b6e20faa99a",
+      "scenario": [
+        "Active player can eternalize Adorned Pouncer before Surgical Extraction exiles it"
+      ]
+    },
+    {
+      "published_at": "2017-07-14",
+      "hash": "e6c340a44838",
+      "scenario": [
+        "Eternalized Adorned Pouncer does not copy counters it had before dying"
+      ]
+    },
+    {
+      "published_at": "2017-07-14",
+      "hash": "b13eea2d943b",
+      "scenario": [
+        "A copy of an eternalized Adorned Pouncer is a 4/4 black Zombie Cat with mana value 0"
+      ]
+    },
+    {
+      "published_at": "2017-07-14",
+      "hash": "63ab745a5993",
+      "scenario": [
+        "Active player can eternalize Adorned Pouncer before Surgical Extraction exiles it"
+      ]
+    },
+    {
+      "published_at": "2017-07-14",
+      "hash": "9af8ab474ae0",
+      "untestable": "Refers to physical game-play supplement tokens printed in Hour of Devastation booster packs, which is outside the game rules."
+    }
+  ],
   "Adventurous Eater // Have a Bite": [
     {
       "published_at": "2026-03-20",
@@ -684,6 +756,51 @@
       ]
     }
   ],
+  "Aerial Boost": [
+    {
+      "published_at": "2024-01-12",
+      "hash": "38e89535a02b",
+      "scenario": [
+        "Aerial Boost can be convoked when cast with flashback"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "06cdd5a6c4c1",
+      "scenario": [
+        "A multicolored creature can convoke white mana for Aerial Boost"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "7ac32ca0de6c",
+      "scenario": [
+        "A creature that entered this turn can convoke Aerial Boost"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "82f7375440f1",
+      "scenario": [
+        "Convoke pays Thalia's tax on Aerial Boost while its mana value stays 2"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "918640b23789",
+      "scenario": [
+        "A creature cannot both tap for mana and convoke Aerial Boost",
+        "A creature sacrificed for mana cannot also convoke Aerial Boost"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "9f4d824c4378",
+      "scenario": [
+        "Tapping a blocking creature to convoke Aerial Boost keeps it blocking"
+      ]
+    }
+  ],
   "Aerial Formation": [
     {
       "published_at": "2014-04-26",
@@ -719,6 +836,52 @@
       "scenario": [
         "Aerial Formation with zero targets costs {U}",
         "Aerial Formation with two targets costs {2}{U}{U}"
+      ]
+    }
+  ],
+  "Aerial Predation": [
+    {
+      "published_at": "2012-10-01",
+      "hash": "11d34630654e",
+      "scenario": [
+        "Aerial Predation cannot be cast without a creature with flying"
+      ]
+    },
+    {
+      "published_at": "2017-11-17",
+      "hash": "57e8ce363b47",
+      "scenario": [
+        "Aerial Predation grants no life if its target leaves before resolution"
+      ]
+    },
+    {
+      "published_at": "2017-11-17",
+      "hash": "11d34630654e",
+      "scenario": [
+        "Aerial Predation cannot be cast without a creature with flying"
+      ]
+    }
+  ],
+  "Aerie Bowmasters": [
+    {
+      "published_at": "2015-02-25",
+      "hash": "ad256ba7529a",
+      "scenario": [
+        "Turning Aerie Bowmasters face up for megamorph does not use the stack"
+      ]
+    },
+    {
+      "published_at": "2015-02-25",
+      "hash": "d4c3fa505688",
+      "scenario": [
+        "Turning Aerie Bowmasters face up for megamorph does not use the stack"
+      ]
+    },
+    {
+      "published_at": "2015-02-25",
+      "hash": "0735ec61ee68",
+      "scenario": [
+        "Manifested Aerie Bowmasters turned face up for its mana cost gets no counter"
       ]
     }
   ],
