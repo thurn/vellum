@@ -45,13 +45,10 @@ pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, 
                 }
             }
         }
-        // Clashing with anyone but an opponent is no card's text, and exploit and echo have no
-        // field to change (echo's cost is its ability's). Soulbond's builders fix
-        // which two objects become paired.
-        KeywordEffect::Clash { .. }
-        | KeywordEffect::Pair { .. }
-        | KeywordEffect::Exploit
-        | KeywordEffect::Echo => {}
+        // Clashing with anyone but an opponent is no card's text, and exploit has no field to
+        // change. Soulbond's builders fix which two objects become paired.
+        KeywordEffect::Clash { .. } | KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
+        KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
         KeywordEffect::ExileFaceDown(which) => exile_face_down(which, add),
         KeywordEffect::BecomeRenowned(objects_now) => {
             let renowned = |o| Effect::Keyword(leak(KeywordEffect::BecomeRenowned(o)));

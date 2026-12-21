@@ -111,10 +111,43 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         format!("free: {}", !free),
         offer(!free, None, face, within_x),
     );
+    if let Some(below) = free_below {
+        for (name, below) in super::super::super::operands::amounts_matching(below, &|below| {
+            super::super::accepted(offer(free, Some(below), face, within_x))
+        }) {
+            add(
+                Kind::Amount,
+                format!("free below {name}"),
+                offer(free, Some(below), face, within_x),
+            );
+        }
+    }
     if face != CastFace::Up || within_x {
         let up = offer(free, free_below, CastFace::Up, within_x);
         add(Kind::FreeCast, "face: Up".to_owned(), up);
         let limit = offer(free, free_below, face, !within_x);
         add(Kind::FreeCast, format!("within_x: {}", !within_x), limit);
+    }
+}
+
+/// Neighbours of `Effect::ExileUntil`'s mana-value threshold, when it has one (as cascade does).
+pub(super) fn exile_until(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::ExileUntil {
+        player,
+        matching: vellum_card::ExileMatch::ManaValueBelow { filter, below },
+        when_found,
+    } = *effect
+    else {
+        return;
+    };
+    let build = |below| Effect::ExileUntil {
+        player,
+        matching: vellum_card::ExileMatch::ManaValueBelow { filter, below },
+        when_found,
+    };
+    for (name, below) in super::super::super::operands::amounts_matching(below, &|b| {
+        super::super::accepted(build(b))
+    }) {
+        add(Kind::Amount, name, build(below));
     }
 }

@@ -403,3 +403,71 @@ fn objects_in_falls_back_to_all_creatures_when_primary_candidates_fail_check() {
         "{found:?}"
     );
 }
+
+/// Echo, cumulative upkeep, and proliferate each produce a validated `Effect::NOTHING` mutant.
+#[test]
+fn echo_cumulative_upkeep_and_proliferate_have_validated_mutants() {
+    for (name, bucket) in [
+        ("Karmic Guide", "KeywordEffect::Echo"),
+        ("Glacial Chasm", "Effect::CumulativeUpkeep"),
+        ("Bloated Contaminator", "Effect::Proliferate"),
+    ] {
+        let def = card(name);
+        assert!(
+            mutants(def)
+                .iter()
+                .any(|m| m.neighbour == "no echo" || m.neighbour == "no effect"),
+            "{name}: expected drop mutant"
+        );
+        let found = unmutated(def);
+        assert!(
+            !found.iter().any(|line| line.ends_with(bucket)),
+            "{name}: {found:?}"
+        );
+    }
+}
+
+/// `Effect::Modify` mutates single-modification indefinite/while-controlled effects (unearth,
+/// suspend) via `Effect::NOTHING` and mutates flanking triggers while clearing `Keywords::FLANKING`.
+#[test]
+fn modify_mutates_unearth_suspend_and_flanking() {
+    for name in ["Dregscape Zombie", "Living End", "Zhalfirin Knight"] {
+        let def = card(name);
+        let found = unmutated(def);
+        assert!(
+            !found.iter().any(|line| line.ends_with("Effect::Modify")),
+            "{name}: {found:?}"
+        );
+    }
+    assert!(mutants(card("Zhalfirin Knight")).iter().any(|m| {
+        !m.def
+            .front()
+            .keywords
+            .contains(vellum_card::Keywords::FLANKING)
+    }));
+}
+
+/// `Amount::X`, `Amount::Carried`, `Amount::SpellsCastBefore`, `Amount::ManaValue` (cascade),
+/// `Amount::Divided` (X and fixed), and `Amount::Fixed` in flag tally conditions (bloodthirst)
+/// all produce validated mutants.
+#[test]
+fn x_carried_storm_cascade_divided_and_bloodthirst_amounts_mutate() {
+    for (name, bucket) in [
+        ("Walking Ballista", "Amount::X"),
+        ("Death Wind", "Amount::X"),
+        ("Screaming Nemesis", "Amount::Carried"),
+        ("Tendrils of Agony", "Amount::SpellsCastBefore"),
+        ("Bloodbraid Elf", "Amount::ManaValue"),
+        ("Rolling Thunder", "Amount::Divided"),
+        ("Fury", "Amount::Divided"),
+        ("Fury", "Effect::DealDamage"),
+        ("Stormblood Berserker", "Amount::Fixed"),
+    ] {
+        let def = card(name);
+        let found = unmutated(def);
+        assert!(
+            !found.iter().any(|line| line.ends_with(bucket)),
+            "{name}: {found:?}"
+        );
+    }
+}

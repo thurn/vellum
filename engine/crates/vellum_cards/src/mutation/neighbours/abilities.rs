@@ -18,16 +18,7 @@ pub(super) type Placed = Rc<dyn Fn(Ability) -> Result<(), Malformed>>;
 /// Recheck `def` after replacing ability `i` of face `f` (a granted ability if `granted`).
 pub(super) fn placed(def: &'static CardDef, f: usize, granted: bool, i: usize) -> Placed {
     Rc::new(move |changed| {
-        let face = &def.faces[f];
-        let list = if granted { face.grants } else { face.abilities };
-        let mut abilities = list.to_vec();
-        abilities[i] = changed;
-        let abilities = leak_slice(abilities);
-        let face = if granted {
-            super::with(face, face.abilities, abilities)
-        } else {
-            super::with(face, abilities, face.grants)
-        };
+        let face = super::faces::with_ability(&def.faces[f], granted, i, changed);
         super::with_face(def, f, face).check()
     })
 }

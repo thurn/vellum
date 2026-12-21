@@ -21,10 +21,21 @@ pub(in super::super) fn amounts_matching(
     amount: Amount,
     valid: &dyn Fn(Amount) -> bool,
 ) -> Neighbours<Amount> {
-    let found: Neighbours<Amount> = other_amounts(amount)
+    let mut found: Neighbours<Amount> = other_amounts(amount)
         .into_iter()
         .filter(|(_, changed)| valid(*changed))
         .collect();
+    if found.is_empty()
+        && matches!(
+            amount,
+            Amount::Power(_) | Amount::Toughness(_) | Amount::ManaValue(_)
+        )
+    {
+        let fallback = Amount::Plus(1, leak(amount));
+        if valid(fallback) {
+            found.push((format!("{amount:?} + 1"), fallback));
+        }
+    }
     here("Amount", &amount, found)
 }
 
@@ -207,18 +218,36 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
-        Amount::Power(which) => objects(which)
-            .into_iter()
-            .map(|(name, which)| (name, Amount::Power(which)))
-            .collect(),
-        Amount::Toughness(which) => objects(which)
-            .into_iter()
-            .map(|(name, which)| (name, Amount::Toughness(which)))
-            .collect(),
-        Amount::ManaValue(which) => objects(which)
-            .into_iter()
-            .map(|(name, which)| (name, Amount::ManaValue(which)))
-            .collect(),
+        Amount::Power(which) => {
+            let mut out: Neighbours<Amount> = objects(which)
+                .into_iter()
+                .map(|(name, which)| (name, Amount::Power(which)))
+                .collect();
+            if out.is_empty() {
+                out.push(("power + 1".to_owned(), Amount::Plus(1, leak(amount))));
+            }
+            out
+        }
+        Amount::Toughness(which) => {
+            let mut out: Neighbours<Amount> = objects(which)
+                .into_iter()
+                .map(|(name, which)| (name, Amount::Toughness(which)))
+                .collect();
+            if out.is_empty() {
+                out.push(("toughness + 1".to_owned(), Amount::Plus(1, leak(amount))));
+            }
+            out
+        }
+        Amount::ManaValue(which) => {
+            let mut out: Neighbours<Amount> = objects(which)
+                .into_iter()
+                .map(|(name, which)| (name, Amount::ManaValue(which)))
+                .collect();
+            if out.is_empty() {
+                out.push(("mana value + 1".to_owned(), Amount::Plus(1, leak(amount))));
+            }
+            out
+        }
         Amount::ColorsOf(which) => objects(which)
             .into_iter()
             .map(|(name, which)| (name, Amount::ColorsOf(which)))
@@ -409,6 +438,12 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             }));
             out
         }
+        Amount::X => vec![("X + 1".to_owned(), Amount::Plus(1, &Amount::X))],
+        Amount::Carried => vec![("carried + 1".to_owned(), Amount::Plus(1, &Amount::Carried))],
+        Amount::SpellsCastBefore => vec![(
+            "spells cast before + 1".to_owned(),
+            Amount::Plus(1, &Amount::SpellsCastBefore),
+        )],
         Amount::Divided {
             spec,
             total: DividedTotal::Fixed(n),

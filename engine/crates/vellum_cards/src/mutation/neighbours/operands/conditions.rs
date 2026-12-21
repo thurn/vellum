@@ -214,6 +214,23 @@ fn compare_parts(
             .into_iter()
             .map(|(name, a)| (name, Condition::Compare(a, cmp, right)))
             .collect();
+    if let (Amount::Tally(_, tally, span), Amount::Fixed(n)) = (left, right)
+        && tally.is_flag()
+        && let Some(flag) = tally.reads_flag(span, cmp, i64::from(n))
+    {
+        let (flipped_cmp, flipped_n) = if flag {
+            (Comparison::Equal, 0)
+        } else {
+            (Comparison::AtLeast, 1)
+        };
+        let flipped = Condition::Compare(left, flipped_cmp, Amount::Fixed(flipped_n));
+        let ok = valid(rebuild(flipped));
+        noted("Amount", &right, usize::from(ok));
+        if ok {
+            out.push((format!("flag {}", !flag), flipped));
+        }
+        return out;
+    }
     out.extend(
         amounts_matching(right, &|a| valid(rebuild(Condition::Compare(left, cmp, a))))
             .into_iter()

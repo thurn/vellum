@@ -121,6 +121,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Living End is a sorcery, so neither the artifact test nor the creature test grants it haste.",
     ),
     (
+        "Living End",
+        "ability 2, step 1, then",
+        "0 drop",
+        "Living End is a sorcery, so the creature that the suspend cast trigger gives haste never exists; the rules test a_creature_cast_this_way_has_haste_until_its_controller_loses_control_of_it plays it with a suspended creature",
+    ),
+    (
         "Monstrous Rage",
         "Monster: ability 0, target 0",
         "optional",

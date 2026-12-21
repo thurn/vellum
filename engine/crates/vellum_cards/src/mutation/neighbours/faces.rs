@@ -1,8 +1,25 @@
 //! Neighbours of a face's keywords and casting costs.
 
-use vellum_card::{CastingOption, Cost, Face, Keywords, Node};
+use vellum_card::{Ability, CastingOption, Cost, Face, Keywords, Node};
 
 use super::{Kind, at, costs, leak_slice, record, with};
+
+/// `face` with its `i`th ability (or granted ability, if `granted`) replaced by `changed`,
+/// dropping `Keywords::FLANKING` if the last flanking ability was replaced by a non-flanking one.
+pub(super) fn with_ability(face: &Face, granted: bool, i: usize, changed: Ability) -> Face {
+    let list = if granted { face.grants } else { face.abilities };
+    let mut abilities = list.to_vec();
+    abilities[i] = changed;
+    let abilities = leak_slice(abilities);
+    if granted {
+        return with(face, face.abilities, abilities);
+    }
+    let mut out = with(face, abilities, face.grants);
+    if out.keywords.contains(Keywords::FLANKING) && !abilities.iter().any(Ability::is_flanking) {
+        out.keywords = out.keywords.minus(Keywords::FLANKING);
+    }
+    out
+}
 
 /// Each neighbour of `face`'s own parts, its nodes recorded as starting with `prefix`.
 pub(super) fn neighbours(face: &Face, prefix: &str) -> Vec<(String, Kind, String, Face)> {
@@ -106,13 +123,24 @@ fn keywords(face: &Face, prefix: &str) -> Vec<(String, Kind, String, Face)> {
                 || format!("Keyword::{name}"),
                 1,
             );
+            let abilities = if bit == Keywords::FLANKING {
+                leak_slice(
+                    face.abilities
+                        .iter()
+                        .copied()
+                        .filter(|ability| !ability.is_flanking())
+                        .collect(),
+                )
+            } else {
+                face.abilities
+            };
             out.push((
                 "keyword".to_owned(),
                 Kind::Keyword,
                 format!("drop {name}"),
                 Face {
                     keywords: face.keywords.minus(bit),
-                    ..with(face, face.abilities, face.grants)
+                    ..with(face, abilities, face.grants)
                 },
             ));
         }

@@ -17,26 +17,34 @@ pub(super) fn modify(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)
     else {
         return;
     };
+    let mut any_accepted = false;
     for (name, which) in objects(which) {
-        add(
-            Kind::EffectObjects,
-            name,
-            Effect::Modify {
-                objects: which,
-                modifications,
-                duration,
-            },
-        );
+        let changed = Effect::Modify {
+            objects: which,
+            modifications,
+            duration,
+        };
+        any_accepted |= super::super::accepted(changed);
+        add(Kind::EffectObjects, name, changed);
     }
     for (kind, name, modifications, duration) in modify_neighbours(modifications, duration) {
-        add(
-            kind,
-            name,
+        let changed = if modifications.is_empty() {
+            Effect::NOTHING
+        } else {
             Effect::Modify {
                 objects: which,
                 modifications,
                 duration,
-            },
+            }
+        };
+        any_accepted |= super::super::accepted(changed);
+        add(kind, name, changed);
+    }
+    if !any_accepted {
+        add(
+            Kind::ModifyModification,
+            "drop all".to_owned(),
+            Effect::NOTHING,
         );
     }
 }

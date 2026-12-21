@@ -10,21 +10,30 @@ use super::{Kind, Neighbours, amounts, players};
 
 pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
     if let Amount::Divided { spec, total } = amount {
-        let full = match total {
-            vellum_card::DividedTotal::Fixed(n) => Amount::Fixed(n),
-            vellum_card::DividedTotal::X => Amount::X,
+        let (full, more) = match total {
+            vellum_card::DividedTotal::Fixed(n) => (Amount::Fixed(n), Amount::Fixed(n + 1)),
+            vellum_card::DividedTotal::X => (Amount::X, Amount::Plus(1, &Amount::X)),
         };
+        let to = match super::super::super::targets::targets()
+            .get(spec.index())
+            .map(|t| t.kind)
+        {
+            Some(vellum_card::TargetKind::Permanent) => {
+                Recipients::Permanents(vellum_card::Objects::Target(spec))
+            }
+            Some(vellum_card::TargetKind::Player) => Recipients::Players(Players::Target(spec)),
+            _ => Recipients::target(spec),
+        };
+        let all_each = Effect::DealDamage { to, amount: full };
         add(
             Kind::DamageRecipients,
             "all damage to each target".to_owned(),
-            Effect::DealDamage {
-                to: Recipients::target(spec),
-                amount: full,
-            },
+            all_each,
         );
-        for (name, amount) in amounts(amount) {
-            add(Kind::Amount, name, Effect::DealDamage { to, amount });
-        }
+        let more_each = Effect::DealDamage { to, amount: more };
+        let count = usize::from(accepted(more_each));
+        super::super::super::noted("Amount", &amount, count);
+        add(Kind::Amount, format!("{more:?} to each target"), more_each);
         return;
     }
     for (name, to) in recipients(to, operands::recipients, |to| Effect::DealDamage {

@@ -574,14 +574,7 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
                     if !reads_link && neighbour.starts_with(LINKED) {
                         continue;
                     }
-                    let mut abilities = list.to_vec();
-                    abilities[i] = changed;
-                    let abilities = leak_slice(abilities);
-                    let face = if granted {
-                        with(face, face.abilities, abilities)
-                    } else {
-                        with(face, abilities, face.grants)
-                    };
+                    let face = faces::with_ability(face, granted, i, changed);
                     out.push(Mutant {
                         node,
                         neighbour,

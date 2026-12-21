@@ -768,13 +768,13 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::EffectPlayers, name, Effect::FlipCoin(player));
             }
         }
-        // Cumulative upkeep's cost is the ability's.
-        Effect::CumulativeUpkeep
-        | Effect::ExileUntil { .. }
-        | Effect::RevealUntil { .. }
+        Effect::CumulativeUpkeep | Effect::Proliferate => {
+            add(Kind::Keyword, "no effect".to_owned(), Effect::NOTHING);
+        }
+        Effect::ExileUntil { .. } => casting::exile_until(effect, &mut add),
+        Effect::RevealUntil { .. }
         | Effect::ChooseValue { .. }
         | Effect::MarkAbilityUsed
-        | Effect::Proliferate
         | Effect::ChangeMana { .. }
         | Effect::GetEmblem { .. }
         // Its ability's neighbours are that ability's own.
