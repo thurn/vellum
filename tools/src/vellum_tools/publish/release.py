@@ -514,9 +514,7 @@ def publish(
             f"{platform}: nothing serves interface major {interface[0]} yet, and no installed "
             f"host can load it; run `publish installer` for the first build of a new major"
         )
-    # Serials rise across every major's file, so a version of a newer major that replaces an
-    # installed host still counts as newer than the release that install last accepted.
-    serial = 1 + max((m.serial for m in served.values()), default=0)
+    serial = history.next_serial(store, CHANNEL, platform, sha, served)
     ios = None
     if platform == MACOS and r.build_ios is not None:
         ios = r.build_ios(sha, serial, tree, built / "ios", r.root / "target")

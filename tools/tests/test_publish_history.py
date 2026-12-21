@@ -132,9 +132,9 @@ def test_an_entry_another_publisher_wrote_meanwhile_is_kept(tmp_path: Path) -> N
     push(make_release(tmp_path, head=SHA_2), store)
 
     assert [(r["serial"], r["platform"]) for r in releases(store)] == [
-        (99, "linux-x64"),
         (2, MAC),
         (1, MAC),
+        (99, "linux-x64"),
     ]
 
 
@@ -147,7 +147,7 @@ def test_rebuild_recovers_installer_folders_and_the_served_manifest(
     # A bucket from before the history file: only the folders and the channel file remain.
     del store.objects[history.KEY]
     image = f"installers/{MAC}/{SHA[:12]}/1/Vellum-{SHA[:12]}.dmg"
-    store.modified[image] = "Wed, 09 Dec 2026 20:05:00 GMT"
+    store.modified[image] = "Wed, 09 Dec 2026 19:55:00 GMT"
 
     found = history.recover(
         store, lambda prefix: SHA if SHA.startswith(prefix) else None
@@ -162,7 +162,7 @@ def test_rebuild_recovers_installer_folders_and_the_served_manifest(
         "platform": MAC,
         "kind": "installer",
         "commit": SHA,
-        "built_at": "2026-12-09T20:05:00Z",
+        "built_at": "2026-12-09T19:55:00Z",
         "interface": None,
         "save_format": None,
         "download": None,
@@ -219,4 +219,65 @@ def test_rebuild_recovers_ios_installer_without_an_update_channel() -> None:
             "installer": key,
             "installer_size": 3,
         }
+    ]
+
+
+def test_history_sorts_newest_build_first_across_platforms() -> None:
+    entries = [
+        history.Entry(
+            31,
+            MAC,
+            "installer",
+            SHA,
+            "2026-12-21T17:39:11Z",
+            (2, 16),
+            21,
+            None,
+            None,
+            None,
+        ),
+        history.Entry(
+            31,
+            "ios-arm64",
+            "installer",
+            SHA,
+            "2026-12-21T17:39:11Z",
+            None,
+            None,
+            None,
+            None,
+            None,
+        ),
+        history.Entry(
+            1,
+            "linux-x64",
+            "installer",
+            SHA,
+            "2026-12-21T17:48:54Z",
+            (2, 16),
+            21,
+            None,
+            None,
+            None,
+        ),
+        history.Entry(
+            99,
+            "windows-x64",
+            "update",
+            SHA_2,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        ),
+    ]
+
+    ordered = history.parse(history.to_bytes(entries))
+    assert [(e.platform, e.serial) for e in ordered] == [
+        ("linux-x64", 1),
+        ("ios-arm64", 31),
+        (MAC, 31),
+        ("windows-x64", 99),
     ]

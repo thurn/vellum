@@ -351,7 +351,7 @@ def history(args: argparse.Namespace) -> int:
             return 1
         if not entries:
             print("nothing published")
-        for e in sorted(entries, key=lambda e: (-e.serial, e.platform)):
+        for e in history_module.sort_entries(entries):
             print(format_entry(e))
         return 0
 

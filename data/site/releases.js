@@ -64,7 +64,17 @@
       return response.json();
     })
     .then(function (data) {
-      var releases = (data && data.releases) || [];
+      var releases = ((data && data.releases) || []).slice().sort(function (a, b) {
+        var ta = a.built_at || "";
+        var tb = b.built_at || "";
+        if (ta !== tb) {
+          return tb < ta ? -1 : 1;
+        }
+        if (a.serial !== b.serial) {
+          return b.serial - a.serial;
+        }
+        return a.platform < b.platform ? -1 : a.platform > b.platform ? 1 : 0;
+      });
       if (releases.length === 0) {
         status.textContent = "Nothing has been published yet.";
         return;

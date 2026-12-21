@@ -150,8 +150,14 @@ def parse(data: bytes) -> list[Entry]:
         raise HistoryError(f"{KEY} is not a release history: {e!r}") from None
 
 
+def sort_entries(entries: Iterable[Entry]) -> list[Entry]:
+    """Entries newest build first; ties and undated entries fall back to serial, then platform."""
+    by_serial = sorted(entries, key=lambda e: (-e.serial, e.platform))
+    return sorted(by_serial, key=lambda e: e.built_at or "", reverse=True)
+
+
 def to_bytes(entries: Iterable[Entry]) -> bytes:
-    ordered = sorted(entries, key=lambda e: (-e.serial, e.platform))
+    ordered = sort_entries(entries)
     body = {"format": FORMAT, "releases": [e.to_json() for e in ordered]}
     return (json.dumps(body, indent=2) + "\n").encode()
 
@@ -210,6 +216,42 @@ def write(store: Store, new: list[Entry], replace_existing: bool) -> list[Entry]
             continue
         return merged
     raise HistoryError(f"{KEY} kept changing during {ATTEMPTS} attempts to write it")
+
+
+def next_serial(
+    store: Store,
+    channel: str,
+    platform: str,
+    sha: str,
+    served: dict[int, manifest.Manifest],
+) -> int:
+    """The shared release serial for `sha` on `platform`.
+
+    Serials rise across every platform and interface major so one release number identifies a
+    build across macOS, iOS, Linux and Windows. When another platform has already published `sha`
+    as the highest serial in the bucket and `platform` has not reached it yet, `platform` reuses
+    that serial so all platforms for `sha` share it; otherwise it takes the next serial above
+    every platform.
+    """
+    platform_serial = max((m.serial for m in served.values()), default=0)
+    known: list[tuple[int, str]] = [(m.serial, m.sha) for m in served.values()]
+    for other in manifest.PLATFORMS:
+        if other == platform:
+            continue
+        known.extend(
+            (m.serial, m.sha) for m in manifest.served(store, channel, other).values()
+        )
+    try:
+        entries, _ = read(store)
+    except HistoryError:
+        entries = []
+    known.extend((e.serial, e.commit) for e in entries)
+    highest = max((s for s, _ in known), default=0)
+    if highest > platform_serial and all(
+        commit == sha for s, commit in known if s == highest
+    ):
+        return highest
+    return highest + 1
 
 
 def record(store: Store, entry: Entry) -> None:

@@ -161,6 +161,8 @@ def test_default_platform_on_macos_publishes_macos_ios_and_linux_at_same_commit(
     assert ios_latest["sha"] == SHA
     entries = {e.platform: e for e in history.parse(store.objects["releases.json"][0])}
     assert set(entries) == {"macos-arm64", "ios-arm64", "linux-x64"}
+    assert mac_m.serial == linux_m.serial == ios_latest["serial"] == 1
+    assert {e.serial for e in entries.values()} == {1}
     if verb == "installer":
         mac_latest = json.loads(store.objects["installers/macos-arm64/latest.json"][0])
         linux_latest = json.loads(store.objects["installers/linux-x64/latest.json"][0])
@@ -212,3 +214,54 @@ def test_unsupported_host_refuses_default_all(
     monkeypatch.setattr(release.sys, "platform", "win32")
     assert release.command(_parse(["installer", "--dry-run"])) == 1
     assert "cannot publish from win32" in capsys.readouterr().err
+
+
+def test_next_serial_shares_one_sequence_across_platforms_and_reuses_same_commit() -> (
+    None
+):
+    store: MemoryStore = MemoryStore()
+    old_sha = "1" * 40
+    new_sha = "2" * 40
+    next_sha = "3" * 40
+
+    def seed(platform: str, serial: int, sha: str) -> manifest.Manifest:
+        m = manifest.Manifest(
+            format=manifest.FORMAT,
+            serial=serial,
+            sha=sha,
+            built_at="2026-12-21T17:39:11Z",
+            platform=platform,
+            interface=(2, 16),
+            save_format=21,
+            files=(),
+        )
+        store.put(
+            manifest.channel_key("public", platform, 2),
+            manifest.to_bytes(m),
+            "application/json",
+            "",
+        )
+        return m
+
+    mac_31 = seed("macos-arm64", 31, old_sha)
+    linux_1 = seed("linux-x64", 1, old_sha)
+
+    # A new commit advances past the global maximum (31 -> 32) on macOS.
+    assert (
+        history.next_serial(store, "public", "macos-arm64", new_sha, {2: mac_31}) == 32
+    )
+
+    # Once macOS publishes new_sha as serial 32, Linux and Windows reuse 32 for new_sha.
+    mac_32 = seed("macos-arm64", 32, new_sha)
+    assert (
+        history.next_serial(store, "public", "linux-x64", new_sha, {2: linux_1}) == 32
+    )
+    assert history.next_serial(store, "public", "windows-x64", new_sha, {}) == 32
+
+    # Publishing a different commit on Windows advances to 33.
+    assert history.next_serial(store, "public", "windows-x64", next_sha, {}) == 33
+
+    # Re-publishing new_sha on macOS never reuses macOS's own serial 32.
+    assert (
+        history.next_serial(store, "public", "macos-arm64", new_sha, {2: mac_32}) == 33
+    )
