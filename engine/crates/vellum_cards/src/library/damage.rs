@@ -8,6 +8,47 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
 
+/// A creature with negative power assigns no combat damage. Later bonuses still add to
+/// the negative value (see CR 107.1b and CR 510.1a).
+const NEGATIVE_POWER: &[Scenario] =
+    &[
+        Scenario::new("Axebane Beast deals no damage at -2 power and gains three power to reach 1")
+            .interaction(&[names::MARSH_GAS, names::REBELLIOUS_STRIKE])
+            .battlefield(
+                P0,
+                &[
+                    names::AXEBANE_BEAST,
+                    names::ISLAND,
+                    names::SWAMP,
+                    names::PLAINS,
+                    names::PLAINS,
+                ],
+            )
+            .hand(
+                P0,
+                &[
+                    names::CONSTRICTING_TENDRILS,
+                    names::MARSH_GAS,
+                    names::REBELLIOUS_STRIKE,
+                ],
+            )
+            .actions(&[
+                ME.casts(names::CONSTRICTING_TENDRILS),
+                Resolve,
+                ME.casts(names::MARSH_GAS),
+                Resolve,
+                ME.pt(names::AXEBANE_BEAST, -2, 4),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(names::AXEBANE_BEAST),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(20),
+                ME.casts(names::REBELLIOUS_STRIKE),
+                Resolve,
+                ME.pt(names::AXEBANE_BEAST, 1, 4),
+            ]),
+    ];
+
 /// Damage an effect deals to a player is loss of life for that player alone
 /// ([CR 120.3a](https://yawgatog.com/resources/magic-rules/#R1203a)): "Damage dealt to a
 /// player by a source without infect causes that player to lose that much life." The seed is
@@ -478,6 +519,7 @@ pub const DEALS_DAMAGE_TO_A_CREATURE: &[Scenario] = &[Scenario::new(
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::CONSTRICTING_TENDRILS, NEGATIVE_POWER),
     (names::MANA_CRYPT, SCENARIOS),
     (names::LIGHTNING_BOLT, ANY_TARGET),
     (names::MAZE_OF_ITH, COMBAT_PREVENTION),

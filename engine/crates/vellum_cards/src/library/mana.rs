@@ -10,6 +10,35 @@ use crate::{names, props};
 mod outlets;
 pub use outlets::OUTLET_MANA;
 
+/// Each hybrid symbol can be paid with either of its colors independently (see CR 107.4e).
+const fn citizen(name: &'static str, lands: &'static [&'static str]) -> Scenario {
+    const CAST: Scenario = Scenario::new("Gallant Citizen")
+        .hand(P0, &[names::GALLANT_CITIZEN])
+        .actions(&[
+            ME.casts(names::GALLANT_CITIZEN),
+            Resolve,
+            Resolve,
+            ME.controls(names::GALLANT_CITIZEN, 1),
+            ME.has(Zone::Hand, names::ISLAND, 1),
+        ]);
+    CAST.titled(name).battlefield(P0, lands)
+}
+
+const HYBRID_PAYMENTS: &[Scenario] = &[
+    citizen(
+        "Gallant Citizen paid for with two green mana",
+        &[names::FOREST, names::FOREST],
+    ),
+    citizen(
+        "Gallant Citizen paid for with green and white mana",
+        &[names::FOREST, names::PLAINS],
+    ),
+    citizen(
+        "Gallant Citizen paid for with two white mana",
+        &[names::PLAINS, names::PLAINS],
+    ),
+];
+
 /// A choice made on resolution (CR 608.2d) can determine the color of mana the effect adds.
 pub const ONE_COLOR_MANA: &[Scenario] =
     &[
@@ -614,6 +643,7 @@ pub const LAND_MANA_REPLACEMENT: &[Scenario] = &[
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::GALLANT_CITIZEN, HYBRID_PAYMENTS),
     (names::MANA_DRAIN, SCENARIOS),
     (names::DEATHRITE_SHAMAN, ONE_COLOR_MANA),
     (names::MANA_CRYPT, FLOATING_MANA),

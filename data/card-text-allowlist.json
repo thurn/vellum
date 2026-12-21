@@ -57,6 +57,13 @@
       "Cerebral Vortex: target player draws two cards [-, then-] {+.+} ~ deals damage [-to that player-] equal to the number of cards [-they've drawn-] {+that player drew+} this turn {+to that player+} ."
     ]
   },
+  "Chameleon Colossus": {
+    "reason": "wording",
+    "note": "Oracle uses “its power” and the renderer uses “this creature's power”. Both refer to the power of the creature whose ability resolved.",
+    "diff": [
+      "Chameleon Colossus: {2} {G} {G} : ~ gets +X/+X until end of turn , where X is [-its-] {+~'s+} power ."
+    ]
+  },
   "Chronicler of Heroes": {
     "reason": "wording",
     "note": "The effect counts +1/+1 counters across the creatures you control and draws if the total is at least one. The renderer puts the condition before the draw and says the total is among the creatures you control.",

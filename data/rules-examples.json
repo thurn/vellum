@@ -1,1 +1,152 @@
-{}
+{
+  "101.2": [
+    {
+      "hash": "22df2d0ec4ae",
+      "cards": [],
+      "covered": "a first strike granted under Archetype of Courage does nothing"
+    }
+  ],
+  "101.4": [
+    {
+      "hash": "e23b6a46f36a",
+      "cards": [],
+      "covered": "Both opponents can sacrifice Opalescence to Acererak"
+    }
+  ],
+  "106.5": [
+    {
+      "hash": "de2b08998e0f",
+      "cards": [
+        "Meteor Crater"
+      ],
+      "waiting": [
+        "Meteor Crater"
+      ]
+    }
+  ],
+  "106.6": [
+    {
+      "hash": "0154fa1c4c79",
+      "cards": [
+        "Doubling Cube"
+      ],
+      "waiting": [
+        "Doubling Cube"
+      ]
+    }
+  ],
+  "106.7": [
+    {
+      "hash": "c5f65070386c",
+      "cards": [
+        "Exotic Orchard",
+        "Forest"
+      ],
+      "waiting": [
+        "Exotic Orchard"
+      ]
+    }
+  ],
+  "107.1b": [
+    {
+      "hash": "c9989180805a",
+      "cards": [],
+      "scenario": [
+        "Axebane Beast deals no damage at -2 power and gains three power to reach 1"
+      ]
+    },
+    {
+      "hash": "057c102e42b9",
+      "cards": [
+        "Viridian Joiner"
+      ],
+      "scenario": [
+        "Viridian Joiner with negative power taps for no mana"
+      ]
+    },
+    {
+      "hash": "2028495b4fbf",
+      "cards": [
+        "Chameleon Colossus"
+      ],
+      "scenario": [
+        "Chameleon Colossus with negative power gets no bonus"
+      ]
+    }
+  ],
+  "107.4e": [
+    {
+      "hash": "8647c86a5a89",
+      "cards": [],
+      "scenario": [
+        "Gallant Citizen paid for with two green mana",
+        "Gallant Citizen paid for with green and white mana",
+        "Gallant Citizen paid for with two white mana"
+      ]
+    }
+  ],
+  "107.4f": [
+    {
+      "hash": "19d65910d184",
+      "cards": [],
+      "covered": "ManaCost::paying_life"
+    }
+  ],
+  "110.5c": [
+    {
+      "hash": "4611898295c6",
+      "cards": [
+        "Dimir Doppelganger",
+        "Jushi Apprentice // Tomoya the Revealer",
+        "Nezumi Shortfang // Stabwhisker the Odious",
+        "Runeclaw Bear"
+      ],
+      "waiting": [
+        "Dimir Doppelganger",
+        "Jushi Apprentice // Tomoya the Revealer",
+        "Nezumi Shortfang // Stabwhisker the Odious"
+      ]
+    }
+  ],
+  "111.3": [
+    {
+      "hash": "91cf658da4ff",
+      "cards": [
+        "Jade Mage"
+      ],
+      "waiting": [
+        "Jade Mage"
+      ]
+    }
+  ],
+  "111.4": [
+    {
+      "hash": "0cc09b5515bc",
+      "cards": [
+        "Dwarven Reinforcements"
+      ],
+      "waiting": [
+        "Dwarven Reinforcements"
+      ]
+    },
+    {
+      "hash": "71d94a1d6cbf",
+      "cards": [
+        "Minsc, Beloved Ranger"
+      ],
+      "waiting": [
+        "Minsc, Beloved Ranger"
+      ]
+    },
+    {
+      "hash": "e2bfdfb0f205",
+      "cards": [
+        "Doomed Dissenter",
+        "Spitting Image"
+      ],
+      "waiting": [
+        "Spitting Image"
+      ]
+    }
+  ]
+}
