@@ -18,41 +18,304 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, Amount, CardDef, Comparison, Condition, CounterKind, Filter, Governed, Objects,
-    SpellCost, Subtype, Types,
+    Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, CounterKind, Effect,
+    Filter, Governed, Objects, Seat, SpellCost, Subject, Subtype, TriggerEvent, Types,
 };
 use vellum_engine::Zone;
-use vellum_scenario::{P0, P1, Permanent};
+use vellum_scenario::{Action, Assertion, P0, P1, Permanent};
 
-use super::opening::matches;
+use super::opening::{cast_partner, matches, source_name};
 use super::{Opening, Recipe, open_recipe, rule_and_layer_recipes};
 use crate::derive::play::Stimulus;
 use crate::derive::position::Place;
 use crate::{CARDS, names, props};
 
-/// The openings of every rule of `def`'s on the battlefield that the module comment lists.
+/// The openings of every rule of `def`'s on the battlefield (and spell/Aura rules from hand)
+/// that the module comment lists.
 pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
     for place in Place::of(def) {
+        if place == Place::Hand {
+            out.extend(hand_rule_openings(def, place));
+            continue;
+        }
         let Place::Battlefield(face) = place else {
             continue;
         };
-        for ability in def.face(face).abilities {
-            let Some(rule) = ability.rule() else {
-                continue;
-            };
-            match rule.what {
-                Governed::SpellCosts { spells, change } => {
-                    out.extend(cost_openings(def, place, spells, change));
+        for (ability_index, ability) in def.face(face).abilities.iter().enumerate() {
+            let is_activated = ability.kind() == AbilityKind::Activated;
+            let index = u8::try_from(ability_index).unwrap_or(u8::MAX);
+            if let Some(rule) = ability.rule() {
+                match rule.what {
+                    Governed::SpellCosts { spells, change } => {
+                        out.extend(cost_openings(def, place, spells, change));
+                    }
+                    Governed::AttackDespiteDefender(objects) if objects != Objects::This => {
+                        out.extend(defender_openings(def, place));
+                    }
+                    Governed::SpellCap { spells, limit } => {
+                        out.extend(spell_cap_openings(def, place, spells, limit));
+                    }
+                    Governed::MustAttack(objects) if objects != Objects::AttachedTo => {
+                        out.extend(open_recipe(def, place, Recipe::Attack(P0)));
+                    }
+                    Governed::Alone { .. } => {
+                        out.extend(open_recipe(def, place, Recipe::Attack(P0)));
+                        out.extend(open_recipe(def, place, Recipe::Attack(P1)));
+                    }
+                    Governed::BeBlocked(_) => {
+                        out.extend(unblockable_attack(def, place, None, None));
+                    }
+                    _ => {}
                 }
-                Governed::AttackDespiteDefender(objects) if objects != Objects::This => {
-                    out.extend(defender_openings(def, place));
+                if let Some(condition) = ability.condition() {
+                    out.extend(condition_openings(def, place, ability, condition));
                 }
-                _ => {}
             }
-            if let Some(condition) = ability.condition() {
-                out.extend(condition_openings(def, place, ability, condition));
+            if grants_unblockable(ability) {
+                if is_activated {
+                    out.extend(activated_unblockable(def, place, ability, index));
+                } else if let Some(trigger) = ability.trigger() {
+                    out.extend(triggered_unblockable(def, place, trigger));
+                }
             }
+        }
+    }
+    out
+}
+
+/// Rule openings that start with `def` in hand: Auras with `MustAttack(AttachedTo)` and spells
+/// that grant `Governed::BeBlocked` for the turn.
+fn hand_rule_openings(def: &'static CardDef, place: Place) -> Vec<Opening> {
+    let mut out = Vec::new();
+    for ability in def.front().abilities {
+        if let Some(rule) = ability.rule()
+            && matches!(rule.what, Governed::MustAttack(Objects::AttachedTo))
+        {
+            out.extend(open_recipe(def, place, Recipe::EnchantThenAttack(P0)));
+        }
+        if ability.kind() == AbilityKind::Spell && grants_unblockable(ability) {
+            let attacker = unblockable_attacker(def, ability);
+            let mut setup_stimuli = vec![Stimulus::Try(Action::cast(P0, def.name))];
+            if let Some(card) = attacker {
+                setup_stimuli.push(Stimulus::Aim(Action::choose(
+                    P0,
+                    vellum_engine::DecisionKind::Target,
+                    card,
+                )));
+            }
+            out.extend(unblockable_attack(
+                def,
+                place,
+                attacker,
+                Some(setup_stimuli),
+            ));
+        }
+    }
+    out
+}
+
+/// Whether `ability`'s effect contains an `Effect::ChangeRule` granting `Governed::BeBlocked`.
+fn grants_unblockable(ability: &Ability) -> bool {
+    let Behavior::Data(effect) = ability.body() else {
+        return false;
+    };
+    effect.any(&|instruction| {
+        matches!(
+            instruction,
+            Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::BeBlocked(_))
+        )
+    })
+}
+
+/// A creature for player 0 that matches the first target filter of `ability`, if it targets a
+/// permanent.
+fn unblockable_attacker(def: &CardDef, ability: &Ability) -> Option<&'static str> {
+    let spec = ability.targets().first()?;
+    if !matches!(
+        spec.kind,
+        vellum_card::TargetKind::Permanent
+            | vellum_card::TargetKind::PermanentOrPlayer
+            | vellum_card::TargetKind::SpellOrPermanent
+    ) {
+        return None;
+    }
+    if def.front().types.contains(Types::CREATURE)
+        && !spec.other
+        && matches(spec.filter, def, P0, Zone::Battlefield)
+    {
+        return Some(def.name);
+    }
+    plain_cards()
+        .chain(CARDS.cards().iter().map(|card| card.name))
+        .filter(|&name| name != def.name)
+        .find(|&name| {
+            CARDS.get(name).is_some_and(|card| {
+                card.front().types.contains(Types::CREATURE)
+                    && matches(spec.filter, card, P0, Zone::Battlefield)
+            })
+        })
+}
+
+/// Attack into two distinct untapped fliers (`Geist of the Moors` on P1's usual board plus
+/// `Wind Drake`) so `Governed::BeBlocked` differs from `BlockedBy::AtLeast(2)` (menace).
+fn unblockable_attack(
+    def: &'static CardDef,
+    place: Place,
+    attacker: Option<&'static str>,
+    before: Option<Vec<Stimulus>>,
+) -> Option<Opening> {
+    let mut out = open_recipe(def, place, Recipe::Attack(P0))?;
+    out.permanent(P1, names::WIND_DRAKE);
+    out.admit(def, names::WIND_DRAKE);
+    if let Some(card) = attacker
+        && card != def.name
+        && !out.start.setup.players[P0.index()]
+            .permanents
+            .iter()
+            .any(|p| p.card == card)
+    {
+        out.permanent(P0, card);
+        out.admit(def, card);
+    }
+    if let Some(mut stimuli) = before {
+        stimuli.extend(out.stimuli);
+        out.stimuli = stimuli;
+    }
+    out.label = format!("{} into two blockers", out.label);
+    Some(out)
+}
+
+fn activated_unblockable(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    index: u8,
+) -> Option<Opening> {
+    let attacker = unblockable_attacker(def, ability);
+    let mut stimuli = vec![Stimulus::Try(Action::activate(
+        P0,
+        source_name(def, place),
+        index,
+    ))];
+    if let Some(card) = attacker {
+        stimuli.push(Stimulus::Aim(Action::choose(
+            P0,
+            vellum_engine::DecisionKind::Target,
+            card,
+        )));
+    }
+    unblockable_attack(def, place, attacker, Some(stimuli))
+}
+
+fn triggered_unblockable(
+    def: &'static CardDef,
+    place: Place,
+    trigger: &vellum_card::Trigger,
+) -> Option<Opening> {
+    if trigger.event != TriggerEvent::Enters {
+        return None;
+    }
+    let (Subject::ThisOr(filter) | Subject::A(filter) | Subject::Another(filter)) = trigger.subject
+    else {
+        return None;
+    };
+    let card = cast_partner(def, P0, filter, Zone::Battlefield)?;
+    let mut out = unblockable_attack(def, place, None, None)?;
+    out.hand(P0, card);
+    out.admit(def, card);
+    let mut stimuli = vec![Stimulus::Try(Action::cast(P0, card))];
+    stimuli.extend(out.stimuli);
+    out.stimuli = stimuli;
+    out.label = format!("trigger unblockable with {card} and attack into two blockers");
+    Some(out)
+}
+
+/// Add basic lands to `player` to pay `copies` casts of `card`.
+fn add_lands_for(out: &mut Opening, player: Seat, card: &'static str, copies: usize) {
+    let Some(cost) = CARDS.get(card).map(|c| c.front().cost) else {
+        return;
+    };
+    let lands = [
+        names::PLAINS,
+        names::ISLAND,
+        names::SWAMP,
+        names::MOUNTAIN,
+        names::FOREST,
+        names::WASTES,
+    ];
+    for _ in 0..copies {
+        for (land, symbols) in lands.into_iter().zip(cost.symbols) {
+            for _ in 0..symbols {
+                out.permanent(player, land);
+            }
+        }
+        let generic = if player == P1 || copies > 1 {
+            cost.generic
+        } else {
+            0
+        };
+        for _ in 0..generic {
+            out.permanent(player, names::ISLAND);
+        }
+    }
+}
+
+/// Exercise `Governed::SpellCap { spells, limit }` for both players: cast `limit` matching
+/// spells and assert the next copy in hand cannot be cast (distinguishing `limit - 1`,
+/// `limit + 1`, and `RulePlayers`). For a filtered cap, also cast `limit + 1` nonmatching
+/// spells for P0.
+fn spell_cap_openings(
+    def: &'static CardDef,
+    place: Place,
+    spells: Filter,
+    limit: u8,
+) -> Vec<Opening> {
+    let copies = usize::from(limit) + 1;
+    let mut out = Vec::new();
+    for player in [P0, P1] {
+        let Some(card) = cost_partner(def, player, spells, 0) else {
+            continue;
+        };
+        let mut opening = Opening::new(def, place, format!("hit spell cap as {player}"));
+        opening.own_turn(player);
+        let hand = &mut opening.start.setup.players[player.index()].hand;
+        let mut cards = hand.to_vec();
+        cards.resize(cards.len() + copies, card);
+        *hand = Vec::leak(cards);
+        opening.admit(def, card);
+        add_lands_for(&mut opening, player, card, copies);
+        for _ in 0..limit {
+            opening
+                .stimuli
+                .push(Stimulus::Try(Action::cast(player, card)));
+        }
+        opening
+            .stimuli
+            .push(Stimulus::Act(Action::assert(Assertion::CastAvailable {
+                player,
+                zone: Zone::Hand,
+                card,
+                available: false,
+            })));
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+    if spells != Filter::Any {
+        let other = Filter::Not(Box::leak(Box::new(spells)));
+        if let Some(card) = cost_partner(def, P0, other, 0) {
+            let mut opening = Opening::new(def, place, "cast past spell cap with nonmatching");
+            let hand = &mut opening.start.setup.players[P0.index()].hand;
+            let mut cards = hand.to_vec();
+            cards.resize(cards.len() + copies, card);
+            *hand = Vec::leak(cards);
+            opening.admit(def, card);
+            add_lands_for(&mut opening, P0, card, copies);
+            for _ in 0..copies {
+                opening.stimuli.push(Stimulus::Try(Action::cast(P0, card)));
+            }
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
         }
     }
     out

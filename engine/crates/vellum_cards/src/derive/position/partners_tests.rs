@@ -1,0 +1,223 @@
+use super::*;
+
+#[test]
+fn chooses_a_tapped_creature_within_the_bound_and_an_untapped_contrast() {
+    let def = CARDS.get(crate::names::PORTABLE_HOLE).unwrap();
+    let filter = Filter::All(
+        &const {
+            [
+                Filter::Types(Types::CREATURE),
+                vellum_card::prelude::mana_value_at_most(2),
+                Filter::Tapped,
+                Filter::Whose(&Players::EachOpponent),
+            ]
+        },
+    );
+    assert_eq!(sides(filter).collect::<Vec<_>>(), [P1]);
+    let [matching, contrasting] = pair(def, &[], filter, P1, true, &|_| false);
+    let matching = matching.unwrap();
+    assert_eq!(matching.card, props::VANILLA.card);
+    assert!(matching.tapped);
+    assert_eq!(contrasting.unwrap().card, props::FLIER.card);
+    assert!(!contrasting.unwrap().tapped);
+}
+
+/// Whether `matches` with `printed` can evaluate `filter` to `Some(true)` and `Some(false)`
+/// on a starting battlefield permanent. Exhaustive over `Filter` and `Players` so a new
+/// runtime, attachment or chosen-value predicate cannot silently drift out of sync with
+/// `printed`.
+fn printed_outcomes(filter: Filter) -> (bool, bool) {
+    match filter {
+        Filter::Any | Filter::Unpaired => (true, false),
+        Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::Colored
+        | Filter::Multicolored
+        | Filter::Tapped
+        | Filter::Named(_)
+        | Filter::Stat {
+            value: StatValue::Number(_),
+            ..
+        }
+        | Filter::ManaCostIs(_)
+        | Filter::Keywords(_) => (true, true),
+        Filter::InZone(zone) => (zone == Zone::Battlefield, zone != Zone::Battlefield),
+        Filter::Whose(players) | Filter::Owned(players) => match *players {
+            Players::EachPlayer => (true, false),
+            Players::You | Players::EachOpponent => (true, true),
+            Players::ThatPlayer
+            | Players::SubgameNonwinners
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen
+            | Players::EachOther(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::MostLife
+            | Players::Target(_) => (false, false),
+        },
+        Filter::Token
+        | Filter::Attacking
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::EnteredThisTurn
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Renowned
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::SharesCreatureTypeWithThis
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Targets { .. }
+        | Filter::SharesColorWithThis
+        | Filter::Commander => (false, true),
+        Filter::Stat { .. } | Filter::SameNameAs(_) | Filter::Chosen(_) => (false, false),
+        Filter::Not(part) => {
+            let (t, f) = printed_outcomes(*part);
+            (f, t)
+        }
+        Filter::All(parts) => (
+            parts.iter().all(|&part| printed_outcomes(part).0),
+            parts.iter().any(|&part| printed_outcomes(part).1),
+        ),
+        Filter::AnyOf(parts) => (
+            parts.iter().any(|&part| printed_outcomes(part).0),
+            parts.iter().all(|&part| printed_outcomes(part).1),
+        ),
+    }
+}
+
+#[test]
+fn printed_battlefield_filters_have_a_partner_in_the_pool() {
+    use crate::derive::witness::{ATTACHED_AURA, requires_aura};
+    use vellum_card::{Objects, TargetKind};
+
+    let mut missing = Vec::new();
+    for &def in CARDS.cards() {
+        let mut check = |filter: Filter, can_cast_aura: bool| {
+            // Skip filters that `matches` with `printed` can never evaluate to `Some(true)`
+            // on a starting board permanent (for example combat states, designations,
+            // modifications, or values chosen as a permanent enters).
+            if !printed_outcomes(filter).0 {
+                return;
+            }
+            for seat in sides(filter) {
+                if matches(filter, seat, &|_| None) == Some(false) {
+                    continue;
+                }
+                let partner = pick(def, &|_| false, true, |&(permanent, face)| {
+                    matches(filter, seat, &|part| {
+                        printed(part, permanent, face, Zone::Battlefield)
+                    }) == Some(true)
+                });
+                // A witness casts its partner before targeting it, so an Aura never
+                // starts on the board unattached.
+                let aura_partner = can_cast_aura
+                    && requires_aura(filter)
+                    && seat == P0
+                    && ATTACHED_AURA.hand.iter().any(|&name| {
+                        let face = CARDS.get(name).expect("an Aura witness card").front();
+                        matches(filter, seat, &|part| {
+                            printed(part, Permanent::new(name), face, Zone::Battlefield)
+                        }) == Some(true)
+                    });
+                if partner.is_none() && !aura_partner {
+                    missing.push(format!(
+                        "{} needs a board prop for {filter:?} on seat {seat}",
+                        def.name
+                    ));
+                }
+            }
+        };
+        def.walk(&mut |node| {
+            if let Node::Objects(
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                }
+                | Objects::InZoneOf {
+                    zone: Zone::Battlefield,
+                    filter,
+                    ..
+                },
+            ) = node
+            {
+                check(*filter, false);
+            }
+        });
+        for target in def.faces.iter().flat_map(|face| {
+            face.abilities
+                .iter()
+                .chain(face.grants)
+                .flat_map(vellum_card::Ability::targets)
+        }) {
+            if matches!(
+                target.kind,
+                TargetKind::Permanent
+                    | TargetKind::PermanentOrPlayer
+                    | TargetKind::SpellOrPermanent
+            ) {
+                check(target.filter, target.kind == TargetKind::Permanent);
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{}", missing.join("\n"));
+}
+
+/// An artifact enchantment meets both alternatives of "artifact or enchantment", so it
+/// tells neither apart. Beside an artifact that is no enchantment, the other alternative
+/// gets an enchantment that is no artifact and no creature.
+#[test]
+fn each_alternative_of_a_target_filter_gets_a_partner_of_its_own() {
+    let def = CARDS.get(crate::names::REVOKE_EXISTENCE).unwrap();
+    let mut battlefield = [Vec::new(), vec![Permanent::new(props::ARTIFACT.card)]];
+    let mut graveyards = [Vec::new(), Vec::new()];
+    assert!(add_exclusive(def, &mut battlefield, &mut graveyards, false));
+    let added: Vec<Types> = battlefield
+        .iter()
+        .flatten()
+        .filter(|p| p.card != props::ARTIFACT.card)
+        .map(|p| CARDS.get(p.card).unwrap().front().types)
+        .collect();
+    assert_eq!(added.len(), 1, "{battlefield:?}");
+    assert!(
+        added[0].contains(Types::ENCHANTMENT)
+            && !added[0].contains(Types::ARTIFACT)
+            && !added[0].contains(Types::CREATURE)
+    );
+    assert!(!add_exclusive(
+        def,
+        &mut battlefield,
+        &mut graveyards,
+        false
+    ));
+}
+
+#[test]
+fn an_unqualified_creature_type_gets_a_partner_on_both_sides() {
+    let def = CARDS.get(crate::names::LORD_OF_ATLANTIS).unwrap();
+    let mut battlefield = [
+        vec![Permanent::new(props::VANILLA.card)],
+        vec![Permanent::new(props::FLIER.card)],
+    ];
+    assert!(add(def, &mut battlefield, false));
+    let [mine, theirs] = battlefield;
+    assert_eq!(mine[1].card, props::THIEF.card);
+    assert_ne!(theirs[1].card, mine[1].card);
+    let merfolk = Filter::Subtype(Subtype::Merfolk);
+    for permanent in [mine[1], theirs[1]] {
+        let face = CARDS.get(permanent.card).unwrap().front();
+        assert_eq!(
+            printed(merfolk, permanent, face, Zone::Battlefield),
+            Some(true)
+        );
+    }
+}

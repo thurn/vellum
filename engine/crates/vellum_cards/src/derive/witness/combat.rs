@@ -199,7 +199,12 @@ fn restricts_blockers(def: &CardDef) -> bool {
         .iter()
         .flat_map(|face| face.abilities.iter().chain(face.grants)))
     .filter_map(Ability::rule)
-    .any(|rule| matches!(rule.what, Governed::BlockedBy { .. }))
+    .any(|rule| {
+        matches!(
+            rule.what,
+            Governed::BlockedBy { .. } | Governed::BeBlocked(_)
+        )
+    })
 }
 
 /// A rule of how creatures assign combat damage (`Governed::AssignsCombatDamage`, CR 510.1a):

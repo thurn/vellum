@@ -295,6 +295,36 @@ fn rule_and_modification_regressions() {
         // A triggered "+N/+N until end of turn": the trigger's event, played on into the
         // opponent's upkeep, where a mutant whose bonus lasts longer still has it.
         ("Junkblade Bruiser", Kind::ModifyDuration),
+        // "Attacks each combat if able" vs "can't attack alone": attacking alone forces the
+        // attack whereas the mutant forbids it.
+        ("Bloodrock Cyclops", Kind::RuleGoverned),
+        // "Can't attack or block alone": attacking alone and facing an attack alone distinguish
+        // the attack-only and block-only mutants.
+        ("Mogg Flunkies", Kind::RuleGoverned),
+        // "Each player can't cast more than one noncreature spell each turn": casting one
+        // matching spell and asserting a second is unavailable distinguishes 0, 2 and player
+        // restrictions.
+        ("Deafening Silence", Kind::RuleGoverned),
+        ("Deafening Silence", Kind::RulePlayers),
+        // "Can't be blocked this turn" vs "blocked by at least two": attacking into two
+        // untapped fliers after triggering the ability lets the mutant block with both.
+        ("Kappa Cannoneer", Kind::RuleGoverned),
+    ]);
+}
+
+#[test]
+fn target_filter_and_optional_regressions() {
+    assert_no_generated_survivors(&[
+        // Single-leaf enchantment target on an enters trigger needs a non-creature enchantment.
+        ("Monk Realist", Kind::TargetFilter),
+        // Graveyard enchantment target needs a non-creature enchantment in the graveyard and
+        // an unavailable bare position.
+        ("Skull of Orm", Kind::TargetFilter),
+        ("Skull of Orm", Kind::TargetOptional),
+        // "Artifact or enchantment" with a non-creature partner for each branch and an
+        // unavailable bare position.
+        ("Disempower", Kind::TargetFilter),
+        ("Disempower", Kind::TargetOptional),
     ]);
 }
 

@@ -57,8 +57,9 @@ pub(in crate::derive) fn without_targets(
             return true;
         };
         let face = card.face(permanent.face);
-        filters.iter().any(|&(filter, in_zone)| {
+        filters.iter().any(|&(filter, in_zone, other)| {
             in_zone == zone
+                && !(other && permanent.card == def.name)
                 && matches(filter, seat, &|part| printed(part, permanent, face, zone))
                     != Some(false)
         })
@@ -73,10 +74,7 @@ pub(in crate::derive) fn without_targets(
                 kept_battlefield[seat.index()].push(permanent);
                 continue;
             }
-            let land = crate::CARDS
-                .get(permanent.card)
-                .is_some_and(|card| card.front().types.contains(Types::LAND));
-            if permanent.card == def.name || (seat == P0 && land) {
+            if permanent.card == def.name {
                 return None;
             }
             removed = true;
@@ -89,7 +87,15 @@ pub(in crate::derive) fn without_targets(
             }
         }
     }
-    if !removed {
+    let has_land = |board: &[Permanent]| {
+        board.iter().any(|p| {
+            crate::CARDS
+                .get(p.card)
+                .is_some_and(|card| card.front().types.contains(Types::LAND))
+        })
+    };
+    if !removed || (has_land(&battlefield[P0.index()]) && !has_land(&kept_battlefield[P0.index()]))
+    {
         return None;
     }
     partners::add_near_misses(
