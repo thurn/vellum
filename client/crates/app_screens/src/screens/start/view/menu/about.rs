@@ -99,7 +99,5 @@ pub(super) fn tools(card: Card, input: &Inputs) -> Element {
         }));
     card.body()
         .gap(space::M)
-        .child(column().grow(1.0))
         .child(actions)
-        .child(column().grow(1.0))
 }

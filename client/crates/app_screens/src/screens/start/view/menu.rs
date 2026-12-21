@@ -167,9 +167,7 @@ fn formats(card: Card, link: impl Fn(Page) -> Element) -> Element {
     let links = std::iter::once(Page::Draft).chain(FormatPick::ALL.map(Page::Format));
     card.body()
         .gap(space::M)
-        .child(column().grow(1.0))
         .children(links.map(link))
-        .child(column().grow(1.0))
 }
 
 /// The page Draft opens while Draft has no game: a sentence saying it is coming.
@@ -433,7 +431,5 @@ fn host_formats(card: Card, input: &Inputs) -> Element {
     });
     card.body()
         .gap(space::M)
-        .child(column().grow(1.0))
         .children(picks)
-        .child(column().grow(1.0))
 }
