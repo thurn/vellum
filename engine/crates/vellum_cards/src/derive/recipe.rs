@@ -604,6 +604,11 @@ fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe>) {
 }
 
 fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Recipe>) {
+    // Toxic gives poison counters only when its creature deals combat damage to a player
+    // (CR 702.164c), which an unblocked branch of an attack by player 0 does.
+    if ability.toxic_value().is_some() && matches!(place, Place::Battlefield(_)) {
+        recipes.push(Recipe::Attack(P0));
+    }
     if let Some(rule) = ability.rule() {
         match rule.what {
             // An Aura's ban on the creature it enchants needs the Aura cast on one.
