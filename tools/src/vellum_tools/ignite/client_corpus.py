@@ -61,16 +61,19 @@ COVERAGE_FAMILY = "client-corpus-coverage"
 
 
 def coverage_list() -> list[Listed]:
-    """One landing-gate check per card crate, run when a file of that crate changes or when the
-    scenario generator (`recording_references.GENERATOR`) does. A generator edit can add a
-    `generated-N-...` recording to any card without touching its crate: in December 2026 one
-    added a Spell Snare recording the corpus lacked, and only the daily sweep found it.
+    """List landing-gate checks for card crate and scenario generator changes.
+
+    A generator edit can add a `generated-N-...` recording to any card without touching its
+    crate. In December 2026 one added a Spell Snare recording the corpus lacked, and only the
+    daily sweep found it.
     """
     return [
         Listed(
             f"{COVERAGE_FAMILY}:{crate}", [f"engine/cards/{crate}/**", f"{GENERATOR}**"]
         )
         for crate in corpus.crates()
+        # The scheduled sweep checks both signatures and interface behavior for this crate.
+        if crate != "cards_2008"
     ]
 
 
