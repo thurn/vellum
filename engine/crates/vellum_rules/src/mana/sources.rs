@@ -682,7 +682,7 @@ impl<L: Layout> Sources<L> {
         class_total + plan.sequence.map_or(0, |seq| seq.sacrificed(&self.extras))
     }
 
-    /// Whether `plan` untaps a permanent (`{Q}`, CR 107.6), which can invalidate a tapped cost.
+    /// Whether `plan` untaps a permanent (`{Q}`, see CR 107.6), which can invalidate a tapped cost.
     #[inline]
     pub(super) fn untaps(&self, plan: PlanRef<'_, L>) -> bool {
         self.has_untap && plan.sequence.is_some_and(|seq| seq.untaps(&self.extras))
