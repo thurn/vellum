@@ -55,6 +55,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the granted ability triggers when the Image itself becomes the target, so the object it triggered on and the object it is on are the same permanent",
     ),
     (
+        "Murk Dwellers",
+        "ability 0",
+        "Objects::This",
+        "the trigger records its source as the unblocked attacker, so both references give the bonus to the same permanent if it is still on the battlefield",
+    ),
+    (
         "Mindslaver",
         "ability 0",
         "Players::EachPlayer",
