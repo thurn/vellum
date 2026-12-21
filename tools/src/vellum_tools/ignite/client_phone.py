@@ -14,6 +14,7 @@ receives the units from a donor tree, and
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -55,6 +56,11 @@ PHONES: tuple[Phone, ...] = (
 # Cargo's lock while `client-clippy` waits. The two targets share it, so they reuse the host's
 # build scripts and proc macros.
 TARGET_DIR = "target/phone-clippy"
+# Cached JSON diagnostics written by `build()` inside `TARGET_DIR`, so `run()` avoids a second
+# `cargo clippy` invocation when the tree, command, and target environment are unchanged.
+DIAGNOSTICS_DIR = "ignite-diagnostics"
+DIAGNOSTICS_VERSION = 1
+MAX_STORED_STDERR = 64_000
 
 
 def command(phone: Phone) -> list[str]:
@@ -150,22 +156,184 @@ def cannot_run(check: str, why: str) -> None:
         print(json.dumps(line), flush=True)
 
 
+def diagnostics_path(phone: Phone) -> Path:
+    """Path to the cached diagnostics JSON written by `build()` for `phone`."""
+    return client_paths.WORKSPACE / TARGET_DIR / DIAGNOSTICS_DIR / f"{phone.target}.json"
+
+
+def _relevant_messages(output: str) -> str:
+    """Keep only Cargo's `build-finished` and warning/error `compiler-message` lines."""
+    kept: list[str] = []
+    for line in output.splitlines():
+        try:
+            message = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(message, dict):
+            continue
+        message = cast(dict[str, object], message)
+        reason = message.get("reason")
+        if reason == "build-finished":
+            kept.append(line)
+        elif reason == "compiler-message":
+            body = cast(dict[str, object], message.get("message") or {})
+            if body.get("level") in ("warning", "error"):
+                kept.append(line)
+    return "\n".join(kept)
+
+
+def _hash_file(digest: hashlib._Hash, path: Path) -> None:
+    with path.open("rb") as handle:
+        while chunk := handle.read(65_536):
+            digest.update(chunk)
+
+
+def _cache_key(phone: Phone, env: Mapping[str, str]) -> str | None:
+    """Digest of `HEAD`, working-tree changes, command flags, and target environment.
+
+    Returns `None` if the workspace is not a readable git checkout, which disables reuse.
+    """
+    root = client_paths.WORKSPACE.parent
+    try:
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        if head.returncode != 0:
+            return None
+        status = subprocess.run(
+            [
+                "git",
+                "status",
+                "--porcelain=v1",
+                "-z",
+                "-uall",
+                "--",
+                ".",
+                f":(exclude)client/{TARGET_DIR}",
+            ],
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        if status.returncode != 0:
+            return None
+    except OSError:
+        return None
+
+    digest = hashlib.sha256()
+    digest.update(f"v{DIAGNOSTICS_VERSION}\0".encode())
+    digest.update(head.stdout.strip() + b"\0")
+    digest.update(json.dumps(command(phone)).encode() + b"\0")
+    digest.update(json.dumps(sorted(env.items())).encode() + b"\0")
+    for name in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTUP_TOOLCHAIN"):
+        value = os.environ.get(name)
+        digest.update(f"{name}={value or ''}\0".encode())
+
+    entries = status.stdout.split(b"\0")
+    index = 0
+    while index < len(entries):
+        entry = entries[index]
+        index += 1
+        if not entry:
+            continue
+        xy = entry[:2]
+        path_bytes = entry[3:]
+        digest.update(xy + b"\0" + path_bytes + b"\0")
+        if xy[:1] in (b"R", b"C") and index < len(entries):
+            digest.update(entries[index] + b"\0")
+            index += 1
+        file_path = root / os.fsdecode(path_bytes)
+        if file_path.is_symlink():
+            digest.update(b"link\0" + os.fsencode(os.readlink(file_path)) + b"\0")
+        elif file_path.is_file():
+            digest.update(b"file\0")
+            _hash_file(digest, file_path)
+            digest.update(b"\0")
+        elif file_path.is_dir():
+            digest.update(b"dir\0")
+        else:
+            digest.update(b"missing\0")
+    return digest.hexdigest()
+
+
+def _save_diagnostics(
+    phone: Phone, key: str, stdout: str, returncode: int, stderr: str
+) -> None:
+    path = diagnostics_path(phone)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    record = {
+        "version": DIAGNOSTICS_VERSION,
+        "key": key,
+        "stdout": _relevant_messages(stdout),
+        "returncode": returncode,
+        "stderr": stderr[-MAX_STORED_STDERR:],
+    }
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(record), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _load_diagnostics(
+    phone: Phone, env: Mapping[str, str]
+) -> tuple[str, int, str] | None:
+    path = diagnostics_path(phone)
+    if not path.is_file():
+        return None
+    key = _cache_key(phone, env)
+    if key is None:
+        return None
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if (
+        not isinstance(record, dict)
+        or record.get("version") != DIAGNOSTICS_VERSION
+        or record.get("key") != key
+    ):
+        return None
+    stdout = record.get("stdout")
+    returncode = record.get("returncode")
+    stderr = record.get("stderr")
+    if (
+        not isinstance(stdout, str)
+        or not isinstance(returncode, int)
+        or isinstance(returncode, bool)
+        or not isinstance(stderr, str)
+    ):
+        return None
+    return stdout, returncode, stderr
+
+
 def build() -> int:
     """Compiles each target this machine can build, for the product that the family needs.
     Clippy's verdict is the check's to report, so a lint or a failed build is not this step's
-    failure: the product keeps whatever units compiled. A machine that cannot build a target
+    failure: the product keeps whatever units compiled and records each target's diagnostics
+    so `run()` can reuse them when the inputs match. A machine that cannot build a target
     skips it, as `run` reports that as `cannot-run`."""
     for phone in PHONES:
         env = environment(phone.target)
         if isinstance(env, str):
             continue
-        subprocess.run(
+        key = _cache_key(phone, env)
+        done = subprocess.run(
             command(phone),
             cwd=client_paths.WORKSPACE,
             env=dict(env) or None,
-            stdout=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
             check=False,
         )
+        sys.stderr.write(done.stderr)
+        if key is not None:
+            _save_diagnostics(phone, key, done.stdout, done.returncode, done.stderr)
     return 0
 
 
@@ -175,18 +343,23 @@ def run(phone: Phone) -> bool:
     if isinstance(env, str):
         cannot_run(phone.check, env)
         return False
-    done = subprocess.run(
-        command(phone),
-        cwd=client_paths.WORKSPACE,
-        env=dict(env) or None,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        errors="replace",
-        check=False,
-    )
-    sys.stderr.write(done.stderr)
-    result = results(phone, done.stdout, done.returncode, done.stderr)
+    cached = _load_diagnostics(phone, env)
+    if cached is not None:
+        stdout, returncode, stderr = cached
+    else:
+        done = subprocess.run(
+            command(phone),
+            cwd=client_paths.WORKSPACE,
+            env=dict(env) or None,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
+            check=False,
+        )
+        stdout, returncode, stderr = done.stdout, done.returncode, done.stderr
+    sys.stderr.write(stderr)
+    result = results(phone, stdout, returncode, stderr)
     report([result])
     return result.outcome == "fail"
 

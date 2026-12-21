@@ -4,11 +4,13 @@ and that a machine without the Android NDK reports the Android check as `cannot-
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from vellum_tools import android_sdk
+from vellum_tools.client import paths as client_paths
 from vellum_tools.ignite import RESULTS_ENV, Result
 from vellum_tools.ignite import client_phone
 
@@ -94,16 +96,128 @@ def test_phone_clippy_inputs_leave_out_files_the_library_never_reads() -> None:
 
 
 def test_build_compiles_each_phone_it_can_and_never_fails(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The product build only warms the target directory: the check reports clippy's verdict."""
     ran: list[list[str]] = []
+    real_run = subprocess.run
 
-    def fake_run(cmd: list[str], **_: object) -> object:
-        ran.append(cmd)
-        return None
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        if cmd[0] == "cargo":
+            ran.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, stdout=FINISHED, stderr="")
+        return real_run(cmd, **kwargs)  # type: ignore[arg-type]
 
+    monkeypatch.setattr(client_paths, "WORKSPACE", tmp_path / "client")
     monkeypatch.setattr(client_phone.subprocess, "run", fake_run)
     monkeypatch.setattr(android_sdk, "ndk_tools", lambda: Path("/nonexistent"))
     assert client_phone.main([client_phone.FAMILY, "build"]) == 0
     assert [c[c.index("--target") + 1] for c in ran] == [IOS.target]
+
+
+def _init_repo(root: Path) -> Path:
+    workspace = root / "client"
+    workspace.mkdir(parents=True)
+    (workspace / "lib.rs").write_text("pub fn ok() {}\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
+    subprocess.run(["git", "add", "client/lib.rs"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=root, check=True)
+    return workspace
+
+
+def _fake_cargo(
+    monkeypatch: pytest.MonkeyPatch,
+    stdout: str,
+    returncode: int = 0,
+    stderr: str = "",
+) -> list[list[str]]:
+    cargo_calls: list[list[str]] = []
+    real_run = subprocess.run
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        if cmd[0] == "cargo":
+            cargo_calls.append(cmd)
+            return subprocess.CompletedProcess(
+                cmd, returncode, stdout=stdout, stderr=stderr
+            )
+        return real_run(cmd, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(client_phone.subprocess, "run", fake_run)
+    return cargo_calls
+
+
+def test_run_reuses_fresh_build_diagnostics_on_unchanged_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _init_repo(tmp_path)
+    monkeypatch.setattr(client_paths, "WORKSPACE", workspace)
+    monkeypatch.setattr(android_sdk, "ndk_tools", lambda: Path("/nonexistent"))
+    results_file = tmp_path / "results.jsonl"
+    monkeypatch.setenv(RESULTS_ENV, str(results_file))
+
+    calls = _fake_cargo(monkeypatch, FINISHED)
+    assert client_phone.main([client_phone.FAMILY, "build"]) == 0
+    assert len(calls) == 1
+
+    assert client_phone.main([client_phone.FAMILY, "run", IOS.check]) == 0
+    assert len(calls) == 1
+    assert json.loads(results_file.read_text())["outcome"] == "pass"
+
+
+def test_run_invalidates_cached_diagnostics_when_source_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _init_repo(tmp_path)
+    monkeypatch.setattr(client_paths, "WORKSPACE", workspace)
+    monkeypatch.setattr(android_sdk, "ndk_tools", lambda: Path("/nonexistent"))
+    results_file = tmp_path / "results.jsonl"
+    monkeypatch.setenv(RESULTS_ENV, str(results_file))
+
+    calls = _fake_cargo(monkeypatch, FINISHED)
+    assert client_phone.main([client_phone.FAMILY, "build"]) == 0
+    assert len(calls) == 1
+
+    (workspace / "lib.rs").write_text("pub fn changed() {}\n", encoding="utf-8")
+    assert client_phone.main([client_phone.FAMILY, "run", IOS.check]) == 0
+    assert len(calls) == 2
+    assert json.loads(results_file.read_text())["outcome"] == "pass"
+
+
+def test_run_reuses_warnings_and_build_script_failures_identically(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _init_repo(tmp_path)
+    monkeypatch.setattr(client_paths, "WORKSPACE", workspace)
+    monkeypatch.setattr(android_sdk, "ndk_tools", lambda: Path("/nonexistent"))
+
+    warn_out = "\n".join(
+        [
+            json.dumps({"reason": "compiler-artifact", "package_id": "ignored"}),
+            warning("client/lib.rs", 1, "unused import"),
+            FINISHED,
+        ]
+    )
+    warn_results = tmp_path / "warn.jsonl"
+    monkeypatch.setenv(RESULTS_ENV, str(warn_results))
+    calls = _fake_cargo(monkeypatch, warn_out, returncode=0)
+    assert client_phone.main([client_phone.FAMILY, "build"]) == 0
+    assert client_phone.main([client_phone.FAMILY, "run", IOS.check]) == 1
+    assert len(calls) == 1
+    warn_line = json.loads(warn_results.read_text())
+    assert warn_line["outcome"] == "fail"
+    assert warn_line["at"] == "client/lib.rs:1"
+    assert "unused import" in warn_line["message"]
+
+    fail_results = tmp_path / "fail.jsonl"
+    monkeypatch.setenv(RESULTS_ENV, str(fail_results))
+    calls = _fake_cargo(
+        monkeypatch, "", returncode=101, stderr="error: failed to run custom build"
+    )
+    assert client_phone.main([client_phone.FAMILY, "build"]) == 0
+    assert client_phone.main([client_phone.FAMILY, "run", IOS.check]) == 1
+    assert len(calls) == 1
+    fail_line = json.loads(fail_results.read_text())
+    assert fail_line["outcome"] == "fail"
+    assert "failed to run custom build" in fail_line["message"]

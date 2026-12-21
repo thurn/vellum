@@ -2800,5 +2800,10 @@
     "label": "Phase card ingest reuses completed checkpoints when Ignite changes the Rust test thread count between runs.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`client-phone-clippy` (`tools/src/vellum_tools/ignite/client_phone.py`) now saves filtered JSON compiler diagnostics, exit status, and stderr tail from `build()` inside `client/target/phone-clippy/ignite-diagnostics/` keyed by `HEAD`, working-tree changes, command flags, and target environment, so `run()` reuses fresh build diagnostics instead of invoking `cargo clippy` a second time per target on unchanged inputs and falls back to running `cargo clippy` when stale or missing.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
