@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -115,25 +116,170 @@ def completion_checks(
     return {check: play for check, play in checks.items() if check not in PENDING}
 
 
+COMPLETION_CACHE_VERSION: int = 1
+COMPLETION_CACHE_PREFIX: str = "ignite-completion-rows-"
+COMPLETION_CACHE_LIMIT: int = 8
+REQUIRED_ROW_KEYS: frozenset[str] = frozenset(
+    {"name", "seat", "shape", "purpose", "candidates"}
+)
+
+
+def _file_sha256(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def _validate_completion_row(value: object) -> dict[str, object]:
+    """Validate one completion row from `vellum --completion-list` or the cache."""
+    if not isinstance(value, dict):
+        raise ValueError(f"completion row must be an object, got {type(value).__name__}")
+    missing = REQUIRED_ROW_KEYS - value.keys()
+    if missing:
+        raise ValueError(f"completion row missing keys: {sorted(missing)}")
+    name = value["name"]
+    seat = value["seat"]
+    shape = value["shape"]
+    purpose = value["purpose"]
+    candidates = value["candidates"]
+    if not isinstance(name, str) or not name:
+        raise ValueError(f"invalid completion row name: {name!r}")
+    if isinstance(seat, bool) or not isinstance(seat, int) or seat not in (0, 1):
+        raise ValueError(f"invalid completion row seat: {seat!r}")
+    if not isinstance(shape, str) or not shape:
+        raise ValueError(f"invalid completion row shape: {shape!r}")
+    if not isinstance(purpose, str) or not purpose:
+        raise ValueError(f"invalid completion row purpose: {purpose!r}")
+    if isinstance(candidates, bool) or not isinstance(candidates, int) or candidates < 0:
+        raise ValueError(f"invalid completion row candidates: {candidates!r}")
+    return {
+        "name": name,
+        "seat": seat,
+        "shape": shape,
+        "purpose": purpose,
+        "candidates": candidates,
+    }
+
+
+def _read_cached_completion_rows(
+    path: Path, pack_name: str, pack_sha: str, binary_sha: str
+) -> list[dict[str, object]] | None:
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(raw, dict):
+        return None
+    if (
+        raw.get("version") != COMPLETION_CACHE_VERSION
+        or raw.get("pack_name") != pack_name
+        or raw.get("pack_sha256") != pack_sha
+        or raw.get("binary_sha256") != binary_sha
+    ):
+        return None
+    rows = raw.get("rows")
+    if not isinstance(rows, list):
+        return None
+    try:
+        return [_validate_completion_row(row) for row in rows]
+    except ValueError:
+        return None
+
+
+def _prune_completion_cache(cache_dir: Path, keep: Path | None = None) -> None:
+    entries: list[tuple[float, Path]] = []
+    for candidate in cache_dir.glob(f"{COMPLETION_CACHE_PREFIX}*.json"):
+        try:
+            entries.append((candidate.stat().st_mtime, candidate))
+        except OSError:
+            continue
+    entries.sort(key=lambda item: item[0], reverse=True)
+    for _, old in entries[COMPLETION_CACHE_LIMIT:]:
+        if keep is not None and old == keep:
+            continue
+        try:
+            old.unlink()
+        except OSError:
+            pass
+
+
+def _completion_cache_path(pack_sha: str, binary_sha: str) -> Path:
+    from ..client import paths as client_paths
+
+    return (
+        client_paths.cache()
+        / f"{COMPLETION_CACHE_PREFIX}{pack_sha[:16]}-{binary_sha[:16]}.json"
+    )
+
+
+def _write_cached_completion_rows(
+    path: Path,
+    pack_name: str,
+    pack_sha: str,
+    binary_sha: str,
+    rows: list[dict[str, object]],
+) -> None:
+    payload = {
+        "version": COMPLETION_CACHE_VERSION,
+        "pack_name": pack_name,
+        "pack_sha256": pack_sha,
+        "binary_sha256": binary_sha,
+        "rows": rows,
+    }
+    try:
+        system.write_atomic_text(path, json.dumps(payload))
+    except PermissionError:
+        if not (system.WINDOWS and path.is_file()):
+            raise
+    _prune_completion_cache(path.parent, keep=path)
+
+
 def completion_rows() -> list[dict[str, object]]:
     # Listing the first decision of a recorded game opens the pack before it prints a row.
-    from .client_build import recordings
+    # Always validate/ensure the pack first, then reuse validated ordered rows when both the
+    # complete pack contents and the reader binary match the cache entry.
+    from .client_build import recordings, timed
 
-    recordings(BINARY.parent)
-    done = subprocess.run(
-        [str(BINARY), "--completion-list"],
-        cwd=paths.REPO / "client",
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+    pack = recordings(BINARY.parent)
+    cache_key: tuple[str, str, Path] | None = None
+    try:
+        pack_sha = _file_sha256(pack)
+        binary_sha = _file_sha256(BINARY)
+        cache_path = _completion_cache_path(pack_sha, binary_sha)
+        cache_key = (pack_sha, binary_sha, cache_path)
+    except OSError:
+        cache_key = None
+
+    if cache_key is not None:
+        pack_sha, binary_sha, cache_path = cache_key
+        cached = _read_cached_completion_rows(
+            cache_path, pack.name, pack_sha, binary_sha
+        )
+        if cached is not None:
+            return cached
+
+    with timed("completion list"):
+        done = subprocess.run(
+            [str(BINARY), "--completion-list"],
+            cwd=paths.REPO / "client",
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
     if done.returncode:
         raise SystemExit(
             done.stderr.strip() or f"vellum --completion-list: exit {done.returncode}"
         )
-    return [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
+    rows = [
+        _validate_completion_row(json.loads(line))
+        for line in done.stdout.splitlines()
+        if line.strip()
+    ]
+    if cache_key is not None:
+        pack_sha, binary_sha, cache_path = cache_key
+        _write_cached_completion_rows(cache_path, pack.name, pack_sha, binary_sha, rows)
+    return rows
 
 
 def completion_list() -> list[Listed]:

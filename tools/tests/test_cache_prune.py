@@ -38,11 +38,18 @@ def test_evicts_oldest_hashed_entries_down_to_the_ceiling(tmp_path: Path) -> Non
     b3d = tmp_path / "b3d"
     old = make(b3d / "recordings-aaa.bin", 400_000, 3)
     mid = make(b3d / "ignite-cards-recordings-bbb.bin.json", 400_000, 2)
+    rows = make(b3d / "ignite-completion-rows-ddd-eee.json", 400_000, 1.5)
     new = make(b3d / "corpus-ccc.json", 400_000, 1)
     other = make(tmp_path / "scryfall" / "bulk.json", 400_000, 30)
-    removed = cache_prune.prune(tmp_path, 1_300_000, now=NOW)
+    removed = cache_prune.prune(tmp_path, 1_700_000, now=NOW)
     assert [e.path for e in removed] == [old]
-    assert not old.exists() and mid.exists() and new.exists() and other.exists()
+    assert (
+        not old.exists()
+        and mid.exists()
+        and rows.exists()
+        and new.exists()
+        and other.exists()
+    )
 
 
 def test_removes_entries_untouched_for_two_weeks_even_under_the_ceiling(

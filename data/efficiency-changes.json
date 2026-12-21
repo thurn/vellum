@@ -2870,5 +2870,10 @@
     "label": "Canonical train verifiers (`ignite/crates/ignite_daemon/src/tip/train/idle.rs`, wired into `tip/train.rs`, `tip/train/after.rs`, `tip/round.rs`, and `tip/state.rs`) now back off exponentially (5 to 30 minutes) and yield to portable work or a `master` sweep after a verification round finishes with zero checks run and no new verdicts on an unchanged pin and repair state, waking immediately when the train head, generation, or repair state changes instead of repeating redundant 0-run rounds.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Client completion listing (`completion_rows` in `tools/src/vellum_tools/ignite/autoplay.py`) now caches validated ordered rows atomically in `$VELLUM_CACHE/b3d/ignite-completion-rows-<pack>-<binary>.json` keyed by the pack name, full pack SHA-256, and full `vellum` binary SHA-256, always validating the pack first, keeping at most 8 entries locally and registering the prefix with `cache_prune.HASHED`. On a warm pack (13,927 rows, 142 checks), `completion_rows()` dropped from 27.69 s wall / 27.10 s total CPU (26.63 s wall / 26.26 s child CPU in `vellum --completion-list`) to 0.37 s wall / 0.35 s total CPU across subsequent `completion_list` and `run_completions` batches.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

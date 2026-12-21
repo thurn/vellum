@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from vellum_tools import cache_prune, system
+from vellum_tools.client import paths as client_paths
 from vellum_tools.ignite import Listed, Result, autoplay, client_build
 
 
@@ -145,6 +146,7 @@ def recorder(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
 def test_completion_lists_and_plays_with_only_record_and_vellum(
     tmp_path: Path, recorder: str, cached: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(client_paths, "cache", lambda: tmp_path / "cache")
     pack: Path = tmp_path / "pack"
     if cached:
         pack.write_text("cached")
@@ -189,6 +191,229 @@ def test_a_failed_recording_stops_the_listing_before_vellum_runs(
     with pytest.raises(subprocess.CalledProcessError):
         autoplay.completion_rows()
     assert started == [[recorder]]
+
+
+def _completion_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Path, Path, Path, str]:
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    pack = tmp_path / "recordings-abc123.bin"
+    pack.write_bytes(b"pack-v1")
+    binary = tmp_path / "vellum"
+    binary.write_bytes(b"binary-v1")
+    rec = str(system.exe(binary.parent / "record"))
+    monkeypatch.setattr(cache_prune, "prune_hourly", lambda: None)
+    monkeypatch.setattr(client_paths, "cache", lambda: cache_dir)
+    monkeypatch.setattr(autoplay, "BINARY", binary)
+    client_build.recordings.cache_clear()
+    return cache_dir, pack, binary, rec
+
+
+def test_completion_cache_reuses_rows_across_list_and_batches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
+    scans: list[list[str]] = []
+    rows_out = "\n".join(
+        [
+            '{"name": "b/m", "seat": 1, "shape": "pick", "purpose": "target", "candidates": 3}',
+            '{"name": "a/m", "seat": 0, "shape": "split", "purpose": "arrange", "candidates": 5}',
+        ]
+    )
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        if command == [rec]:
+            return subprocess.CompletedProcess[str](command, 0, f"{pack}\n", "")
+        if command == [str(binary), "--completion-list"]:
+            scans.append(command)
+            return subprocess.CompletedProcess[str](command, 0, rows_out + "\n", "")
+        return subprocess.CompletedProcess[str](command, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(
+        "vellum_tools.ignite.client.cards_by_recording",
+        lambda: {"a/m": ["Card A"], "b/m": ["Card B"]},
+    )
+
+    try:
+        listed_first = autoplay.completion_list()
+        client_build.recordings.cache_clear()
+        with patch.object(autoplay, "report"):
+            assert not autoplay.run_completions([entry.check for entry in listed_first])
+        client_build.recordings.cache_clear()
+        with patch.object(autoplay, "report"):
+            assert not autoplay.run_completions([listed_first[0].check])
+        listed_second = autoplay.completion_list()
+    finally:
+        client_build.recordings.cache_clear()
+
+    assert listed_first == listed_second
+    assert len(scans) == 1
+    assert len(list(cache_dir.glob("ignite-completion-rows-*.json"))) == 1
+
+
+def test_completion_cache_invalidates_on_changed_pack_or_binary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
+    scan_count = 0
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        nonlocal scan_count
+        if command == [rec]:
+            return subprocess.CompletedProcess[str](command, 0, f"{pack}\n", "")
+        scan_count += 1
+        row = (
+            f'{{"name": "card{scan_count}/m", "seat": 0, "shape": "pick", '
+            f'"purpose": "target", "candidates": 2}}'
+        )
+        return subprocess.CompletedProcess[str](command, 0, row + "\n", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    try:
+        first = autoplay.completion_rows()
+        assert first == autoplay.completion_rows()
+        assert scan_count == 1
+
+        # Changing pack contents at the same path invalidates the cache.
+        pack.write_bytes(b"pack-v2")
+        second = autoplay.completion_rows()
+        assert scan_count == 2
+        assert second[0]["name"] == "card2/m"
+
+        # Changing binary contents at the same path invalidates the cache.
+        binary.write_bytes(b"binary-v2")
+        third = autoplay.completion_rows()
+        assert scan_count == 3
+        assert third[0]["name"] == "card3/m"
+        assert len(list(cache_dir.glob("ignite-completion-rows-*.json"))) == 3
+    finally:
+        client_build.recordings.cache_clear()
+
+
+@pytest.mark.parametrize(
+    "bad_content",
+    [
+        "{not valid json",
+        "[]",
+        '{"version": 999, "rows": []}',
+        '{"version": 1, "pack_name": "wrong", "rows": []}',
+        '{"version": 1, "pack_name": "recordings-abc123.bin", "pack_sha256": "x", "binary_sha256": "y", "rows": [{"name": "a/b"}]}',
+    ],
+    ids=["corrupt-json", "non-object", "bad-version", "bad-key", "partial-row"],
+)
+def test_completion_cache_rebuilds_on_corrupt_or_partial_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad_content: str
+) -> None:
+    cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
+    pack_sha = autoplay._file_sha256(pack)
+    bin_sha = autoplay._file_sha256(binary)
+    cache_path = cache_dir / f"ignite-completion-rows-{pack_sha[:16]}-{bin_sha[:16]}.json"
+    cache_path.write_text(bad_content, encoding="utf-8")
+    scans = 0
+    good_row = '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        nonlocal scans
+        if command == [rec]:
+            return subprocess.CompletedProcess[str](command, 0, f"{pack}\n", "")
+        scans += 1
+        return subprocess.CompletedProcess[str](command, 0, good_row + "\n", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    try:
+        rows = autoplay.completion_rows()
+        assert scans == 1
+        assert rows == [
+            {
+                "name": "a/b",
+                "seat": 0,
+                "shape": "pick",
+                "purpose": "target",
+                "candidates": 2,
+            }
+        ]
+        # The replaced entry is now valid and reused on the next call.
+        assert autoplay.completion_rows() == rows
+        assert scans == 1
+    finally:
+        client_build.recordings.cache_clear()
+
+
+@pytest.mark.parametrize(
+    "bad_stdout",
+    [
+        "not-json\n",
+        '{"name": "a/b", "seat": 0}\n',
+        '{"name": "a/b", "seat": 2, "shape": "pick", "purpose": "target", "candidates": 2}\n',
+        '{"name": "a/b", "seat": true, "shape": "pick", "purpose": "target", "candidates": 2}\n',
+    ],
+    ids=["bad-json", "missing-keys", "bad-seat", "bool-seat"],
+)
+def test_completion_malformed_reader_output_fails_without_caching(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad_stdout: str
+) -> None:
+    cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        if command == [rec]:
+            return subprocess.CompletedProcess[str](command, 0, f"{pack}\n", "")
+        return subprocess.CompletedProcess[str](command, 0, bad_stdout, "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    try:
+        with pytest.raises(ValueError):
+            autoplay.completion_rows()
+        assert list(cache_dir.glob("ignite-completion-rows-*.json")) == []
+    finally:
+        client_build.recordings.cache_clear()
+
+
+def test_completion_failing_reader_does_not_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        if command == [rec]:
+            return subprocess.CompletedProcess[str](command, 0, f"{pack}\n", "")
+        return subprocess.CompletedProcess[str](command, 1, "", "reader boom")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    try:
+        with pytest.raises(SystemExit, match="reader boom"):
+            autoplay.completion_rows()
+        assert list(cache_dir.glob("ignite-completion-rows-*.json")) == []
+    finally:
+        client_build.recordings.cache_clear()
+
+
+def test_completion_cache_prunes_oldest_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+
+    cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
+    for i in range(autoplay.COMPLETION_CACHE_LIMIT + 2):
+        old = cache_dir / f"{autoplay.COMPLETION_CACHE_PREFIX}old{i:02d}.json"
+        old.write_text("{}", encoding="utf-8")
+        os.utime(old, (1_000_000 + i, 1_000_000 + i))
+
+    good_row = '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        if command == [rec]:
+            return subprocess.CompletedProcess[str](command, 0, f"{pack}\n", "")
+        return subprocess.CompletedProcess[str](command, 0, good_row + "\n", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    try:
+        autoplay.completion_rows()
+        kept = list(cache_dir.glob(f"{autoplay.COMPLETION_CACHE_PREFIX}*.json"))
+        assert len(kept) == autoplay.COMPLETION_CACHE_LIMIT
+    finally:
+        client_build.recordings.cache_clear()
 
 
 @pytest.fixture
