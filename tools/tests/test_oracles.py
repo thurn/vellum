@@ -163,6 +163,51 @@ def test_card_classpath_miss_uses_cloud_maven_egress(
     assert len(seen_settings) == 2
 
 
+def test_xmage_classpath_reinstalls_missing_local_mage_artifacts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path))
+    monkeypatch.setattr(oracle_runner.shutil, "which", lambda _: None)
+    marker = tmp_path / "m2" / "org" / "mage" / "mage" / "1.4.63" / "mage.lastUpdated"
+    marker.parent.mkdir(parents=True)
+    marker.write_text("cached failure")
+    jar = tmp_path / "resolved.jar"
+    jar.touch()
+    calls: list[list[str]] = []
+
+    def fake_run(
+        argv: list[str], *, stdout: object, **kwargs: object
+    ) -> subprocess.CompletedProcess[bytes]:
+        calls.append(argv)
+        if f"{oracle_pack.DEPENDENCY_PLUGIN}:build-classpath" in argv:
+            if len(calls) == 1:
+                stdout.write(  # type: ignore[union-attr]
+                    "[ERROR] Could not resolve dependencies for project org.mage:mage-tests\n"
+                )
+                return subprocess.CompletedProcess(argv, 1)
+            output = next(
+                arg.split("=", 1)[1]
+                for arg in argv
+                if arg.startswith("-Dmdep.outputFile=")
+            )
+            Path(output).write_text(str(jar))
+            return subprocess.CompletedProcess(argv, 0)
+        assert list(oracle_runner.XMAGE_INSTALL_ARGS) == [
+            a for a in oracle_runner.XMAGE_INSTALL_ARGS if a in argv
+        ]
+        assert not marker.exists()
+        return subprocess.CompletedProcess(argv, 0)
+
+    monkeypatch.setattr(oracle_runner.subprocess, "run", fake_run)
+    log = tmp_path / "oracle.log"
+    cp = oracle_runner.xmage_classpath(
+        tmp_path, "pin", tmp_path, oracles.mvn, tmp_path, log
+    )
+    assert cp.endswith("resolved.jar")
+    assert len(calls) == 3
+    assert "install" in calls[1]
+
+
 def test_exporter_gaps_turn_failures_unsupported_and_report_stale_ones(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
