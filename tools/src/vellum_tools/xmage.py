@@ -746,6 +746,7 @@ class Exporter:
 
     def stop(self) -> None:
         """Stops at the first step after the last position that every turn has."""
+        xmage_guards.refuse_unresolved_may_trigger(self)
         turn, step = self.last
         later = [s for s in EVERY_TURN if ORDER.index(s) > step]
         if later:

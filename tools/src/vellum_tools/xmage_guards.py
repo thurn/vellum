@@ -107,6 +107,27 @@ def refuse_targeted_step_trigger(exporter: Exporter, step: str) -> None:
         )
 
 
+def refuse_unresolved_may_trigger(exporter: Exporter) -> None:
+    """Refuses a stop with a cast-triggered `may` ability still on the stack. XMage
+    resolves the stack after the last assertion to reach the stop step and asks its
+    controller the `may` question ("Missing CHOICE def"), where Vellum stops with the
+    trigger unresolved."""
+    if not exporter.trace:
+        return
+    for item in exporter.trace[-1].stack:
+        if item.get("spell"):
+            continue
+        name = cast(str, item["name"])
+        for a in exporter.cards.abilities(name):
+            if a.get("kind") != "Triggered" or a.get("trigger") != "Casts":
+                continue
+            instructions = cast(list[Json], a.get("instructions", []))
+            if any(i.get("may") for i in instructions):
+                raise Unsupported(
+                    f"a stop with {name}'s optional cast trigger still on the stack"
+                )
+
+
 def refuse_targeted_start_trigger(exporter: Exporter) -> None:
     """Refuses a setup that starts at a step a permanent of the setup has a targeted trigger
     for. XMage plays the start turn from its untap step with the setup's permanents already

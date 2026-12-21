@@ -2200,6 +2200,66 @@ def test_a_stop_before_a_targeted_step_trigger_is_unsupported() -> None:
     xmage_guards.refuse_targeted_step_trigger(writer, "End")
 
 
+def test_an_unresolved_optional_cast_trigger_at_stop_is_unsupported() -> None:
+    # Ancient Cornucopia's cast trigger is still on the stack when a generated mana scenario
+    # ends. XMage resolves the stack to reach the stop step and asks the `may` question
+    # ("Missing CHOICE def"), where Vellum stops with the trigger unresolved.
+    trigger = {
+        "index": "Own 0",
+        "kind": "Triggered",
+        "trigger": "Casts",
+        "instructions": [{"kind": "GainLife", "may": True, "player": "You"}],
+    }
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [
+                {"battlefield": [{"card": "Ancient Cornucopia"}]},
+                {"battlefield": []},
+            ],
+        },
+        "actions": [],
+        "trace": [
+            {
+                "turn": 3,
+                "step": "PrecombatMain",
+                "active": 0,
+                "decider": 1,
+                "kind": "Priority",
+                "purpose": "priority",
+                "stack": [
+                    {"name": "Icatian Priest", "spell": True, "controller": 0},
+                    {"name": "Ancient Cornucopia", "spell": False, "controller": 0},
+                ],
+                "flips": [],
+                "taps": [],
+                "forced": [],
+            }
+        ],
+        "cards": {
+            "Ancient Cornucopia": {
+                "faces": [{"name": "Ancient Cornucopia", "abilities": [trigger]}]
+            }
+        },
+    }
+    export = xmage_java.Export(
+        card="Ancient Cornucopia", scenario="stop", method="stop"
+    )
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer.trace = [
+        xmage.Position.of(t) for t in cast(list[card_facts.Json], entry["trace"])
+    ]
+    with pytest.raises(
+        card_facts.Unsupported, match="Ancient Cornucopia's optional cast trigger"
+    ):
+        xmage_guards.refuse_unresolved_may_trigger(writer)
+    # Without the trigger on the stack, stopping succeeds.
+    writer.trace[-1].stack = []
+    xmage_guards.refuse_unresolved_may_trigger(writer)
+
+
 def test_an_untapped_time_vault_in_player_a_setup_is_unsupported() -> None:
     # XMage puts the Vault onto the battlefield tapped and never untaps it, and asks to skip
     # turn 1 ("Missing CHOICE def"), so a scenario that starts with it untapped can't play.
