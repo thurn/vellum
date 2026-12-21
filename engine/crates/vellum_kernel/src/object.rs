@@ -98,8 +98,7 @@ impl ObjectFlags {
     // Seat plus one in bits 8..=10 (0 = none, 1..=6 = P0..=P5). Cleared off the battlefield.
     const PLAYER_SHIFT: u32 = 8;
     const PLAYER_MASK: u16 = 0b111 << Self::PLAYER_SHIFT;
-    // Deathtouch mark since the last SBA check (CR 704.5h), kept in bit 12 to match the
-    // legacy hash bit without growing `Object<Small>` beyond 22 bytes.
+    // Deathtouch mark since the last SBA check (see CR 704.5h), kept in bit 12 for hashing.
     const DEATHTOUCH: u16 = 1 << 12;
 
     fn attached_player(self) -> Option<Seat> {
