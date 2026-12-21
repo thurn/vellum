@@ -2127,12 +2127,13 @@ public final class VellumForgeHarness {
                         actual = count;
                     }
                     case "TappedMana" -> {
-                        // Vellum records it only while each of these permanents makes one
-                        // mana for a tap, so Forge's choice of sources for a payment keeps it.
+                        // A tapped attacker can have a mana ability that works only in hand.
+                        // Check the zone alone since a tapped source may no longer pay its cost.
                         expected = a.get("count").getAsInt();
                         int count = 0;
                         for (Card card : player(a).getCardsIn(ZoneType.Battlefield)) {
-                            if (card.isTapped() && !card.getManaAbilities().isEmpty()) {
+                            if (card.isTapped() && card.getManaAbilities().stream()
+                                    .anyMatch(sa -> sa.getRestrictions().checkZoneRestrictions(card, sa))) {
                                 count++;
                             }
                         }
