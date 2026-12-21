@@ -213,9 +213,13 @@ def _completion_env(
 def test_completion_cache_reuses_rows_across_list_and_batches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    cache_dir: Path
+    pack: Path
+    binary: Path
+    rec: str
     cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
     scans: list[list[str]] = []
-    rows_out = "\n".join(
+    rows_out: str = "\n".join(
         [
             '{"name": "b/m", "seat": 1, "shape": "pick", "purpose": "target", "candidates": 3}',
             '{"name": "a/m", "seat": 0, "shape": "split", "purpose": "arrange", "candidates": 5}',
@@ -256,8 +260,12 @@ def test_completion_cache_reuses_rows_across_list_and_batches(
 def test_completion_cache_invalidates_on_changed_pack_or_binary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    cache_dir: Path
+    pack: Path
+    binary: Path
+    rec: str
     cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
-    scan_count = 0
+    scan_count: int = 0
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
         nonlocal scan_count
@@ -306,6 +314,10 @@ def test_completion_cache_invalidates_on_changed_pack_or_binary(
 def test_completion_cache_rebuilds_on_corrupt_or_partial_entry(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad_content: str
 ) -> None:
+    cache_dir: Path
+    pack: Path
+    binary: Path
+    rec: str
     cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
     pack_sha = autoplay._file_sha256(pack)
     bin_sha = autoplay._file_sha256(binary)
@@ -313,8 +325,8 @@ def test_completion_cache_rebuilds_on_corrupt_or_partial_entry(
         cache_dir / f"ignite-completion-rows-{pack_sha[:16]}-{bin_sha[:16]}.json"
     )
     cache_path.write_text(bad_content, encoding="utf-8")
-    scans = 0
-    good_row = '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
+    scans: int = 0
+    good_row: str = '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
         nonlocal scans
@@ -356,6 +368,10 @@ def test_completion_cache_rebuilds_on_corrupt_or_partial_entry(
 def test_completion_malformed_reader_output_fails_without_caching(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad_stdout: str
 ) -> None:
+    cache_dir: Path
+    pack: Path
+    binary: Path
+    rec: str
     cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
@@ -375,6 +391,10 @@ def test_completion_malformed_reader_output_fails_without_caching(
 def test_completion_failing_reader_does_not_cache(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    cache_dir: Path
+    pack: Path
+    binary: Path
+    rec: str
     cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
@@ -396,13 +416,17 @@ def test_completion_cache_prunes_oldest_entries(
 ) -> None:
     import os
 
+    cache_dir: Path
+    pack: Path
+    binary: Path
+    rec: str
     cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
     for i in range(autoplay.COMPLETION_CACHE_LIMIT + 2):
         old = cache_dir / f"{autoplay.COMPLETION_CACHE_PREFIX}old{i:02d}.json"
         old.write_text("{}", encoding="utf-8")
         os.utime(old, (1_000_000 + i, 1_000_000 + i))
 
-    good_row = '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
+    good_row: str = '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
         if command == [rec]:
