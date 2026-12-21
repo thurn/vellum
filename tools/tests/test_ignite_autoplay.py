@@ -326,7 +326,9 @@ def test_completion_cache_rebuilds_on_corrupt_or_partial_entry(
     )
     cache_path.write_text(bad_content, encoding="utf-8")
     scans: int = 0
-    good_row: str = '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
+    good_row: str = (
+        '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
+    )
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
         nonlocal scans
@@ -426,7 +428,9 @@ def test_completion_cache_prunes_oldest_entries(
         old.write_text("{}", encoding="utf-8")
         os.utime(old, (1_000_000 + i, 1_000_000 + i))
 
-    good_row: str = '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
+    good_row: str = (
+        '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
+    )
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
         if command == [rec]:
