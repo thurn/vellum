@@ -159,7 +159,7 @@ impl Host for E2eHost {
                 step: None,
                 build_wait: None,
                 admission_waits: Vec::new(),
-                declared_s: None,
+                run_limit: None,
             })
             .collect()
     }

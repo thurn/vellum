@@ -469,14 +469,22 @@ The verbs an agent uses while working:
   daemon, and records it. A `cargo` on the tree's `PATH` does the same for plain
   `cargo` calls.
 
-  A worker's run counts as stuck after 45 minutes, and the worker's ticket is
-  released 15 minutes after that. A run that needs longer, such as a match of
-  several hours, passes `--hang-limit <time>` (seconds, or with `s`, `m` or
-  `h`): the command is ended at that limit, and until then it counts as stuck
-  only when its progress has not changed for 30 minutes. The command reports
-  progress by writing lines to the file that `IGNITE_PROGRESS_FILE` names; the
-  last line becomes the run's step, which `ignite status` and the stuck message
-  show.
+  A worker's run normally counts as stuck after 45 minutes. If the worker stays
+  idle and the same stall lasts another 15 minutes, Ignite releases the ticket.
+  Once the command reports progress, 30 minutes without a change also counts as
+  a stall. Ignite reads the last nonblank line of `IGNITE_PROGRESS_FILE` and
+  shows its first 120 characters as the current step in `ignite status` and the
+  stall message.
+
+  For `--class batch`, a new progress line observed at or after minute 45 clears
+  the age warning, even during those 15 minutes. From then on, each changed line
+  starts a fresh 30 minutes. Repeating the same line, waiting for admission or
+  making progress on another handle leaves the warning in place. The default
+  command deadline remains three hours.
+
+  A run with `--hang-limit <time>` (seconds, or with `s`, `m` or `h`) uses that
+  deadline instead of the default. The 30-minute progress clock starts
+  immediately, even before the first line. Progress never extends a deadline.
 
 - `ignite ticket <verb>` creates, shows, lists, links and comments on tickets.
   `ignite ticket children <epic> --open` lists an epic's unfinished tickets with
@@ -7829,11 +7837,12 @@ leased for nothing.
 - A command stuck far past its time also counts as a stall, although it is
   running and keeps the lease renewed: a command the worker started, other than
   `wait`, that has run for 45 minutes, or whose current step has lasted 30
-  minutes. The daemon checks the CLI worker again every 30 minutes while the
-  same command stays stuck. An idle session gets one message that names the
-  command, its step and how long each has run, and says: if the ticket can still
-  be done, continue it; if it waits on something outside the ticket, file that,
-  make it a dependency and release; if it cannot be completed as written, run
+  minutes. The progress and deadline rules for `ignite run` above apply here.
+  The daemon checks the CLI worker again every 30 minutes while the same command
+  stays stuck. An idle session gets one message that names the command, its step
+  and how long each has run, and says: if the ticket can still be done, continue
+  it; if it waits on something outside the ticket, file that, make it a
+  dependency and release; if it cannot be completed as written, run
   `ignite justiciar` with the evidence and release. A worker with a `land`,
   `release` or `close` running is never looked at for a stuck command, because a
   landing's long waits belong to the landing queue and tip verification.
@@ -7869,9 +7878,8 @@ Seeing that a worker is stuck:
   workers is running or last ran, and when that command started or ended.
 - The dashboard's pool view shows it. A command that has run for over 10
   minutes, and a worker with no command for over 10 minutes, are both marked.
-  The stall rule above acts at 30 minutes of silence, or when a command has run
-  for 45 minutes or one of its steps for 30, even while the session sits in
-  `ignite wait` on it.
+  The stall rules above apply even while the session sits in `ignite wait` on
+  the command.
 - Every running command records its current step: rebasing, listing a family,
   building a product, running a number of checks, or waiting for the lease,
   cores or another build. `ignite wait` prints the step and how long it has

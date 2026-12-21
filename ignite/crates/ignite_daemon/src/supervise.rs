@@ -80,10 +80,8 @@ use peaks::Peaks;
 use priority::AgentPriority;
 pub use requests::{request_of, requests_in, runs_command, unfinished_of_in};
 pub use retain::{KEEP_JUDGED_S, KEEP_S, keep};
-pub use run_verb::{
-    DEFAULT_HANG_LIMIT_S, PROGRESS_ENV, RunArgs, RunVerb, declared_limit_s, parse_run_args,
-};
-pub(crate) use run_verb::{duplicate_run_reply, read_progress};
+pub use run_verb::{DEFAULT_HANG_LIMIT_S, PROGRESS_ENV, RunArgs, RunVerb, parse_run_args};
+pub(crate) use run_verb::{PROGRESS_PREFIX, RunLimit, duplicate_run_reply, read_progress};
 
 /// The line a supervisor prints on its standard output once it holds its run's lock. The
 /// launcher reads lines until it sees this one, so other output before it does no harm.

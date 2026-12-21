@@ -27,6 +27,7 @@ use crate::handles::Handles;
 use crate::hubclient::HubClient;
 use crate::sched::Scheduler;
 use crate::server::{Context, Server, error_reply};
+use crate::supervise::RunLimit;
 use crate::trees::{self, Kind, LeaseRequest, TreeLease, Trees};
 
 #[cfg(test)]
@@ -562,8 +563,8 @@ impl Host for DaemonHost {
                 let (started, step) = activity.timing();
                 let handle = activity.handle();
                 let work = activity.work();
-                let declared_s = (verb == "run")
-                    .then(|| declared_run_limit(&server, handle.as_ref()?, &work))
+                let run_limit = (verb == "run")
+                    .then(|| RunLimit::for_handle(server.handles(), handle.as_ref()?, &work))
                     .flatten();
                 Some(RunningVerb {
                     verb: verb.clone(),
@@ -573,7 +574,7 @@ impl Host for DaemonHost {
                     step,
                     build_wait: activity.build_wait(),
                     admission_waits: activity.admission_waits(),
-                    declared_s,
+                    run_limit,
                 })
             })
             .collect()
@@ -750,17 +751,6 @@ fn git(dir: &Path, args: &[&str]) -> Result<String> {
         )));
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-}
-
-/// The hang limit, in seconds, that the running `ignite run` with `handle` declared with
-/// `--hang-limit`, read from its request's arguments.
-fn declared_run_limit(server: &Server, handle: &Handle, work: &crate::steps::Work) -> Option<u64> {
-    let (_, args) = server
-        .handles()
-        .running_args("run", work.tree.as_ref(), work.session.as_ref())
-        .into_iter()
-        .find(|(running, _)| running == handle)?;
-    crate::supervise::declared_limit_s(&args)
 }
 
 #[cfg(test)]

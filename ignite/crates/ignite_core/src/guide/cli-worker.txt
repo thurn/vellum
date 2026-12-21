@@ -18,12 +18,12 @@ Rules, and why:
   If that returns exit code 5, end the turn when blocked on the result.
 - Pass --class batch on multi-minute ignite run commands (such as fuzzing) so
   they do not starve builds. Never start a second ignite run of a running one.
-- A command you run counts as stuck after 45 minutes, and 15 minutes after
-  that your ticket is released. A command that needs longer (a match, a long
-  suite) runs as ignite run --class batch --hang-limit <time such as 8h> --
-  <command>. That command must write a line of progress, such as "game 37 of
-  2000", to the file that IGNITE_PROGRESS_FILE names at least every 30 minutes,
-  or it counts as stuck. It is ended when its hang limit runs out.
+- A run stalls at 45 minutes. If you stay idle with the same stall for 15
+  more minutes, Ignite releases your ticket. A changed IGNITE_PROGRESS_FILE
+  line at or after minute 45 clears a batch run's age warning. Once reports
+  start, 30 minutes without a change stalls the run. For longer jobs, use
+  ignite run --class batch --hang-limit 8h -- <command>. This replaces the
+  3-hour deadline and starts the 30-minute progress clock immediately.
 - Follow the next line after a failed ignite check or ignite land. Before you
   retry, pass ignite test on each check it names, plus clippy on edited crates.
 - A turn may end while a verb runs: the daemon resumes you with its result.

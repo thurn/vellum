@@ -6,11 +6,8 @@
 //! call is killed: nobody is left to read the result, and the command would otherwise run on
 //! with its cores.
 //!
-//! A worker's verb counts as stuck after 45 minutes (see `crate::dispatchd`), which a match or
-//! a test suite of several hours always passes. A run that passes `--hang-limit` declares how
-//! long it may take, and is judged by its progress instead: it counts as stuck only when it
-//! reports no new progress for 30 minutes. The command reports progress by writing a line to the
-//! file that `IGNITE_PROGRESS_FILE` names, and that line becomes the verb's step.
+//! The stall watch uses the time of the last changed progress line. A batch run can clear
+//! the 45-minute warning this way. An explicit hang limit sets the deadline from the start.
 
 use std::fmt::Write as _;
 use std::fs::File;
@@ -21,20 +18,23 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::thread;
 use std::time::Duration;
 
-use ignite_core::ids::TicketId;
+use ignite_core::ids::{Handle, TicketId};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::traits::{CommandSpec, RunResult};
 
 use crate::handles::Handles;
 use crate::server::{Context, Verb};
-use crate::steps::Activity;
+use crate::steps::{Activity, Work};
 
 #[path = "cargo_run.rs"]
 mod cargo_run;
 
 /// The environment variable that names the file a command writes its progress to.
 pub const PROGRESS_ENV: &str = "IGNITE_PROGRESS_FILE";
+
+/// Only the progress file watcher produces steps with this prefix.
+pub(crate) const PROGRESS_PREFIX: &str = "progress: ";
 
 /// How often the progress file is read.
 const PROGRESS_POLL: Duration = Duration::from_secs(30);
@@ -98,14 +98,33 @@ fn parse_span(text: &str) -> Option<u64> {
         .filter(|seconds| *seconds > 0)
 }
 
-/// The hang limit, in seconds, that a running `ignite run` request's arguments declare, or
-/// `None` when they give no `--hang-limit`. The stall watch uses it in place of its own age
-/// limit for that verb.
-pub fn declared_limit_s(args: &[String]) -> Option<u64> {
-    parse_run_args(args)
-        .ok()
-        .filter(|args| args.declared)
-        .map(|args| args.hang_limit_s)
+/// Runs for which the stall watch can allow more than 45 minutes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunLimit {
+    /// The user supplied `--hang-limit`, in seconds, for any class of run.
+    Declared(u64),
+    /// A batch run with the default hang limit can earn more time by reporting progress.
+    Batch,
+}
+
+impl RunLimit {
+    fn from_args(args: &[String]) -> Option<Self> {
+        let args = parse_run_args(args).ok()?;
+        if args.declared {
+            Some(Self::Declared(args.hang_limit_s))
+        } else {
+            (args.class == Class::Batch).then_some(Self::Batch)
+        }
+    }
+
+    /// Look up the exact handle because one worker can have several runs in flight.
+    pub(crate) fn for_handle(handles: &Handles, handle: &Handle, work: &Work) -> Option<Self> {
+        let (_, args) = handles
+            .running_args("run", work.tree.as_ref(), work.session.as_ref())
+            .into_iter()
+            .find(|(running, _)| running == handle)?;
+        Self::from_args(&args)
+    }
 }
 
 /// `ignite run`: runs any heavy command with cores from the daemon, and records it.
@@ -274,15 +293,14 @@ fn progress_path() -> PathBuf {
 
 /// Makes the last line of the progress file at `path` the step of `activity` whenever that line
 /// changes, reading the file at once and then every [`PROGRESS_POLL`] until `finished`
-/// hears the command end. The step's age is what the stall watch measures, so a command that
-/// keeps writing new lines is never stuck.
+/// hears the command end. Writing the same line again preserves the step’s age.
 fn watch_progress(path: &Path, activity: &Activity, finished: &Receiver<()>) {
     let mut shown: Option<String> = None;
     loop {
         if let Some(line) = read_progress(path)
             && shown.as_ref() != Some(&line)
         {
-            activity.set_step(&format!("progress: {line}"));
+            activity.set_step(&format!("{PROGRESS_PREFIX}{line}"));
             shown = Some(line);
         }
         match finished.recv_timeout(PROGRESS_POLL) {

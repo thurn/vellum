@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite keeps a batch worker's ticket when the run reports new progress during the 15-minute grace period, avoiding repeated setup.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Ignite reuses the previous listing when another tree replaced it under the same key and the sweep verifies its sources and passing results.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"

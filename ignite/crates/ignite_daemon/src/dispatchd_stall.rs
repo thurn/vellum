@@ -15,6 +15,7 @@ use super::{
 use crate::clid::{CliPool, SessionCheck};
 use crate::loop_health::span;
 use crate::server::Context;
+use crate::supervise::{DEFAULT_HANG_LIMIT_S, PROGRESS_PREFIX, RunLimit};
 
 /// Seconds a verb may run before it counts as stuck by age alone.
 pub const STUCK_COMMAND_S: f64 = 2700.0;
@@ -37,10 +38,8 @@ pub struct RunningVerb {
     pub build_wait: Option<(String, Timestamp)>,
     /// Why the scheduler has yet to start subprocesses of this verb.
     pub admission_waits: Vec<String>,
-    /// Seconds the verb declared it may run, in place of [`STUCK_COMMAND_S`] when longer: an
-    /// `ignite run --hang-limit`. Such a verb is still stuck when its step lasts past
-    /// [`STUCK_STEP_S`], and its step is its last progress report.
-    pub declared_s: Option<u64>,
+    /// The policy from this run's arguments, if it can exceed the usual age limit.
+    pub run_limit: Option<RunLimit>,
 }
 
 /// A command stuck past its time, as recorded on a stall.
@@ -73,11 +72,23 @@ fn stuck_message(what: &str) -> String {
 
 /// When `verb` crossed its applicable limit and what it is doing, or `None` while in time.
 fn overdue(verb: &RunningVerb, now: Timestamp) -> Option<Stuck> {
+    let ordinary = verb.started.plus_seconds(STUCK_COMMAND_S);
+    // Keep the age warning until this batch reports a new line at or after the cutoff.
+    // The watcher and the daemon's step mirror both preserve the time of an identical line.
+    let deadline_s = match verb.run_limit {
+        Some(RunLimit::Declared(seconds)) => Some(seconds),
+        Some(RunLimit::Batch) => verb
+            .step
+            .as_ref()
+            .filter(|(step, began)| *began >= ordinary && step.starts_with(PROGRESS_PREFIX))
+            .map(|_| DEFAULT_HANG_LIMIT_S),
+        None => None,
+    };
     #[allow(clippy::cast_precision_loss)]
-    let limit = verb.declared_s.map_or(STUCK_COMMAND_S, |declared| {
-        (declared as f64).max(STUCK_COMMAND_S)
+    let by_age = deadline_s.map_or(ordinary, |seconds| {
+        verb.started
+            .plus_seconds((seconds as f64).max(STUCK_COMMAND_S))
     });
-    let by_age = verb.started.plus_seconds(limit);
     let is_check = matches!(verb.verb.as_str(), "check" | "test");
     let multi_step = is_check || matches!(verb.verb.as_str(), "rebuild" | "audit");
     let build_wait = verb.build_wait.as_ref().filter(|_| is_check);
@@ -118,7 +129,7 @@ fn overdue(verb: &RunningVerb, now: Timestamp) -> Option<Stuck> {
             ". Waiting for scheduler admission. {}",
             verb.admission_waits.join(". ")
         );
-    } else if verb.verb == "run" && verb.declared_s.is_none() && now >= by_age {
+    } else if verb.verb == "run" && deadline_s.is_none() && now >= by_age {
         what.push_str(
             ". A command that needs longer runs as `ignite run --hang-limit <time such as 8h>` \
              and writes a line of progress at least every 30 minutes to the file that \

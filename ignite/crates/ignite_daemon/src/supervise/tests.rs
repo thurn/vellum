@@ -98,8 +98,8 @@ fn a_hang_limit_is_a_time_and_declares_how_long_the_run_may_take() {
             "{given}"
         );
         assert_eq!(
-            declared_limit_s(&strings(&["--hang-limit", given, "--", "just", "x"])),
-            Some(seconds)
+            RunLimit::from_args(&strings(&["--hang-limit", given, "--", "just", "x"])),
+            Some(RunLimit::Declared(seconds))
         );
     }
     for bad in ["0", "0h", "8d", "h", "soon", "-5"] {
@@ -108,12 +108,19 @@ fn a_hang_limit_is_a_time_and_declares_how_long_the_run_may_take() {
             "{bad}"
         );
     }
+    let batch = strings(&["--class", "batch", "--", "just", "x"]);
+    assert_eq!(RunLimit::from_args(&batch), Some(RunLimit::Batch));
+    let limited = strings(&["--class", "batch", "--hang-limit", "1h", "--", "x"]);
+    assert_eq!(
+        RunLimit::from_args(&limited),
+        Some(RunLimit::Declared(3600))
+    );
     let plain = parse_run_args(&strings(&["--", "just", "x"])).unwrap();
     assert_eq!(
         (plain.hang_limit_s, plain.declared),
         (DEFAULT_HANG_LIMIT_S, false)
     );
-    assert_eq!(declared_limit_s(&strings(&["--", "just", "x"])), None);
+    assert_eq!(RunLimit::from_args(&strings(&["--", "just", "x"])), None);
 }
 
 #[test]

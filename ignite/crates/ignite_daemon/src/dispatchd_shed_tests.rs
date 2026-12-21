@@ -267,7 +267,7 @@ fn shedding_one_desktop_ticket_leaves_its_sessions_other_tree_and_landing_alone(
             step: None,
             build_wait: None,
             admission_waits: Vec::new(),
-            declared_s: None,
+            run_limit: None,
         }],
     );
     rig.headless_dispatch
@@ -319,7 +319,7 @@ fn a_persons_own_session_keeps_its_newest_ticket_and_an_older_workers_is_shed() 
             step: None,
             build_wait: None,
             admission_waits: Vec::new(),
-            declared_s: None,
+            run_limit: None,
         }],
     );
     rig.headless_dispatch

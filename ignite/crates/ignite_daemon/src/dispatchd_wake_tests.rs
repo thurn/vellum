@@ -41,7 +41,7 @@ fn runs_in_background(rig: &Rig, verb: &str) {
             step: None,
             build_wait: None,
             admission_waits: Vec::new(),
-            declared_s: None,
+            run_limit: None,
         }],
     );
     lock(&rig.host.commands).insert(

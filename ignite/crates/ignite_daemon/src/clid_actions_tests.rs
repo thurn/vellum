@@ -93,7 +93,7 @@ fn wait_for_verb_starts_the_next_turn_when_the_verb_ends() {
         step: None,
         build_wait: None,
         admission_waits: Vec::new(),
-        declared_s: None,
+        run_limit: None,
     };
     rig.host
         .verbs

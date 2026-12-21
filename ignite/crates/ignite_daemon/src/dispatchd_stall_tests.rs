@@ -6,10 +6,11 @@ use super::stall::{STUCK_COMMAND_S, STUCK_STEP_S};
 use super::tests::{lock, rig, session, ticket_id};
 use super::*;
 use crate::clid::{FakeCliPool, SessionCheck};
-use crate::sched::{GrantRequest, Limits, Scheduler};
-use ignite_core::capacity::Floor;
-use ignite_core::protocol::Class;
+use crate::supervise::RunLimit;
 use ignite_core::traits::Clock;
+
+#[path = "dispatchd_admission_tests.rs"]
+mod admission;
 
 #[test]
 #[ignore = "run as the supervisor and its command by the cleanup watchdog test"]
@@ -102,7 +103,7 @@ fn waiting_on_test(command: &str, step: Option<&str>) -> (super::tests::Rig, Arc
         step: step.map(|s| (s.to_owned(), now)),
         build_wait: None,
         admission_waits: Vec::new(),
-        declared_s: None,
+        run_limit: None,
     };
     let mut verbs = vec![verb("test")];
     if command.starts_with("land") {
@@ -462,7 +463,7 @@ fn report_run(rig: &super::tests::Rig, declared: Option<u64>, step: Option<&str>
             step: step.map(|s| (s.to_owned(), now)),
             build_wait: None,
             admission_waits: Vec::new(),
-            declared_s: declared,
+            run_limit: declared.map(RunLimit::Declared),
         }],
     );
 }
@@ -549,6 +550,107 @@ fn a_run_without_a_hang_limit_is_stuck_at_45_minutes_and_told_how_to_declare_one
             sent[0].text
         );
     }
+    rig.clock.advance(IDLE_AFTER_MESSAGE_S);
+    report_run(&rig, None, Some("progress: game 40 of 2000"));
+    tick(&rig);
+    assert_eq!(lock(&rig.host.releases).len(), 1);
+}
+
+fn waiting_on_batch(limit: RunLimit) -> (super::tests::Rig, SessionId) {
+    let (rig, fake) = waiting_on_run(None, None);
+    let worker = session("cli-claude-00000001");
+    fake.set_check(&worker, SessionCheck::WaitingForVerb);
+    lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].run_limit = Some(limit);
+    (rig, worker)
+}
+
+#[test]
+fn batch_progress_22_seconds_before_release_clears_the_age_warning() {
+    let (rig, worker) = waiting_on_batch(RunLimit::Batch);
+    advance_step(&rig, &worker, 40.0 * 60.0, "progress: setup".into());
+    advance_tick(&rig, 5.0 * 60.0);
+    assert_eq!(rig.state_of(worker.as_str()), "stalled");
+    advance_step(
+        &rig,
+        &worker,
+        IDLE_AFTER_MESSAGE_S - 22.0,
+        "progress: oracle".into(),
+    );
+    advance_tick(&rig, 22.0);
+    assert!(lock(&rig.host.releases).is_empty());
+    assert_eq!(rig.state_of(worker.as_str()), "working");
+
+    // The new step gets its own 30 minutes and the same 15-minute grace period.
+    advance_tick(&rig, STUCK_STEP_S - 22.0);
+    assert_eq!(rig.state_of(worker.as_str()), "stalled");
+    advance_tick(&rig, IDLE_AFTER_MESSAGE_S - 1.0);
+    assert!(lock(&rig.host.releases).is_empty());
+    advance_tick(&rig, 1.0);
+    assert_eq!(*lock(&rig.host.releases), [(worker, ticket_id("T.1"))]);
+}
+
+#[test]
+fn repeating_a_batch_line_during_grace_does_not_clear_the_warning() {
+    use crate::steps::{Kind, Steps, Work};
+
+    let (rig, worker) = waiting_on_batch(RunLimit::Batch);
+    let steps = Steps::new(rig.clock.clone());
+    let activity = steps.begin(Kind::Verb("run".into()), Work::default());
+    let report = || {
+        activity.report(Some("progress: setup"), &[], None, None);
+        lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].step = activity.timing().1;
+        tick(&rig);
+    };
+    rig.clock.advance(40.0 * 60.0);
+    report();
+    advance_tick(&rig, 5.0 * 60.0);
+    rig.clock.advance(IDLE_AFTER_MESSAGE_S - 22.0);
+    report();
+    advance_tick(&rig, 22.0);
+    assert_eq!(*lock(&rig.host.releases), [(worker, ticket_id("T.1"))]);
+}
+
+#[test]
+fn only_progress_from_the_stalled_batch_can_clear_its_age_warning() {
+    for step in [None, Some("waiting for cores"), Some("preparing output")] {
+        let (rig, worker) = waiting_on_batch(RunLimit::Batch);
+        advance_tick(&rig, STUCK_COMMAND_S);
+        rig.clock.advance(IDLE_AFTER_MESSAGE_S - 22.0);
+        {
+            let mut all = lock(&rig.host.verbs);
+            let verbs = all.get_mut(&worker).unwrap();
+            verbs[0].step = step.map(|s| (s.to_owned(), rig.clock.now()));
+            if step == Some("waiting for cores") {
+                verbs[0].admission_waits.push("waiting for cores".into());
+            }
+            verbs.push(RunningVerb {
+                handle: Some(Handle::new("R-2").unwrap()),
+                step: Some(("progress: game 10".into(), rig.clock.now())),
+                ..verbs[0].clone()
+            });
+        }
+        advance_tick(&rig, 22.0);
+        assert_eq!(*lock(&rig.host.releases), [(worker, ticket_id("T.1"))]);
+    }
+}
+
+#[test]
+fn batch_progress_cannot_extend_the_default_or_declared_deadline() {
+    for (limit, hours) in [(RunLimit::Batch, 3), (RunLimit::Declared(7200), 2)] {
+        let (rig, worker) = waiting_on_batch(limit);
+        for step in 1..=hours * 4 {
+            advance_step(&rig, &worker, 15.0 * 60.0, format!("progress: game {step}"));
+            assert!(lock(&rig.host.releases).is_empty());
+        }
+        assert_eq!(rig.state_of(worker.as_str()), "stalled");
+        advance_step(
+            &rig,
+            &worker,
+            IDLE_AFTER_MESSAGE_S,
+            "progress: finishing".into(),
+        );
+        assert_eq!(*lock(&rig.host.releases), [(worker, ticket_id("T.1"))]);
+    }
 }
 
 #[test]
@@ -567,167 +669,6 @@ fn a_stuck_run_release_records_the_machine_handle_command_and_step() {
         assert!(reason.contains(part), "{part} missing from: {reason}");
     }
     assert!(!reason.contains("Subprocess has not started"), "{reason}");
-}
-
-/// The test runs the real admission ledger with fixed machine readings.
-struct AdmissionHost;
-
-impl ignite_os::hostcpu::HostCpu for AdmissionHost {
-    fn cores(&self) -> u32 {
-        12
-    }
-
-    fn busy(&self) -> std::io::Result<f64> {
-        Ok(0.0)
-    }
-
-    fn free_memory_mb(&self) -> std::io::Result<u64> {
-        Ok(1536)
-    }
-}
-
-fn admission_queue(
-    clock: Arc<ignite_core::fakes::FakeClock>,
-    resource: bool,
-    memory_mb: Option<u64>,
-) -> (Scheduler, GrantRequest) {
-    let scheduler = Scheduler::new(
-        Limits {
-            cores: 12,
-            reserved: 0,
-            tip_build: 0,
-            floor: Floor::default(),
-            resources: BTreeMap::new(),
-        },
-        clock,
-        Arc::new(AdmissionHost),
-    );
-    scheduler.sample();
-    let ask = GrantRequest {
-        class: Class::Agent,
-        cores: 20,
-        resources: if resource {
-            vec!["listing-slot".to_owned()]
-        } else {
-            Vec::new()
-        },
-        memory_mb,
-        shrinks: false,
-        grows: false,
-        cores_file: None,
-        reserve: None,
-        priority_ticket: None,
-        urgency: None,
-    };
-    scheduler
-        .try_acquire(&GrantRequest {
-            class: Class::Batch,
-            cores: 8,
-            memory_mb: None,
-            ..ask.clone()
-        })
-        .unwrap();
-    if !resource && memory_mb.is_none() {
-        scheduler
-            .try_acquire(&GrantRequest {
-                class: Class::Land,
-                cores: 4,
-                ..ask.clone()
-            })
-            .unwrap();
-    }
-    assert_eq!(
-        scheduler
-            .status()
-            .classes
-            .iter()
-            .find(|c| c.class == Class::Agent)
-            .unwrap()
-            .running,
-        0
-    );
-
-    (scheduler, ask)
-}
-
-#[test]
-fn expiration_records_the_actual_admission_blocker_in_the_stall_and_release() {
-    use crate::steps::{Kind, Steps, Work};
-
-    let worker = session("cli-claude-00000001");
-    for (step, resource, memory_mb, expected) in [
-        (None, false, None, "shared core pool exhausted (12 of 12"),
-        (
-            Some("listing family cards"),
-            false,
-            None,
-            "shared core pool exhausted (12 of 12",
-        ),
-        (
-            Some("listing family cards"),
-            true,
-            None,
-            "resource `listing-slot` at capacity",
-        ),
-        (
-            Some("listing family cards"),
-            false,
-            Some(2048),
-            "memory budget (1536 MiB available, 2048 MiB estimated)",
-        ),
-    ] {
-        let (rig, fake) = waiting_on_test("wait T-1", step);
-        let (scheduler, ask) = admission_queue(rig.clock.clone(), resource, memory_mb);
-        let steps = Steps::new(rig.clock.clone());
-        let activity = steps.begin(Kind::Verb("test".to_owned()), Work::default());
-        let _entered = activity.enter();
-        fake.set_check(&worker, SessionCheck::WaitingForVerb);
-        // This closure first runs after the scheduler tries to grant the request. Keep it
-        // queued while the fake clock takes the worker through detection and release.
-        assert!(
-            scheduler
-                .acquire_until(&ask, &|| {
-                    let waits = activity.admission_waits();
-                    assert_eq!(waits.len(), 1);
-                    lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].admission_waits = waits;
-                    rig.clock.advance(STUCK_COMMAND_S);
-                    tick(&rig);
-                    let saved = rig.headless_dispatch.pool.with_database(|db| {
-                        ignite_store::local::pool::setting(db, "cli_dispatch_state")
-                            .unwrap()
-                            .unwrap()
-                    });
-                    let saved: serde_json::Value = serde_json::from_str(&saved).unwrap();
-                    let stall = saved["stalls"][worker.as_str()]["stuck"]["what"]
-                        .as_str()
-                        .unwrap();
-                    let check = |message: &str| {
-                        for part in [
-                            "Subprocess has not started",
-                            "20 cores for agent work (target)",
-                            expected,
-                        ] {
-                            assert!(message.contains(part), "{part} missing from {message}");
-                        }
-                        if let Some(step) = step {
-                            assert!(message.contains(step), "{step} missing from {message}");
-                        }
-                    };
-                    check(stall);
-                    rig.clock.advance(IDLE_AFTER_MESSAGE_S);
-                    tick(&rig);
-                    let reasons = lock(&rig.host.release_reasons);
-                    assert_eq!(reasons.len(), 1);
-                    check(&reasons[0].0);
-                    true
-                })
-                .is_none()
-        );
-        assert!(
-            activity.admission_waits().is_empty(),
-            "the request was withdrawn"
-        );
-    }
 }
 
 #[test]
