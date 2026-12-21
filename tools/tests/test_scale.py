@@ -24,17 +24,21 @@ def test_every_card_file_is_in_the_pool() -> None:
 
 
 def test_three_quarters_of_the_clones_have_no_scenarios_module() -> None:
-    pool, _ = scale_workspace.sources()
-    assert any(s.has_scenarios for s in pool) and any(not s.has_scenarios for s in pool)
-    picked = [scale_workspace.original(pool, i) for i in range(4_000)]
-    simple = sum(not s.has_scenarios for s in picked)
-    assert simple == 3_000
-    # Each kind is cycled through in order, so every file of both kinds is cloned.
-    assert {s.path for s in picked} == {s.path for s in pool}
-    only = [s for s in pool if s.has_scenarios]
-    assert {scale_workspace.original(only, i).path for i in range(9)} <= {
-        s.path for s in only
-    }
+    simple_a = scale_workspace.Source(Path("simple_a.rs"), "", "Simple A", {})
+    simple_b = scale_workspace.Source(Path("simple_b.rs"), "", "Simple B", {})
+    scenarios = "mod scenarios {}"
+    tested_a = scale_workspace.Source(Path("tested_a.rs"), scenarios, "Tested A", {})
+    tested_b = scale_workspace.Source(Path("tested_b.rs"), scenarios, "Tested B", {})
+    pool = [simple_a, tested_a, simple_b, tested_b]
+
+    # Three rounds show both groups cycling through their files in order.
+    picked = [scale_workspace.original(pool, i) for i in range(12)]
+    assert picked[:4] == [simple_a, simple_b, simple_a, tested_a]
+    assert picked[4:8] == [simple_b, simple_a, simple_b, tested_b]
+    assert picked[8:] == [simple_a, simple_b, simple_a, tested_a]
+
+    only = [tested_a, tested_b]
+    assert [scale_workspace.original(only, i) for i in range(4)] == only * 2
 
 
 def test_a_clone_renames_only_its_own_card_and_faces() -> None:
