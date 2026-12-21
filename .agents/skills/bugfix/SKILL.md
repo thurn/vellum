@@ -16,7 +16,12 @@ reports in the local bugs folder. `just intake crashes` (also every 15 minutes
 on jarvis) files each new Sentry issue the same way, as a report labelled
 `sentry:<issue id>` and `bug-report:public`, and `crash` when it is a panic or
 native crash rather than a warning the app sent, such as "Vellum decision looks
-stuck". A new report is `pending_approval`, which the
+stuck". Reports filed directly from the Ignite status dashboard (`Ctrl+B` /
+`Cmd+B`, two-finger double tap, or Settings -> "Report bug") are created
+directly on the hub via `POST /api/reports` with labels `bug-report` and
+`bug-report:dashboard`, carrying `screenshot.png`, `window.png`, and
+`report.json` as attachments; they enter the inbox immediately without
+`just intake` or a local folder. A new report is `pending_approval`, which the
 pool is never offered: the pending reports are the inbox, which the dashboard's
 Reports page (`/reports`) shows with each report's evidence. Triage turns a
 report into the work ticket in place, and opens it by setting its status to
@@ -42,11 +47,18 @@ treat them like the rest, and open them in place too. Start with
 dependencies and find relevant open and closed reports and fixes. Compare
 candidate fixes to the reported build and to current staging.
 Then run the report's `Correlate` command (`just analytics install <id> --around <time>`)
-on each report, and copy anything relevant onto the lead, such as an `error` event or a
-crash just before the report.
+on each game-client report (skip this for `bug-report:dashboard` reports), and copy
+anything relevant onto the lead, such as an `error` event or a crash just before the
+report.
 
 Read the player's full words, the screenshot and surrounding window, and the
-steps or recorded moment for each report. The ticket points to `report.md` and
+steps or recorded moment for each report. For a `bug-report:dashboard` report,
+skip `just client bug` and download its attachments directly with
+`ignite ticket attachment get <id> screenshot.png`, `window.png`, and
+`report.json`; read the reported URL, hub build commit, viewport size and DPR,
+light/dark theme, scroll offset, selected DOM elements, and captured console or
+runtime errors from `report.json` alongside the screenshots. For a game-client
+report, the ticket points to `report.md` and
 its evidence under `$VELLUM_BUGS` (default
 `~/Library/Application Support/com.playvellum/bugs` on macOS,
 `%APPDATA%\com.playvellum\bugs` on Windows). The ticket also carries the
@@ -159,9 +171,20 @@ delegated `just video` command (`[pool.cloud.delegates.video]` in
 the `index` verb is unavailable there. `just bugs file` still adds the label to
 every local report, and intake adds it to none. At triage, give it to a lead
 whose fix has to match Arena (a prompt, animation, arrow or layout) and remove
-it from one that needs no recording, such as a rules or AI bug, with
+it from one that needs no recording, such as a rules, AI, or
+`bug-report:dashboard` bug, with
 `ignite ticket update <ticket> --remove-label needs:arena`. The label then
 tells the worker where to look, and stays off tickets that do not need it.
+
+For a `bug-report:dashboard` lead, point **Where to look** at `ignite/AGENTS.md`
+("The dashboard"), `ignite/crates/ignite_hub/src/dashboard/`,
+`ignite/crates/ignite_hub/static/`, and `ignite/crates/ignite_hub/tests/dashboard_*.rs`.
+Its **Reproduce** and **Acceptance** sections must specify reproducing against a
+local preview (`cd ignite && cargo run -p ignite_hub --example preview -- --repo ..`)
+with headless Playwright at the reported URL, viewport size, and light/dark theme
+(never on the live hub), adding a regression test in `tests/dashboard_*.rs` or a
+Playwright script, landing the `ignite/` change alone, and verifying the live hub
+after `ignite wait deploy-<commit>`.
 
 Pin a lead to a fleet machine only when its fix cannot run in a container:
 `ignite ticket update <ticket> --needs-os macos` for a fix that needs the
@@ -286,6 +309,25 @@ before trusting the moment. If a specific landed commit already resolves a repor
 the original expectation on a build containing it and record the evidence and
 commit.
 
+- For a `bug-report:dashboard` report, read `ignite/AGENTS.md` ("The dashboard")
+  first. Download `screenshot.png`, `window.png`, and `report.json` with
+  `ignite ticket attachment get <id> <name>`. Reproduce against a local preview
+  (`cd ignite && cargo run -p ignite_hub --example preview -- --repo ..`) — never
+  against the live hub — driving it with headless Playwright at the URL,
+  viewport, DPR, and light/dark theme recorded in `report.json` (passing a
+  `Tailscale-User-Login` header when reproducing authenticated private-dashboard
+  behavior). Add a regression test in `ignite/crates/ignite_hub/tests/dashboard_*.rs`
+  for HTML, route, or data faults and/or a headless Playwright check for layout,
+  CSS, or JavaScript interaction faults, and capture before/after Playwright
+  screenshots matching the reported viewport and theme. Run
+  `cargo clippy -p ignite_hub --all-targets -- -D warnings` in `ignite/` and
+  `ignite test ignite: ignite-lint: ignite-clippy:` before `ignite land` (changes
+  under `ignite/` must land alone). After landing, run the
+  `ignite wait deploy-<commit>` command `ignite land` prints until the hub runs
+  the release, fetch the live page or its fingerprinted asset with `curl` to
+  confirm the fix is live, and close the report with `ignite ticket close`
+  (skip `just bugs done`, since dashboard reports have no local `$VELLUM_BUGS`
+  folder).
 - For the client use [client](../client/SKILL.md), including native rendered captures for
   visual claims. A live capture may require replaying from before the reported
   decision to see a transient event. For web UI use the report's fixture or
