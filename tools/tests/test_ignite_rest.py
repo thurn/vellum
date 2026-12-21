@@ -161,6 +161,11 @@ def test_fuzz_batches_never_overlap(
         batch = [adapter.parse_fuzz(name) for name in names]
         first = batch[0][1]
         starts.append(first)
+        assert [target for target, _, _ in batch] == [
+            target
+            for target in ("session", "families", "shrink", "games", "commander")
+            for _ in range(adapter.FUZZ_GROUPS)
+        ]
         assert set(batch) == {
             (target, first + offset, games)
             for offset in (0, 200, 400)

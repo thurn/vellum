@@ -84,13 +84,14 @@ ROLLOUTS = "counts:champion"
 
 # The searches of `just fuzz`: each is a name, the cargo arguments that select its tests and the
 # games it plays per check. A game of the shrinking searches costs a second or more, so they
-# play fewer. Each group reserves enough seeds for its widest search.
+# play fewer. Each group reserves enough seeds for its widest search. Ordered longest first so
+# the slowest checks start earliest with the most remaining budget.
 FUZZ_TARGETS: dict[str, tuple[list[str], int]] = {
-    "games": (["-p", "vellum_search", "--test", "all", "games::"], 200),
+    "session": (["-p", "vellum_session_tests", "--test", "session", "fuzz::"], 64),
     "families": (["-p", "vellum_search", "--test", "all", "families::"], 24),
     "shrink": (["-p", "vellum_search", "--test", "all", "shrink::"], 100),
+    "games": (["-p", "vellum_search", "--test", "all", "games::"], 200),
     "commander": (["-p", "vellum_search", "--test", "all", "commander::"], 16),
-    "session": (["-p", "vellum_session_tests", "--test", "session", "fuzz::"], 64),
 }
 # What the session harness prints for a search's first failing game, before it shrinks it.
 FIRST_FAILURE = "first failure fuzz::"
@@ -264,13 +265,14 @@ def fuzz_state() -> Path:
 
 
 def next_fuzz(state: Path) -> list[dict[str, Any]]:
-    """Reserves one range and yields a check for each search at each group's start."""
+    """Reserves one range and yields a check for each search at each group's start,
+    longest searches first."""
     count = FUZZ_GROUPS * WIDTH
     first = take_seeds(state, count)
     return [
         {"check": f"fuzz:{target}/{start}+{games}", "inputs": []}
-        for start in range(first, first + count, WIDTH)
         for target, (_, games) in FUZZ_TARGETS.items()
+        for start in range(first, first + count, WIDTH)
     ]
 
 
