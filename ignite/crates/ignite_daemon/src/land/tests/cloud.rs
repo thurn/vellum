@@ -339,3 +339,63 @@ fn a_gate_on_staging_restores_without_a_push() {
     assert!(!container.hub.open_regressions().unwrap()[0].off);
     assert!(container.hub.hub.landings().is_empty());
 }
+
+#[test]
+fn a_gate_on_staging_carries_over_when_an_unrelated_landing_moves_staging() {
+    use ignite_core::traits::Hub;
+    let container = Container::new(Fixture::checkout_only(1), vec![("unit:a", vec!["a.txt"])]);
+    *container.hub.regression_db.lock().unwrap() = None;
+    container
+        .hub
+        .hub
+        .set_open_regressions(vec![ignite_core::protocol::hub::OpenRegression {
+            ticket: "T.1".parse().unwrap(),
+            check: "unit:a".parse().unwrap(),
+            off: true,
+            retiring: false,
+        }]);
+    let land_other = container.f.land_other_hook();
+    container
+        .gate
+        .hooks
+        .lock()
+        .unwrap()
+        .push_back(Box::new(move || {
+            land_other(&[("other.txt", "unrelated")], "unrelated landing");
+        }));
+    let reply = container.land();
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(!container.hub.open_regressions().unwrap()[0].off);
+    assert!(container.hub.hub.landings().is_empty());
+    assert_eq!(container.gate.judged.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_gate_on_staging_reruns_when_staging_touches_a_held_check_input() {
+    use ignite_core::traits::Hub;
+    let container = Container::new(Fixture::checkout_only(1), vec![("unit:a", vec!["a.txt"])]);
+    *container.hub.regression_db.lock().unwrap() = None;
+    container
+        .hub
+        .hub
+        .set_open_regressions(vec![ignite_core::protocol::hub::OpenRegression {
+            ticket: "T.1".parse().unwrap(),
+            check: "unit:a".parse().unwrap(),
+            off: true,
+            retiring: false,
+        }]);
+    let land_other = container.f.land_other_hook();
+    container
+        .gate
+        .hooks
+        .lock()
+        .unwrap()
+        .push_back(Box::new(move || {
+            land_other(&[("a.txt", "changed input")], "related landing");
+        }));
+    let reply = container.land();
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(!container.hub.open_regressions().unwrap()[0].off);
+    assert!(container.hub.hub.landings().is_empty());
+    assert_eq!(container.gate.judged.lock().unwrap().len(), 2);
+}

@@ -18,6 +18,20 @@ impl Fixture {
         self.commits.push(commit.clone());
         commit
     }
+
+    /// Returns a closure that pushes a commit to `main` from a hook while a gate is running.
+    pub(crate) fn land_other_hook(&self) -> impl Fn(&[(&str, &str)], &str) + Send + Sync + 'static {
+        let seed = self.seed.clone();
+        let repo = self.repo.clone();
+        move |changes, message| {
+            for (path, text) in changes {
+                write(&seed, path, text);
+            }
+            commit_all(&seed, message);
+            git(&seed, &["push", "--quiet", "origin", "main"]);
+            git(&repo, &["fetch", "--quiet", "origin"]);
+        }
+    }
 }
 
 impl Fixture {
