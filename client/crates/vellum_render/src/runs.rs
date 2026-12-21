@@ -4,7 +4,7 @@
 
 use std::ops::Range;
 
-use kit_frame::frame::{Band, Frame};
+use kit_frame::frame::{Band, Draw, Frame, Material};
 
 /// The pipeline a record is drawn with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,6 +41,8 @@ pub struct Run {
     pub clip: u8,
     /// Whether this run uses the dedicated Enhanced VFX pipeline.
     pub vfx: bool,
+    /// Whether this run uses the Enhanced lit pipeline (`TABLE` or `CARD`).
+    pub lit: bool,
     /// The records drawn, as a range of `Frame::draws`.
     pub records: Range<u32>,
     /// The position in paint order of a run that reuses opaque card instances for their edges.
@@ -97,6 +99,11 @@ impl Runs<'_> {
     }
 }
 
+/// Whether `draw` uses lighting and shadows in the Enhanced main pass.
+const fn is_lit(draw: &Draw) -> bool {
+    draw.material == Material::Table as u8 || draw.material == Material::Card as u8
+}
+
 impl Iterator for Runs<'_> {
     type Item = Run;
 
@@ -114,6 +121,7 @@ impl Iterator for Runs<'_> {
                 array: first.texture_array() as u8,
                 clip: first.clip(),
                 vfx: false,
+                lit: is_lit(first),
                 records,
                 edge_at: Some(start),
             });
@@ -121,11 +129,13 @@ impl Iterator for Runs<'_> {
         let first = draws.get(start as usize)?;
         let pass = self.pass(start);
         let vfx = first.is_vfx();
+        let lit = is_lit(first);
         let mut end = start + 1;
         while let Some(draw) = draws.get(end as usize) {
             if (end == self.edge_at && self.edges.is_some())
                 || draw.flags != first.flags
                 || draw.is_vfx() != vfx
+                || is_lit(draw) != lit
                 || self.pass(end) != pass
             {
                 break;
@@ -139,6 +149,7 @@ impl Iterator for Runs<'_> {
             array: first.texture_array() as u8,
             clip: first.clip(),
             vfx,
+            lit,
             records: start..end,
             edge_at: None,
         })
@@ -221,5 +232,49 @@ mod tests {
             [(Pass::Table, false, 0..1), (Pass::Table, true, 1..3)]
         );
         assert_eq!(frame.load.draw_calls, 2);
+    }
+
+    #[test]
+    fn lit_and_unlit_records_split_into_separate_runs_in_order() {
+        let mut frame = Frame::with_capacity(0, 8, 0);
+        let mut builder =
+            FrameBuilder::new(&mut frame, Tier::Enhanced, glam::Vec2::new(63.0, 88.0));
+        let table = Draw::table(Affine3A::IDENTITY, [0, 0, 0, 128]);
+        let card = card();
+        let shadow = Draw::contact_shadow(Affine3A::IDENTITY, [0, 0, 0, 128], 2.0);
+        let glow = Draw::glow(Affine3A::IDENTITY, [255; 4], Sprite::default(), 0.5);
+        let particle = Draw::particle(Affine3A::IDENTITY, [255; 4], Sprite::default(), 0.25, 0.5);
+        builder.draw(Band::Opaque, card);
+        builder.draw(Band::Opaque, table);
+        builder.draw(Band::ContactShadows, shadow);
+        builder.draw(Band::Glows, glow);
+        builder.draw(Band::Particles, particle);
+        let frame = builder.finish();
+        let found: Vec<(Pass, bool, Range<u32>)> = runs(frame)
+            .map(|run| (run.pass, run.lit, run.records))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                (Pass::Opaque, true, 0..2),
+                (Pass::Table, false, 2..3),
+                (Pass::Table, false, 3..5),
+            ]
+        );
+    }
+
+    #[test]
+    fn lit_and_unlit_records_split_even_with_matching_flags() {
+        let mut frame = Frame::with_capacity(0, 4, 0);
+        let mut table = Draw::table(Affine3A::IDENTITY, [0, 0, 0, 128]);
+        let shadow = Draw::contact_shadow(Affine3A::IDENTITY, [0, 0, 0, 128], 2.0);
+        table.flags = shadow.flags;
+        frame.draws = vec![table, shadow, table];
+        frame.opaque = 0;
+        frame.bands = [0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3];
+        frame.layer = 3;
+        let found: Vec<(bool, Range<u32>)> =
+            runs(&frame).map(|run| (run.lit, run.records)).collect();
+        assert_eq!(found, [(true, 0..1), (false, 1..2), (true, 2..3)]);
     }
 }

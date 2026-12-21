@@ -1,8 +1,8 @@
 
 // The Enhanced tier's entry points (docs/vellum-3d.md, "The Enhanced tier"), appended to the
 // Baseline shader, whose structures and shading functions they reuse. WGSL cannot
-// call an entry point, so `vs_lit` repeats `vs` and `fs_lit` repeats
-// the start of `fs`.
+// call an entry point, so `vs_lit` repeats `vs`, and `fs_lit` and `fs_unlit` repeat
+// the start of `fs`. The unlit main-pass pipeline reuses `vs` directly.
 
 struct Lit {
     // From the table's space to the key light's clip space, for the shadow map.
@@ -88,7 +88,8 @@ fn vs_lit(v: VertexIn) -> LitOut {
     return out;
 }
 
-fn lit_surface(in: LitOut, front: bool, shadow: f32) -> vec4<f32> {
+@fragment
+fn fs_lit(in: LitOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     // As in `fs`: a card seen from behind shows its back, upside down.
     let back = in.material == CARD && !front;
     let layer = select(in.layers.x, in.layers.y, back);
@@ -96,7 +97,7 @@ fn lit_surface(in: LitOut, front: bool, shadow: f32) -> vec4<f32> {
     // Sampled before branching on the material, in uniform control flow, as `fs` samples it;
     // the shadow map too.
     let face = textureSampleBias(pictures, picture_sampler, uv, i32(layer), PICTURE_LOD_BIAS);
-    let mesh_pixel = fwidth(in.mesh_uv);
+    let shadow = lit_by_key(in.light_position);
     // The side of the record seen faces the other way when it is seen from behind.
     let normal = select(-in.normal, in.normal, front);
     let view = normalize(lit.eye.xyz - in.world);
@@ -104,21 +105,27 @@ fn lit_surface(in: LitOut, front: bool, shadow: f32) -> vec4<f32> {
     switch in.material {
         case TABLE: { color = shade_table_lit(in.tint, normal, shadow); }
         case CARD: { color = shade_card_lit(face, in.mesh_uv, in.tint, in.params, normal, view, shadow); }
-        case CONTACT_SHADOW: { color = shade_contact_shadow(in.mesh_uv, in.tint, in.params); }
-        case GLOW: { color = shade_glow(face, in.tint, in.params); }
-        case STREAK: { color = shade_streak(face, in.mesh_uv, in.tint, in.params); }
-        case PANEL: { color = shade_panel(in.mesh_uv, mesh_pixel, in.tint, in.rect, in.params); }
-        case GLYPH: { color = shade_glyph(face, in.tint); }
-        case ICON: { color = shade_icon(face, in.tint); }
-        case PARTICLE: { color = shade_particle(face, in.tint, in.params); }
-        case BOX_SHADOW: { color = shade_box_shadow(in.mesh_uv, mesh_pixel, in.tint, in.rect, in.layers.x, in.params); }
         default: {}
     }
-    return color;
+    return color * (1.0 - in.edge);
 }
 
 @fragment
-fn fs_lit(in: LitOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
-    let color = lit_surface(in, front, lit_by_key(in.light_position));
+fn fs_unlit(in: VertexOut) -> @location(0) vec4<f32> {
+    // Sampled before branching on the material, in uniform control flow, as `fs` samples it.
+    let picture = textureSampleBias(pictures, picture_sampler, in.uv, i32(in.layers.x), PICTURE_LOD_BIAS);
+    let mesh_pixel = fwidth(in.mesh_uv);
+    var color = vec4<f32>(0.0);
+    switch in.material {
+        case CONTACT_SHADOW: { color = shade_contact_shadow(in.mesh_uv, in.tint, in.params); }
+        case GLOW: { color = shade_glow(picture, in.tint, in.params); }
+        case STREAK: { color = shade_streak(picture, in.mesh_uv, in.tint, in.params); }
+        case PANEL: { color = shade_panel(in.mesh_uv, mesh_pixel, in.tint, in.rect, in.params); }
+        case GLYPH: { color = shade_glyph(picture, in.tint); }
+        case ICON: { color = shade_icon(picture, in.tint); }
+        case PARTICLE: { color = shade_particle(picture, in.tint, in.params); }
+        case BOX_SHADOW: { color = shade_box_shadow(in.mesh_uv, mesh_pixel, in.tint, in.rect, in.layers.x, in.params); }
+        default: {}
+    }
     return color * (1.0 - in.edge);
 }

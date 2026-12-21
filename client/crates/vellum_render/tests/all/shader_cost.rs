@@ -7,13 +7,12 @@
 //!
 //! No Baseline material may take more than one texture sample per fragment.
 //!
-//! The Enhanced shader's materials, `shade_card_lit`, `shade_table_lit` and `shade_particle`,
-//! are counted as `card_lit`, `table_lit` and `particle`. Their functions call others, such as
-//! the Baseline function a lit material starts from, so each one's count adds every function it
-//! calls, transitively, and the work its entry point `fs_lit` does for every fragment: its own
-//! expressions and the functions it calls that are not materials, such as the shadow map's
-//! `lit_by_key`. An Enhanced material may take five samples: the face and four taps of the
-//! shadow map.
+//! The Enhanced shader's lit materials, `shade_card_lit` and `shade_table_lit`, are counted as
+//! `card_lit` and `table_lit` under `fs_lit`, which may take five samples: the face and four
+//! taps of the shadow map. Unlit Enhanced materials, including `shade_particle` (`particle`),
+//! run under `fs_unlit` and may take at most one texture sample and zero shadow-map lookups.
+//! Each material's count adds every function it calls, transitively, and the work its fragment
+//! entry point does for every fragment outside `shade_*` functions.
 //!
 //! The counts are printed as one line, `materials {...}`, which `just client gate --gpu` reads.
 
@@ -34,11 +33,23 @@ const MOST_SAMPLES: u64 = 1;
 const MOST_ENHANCED_SAMPLES: u64 = 5;
 /// Procedural Enhanced VFX take no texture samples per fragment.
 const MOST_VFX_SAMPLES: u64 = 0;
-/// The Enhanced materials' functions, each with the name its counts go under.
-const ENHANCED_MATERIALS: [(&str, &str); 3] = [
+/// The Enhanced lit materials' functions, each with the name its counts go under.
+const ENHANCED_LIT_MATERIALS: [(&str, &str); 2] = [
     ("shade_card_lit", "card_lit"),
     ("shade_table_lit", "table_lit"),
-    ("shade_particle", "particle"),
+];
+/// The Enhanced unlit materials counted under `fs_unlit`, each with the name its counts go under.
+const ENHANCED_UNLIT_MATERIALS: [(&str, &str); 1] = [("shade_particle", "particle")];
+/// All unlit shading functions dispatched by `fs_unlit`.
+const ENHANCED_UNLIT_SHADERS: [&str; 8] = [
+    "shade_contact_shadow",
+    "shade_glow",
+    "shade_streak",
+    "shade_panel",
+    "shade_glyph",
+    "shade_icon",
+    "shade_particle",
+    "shade_box_shadow",
 ];
 /// The procedural Enhanced VFX functions, each with the name its counts go under.
 const VFX_MATERIALS: [(&str, &str); 58] = [
@@ -213,39 +224,44 @@ fn transitive(module: &Module, start: &Function, skip: &dyn Fn(&Function) -> boo
     total
 }
 
-/// The Enhanced materials' costs, by the names in `ENHANCED_MATERIALS`.
+/// The Enhanced materials' costs, by the names in `ENHANCED_LIT_MATERIALS` and
+/// `ENHANCED_UNLIT_MATERIALS`.
 fn enhanced_costs(source: &str) -> BTreeMap<String, Cost> {
     let module = naga::front::wgsl::parse_str(source).expect("the Enhanced shader parses");
-    let entry = module
-        .entry_points
-        .iter()
-        .find(|entry| entry.name == "fs_lit")
-        .expect("the Enhanced shader has `fs_lit`");
     let material = |function: &Function| {
         function
             .name
             .as_deref()
             .is_some_and(|name| name.starts_with("shade_"))
     };
-    let own = transitive(&module, &entry.function, &material);
-    ENHANCED_MATERIALS
-        .iter()
-        .map(|&(function, name)| {
+    let mut out = BTreeMap::new();
+    for (entry_name, materials) in [
+        ("fs_lit", ENHANCED_LIT_MATERIALS.as_slice()),
+        ("fs_unlit", ENHANCED_UNLIT_MATERIALS.as_slice()),
+    ] {
+        let entry = module
+            .entry_points
+            .iter()
+            .find(|entry| entry.name == entry_name)
+            .unwrap_or_else(|| panic!("the Enhanced shader has `{entry_name}`"));
+        let own = transitive(&module, &entry.function, &material);
+        for &(function, name) in materials {
             let (_, found) = module
                 .functions
                 .iter()
                 .find(|(_, f)| f.name.as_deref() == Some(function))
                 .unwrap_or_else(|| panic!("the Enhanced shader has `{function}`"));
             let cost = transitive(&module, found, &|_| false);
-            (
+            out.insert(
                 name.to_owned(),
                 Cost {
                     samples: cost.samples + own.samples,
                     expressions: cost.expressions + own.expressions,
                 },
-            )
-        })
-        .collect()
+            );
+        }
+    }
+    out
 }
 
 /// The screen passes for bounded backdrop filtering. The blur shares bloom's two directions:
@@ -358,7 +374,7 @@ fn most_samples(name: &str) -> u64 {
     if VFX_MATERIALS.iter().any(|&(_, vfx)| vfx == name) {
         return MOST_VFX_SAMPLES;
     }
-    if ENHANCED_MATERIALS
+    if ENHANCED_LIT_MATERIALS
         .iter()
         .any(|&(_, enhanced)| enhanced == name)
     {
@@ -452,8 +468,120 @@ fn the_enhanced_count_follows_calls() {
     );
     assert_ne!(shadowed, ENHANCED, "the planted line found `lit_by_key`");
     let after = enhanced_costs(&shadowed);
-    for (_, name) in ENHANCED_MATERIALS {
+    for (_, name) in ENHANCED_LIT_MATERIALS {
         assert_eq!(after[name].samples, before[name].samples + 1, "{name}");
+    }
+    for (_, name) in ENHANCED_UNLIT_MATERIALS {
+        assert_eq!(after[name], before[name], "{name}");
+    }
+}
+
+/// Unlit Enhanced materials run in `fs_unlit` (with `vs`) and take zero shadow-map lookups
+/// and at most one picture sample per fragment, while `fs_lit` dispatches only `TABLE` and `CARD`.
+#[test]
+fn unlit_enhanced_materials_take_no_shadow_samples() {
+    let module = naga::front::wgsl::parse_str(ENHANCED).expect("the Enhanced shader parses");
+    let entry = |name: &str| {
+        module
+            .entry_points
+            .iter()
+            .find(|e| e.name == name)
+            .unwrap_or_else(|| panic!("the Enhanced shader has `{name}`"))
+    };
+    let fs_lit = entry("fs_lit");
+    let fs_unlit = entry("fs_unlit");
+    let vs = entry("vs");
+
+    let direct_shades = |func: &Function| -> BTreeSet<String> {
+        callees(func)
+            .into_iter()
+            .filter_map(|handle| {
+                let name = module.functions[handle].name.as_deref()?;
+                name.starts_with("shade_").then(|| name.to_owned())
+            })
+            .collect()
+    };
+    let lit_shades = direct_shades(&fs_lit.function);
+    let expected_lit: BTreeSet<String> = ENHANCED_LIT_MATERIALS
+        .iter()
+        .map(|&(f, _)| f.to_owned())
+        .collect();
+    assert_eq!(
+        lit_shades, expected_lit,
+        "`fs_lit` should dispatch only lit materials"
+    );
+
+    let unlit_shades = direct_shades(&fs_unlit.function);
+    let expected_unlit: BTreeSet<String> = ENHANCED_UNLIT_SHADERS
+        .iter()
+        .map(|&f| f.to_owned())
+        .collect();
+    assert_eq!(
+        unlit_shades, expected_unlit,
+        "`fs_unlit` should dispatch all unlit materials"
+    );
+
+    // Collect every function reachable from a starting function and verify zero depth-comparison
+    // samples and zero references to shadow/lit globals.
+    let check_no_shadow_or_lit = |label: &str, start: &Function| {
+        let mut seen = BTreeSet::new();
+        let mut queue = callees(start);
+        let check_fn = |func: &Function| {
+            for (_, expr) in func.expressions.iter() {
+                if let Expression::ImageSample {
+                    depth_ref: Some(_), ..
+                } = expr
+                {
+                    panic!("{label} performs a depth/shadow-map sample");
+                }
+                if let Expression::GlobalVariable(var) = *expr
+                    && let Some(name) = module.global_variables[var].name.as_deref()
+                    && matches!(name, "shadow_map" | "shadow_sampler" | "lit")
+                {
+                    panic!("{label} references `{name}`");
+                }
+            }
+        };
+        check_fn(start);
+        while let Some(handle) = queue.pop() {
+            if seen.insert(handle) {
+                let func = &module.functions[handle];
+                check_fn(func);
+                queue.extend(callees(func));
+            }
+        }
+    };
+    check_no_shadow_or_lit("vs", &vs.function);
+    check_no_shadow_or_lit("fs_unlit", &fs_unlit.function);
+
+    // Each unlit material in `fs_unlit` takes at most one texture sample in total.
+    let material = |f: &Function| {
+        f.name
+            .as_deref()
+            .is_some_and(|name| name.starts_with("shade_"))
+    };
+    let unlit_own = transitive(&module, &fs_unlit.function, &material);
+    assert!(
+        unlit_own.samples <= MOST_SAMPLES,
+        "fs_unlit own samples {} > {MOST_SAMPLES}",
+        unlit_own.samples
+    );
+    for shader in ENHANCED_UNLIT_SHADERS {
+        let (_, found) = module
+            .functions
+            .iter()
+            .find(|(_, f)| f.name.as_deref() == Some(shader))
+            .unwrap_or_else(|| panic!("the Enhanced shader has `{shader}`"));
+        let mat_cost = transitive(&module, found, &|_| false);
+        assert_eq!(
+            mat_cost.samples, 0,
+            "{shader} should not take additional texture samples"
+        );
+        assert!(
+            unlit_own.samples + mat_cost.samples <= MOST_SAMPLES,
+            "{shader} total samples {} > {MOST_SAMPLES}",
+            unlit_own.samples + mat_cost.samples
+        );
     }
 }
 

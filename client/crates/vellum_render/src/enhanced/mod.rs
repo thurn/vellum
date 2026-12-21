@@ -178,6 +178,8 @@ pub(crate) struct Enhanced {
     /// The main pass uses the profile's sample count. The flat layer always uses
     /// the Baseline tier's single-sample pipelines.
     pipelines: Pipelines,
+    /// Unlit main-pass pipelines (`vs` + `fs_unlit`, same sample count, no shadow map).
+    unlit: Pipelines,
     /// Dedicated pipelines for procedural Enhanced VFX (`Material::Vfx`).
     vfx: Vfx,
     /// The layout of bind group 1: `Lit`, the shadow map and its comparison sampler.
@@ -223,6 +225,13 @@ impl Enhanced {
             samples: tuning.enhanced.samples,
         };
         let pipelines = pipeline_set(device, &[layout, &lit_layout], &shape);
+        let unlit_shape = Shape {
+            shader: &shader,
+            entry_points: ("vs", "fs_unlit"),
+            format,
+            samples: tuning.enhanced.samples,
+        };
+        let unlit = pipeline_set(device, &[layout], &unlit_shape);
         let comparison = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("shadow map"),
             mag_filter: wgpu::FilterMode::Linear,
@@ -233,6 +242,7 @@ impl Enhanced {
         let uniforms: Vec<&wgpu::Buffer> = uniforms.collect();
         let mut enhanced = Self {
             pipelines,
+            unlit,
             vfx: Vfx::new(device, format, layout, tuning.enhanced.samples),
             layout: lit_layout,
             shadow: Shadow::new(device, &uniforms, &tuning.enhanced.shadow_map),
@@ -361,8 +371,10 @@ impl Enhanced {
                 (!run.pass.is_layer()).then(|| {
                     if run.vfx {
                         self.vfx.pipeline(run.pass)
-                    } else {
+                    } else if run.lit {
                         &self.pipelines[run.pass as usize]
+                    } else {
+                        &self.unlit[run.pass as usize]
                     }
                 })
             });
