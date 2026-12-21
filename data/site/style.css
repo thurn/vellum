@@ -109,6 +109,18 @@ h2 {
   opacity: 0.9;
 }
 
+.ios-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
+.ios-sources[hidden] {
+  display: none;
+}
+
 .download-status,
 .noscript-note {
   margin: 0.75rem 0 0;

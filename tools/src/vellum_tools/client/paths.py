@@ -21,9 +21,10 @@ def cache() -> Path:
     return path
 
 
-def build_lock() -> Path:
+def build_lock(workspace: Path | None = None) -> Path:
     """The lock under which one build at a time runs in this checkout's the client build
     directory (`cargo.build`). It lives in the cache, named for the workspace's path, so that it
     adds no file to the checkout."""
-    digest = hashlib.sha256(str(WORKSPACE.resolve()).encode()).hexdigest()[:16]
+    workspace = workspace or WORKSPACE
+    digest = hashlib.sha256(str(workspace.resolve()).encode()).hexdigest()[:16]
     return cache() / f"build-{digest}.lock"

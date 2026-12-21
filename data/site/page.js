@@ -2,11 +2,12 @@
 
 // Shows a platform's download button only once its `latest.json` names an installer, so a
 // platform that has no published release (Windows, until its signing is set up) has no button
-// that leads to a missing file. Without JavaScript every button stays visible and links to its
-// `latest.json`, as the noscript note says.
+// that leads to a missing file. Without JavaScript the desktop buttons link to their
+// `latest.json` files.
 (function () {
   var links = document.querySelectorAll("a[data-platform]");
   var status = document.getElementById("download-status");
+  var iosSources = document.getElementById("ios-sources");
   var pending = links.length;
   var shown = 0;
 
@@ -35,6 +36,9 @@
         if (data && typeof data.installer === "string" && data.installer.length > 0) {
           link.setAttribute("href", data.installer.replace(/^\/+/, ""));
           link.hidden = false;
+          if (platform === "ios-arm64") {
+            iosSources.hidden = false;
+          }
           shown += 1;
         }
       })

@@ -13,11 +13,13 @@ from pathlib import Path
 from typing import Callable
 
 from .. import paths, secrets
+from ..client.phone_build import device_commit
 from . import (
     canary as canary_module,
     history as history_module,
     manifest,
     minisign,
+    pack_ios,
     pack_macos as pack_macos_module,
     pack_windows as pack_windows_module,
     page as page_module,
@@ -223,6 +225,21 @@ def symbols(args: argparse.Namespace) -> int:
     return 0
 
 
+def pack_ios_command(args: argparse.Namespace) -> int:
+    """Build the current checkout as an unsigned device IPA without uploading it."""
+    commit = device_commit(paths.REPO)
+    if commit is None:
+        print("publish pack-ios: check out a clean commit first", file=sys.stderr)
+        return 1
+    try:
+        package = pack_ios.build(commit, args.serial, paths.REPO, Path(args.out))
+    except pack_ios.PackError as e:
+        print(f"publish pack-ios: {e}", file=sys.stderr)
+        return 1
+    print(f"wrote {package.ipa}")
+    return 0
+
+
 def pack_macos_command(args: argparse.Namespace) -> int:
     """Packs, signs and verifies `Vellum.app` and its `.dmg` from a release build folder."""
     have: secrets.Secrets | None = None
@@ -310,7 +327,7 @@ def format_entry(e: history_module.Entry) -> str:
     return f"{e.platform} serial {e.serial}: {e.kind} {e.commit[:12]}, built {e.built_at or '?'}, " f"interface {interface}, save format {e.save_format if e.save_format is not None else '?'}" + (
         f", update downloads {e.download} bytes" if e.download is not None else ""
     ) + (
-        f", disk image {e.installer_size} bytes" if e.installer_size is not None else ""
+        f", installer {e.installer_size} bytes" if e.installer_size is not None else ""
     )
 
 
@@ -370,6 +387,10 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     v.add_argument("commit")
     v.add_argument("dir")
     v.set_defaults(func=symbols)
+    v = verbs.add_parser("pack-ios", help="build an unsigned iPhone and iPad IPA")
+    v.add_argument("serial", type=int)
+    v.add_argument("--out", required=True)
+    v.set_defaults(func=pack_ios_command)
     v = verbs.add_parser("pack-macos", help="build and sign the macOS disk image")
     v.add_argument("commit")
     v.add_argument("built")

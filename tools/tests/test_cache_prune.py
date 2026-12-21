@@ -174,8 +174,8 @@ def test_ios_build_reclaims_space_before_cargo_and_keeps_its_active_profiles(
         return device
 
     monkeypatch.setattr(phone_build, "library", build_library)
-    monkeypatch.setattr(phone_build, "ios_project", lambda root: root)
-    monkeypatch.setattr(phone_build, "ios_bundle", lambda _: device)
+    monkeypatch.setattr(phone_build, "ios_project", lambda root, _: root)
+    monkeypatch.setattr(phone_build, "ios_bundle", lambda *_, **__: device)
     monkeypatch.setattr(
         phone_build.subprocess, "run", lambda *_, **__: SimpleNamespace(returncode=0)
     )

@@ -70,14 +70,35 @@ def test_licenses_and_credits_present() -> None:
     assert any(i.startswith("Phosphor Icons") and "MIT License" in i for i in items)
 
 
-def test_no_external_urls_or_disallowed_names() -> None:
+def test_only_expected_urls_and_names() -> None:
     for name, text in _site_texts().items():
         urls = URL_RE.findall(text)
-        assert all(u == REPO_URL for u in urls), f"unexpected URL in {name}: {urls}"
+        allowed = {REPO_URL}
+        if name == "index.html":
+            allowed.add("https://releases.playvellum.com/altstore.json")
+        assert set(urls) <= allowed, f"unexpected URL in {name}: {urls}"
         lowered = text.replace(REPO_URL, "").lower()
         assert "fan content" not in lowered, f"found 'Fan Content' in {name}"
         assert "derek" not in lowered, f"found 'Derek' in {name}"
         assert "thurn" not in lowered, f"found 'Thurn' in {name}"
+
+
+def test_ios_download_and_sources() -> None:
+    texts = _site_texts()
+    index = texts["index.html"]
+    assert (
+        'data-platform="ios-arm64" href="installers/ios-arm64/latest.json" hidden'
+        in index
+    )
+    assert 'id="ios-sources" hidden' in index
+    for scheme in ("altstore", "sidestore"):
+        assert (
+            f'href="{scheme}://source?url=https://releases.playvellum.com/altstore.json"'
+            in index
+        )
+    assert 'href="altstore.json"' in index
+    assert '"ios-arm64": "iOS"' in texts["releases.js"]
+    assert 'ipa: "IPA"' in texts["releases.js"]
 
 
 def test_publish_page_uploads_expected_headers() -> None:

@@ -188,3 +188,28 @@ def test_a_served_installer_manifest_adds_its_disk_image(tmp_path: Path) -> None
     assert found[0].commit == SHA
     assert found[0].save_format == 16
     assert found[0].installer == f"installers/{MAC}/{SHA[:12]}/1/Vellum-{SHA[:12]}.dmg"
+
+
+def test_rebuild_recovers_ios_installer_without_an_update_channel() -> None:
+    store = MemoryStore()
+    key = f"installers/ios-arm64/{SHA[:12]}/19/Vellum-{SHA[:12]}.ipa"
+    store.put(key, b"ipa", "application/octet-stream", "")
+    store.modified[key] = "Wed, 09 Dec 2026 20:05:00 GMT"
+
+    found = history.recover(store, lambda _: SHA)
+    history.write(store, found, replace_existing=False)
+
+    assert releases(store) == [
+        {
+            "serial": 19,
+            "platform": "ios-arm64",
+            "kind": "installer",
+            "commit": SHA,
+            "built_at": "2026-12-09T20:05:00Z",
+            "interface": None,
+            "save_format": None,
+            "download": None,
+            "installer": key,
+            "installer_size": 3,
+        }
+    ]

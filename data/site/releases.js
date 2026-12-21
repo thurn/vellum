@@ -8,7 +8,8 @@
   var REPO = "https://github.com/thurn/vellum";
   var table = document.getElementById("releases");
   var status = document.getElementById("releases-status");
-  var PLATFORMS = { "macos-arm64": "macOS", "linux-x64": "Linux", "windows-x64": "Windows" };
+  var PLATFORMS = { "macos-arm64": "macOS", "linux-x64": "Linux", "windows-x64": "Windows", "ios-arm64": "iOS" };
+  var INSTALLERS = { ipa: "IPA", deb: "Debian package", dmg: "Disk image" };
 
   function cell(row, content) {
     var td = document.createElement("td");
@@ -84,7 +85,7 @@
           r.installer
             ? link(
                 r.installer.replace(/^\/+/, ""),
-                "Disk image" + (r.installer_size ? " (" + megabytes(r.installer_size) + ")" : ""),
+                (INSTALLERS[r.installer.split(".").pop().toLowerCase()] || "Installer") + (r.installer_size ? " (" + megabytes(r.installer_size) + ")" : ""),
               )
             : null,
         );

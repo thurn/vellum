@@ -25,6 +25,7 @@ from vellum_tools.publish import (
     history,
     manifest,
     minisign,
+    pack_ios,
     pack_linux,
     pack_windows,
     patches,
@@ -135,6 +136,7 @@ def make_release(
         sign_library=sign_in_place,
         pack=fake_pack,
         host_files=fake_host_files,
+        build_ios=None,
         clock=lambda: NOW,
         repo=tmp_path,
         out=lambda _: None,
@@ -492,6 +494,7 @@ def test_linux_dry_run(
     monkeypatch.setattr(minisign, "generate", lambda: KEY)
     assert release.command(options) == 0
 
+    assert not store.exists(pack_ios.SOURCE_KEY)
     key = manifest.channel_key("public", "linux-x64", 2)
     body = store.objects[key][0]
     minisign.verify(KEY.public(), body, store.objects[key + ".sig"][0])

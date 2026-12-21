@@ -40,9 +40,9 @@ CHECK_PROFILE_CONFIG = (
 )
 
 
-def build_dir(platform: str) -> Path:
+def build_dir(platform: str, workspace: Path | None = None) -> Path:
     """Keep host projects and Cargo artifacts from different checkouts apart."""
-    path = paths.cache() / paths.build_lock().stem / platform
+    path = paths.cache() / paths.build_lock(workspace).stem / platform
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -52,14 +52,21 @@ def worker_limit(flag: str) -> list[str]:
     return [flag, cores] if cores else []
 
 
-def require_phone_build_space(targets: tuple[str, ...], *, release: bool) -> None:
+def require_phone_build_space(
+    targets: tuple[str, ...],
+    *,
+    release: bool,
+    workspace: Path | None = None,
+    env: dict[str, str] | None = None,
+) -> None:
     # With --target, Cargo puts the host build scripts and proc macros in the unqualified
     # profile directory alongside the target-specific directory.
     profile = "release" if release else "debug"
+    workspace = workspace or paths.WORKSPACE
+    env = dict(os.environ) if env is None else env
     cargo_roots = {
-        paths.WORKSPACE
-        / os.environ.get("CARGO_BUILD_BUILD_DIR", str(repo_paths.BUILD_DIR)),
-        paths.WORKSPACE / os.environ.get("CARGO_TARGET_DIR", "target"),
+        workspace / env.get("CARGO_BUILD_BUILD_DIR", str(repo_paths.BUILD_DIR)),
+        workspace / env.get("CARGO_TARGET_DIR", "target"),
     }
     cache_prune.require_free_space(
         minimum_gb=PHONE_BUILD_MIN_FREE_GB,
@@ -77,6 +84,7 @@ def library(
     *,
     no_default_features: bool = False,
     config: tuple[str, ...] = (),
+    workspace: Path | None = None,
 ) -> Path:
     """Builds vellum_client's library for `target` (or the host when `None`) as a `staticlib`
     or `cdylib`, and returns the file. Cargo leaves a crate type the manifest does not declare
@@ -94,9 +102,10 @@ def library(
         command.extend(("--config", setting))
     label = target or "host"
     started = time.monotonic()
-    with system.file_lock(paths.build_lock()):
+    workspace = workspace or paths.WORKSPACE
+    with system.file_lock(paths.build_lock(workspace)):
         built = subprocess.run(
-            command, cwd=paths.WORKSPACE, env=env, stdout=subprocess.PIPE, text=True
+            command, cwd=workspace, env=env, stdout=subprocess.PIPE, text=True
         )
     if built.returncode != 0:
         raise SystemExit(f"cargo could not build the library for {label}")
@@ -124,14 +133,14 @@ def library(
     return Path(found)
 
 
-def ios_project(root: Path) -> Path:
+def ios_project(root: Path, crate: Path = CRATE) -> Path:
     project = root / "project"
     project.mkdir(exist_ok=True)
     generated = mobile_sdk.run(
         "xcodegen",
         "generate",
         "--spec",
-        str(CRATE / "ios" / "project.yml"),
+        str(crate / "ios" / "project.yml"),
         "--project",
         str(project),
     )
@@ -146,13 +155,15 @@ def simulator_ready() -> bool:
         return mobile_sdk.can_build_for_simulator(ios_project(root), "Vellum")
 
 
-def ios_bundle(sdk: str) -> Path:
+def ios_bundle(
+    sdk: str, *, configuration: str = "Debug", workspace: Path | None = None
+) -> Path:
     return (
-        build_dir("ios")
+        build_dir("ios", workspace)
         / "derived"
         / "Build"
         / "Products"
-        / f"Debug-{sdk}"
+        / f"{configuration}-{sdk}"
         / "Vellum.app"
     )
 
@@ -203,37 +214,60 @@ def ios_app(
     *,
     library_config: tuple[str, ...] = (),
     commit: str | None = None,
+    workspace: Path | None = None,
+    target_dir: Path | None = None,
+    version: tuple[str, str] | None = None,
 ) -> Path:
     """Builds the library and the Swift host for `sdk` (iphonesimulator or iphoneos), and
     returns the app. With `tests`, also builds the UI test bundle, and the `.xctestrun` file
     that runs it is in the app's products folder's parent. With `commit`, the library is
-    stamped with it in `VELLUM_COMMIT` (see `device_commit`)."""
-    root = build_dir("ios")
+    stamped with it in `VELLUM_COMMIT` (see `device_commit`). A published build sets both
+    bundle versions and builds the host in Release configuration."""
+    crate = workspace / "crates" / "vellum_client" if workspace else CRATE
+    root = build_dir("ios", workspace)
+    configuration = "Release" if version is not None else "Debug"
     with system.file_lock(root / "build.lock"):
         target = (
             "aarch64-apple-ios-sim" if sdk == IOS_SIMULATOR else "aarch64-apple-ios"
         )
-        require_phone_build_space((target,), release=release)
         env = {**os.environ, "IPHONEOS_DEPLOYMENT_TARGET": "15.0"}
+        if target_dir is not None:
+            env.update(repo_paths.own_target_env(target_dir))
+        require_phone_build_space(
+            (target,), release=release, workspace=workspace, env=env
+        )
         if commit is not None:
             env["VELLUM_COMMIT"] = commit
-        built = library(target, "staticlib", release, env, config=library_config)
+        built = library(
+            target,
+            "staticlib",
+            release,
+            env,
+            config=library_config,
+            workspace=workspace,
+        )
         lib = root / sdk / "lib"
         lib.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(built, lib / "libvellum_client.a")
-        project = ios_project(root)
+        project = ios_project(root, crate)
+        versions = (
+            [f"MARKETING_VERSION={version[0]}", f"CURRENT_PROJECT_VERSION={version[1]}"]
+            if version is not None
+            else []
+        )
         signing = ["-allowProvisioningUpdates"] if sign else ["CODE_SIGNING_ALLOWED=NO"]
         platform = "iOS Simulator" if sdk == IOS_SIMULATOR else "iOS"
         started = time.monotonic()
         code = subprocess.run(
             [
                 *["xcodebuild", "-quiet", "-project", str(project)],
-                *["-scheme", "Vellum", "-sdk", sdk, "-configuration", "Debug"],
+                *["-scheme", "Vellum", "-sdk", sdk, "-configuration", configuration],
                 *["-destination", f"generic/platform={platform}"],
                 *["-derivedDataPath", str(root / "derived"), *signing],
                 *worker_limit("-jobs"),
                 f"VELLUM_CLIENT_LIB_DIR={lib}",
-                f"VELLUM_CLIENT_CRATE_DIR={CRATE}",
+                f"VELLUM_CLIENT_CRATE_DIR={crate}",
+                *versions,
                 "build-for-testing" if tests else "build",
             ],
             check=False,
@@ -242,7 +276,7 @@ def ios_app(
         if code != 0:
             raise SystemExit("xcodebuild failed")
         print(f"ios: host built in {time.monotonic() - started:.0f} s")
-        return ios_bundle(sdk)
+        return ios_bundle(sdk, configuration=configuration, workspace=workspace)
 
 
 def android_apk(*, library_config: tuple[str, ...] = ()) -> Path:

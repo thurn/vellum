@@ -59,28 +59,27 @@ from .. import cache_prune, fonts, paths, secrets, system
 from ..client import release_build
 from . import (
     history,
+    installers,
     manifest,
     minisign,
     page,
+    pack_ios,
     pack_linux,
     pack_macos,
     pack_windows,
     patches,
     symbols as symbols_module,
 )
+from .installers import IMMUTABLE, LATEST_CACHE_CONTROL, latest_key
 from .manifest import FileEntry
 from .store import MemoryStore, Store
 
-# The platforms `push` and `installer` publish. The others gain an entry when testers need them.
 MACOS: str = "macos-arm64"
 PLATFORMS: tuple[str, ...] = (MACOS, pack_linux.PLATFORM)
 # A recent macOS publish left 1.9 GB of newly modified target files and 0.51 GB of output.
 # Allow for rebuilding the full 8.1 GB target as well as linking and packaging overhead.
 PUBLISH_MIN_FREE_GB = 12.0
-# The channel every push goes to. The client's `canary` channel exists but nothing publishes it.
 CHANNEL: str = "public"
-# What `files/` and an installer folder hold never changes, so a client may cache it for a year.
-IMMUTABLE: str = "public, max-age=31536000, immutable"
 # How `put_file` compresses: zstd level 19 with an 8 MiB window (`window_log` 23), the window
 # that level already uses for large inputs. A 128 MiB window made the game library only 2.5%
 # smaller, and every client's decoder would have had to hold a window that size.
@@ -89,8 +88,6 @@ ZSTD_WINDOW_LOG: int = 23
 # The compressed copy is uploaded only when it is at least this fraction smaller than the file.
 # Audio and images barely compress, and the client downloads the file itself when no copy exists.
 ZSTD_MIN_SAVING: float = 0.05
-# The download page reads `latest.json` on every visit, so browsers may cache it for five minutes.
-LATEST_CACHE_CONTROL: str = "public, max-age=300"
 
 # Runs a command in a folder and returns its result, never raising for a non-zero exit.
 Runner = Callable[[list[str], Path], "subprocess.CompletedProcess[str]"]
@@ -110,7 +107,7 @@ SymbolsUpload = Callable[[str, list[Path], secrets.Secrets], bool]
 
 
 class Stop(Exception):
-    """The publish cannot go on; the channel was not changed. The message says why."""
+    """The publish cannot finish. The message says why."""
 
 
 def secret_key(path: Path) -> minisign.SecretKey:
@@ -215,6 +212,9 @@ class Release:
     windows_signing: Callable[[], pack_windows.Signing] = pack_windows.Signing
     pack: Packer = default_pack
     host_files: HostFiles = default_host_files
+    build_ios: Callable[[str, int, Path, Path, Path], pack_ios.Package] | None = (
+        pack_ios.build if sys.platform == "darwin" else None
+    )
     upload_symbols: SymbolsUpload = default_symbols
     clock: Callable[[], datetime] = system_clock
     repo: Path = paths.REPO
@@ -384,14 +384,6 @@ def put_file(
     if prepared.packed is not None:
         store.put(f"files/{sha256}.zst", prepared.packed, "application/zstd", IMMUTABLE)
     return True
-
-
-def installer_prefix(m: manifest.Manifest) -> str:
-    return f"installers/{m.platform}/{m.sha[:12]}/{m.serial}/"
-
-
-def latest_key(platform: str) -> str:
-    return f"installers/{platform}/latest.json"
 
 
 def host_key(platform: str) -> str:
@@ -564,6 +556,9 @@ def publish(
     # Serials rise across every major's file, so a version of a newer major that replaces an
     # installed host still counts as newer than the release that install last accepted.
     serial = 1 + max((m.serial for m in served.values()), default=0)
+    ios = None
+    if platform == MACOS and r.build_ios is not None:
+        ios = r.build_ios(sha, serial, tree, built / "ios", r.root / "target")
     now = r.clock()
     built_at = format_time(now)
     host_release, host_entries = recorded if recorded and not installer else (None, [])
@@ -641,7 +636,7 @@ def publish(
     download = history.download_size(store, m, bases[0] if bases else None)
     entry = history.from_manifest(m, download)
     if packed is not None:
-        key = installer_prefix(m) + packed.name
+        key = installers.prefix(platform, sha, serial) + packed.name
         image = packed.read_bytes()
         mime = (
             "application/vnd.debian.binary-package"
@@ -650,13 +645,7 @@ def publish(
         )
         store.put(key, image, mime, IMMUTABLE)
         entry = history.from_manifest(m, download, key, len(image))
-        latest = {"platform": platform, "sha": sha, "serial": serial, "installer": key}
-        store.put(
-            latest_key(platform),
-            (json.dumps(latest, indent=2) + "\n").encode(),
-            "application/json",
-            LATEST_CACHE_CONTROL,
-        )
+        installers.write_latest(store, platform, sha, serial, key)
         public_host = have.get("public_host") if have.has("public_host") else None
         r.step(f"installer at {f'https://{public_host}/{key}' if public_host else key}")
     try:
@@ -668,9 +657,21 @@ def publish(
     # The channel already serves the version, so a history that cannot be written is reported
     # and left for `publish history --rebuild`, not treated as a failed publish.
     try:
-        history.record(store, entry)
+        if ios is None:
+            history.record(store, entry)
+        else:
+            host = (
+                str(have.get("public_host"))
+                if have.has("public_host")
+                else pack_ios.PUBLIC_HOST
+            )
+            pack_ios.publish(store, ios, entry, host)
         r.step(f"recorded serial {serial} in {history.KEY}")
     except history.HistoryError as e:
+        if ios is not None:
+            raise Stop(
+                f"macOS was published, but iOS release metadata failed: {e}"
+            ) from None
         r.step(f"{history.KEY} not updated: {e}")
     # The site comes from the checkout running these tools, not from the commit just built: its
     # pages read the `releases.json` these tools write, and pushing an older commit again to
@@ -763,6 +764,7 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
         Stop,
         release_build.Refused,
         manifest.ManifestError,
+        pack_ios.PackError,
         pack_linux.PackError,
         pack_macos.PackError,
         symbols_module.SymbolsError,

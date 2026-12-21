@@ -25,6 +25,8 @@ from . import manifest, patches
 from .store import MUST_NOT_EXIST, PreconditionFailed, Store
 
 KEY: str = "releases.json"
+# iOS publishes installers only and has no desktop update manifest.
+INSTALLER_PLATFORMS: tuple[str, ...] = (*manifest.PLATFORMS, "ios-arm64")
 FORMAT: int = 1
 # The releases page reads the file on every visit, like `latest.json`.
 CACHE_CONTROL: str = "public, max-age=300"
@@ -215,7 +217,7 @@ def recover(store: Store, resolve: Callable[[str], str | None]) -> list[Entry]:
     and one per manifest a channel serves now. `resolve` turns a 12-digit commit prefix into the
     full hash, or returns None when it does not know it."""
     by_id: dict[tuple[str, int], Entry] = {}
-    for platform in manifest.PLATFORMS:
+    for platform in INSTALLER_PLATFORMS:
         for key in store.list(f"installers/{platform}/"):
             match = _INSTALLER_KEY.fullmatch(key)
             if match is None:
@@ -235,6 +237,8 @@ def recover(store: Store, resolve: Callable[[str], str | None]) -> list[Entry]:
                 installer_size=size,
             )
             by_id[(platform, entry.serial)] = entry
+        if platform not in manifest.PLATFORMS:
+            continue
         for m in manifest.served(store, "public", platform).values():
             # The manifest's fields are exact, so they win over what an installer folder implies.
             previous = patches.archived_before(store, platform, m.serial)
