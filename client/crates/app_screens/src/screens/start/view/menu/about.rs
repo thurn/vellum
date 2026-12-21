@@ -97,7 +97,5 @@ pub(super) fn tools(card: Card, input: &Inputs) -> Element {
             card.action(&words.format(&Msg::screen_testing()))
                 .on_press(Message::Open(Screen::Testing))
         }));
-    card.body()
-        .gap(space::M)
-        .child(actions)
+    card.body().gap(space::M).child(actions)
 }

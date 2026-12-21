@@ -165,9 +165,7 @@ fn with_exit(home: Element, input: &Inputs) -> Element {
 /// The format selector: one button for each format, Draft first, each opening its own page.
 fn formats(card: Card, link: impl Fn(Page) -> Element) -> Element {
     let links = std::iter::once(Page::Draft).chain(FormatPick::ALL.map(Page::Format));
-    card.body()
-        .gap(space::M)
-        .children(links.map(link))
+    card.body().gap(space::M).children(links.map(link))
 }
 
 /// The page Draft opens while Draft has no game: a sentence saying it is coming.
@@ -429,7 +427,5 @@ fn host_formats(card: Card, input: &Inputs) -> Element {
         card.action(&input.words.format(&pick.title()))
             .on_press(Message::Host(pick))
     });
-    card.body()
-        .gap(space::M)
-        .children(picks)
+    card.body().gap(space::M).children(picks)
 }
