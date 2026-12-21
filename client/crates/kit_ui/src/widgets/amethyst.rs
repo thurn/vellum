@@ -141,22 +141,28 @@ impl Card {
         let margins = 2.0 * ratio::AMETHYST_LIST_MARGIN;
         let spaces = (count - 1.0).max(0.0) + margins;
         let room = (self.height - 2.0 * size::AMETHYST_HAIRLINE - reserved).max(0.0);
-        let list_room = room - self.height * ratio::AMETHYST_SHORT_HEADER;
+        let short_header = self.height * ratio::AMETHYST_SHORT_HEADER;
+        let list_room = (room - short_header).max(0.0);
         let actions_height = count * self.control_height();
         let gap = self.height * ratio::AMETHYST_ACTION_GAP;
         let gap = ((list_room - actions_height) / spaces).clamp(space::S.min(gap), gap);
         let list = actions_height + (count - 1.0).max(0.0) * gap;
-        let top = (room - list - margins * gap).clamp(
-            self.height * ratio::AMETHYST_SHORT_HEADER,
-            self.height * ratio::AMETHYST_MASTHEAD,
-        );
+        let top = (room - list - margins * gap)
+            .clamp(short_header, self.height * ratio::AMETHYST_MASTHEAD);
         let inset = (self.width * (1.0 - ratio::AMETHYST_ACTION_WIDTH) / 2.0
             - size::AMETHYST_HAIRLINE)
             .max(0.0);
-        let header = column()
+        let safe = self.window.safe_rect();
+        let action_inset = if self.compact && safe.width > safe.height {
+            inset.min(self.inset())
+        } else {
+            inset
+        };
+        let glint = f32::from(icons::BUTTON_SIDE);
+        let mut header = column()
             .height(top)
+            .min_height(short_header)
             .justify_content(Justify::Center)
-            .padding(inset)
             .child(
                 text(title)
                     .style(self.display_type(type_style::AMETHYST_WORDMARK, 0.0))
@@ -167,14 +173,21 @@ impl Card {
                     .fit(true)
                     .min_width(0.0),
             )
-            .child(divider(self.inset(), 0.0).height(2.0 * size::AMETHYST_HAIRLINE));
+            .child(divider(self.inset(), glint / 2.0).height(2.0 * size::AMETHYST_HAIRLINE));
+        header.style.padding = [0.0, inset, glint, inset];
+        // Wrapped labels can take room from the wordmark and the gaps before the list scrolls.
+        let gap = column().height(gap).min_height(space::S.min(gap));
+        let margin = gap.clone().grow(1.0);
+        let mut actions = actions.into_iter();
         let mut body = column()
-            .gap(gap)
-            .child(column().grow(1.0))
-            .children(actions)
-            .child(column().grow(1.0));
-        body.style.padding = [0.0, inset, 0.0, inset];
-        self.assemble(header, body, None)
+            .max_height(list_room)
+            .shrink(0.0)
+            .child(margin.clone())
+            .children(actions.next())
+            .children(actions.flat_map(|action| [gap.clone(), action]))
+            .child(margin);
+        body.style.padding = [0.0, action_inset, 0.0, action_inset];
+        self.assemble_card("start", header, body, None)
     }
 
     /// Give the close icon a full hit target inside the fixed header.
@@ -223,6 +236,21 @@ impl Card {
         body: Element,
         footer: Option<Element>,
     ) -> Element {
+        self.assemble_card(
+            name,
+            header.shrink(0.0),
+            body.shrink(1.0).basis(0.0),
+            footer,
+        )
+    }
+
+    fn assemble_card(
+        self,
+        name: &str,
+        header: Element,
+        body: Element,
+        footer: Option<Element>,
+    ) -> Element {
         fn has_popup(element: &Element) -> bool {
             element.style.surface == Some(MenuSurface::Popup)
                 || element.children.iter().any(has_popup)
@@ -253,9 +281,7 @@ impl Card {
             })
             .overflow(Overflow::ScrollY)
             .min_height(0.0)
-            .grow(1.0)
-            .shrink(1.0)
-            .basis(0.0);
+            .grow(1.0);
         if !popup {
             Self::decorate_body(&mut body);
         }
@@ -270,7 +296,7 @@ impl Card {
             .background_image(vec![gradient::AMETHYST_PANEL])
             .box_shadow(shadow::AMETHYST_PANEL.to_vec())
             .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-            .child(header.shrink(0.0))
+            .child(header)
             .child(body)
             .children(footer.map(|element| element.shrink(0.0)));
         Self::glaze(&mut panel);
