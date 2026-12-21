@@ -176,8 +176,50 @@ fn trigger_event_subject_and_frequency_regressions() {
         ("Experiment One", Kind::TriggerEvent),
         ("Experiment One", Kind::TriggerSubject),
         ("Experiment One", Kind::TriggerFrequency),
+        // A return to hand leaves the battlefield without putting a creature in a graveyard.
+        ("Brokers Veteran", Kind::TriggerEvent),
+        ("Brokers Veteran", Kind::TriggerFrequency),
+        ("Sylvok Lifestaff", Kind::TriggerEvent),
+        ("Sylvok Lifestaff", Kind::TriggerSubject),
+        // Blocking and being blocked are distinct, even when another attacker is blocked.
+        ("Deeproot Warrior", Kind::TriggerEvent),
+        ("Deeproot Warrior", Kind::TriggerSubject),
+        ("Craw Giant", Kind::TriggerEvent),
+        // Sacrificing the source to cast a spell must not trigger "another creature".
+        ("Fleshtaker", Kind::TriggerSubject),
+        ("Hidden Dragonslayer", Kind::TriggerSubject),
+        ("Wingshield Agent", Kind::TriggerPlayer),
+        ("Wingshield Agent", Kind::TriggerSubject),
+        // The upkeep ends before the draw and belongs to just one player.
+        ("Copper Tablet", Kind::TriggerEvent),
+        ("Copper Tablet", Kind::TriggerPlayer),
+        ("Abhorrent Oculus", Kind::TriggerPlayer),
+        ("Abhorrent Oculus", Kind::TriggerFrequency),
+        ("Basri, Devoted Paladin", Kind::TriggerFrequency),
     ];
     assert_no_generated_survivors(&cases);
+}
+
+#[test]
+fn a_spell_cast_by_the_ignored_player_exposes_a_trigger_player_change() {
+    use vellum_scenario::{P0, P1};
+
+    for (card, ignored) in [("Contemplation", P1), ("Dragonlair Spider", P0)] {
+        let def = CARDS.get(card).unwrap();
+        let plays = generated_for(card).filter(|scenario| {
+            let mut casters = scenario.actions.iter().filter_map(|action| match action {
+                Action::Cast { player, .. } => Some(*player),
+                _ => None,
+            });
+            casters.next() == Some(ignored) && casters.all(|player| player == ignored)
+        });
+        let expected = expected(plays.collect());
+        let changed = mutants(def)
+            .into_iter()
+            .find(|m| m.kind == Kind::TriggerPlayer)
+            .unwrap();
+        assert!(killed_as(changed.def, &expected, Seen::ByOracles), "{card}");
+    }
 }
 
 /// Asserts that the generated scenarios of each card, counting only what the oracles see, kill
