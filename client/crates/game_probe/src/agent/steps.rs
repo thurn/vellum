@@ -21,7 +21,7 @@ use kit_base::pose::{Pose, Segment};
 use kit_frame::frame::{Frame, Resolved, Role, StateBits};
 use kit_probe::agent::motion::{self, Jump, same, seen};
 use kit_probe::agent::{Judged, Rule};
-use kit_scene::hit::{bounds, covered, hit};
+use kit_scene::hit::{bounds, covered_more_than, hit};
 use kit_space::motion::pose_at;
 use kit_ui::input::{Rect, Size};
 
@@ -507,7 +507,7 @@ fn hidden_by_table(
                 && top.place == element.place
                 && top.opacity > audit.transparent
         });
-    if !shown_by_pile && !shown_by_batch && covered(frame, index) > 1.0 - audit.seen {
+    if !shown_by_pile && !shown_by_batch && covered_more_than(frame, index, 1.0 - audit.seen) {
         Some("covered")
     } else {
         None

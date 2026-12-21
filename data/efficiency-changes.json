@@ -2935,5 +2935,10 @@
     "label": "Non-simulating `vl oracle --no-sim` comparisons (`played` in `tools/src/vellum_tools/oracles.py` and `play_all` / `play_batch` in `tools/src/vellum_tools/oracle_batch.py`, used by `tools/src/vellum_tools/card_ingest/steps/oracles.py`) now overlap XMage and Forge on each prepared batch when the core grant (`IGNITE_CORES_FILE` / `IGNITE_CORES`) is at least two and fits `ENGINE_CORE_BUDGET` (`tools/src/vellum_tools/oracle_runner.py`, with each JVM bounded via `-XX:ActiveProcessorCount=1`), while keeping one-core and simulating runs serial, joining both runners on error, preserving ordered reports, and recording `lock_wait_seconds` separately from `dump_seconds` and `playback_seconds`.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Replay visibility checks stop picking cell centres once the exposed area proves a card is visible, cutting picks from 1,736,669 to 759,806 across eight recordings in two layouts and reducing total CPU from 15.89 to 15.74 seconds over 20 paired runs of the sparse schedule.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

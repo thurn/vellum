@@ -4,7 +4,7 @@
 use glam::Affine3A;
 use kit_base::geometry::{Window, plane::ScreenPlane};
 use kit_frame::frame::{Frame, FrameBuilder};
-use kit_scene::hit::{Overlaps, covering, hit, is_within};
+use kit_scene::hit::{Overlaps, covered, covered_more_than, covering, hit, is_within};
 use kit_scene::targets::{Group, Scope, Target, focus_targets, no_table};
 use kit_ui::element::{Element, Position, column, row};
 use kit_ui::input::Tier;
@@ -227,6 +227,48 @@ fn crowded_table(blocker_x: f32, lift: bool) -> Frame {
         });
     }
     frame
+}
+
+fn check_coverage(frame: &Frame, index: u32) {
+    let fraction = covered(frame, index);
+    for threshold in [fraction.next_down(), fraction, fraction.next_up(), 0.5] {
+        assert_eq!(
+            covered_more_than(frame, index, threshold),
+            fraction > threshold,
+            "element {index}, coverage {fraction}, threshold {threshold}"
+        );
+    }
+}
+
+#[test]
+fn strict_coverage_matches_the_full_grid_at_adjacent_thresholds() {
+    use kit_base::geometry::Rect;
+    use kit_frame::frame::StateBits;
+
+    for (x, lifted) in [(154.25, false), (203.75, true)] {
+        let mut frame = crowded_table(x, lifted);
+        for index in 0..frame.resolved.len() {
+            check_coverage(&frame, index as u32);
+        }
+        // A transparent neighbour can still cut the grid across a sloping edge.
+        frame.resolved[1].opacity = 0.0;
+        frame.resolved[2].corners[0].x += 13.75;
+        frame.resolved[2].clip = Some(Rect {
+            x: 165.125,
+            y: 310.25,
+            width: 74.5,
+            height: 102.75,
+        });
+        check_coverage(&frame, 1);
+        check_coverage(&frame, 2);
+        frame.resolved[3].state = StateBits(StateBits::SHOWN);
+        check_coverage(&frame, 2);
+
+        // Even an element that catches no presses has zero coverage with no sampled area.
+        frame.resolved[2].opacity = 0.0;
+        frame.resolved[2].clip.as_mut().unwrap().width = 0.0;
+        check_coverage(&frame, 2);
+    }
 }
 
 fn on_table(element: &kit_frame::frame::Resolved) -> Option<kit_scene::targets::TableTarget> {

@@ -1,9 +1,82 @@
-//! Coverage queries for listing focus targets.
+//! Coverage queries for replay visibility and focus targets.
 
 use glam::Vec2;
-use kit_frame::frame::Frame;
+use kit_frame::frame::{Frame, Resolved};
 
-use super::{Prepared, Scratch, Shear, catches_anywhere, grid_area, is_within, redirect, within};
+use super::{
+    Grid, Prepared, Scratch, Shear, catches_anywhere, everything, grid_area, is_within, redirect,
+    within,
+};
+
+/// Whether [`super::covered`] exceeds `threshold`. Equality leaves the element visible.
+#[must_use]
+pub fn covered_more_than(frame: &Frame, index: u32, threshold: f32) -> bool {
+    let element = &frame.resolved[index as usize];
+    let area = grid_area(frame, index);
+    let mut grid = Grid::default();
+    grid.build_candidates(
+        frame,
+        index,
+        &everything(frame),
+        area,
+        Shear::NONE,
+        &mut Vec::new(),
+    );
+    if grid.alone && catches_anywhere(element) {
+        return 0.0 > threshold;
+    }
+    grid.prepare_pick(frame, index);
+    if grid.pick_table.target_unblocked() {
+        return 0.0 > threshold;
+    }
+
+    // Even an edge removed by pick specialization can change the centres or the rounding
+    // of the sum. Keep every cut made by covered, without the focus listing's area estimates.
+    grid.build_cells(frame, index, area, grid.candidates.len(), Shear::NONE);
+    let mut cells = Vec::with_capacity((grid.xs.len() - 1) * (grid.ys.len() - 1));
+    let inside = inside_cells(&grid, element, |_, point, area| cells.push((point, area)));
+    if inside <= 0.0 {
+        return 0.0 > threshold;
+    }
+    let mut open = 0.0_f32;
+    let mut last_blocker = None;
+    for (point, area) in cells {
+        let reached = if grid.pick_table.can_fast_path() {
+            grid.pick_table
+                .target_reached_inside(point, &mut last_blocker)
+        } else {
+            grid.reaches(frame, index, point)
+        };
+        if reached {
+            open += area;
+            // Open area can only grow. Keep the subtraction after division, as in covered.
+            if 1.0 - open / inside <= threshold {
+                return false;
+            }
+        }
+    }
+    1.0 - open / inside > threshold
+}
+
+/// Visit the centres inside the clipped element in the same row order as `covered`.
+fn inside_cells(grid: &Grid, element: &Resolved, mut add: impl FnMut(usize, Vec2, f32)) -> f32 {
+    let columns = grid.xs.len() - 1;
+    let mut inside = 0.0_f32;
+    for (row, ys) in grid.ys.windows(2).enumerate() {
+        let dy = ys[1] - ys[0];
+        let cy = f32::midpoint(ys[0], ys[1]);
+        for (column, xs) in grid.xs.windows(2).enumerate() {
+            let point = Vec2::new(f32::midpoint(xs[0], xs[1]), cy);
+            if within(element, point) {
+                let cell_idx = row * columns + column;
+                let cell_area = (xs[1] - xs[0]) * dy;
+                inside += cell_area;
+                add(cell_idx, point, cell_area);
+            }
+        }
+    }
+    inside
+}
 
 /// Whether coverage reaches `threshold`, using the same cell centres as `covered`. Once the
 /// measured exposed area exceeds the allowance, the remaining cells cannot change the result.
@@ -43,21 +116,10 @@ pub(crate) fn covered_at_least(
     scratch.centre_state.clear();
     scratch.centre_state.resize(columns * rows, 1);
     scratch.cells.clear();
-    let mut inside = 0.0_f32;
-    for (row, ys) in scratch.grid.ys.windows(2).enumerate() {
-        let dy = ys[1] - ys[0];
-        let cy = f32::midpoint(ys[0], ys[1]);
-        for (column, xs) in scratch.grid.xs.windows(2).enumerate() {
-            let point = Vec2::new(f32::midpoint(xs[0], xs[1]), cy);
-            if within(element, point) {
-                let cell_idx = row * columns + column;
-                scratch.centre_state[cell_idx] = 0;
-                let cell_area = (xs[1] - xs[0]) * dy;
-                inside += cell_area;
-                scratch.cells.push((cell_idx, point, cell_area));
-            }
-        }
-    }
+    let inside = inside_cells(&scratch.grid, element, |cell_idx, point, area| {
+        scratch.centre_state[cell_idx] = 0;
+        scratch.cells.push((cell_idx, point, area));
+    });
     if inside <= 0.0 {
         return 0.0 >= threshold;
     }

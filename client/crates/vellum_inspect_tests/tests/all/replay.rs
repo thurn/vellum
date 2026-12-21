@@ -73,6 +73,7 @@ fn overlapping_flights_keep_their_samples_and_fault_order() {
     assert!(shown.frames > sparse.frames as u64);
     assert!(sparse.visibility_only_frames > 0);
     assert_eq!(shown, every.judged.of(Rule::StepShown));
+    assert_eq!(every, page.check_over_time(Mode::EveryTick));
 
     let mut full = page.check_all(Mode::AtCheckTimes);
     full.faults.retain(|fault| OVER_TIME.contains(&fault.rule));
@@ -370,11 +371,87 @@ fn make_test_frame(elements: Vec<(&str, kit_frame::frame::Resolved)>) -> kit_fra
     frame
 }
 
+fn visibility_audit() -> kit_base::data::Audit {
+    kit_base::data::Audit {
+        line_end_points: 1.0,
+        line_reshape_points: 1.0,
+        mark_points: 1.0,
+        anchor_points: 1.0,
+        step_ms: 100.0,
+        step_points: 4.0,
+        seen: 0.5,
+        transparent: 0.05,
+        crowded: 1.0,
+    }
+}
+
+#[test]
+fn visibility_samples_keep_the_coverage_boundary_and_pile_exceptions() {
+    use game_probe::agent::steps::{Sample, Visibility, sample};
+    use game_table::table::{Place, labels::OVERLAPPED};
+    use kit_frame::frame::{Role, StateBits};
+    use kit_scene::hit::{bounds, covered};
+    use kit_ui::input::Size;
+    use vellum_protocol::protocol::ZoneName;
+
+    let place = Place::SharedPile(ZoneName::Library).into();
+    let card = test_resolved(1, Role::Card, place, 20.0);
+    let top = test_resolved(2, Role::Card, place, 51.5);
+    let mut frame = make_test_frame(vec![("copy", card), ("copy", top)]);
+    let size = Size {
+        width: 1280.0,
+        height: 720.0,
+    };
+    let audit = visibility_audit();
+    let check = |frame: &kit_frame::frame::Frame, seen, hidden: Option<&'static str>| {
+        let visibility = Visibility::new(frame);
+        let expected = Sample {
+            t: 100,
+            rect: bounds(&frame.resolved[0]),
+            seen: hidden.is_none(),
+            hidden,
+        };
+        for slot in [1, 99, 1] {
+            assert_eq!(
+                sample(
+                    &visibility,
+                    slot,
+                    100,
+                    size,
+                    kit_base::data::Audit { seen, ..audit }
+                ),
+                (slot == 1).then_some(expected)
+            );
+        }
+    };
+    let fraction = covered(&frame, 0);
+    assert_eq!(fraction.to_bits(), 0.5_f32.to_bits());
+    for seen in [0.5_f32.next_down(), 0.5, 0.5_f32.next_up()] {
+        check(&frame, seen, (fraction > 1.0 - seen).then_some("covered"));
+    }
+
+    frame.resolved[1].corners = frame.resolved[0].corners;
+    assert!(covered(&frame, 0) > 0.5);
+    frame.resolved[0].count = 0;
+    frame.resolved[0].state = StateBits(OVERLAPPED);
+    frame.resolved[0].face = Some(7);
+    frame.resolved[1].face = Some(7);
+    check(&frame, 0.5, None);
+    frame.resolved[1].face = Some(8);
+    check(&frame, 0.5, Some("covered"));
+    frame.resolved[0].count = 1;
+    frame.resolved[0].state = StateBits(StateBits::MOVING);
+    check(&frame, 0.5, Some("covered"));
+    frame.resolved[1].state = StateBits(StateBits::MOVING);
+    check(&frame, 0.5, None);
+    frame.resolved[0].opacity = audit.transparent;
+    check(&frame, 0.5, Some("transparent"));
+}
+
 #[test]
 fn visibility_reuses_card_lookups_equivalently_within_one_frame() {
     use game_probe::agent::steps::{Visibility, card_of, sample};
     use game_table::table::Place;
-    use kit_base::data::Audit;
     use kit_frame::frame::{Place as FramePlace, Role};
     use kit_ui::input::Size;
     use vellum_protocol::protocol::{RowName, Side, ZoneName};
@@ -416,17 +493,7 @@ fn visibility_reuses_card_lookups_equivalently_within_one_frame() {
         width: 1280.0,
         height: 720.0,
     };
-    let audit = Audit {
-        line_end_points: 1.0,
-        line_reshape_points: 1.0,
-        mark_points: 1.0,
-        anchor_points: 1.0,
-        step_ms: 100.0,
-        step_points: 4.0,
-        seen: 0.5,
-        transparent: 0.05,
-        crowded: 1.0,
-    };
+    let audit = visibility_audit();
 
     // First lookup (single-slot fast path) and repeated lookups (indexed path) must match
     // direct `card_of` and a fresh `Visibility` per slot.
