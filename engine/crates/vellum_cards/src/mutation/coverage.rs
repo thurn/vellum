@@ -518,6 +518,23 @@ fn generated_activations_show_the_cost_and_the_mana_spent() {
 #[test]
 fn generated_effect_recipients_and_sequences() {
     for (card, kind, node) in [
+        // A second hit must not give another renown counter.
+        ("Topan Freeblade", Kind::EffectObjects, "ability 0, step 1"),
+        ("Topan Freeblade", Kind::SequenceStep, "ability 0"),
+        // Destroy the creature before the delayed exile can hide where it went.
+        ("Dregscape Zombie", Kind::EffectObjects, "ability 0, step 2"),
+        ("Dregscape Zombie", Kind::SequenceStep, "ability 0"),
+        ("Blisterspit Gremlin", Kind::EffectObjects, "ability 1"),
+        ("Batterskull", Kind::EffectPlayers, "ability 0, step 0"),
+        ("Stoneforge Mystic", Kind::May, "ability 0"),
+        ("Stoneforge Mystic", Kind::PutTapped, "ability 1, step 1"),
+        ("Lion Sash", Kind::EffectCondition, "ability 0, step 1"),
+        ("Lion Sash", Kind::SequenceStep, "ability 0"),
+        ("Woodfall Primus", Kind::PutController, "ability 1"),
+        ("Geralf's Messenger", Kind::PutController, "ability 2"),
+        ("Living End", Kind::SequenceStep, "ability 0"),
+        ("Living End", Kind::EffectObjects, "ability 1"),
+        ("Living End", Kind::TriggerCondition, "ability 1, condition"),
         ("Army of Allah", Kind::EffectObjects, "ability 0"),
         ("Sneak Attack", Kind::EffectObjects, "ability 0, step 0"),
         (

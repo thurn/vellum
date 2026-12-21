@@ -298,9 +298,6 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     }
     generator.followed_positions();
     generator.late_openings();
-    for opening in witness::trigger_contrasts(def) {
-        generator.play_recipe(&opening);
-    }
     generated
 }
 
@@ -437,7 +434,8 @@ impl Generator<'_> {
 
     /// Play the openings added after the scenarios whose numbers the exporter gaps name:
     /// rule openings (`recipe::rule_openings`), triggered temporary modifications played past
-    /// expiry, effect openings, graveyard-target triggers, and created-token activations.
+    /// expiry, effect openings, graveyard-target triggers, created-token activations,
+    /// trigger contrasts and sequences.
     fn late_openings(&mut self) {
         let def = self.def;
         for opening in recipe::rule_openings(def) {
@@ -492,6 +490,12 @@ impl Generator<'_> {
                     ..opening
                 });
             }
+        }
+        for opening in witness::trigger_contrasts(def)
+            .into_iter()
+            .chain(witness::sequence_openings(def))
+        {
+            self.play_recipe(&opening);
         }
     }
 

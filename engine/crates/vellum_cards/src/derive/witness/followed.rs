@@ -1,14 +1,19 @@
 //! Positions from which the generator plays some of a card's openings again, after every other
 //! opening, each followed by an action of player 0's that shows what the opening changed.
 
+use crate::derive::play::Stimulus;
+use crate::derive::position::{Place, TURN};
+use crate::derive::recipe::Opening;
+use vellum_card::{Ability, FaceIx, TriggerEvent, TurnStep, Zone};
 use vellum_engine::card::{AbilityKind, Behavior, CardDef, Effect};
-use vellum_scenario::Action;
+use vellum_scenario::{Action, P0, P1};
 use vellum_scenario_types::ME;
 
 use super::Witness;
 use super::damage::prevention_followed;
+use super::effects::has_effect;
 use super::regeneration::{DESTROY_ALL_CREATURES, target_shields};
-use crate::names;
+use crate::{names, props};
 
 /// A position to play some of a card's openings from again, and what player 0 does after each.
 pub(in crate::derive) struct Followed {
@@ -83,4 +88,93 @@ pub(in crate::derive) fn followed(def: &'static CardDef) -> Vec<Followed> {
     );
     out.extend(prevention_followed(def));
     out
+}
+
+/// Renown only prevents the next trigger. A permission from a saddle attack
+/// is visible once the player casts the card the trigger exiled.
+pub(super) fn combat_sequence(
+    def: &'static CardDef,
+    ability: &Ability,
+    event: TriggerEvent,
+    out: &mut Vec<Opening>,
+) {
+    let in_play = |label| Opening::new(def, Place::Battlefield(FaceIx::FRONT), label);
+    let mut opening;
+    match event {
+        TriggerEvent::DealsDamage { .. } if ability.renown_count().is_some() => {
+            // A second hit shows whether the first hit made this creature renowned.
+            opening = in_play("deal combat damage in two consecutive turns");
+            opening.start = opening.start.at(TURN - 2, P0, TurnStep::PrecombatMain);
+            opening.start.setup.players[P1.index()].permanents = &[];
+            opening.stimuli.push(Stimulus::AttackThrough(TURN));
+        }
+        TriggerEvent::Attacks
+            if has_effect(ability, &|e| matches!(e, Effect::PermitCast { .. })) =>
+        {
+            let Some(i) = def
+                .front()
+                .abilities
+                .iter()
+                .position(|a| a.saddle_value().is_some())
+            else {
+                return;
+            };
+            opening = in_play("saddle before attacking and play the exiled card");
+            opening.permanent(P0, props::GREEN_CREATURE.card);
+            opening.start.setup.players[P1.index()].permanents = &[];
+            let spell = props::COLORLESS_CREATURE.card;
+            let mine = &mut opening.start.setup.players[P0.index()];
+            mine.library = Vec::leak([&[spell], mine.library].concat());
+            opening.stimuli.extend([
+                Stimulus::Try(Action::activate(
+                    P0,
+                    def.name,
+                    u8::try_from(i).expect("a face has fewer than 256 abilities"),
+                )),
+                Stimulus::PassUntil(TURN, TurnStep::PostcombatMain),
+                Stimulus::CastFrom(P0, spell, Zone::Exile),
+            ]);
+        }
+        _ => return,
+    }
+    opening.stimuli.push(Stimulus::Keep);
+    out.push(opening);
+}
+
+/// The counters on a suspended card in exile aren't in the final snapshot. Wait
+/// for the last one, then give a creature cast this way the chance to attack.
+pub(super) fn suspend(def: &'static CardDef, index: u8, turns: u8, out: &mut Vec<Opening>) {
+    let mut opening = Opening::new(
+        def,
+        Place::Hand,
+        "cast on removal of the last time counter and attack",
+    );
+    opening.start = opening.start.at(1, P0, TurnStep::PrecombatMain);
+    opening.start = opening
+        .start
+        .hand(P0, Vec::leak(vec![def.name]))
+        .hand(P1, &[]);
+    for player in &mut opening.start.setup.players {
+        player.library = &[names::ISLAND; 12];
+    }
+    opening.start.setup.players[P1.index()].permanents = &[];
+    opening
+        .stimuli
+        .push(Stimulus::Try(Action::activate(P0, def.name, index)));
+    let last = 1 + u16::from(turns) * 2;
+    opening
+        .stimuli
+        .push(Stimulus::PassUntil(last, TurnStep::EndOfCombat));
+    out.push(opening);
+
+    // Without a time counter the card is not suspended. An extra upkeep trigger
+    // would ask the player to order it with the permanent's trigger.
+    let mut empty = Opening::new(def, Place::Exile, "reach upkeep without a time counter");
+    empty.start = empty.start.at(TURN - 1, P1, TurnStep::PostcombatMain);
+    empty.permanent(P0, names::COPPER_TABLET);
+    empty.admit(def, names::COPPER_TABLET);
+    empty
+        .stimuli
+        .extend([Stimulus::PassUntil(TURN, TurnStep::Upkeep), Stimulus::Keep]);
+    out.push(empty);
 }

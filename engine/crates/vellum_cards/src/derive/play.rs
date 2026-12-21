@@ -52,6 +52,8 @@ pub(super) enum Stimulus {
     /// [`Action::AdvanceTo`], it lets every question on the way be asked: an attacker to
     /// declare, a trigger's target.
     PassUntil(u16, TurnStep),
+    /// Attack with the source whenever possible through this turn's combat.
+    AttackThrough(u16),
     /// Pass any earlier priority in this step so this player can act.
     PassPriorityTo(Seat),
     /// Stop here, whatever is on the stack.
@@ -412,7 +414,11 @@ pub(super) fn walk(
         if s.outcome().is_some() || s.turn().number() > walk.last_turn {
             break;
         }
-        let pending = stimuli.get(walk.next).copied();
+        let mut pending = stimuli.get(walk.next).copied();
+        let attack = matches!(pending, Some(Stimulus::AttackThrough(_)));
+        if let Some(Stimulus::AttackThrough(turn)) = pending {
+            pending = Some(Stimulus::PassUntil(turn, TurnStep::EndOfCombat));
+        }
         if matches!(pending, Some(Stimulus::Keep)) {
             walk.run.touched = true;
             walk.next += 1;
@@ -425,7 +431,8 @@ pub(super) fn walk(
                 true,
                 None
                 | Some(
-                    Stimulus::PassUntil(..)
+                    Stimulus::AttackThrough(_)
+                    | Stimulus::PassUntil(..)
                     | Stimulus::PassPriorityTo(_)
                     | Stimulus::Keep
                     | Stimulus::CastFrom(..),
@@ -508,7 +515,8 @@ pub(super) fn walk(
                     (pass, false)
                 }
                 Some(
-                    Stimulus::Respond(_)
+                    Stimulus::AttackThrough(_)
+                    | Stimulus::Respond(_)
                     | Stimulus::Hold
                     | Stimulus::Quiet
                     | Stimulus::Keep
@@ -523,6 +531,13 @@ pub(super) fn walk(
                 walk.next += 1;
             }
             action
+        } else if attack && d.player == P0 && d.kind == DecisionKind::Attacker {
+            // The same attackers can be offered in successive turns. Branching only
+            // once per distinct question can miss declaring the same creature twice.
+            unambiguous(&walk.live, &d, true)
+                .into_iter()
+                .find(|a| matches!(a, Action::Answer { pick: Pick::Card { card }, .. } if *card == def.name))
+                .unwrap_or_else(|| vellum_scenario_types::ME.done_attacking())
         } else if let Some(Stimulus::Act(answer @ Action::Answer { kind, .. })) = pending
             && kind == d.kind
         {

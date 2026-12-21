@@ -18,7 +18,7 @@ use crate::{CARDS, names, props};
 mod modes;
 mod recipients;
 
-pub(in crate::derive) use recipients::recipient_openings;
+pub(in crate::derive) use recipients::{recipient_openings, sequence_openings};
 
 /// Gated openings appended after the standard openings so existing scenario numbers stay put.
 pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> {
@@ -38,7 +38,7 @@ pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> 
     out
 }
 
-fn has_effect(ability: &Ability, pred: &impl Fn(&Effect) -> bool) -> bool {
+pub(super) fn has_effect(ability: &Ability, pred: &impl Fn(&Effect) -> bool) -> bool {
     matches!(ability.body(), Behavior::Data(effect) if effect.any(pred))
 }
 
@@ -661,4 +661,53 @@ fn subtype_search_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
             _ => {}
         }
     }
+}
+
+/// An extra 0/0 token dies before the snapshot unless its controller boosts it.
+/// A search needs a legal choice even when the standard library has no match.
+fn entering_recipient(def: &'static CardDef, ability: &Ability) -> Option<Opening> {
+    use crate::derive::position::partners;
+    let mut opening;
+    if has_effect(
+        ability,
+        &|e| matches!(e, Effect::CreateTokens { token, .. } if token.front().toughness == Some(0)),
+    ) {
+        opening = Opening::new(def, Place::Hand, "keep an opposing token alive");
+        opening.permanent(P1, names::GLORIOUS_ANTHEM);
+        opening.admit(def, names::GLORIOUS_ANTHEM);
+    } else {
+        let filter = find_effect(ability, |e| match e {
+            Effect::Search { filter, .. } => Some(*filter),
+            _ => None,
+        })?;
+        let card = CARDS.cards().iter().copied().find(|c| {
+            c.name != def.name
+                && partners::matches(filter, P0, &|part| {
+                    partners::printed(part, Permanent::new(c.name), c.front(), Zone::Library)
+                }) == Some(true)
+        })?;
+        opening = Opening::new(
+            def,
+            Place::Hand,
+            "search for a matching card as the source enters",
+        );
+        let mine = &mut opening.start.setup.players[P0.index()];
+        mine.library = Vec::leak([&[card.name], mine.library].concat());
+        opening.admit(def, card.name);
+    }
+    opening.cast(def, P0, def.name);
+    Some(opening)
+}
+
+/// Find an operand even inside a sequence or an optional instruction.
+pub(super) fn find_effect<T: Copy>(
+    ability: &Ability,
+    get: impl Fn(&Effect) -> Option<T>,
+) -> Option<T> {
+    let found = std::cell::Cell::new(None);
+    has_effect(ability, &|e| {
+        found.set(get(e));
+        found.get().is_some()
+    });
+    found.get()
 }

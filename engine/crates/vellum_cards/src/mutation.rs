@@ -103,6 +103,24 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Living End is a sorcery, so the creature that the suspend cast trigger gives haste never exists; the rules test a_creature_cast_this_way_has_haste_until_its_controller_loses_control_of_it plays it with a suspended creature",
     ),
     (
+        "Living End",
+        "ability 2, step 1",
+        "drop condition 0",
+        "The remaining condition requires the spell cast by suspend to be a creature. Living End is a sorcery, and declining to cast it leaves no spell.",
+    ),
+    (
+        "Living End",
+        "ability 2, step 1",
+        "drop condition 1",
+        "Giving the spell haste whenever it is cast cannot affect play. Living End resolves as a sorcery and never becomes a permanent.",
+    ),
+    (
+        "Living End",
+        "ability 2, step 1",
+        "condition 1 filter types Types(1)",
+        "Living End is a sorcery, so neither the artifact test nor the creature test grants it haste.",
+    ),
+    (
         "Monstrous Rage",
         "Monster: ability 0, target 0",
         "optional",
