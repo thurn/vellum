@@ -116,6 +116,7 @@ impl Scene {
         frame: &wgpu::BindGroupLayout,
         slots: &Slots,
         tier: Option<&Enhanced>,
+        mobile: bool,
     ) -> Self {
         let (vertices, count) = mesh(device, None);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -129,12 +130,12 @@ impl Scene {
             None => shadow::uniform_groups(device, &slots.uniforms().collect::<Vec<_>>()),
         };
         let light = tier.map_or(&layout, |tier| &tier.layout);
-        let surface = if tier.is_some() {
-            "instrument_fragment"
-        } else {
-            "instrument_baseline"
-        };
+        let surface = tier.map_or("instrument_baseline", |_| "instrument_fragment");
         let samples = tier.map_or(1, |tier| tier.tuning.enhanced.samples);
+        let mut shading = wgpu::PipelineCompilationOptions::default();
+        if mobile && tier.is_some() {
+            shading.constants = &[("MOBILE_OBSERVATORY", 1.0)];
+        }
         let pipeline = |caster: bool, glass: bool| {
             let label = Some(if caster {
                 "instrument shadows"
@@ -172,7 +173,7 @@ impl Scene {
                 fragment: (!caster).then_some(wgpu::FragmentState {
                     module: &shader,
                     entry_point: Some(if glass { "crystal_fragment" } else { surface }),
-                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                    compilation_options: shading.clone(),
                     targets: &targets,
                 }),
                 primitive: wgpu::PrimitiveState::default(),

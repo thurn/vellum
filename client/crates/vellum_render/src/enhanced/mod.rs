@@ -86,6 +86,10 @@ impl Profile {
             .unwrap_or(1);
         lighting
     }
+
+    pub(crate) fn mobile(&self) -> bool {
+        self.mobile
+    }
 }
 
 /// Where `Lit` starts in a frame's uniform buffer: after the Baseline uniforms, at the largest

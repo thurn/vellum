@@ -67,6 +67,15 @@ fn instrument_vertex(v: Instrument) -> SurfacePoint {
     return out;
 }
 
+// Specialize the fragment pipelines when the renderer builds the table.
+override MOBILE_OBSERVATORY: bool = false;
+
+fn eighth_power(x: f32) -> f32 {
+    let squared = x*x;
+    let fourth = squared*squared;
+    return fourth*fourth;
+}
+
 fn fleck(p: vec2<f32>) -> f32 {
     var v = fract(p.xyx * vec3<f32>(0.1031,0.1030,0.0973));
     v += dot(v,v.yzx+33.33);
@@ -89,9 +98,17 @@ fn line_at(d: f32, width: f32, pixel: f32) -> f32 {
 fn brushed_steel(p: vec2<f32>, pixel: f32, grain: f32) -> vec3<f32> {
     let distance = length(p);
     let radial = p / max(distance,1.);
-    let angle = atan2(p.y,p.x);
     let sheen = abs(dot(radial,vec2<f32>(-0.820,0.572)));
     let bounce = abs(dot(radial,vec2<f32>(0.572,0.820)));
+    let lathe = 0.022*cos(distance*2.7)*(1.-smoothstep(0.6,1.2,pixel));
+    if (MOBILE_OBSERVATORY) {
+        // Keep the two directional highlights and the concentric machining marks.
+        let rim = eighth_power(bounce);
+        let polish = 0.046 + smoothstep(9.,135.,distance) *
+            (0.055*eighth_power(sheen)*sheen*sheen+0.025*rim*rim);
+        return vec3<f32>(0.92,0.97,1.)*polish*(1.+0.10*grain+lathe);
+    }
+    let angle = atan2(p.y,p.x);
     let grain_scale = distance / pixel;
     let brush = (mottling(vec2<f32>(angle*152.,distance*0.019))-0.5)
         * smoothstep(85.,240.,grain_scale)
@@ -99,7 +116,6 @@ fn brushed_steel(p: vec2<f32>, pixel: f32, grain: f32) -> vec3<f32> {
         * smoothstep(260.,570.,grain_scale);
     let polish = 0.046 + smoothstep(9.,135.,distance) *
         (0.055*pow(sheen,10.)+0.025*pow(bounce,18.)+0.011*pow(sheen,68.));
-    let lathe = 0.022*cos(distance*2.7)*(1.-smoothstep(0.6,1.2,pixel));
     return vec3<f32>(0.92,0.97,1.)*polish*(1.+0.16*brush+0.10*grain+lathe);
 }
 
@@ -169,10 +185,17 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
     let p = input.local;
     let world = input.point.xy/lit.shade.y;
     let q = vec2<f32>(abs(world.x)-458.-lit.wheels.x,world.y);
-    let r = select(length(q),length(input.radial),world.y > lit.upper.w+2.);
-    let a = atan2(q.y,q.x);
-    let aged = mottling(p*0.066)+0.38*mottling(p*0.48);
-    let brush = sin(3.3*length(input.radial)+0.5*grain)*(1.-smoothstep(0.5,1.,pixel));
+    let plate_radius = length(q);
+    let axle_radius = length(input.radial);
+    let r = select(plate_radius,axle_radius,world.y > lit.upper.w+2.);
+    var aged = mottling(p*0.066);
+    if (MOBILE_OBSERVATORY) {
+        // The broad oxidation pattern uses the average of the fine mottling.
+        aged += 0.19;
+    } else {
+        aged += 0.38*mottling(p*0.48);
+    }
+    let brush = sin(3.3*axle_radius+0.5*grain)*(1.-smoothstep(0.5,1.,pixel));
     var metal = vec3<f32>(0.58,0.272,0.076);
     var rough = 0.39;
     switch k {
@@ -183,7 +206,15 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
         case 6u: {
             // Circular tooling on the dark back plate catches the window.
             let grooves = 0.14*cos(r*0.46) + 0.085*brush;
-            let sheen = pow(abs(cos(a+0.84)),8.);
+            var sheen: f32;
+            if (MOBILE_OBSERVATORY) {
+                // Project the plate's radial direction onto the window's axis.
+                let alignment = dot(q,vec2<f32>(0.667463,-0.744643))/max(plate_radius,0.001);
+                sheen = eighth_power(alignment);
+            } else {
+                let a = atan2(q.y,q.x);
+                sheen = pow(abs(cos(a+0.84)),8.);
+            }
             return vec3<f32>(0.009,0.011,0.013)*(0.71+0.28*aged+grooves+0.65*sheen);
         }
         default: {}
@@ -198,9 +229,16 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
     color += 0.28*specular(n,v,l,rough,finish);
     // The machining runs around each axle. A broad highlight follows
     // the radial cuts facing the window as spokes pass through the light.
-    let radial = input.radial/max(length(input.radial),1.);
-    let alignment = abs(dot(radial,normalize(v.xy+vec2<f32>(-0.58,0.62))));
-    let sheen = pow(min(alignment,1.),12.)*max(n.z,0.);
+    let radial = input.radial/max(axle_radius,1.);
+    let alignment = min(abs(dot(radial,normalize(v.xy+vec2<f32>(-0.58,0.62)))),1.);
+    var sheen: f32;
+    if (MOBILE_OBSERVATORY) {
+        let squared = alignment*alignment;
+        sheen = eighth_power(alignment)*squared*squared;
+    } else {
+        sheen = pow(alignment,12.);
+    }
+    sheen *= max(n.z,0.);
     color += finish*(0.76*sheen+0.36*(1.-n.z))*occlusion;
     if (k == 4u) {
         color += vec3<f32>(0.045,0.051,0.057)*occlusion;
@@ -272,21 +310,30 @@ fn crystal_fragment(input: SurfacePoint) -> @location(0) vec4<f32> {
     let v = normalize(lit.eye.xyz-p);
     let slope = p.x/(lit.shade.y*(515.+lit.wheels.x)) - 0.37*p.y/lit.shade.z;
     let band = (slope+0.92)*5.;
-    let glint = exp(-band*band)+0.24*exp(-pow(abs(band-1.65)*2.,2.));
-    let reflected = 0.012+0.052*glint+0.10*pow(1.-max(0.,v.z),3.);
-    var tint = vec3<f32>(0.94,0.97,1.)*reflected;
-    var opacity = reflected;
-    if (lit.across.w > 0.) {
-        let ray = vec3<f32>(-v.xy,v.z);
-        let normal = normalize(cross(lit.across.xyz,lit.along.xyz));
-        let t = dot(lit.held.xyz-p,normal)/max(dot(ray,normal),0.05);
-        let hit = p+ray*t-lit.held.xyz;
-        let uv = vec2<f32>(dot(hit,lit.across.xyz),dot(hit,lit.along.xyz));
-        let d = max(abs(uv.x),abs(uv.y))-0.5;
-        let fade = lit.held.w*exp(-max(0.,t)/140.);
-        let edge = exp(-abs(d)*14.)*fade;
-        opacity += 0.17*fade*(1.-smoothstep(-0.14,0.13,d));
-        tint += vec3<f32>(0.12,0.13,0.14)*edge;
+    let rim = abs(band-1.65)*2.;
+    let grazing = 1.-max(0.,v.z);
+    var glint: f32;
+    var fresnel: f32;
+    if (MOBILE_OBSERVATORY) {
+        glint = rim*rim;
+        fresnel = grazing*grazing*grazing;
+    } else {
+        glint = pow(rim,2.);
+        fresnel = pow(grazing,3.);
     }
-    return vec4<f32>(tint,opacity);
+    let reflected = 0.012+0.052*(exp(-band*band)+0.24*exp(-glint))+0.10*fresnel;
+    let window = vec4<f32>(vec3<f32>(0.94,0.97,1.)*reflected,reflected);
+    if (lit.across.w <= 0.) {
+        return window;
+    }
+    let ray = vec3<f32>(-v.xy,v.z);
+    let normal = normalize(cross(lit.across.xyz,lit.along.xyz));
+    let t = dot(lit.held.xyz-p,normal)/max(dot(ray,normal),0.05);
+    let hit = p+ray*t-lit.held.xyz;
+    let uv = vec2<f32>(dot(hit,lit.across.xyz),dot(hit,lit.along.xyz));
+    let d = max(abs(uv.x),abs(uv.y))-0.5;
+    let fade = lit.held.w*exp(-max(0.,t)/140.);
+    let edge = exp(-abs(d)*14.)*fade;
+    let opacity = 0.17*fade*(1.-smoothstep(-0.14,0.13,d));
+    return window + vec4<f32>(vec3<f32>(0.12,0.13,0.14)*edge,opacity);
 }

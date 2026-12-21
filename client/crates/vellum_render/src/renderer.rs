@@ -474,7 +474,14 @@ impl Renderer {
         // The observatory is the only registered background, so every key builds it. A second
         // background makes the table a choice of scene types, picked here by `scene`.
         let _ = scene;
-        observatory::Scene::new(&self.device, self.format, &self.layout, &self.slots, tier)
+        observatory::Scene::new(
+            &self.device,
+            self.format,
+            &self.layout,
+            &self.slots,
+            tier,
+            self.profile.mobile(),
+        )
     }
 
     /// Encodes and submits the passes that draw `frame` into `view`, `width` by `height` physical
