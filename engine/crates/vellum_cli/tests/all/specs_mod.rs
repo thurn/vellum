@@ -272,3 +272,103 @@ fn moments_are_named_uniquely() {
         }
     }
 }
+
+#[test]
+fn spent_kind_recording_key_stays_stable_across_witnesses() {
+    use std::sync::OnceLock;
+    use vellum_cli::Catalog;
+    use vellum_engine::CardTable;
+    use vellum_engine::card::{CardDef, Face, ManaCost, Types};
+    use vellum_scenario::P0;
+
+    const BLACK_MANA: ManaCost = ManaCost::new(0, [0, 0, 1, 0, 0, 0]);
+    static WITNESS_ALPHA: CardDef = Face::EMPTY
+        .named("Test Black Recording Witness Alpha")
+        .types(Types::CREATURE)
+        .cost(BLACK_MANA)
+        .power_toughness(1, 1)
+        .card();
+    static WITNESS_BETA: CardDef = Face::EMPTY
+        .named("Test Black Recording Witness Beta")
+        .types(Types::CREATURE)
+        .cost(BLACK_MANA)
+        .power_toughness(1, 1)
+        .card();
+    fn cards_alpha() -> &'static CardTable {
+        static TABLE: OnceLock<CardTable> = OnceLock::new();
+        TABLE.get_or_init(|| {
+            let sewers = vellum_cards::CARDS
+                .get("Undercity Sewers")
+                .expect("Undercity Sewers");
+            let pool: &'static [&'static CardDef] = Vec::leak(vec![sewers, &WITNESS_ALPHA]);
+            CardTable::overriding(&vellum_cards::CARDS, pool)
+        })
+    }
+    fn cards_beta() -> &'static CardTable {
+        static TABLE: OnceLock<CardTable> = OnceLock::new();
+        TABLE.get_or_init(|| {
+            let sewers = vellum_cards::CARDS
+                .get("Undercity Sewers")
+                .expect("Undercity Sewers");
+            let pool: &'static [&'static CardDef] = Vec::leak(vec![sewers, &WITNESS_BETA]);
+            CardTable::overriding(&vellum_cards::CARDS, pool)
+        })
+    }
+
+    fn key(card_slug: &str, moments: &'static [Moment], needle: &str) -> (String, &'static Moment) {
+        let moment = moments
+            .iter()
+            .find(|m| m.name.contains(needle))
+            .unwrap_or_else(|| panic!("missing moment containing {needle:?}"));
+        (format!("{card_slug}/{}", moment.name), moment)
+    }
+
+    let catalog_alpha: &'static Catalog = Box::leak(Box::new(Catalog {
+        cards: cards_alpha(),
+        derived_scenarios: |def| vellum_cards::derive::for_card_with(cards_alpha(), def).scenarios,
+        ..TEST
+    }));
+    let catalog_beta: &'static Catalog = Box::leak(Box::new(Catalog {
+        cards: cards_beta(),
+        derived_scenarios: |def| vellum_cards::derive::for_card_with(cards_beta(), def).scenarios,
+        ..TEST
+    }));
+
+    let sewers = vellum_cards::CARDS
+        .get("Undercity Sewers")
+        .expect("Undercity Sewers");
+    let scenarios_alpha: &'static [Scenario] =
+        Vec::leak(vellum_cards::derive::for_card_with(cards_alpha(), sewers).scenarios);
+    let scenarios_beta: &'static [Scenario] =
+        Vec::leak(vellum_cards::derive::for_card_with(cards_beta(), sewers).scenarios);
+    let moments_alpha: &'static [Moment] =
+        Vec::leak(auto::generate(catalog_alpha, sewers, scenarios_alpha).moments);
+    let moments_beta: &'static [Moment] =
+        Vec::leak(auto::generate(catalog_beta, sewers, scenarios_beta).moments);
+    let card_slug = slug(sewers.name);
+
+    let (blue_key, _) = key(&card_slug, moments_alpha, "spend-blue-mana");
+    let (black_alpha_key, black_alpha) = key(&card_slug, moments_alpha, "spend-black-mana");
+    let (black_beta_key, black_beta) = key(&card_slug, moments_beta, "spend-black-mana");
+
+    assert_eq!(black_alpha_key, black_beta_key);
+    assert_ne!(blue_key, black_alpha_key);
+    assert!(black_alpha.play.iter().any(|action| matches!(
+        action,
+        Action::Cast { player: P0, card, .. } if *card == WITNESS_ALPHA.name
+    )));
+    assert!(black_beta.play.iter().any(|action| matches!(
+        action,
+        Action::Cast { player: P0, card, .. } if *card == WITNESS_BETA.name
+    )));
+    for view in View::ALL {
+        assert!(
+            reach(catalog_alpha, black_alpha, view).is_ok(),
+            "alpha {view:?}"
+        );
+        assert!(
+            reach(catalog_beta, black_beta, view).is_ok(),
+            "beta {view:?}"
+        );
+    }
+}

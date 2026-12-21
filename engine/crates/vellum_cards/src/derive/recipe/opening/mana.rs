@@ -5,7 +5,7 @@ use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, CostAction, Effect, FaceIx, Filter,
     Kinds, ManaColor, ManaCost, ManaSet, Subject, Term, TriggerEvent, Types,
 };
-use vellum_engine::{TurnStep, Zone};
+use vellum_engine::{CardTable, TurnStep, Zone};
 use vellum_scenario::{Action, P0, Permanent};
 use vellum_scenario_types::ME;
 
@@ -19,8 +19,13 @@ use crate::{CARDS, names, props};
 /// stack. The ability pays for it only if it makes that kind, so a product with that kind
 /// swapped for another leaves the spell uncast: the scenario fails. Spending is how the
 /// oracles see a choice of kinds ("Add {R} or {G}", "one mana of any color"), since a scenario
-/// action names an ability, not the kind its controller chooses.
-pub(in crate::derive) fn spent_kind_openings(def: &'static CardDef) -> Vec<Opening> {
+/// action names an ability, not the kind its controller chooses. The label names the mana
+/// color rather than the chosen witness spell so adding another eligible card to the pool does
+/// not rename the generated scenario or its recording.
+pub(in crate::derive) fn spent_kind_openings(
+    cards: &CardTable,
+    def: &'static CardDef,
+) -> Vec<Opening> {
     let mut openings = Vec::new();
     for place in Place::of(def) {
         let Place::Battlefield(face) = place else {
@@ -44,10 +49,10 @@ pub(in crate::derive) fn spent_kind_openings(def: &'static CardDef) -> Vec<Openi
             if kinds & ManaSet::one(color).colors == 0 {
                 continue;
             }
-            let Some(spell) = spell_for(def, color, 0) else {
+            let Some(spell) = spell_for(cards, def, color, 0) else {
                 continue;
             };
-            let mut opening = Opening::new(def, place, format!("spend {color:?} mana on {spell}"));
+            let mut opening = Opening::new(def, place, format!("spend {color:?} mana"));
             opening.fund(def, &[]);
             opening.cast(def, P0, spell);
             // Whether it could be cast is the question; what it does would only add questions.
@@ -58,14 +63,28 @@ pub(in crate::derive) fn spent_kind_openings(def: &'static CardDef) -> Vec<Openi
     openings
 }
 
-/// A card in the card table, other than `def`, costing `generic` plus one symbol of `color`. A
+/// A card in `cards`, other than `def`, costing `generic` plus one symbol of `color`. A
 /// creature with the fewest abilities, else any card with the fewest, the first in the table
-/// among equals.
-fn spell_for(def: &CardDef, color: ManaColor, generic: u8) -> Option<&'static str> {
+/// among equals. When `cards` overrides [`CARDS`], the overriding cards are checked ahead of
+/// [`CARDS`] so a test can supply an alternate witness without losing the rest of the pool.
+fn spell_for(
+    cards: &CardTable,
+    def: &CardDef,
+    color: ManaColor,
+    generic: u8,
+) -> Option<&'static str> {
     let mut symbols = [0; 6];
     symbols[color.index()] = 1;
     let cost = ManaCost::new(generic, symbols);
-    (CARDS.cards().iter())
+    let fallback = if std::ptr::eq(cards, &raw const CARDS) {
+        &[][..]
+    } else {
+        CARDS.cards()
+    };
+    cards
+        .cards()
+        .iter()
+        .chain(fallback)
         .filter(|card| card.name != def.name && card.faces.len() == 1 && card.front().cost == cost)
         .min_by_key(|card| {
             let front = card.front();
@@ -218,7 +237,10 @@ pub(in crate::derive::recipe) fn lands_for_mana_spent(
 /// A payment makes the chosen kind observable even when activation at priority
 /// cannot name that kind. The basic lands that usually fund a scenario must not
 /// be able to pay for the spell instead.
-pub(in crate::derive) fn product_openings(def: &'static CardDef) -> Vec<Opening> {
+pub(in crate::derive) fn product_openings(
+    cards: &CardTable,
+    def: &'static CardDef,
+) -> Vec<Opening> {
     let mut openings = Vec::new();
     for place in Place::of(def) {
         let Place::Battlefield(f) = place else {
@@ -251,7 +273,7 @@ pub(in crate::derive) fn product_openings(def: &'static CardDef) -> Vec<Opening>
                 out.stimuli
                     .push(Stimulus::Try(Action::activate(P0, face.name, index)));
             }
-            spend(def, out, color, generic, &mut openings);
+            spend(cards, def, out, color, generic, &mut openings);
         }
         for grant in face.grants {
             let Some((color, _)) = payment(grant, &[]) else {
@@ -282,7 +304,7 @@ pub(in crate::derive) fn product_openings(def: &'static CardDef) -> Vec<Opening>
                 }
                 mine.permanents = Vec::leak(board);
             }
-            spend(def, out, color, 0, &mut openings);
+            spend(cards, def, out, color, 0, &mut openings);
         }
     }
     for &token in def.tokens {
@@ -290,7 +312,7 @@ pub(in crate::derive) fn product_openings(def: &'static CardDef) -> Vec<Opening>
             if let Some((color, _)) = payment(ability, &[])
                 && let Some(out) = token_opening(def, token, taps_and_sacrifices(ability), color)
             {
-                spend(def, out, color, 0, &mut openings);
+                spend(cards, def, out, color, 0, &mut openings);
             }
         }
     }
@@ -481,13 +503,14 @@ fn reflect(out: &mut Opening, def: &CardDef) {
 }
 
 fn spend(
+    cards: &CardTable,
     def: &CardDef,
     mut out: Opening,
     color: ManaColor,
     generic: u8,
     openings: &mut Vec<Opening>,
 ) {
-    if let Some(spell) = spell_for(def, color, generic) {
+    if let Some(spell) = spell_for(cards, def, color, generic) {
         out.cast(def, P0, spell);
         out.stimuli.push(Stimulus::Hold);
         openings.push(out);

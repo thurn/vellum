@@ -2895,5 +2895,10 @@
     "label": "Oracle gate listings (`list_checks` and `gate_cards` in `tools/src/vellum_tools/ignite/oracle.py`) now pass `--cards FILE` (and `--generated 0` unless a `Generated` check is required) to `vellum_scenario dump` (`engine/crates/vellum_cards/src/bin/vellum_scenario.rs`), and scoped `--cards`/`--names` dumps generate derived scenarios (`derive_selected`) and random seeds only for selected cards instead of calling `derive::all()` across the whole card pool, falling back to a full dump when selection is ambiguous while preserving per-card scenario indices and export cache digests. On a 2-core run, one-card Phase gate listing dropped from 396.0 s wall / 895.0 CPU-s (6,807 dumped scenarios, excluding a 35 s one-time unpack) to 10.03 s wall / 7.29 CPU-s for Hazoret's Monument (3 scenarios, 6 checks; run 35.79 s wall / 47.20 CPU-s) and 7.86 s wall / 7.42 CPU-s for Onyx Talisman (1 scenario, 2 checks; run 28.10 s wall / 32.68 CPU-s), while `selected` in `run` dropped 22.61 s wall / 155.94 CPU-s of unused `derive::all()` and random-seed generation.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Generated mana payment openings (`spent_kind_openings` in `engine/crates/vellum_cards/src/derive/recipe/opening/mana.rs`) now name only the mana color and zone (`spend <Color> mana on the battlefield`) instead of formatting the pool-selected witness spell into the scenario description. Adding a new eligible spell to the card pool no longer renames generated recordings in `data/client/corpus.txt`, avoiding stale-name Phase ingest discards and repeated corpus refresh releases while keeping the actual cast, mana-kind proof, and content-based check invalidation intact.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

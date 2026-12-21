@@ -183,7 +183,7 @@ pub fn for_card(def: &'static CardDef) -> Generated {
     for_card_with(&CARDS, def)
 }
 
-pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Generated {
+pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Generated {
     let mut generated = Generated {
         scenarios: Vec::new(),
         failures: Vec::new(),
@@ -266,7 +266,7 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
     }
     recipe::add_permanent_openings(&mut generator);
     // Later openings, after the ones whose numbers the exporter gaps name.
-    for opening in recipe::spent_kind_openings(def)
+    for opening in recipe::spent_kind_openings(cards, def)
         .into_iter()
         .chain(recipe::unblocked_return_openings(def))
         .chain(witness::trigger_openings(def))
@@ -277,7 +277,7 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
     generator.target_positions();
     for opening in recipe::activation_openings(def)
         .into_iter()
-        .chain(recipe::product_openings(def))
+        .chain(recipe::product_openings(cards, def))
     {
         generator.play_recipe(&opening);
     }

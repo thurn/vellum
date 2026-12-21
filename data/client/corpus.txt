@@ -2649,7 +2649,7 @@ floodfarm-verge/generated-1-play-from-hand
 floodfarm-verge/generated-4-cast-wetland-sambar-paying-beside-island
 floodfarm-verge/generated-5-cast-wetland-sambar-paying-beside-plains
 floodfarm-verge/generated-6-play-from-hand-with-filter-partners
-floodfarm-verge/generated-9-spend-white-mana-on-icatian-priest-on-the-battlefield
+floodfarm-verge/generated-9-spend-white-mana-on-the-battlefield
 flow-state/takes-one-with-an-empty-graveyard
 flow-state/takes-one-with-an-empty-graveyard-0
 flow-state/takes-one-with-an-empty-graveyard-ask-2
@@ -2694,7 +2694,7 @@ forensic-researcher/exiles-two-cards-totaling-mana-value-3
 forensic-researcher/taps-an-opponents-creature-with-a-3-drop-exiled
 forensic-researcher/untaps-another-permanent-you-control
 forest/generated-3-cast-wetland-sambar-paying-beside-island
-forest/generated-4-spend-green-mana-on-llanowar-elves-on-the-battlefield
+forest/generated-4-spend-green-mana-on-the-battlefield
 forgetful-fish
 fork/copies-braingeyser-for-3-with-a-new-target
 fork/copies-lightning-bolt-with-a-new-target
@@ -3027,7 +3027,7 @@ goblin-grappler/s-provoked-creature-must-block-while-another-may
 goblin-grappler/s-provoked-creature-must-block-while-another-may-no-3
 gold-myr/generated-1-cast-from-hand
 gold-myr/generated-3-cast-wetland-sambar-paying-beside-island
-gold-myr/generated-4-spend-white-mana-on-icatian-priest-on-the-battlefield
+gold-myr/generated-4-spend-white-mana-on-the-battlefield
 grafdiggers-cage/allows-a-basic-land-to-be-played-from-a-graveyard
 grafdiggers-cage/allows-casting-a-card-exiled-from-a-library
 grafdiggers-cage/allows-crop-rotation-to-put-a-basic-land-onto-the-battlefield
@@ -3243,8 +3243,8 @@ hedge-maze/generated-10-play-another-permanent-beside-enters-trigger-on-the-batt
 hedge-maze/generated-2-play-from-hand
 hedge-maze/generated-5-cast-wetland-sambar-paying-beside-island
 hedge-maze/generated-7-play-a-land-on-the-battlefield
-hedge-maze/generated-8-spend-blue-mana-on-manta-riders-on-the-battlefield
-hedge-maze/generated-9-spend-green-mana-on-llanowar-elves-on-the-battlefield
+hedge-maze/generated-8-spend-blue-mana-on-the-battlefield
+hedge-maze/generated-9-spend-green-mana-on-the-battlefield
 heliod-sun-crowned/a-hybrid-mana-symbol-counts-toward-heliods-devotion-once
 heliod-sun-crowned/a-white-permanent-dying-in-combat-takes-heliod-out-of-the-attack
 heliod-sun-crowned/a-white-permanent-dying-in-combat-takes-heliod-out-of-the-attack-pass
@@ -4443,7 +4443,7 @@ mother-of-runes/protection-from-white-makes-a-white-aura-fall-off-ask-4
 mother-of-runes/protection-from-white-makes-a-white-aura-fall-off-bounced-2
 mountain/generated-1-play-from-hand
 mountain/generated-3-cast-wetland-sambar-paying-beside-island
-mountain/generated-4-spend-red-mana-on-ali-baba-on-the-battlefield
+mountain/generated-4-spend-red-mana-on-the-battlefield
 mox-diamond/declining-the-discard-puts-mox-diamond-into-the-graveyard
 mox-diamond/declining-the-discard-puts-mox-diamond-into-the-graveyard-yes-1
 mox-diamond/discarding-a-land-puts-mox-diamond-onto-the-battlefield
@@ -4710,7 +4710,7 @@ otawara-soaring-city/generated-10-activate-ability-1-from-hand-with-filter-partn
 otawara-soaring-city/generated-11-activate-ability-1-from-hand-with-filter-partners
 otawara-soaring-city/generated-12-activate-ability-1-from-hand-with-filter-partners
 otawara-soaring-city/generated-13-activate-ability-1-from-hand-with-filter-partners
-otawara-soaring-city/generated-15-spend-blue-mana-on-manta-riders-on-the-battlefield
+otawara-soaring-city/generated-15-spend-blue-mana-on-the-battlefield
 otawara-soaring-city/generated-16-pay-exactly-for-ability-1-from-hand
 otawara-soaring-city/generated-17-pay-exactly-for-ability-1-from-hand
 otawara-soaring-city/generated-18-pay-exactly-for-ability-1-from-hand
@@ -4929,7 +4929,7 @@ pithing-needle/naming-strip-mine-leaves-its-mana-ability
 plains/generated-1-play-from-hand
 plains/generated-3-cast-wetland-sambar-paying-beside-island
 plains/generated-4-cast-oust-paying-beside-plains
-plains/generated-5-spend-white-mana-on-icatian-priest-on-the-battlefield
+plains/generated-5-spend-white-mana-on-the-battlefield
 plains/only-the-active-player-discards-down-to-seven
 plateau/blood-moon-takes-away-plateaus-plains-subtype
 plateau/pays-for-white-and-red-spells
@@ -6661,8 +6661,8 @@ undercity-sewers/generated-2-play-from-hand
 undercity-sewers/generated-5-cast-wetland-sambar-paying-beside-island
 undercity-sewers/generated-6-cast-wetland-sambar-paying-beside-plains
 undercity-sewers/generated-7-play-a-land-on-the-battlefield
-undercity-sewers/generated-8-spend-blue-mana-on-manta-riders-on-the-battlefield
-undercity-sewers/generated-9-spend-black-mana-on-insidious-bookworms-on-the-battlefield
+undercity-sewers/generated-8-spend-blue-mana-on-the-battlefield
+undercity-sewers/generated-9-spend-black-mana-on-the-battlefield
 undercity-sewers/surveil-keeps-the-top-card-on-the-library
 undercity-sewers/surveil-puts-the-top-card-into-the-graveyard
 undercity-sewers/surveil-puts-the-top-card-into-the-graveyard-0

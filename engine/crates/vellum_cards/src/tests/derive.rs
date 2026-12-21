@@ -444,3 +444,97 @@ fn generated_casts_return_each_named_payment_candidate() {
         "generated return payments: {returned:?}"
     );
 }
+
+#[test]
+fn spent_kind_openings_keep_a_stable_name_across_witnesses() {
+    use vellum_card::prelude::*;
+    use vellum_engine::CardTable;
+    use vellum_scenario::{Action, P0};
+
+    static WITNESS_ALPHA: CardDef = Face::EMPTY
+        .named("Test Black Witness Alpha")
+        .types(Types::CREATURE)
+        .cost(mana("{B}"))
+        .power_toughness(1, 1)
+        .card();
+    static WITNESS_BETA: CardDef = Face::EMPTY
+        .named("Test Black Witness Beta")
+        .types(Types::CREATURE)
+        .cost(mana("{B}"))
+        .power_toughness(1, 1)
+        .card();
+
+    static POOL_ALPHA: &[&CardDef] = &[&WITNESS_ALPHA];
+    static POOL_BETA: &[&CardDef] = &[&WITNESS_BETA];
+    const ISLAND_ONLY: &[vellum_scenario::Permanent] =
+        &[vellum_scenario::Permanent::new(crate::names::ISLAND)];
+
+    fn find<'a>(scenarios: &'a [Scenario], needle: &str) -> &'a Scenario {
+        scenarios
+            .iter()
+            .find(|scenario| scenario.name.contains(needle))
+            .unwrap_or_else(|| panic!("missing scenario containing {needle:?}"))
+    }
+
+    let cards_alpha = Box::leak(Box::new(CardTable::overriding(&CARDS, POOL_ALPHA)));
+    let cards_beta = Box::leak(Box::new(CardTable::overriding(&CARDS, POOL_BETA)));
+    let sewers = self::card("Undercity Sewers");
+
+    let generated_alpha = derive::for_card_with(cards_alpha, sewers);
+    let generated_beta = derive::for_card_with(cards_beta, sewers);
+    assert!(
+        generated_alpha.failures.is_empty(),
+        "{:?}",
+        generated_alpha.failures
+    );
+    assert!(
+        generated_beta.failures.is_empty(),
+        "{:?}",
+        generated_beta.failures
+    );
+
+    let blue_alpha = find(&generated_alpha.scenarios, "spend Blue mana");
+    let black_alpha = find(&generated_alpha.scenarios, "spend Black mana");
+    let black_beta = find(&generated_beta.scenarios, "spend Black mana");
+
+    // Two eligible witnesses produce the same scenario name (and therefore the same
+    // recording key) for one source and color, while different colors stay distinct.
+    assert_eq!(black_alpha.name, black_beta.name);
+    assert_ne!(blue_alpha.name, black_alpha.name);
+    assert!(!black_alpha.name.contains(WITNESS_ALPHA.name));
+    assert!(!black_beta.name.contains(WITNESS_BETA.name));
+
+    let cast_spell = |scenario: &Scenario| {
+        scenario.actions.iter().find_map(|action| match *action {
+            Action::Cast {
+                player: P0, card, ..
+            } => Some(card),
+            _ => None,
+        })
+    };
+    assert_eq!(cast_spell(black_alpha), Some(WITNESS_ALPHA.name));
+    assert_eq!(cast_spell(black_beta), Some(WITNESS_BETA.name));
+    assert!(
+        black_alpha.setup.players[0]
+            .hand
+            .contains(&WITNESS_ALPHA.name)
+    );
+    assert!(
+        black_beta.setup.players[0]
+            .hand
+            .contains(&WITNESS_BETA.name)
+    );
+
+    // Scenario contents still change with the witness, so content-hashed checks invalidate.
+    let json_alpha = serde_json::to_string(&Json(black_alpha)).expect("serializes");
+    let json_beta = serde_json::to_string(&Json(black_beta)).expect("serializes");
+    assert_ne!(json_alpha, json_beta);
+
+    vellum_scenario::run(cards_alpha, black_alpha).unwrap();
+    vellum_scenario::run(cards_beta, black_beta).unwrap();
+
+    // Swapping out the source's black mana leaves the witness uncast.
+    let mut wrong_mana = *black_alpha;
+    wrong_mana.setup.players[0].permanents = ISLAND_ONLY;
+    assert!(vellum_scenario::run(cards_alpha, &wrong_mana).is_err());
+}
