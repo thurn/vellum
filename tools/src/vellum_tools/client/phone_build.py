@@ -11,12 +11,14 @@ from pathlib import Path
 from typing import Any
 
 from .. import android_sdk, cache_prune, mobile_sdk, system
+from .. import paths as repo_paths
 from . import paths
 
 CRATE: Path = paths.WORKSPACE / "crates" / "vellum_client"
 IOS_SIMULATOR = "iphonesimulator"
 ANDROID: Path = CRATE / "android"
 XCODE_LIMIT_S = 600
+PHONE_BUILD_MIN_FREE_GB = 20.0
 
 # The native phone checks link the Swift and Kotlin hosts but don't run the app.
 # Keep the card-store generator fast because every card crate runs it.
@@ -48,6 +50,23 @@ def build_dir(platform: str) -> Path:
 def worker_limit(flag: str) -> list[str]:
     cores = os.environ.get("IGNITE_CORES")
     return [flag, cores] if cores else []
+
+
+def require_phone_build_space(targets: tuple[str, ...], *, release: bool) -> None:
+    # With --target, Cargo puts the host build scripts and proc macros in the unqualified
+    # profile directory alongside the target-specific directory.
+    profile = "release" if release else "debug"
+    cargo_roots = {
+        paths.WORKSPACE
+        / os.environ.get("CARGO_BUILD_BUILD_DIR", str(repo_paths.BUILD_DIR)),
+        paths.WORKSPACE / os.environ.get("CARGO_TARGET_DIR", "target"),
+    }
+    cache_prune.require_free_space(
+        minimum_gb=PHONE_BUILD_MIN_FREE_GB,
+        protected=tuple(
+            root / name for root in cargo_roots for name in (profile, *targets)
+        ),
+    )
 
 
 def library(
@@ -189,12 +208,12 @@ def ios_app(
     returns the app. With `tests`, also builds the UI test bundle, and the `.xctestrun` file
     that runs it is in the app's products folder's parent. With `commit`, the library is
     stamped with it in `VELLUM_COMMIT` (see `device_commit`)."""
-    cache_prune.require_free_space()
     root = build_dir("ios")
     with system.file_lock(root / "build.lock"):
         target = (
             "aarch64-apple-ios-sim" if sdk == IOS_SIMULATOR else "aarch64-apple-ios"
         )
+        require_phone_build_space((target,), release=release)
         env = {**os.environ, "IPHONEOS_DEPLOYMENT_TARGET": "15.0"}
         if commit is not None:
             env["VELLUM_COMMIT"] = commit
@@ -228,12 +247,14 @@ def ios_app(
 
 def android_apk(*, library_config: tuple[str, ...] = ()) -> Path:
     """Builds the library and the Kotlin host, and returns the APK."""
-    cache_prune.require_free_space()
     root = build_dir("android")
     with system.file_lock(root / "build.lock"):
+        builds = [
+            (abi, android_sdk.RUST_TARGETS[abi]) for abi in android_sdk.build_abis()
+        ]
+        require_phone_build_space(tuple(target for _, target in builds), release=False)
         prebuilt = android_sdk.ndk_tools().parent
-        for abi in android_sdk.build_abis():
-            target = android_sdk.RUST_TARGETS[abi]
+        for abi, target in builds:
             built = library(
                 target,
                 "cdylib",

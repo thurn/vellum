@@ -7,16 +7,18 @@ import argparse
 import dataclasses
 import hashlib
 import json
+import os
 import struct
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from vellum_tools import secrets
+from vellum_tools import cache_prune, paths, secrets
 from vellum_tools.client import release_build
 from vellum_tools.publish import (
     cli,
@@ -37,6 +39,14 @@ SHA_2 = "d" * 40
 NOW = datetime(2026, 12, 9, 20, 0, tzinfo=timezone.utc)
 KEY = minisign.SecretKey(b"\x01" * 8, b"\x02" * 32)
 IDENTITY = "Developer ID Application: Test (TEAMID)"
+
+
+@pytest.fixture(autouse=True)
+def fake_publish_volume(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        cache_prune.shutil, "disk_usage", lambda _: SimpleNamespace(free=30 * 10**9)
+    )
+    monkeypatch.setattr(paths, "main_checkout", lambda: None)
 
 
 class FakeGit:
@@ -409,6 +419,46 @@ def test_a_dry_run_uploads_nothing_and_needs_no_secrets(
     r = make_release(tmp_path)
     assert release.command(args("installer", dry_run=True), r) == 0
     assert r.lines[-1].startswith("dry run: ")
+
+
+def test_publish_reclaims_space_before_preparing_the_build_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    r = make_release(tmp_path)
+    old: Path = r.root / "out" / ("a" * 12)
+    latest: Path = r.root / "out" / ("b" * 12)
+    for path, modified in ((old, 1_800_000_000), (latest, 1_800_001_000)):
+        path.mkdir(parents=True)
+        os.utime(path, (modified, modified))
+    monkeypatch.setattr(
+        cache_prune.shutil,
+        "disk_usage",
+        lambda _: SimpleNamespace(free=(11 if old.exists() else 12) * 10**9),
+    )
+    prepare: Callable[[release.Release, str], Path] = release.prepare_tree
+
+    def prepare_after_recovery(releasing: release.Release, sha: str) -> Path:
+        assert not old.exists() and latest.exists()
+        return prepare(releasing, sha)
+
+    monkeypatch.setattr(release, "prepare_tree", prepare_after_recovery)
+    assert release.command(args("push", dry_run=True), r) == 0
+
+
+def test_publish_refusal_leaves_the_build_tree_and_bucket_untouched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    r = make_release(tmp_path)
+    store = MemoryStore()
+    monkeypatch.setattr(
+        cache_prune.shutil, "disk_usage", lambda _: SimpleNamespace(free=11 * 10**9)
+    )
+    monkeypatch.setattr(
+        release, "prepare_tree", lambda *_: pytest.fail("prepared the build tree")
+    )
+    with pytest.raises(release.Stop, match=r"only 11\.0 GB free.*needs 12 GB"):
+        push(r, store)
+    assert not store.list("")
 
 
 # A little-endian ELF64 header with no version requirements.

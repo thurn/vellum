@@ -55,7 +55,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .. import fonts, paths, secrets, system
+from .. import cache_prune, fonts, paths, secrets, system
 from ..client import release_build
 from . import (
     history,
@@ -74,6 +74,9 @@ from .store import MemoryStore, Store
 # The platforms `push` and `installer` publish. The others gain an entry when testers need them.
 MACOS: str = "macos-arm64"
 PLATFORMS: tuple[str, ...] = (MACOS, pack_linux.PLATFORM)
+# A recent macOS publish left 1.9 GB of newly modified target files and 0.51 GB of output.
+# Allow for rebuilding the full 8.1 GB target as well as linking and packaging overhead.
+PUBLISH_MIN_FREE_GB = 12.0
 # The channel every push goes to. The client's `canary` channel exists but nothing publishes it.
 CHANNEL: str = "public"
 # What `files/` and an installer folder hold never changes, so a client may cache it for a year.
@@ -465,7 +468,17 @@ def publish(
     notary_profile: str | None,
 ) -> manifest.Manifest:
     """Builds `commit` (or `origin/staging`) and makes the public channel serve it, packing and
-    uploading the installer first when `installer` is set. Raises `Stop`."""
+    uploading the installer first when `installer` is set. The command holds `publish.lock` on
+    `r.root` while it runs this and the canary. Raises `Stop`."""
+    try:
+        cache_prune.require_free_space(
+            r.cache,
+            minimum_gb=PUBLISH_MIN_FREE_GB,
+            protected=(r.root / "target",),
+            locked_publish=r.root,
+        )
+    except SystemExit as error:
+        raise Stop(str(error)) from None
     platform = r.platform
     sha = resolve_commit(r, commit)
     r.step(f"{platform}: commit {sha}")

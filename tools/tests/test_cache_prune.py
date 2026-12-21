@@ -8,10 +8,18 @@ from types import SimpleNamespace
 
 import pytest
 
-from vellum_tools import cache_prune, system
+from vellum_tools import cache_prune, paths, system
+from vellum_tools.client import phone_build
 
 DAY = 86400
 NOW = 1_800_000_000.0
+
+
+@pytest.fixture(autouse=True)
+def fake_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    checkout = tmp_path / "checkout"
+    monkeypatch.setattr(paths, "main_checkout", lambda: checkout)
+    return checkout
 
 
 def make(path: Path, size: int, age_days: float) -> Path:
@@ -63,6 +71,117 @@ def test_expensive_trees_go_by_age_only(tmp_path: Path) -> None:
     assert young.exists() and not stale.exists()
 
 
+def publish_build(platform: Path, sha: str, age_days: float) -> Path:
+    build = platform / "out" / sha
+    make(build / "library", 10, age_days)
+    stamp = NOW - age_days * DAY
+    os.utime(build, (stamp, stamp))
+    return build
+
+
+def test_hourly_prune_keeps_the_newest_publish_build_and_skips_an_active_platform(
+    tmp_path: Path,
+) -> None:
+    mac = tmp_path / "publish" / "macos-arm64"
+    linux = tmp_path / "publish" / "linux-x64"
+    old = publish_build(mac, "a" * 12, 20)
+    newest = publish_build(mac, "b" * 12, 19)
+    locked = publish_build(linux, "c" * 12, 20)
+    publish_build(linux, "d" * 12, 1)
+    package = make(mac / "out" / "package" / "installer", 10, 30)
+    with system.file_lock(linux / "publish.lock"):
+        assert cache_prune.prune_hourly(tmp_path, now=NOW) is not None
+    assert not old.exists()
+    assert newest.exists() and locked.exists() and package.exists()
+
+
+def test_build_pressure_evicts_old_publish_builds_in_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    platform = tmp_path / "publish" / "macos-arm64"
+    oldest: Path = publish_build(platform, "a" * 12, 3)
+    middle: Path = publish_build(platform, "b" * 12, 2)
+    newest = publish_build(platform, "c" * 12, 1)
+    protected = [
+        make(platform / name / "file", 10, 30)
+        for name in ("tree", "target", "bases", "canary-host")
+    ]
+    observed: list[tuple[bool, bool]] = []
+
+    def disk_usage(_: Path) -> SimpleNamespace:
+        remaining = (oldest.exists(), middle.exists())
+        observed.append(remaining)
+        return SimpleNamespace(free=(20 - sum(remaining)) * 10**9)
+
+    monkeypatch.setattr(cache_prune.shutil, "disk_usage", disk_usage)
+    cache_prune.require_free_space(tmp_path, minimum_gb=20)
+    assert observed == [(True, True), (False, True), (False, False)]
+    assert newest.exists() and all(path.exists() for path in protected)
+
+
+@pytest.mark.parametrize("lock_name", [".cargo-lock", ".cargo-build-lock"])
+def test_build_pressure_falls_back_to_unlocked_cargo_outputs(
+    tmp_path: Path, fake_checkout: Path, monkeypatch: pytest.MonkeyPatch, lock_name: str
+) -> None:
+    target = fake_checkout / "target"
+    disposable: Path = make(tmp_path / "b3d" / "recordings-old.bin", 10, 20)
+    debug: Path = make(target / "debug" / "intermediate", 10, 10)
+    locked = make(target / "search" / "intermediate", 10, 10)
+    triple = target / "aarch64-apple-ios"
+    make(triple / "CACHEDIR.TAG", 10, 10)
+    protected = make(triple / "debug" / "intermediate", 10, 10)
+    untouched = make(target / "user-files" / "file", 10, 10)
+    other_triple = target / "x86_64-apple-darwin"
+    make(other_triple / "CACHEDIR.TAG", 10, 10)
+    obsolete: Path = make(other_triple / "release" / "intermediate", 10, 10)
+    tagged = target / "custom-build-output"
+    make(tagged / "CACHEDIR.TAG", 10, 10)
+    custom: Path = make(tagged / "intermediate", 10, 10)
+
+    def disk_usage(_: Path) -> SimpleNamespace:
+        remaining = sum(path.exists() for path in (disposable, debug, obsolete, custom))
+        assert debug.exists() or not disposable.exists()
+        return SimpleNamespace(free=(20 - remaining) * 10**9)
+
+    monkeypatch.setattr(cache_prune.shutil, "disk_usage", disk_usage)
+    with system.file_lock(locked.parent / lock_name):
+        cache_prune.require_free_space(tmp_path, minimum_gb=20, protected=(triple,))
+    assert all(path.exists() for path in (locked, protected, untouched))
+    assert all(not path.exists() for path in (disposable, debug, obsolete, custom))
+    assert (debug.parent / ".cargo-build-lock").exists()
+
+
+def test_ios_build_reclaims_space_before_cargo_and_keeps_its_active_profiles(
+    tmp_path: Path, fake_checkout: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = fake_checkout / "target"
+    disposable: Path = make(target / "debug" / "intermediate", 10, 20)
+    host: Path = make(target / "release" / "intermediate", 10, 20)
+    triple: Path = target / "aarch64-apple-ios"
+    make(triple / "CACHEDIR.TAG", 10, 20)
+    device: Path = make(triple / "release" / "intermediate", 10, 20)
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("CARGO_BUILD_BUILD_DIR", str(target))
+    monkeypatch.setattr(
+        cache_prune.shutil,
+        "disk_usage",
+        lambda _: SimpleNamespace(free=(19 if disposable.exists() else 20) * 10**9),
+    )
+
+    def build_library(target: str, *_: object, **__: object) -> Path:
+        assert target == triple.name and host.exists() and device.exists()
+        assert not disposable.exists()
+        return device
+
+    monkeypatch.setattr(phone_build, "library", build_library)
+    monkeypatch.setattr(phone_build, "ios_project", lambda root: root)
+    monkeypatch.setattr(phone_build, "ios_bundle", lambda _: device)
+    monkeypatch.setattr(
+        phone_build.subprocess, "run", lambda *_, **__: SimpleNamespace(returncode=0)
+    )
+    assert phone_build.ios_app("iphoneos", release=True, sign=False) == device
+
+
 def test_hourly_guard_runs_once_an_hour(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -83,7 +202,7 @@ def test_phone_build_skips_cache_scan_at_the_free_space_threshold(
         "disposable_paths",
         lambda _: pytest.fail("scanned a healthy cache"),
     )
-    cache_prune.require_free_space(tmp_path)
+    cache_prune.require_free_space(tmp_path, minimum_gb=20)
 
 
 def test_phone_build_recovers_space_oldest_first_until_the_volume_has_enough(
@@ -101,36 +220,41 @@ def test_phone_build_recovers_space_oldest_first_until_the_volume_has_enough(
         return SimpleNamespace(free=(19 if mid.exists() else 20) * 10**9)
 
     monkeypatch.setattr(cache_prune.shutil, "disk_usage", disk_usage)
-    cache_prune.require_free_space(tmp_path)
+    cache_prune.require_free_space(tmp_path, minimum_gb=20)
     assert measured == [(True, True, True), (False, True, True), (False, False, True)]
     assert new.exists()
 
 
 def test_phone_build_reports_remaining_shortage_and_keeps_protected_cache_entries(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, fake_checkout: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    b3d = tmp_path / "b3d"
+    root: Path = tmp_path / "cache"
+    b3d = root / "b3d"
     cargo = make(b3d / "build-0123456789abcdef", 10, 40)
     phone = make(b3d / "build-fedcba9876543210", 10, 40)
     ios = phone / "ios"
     ios.mkdir()
     disposable: Path = make(b3d / "recordings-old.bin", 10, 20)
-    expensive = [
-        make(tmp_path / name / "old.tar", 10, 30) for name in cache_prune.AGE_ONLY
-    ]
-    other = make(tmp_path / "scryfall" / "bulk.json", 10, 30)
+    expensive = [make(root / name / "old.tar", 10, 30) for name in cache_prune.AGE_ONLY]
+    other = make(root / "scryfall" / "bulk.json", 10, 30)
+    largest = make(
+        fake_checkout / "target" / "release" / "intermediate", 19_000_000, 1
+    ).parent
 
-    def disk_usage(root: Path) -> SimpleNamespace:
-        assert root == tmp_path
+    def disk_usage(volume: Path) -> SimpleNamespace:
+        assert volume == root
         return SimpleNamespace(free=(18 if disposable.exists() else 19) * 10**9)
 
     monkeypatch.setattr(cache_prune.shutil, "disk_usage", disk_usage)
     cargo_lock = cargo.with_suffix(".lock")
     phone_lock = ios / "build.lock"
     with system.file_lock(cargo_lock), system.file_lock(phone_lock):
-        with pytest.raises(SystemExit, match=r"only 19\.0 GB free.*needs 20 GB"):
-            cache_prune.require_free_space(tmp_path)
+        with pytest.raises(
+            SystemExit, match=r"only 19\.0 GB free.*needs 20 GB"
+        ) as refused:
+            cache_prune.require_free_space(root, minimum_gb=20, protected=(largest,))
         assert all(path.exists() for path in (cargo, cargo_lock, phone, phone_lock))
+    assert str(refused.value).splitlines()[2].strip() == f"0.02 GB  {largest}"
     assert not disposable.exists()
     assert all(path.exists() for path in (*expensive, other))
 
@@ -152,7 +276,7 @@ def test_evicts_disposable_b3d_output_subdirs_and_web_timelines(
         return SimpleNamespace(free=(18 + reclaimed) * 10**9)
 
     monkeypatch.setattr(cache_prune.shutil, "disk_usage", disk_usage)
-    cache_prune.require_free_space(tmp_path)
+    cache_prune.require_free_space(tmp_path, minimum_gb=20)
     assert not old_png.exists() and not old_frame.exists()
     assert old_timeline.exists() and new_png.exists()
 
