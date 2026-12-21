@@ -9,8 +9,8 @@ use super::{Recipe, players};
 /// Exhaustive for the same reason as `trigger`. There is no event for `Replaced::None`.
 pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
     match event {
-        // No card replaces its own discard until madness is built.
-        Replaced::None | Replaced::Discarded => vec![],
+        Replaced::None => vec![],
+        Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],
         Replaced::BeginTurn => vec![Recipe::BeginTurnWithTappedSource],
         Replaced::ThisEnters => vec![Recipe::PlaySource],
         Replaced::Draw(whose, _) | Replaced::DrawOfAny(whose) => {

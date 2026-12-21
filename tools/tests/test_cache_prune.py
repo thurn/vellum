@@ -65,10 +65,11 @@ def test_keeps_a_build_directory_whose_lock_is_held(tmp_path: Path) -> None:
 
 
 def test_expensive_trees_go_by_age_only(tmp_path: Path) -> None:
-    young = make(tmp_path / "oracles" / "forge", 1000, 5)
+    oracle_m2 = make(tmp_path / "oracles" / "m2", 1000, 30)
+    young = make(tmp_path / "llvm" / "fresh.tar", 1000, 5)
     stale = make(tmp_path / "llvm" / "old.tar", 1000, 15)
     cache_prune.prune(tmp_path, 0, now=NOW)
-    assert young.exists() and not stale.exists()
+    assert oracle_m2.exists() and young.exists() and not stale.exists()
 
 
 def publish_build(platform: Path, sha: str, age_days: float) -> Path:

@@ -198,23 +198,41 @@ fn noncombat_damage(
     } else {
         None
     };
+    let mut opening = Opening::new(def, place, "deal noncombat damage with Psionic Gift");
+    with_targets(def, place, &mut opening, face.abilities);
     let creature =
         if matches!(trigger.subject, Subject::This) && face.types.contains(Types::CREATURE) {
             source
-        } else if equip_ix.is_some() {
-            props::GREEN_CREATURE.card
+        } else if let Some(ix) = equip_ix {
+            // Pick a creature name not already on either side of the board so Equip,
+            // Psionic Gift and the granted activation all hit the same permanent in
+            // every slot order.
+            let card = [
+                props::GREEN_CREATURE.card,
+                props::VANILLA.card,
+                props::COLORLESS_CREATURE.card,
+                props::GREEN_WHITE_CREATURE.card,
+            ]
+            .into_iter()
+            .find(|&name| {
+                name != def.name
+                    && !opening
+                        .start
+                        .setup
+                        .players
+                        .iter()
+                        .any(|p| p.permanents.iter().any(|perm| perm.card == name))
+            })
+            .unwrap_or(props::GREEN_CREATURE.card);
+            opening.permanent(P0, card);
+            opening
+                .stimuli
+                .push(Stimulus::Try(Action::activate(P0, source, ix)));
+            opening.aim(P0, card);
+            card
         } else {
             return;
         };
-    let mut opening = Opening::new(def, place, "deal noncombat damage with Psionic Gift");
-    with_targets(def, place, &mut opening, face.abilities);
-    if let Some(ix) = equip_ix {
-        opening.permanent(P0, props::GREEN_CREATURE.card);
-        opening
-            .stimuli
-            .push(Stimulus::Try(Action::activate(P0, source, ix)));
-        opening.aim(P0, props::GREEN_CREATURE.card);
-    }
     opening.permanent(P0, names::ISLAND);
     opening.permanent(P0, names::ISLAND);
     opening.cast(def, P0, names::PSIONIC_GIFT);
