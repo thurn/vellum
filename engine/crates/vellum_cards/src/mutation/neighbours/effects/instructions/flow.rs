@@ -56,15 +56,8 @@ pub(super) fn may(
     }
 }
 
-pub(super) fn negated(condition: &'static Condition) -> &'static Condition {
-    match *condition {
-        Condition::Not(inner) => inner,
-        _ => leak(Condition::Not(condition)),
-    }
-}
-
 /// An [`Effect::Repeat`]'s neighbours: the body once, as though the process were never
-/// repeated; the condition that keeps it going negated; and another player to ask.
+/// repeated; the condition that keeps it going mutated; and another player to ask.
 pub(super) fn repeat(
     player: Players,
     body: &'static Effect,
@@ -75,12 +68,14 @@ pub(super) fn repeat(
     // Negating a repeat-with-action condition can make it hold when an empty library
     // makes both the body and the action impossible.
     if let Stop::Unless(condition) = stop {
-        let stop = Stop::Unless(negated(condition));
-        add(
-            Kind::EffectCondition,
-            "condition negated".to_owned(),
-            Effect::Repeat { player, body, stop },
-        );
+        let build = |c: Condition| Effect::Repeat {
+            player,
+            body,
+            stop: Stop::Unless(leak(c)),
+        };
+        for (name, changed) in operands::conditions_matching(*condition, &|c| accepted(build(c))) {
+            add(Kind::EffectCondition, name, build(changed));
+        }
     }
     if matches!(stop, Stop::PlayerChooses) {
         for (name, player) in chooser(player) {
@@ -126,7 +121,7 @@ pub(super) fn for_each_object(
     }
 }
 
-/// An [`Effect::Reflexive`]'s neighbours: its condition negated, and another number carried.
+/// An [`Effect::Reflexive`]'s neighbours: its condition mutated, and another number carried.
 /// The reflexive ability's own neighbours are that ability's.
 pub(super) fn reflexive(
     condition: Option<Condition>,
@@ -135,20 +130,14 @@ pub(super) fn reflexive(
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
     if let Some(condition) = condition {
-        let negated = match condition {
-            Condition::Not(inner) => *inner,
-            _ => Condition::Not(leak(condition)),
+        let build = |c: Condition| Effect::Reflexive {
+            condition: Some(c),
+            ability,
+            carrying,
         };
-        let condition = Some(negated);
-        add(
-            Kind::EffectCondition,
-            "condition negated".to_owned(),
-            Effect::Reflexive {
-                condition,
-                ability,
-                carrying,
-            },
-        );
+        for (name, changed) in operands::conditions_matching(condition, &|c| accepted(build(c))) {
+            add(Kind::EffectCondition, name, build(changed));
+        }
     }
     for (name, amount) in carrying.map(|a| amounts(*a)).unwrap_or_default() {
         let carrying = Some(leak(amount));
@@ -195,28 +184,4 @@ pub(super) fn roll_die(
             );
         }
     }
-}
-
-/// A condition can narrow an otherwise unrestricted target on resolution.
-/// Mutate that test independently of which targets can be chosen on cast.
-pub(super) fn target_condition(
-    spec: vellum_card::SpecIx,
-    filter: vellum_card::Filter,
-    build: &dyn Fn(Condition) -> Effect,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    use super::super::super::targets;
-    let Some(target) = targets::targets().get(spec.index()) else {
-        return;
-    };
-    let which = Objects::Target(spec);
-    let change = |f| build(Condition::Is(which, f));
-    for (name, other) in
-        targets::filters_matching(filter, targets::Scope::Target(target.kind), &|f| {
-            accepted(change(f))
-        })
-    {
-        add(Kind::EffectCondition, name, change(other));
-    }
-    operands::objects_of(which, |o| build(Condition::Is(o, filter)), add);
 }

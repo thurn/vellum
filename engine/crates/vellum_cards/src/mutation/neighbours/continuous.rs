@@ -1,9 +1,8 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, AbilitySources, ChosenKind, Condition, CounterKind, Draws, Duration, Filter, Governed,
-    LayerSpec, Modification, Objects, Replaced, Replacement, Rewrite, RuleChange, Types, When,
-    Zone,
+    Ability, AbilitySources, ChosenKind, CounterKind, Draws, Duration, Filter, Governed, LayerSpec,
+    Modification, Objects, Replaced, Replacement, Rewrite, RuleChange, Types, When, Zone,
 };
 
 use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
@@ -105,16 +104,19 @@ fn layers(layer: &LayerSpec) -> Vec<(&'static str, Kind, String, LayerSpec)> {
         ));
     }
     if let Some(condition) = layer.condition {
-        noted("Condition", &condition, 1);
-        out.push((
-            "condition",
-            Kind::StaticCondition,
-            "negated".to_owned(),
-            LayerSpec {
-                condition: Some(Condition::Not(leak(condition))),
-                ..*layer
-            },
-        ));
+        for (name, changed) in
+            operands::conditions_matching(condition, &|c| !c.needs_a_resolution())
+        {
+            out.push((
+                "condition",
+                Kind::StaticCondition,
+                name,
+                LayerSpec {
+                    condition: Some(changed),
+                    ..*layer
+                },
+            ));
+        }
     }
     for (index, &modification) in layer.modifications.iter().enumerate() {
         let mut modifications = layer.modifications.to_vec();

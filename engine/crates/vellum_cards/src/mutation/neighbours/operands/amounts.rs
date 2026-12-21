@@ -1,54 +1,31 @@
-//! Neighbouring values of [`Amount`]s and tally [`Condition`]s.
+//! Neighbouring values of [`Amount`]s.
 
 use vellum_card::{
-    Amount, Condition, DividedTotal, Objects, Players, Quality, Span, Stat, Tally, Zone,
+    Amount, DividedTotal, Filter, Objects, Players, Quality, Span, Stat, Tally, Types, Zone,
 };
 
 use super::super::targets::{Scope, filters_in};
 use super::super::{Neighbours, costs, here, leak};
-use super::{chooser, objects, other_counters, other_player_counters};
-
-/// A comparison of a turn tally ([`Amount::Tally`]) with the tally of the other span, life
-/// gained for life lost and the reverse, and "you" for "each player" and the reverse: what a
-/// card that asks "if you gained life this turn" could have asked instead.
-pub(in super::super) fn tallies(condition: Condition) -> Neighbours<Condition> {
-    let Condition::Compare(Amount::Tally(who, tally, span), comparison, right) = condition else {
-        return Vec::new();
-    };
-    let compare =
-        |who, tally, span| Condition::Compare(Amount::Tally(who, tally, span), comparison, right);
-    let mut out = Vec::new();
-    let span_neighbour = match span {
-        Span::ThisTurn => Some(Span::LastTurn),
-        Span::LastTurn => Some(Span::ThisTurn),
-        Span::ThisGame => None,
-    };
-    if let Some(other) = span_neighbour.filter(|&other| tally.kept_for(other)) {
-        out.push((format!("Span::{other:?}"), compare(who, tally, other)));
-    }
-    let tally_neighbour = match tally {
-        Tally::LifeGained => Some(Tally::LifeLost),
-        Tally::LifeLost => Some(Tally::LifeGained),
-        _ => None,
-    };
-    if let Some(other) = tally_neighbour {
-        out.push((format!("Tally::{other:?}"), compare(who, other, span)));
-    }
-    let players_neighbour = match who {
-        Players::You => Some(Players::EachPlayer),
-        Players::EachPlayer => Some(Players::You),
-        _ => None,
-    };
-    if let Some(other) = players_neighbour {
-        out.push((format!("Players::{other:?}"), compare(other, tally, span)));
-    }
-    out
-}
+use super::{
+    chooser, conditions_matching, objects, other_counters, other_objects, other_player_counters,
+};
 
 /// An amount one higher and one lower, or with one inner operand changed while preserving the
 /// surrounding formula.
 pub(in super::super) fn amounts(amount: Amount) -> Neighbours<Amount> {
     here("Amount", &amount, other_amounts(amount))
+}
+
+/// [`amounts`], keeping and counting only candidates that satisfy `valid`.
+pub(in super::super) fn amounts_matching(
+    amount: Amount,
+    valid: &dyn Fn(Amount) -> bool,
+) -> Neighbours<Amount> {
+    let found: Neighbours<Amount> = other_amounts(amount)
+        .into_iter()
+        .filter(|(_, changed)| valid(*changed))
+        .collect();
+    here("Amount", &amount, found)
 }
 
 /// [`objects`] for a counted set: switches a zone's player via [`chooser`] (`You` to
@@ -115,7 +92,19 @@ fn counted_objects(which: Objects) -> Neighbours<Objects> {
                 .collect();
             here("Objects", &which, out)
         }
-        _ => objects(which),
+        _ => {
+            let mut out = other_objects(which);
+            if out.is_empty() {
+                out.push((
+                    "all creatures".to_owned(),
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Types(Types::CREATURE),
+                    },
+                ));
+            }
+            here("Objects", &which, out)
+        }
     }
 }
 
@@ -368,28 +357,46 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
-        Amount::PlayersWho(who, cond) => chooser(who)
-            .into_iter()
-            .map(|(name, who)| (name, Amount::PlayersWho(who, cond)))
-            .collect(),
+        Amount::PlayersWho(who, cond) => {
+            let mut out: Neighbours<Amount> = chooser(who)
+                .into_iter()
+                .map(|(name, who)| (name, Amount::PlayersWho(who, cond)))
+                .collect();
+            out.extend(
+                conditions_matching(*cond, &|_| true)
+                    .into_iter()
+                    .map(|(name, cond)| (name, Amount::PlayersWho(who, leak(cond)))),
+            );
+            out
+        }
         Amount::If {
             condition,
             then,
             otherwise,
         } => {
-            let mut out: Neighbours<Amount> = amounts(*then)
+            let mut out: Neighbours<Amount> = conditions_matching(*condition, &|_| true)
                 .into_iter()
-                .map(|(name, then)| {
+                .map(|(name, condition)| {
                     (
                         name,
                         Amount::If {
-                            condition,
-                            then: leak(then),
+                            condition: leak(condition),
+                            then,
                             otherwise,
                         },
                     )
                 })
                 .collect();
+            out.extend(amounts(*then).into_iter().map(|(name, then)| {
+                (
+                    name,
+                    Amount::If {
+                        condition,
+                        then: leak(then),
+                        otherwise,
+                    },
+                )
+            }));
             out.extend(amounts(*otherwise).into_iter().map(|(name, otherwise)| {
                 (
                     name,

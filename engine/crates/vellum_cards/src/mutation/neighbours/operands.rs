@@ -6,7 +6,9 @@ use vellum_card::{
 };
 
 mod amounts;
-pub(super) use amounts::{amounts, other_amounts, tallies};
+mod conditions;
+pub(super) use amounts::{amounts, amounts_matching, other_amounts};
+pub(super) use conditions::conditions_matching;
 
 /// The other players a card could have named: "you", "each opponent" and "each player" for
 /// one another, and an object's owner for its controller and the reverse.
@@ -300,23 +302,33 @@ fn sets(which: Objects) -> Neighbours<Objects> {
         }
         // The whole set, the objects the instruction before acted on included.
         Objects::ExceptThose(inner) => vec![("not except those".to_owned(), *inner)],
-        // How many cards it is has no neighbour here: one more or one fewer changes only which
-        // cards a later choice can take, and no generated library puts one there.
         Objects::LibraryTop {
             players: who,
             count,
-        } => players(*who)
-            .into_iter()
-            .map(|(name, p)| {
+        } => {
+            let mut out: Neighbours<Objects> = players(*who)
+                .into_iter()
+                .map(|(name, p)| {
+                    (
+                        name,
+                        Objects::LibraryTop {
+                            players: leak(p),
+                            count,
+                        },
+                    )
+                })
+                .collect();
+            out.extend(amounts(*count).into_iter().map(|(name, count)| {
                 (
                     name,
                     Objects::LibraryTop {
-                        players: leak(p),
-                        count,
+                        players: who,
+                        count: leak(count),
                     },
                 )
-            })
-            .collect(),
+            }));
+            out
+        }
         Objects::DrawnThisTurn(who) => players(*who)
             .into_iter()
             .map(|(name, p)| (name, Objects::DrawnThisTurn(leak(p))))
@@ -381,6 +393,25 @@ fn is_set(which: Objects) -> bool {
             | Objects::Everywhere(_)
             | Objects::Matching(..)
     )
+}
+
+/// The neighbours of `which`, keeping and counting only those accepted by `valid`.
+pub(super) fn objects_matching(
+    which: Objects,
+    valid: &dyn Fn(Objects) -> bool,
+) -> Neighbours<Objects> {
+    let mut found = other_objects(which);
+    found.retain(|&(_, changed)| valid(changed));
+    if found.is_empty() && matches!(which, Objects::This | Objects::Target(_)) {
+        let fallback = Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Types(Types::CREATURE),
+        };
+        if valid(fallback) {
+            found.push(("all creatures".to_owned(), fallback));
+        }
+    }
+    here("Objects", &which, found)
 }
 
 /// The neighbours of the objects an instruction names, as `build` puts each in the

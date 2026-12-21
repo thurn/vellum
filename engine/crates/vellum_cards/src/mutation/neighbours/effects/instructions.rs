@@ -1,6 +1,6 @@
 //! The neighbouring values of a single effect instruction, with its children left alone.
 
-use vellum_card::{Condition, Effect, Objects, Players, Regeneration};
+use vellum_card::{Effect, Objects, Players, Regeneration};
 
 use super::super::continuous::rules;
 use super::super::operands::{
@@ -54,22 +54,10 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             then,
             otherwise,
         } => {
-            if let Condition::Is(Objects::Target(spec), filter) = condition {
-                flow::target_condition(spec, filter, &|condition| Effect::If { condition, then, otherwise }, &mut add);
+            let build = |condition| Effect::If { condition, then, otherwise };
+            for (name, changed) in super::operands::conditions_matching(condition, &|c| super::accepted(build(c))) {
+                add(Kind::EffectCondition, name, build(changed));
             }
-            let negated = match condition {
-                Condition::Not(inner) => *inner,
-                _ => Condition::Not(leak(condition)),
-            };
-            add(
-                Kind::EffectCondition,
-                "condition negated".to_owned(),
-                Effect::If {
-                    condition: negated,
-                    then,
-                    otherwise,
-                },
-            );
         }
         Effect::Reflexive {
             condition,
@@ -284,17 +272,27 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             top_optional,
             rest,
         } => {
-            if let vellum_card::Taken::PutIf { base, condition, instead } = take {
-                add(
-                    Kind::EffectCondition,
-                    "condition negated".to_owned(),
-                    Effect::Dig {
-                        player, look, top, top_optional, rest,
-                        take: vellum_card::Taken::PutIf {
-                            base, condition: flow::negated(condition), instead,
-                        },
-                    },
-                );
+            let with_take = |take| Effect::Dig { player, look, take, top, top_optional, rest };
+            match take {
+                vellum_card::Taken::PutIf { base, condition, instead } => {
+                    let build = |c| with_take(vellum_card::Taken::PutIf { base, condition: leak(c), instead });
+                    for (name, changed) in super::operands::conditions_matching(*condition, &|c| super::accepted(build(c))) {
+                        add(Kind::EffectCondition, name, build(changed));
+                    }
+                }
+                vellum_card::Taken::Choose(choose) => {
+                    let build = |filter| with_take(vellum_card::Taken::Choose(leak(vellum_card::Choose { filter, ..*choose })));
+                    for (name, changed) in super::super::targets::filters_matching(choose.filter, super::super::targets::Scope::Card, &|f| super::accepted(build(f))) {
+                        add(Kind::SearchFilter, name, build(changed));
+                    }
+                }
+                vellum_card::Taken::MayTakeRevealed(filter) => {
+                    let build = |filter| with_take(vellum_card::Taken::MayTakeRevealed(filter));
+                    for (name, changed) in super::super::targets::filters_matching(filter, super::super::targets::Scope::Card, &|f| super::accepted(build(f))) {
+                        add(Kind::SearchFilter, name, build(changed));
+                    }
+                }
+                _ => {}
             }
             player_count(
                 player,
@@ -409,12 +407,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 Objects::LibraryTop { players: owner, .. } if *owner == m.player => chooser(m.player),
                 _ => players(m.player),
             };
-            if let Objects::LibraryTop { players: owner, count } = m.cards {
+            if let Objects::LibraryTop { .. } = m.cards {
                 let from = |cards| Effect::Manifest(vellum_card::Manifest { cards, ..m });
                 objects_of(m.cards, from, &mut add);
-                for (name, count) in amounts(*count) {
-                    add(Kind::Amount, name, from(Objects::LibraryTop { players: owner, count: leak(count) }));
-                }
             }
             for (name, player) in alternatives {
                 add(

@@ -129,7 +129,7 @@ fn ward_can_trigger_without_countering_the_spell_or_asking_for_payment() {
 }
 
 #[test]
-fn negating_the_condition_on_the_number_of_cards_taken_leaves_its_comparisons_alone() {
+fn condition_on_the_number_of_cards_taken_mutates_its_comparisons() {
     use vellum_card::{Condition, Taken};
     let def = card("Flow State");
     assert!(mutants(def).iter().any(|m| {
@@ -152,7 +152,7 @@ fn negating_the_condition_on_the_number_of_cards_taken_leaves_its_comparisons_al
         "{missing:?}"
     );
     assert!(
-        missing.contains(&"ability 0: Condition::Compare".to_owned()),
+        !missing.contains(&"ability 0: Condition::Compare".to_owned()),
         "{missing:?}"
     );
 }

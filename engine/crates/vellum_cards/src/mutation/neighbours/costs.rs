@@ -2,7 +2,7 @@
 
 use vellum_card::{Cost, CostAction, CostPart, ManaCost, Measure, Zone};
 
-use super::{Kind, Neighbours, leak_slice, noted, operands};
+use super::{Kind, Neighbours, leak_slice, noted, operands, targets};
 
 pub(super) fn unsigned(n: u8) -> impl Iterator<Item = u8> {
     [n.checked_sub(1), n.checked_add(1)].into_iter().flatten()
@@ -77,63 +77,32 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::Loyalty(n) => signed(n)
             .map(|value| (value.to_string(), CostPart::Loyalty(value)))
             .collect(),
-        // Blight's neighbours are the N on each side of it and another counter kind.
+        // Blight's neighbours are the N on each side of it, another counter kind, and filter changes.
         CostPart::Chosen(CostAction::PutCounters(kind, n), chosen) => {
-            put_counters(kind, n, false, |kind, n| {
+            let mut out = put_counters(kind, n, false, |kind, n| {
                 CostPart::Chosen(CostAction::PutCounters(kind, n), chosen)
-            })
-        }
-        CostPart::Chosen(action, chosen) => {
-            let (count, measure): (_, fn(u8) -> Measure) = match chosen.measure {
-                Measure::Count(n) => (n, Measure::Count),
-                Measure::TotalPower(n) => (n, Measure::TotalPower),
-                Measure::ForGeneric(n) => (n, Measure::ForGeneric),
-                Measure::CardTypes(n) => (n, Measure::CardTypes),
-                Measure::TotalManaValue(n) => (n, Measure::TotalManaValue),
-                Measure::AtLeast(n) => (n, Measure::AtLeast),
-                // No printed cost has it: convoke's part is the rules', not a face's, and
-                // harmonize's "up to one" is its keyword's.
-                Measure::ForMana | Measure::UpTo(_) => return Vec::new(),
-            };
-            let mut out: Neighbours<_> = unsigned(count)
-                .map(|n| {
-                    (
-                        n.to_string(),
-                        CostPart::Chosen(
-                            action,
-                            vellum_card::Chosen {
-                                measure: measure(n),
-                                ..chosen
-                            },
-                        ),
-                    )
-                })
-                .collect();
-            if chosen.zone == Zone::Battlefield {
-                let other = match action {
-                    CostAction::Tap if matches!(chosen.measure, Measure::Count(_)) => {
-                        Some(CostAction::Sacrifice)
-                    }
-                    CostAction::Sacrifice => Some(CostAction::Tap),
-                    _ => None,
-                };
-                if let Some(other) = other {
-                    out.push((format!("{other:?}"), CostPart::Chosen(other, chosen)));
-                }
-            }
+            });
+            out.extend(chosen_filters(chosen, |chosen| {
+                CostPart::Chosen(CostAction::PutCounters(kind, n), chosen)
+            }));
             out
         }
-        // Craft's materials: how many.
-        CostPart::Materials(chosen) => match chosen.measure {
-            Measure::Count(n) => unsigned(n)
-                .map(|n| {
-                    let measure = Measure::Count(n);
-                    let chosen = vellum_card::Chosen { measure, ..chosen };
-                    (n.to_string(), CostPart::Materials(chosen))
-                })
-                .collect(),
-            _ => Vec::new(),
-        },
+        CostPart::Chosen(action, chosen) => chosen_changes(action, chosen),
+        // Craft's materials: how many and which filter.
+        CostPart::Materials(chosen) => {
+            let mut out: Neighbours<CostPart> = match chosen.measure {
+                Measure::Count(n) => unsigned(n)
+                    .map(|n| {
+                        let measure = Measure::Count(n);
+                        let chosen = vellum_card::Chosen { measure, ..chosen };
+                        (n.to_string(), CostPart::Materials(chosen))
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            out.extend(chosen_filters(chosen, CostPart::Materials));
+            out
+        }
         CostPart::OneOf(options) => {
             let mut out = Vec::new();
             for (index, &option) in options.iter().enumerate() {
@@ -149,6 +118,63 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             out
         }
     }
+}
+
+type MeasureSpec = (u8, fn(u8) -> Measure);
+
+fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours<CostPart> {
+    let mut out = Vec::new();
+    let measure_count: Option<MeasureSpec> = match chosen.measure {
+        Measure::Count(n) => Some((n, Measure::Count)),
+        Measure::TotalPower(n) => Some((n, Measure::TotalPower)),
+        Measure::ForGeneric(n) => Some((n, Measure::ForGeneric)),
+        Measure::CardTypes(n) => Some((n, Measure::CardTypes)),
+        Measure::TotalManaValue(n) => Some((n, Measure::TotalManaValue)),
+        Measure::AtLeast(n) => Some((n, Measure::AtLeast)),
+        // No printed cost has it: convoke's part is the rules', not a face's, and
+        // harmonize's "up to one" is its keyword's.
+        Measure::ForMana | Measure::UpTo(_) => None,
+    };
+    if let Some((count, measure)) = measure_count {
+        out.extend(unsigned(count).map(|n| {
+            (
+                n.to_string(),
+                CostPart::Chosen(
+                    action,
+                    vellum_card::Chosen {
+                        measure: measure(n),
+                        ..chosen
+                    },
+                ),
+            )
+        }));
+        if chosen.zone == Zone::Battlefield {
+            let other = match action {
+                CostAction::Tap if matches!(chosen.measure, Measure::Count(_)) => {
+                    Some(CostAction::Sacrifice)
+                }
+                CostAction::Sacrifice => Some(CostAction::Tap),
+                _ => None,
+            };
+            if let Some(other) = other {
+                out.push((format!("{other:?}"), CostPart::Chosen(other, chosen)));
+            }
+        }
+    }
+    out.extend(chosen_filters(chosen, |chosen| {
+        CostPart::Chosen(action, chosen)
+    }));
+    out
+}
+
+fn chosen_filters(
+    chosen: vellum_card::Chosen,
+    build: impl Fn(vellum_card::Chosen) -> CostPart,
+) -> Neighbours<CostPart> {
+    targets::filters_in(chosen.filter, targets::Scope::for_zone(chosen.zone))
+        .into_iter()
+        .map(|(name, filter)| (name, build(vellum_card::Chosen { filter, ..chosen })))
+        .collect()
 }
 
 fn put_counters(

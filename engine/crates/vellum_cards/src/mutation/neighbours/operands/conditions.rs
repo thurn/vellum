@@ -1,0 +1,294 @@
+//! Neighbouring values of [`Condition`]s: negation and inner operand mutations.
+
+use vellum_card::{Amount, Comparison, Condition, Filter, Objects, Players};
+
+use super::super::targets::{self, Scope};
+use super::super::{Neighbours, here, leak, leak_slice, noted};
+use super::{amounts_matching, chooser_matching, objects_matching};
+
+/// Negation and one-at-a-time inner operand substitutions for `condition`, keeping and
+/// counting only candidates that satisfy `valid`.
+pub(in super::super) fn conditions_matching(
+    condition: Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    let mut out = Vec::new();
+    if !matches!(condition, Condition::Not(_)) {
+        let negated = Condition::Not(leak(condition));
+        if valid(negated) {
+            out.push(("condition negated".to_owned(), negated));
+        }
+    }
+    out.extend(parts_with(condition, &|c| c, valid));
+    here("Condition", &condition, out)
+}
+
+fn build_compound(parts: Vec<Condition>, any: bool) -> Condition {
+    match parts.as_slice() {
+        [one] => *one,
+        _ if any => Condition::Any(leak_slice(parts)),
+        _ => Condition::All(leak_slice(parts)),
+    }
+}
+
+fn parts_with(
+    condition: Condition,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    match condition {
+        Condition::Not(inner) => not_parts(inner, rebuild, valid),
+        Condition::All(parts) => compound_parts(parts, false, rebuild, valid),
+        Condition::Any(parts) => compound_parts(parts, true, rebuild, valid),
+        Condition::Compare(left, cmp, right) => compare_parts(left, cmp, right, rebuild, valid),
+        Condition::Is(which, filter) => is_parts(which, filter, rebuild, valid),
+        Condition::EnteredThisTurn(which) => {
+            object_condition(which, Condition::EnteredThisTurn, rebuild, valid)
+        }
+        Condition::Token(which) => object_condition(which, Condition::Token, rebuild, valid),
+        Condition::OnBattlefield(which) => {
+            object_condition(which, Condition::OnBattlefield, rebuild, valid)
+        }
+        Condition::Cast(which) => object_condition(which, Condition::Cast, rebuild, valid),
+        Condition::Monstrous(which) => {
+            object_condition(which, Condition::Monstrous, rebuild, valid)
+        }
+        Condition::Renowned(which) => object_condition(which, Condition::Renowned, rebuild, valid),
+        Condition::Paired(which) => object_condition(which, Condition::Paired, rebuild, valid),
+        Condition::HasChosenName(which) => {
+            object_condition(which, Condition::HasChosenName, rebuild, valid)
+        }
+        Condition::WasControlledBy(which, who) => {
+            was_controlled_by_parts(which, who, rebuild, valid)
+        }
+        Condition::MeldPair(partner) => {
+            targets::filters_matching(partner, Scope::Battlefield, &|f| {
+                valid(rebuild(Condition::MeldPair(f)))
+            })
+            .into_iter()
+            .map(|(name, f)| (name, Condition::MeldPair(f)))
+            .collect()
+        }
+        _ => player_condition_parts(condition, rebuild, valid),
+    }
+}
+
+fn player_condition_parts(
+    condition: Condition,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    match condition {
+        Condition::During {
+            turn: Some(who),
+            point,
+        } => player_condition(
+            who,
+            |p| Condition::During {
+                turn: Some(p),
+                point,
+            },
+            rebuild,
+            valid,
+        ),
+        Condition::DrewInDrawStep(who) => {
+            player_condition(who, Condition::DrewInDrawStep, rebuild, valid)
+        }
+        Condition::BeenAttackedThisStep(who) => {
+            player_condition(who, Condition::BeenAttackedThisStep, rebuild, valid)
+        }
+        Condition::TurnOf(who) => player_condition(who, Condition::TurnOf, rebuild, valid),
+        Condition::StartingPlayer(who) => {
+            player_condition(who, Condition::StartingPlayer, rebuild, valid)
+        }
+        Condition::Holds(who, designation) => {
+            player_condition(who, |p| Condition::Holds(p, designation), rebuild, valid)
+        }
+        Condition::RingTempted {
+            players: who,
+            at_least,
+        } => player_condition(
+            who,
+            |p| Condition::RingTempted {
+                players: p,
+                at_least,
+            },
+            rebuild,
+            valid,
+        ),
+        Condition::CompletedDungeon(who) => {
+            player_condition(who, Condition::CompletedDungeon, rebuild, valid)
+        }
+        Condition::CompletedDungeonNamed(who, name) => player_condition(
+            who,
+            |p| Condition::CompletedDungeonNamed(p, name),
+            rebuild,
+            valid,
+        ),
+        Condition::CastSpellOfColor(who, colors) => player_condition(
+            who,
+            |p| Condition::CastSpellOfColor(p, colors),
+            rebuild,
+            valid,
+        ),
+        _ => Vec::new(),
+    }
+}
+
+fn not_parts(
+    inner: &'static Condition,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    let mut out = Vec::new();
+    let dropped = valid(rebuild(*inner));
+    if dropped {
+        out.push(("condition negated".to_owned(), *inner));
+    }
+    let inner_rebuild = |c: Condition| rebuild(Condition::Not(leak(c)));
+    let inner_found = parts_with(*inner, &inner_rebuild, valid);
+    noted("Condition", inner, inner_found.len() + usize::from(dropped));
+    for (name, changed) in inner_found {
+        out.push((format!("not {name}"), Condition::Not(leak(changed))));
+    }
+    out
+}
+
+fn compound_parts(
+    parts: &'static [Condition],
+    any: bool,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    let mut out = Vec::new();
+    for (i, &part) in parts.iter().enumerate() {
+        let dropped = if parts.len() > 1 {
+            let mut rest = parts.to_vec();
+            rest.remove(i);
+            let candidate = build_compound(rest, any);
+            valid(rebuild(candidate)).then_some((format!("drop condition {i}"), candidate))
+        } else {
+            None
+        };
+        let inner_rebuild = |changed: Condition| {
+            let mut changed_parts = parts.to_vec();
+            changed_parts[i] = changed;
+            rebuild(build_compound(changed_parts, any))
+        };
+        let mut inner = parts_with(part, &inner_rebuild, valid);
+        if dropped.is_none() && inner.is_empty() && !matches!(part, Condition::Not(_)) {
+            let negated = Condition::Not(leak(part));
+            if valid(inner_rebuild(negated)) {
+                inner.push(("condition negated".to_owned(), negated));
+            }
+        }
+        noted(
+            "Condition",
+            &part,
+            inner.len() + usize::from(dropped.is_some()),
+        );
+        if let Some(item) = dropped {
+            out.push(item);
+        }
+        for (name, changed) in inner {
+            let mut changed_parts = parts.to_vec();
+            changed_parts[i] = changed;
+            out.push((
+                format!("condition {i} {name}"),
+                build_compound(changed_parts, any),
+            ));
+        }
+    }
+    out
+}
+
+fn compare_parts(
+    left: Amount,
+    cmp: Comparison,
+    right: Amount,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    let mut out: Neighbours<Condition> =
+        amounts_matching(left, &|a| valid(rebuild(Condition::Compare(a, cmp, right))))
+            .into_iter()
+            .map(|(name, a)| (name, Condition::Compare(a, cmp, right)))
+            .collect();
+    out.extend(
+        amounts_matching(right, &|a| valid(rebuild(Condition::Compare(left, cmp, a))))
+            .into_iter()
+            .map(|(name, a)| (name, Condition::Compare(left, cmp, a))),
+    );
+    out
+}
+
+fn is_parts(
+    which: Objects,
+    filter: Filter,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    let scope = match which {
+        Objects::Target(spec) => targets::targets()
+            .get(spec.index())
+            .map_or(Scope::Battlefield, |t| Scope::Target(t.kind)),
+        _ => Scope::Battlefield,
+    };
+    let mut out: Neighbours<Condition> =
+        targets::filters_matching(filter, scope, &|f| valid(rebuild(Condition::Is(which, f))))
+            .into_iter()
+            .map(|(name, f)| (name, Condition::Is(which, f)))
+            .collect();
+    out.extend(
+        objects_matching(which, &|o| valid(rebuild(Condition::Is(o, filter))))
+            .into_iter()
+            .map(|(name, o)| (name, Condition::Is(o, filter))),
+    );
+    out
+}
+
+fn was_controlled_by_parts(
+    which: Objects,
+    who: &'static Players,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    let mut out: Neighbours<Condition> = objects_matching(which, &|o| {
+        valid(rebuild(Condition::WasControlledBy(o, who)))
+    })
+    .into_iter()
+    .map(|(name, o)| (name, Condition::WasControlledBy(o, who)))
+    .collect();
+    out.extend(
+        chooser_matching(*who, &|p| {
+            valid(rebuild(Condition::WasControlledBy(which, leak(p))))
+        })
+        .into_iter()
+        .map(|(name, p)| (name, Condition::WasControlledBy(which, leak(p)))),
+    );
+    out
+}
+
+fn object_condition(
+    which: Objects,
+    wrap: impl Fn(Objects) -> Condition,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    objects_matching(which, &|o| valid(rebuild(wrap(o))))
+        .into_iter()
+        .map(|(name, o)| (name, wrap(o)))
+        .collect()
+}
+
+fn player_condition(
+    who: Players,
+    wrap: impl Fn(Players) -> Condition,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    chooser_matching(who, &|p| valid(rebuild(wrap(p))))
+        .into_iter()
+        .map(|(name, p)| (name, wrap(p)))
+        .collect()
+}

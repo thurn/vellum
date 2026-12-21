@@ -145,19 +145,12 @@ fn own_neighbours(
             | AbilityKind::Static
             | AbilityKind::ManaChange => Kind::AbilityCondition,
         };
-        add(
-            "condition",
-            kind,
-            "negated".to_owned(),
-            ability.only_if(leak(Condition::Not(condition))),
-        );
-        let tallies = operands::tallies(*condition);
-        super::record(
-            &format!("{at_ability}, condition"),
-            || super::what("Condition", condition),
-            1 + tallies.len(),
-        );
-        for (name, changed) in tallies {
+        let found = at_node(&format!("{at_ability}, condition"), || {
+            operands::conditions_matching(*condition, &|changed| {
+                valid(ability.only_if(leak(changed)))
+            })
+        });
+        for (name, changed) in found {
             add("condition", kind, name, ability.only_if(leak(changed)));
         }
     }

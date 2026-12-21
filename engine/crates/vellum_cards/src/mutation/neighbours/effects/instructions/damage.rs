@@ -2,7 +2,10 @@
 
 use vellum_card::{Amount, Effect, Filter, Players, PreventSide, Prevention, Recipients};
 
+use super::super::super::leak;
 use super::super::super::operands::{self, objects_in, recipient_players};
+use super::super::super::targets::{Scope, filters_matching};
+use super::super::accepted;
 use super::{Kind, Neighbours, amounts, players};
 
 pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -107,12 +110,21 @@ pub(super) fn preventing(
             );
         }
     }
-    if from.is_some() {
+    if let Some(from_filter) = from {
         add(
             Kind::PreventionSource,
             "from any source".to_owned(),
             prevent(to, prevention, None, side, combat_only),
         );
+        for (name, changed) in filters_matching(*from_filter, Scope::Battlefield, &|f| {
+            accepted(prevent(to, prevention, Some(leak(f)), side, combat_only))
+        }) {
+            add(
+                Kind::PreventionSource,
+                name,
+                prevent(to, prevention, Some(leak(changed)), side, combat_only),
+            );
+        }
     }
 }
 

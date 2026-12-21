@@ -4,11 +4,24 @@ use vellum_card::{Effect, Filter};
 
 use super::super::super::Kind;
 use super::super::super::operands::amounts;
+use super::super::super::targets::{Scope, filters_matching};
+use super::super::accepted;
 
 pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
         Effect::Wish { filter } => {
-            if filter != Filter::Any {
+            let mut saw_any = false;
+            for (name, changed) in filters_matching(filter, Scope::Card, &|f| {
+                accepted(vellum_card::prelude::wish(f))
+            }) {
+                saw_any |= changed == Filter::Any;
+                add(
+                    Kind::SearchFilter,
+                    name,
+                    vellum_card::prelude::wish(changed),
+                );
+            }
+            if filter != Filter::Any && !saw_any {
                 add(
                     Kind::SearchFilter,
                     "filter Filter::Any".to_owned(),
@@ -22,30 +35,28 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             count,
             found,
         } => {
-            super::super::noted("Filter", &filter, usize::from(filter != Filter::Any));
-            if filter != Filter::Any {
+            let with = |filter, count| Effect::Search {
+                player,
+                filter,
+                count,
+                found,
+            };
+            let mut saw_any = false;
+            for (name, changed) in
+                filters_matching(filter, Scope::Card, &|f| accepted(with(f, count)))
+            {
+                saw_any |= changed == Filter::Any;
+                add(Kind::SearchFilter, name, with(changed, count));
+            }
+            if filter != Filter::Any && !saw_any {
                 add(
                     Kind::SearchFilter,
                     "filter Filter::Any".to_owned(),
-                    Effect::Search {
-                        player,
-                        filter: Filter::Any,
-                        count,
-                        found,
-                    },
+                    with(Filter::Any, count),
                 );
             }
             for (name, count) in amounts(count) {
-                add(
-                    Kind::Amount,
-                    name,
-                    Effect::Search {
-                        player,
-                        filter,
-                        count,
-                        found,
-                    },
-                );
+                add(Kind::Amount, name, with(filter, count));
             }
         }
         Effect::SearchZones {
@@ -64,7 +75,14 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                 count,
                 found,
             };
-            if filter != Filter::Any {
+            let mut saw_any = false;
+            for (name, changed) in
+                filters_matching(filter, Scope::Card, &|f| accepted(with(f, count)))
+            {
+                saw_any |= changed == Filter::Any;
+                add(Kind::SearchFilter, name, with(changed, count));
+            }
+            if filter != Filter::Any && !saw_any {
                 add(
                     Kind::SearchFilter,
                     "filter Filter::Any".to_owned(),

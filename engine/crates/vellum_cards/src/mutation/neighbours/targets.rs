@@ -106,10 +106,6 @@ pub(super) fn filters(
 ) -> Neighbours<Filter> {
     let scope = Scope::Target(spec.kind);
     at(node, || match spec.kind {
-        // "Target opponent" for "target player". "Target player" for "target opponent" is
-        // wider, and "you" is no target a card names, so the player inside "opponent" has no
-        // neighbour.
-        TargetKind::Player if spec.filter != Filter::Any => Vec::new(),
         // An ability on the stack has no characteristics the filter of a card could name.
         kind if kind.abilities().is_some() && !kind.spells() => Vec::new(),
         _ => parts_with(spec.filter, scope, node, &|f| f, valid),
@@ -358,20 +354,25 @@ fn compound_parts(
     };
     let mut out = Vec::new();
     for (i, &part) in parts.iter().enumerate() {
-        let dropped = if any_of {
+        let drop_part = || {
+            if parts.len() <= 1 {
+                return None;
+            }
             let mut rest = parts.to_vec();
             rest.remove(i);
             let candidate = build(rest);
             valid(rebuild(candidate)).then_some((format!("drop filter part {i}"), candidate))
-        } else {
-            None
         };
+        let mut dropped = if any_of { drop_part() } else { None };
         let inner_rebuild = |changed: Filter| {
             let mut changed_parts = parts.to_vec();
             changed_parts[i] = changed;
             rebuild(build(changed_parts))
         };
         let inner = parts_with(part, scope, node, &inner_rebuild, valid);
+        if !any_of && inner.is_empty() {
+            dropped = drop_part();
+        }
         record(
             node,
             || what("Filter", &part),
@@ -400,15 +401,11 @@ fn not_parts(
     if valid(rebuild(*inner)) {
         out.push(("drop not".to_owned(), *inner));
     }
-    // On a target filter, narrowing a leaf inside "non-" widens the target filter, so only
-    // "drop not" makes a chosen target illegal.
-    if matches!(scope, Scope::Target(_)) {
+    // On a target filter, narrowing a leaf inside "non-" widens the target filter, so prefer
+    // "drop not" when valid; fall back to mutating the inner filter if dropping "not" is rejected.
+    if matches!(scope, Scope::Target(_)) && !out.is_empty() {
         inner.walk(&mut |part| {
-            record(
-                node,
-                || super::node_what(part),
-                usize::from(!out.is_empty()),
-            );
+            record(node, || super::node_what(part), 1);
         });
         return out;
     }

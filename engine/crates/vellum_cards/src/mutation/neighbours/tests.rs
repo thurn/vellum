@@ -6,6 +6,7 @@ use super::{lines, mutants, unmutated, unmutated_except};
 use crate::CARDS;
 use crate::mutation::{cards_with_mutant, result};
 
+mod filters;
 mod instructions;
 mod modes;
 
@@ -567,8 +568,8 @@ fn any_filter_narrows_to_creatures_where_distinguishable() {
     );
 }
 
-/// A compound filter with a repeated leaf kind preserves a genuine zero on the second
-/// occurrence even when the first occurrence has a valid mutant.
+/// Dropping an unmutated leaf from `Filter::All` mutates that leaf's `Filter` site while still
+/// reporting the unmutated inner `Players::MostLife` operand.
 #[test]
 fn repeated_filter_leaf_preserves_genuine_zero() {
     use vellum_card::{Ability, Face, Filter, Regeneration, Zone};
@@ -604,9 +605,19 @@ fn repeated_filter_leaf_preserves_genuine_zero() {
             ..
         })
     )));
+    assert!(mutants(def).iter().any(|m| matches!(
+        m.def.faces[0].abilities[0].body(),
+        Behavior::Data(Effect::Destroy {
+            objects: Objects::All {
+                filter: Filter::Whose(Players::You),
+                ..
+            },
+            ..
+        })
+    )));
     let found = unmutated(def);
     assert!(
-        found.contains(&"ability 0: Filter::Whose".to_owned()),
+        !found.contains(&"ability 0: Filter::Whose".to_owned()),
         "{found:?}"
     );
     assert!(
