@@ -162,6 +162,10 @@ impl Draw for Screen {
         Some(&mut self.renderer)
     }
 
+    fn gpu_sequence(&self) -> Option<u64> {
+        (self.gpu.is_some() && matches!(self.output, Output::Surface(_))).then_some(self.drawn)
+    }
+
     fn drawable(&self) -> Option<u64> {
         self.drawable
     }

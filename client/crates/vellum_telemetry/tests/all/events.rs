@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 use vellum_telemetry::facts::KEYS;
-use vellum_telemetry::{Consent, Event, State, Telemetry};
+use vellum_telemetry::{Consent, Event, FrameBreakdown, State, Telemetry};
 
 use crate::harness::{COMMIT, PATIENCE, answer, data_dir, settle, start, stub};
 
@@ -172,6 +172,7 @@ fn match_started_and_game_finished_omit_none_properties() {
         turns: 8,
         duration_s: 12.5,
         frame_ms: None,
+        breakdown: FrameBreakdown::default(),
         late_frames: Some(0),
         present_gap_ms: None,
         input_lag_ms: None,
@@ -193,6 +194,11 @@ fn match_started_and_game_finished_omit_none_properties() {
     assert_eq!(finished["late_frames"], 0);
     for absent in [
         "frame_ms",
+        "client_ms",
+        "waited_ms",
+        "encoded_ms",
+        "gpu_ms",
+        "gpu_passes_ms",
         "present_gap_ms",
         "input_lag_ms",
         "decision_thinking_ms",

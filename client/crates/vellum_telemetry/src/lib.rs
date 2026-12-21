@@ -47,7 +47,7 @@ use crate::consent::LiveConsent;
 pub use crate::constants::Urls;
 use crate::constants::{BATCH_EVENTS, BATCH_INTERVAL, FIRST_DELAY, MAX_DELAY};
 pub use crate::crash::{CrashReports, Reporter};
-pub use crate::event::{Event, FIRST_HOUR_TENTHS};
+pub use crate::event::{Event, FIRST_HOUR_TENTHS, FrameBreakdown};
 pub use crate::facts::Facts;
 pub use crate::identity::InstallId;
 pub use crate::journal::{Journal, Level};

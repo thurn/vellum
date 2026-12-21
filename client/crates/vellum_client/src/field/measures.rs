@@ -6,11 +6,16 @@
 
 use app_client::Input;
 use serde::Serialize;
+use vellum_host::timing::GpuTiming;
 use vellum_host::{Reached, Ticked};
 use vellum_session::SessionId;
 use vellum_session::protocol::Status;
+use vellum_telemetry::FrameBreakdown;
 
 use crate::frame_log::FrameLog;
+
+mod breakdown;
+pub(crate) use breakdown::{FrameBreakdownTimes, GPU_HISTORY};
 
 /// The width of one bucket of frame times, in nanoseconds: a tenth of a millisecond.
 const BUCKET: u64 = 100_000;
@@ -40,6 +45,8 @@ pub struct GameMeasures {
     /// any wait for a drawable. A percentile is the lower edge of its tenth-of-a-millisecond
     /// bucket. `None` for a game of fewer than ten frames.
     pub frame_ms: Option<Percentiles>,
+    #[serde(flatten)]
+    pub breakdown: FrameBreakdown,
     /// The frames that came late against the rate the host asked for (`FrameLog::is_late`).
     pub late_frames: u64,
     /// The time between two frames reaching the display, drawn one after the other
@@ -70,6 +77,7 @@ pub struct Summary {
     /// `game` for a game that did not finish, `menus` for the frames drawn outside a game.
     pub screen: &'static str,
     pub frame_ms: Option<Percentiles>,
+    pub breakdown: FrameBreakdown,
     pub late_frames: u64,
     pub present_gap_ms: Option<Percentiles>,
     pub peak_memory_bytes: Option<u64>,
@@ -105,43 +113,66 @@ impl Stretch {
 /// Frame times counted in tenth-of-a-millisecond buckets. The buckets are made at the first
 /// frame recorded, so that recording a frame after that allocates nothing.
 #[derive(Default)]
-pub struct FrameTimes {
-    counts: Option<Box<[u32; BUCKETS]>>,
-    frames: u64,
-    slowest_ns: u64,
-}
+pub struct FrameTimes(Option<Box<Histogram>>);
 
 impl FrameTimes {
+    fn prepare(&mut self) -> &mut Histogram {
+        self.0.get_or_insert_default()
+    }
+
     /// Counts a frame that took `ns` nanoseconds.
     pub fn record(&mut self, ns: u64) {
-        let counts = self.counts.get_or_insert_with(|| Box::new([0; BUCKETS]));
-        let bucket = usize::try_from(ns / BUCKET).unwrap_or(usize::MAX);
-        let count = &mut counts[bucket.min(BUCKETS - 1)];
-        *count = count.saturating_add(1);
-        self.frames += 1;
-        self.slowest_ns = self.slowest_ns.max(ns);
+        self.prepare().record(ns);
     }
 
     /// Forgets every frame counted, keeping the buckets.
     pub fn reset(&mut self) {
-        if let Some(counts) = &mut self.counts {
-            counts.fill(0);
+        if let Some(histogram) = &mut self.0 {
+            **histogram = Histogram::default();
         }
-        self.frames = 0;
-        self.slowest_ns = 0;
     }
 
     /// The percentiles of the frames counted, or `None` for fewer than ten.
     #[must_use]
     pub fn percentiles(&self) -> Option<Percentiles> {
-        let counts = self
-            .counts
-            .as_ref()
-            .filter(|_| self.frames >= FEWEST_FRAMES)?;
+        self.0.as_ref()?.percentiles(FEWEST_FRAMES)
+    }
+}
+
+struct Histogram {
+    counts: [u32; BUCKETS],
+    frames: u64,
+    slowest_ns: u64,
+}
+
+impl Default for Histogram {
+    fn default() -> Self {
+        Self {
+            counts: [0; BUCKETS],
+            frames: 0,
+            slowest_ns: 0,
+        }
+    }
+}
+
+impl Histogram {
+    fn record(&mut self, ns: u64) {
+        let bucket = usize::try_from(ns / BUCKET).unwrap_or(usize::MAX);
+        let count = &mut self.counts[bucket.min(BUCKETS - 1)];
+        *count = count.saturating_add(1);
+        self.frames += 1;
+        self.slowest_ns = self.slowest_ns.max(ns);
+    }
+
+    fn percentiles(&self, fewest: u64) -> Option<Percentiles> {
+        if self.frames < fewest {
+            return None;
+        }
         let at = |q: f64| {
             let rank = ((self.frames as f64 * q).ceil() as u64).max(1);
             let mut seen = 0;
-            let bucket = counts
+            let bucket = self
+                .counts
                 .iter()
                 .position(|&count| {
                     seen += u64::from(count);
@@ -185,6 +216,9 @@ pub struct Measures {
     /// The game the counts are for: the session of the latest view or AI decision.
     session: Option<SessionId>,
     frames: FrameTimes,
+    breakdown: FrameBreakdownTimes,
+    /// Recent GPU submissions and whether they drew a game. Completions arrive on later ticks.
+    gpu_frames: [Option<(u64, bool)>; GPU_HISTORY],
     late_frames: u64,
     gaps: FrameTimes,
     lags: FrameTimes,
@@ -199,6 +233,7 @@ pub struct Measures {
     in_game: bool,
     game_stretch: Stretch,
     menus_frames: FrameTimes,
+    menus_breakdown: FrameBreakdownTimes,
     menus_late: u64,
     menus_gaps: FrameTimes,
     menus_stretch: Stretch,
@@ -210,16 +245,50 @@ impl Measures {
     /// Counts a frame the host drew: its time, from `Client::frame` through any wait for a
     /// drawable to its encoding and presenting, and whether it came late.
     pub fn frame(&mut self, ticked: &Ticked) {
+        if self.frames.0.is_none() {
+            self.frames.prepare();
+            self.menus_frames.prepare();
+            self.breakdown.prepare();
+            self.menus_breakdown.prepare();
+        }
+        if let Some(sequence) = ticked.gpu_sequence {
+            self.gpu_frames[sequence as usize % GPU_HISTORY] = Some((sequence, self.in_game));
+        }
         let drawn = ticked.shown.map_or(0, |shown| shown.waited + shown.work());
         let late = u64::from(FrameLog::is_late(ticked));
         if self.in_game {
             self.frames.record(ticked.client + drawn);
+            self.breakdown.frame(ticked);
             self.late_frames += late;
             self.game_stretch.frame(ticked.tick);
         } else {
             self.menus_frames.record(ticked.client + drawn);
+            self.menus_breakdown.frame(ticked);
             self.menus_late += late;
             self.menus_stretch.frame(ticked.tick);
+        }
+    }
+
+    /// Counts a completion for the game or menus that submitted it, if still being measured.
+    pub fn gpu(&mut self, gpu: &GpuTiming) {
+        let slot = &mut self.gpu_frames[gpu.sequence as usize % GPU_HISTORY];
+        if let Some((sequence, in_game)) = *slot
+            && sequence == gpu.sequence
+        {
+            *slot = None;
+            if in_game {
+                self.breakdown.gpu(gpu);
+            } else {
+                self.menus_breakdown.gpu(gpu);
+            }
+        }
+    }
+
+    fn clear_gpu_frames(&mut self, in_game: bool) {
+        for slot in &mut self.gpu_frames {
+            if slot.is_some_and(|(_, game)| game == in_game) {
+                *slot = None;
+            }
         }
     }
 
@@ -304,6 +373,8 @@ impl Measures {
 
     fn clear_game(&mut self) {
         self.frames.reset();
+        self.breakdown.reset();
+        self.clear_gpu_frames(true);
         self.late_frames = 0;
         self.gaps.reset();
         self.lags.reset();
@@ -340,6 +411,7 @@ impl Measures {
             Summary {
                 screen,
                 frame_ms: self.frames.percentiles(),
+                breakdown: self.breakdown.summary(),
                 late_frames: self.late_frames,
                 present_gap_ms: self.gaps.percentiles(),
                 peak_memory_bytes: peak,
@@ -349,6 +421,7 @@ impl Measures {
             Summary {
                 screen,
                 frame_ms: self.menus_frames.percentiles(),
+                breakdown: self.menus_breakdown.summary(),
                 late_frames: self.menus_late,
                 present_gap_ms: self.menus_gaps.percentiles(),
                 peak_memory_bytes: peak,
@@ -357,12 +430,16 @@ impl Measures {
         };
         if game {
             self.frames.reset();
+            self.breakdown.reset();
+            self.clear_gpu_frames(true);
             self.late_frames = 0;
             self.gaps.reset();
             self.lags.reset();
             self.game_stretch.clear();
         } else {
             self.menus_frames.reset();
+            self.menus_breakdown.reset();
+            self.clear_gpu_frames(false);
             self.menus_late = 0;
             self.menus_gaps.reset();
             self.menus_stretch.clear();
@@ -380,6 +457,7 @@ impl Measures {
     pub fn game_over(&mut self, peak_memory_bytes: Option<u64>) -> &GameMeasures {
         let measures = GameMeasures {
             frame_ms: self.frames.percentiles(),
+            breakdown: self.breakdown.summary(),
             late_frames: self.late_frames,
             present_gap_ms: self.gaps.percentiles(),
             input_lag_ms: self.lags.percentiles(),
@@ -466,6 +544,7 @@ mod tests {
                 encoded: ms * MS / 4,
                 presented: 0,
             }),
+            gpu_sequence: None,
             assets_idle: false,
             hz: 60.0,
             step: None,
@@ -583,13 +662,67 @@ mod tests {
         assert_eq!((game.peak_memory_bytes, game.first_frame_ms), (None, None));
     }
 
+    fn gpu(sequence: u64) -> GpuTiming {
+        GpuTiming {
+            sequence,
+            submit_ns: 0,
+            observed_ns: 0,
+            main_pass_gpu_ns: Some(MS),
+            main_pass_sampled: true,
+            pass_gpu_ns: [Some(MS); vellum_render::GpuPass::COUNT],
+            total_gpu_ns: Some(vellum_render::GpuPass::COUNT as u64 * MS),
+        }
+    }
+
+    #[test]
+    fn gpu_completions_follow_the_submitting_screen_and_expire_when_it_is_reported() {
+        let mut measures = Measures::default();
+        let frame = |sequence| Ticked {
+            gpu_sequence: Some(sequence),
+            tick: sequence * 31 * 1000 * MS,
+            ..ticked(4, 16 * MS)
+        };
+        measures.frame(&frame(0));
+        measures.frame(&frame(1));
+        measures.set_in_game(true);
+        measures.gpu(&gpu(0));
+        measures.frame(&frame(2));
+        measures.gpu(&gpu(2));
+
+        let menus = measures.summary("menus", None).unwrap();
+        assert_eq!(menus.breakdown.gpu_ms, Some([6.0; 3]));
+        assert_eq!(
+            menus.breakdown.gpu_passes_ms.unwrap()["panel_blur"],
+            [1.0; 2]
+        );
+        assert_eq!(measures.game_over(None).breakdown.gpu_ms, Some([6.0; 3]));
+
+        // This completion arrived after its menu stretch was reported.
+        measures.gpu(&gpu(1));
+        measures.set_in_game(false);
+        measures.frame(&frame(3));
+        measures.frame(&frame(4));
+        let menus = measures.summary("menus", None).unwrap();
+        assert_eq!(menus.breakdown.gpu_ms, None);
+        assert_eq!(menus.breakdown.gpu_passes_ms, None);
+    }
+
     #[test]
     fn recording_a_frame_allocates_nothing_after_the_first() {
         let mut measures = Measures::default();
         measures.frame(&ticked(4, 16 * MS));
         COUNTING.with(|c| c.set(true));
-        for ms in 0..2000 {
-            measures.frame(&ticked(ms % 300, 16 * MS));
+        for sequence in 0..2000 {
+            measures.set_in_game(sequence % 2 == 0);
+            measures.frame(&Ticked {
+                gpu_sequence: Some(sequence),
+                ..ticked(sequence % 300, 16 * MS)
+            });
+            // The first GPU result can arrive after any number of frames, and a pass can
+            // appear for the first time after other passes have already been measured.
+            let mut gpu = gpu(sequence);
+            gpu.pass_gpu_ns[0] = (sequence > 10).then_some(MS);
+            measures.gpu(&gpu);
         }
         COUNTING.with(|c| c.set(false));
         assert_eq!(ALLOCATIONS.with(Cell::get), 0);

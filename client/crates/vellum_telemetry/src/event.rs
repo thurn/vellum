@@ -11,11 +11,31 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 /// Sixty minutes of matches, in the tenths of a minute that [`crate::State`] counts.
 pub const FIRST_HOUR_TENTHS: u64 = 600;
+
+/// Timing percentiles for the frame stages, in milliseconds.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+pub struct FrameBreakdown {
+    /// The 50th, 95th and 99th percentiles of time inside `Client::frame`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_ms: Option<[f64; 3]>,
+    /// The same percentiles of time waiting for a drawable.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waited_ms: Option<[f64; 3]>,
+    /// The same percentiles of CPU time encoding, submitting and presenting.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub encoded_ms: Option<[f64; 3]>,
+    /// The same percentiles of summed render pass durations on the GPU.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gpu_ms: Option<[f64; 3]>,
+    /// The 50th and 95th percentiles for each render pass with GPU samples.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gpu_passes_ms: Option<BTreeMap<String, [f64; 2]>>,
+}
 
 /// One analytics event. Its name is the variant's name in `snake_case`, and its fields are its
 /// properties besides the common ones.
@@ -82,6 +102,8 @@ pub enum Event {
         /// Frame times' 50th, 95th and 99th percentiles, in milliseconds.
         #[serde(skip_serializing_if = "Option::is_none")]
         frame_ms: Option<[f64; 3]>,
+        #[serde(flatten)]
+        breakdown: FrameBreakdown,
         #[serde(skip_serializing_if = "Option::is_none")]
         late_frames: Option<u64>,
         /// The time between two frames reaching the display: 50th, 95th and 99th percentiles
@@ -120,6 +142,8 @@ pub enum Event {
         /// Frame times' 50th, 95th and 99th percentiles, in milliseconds, as on `game_finished`.
         #[serde(skip_serializing_if = "Option::is_none")]
         frame_ms: Option<[f64; 3]>,
+        #[serde(flatten)]
+        breakdown: FrameBreakdown,
         late_frames: u64,
         /// The time between two frames reaching the display: 50th, 95th and 99th percentiles
         /// and the longest, in milliseconds (`present_gap_ms` on `game_finished`).

@@ -27,12 +27,13 @@
 //! and sends each line to a thread of the log's own, which writes it.
 
 use kit_ui::input::Input as DeviceInput;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
+use crate::field::FrameBreakdownTimes;
 use crate::frame_trace::{Reason, Trace, Window};
 pub use crate::frame_writer::Attachment;
 use crate::frame_writer::{self, Message};
@@ -42,8 +43,9 @@ use kit_frame::frame::SoundId;
 use kit_ui::input::{Lifecycle, PointerPhase};
 use serde::{Deserialize, Serialize};
 use vellum_host::rate::Step;
-use vellum_host::timing::{FrameTiming, PacingChange, Timing};
+use vellum_host::timing::{FrameTiming, PacingChange};
 use vellum_host::{Handle, Ticked};
+use vellum_telemetry::FrameBreakdown;
 
 pub use crate::tier::Tiered;
 
@@ -108,7 +110,8 @@ pub struct Late {
     pub client_ms: f64,
     /// Encoding and submitting its GPU commands, and presenting.
     pub encoded_ms: f64,
-    /// The GPU's time, where it was measured. No host measures it yet.
+    /// The sum of the frame's measured GPU pass durations.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub gpu_ms: Option<f64>,
     /// The verbs of the script playing.
     pub verbs: Vec<String>,
@@ -153,6 +156,8 @@ pub struct Stepped {
 /// The last line: what the run did.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Summary {
+    #[serde(flatten)]
+    pub breakdown: FrameBreakdown,
     /// How long the run lasted from when the host opened, in seconds.
     pub seconds: f64,
     /// Frames drawn. The host draws only on display ticks, one at most per tick.
@@ -268,7 +273,7 @@ pub enum Line {
     FirstShownMs(f64),
     /// The first presentation after resume, or any presentation while suspended.
     LifecycleShownMs(f64),
-    Summary(Summary),
+    Summary(Box<Summary>),
     Input(Inputted),
     Tier(Tiered),
     TimingWindow(Window),
@@ -314,8 +319,11 @@ pub struct FrameLog {
     held: bool,
     /// How long after `created` the next summary is due.
     next_summary: Duration,
-    /// A late frame waiting for its timing record, which the host notes after the frame.
-    pending: Option<Box<Late>>,
+    /// The late frame waiting for its desktop timing record.
+    pending: Option<timing::PendingLate>,
+    /// Late frames waiting for a GPU completion, in submission order.
+    awaiting_gpu: VecDeque<(u64, Box<Late>)>,
+    breakdown: FrameBreakdownTimes,
     /// The summary written when the run ended, once it has.
     exited: Option<Summary>,
     /// How many shown frames waited for a drawable for each tenth of a millisecond, made once
@@ -357,6 +365,8 @@ impl FrameLog {
             held: false,
             next_summary: SUMMARY_EVERY,
             pending: None,
+            awaiting_gpu: VecDeque::new(),
+            breakdown: FrameBreakdownTimes::default(),
             exited: None,
             waits: Box::new([0; WAIT_BUCKETS]),
             sounds: vec![0; NAMES.len()].into_boxed_slice(),
@@ -376,51 +386,6 @@ impl FrameLog {
     /// `epoch`.
     pub fn start_trace(&mut self, epoch: Instant) {
         self.trace = Some(Trace::new(epoch));
-    }
-
-    /// Records one of the host's timing records. A frame's record completes the late line
-    /// `frame` held back for it.
-    pub fn timing(&mut self, event: &Timing) {
-        if let Timing::Change(change) = event {
-            self.send(Line::PacingChange(*change));
-        }
-        if let Timing::Frame(frame) = event
-            && frame.cpu.is_some()
-            && frame
-                .tick
-                .target_ns
-                .is_some_and(|target| i64::try_from(frame.finished_ns).unwrap_or(i64::MAX) > target)
-        {
-            self.summary.missed_target += 1;
-            if self.held {
-                self.summary.dragging.missed_target += 1;
-            }
-        }
-        let Some(trace) = &mut self.trace else {
-            return;
-        };
-        let mut windows = [trace.record(event), None];
-        let mut late = None;
-        if let Timing::Frame(frame) = event
-            && let Some(mut line) = self.pending.take()
-        {
-            (line.previous, line.frame) = trace.last_two_frames();
-            windows[1] = trace.late(frame.finished_ns);
-            late = Some(line);
-        }
-        for window in windows.into_iter().flatten() {
-            self.send(Line::TimingWindow(window));
-        }
-        if let Some(late) = late {
-            self.send(Line::Late(late));
-        }
-    }
-
-    /// Writes the late line still waiting for its timing record without one.
-    fn send_pending(&mut self) {
-        if let Some(late) = self.pending.take() {
-            self.send(Line::Late(late));
-        }
     }
 
     pub(crate) fn freeze_trace(&mut self) {
@@ -455,10 +420,12 @@ impl FrameLog {
         let now = Instant::now();
         self.last_frame = Some(now);
         self.send_pending();
+        self.expire_late(ticked.gpu_sequence);
         if now.duration_since(self.created) >= self.next_summary {
             self.next_summary += SUMMARY_EVERY;
             self.summarize();
         }
+        self.breakdown.frame(ticked);
         let late = Self::is_late(ticked);
         self.count_rate(ticked, late);
         self.count_drag(late);
@@ -545,12 +512,7 @@ impl FrameLog {
             frame: None,
             previous: None,
         });
-        // With a trace, the line waits for the frame's timing record, which comes next.
-        if self.trace.is_some() {
-            self.pending = Some(late);
-        } else {
-            self.send(Line::Late(late));
-        }
+        self.late(late, ticked.gpu_sequence);
     }
 
     /// Counts a frame drawn while a pointer button was held.
@@ -679,11 +641,12 @@ impl FrameLog {
     /// Writes a summary while keeping the log open for input after the replay ends.
     pub fn summarize(&mut self) {
         let summary = self.summary();
-        self.send(Line::Summary(summary));
+        self.send(Line::Summary(Box::new(summary)));
     }
 
     fn summary(&mut self) -> Summary {
         self.summary.seconds = self.created.elapsed().as_secs_f64();
+        self.summary.breakdown = self.breakdown.summary();
         let worst = self.summary.worst_wait_ms;
         self.summary.median_wait_ms = percentile(&self.waits[..], 0.5).min(worst);
         self.summary.p95_wait_ms = percentile(&self.waits[..], 0.95).min(worst);
@@ -701,14 +664,14 @@ impl FrameLog {
         if self.exited.is_some() {
             return;
         }
-        self.send_pending();
+        self.flush_late();
         if let Some(trace) = &self.trace
             && let Some(window) = trace.capture(Reason::Exit, trace.now())
         {
             self.send(Line::TimingWindow(window));
         }
         let summary = self.summary();
-        self.send(Line::Summary(summary.clone()));
+        self.send(Line::Summary(Box::new(summary.clone())));
         self.exited = Some(summary);
         let (written, complete) = channel();
         let _ = self.lines.send(Message::Written(written));
@@ -744,6 +707,7 @@ impl Drop for FrameLog {
     /// Waits for the writer to write the lines already sent and end, as `finish` does, for a
     /// log the host drops without finishing.
     fn drop(&mut self) {
+        self.flush_late();
         let _ = self.close();
     }
 }
@@ -767,6 +731,7 @@ fn percentile(waits: &[u32], q: f64) -> f64 {
 }
 
 mod input;
+mod timing;
 pub use input::{InputLine, Inputted};
 mod read;
 pub use read::read;

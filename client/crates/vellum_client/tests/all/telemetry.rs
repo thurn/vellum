@@ -15,7 +15,7 @@ use vellum_client::field::{GameMeasures, Percentiles};
 use vellum_protocol::StartRequest;
 use vellum_session::SessionId;
 use vellum_session::protocol::{LossReason, OutcomeView, Side, Stall};
-use vellum_telemetry::{Urls, identity};
+use vellum_telemetry::{FrameBreakdown, Urls, identity};
 
 /// A fresh data folder, removed when the guard drops.
 pub(super) struct DataDir(pub(super) PathBuf);
@@ -487,6 +487,7 @@ fn game_finished_sends_measures_errors_and_game_id() {
             p99: 12.3,
             max: 16.0,
         }),
+        breakdown: FrameBreakdown::default(),
         late_frames: 3,
         present_gap_ms: Some(Percentiles {
             p50: 8.3,
@@ -557,6 +558,7 @@ fn game_finished_omits_missing_fields_and_reports_outcomes() {
 
     let sparse = GameMeasures {
         frame_ms: None,
+        breakdown: FrameBreakdown::default(),
         late_frames: 0,
         present_gap_ms: None,
         input_lag_ms: None,

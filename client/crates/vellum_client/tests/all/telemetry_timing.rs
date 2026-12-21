@@ -13,7 +13,8 @@ use kit_ui::input::{
 };
 use vellum_client::app::telemetry::{Hooks, Reason, overlay_shown};
 use vellum_client::field::Measures;
-use vellum_host::Ticked;
+use vellum_host::timing::GpuTiming;
+use vellum_host::{Shown, Ticked};
 use vellum_protocol::GameUpdate;
 use vellum_protocol::ipc::ChooseRequest;
 use vellum_protocol::prompt::{ButtonId, Click, ClickReply, ClickRequest, Purpose, ShapeBody};
@@ -21,7 +22,7 @@ use vellum_session::SessionId;
 use vellum_session::protocol::{
     CandidateIndex, DecisionId, DecisionView, Kind as DecisionKind, OutcomeView, Status,
 };
-use vellum_telemetry::{Clock, Event, FakeClock, State};
+use vellum_telemetry::{Clock, Event, FakeClock, FrameBreakdown, State};
 
 use super::telemetry::{data_dir, events_named, logs_on, unreachable};
 
@@ -64,6 +65,7 @@ fn dummy_tick() -> Ticked {
         since_last: None,
         client: 0,
         shown: None,
+        gpu_sequence: None,
         assets_idle: false,
         hz: 60.0,
         step: None,
@@ -698,13 +700,36 @@ fn leaving_a_match_after_thirty_seconds_sends_a_game_summary() {
     assert_eq!(sent[0]["seconds"], 39.5);
     assert_eq!(sent[0]["frame_ms"], serde_json::json!([4.0, 4.0, 4.0]));
     assert_eq!(sent[0]["late_frames"], 0);
+    assert_eq!(sent[0]["client_ms"], serde_json::json!([4.0, 4.0, 4.0]));
+    assert!(!sent[0].contains_key("waited_ms"));
+    assert!(!sent[0].contains_key("gpu_ms"));
 }
 
 #[test]
-fn a_game_that_finishes_is_not_summarized_again() {
+fn a_game_that_finishes_reports_gpu_samples_and_is_not_summarized_again() {
+    let data = data_dir("summary-finished");
+    let mut hooks = Hooks::start(data.0.clone(), Some(&logs_on()), unreachable());
     let mut measures = Measures::default();
     measures.input(&view_update(SessionId(1), Status::Playing));
     draw(&mut measures, 0, 40);
+    measures.frame(&Ticked {
+        gpu_sequence: Some(1),
+        shown: Some(Shown {
+            waited: 2_000_000,
+            encoded: 3_000_000,
+            presented: 0,
+        }),
+        ..tick_at(40.0)
+    });
+    measures.gpu(&GpuTiming {
+        sequence: 1,
+        submit_ns: 0,
+        observed_ns: 0,
+        main_pass_gpu_ns: Some(4_000_000),
+        main_pass_sampled: true,
+        pass_gpu_ns: [None, Some(4_000_000), Some(1_000_000), None, None, None],
+        total_gpu_ns: Some(5_000_000),
+    });
     measures.input(&view_update(
         SessionId(1),
         Status::Over {
@@ -712,7 +737,18 @@ fn a_game_that_finishes_is_not_summarized_again() {
         },
     ));
     assert!(measures.take_left().is_none());
-    measures.game_over(None);
+    let finished = measures.game_over(None);
+    hooks.game_over(SessionId(1), &OutcomeView::Draw, 4, Some(finished), 0);
+    let sent = events_named(&hooks, "game_finished");
+    assert_eq!(sent[0]["waited_ms"], serde_json::json!([2.0, 2.0, 2.0]));
+    assert_eq!(sent[0]["encoded_ms"], serde_json::json!([3.0, 3.0, 3.0]));
+    assert_eq!(sent[0]["gpu_ms"], serde_json::json!([5.0, 5.0, 5.0]));
+    assert_eq!(
+        sent[0]["gpu_passes_ms"],
+        serde_json::json!({
+            "main": [4.0, 4.0], "bloom": [1.0, 1.0]
+        })
+    );
     assert!(measures.summary("game", None).is_none());
 }
 
@@ -747,6 +783,7 @@ fn tier_changed_and_frames_summary_are_sent_after_the_first_hour() {
     let summary = Event::FramesSummary {
         screen: "menus".to_owned(),
         frame_ms: None,
+        breakdown: FrameBreakdown::default(),
         late_frames: 0,
         present_interval_ms: None,
         peak_memory_mb: None,

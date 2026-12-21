@@ -151,6 +151,13 @@ impl Draw for Screen {
         Some(&mut self.renderer)
     }
 
+    fn gpu_sequence(&self) -> Option<u64> {
+        self.gpu
+            .as_ref()
+            .zip(self.tick)
+            .map(|(_, tick)| tick.sequence)
+    }
+
     fn drawable(&self) -> Option<u64> {
         self.drawable
     }

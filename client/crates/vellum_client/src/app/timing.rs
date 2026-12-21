@@ -18,7 +18,10 @@ pub(super) fn start(feed: &AppFeed, epoch: Instant) {
     }
 }
 
-pub(super) fn record(feed: &AppFeed, event: &Timing) {
+pub(super) fn record(feed: &mut AppFeed, event: &Timing) {
+    if let Timing::Gpu(gpu) = event {
+        feed.measures.gpu(gpu);
+    }
     if let Some(Ok(log)) = feed.log.borrow_mut().as_mut() {
         if let Timing::Frame(frame) = event {
             let frame = vellum_host::timing::FrameTiming {

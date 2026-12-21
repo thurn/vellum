@@ -13,7 +13,9 @@ use std::time::Instant;
 use vellum_client::frame_log::{self, FrameLog, InputLine, Run};
 use vellum_client::frame_trace::Reason;
 use vellum_host::rate::Step;
-use vellum_host::timing::{DisplayTick, FrameTiming, GraphicsTier, Outcome, PacingChange, Timing};
+use vellum_host::timing::{
+    DisplayTick, FrameTiming, GpuTiming, GraphicsTier, Outcome, PacingChange, Timing,
+};
 use vellum_host::{Shown, Ticked};
 
 const MS: u64 = 1_000_000;
@@ -35,6 +37,7 @@ fn ticked(tick_ms: u64, since_last_ms: Option<u64>, shown: bool) -> Ticked {
             encoded: MS / 2,
             presented: 0,
         }),
+        gpu_sequence: None,
         assets_idle: false,
         hz: 120.0,
         step: None,
@@ -453,7 +456,17 @@ fn a_late_frame_with_the_trace_on_has_its_timing_records() {
     log.start_trace(Instant::now());
     log.frame(&ticked(10, None, true), &[], false);
     log.timing(&record(1, 10));
-    draw(&mut log, 2, 30, 20);
+    log.frame(
+        &Ticked {
+            gpu_sequence: Some(2),
+            ..ticked(30, Some(20), true)
+        },
+        &["fly"],
+        false,
+    );
+    // The desktop host can drain the GPU worker before it reports this tick's trace.
+    log.timing(&gpu_sample(2));
+    log.timing(&record(2, 30));
     let path = log.path().to_owned();
     log.finish().expect("the log is finished");
     let read = frame_log::read(&path).expect("the log reads back");
@@ -463,6 +476,7 @@ fn a_late_frame_with_the_trace_on_has_its_timing_records() {
     let sequence = |timing: Option<FrameTiming>| timing.map(|frame| frame.tick.sequence);
     assert_eq!(sequence(late.frame), Some(2));
     assert_eq!(sequence(late.previous), Some(1));
+    assert_eq!(late.gpu_ms, Some(4.0));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -616,4 +630,61 @@ fn a_stamped_input_line_carries_the_system_stamp_on_its_own_clock() {
     assert!(at - os >= 19.9, "at {at} ms, stamped {os} ms");
     assert!(inputs[1].get("os_ms").is_none(), "{}", inputs[1]);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn gpu_sample(sequence: u64) -> Timing {
+    Timing::Gpu(GpuTiming {
+        sequence,
+        submit_ns: 0,
+        observed_ns: 0,
+        main_pass_gpu_ns: Some(3 * MS),
+        main_pass_sampled: true,
+        pass_gpu_ns: [Some(MS), Some(3 * MS), None, None, None, None],
+        total_gpu_ns: Some(4 * MS),
+    })
+}
+
+#[test]
+fn delayed_gpu_samples_join_the_late_frame_that_submitted_them() {
+    let dir = dir("gpu-timing");
+    let mut log = FrameLog::create(&dir, &plain_run(51)).unwrap();
+    // A native host supplies GPU completions without a desktop timing trace.
+    for (sequence, tick) in [(1, 20), (2, 40), (3, 60)] {
+        log.frame(
+            &Ticked {
+                gpu_sequence: Some(sequence),
+                ..ticked(tick, Some(20), true)
+            },
+            &[],
+            false,
+        );
+    }
+    log.timing(&gpu_sample(2));
+
+    let path = log.path().to_owned();
+    log.finish().unwrap();
+    let read = frame_log::read(&path).unwrap();
+    let late: Vec<_> = read
+        .late
+        .iter()
+        .map(|late| (late.at_ms as u64, late.gpu_ms))
+        .collect();
+    assert_eq!(late, [(20, None), (40, Some(4.0)), (60, None)]);
+    let breakdown = read.summary.unwrap().breakdown;
+    assert_eq!(breakdown.client_ms, Some([0.1; 3]));
+    assert_eq!(breakdown.waited_ms, Some([2.0; 3]));
+    assert_eq!(breakdown.encoded_ms, Some([0.5; 3]));
+    assert_eq!(breakdown.gpu_ms, Some([4.0; 3]));
+    assert_eq!(
+        breakdown.gpu_passes_ms.unwrap(),
+        std::collections::BTreeMap::from([
+            ("main".to_owned(), [3.0; 2]),
+            ("shadow".to_owned(), [1.0; 2]),
+        ])
+    );
+    let json = lines(&path);
+    let late: Vec<_> = json.iter().filter_map(|line| line.get("late")).collect();
+    assert!(late[0].get("gpu_ms").is_none());
+    assert_eq!(late[1]["gpu_ms"], 4.0);
+    std::fs::remove_dir_all(dir).unwrap();
 }

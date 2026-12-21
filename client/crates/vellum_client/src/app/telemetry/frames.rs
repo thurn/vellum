@@ -31,6 +31,7 @@ fn event(summary: &Summary, reason: Reason) -> Event {
     Event::FramesSummary {
         screen: summary.screen.to_owned(),
         frame_ms: summary.frame_ms.map(|p| [p.p50, p.p95, p.p99]),
+        breakdown: summary.breakdown.clone(),
         late_frames: summary.late_frames,
         present_interval_ms: summary.present_gap_ms.map(|p| [p.p50, p.p95, p.p99, p.max]),
         peak_memory_mb: summary.peak_memory_bytes.map(super::matches::megabytes),

@@ -47,6 +47,11 @@ pub trait Draw {
     /// nothing was shown.
     fn draw(&mut self, frame: &Frame) -> Option<Shown>;
 
+    /// The sequence used to report GPU timing for the last frame shown, when supported.
+    fn gpu_sequence(&self) -> Option<u64> {
+        None
+    }
+
     /// Starts reading back what drawing `frame` showed, for a feed that asked for a picture
     /// (`Feed::capture_wanted`). A host that cannot returns `None`, and one whose GPU device
     /// has failed returns the error.
@@ -93,6 +98,8 @@ pub struct Ticked {
     pub client: u64,
     /// What drawing cost, or `None` when nothing was shown.
     pub shown: Option<Shown>,
+    /// The sequence that identifies this submission in a later GPU timing sample.
+    pub gpu_sequence: Option<u64>,
     /// Whether the start screen was shown and its startup artwork and text have been delivered.
     pub assets_idle: bool,
     /// The rate the host had asked the display for when the tick came, in frames a second. A
@@ -453,15 +460,14 @@ impl<T: Ticks> FrameLoop<T> {
             since_last,
             client,
             shown,
+            gpu_sequence: shown.and_then(|_| draw.gpu_sequence()),
             assets_idle,
             hz,
             step,
         };
         self.last = Some(now);
         self.input_since = false;
-        if self.is_paused(now) {
-            self.drawn_at_pause = true;
-        }
+        self.drawn_at_pause |= self.is_paused(now);
         let feed = timed.then(Instant::now);
         self.cpu.after_draw_ns = after
             .zip(feed)

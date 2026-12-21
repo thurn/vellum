@@ -95,6 +95,7 @@ pub(super) fn game_finished_event(
         frame_ms: measures
             .and_then(|m| m.frame_ms)
             .map(|p| [p.p50, p.p95, p.p99]),
+        breakdown: measures.map_or_else(Default::default, |m| m.breakdown.clone()),
         late_frames: measures.map(|m| m.late_frames),
         present_gap_ms: measures
             .and_then(|m| m.present_gap_ms)

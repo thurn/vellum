@@ -24,7 +24,7 @@ use serde_json::{Value, json};
 use vellum_shell::Scrubber;
 use vellum_telemetry::crash::Recent;
 use vellum_telemetry::facts::Facts;
-use vellum_telemetry::{Consent, CrashReports, Event, Kind, Reporter, Telemetry};
+use vellum_telemetry::{Consent, CrashReports, Event, FrameBreakdown, Kind, Reporter, Telemetry};
 use zip::ZipArchive;
 
 use crate::harness::{
@@ -526,6 +526,7 @@ fn plant_events(telemetry: &Telemetry, game: &str, planted: &Planted) {
         turns: 6,
         duration_s: 42.0,
         frame_ms: None,
+        breakdown: FrameBreakdown::default(),
         late_frames: None,
         present_gap_ms: None,
         input_lag_ms: None,

@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 mod measures;
+pub(crate) use measures::{FrameBreakdownTimes, GPU_HISTORY};
 pub use measures::{
     FrameTimes, GameMeasures, Measures, Percentiles, SUMMARY_AFTER_S, Summary, percentiles_of,
 };
