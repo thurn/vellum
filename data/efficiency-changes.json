@@ -1,5 +1,10 @@
 [
   {
+    "label": "Use the existing menu stories and interface checks in place of the native test that pins the main menu dimensions.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite keeps a batch worker's ticket when the run reports new progress during the 15-minute grace period, avoiding repeated setup.",
     "metric": "bead.agent-minutes",
     "expect": "down"

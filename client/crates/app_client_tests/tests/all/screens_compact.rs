@@ -92,15 +92,10 @@ fn layout_faults(page: &mut Page) -> Vec<String> {
 
 /// Whether `rect` lies wholly inside the safe area of a window of `size`.
 fn inside(rect: Rect, size: Size) -> bool {
-    inside_of(rect, size, SAFE)
-}
-
-/// Whether `rect` lies wholly inside the safe area `safe` of a window of `size`.
-fn inside_of(rect: Rect, size: Size, safe: Insets) -> bool {
-    rect.x >= safe.left
-        && rect.y >= safe.top
-        && rect.right() <= size.width - safe.right
-        && rect.bottom() <= size.height - safe.bottom
+    rect.x >= SAFE.left
+        && rect.y >= SAFE.top
+        && rect.right() <= size.width - SAFE.right
+        && rect.bottom() <= size.height - SAFE.bottom
 }
 
 /// Three agents, as a host offers them: the start screen plays against the first.
@@ -467,87 +462,4 @@ fn closing_the_bug_report_sends_nothing() {
     page.still();
     assert!(saves(&mut page).is_empty());
     assert!(page.try_find("region \"bug report\"").is_err());
-}
-
-#[test]
-fn menu_card_preserves_its_shape_and_touch_targets_across_rotation_and_insets() {
-    use app_client::settings::FontScale;
-
-    let portrait = Size {
-        width: 393.0,
-        height: 780.0,
-    };
-    let landscape = Size {
-        width: 780.0,
-        height: 360.0,
-    };
-    let wide = Size {
-        width: 1600.0,
-        height: 900.0,
-    };
-    let notch = Insets {
-        left: 44.0,
-        bottom: 21.0,
-        ..Insets::default()
-    };
-    let mut page = page_in(
-        vec![
-            FixtureMessage::response(LIST_AGENTS, &agents()),
-            FixtureMessage::Event {
-                event: app_client::driver::OPEN.to_owned(),
-                payload: "start".into(),
-            },
-        ],
-        portrait,
-        SAFE,
-    )
-    .with_font_scale(FontScale::Percent150);
-    for (size, safe, width, height) in [
-        (portrait, SAFE, 361.0, 505.0),
-        (landscape, Insets::default(), 246.0, 344.0),
-        (landscape, notch, 231.0, 323.0),
-        (wide, Insets::default(), 506.0, 709.0),
-    ] {
-        page.resize(game_table::table::Window {
-            size,
-            safe_area: safe,
-            scale: 1.0,
-            size_class: None,
-        });
-        page.still();
-        // Generic layout checks do not inspect the floor under a menu
-        // before the host has supplied a game view.
-        assert!(
-            page.frame()
-                .draws
-                .iter()
-                .any(kit_frame::frame::Draw::is_tabletop)
-        );
-        if size != wide {
-            assert!(page.try_find("button \"Quit Game\"").is_err());
-        }
-        let card = page.find("region \"menu\"").rect();
-        assert!(inside_of(card, size, safe));
-        assert!(
-            (card.width - width).abs() <= 1.0 && (card.height - height).abs() <= 1.0,
-            "{card:?} in {size:?}"
-        );
-        assert!((card.width * 1.4 - card.height).abs() <= 1.0);
-        assert!((card.x * 2.0 + card.width - size.width - safe.left + safe.right).abs() <= 1.0);
-        assert!((card.y * 2.0 + card.height - size.height - safe.top + safe.bottom).abs() <= 1.0);
-        let mut bottom = card.y;
-        for name in ["Single Player", "Settings", "About"] {
-            let target = page.find(&format!("button \"{name}\"")).rect();
-            // A 40-point target may lay out a few millionths of a point short.
-            assert!(
-                target.width >= 39.99 && target.height >= 39.99,
-                "{target:?}"
-            );
-            assert!(target.y >= bottom && target.x >= card.x);
-            assert!(target.right() <= card.right());
-            bottom = target.bottom();
-            assert!(bottom <= card.bottom());
-        }
-        assert_eq!(layout_faults(&mut page), Vec::<String>::new(), "{size:?}");
-    }
 }
