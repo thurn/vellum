@@ -196,5 +196,53 @@ pub mod scenarios {
                 THEM.has(Zone::Exile, Prop::Vanilla, 1),
                 THEM.controls(Prop::Vanilla, 0),
             ]),
+        // Sacrificing a creature with a continuous effect for the first player leaves the
+        // layer cache dirty before the second player's sacrifice runs.
+        Scenario::new("Living End refreshes layers between each player's sacrifice")
+            .interaction(&[Card::KodamaOfTheWestTree])
+            .hand(P0, &[END])
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::KodamaOfTheWestTree,
+                ],
+            )
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P0, &[Card::Island; 10])
+            .library(P1, &[Card::Island; 10])
+            .actions(&[
+                ME.activates(END, 0),
+                ME.done_attacking(),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.passes(),
+                THEM.done_attacking(),
+                advance_to(3, TurnStep::Upkeep),
+                Resolve,
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(4, TurnStep::PrecombatMain),
+                THEM.passes(),
+                THEM.done_attacking(),
+                advance_to(5, TurnStep::Upkeep),
+                Resolve,
+                advance_to(5, TurnStep::PrecombatMain),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(6, TurnStep::PrecombatMain),
+                THEM.passes(),
+                THEM.done_attacking(),
+                advance_to(7, TurnStep::Upkeep),
+                Resolve,
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, END),
+                Resolve,
+                ME.has(Zone::Graveyard, Card::KodamaOfTheWestTree, 1),
+                THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+            ]),
     ];
 }

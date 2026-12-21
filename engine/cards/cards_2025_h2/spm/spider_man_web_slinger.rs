@@ -68,5 +68,18 @@ pub mod scenarios {
                 ME.controls(OCTOPUS_TOKEN, 0),
                 ME.has_cards(Zone::Hand, 0),
             ]),
+        // Paying {W} by untapping the only tapped creature with its {Q} mana ability leaves
+        // no tapped creature to return for web-slinging, so web-slinging is not offered.
+        Scenario::new("untapping the only tapped creature for {W} cannot pay web-slinging")
+            .interaction(&[Card::PiliPala])
+            .battlefield(P0, &[Card::Mountain, Card::Swamp])
+            .permanents(P0, &[Permanent::new(Card::PiliPala).tapped()])
+            .hand(P0, &[SPIDER])
+            .actions(&[
+                // Web-slinging is not offered and Pili-Pala is already tapped, so turn 1 passes
+                // straight to P1's main phase.
+                THEM.deciding(DecisionKind::Priority, 2),
+                ME.has(Zone::Hand, SPIDER, 1),
+            ]),
     ];
 }

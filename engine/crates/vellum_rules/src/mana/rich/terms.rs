@@ -50,6 +50,8 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Count of [`vellum_card::Added::TypeProduced`] triggers matching this tap.
     pub(super) type_produced: M,
     pub(in crate::mana) consumed: bool,
+    /// Whether the ability's cost includes the untap symbol (`{Q}`, see CR 107.6).
+    pub(in crate::mana) untaps: bool,
     /// Whether the ability's own mana is restricted (see CR 106.6): its `own_terms` pay only
     /// the cost, while `extra_terms` and `type_produced` from mana-changing triggers are
     /// unrestricted.
@@ -276,6 +278,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             term_count: 0,
             type_produced: L::Mana::ZERO,
             consumed: false,
+            untaps: false,
             restricted: false,
             rider: false,
             conditional: false,
@@ -519,6 +522,7 @@ fn eval_activation<L: Layout>(
         term_count: 0,
         type_produced: L::Mana::ZERO,
         consumed: a.cost().does(CostAction::Sacrifice),
+        untaps: a.cost().untaps(),
         restricted,
         rider,
         conditional: a.condition().is_some(),

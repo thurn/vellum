@@ -174,6 +174,8 @@ pub(crate) struct Sources<L: Layout = Small> {
     restricted: bool,
     /// Whether any mana activation sacrifices its source.
     pub(super) has_consumed: bool,
+    /// Whether any mana activation untaps its source (`{Q}`, see CR 107.6).
+    pub(super) has_untap: bool,
     /// Whether any class makes more than one mana per tap.
     pub(super) has_several: bool,
     /// Whether any class is costly ([`Class::is_costly`]), and then what tapping each costly
@@ -568,6 +570,10 @@ impl<L: Layout> Sources<L> {
                 .extras
                 .iter()
                 .any(|e| e.activations.iter().any(|a| a.consumed));
+            out.has_untap = out
+                .extras
+                .iter()
+                .any(|e| e.activations.iter().any(|a| a.untaps));
         }
         Ok(out)
     }
@@ -678,6 +684,13 @@ impl<L: Layout> Sources<L> {
             .filter_map(|(c, &n)| c.is_consumed().then_some(u16::from(n)))
             .sum();
         class_total + plan.sequence.map_or(0, |seq| seq.sacrificed(&self.extras))
+    }
+
+    /// Whether paying by `plan` untaps a permanent (`{Q}`, see CR 107.6), which can
+    /// invalidate an additional cost that requires a tapped permanent.
+    #[inline]
+    pub(super) fn untaps(&self, plan: PlanRef<'_, L>) -> bool {
+        self.has_untap && plan.sequence.is_some_and(|seq| seq.untaps(&self.extras))
     }
 
     /// Whether paying by `plan` only taps permanents and spends mana: no rich sequence, and

@@ -6,6 +6,37 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A `{Q}` mana ability untapping the only tapped creature was accepted as
+  paying an additional cost requiring a tapped creature.** When casting a spell
+  with `CostAction::ReturnToHand` filtered to tapped creatures (such as
+  Spider-Man, Web-Slinger with web-slinging `{W}`),
+  `plans_accepting` in `engine/crates/vellum_rules/src/mana/solver.rs` skipped
+  the `accept` check whenever `paying.tap_cost` was `None` and the plan
+  sacrificed no source (`sources.sacrificed(p) == 0`). A rich plan that paid
+  `{W}` with Pili-Pala (`{2}, {Q}: Add one mana of any color`) untapped the
+  only tapped creature and was then accepted, leaving `Decision::is_empty()` at
+  `CastStep::Objects`. `RichActivation` now tracks `untaps`, `Sources::untaps`
+  checks whether a rich sequence activates an untap mana ability, and
+  `plans_accepting` runs `accept` (and avoids `by_outcome` shortcutting) when a
+  plan untaps a permanent. Guard: the scenario
+  `untapping the only tapped creature for {W} cannot pay web-slinging` in
+  `engine/cards/cards_2025_h2/spm/spider_man_web_slinger.rs`.
+
+- **`sacrifice::instruction` read derived battlefield state while dirty.**
+  When `Effect::Sacrifice` ran inside `for_each_player` (such as Living End
+  sacrificing each player's creatures in turn order), the first player's
+  sacrifice moved permanents and left the layer cache dirty. On the next
+  player's iteration, `sacrifice::instruction` in
+  `engine/crates/vellum_rules/src/actions/sacrifice.rs` called
+  `run.permanents(objects)` before refreshing layers, hitting
+  `debug_assert!(!self.flags.derived_dirty, "derived read while dirty")` in
+  `State::permanents_with_derived`. `sacrifice::instruction` now calls
+  `layers::refresh` before `run.permanents(objects)`, matching
+  `keep_by_type_instruction` and `Run::remember`. Guard: the `Living End`
+  scenario with a continuous-effect creature on the battlefield in
+  `engine/cards/cards_2006/tsp/living_end.rs` (plus the shrinking fuzz pool
+  seed `3104048624` in `shrink::pool_games_keep_the_invariants`).
+
 - **A tapping self-sacrifice mana ability of a different kind and amount beside
   a `{T}` mana ability was undercounted by `Funds` and `rich::pays`.** When a
   permanent had both a `{T}` mana ability (such as one granted by Cryptolith

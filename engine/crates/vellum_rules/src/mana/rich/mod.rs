@@ -107,6 +107,14 @@ impl<M> Sequence<M> {
             count + u16::from(activation.consumed)
         })
     }
+
+    #[cold]
+    #[inline(never)]
+    pub(super) fn untaps<L: Layout>(&self, extras: &[Extra<L>]) -> bool {
+        self.steps
+            .iter()
+            .any(|step| extras[usize::from(step.extra)].activations[step.activation].untaps)
+    }
 }
 
 /// Whether any extra source has a restricted mana ability with a rider.
