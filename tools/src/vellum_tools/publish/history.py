@@ -67,9 +67,13 @@ class Entry:
     # The disk image's bucket key and size in bytes.
     installer: str | None
     installer_size: int | None
+    # AltStore can verify a download against the hash of the original IPA.
+    installer_sha256: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         out = asdict(self)
+        if self.installer_sha256 is None:
+            del out["installer_sha256"]
         out["interface"] = None if self.interface is None else list(self.interface)
         return out
 
@@ -87,6 +91,7 @@ class Entry:
             download=raw.get("download"),
             installer=raw.get("installer"),
             installer_size=raw.get("installer_size"),
+            installer_sha256=raw.get("installer_sha256"),
         )
 
 
