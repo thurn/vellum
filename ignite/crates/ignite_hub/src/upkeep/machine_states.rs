@@ -14,7 +14,6 @@
 use rusqlite::Connection;
 
 use ignite_core::fleet::MachineState;
-use ignite_core::shutdown::Ended;
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
 use ignite_store::hub::fleet_settings::{self, PutOutcome};
@@ -41,33 +40,34 @@ pub fn drain(conn: &mut Connection, now: Timestamp) -> Result<Vec<String>> {
     }
 }
 
-/// Ends the planned shutdown of the machine named `name` when a heartbeat at `now` from a
-/// machine that booted at `booted_at` shows it rebooted, or that the deadline is long past
-/// without a reboot. The machine gets back the state it had before the drain. Returns why it
-/// ended, if it did.
+/// Ends the planned shutdown of the machine named `name` when a heartbeat from a machine that
+/// booted at `booted_at` shows it rebooted. The machine gets back the state it had before the
+/// drain. Returns whether the shutdown ended.
 pub fn returned(
     conn: &mut Connection,
     name: &str,
     booted_at: Option<Timestamp>,
     now: Timestamp,
-) -> Result<Option<Ended>> {
+) -> Result<bool> {
     let before = fleet_settings::settings(conn)?;
-    let Some(ended) = before
+    if !before
         .machine(name)
         .shutdown
-        .and_then(|shutdown| shutdown.ended(booted_at, now))
-    else {
-        return Ok(None);
-    };
+        .is_some_and(|shutdown| shutdown.rebooted(booted_at))
+    {
+        return Ok(false);
+    }
     let mut proposed = before.clone();
     proposed.end_shutdown(name);
-    let actor = match ended {
-        Ended::Rebooted => "ignite: the machine rebooted",
-        Ended::NoReboot => "ignite: the machine did not reboot within 2 hours of its shutdown",
-    };
-    match fleet_settings::put(conn, before.version, proposed, actor, now)? {
-        PutOutcome::Stored(_) => Ok(Some(ended)),
-        PutOutcome::Conflict(_) => Ok(None),
+    match fleet_settings::put(
+        conn,
+        before.version,
+        proposed,
+        "ignite: the machine rebooted",
+        now,
+    )? {
+        PutOutcome::Stored(_) => Ok(true),
+        PutOutcome::Conflict(_) => Ok(false),
     }
 }
 
@@ -216,20 +216,23 @@ mod tests {
             Some(DRAIN_ACTOR)
         );
 
-        // A heartbeat from before the reboot changes nothing.
+        // A heartbeat from before the reboot changes nothing, even hours past the deadline.
         let booted_long_ago = Some(friday.plus_seconds(-86_400.0));
-        assert_eq!(
-            returned(&mut conn, "cygnus", booted_long_ago, at).unwrap(),
-            None
+        assert!(!returned(&mut conn, "cygnus", booted_long_ago, at).unwrap());
+        assert!(
+            !returned(
+                &mut conn,
+                "cygnus",
+                booted_long_ago,
+                at.plus_seconds(6.0 * 3600.0)
+            )
+            .unwrap()
         );
         assert_eq!(state(&conn).state, MachineState::Off);
 
         let back = at.plus_seconds(6.0 * 3600.0);
         let booted = Some(at.plus_seconds(5.0 * 3600.0));
-        assert_eq!(
-            returned(&mut conn, "cygnus", booted, back).unwrap(),
-            Some(Ended::Rebooted)
-        );
+        assert!(returned(&mut conn, "cygnus", booted, back).unwrap());
         let restored = state(&conn);
         assert_eq!(
             (restored.state, restored.shutdown),

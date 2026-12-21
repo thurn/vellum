@@ -8846,9 +8846,8 @@ it came back. A planned shutdown hands the work over first.
   Ignite never reboots the machine itself.
 - Each heartbeat carries `booted_at`. The first heartbeat after a boot later
   than the start of the drain ends the shutdown and restores the state the
-  machine had before it. A machine that is still up 2 hours after the deadline
-  without having rebooted gets its state back the same way, so that a reboot
-  that never happened does not keep it off.
+  machine had before it. Until then, the shutdown stays in effect unless
+  withdrawn with `ignite shutdown --cancel`.
 - While the machine is `off` and silent, as when it has booted into another
   operating system, it is not reported as silent, and tip verification defers
   its platforms, because its state is `off`.

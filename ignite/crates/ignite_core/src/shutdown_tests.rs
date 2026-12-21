@@ -105,19 +105,10 @@ fn a_near_deadline_drains_at_once_and_waits_for_a_new_boot() {
     assert_eq!(shutdown.wrap_up_from(), now);
 
     let booted_earlier = Some(now.plus_seconds(-1800.0));
-    assert_eq!(
-        shutdown.ended(booted_earlier, now.plus_seconds(600.0)),
-        None
-    );
+    assert!(!shutdown.rebooted(booted_earlier));
+    assert!(!shutdown.rebooted(None));
     let rebooted = Some(now.plus_seconds(400.0));
-    assert_eq!(
-        shutdown.ended(rebooted, now.plus_seconds(600.0)),
-        Some(Ended::Rebooted)
-    );
-    assert_eq!(
-        shutdown.ended(booted_earlier, shutdown.at.plus_seconds(NO_REBOOT_S)),
-        Some(Ended::NoReboot)
-    );
+    assert!(shutdown.rebooted(rebooted));
 }
 
 #[test]

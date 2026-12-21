@@ -12,9 +12,8 @@
 //!    `ignite pool stop` does: the work is saved and the ticket is open for other machines. Once
 //!    the machine holds nothing, the daemon posts a notification that it is ready to reboot.
 //! 4. The first heartbeat after the machine booted again ends the shutdown and restores the
-//!    state the machine had before the drain. A machine that is still up [`NO_REBOOT_S`] after
-//!    the deadline, without having rebooted, gets its state back the same way, so that a
-//!    reboot that never happened does not keep the machine off.
+//!    state the machine had before the drain. Otherwise the shutdown stays in effect until the
+//!    machine reboots or the plan is withdrawn with `ignite shutdown --cancel`.
 //!
 //! The hub keeps the shutdown in the machine's fleet setting, so every machine and the
 //! dashboard see it, and its upkeep and the heartbeat route carry out steps 1 and 4.
@@ -33,9 +32,6 @@ pub const DRAIN_S: f64 = 3600.0;
 /// How long before the deadline the sessions on the machine are told to wrap up.
 pub const WRAP_UP_S: f64 = 900.0;
 
-/// How long after the deadline a machine that did not reboot keeps its shutdown.
-pub const NO_REBOOT_S: f64 = 7200.0;
-
 /// A planned shutdown of one machine.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Shutdown {
@@ -48,15 +44,6 @@ pub struct Shutdown {
     /// shutdown ends. `None` until the drain begins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resume: Option<MachineState>,
-}
-
-/// Why a shutdown ended by itself.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Ended {
-    /// The machine booted after the drain began.
-    Rebooted,
-    /// The machine is still up [`NO_REBOOT_S`] after the deadline and did not reboot.
-    NoReboot,
 }
 
 impl Shutdown {
@@ -78,17 +65,11 @@ impl Shutdown {
         self.at.plus_seconds(-WRAP_UP_S).max(self.requested)
     }
 
-    /// Whether a heartbeat at `now` from a machine that booted at `booted_at` ends the shutdown.
-    /// A machine that booted after the drain began has rebooted. A daemon that cannot read its
-    /// boot time sends none, and its shutdown ends only once the deadline is long past.
-    pub fn ended(self, booted_at: Option<Timestamp>, now: Timestamp) -> Option<Ended> {
-        if booted_at.is_some_and(|booted| booted > self.drain_from()) {
-            Some(Ended::Rebooted)
-        } else if now.seconds_since(self.at) >= NO_REBOOT_S {
-            Some(Ended::NoReboot)
-        } else {
-            None
-        }
+    /// Whether a heartbeat from a machine that booted at `booted_at` shows it has rebooted
+    /// since the drain began, ending the shutdown. A daemon that cannot read its boot time
+    /// sends none, so its shutdown stays in effect until cancelled.
+    pub fn rebooted(self, booted_at: Option<Timestamp>) -> bool {
+        booted_at.is_some_and(|booted| booted > self.drain_from())
     }
 
     /// The plan, one line, with times in the local time `offset_minutes` east of UTC.
