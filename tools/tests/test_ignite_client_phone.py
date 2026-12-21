@@ -99,18 +99,9 @@ def test_build_compiles_each_phone_it_can_and_never_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The product build only warms the target directory: the check reports clippy's verdict."""
-    ran: list[list[str]] = []
-    real_run = subprocess.run
-
-    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        if cmd[0] == "cargo":
-            ran.append(cmd)
-            return subprocess.CompletedProcess(cmd, 0, stdout=FINISHED, stderr="")
-        return real_run(cmd, **kwargs)  # type: ignore[arg-type]
-
     monkeypatch.setattr(client_paths, "WORKSPACE", tmp_path / "client")
-    monkeypatch.setattr(client_phone.subprocess, "run", fake_run)
     monkeypatch.setattr(android_sdk, "ndk_tools", lambda: Path("/nonexistent"))
+    ran = _fake_cargo(monkeypatch, FINISHED)
     assert client_phone.main([client_phone.FAMILY, "build"]) == 0
     assert [c[c.index("--target") + 1] for c in ran] == [IOS.target]
 
@@ -129,6 +120,9 @@ def _init_repo(root: Path) -> Path:
     return workspace
 
 
+_REAL_RUN = subprocess.run
+
+
 def _fake_cargo(
     monkeypatch: pytest.MonkeyPatch,
     stdout: str,
@@ -136,7 +130,6 @@ def _fake_cargo(
     stderr: str = "",
 ) -> list[list[str]]:
     cargo_calls: list[list[str]] = []
-    real_run = subprocess.run
 
     def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         if cmd[0] == "cargo":
@@ -144,7 +137,7 @@ def _fake_cargo(
             return subprocess.CompletedProcess(
                 cmd, returncode, stdout=stdout, stderr=stderr
             )
-        return real_run(cmd, **kwargs)  # type: ignore[arg-type]
+        return _REAL_RUN(cmd, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(client_phone.subprocess, "run", fake_run)
     return cargo_calls
