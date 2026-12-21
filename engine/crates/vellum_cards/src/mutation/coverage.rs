@@ -527,3 +527,69 @@ fn generated_scenarios_exercise_amounts_durations_and_static_modifications() {
         }
     }
 }
+
+/// Generated scenarios kill `CostPart`, `ActivatedGeneric` and `ManaProduct` mutants under
+/// `Seen::ByOracles` across `{T}, Sacrifice` abilities, zero-generic and Aura-granted
+/// abilities, token activations, and multi-color or multi-term mana abilities.
+#[test]
+fn generated_cost_part_activated_generic_and_mana_product_regressions() {
+    for (card, kind, node, expected_count) in [
+        ("Strip Mine", Kind::CostPart, "ability 1, cost", 4),
+        ("Tormod's Crypt", Kind::CostPart, "ability 0, cost", 4),
+        (
+            "Tormod's Crypt",
+            Kind::ActivatedGeneric,
+            "ability 0, cost",
+            1,
+        ),
+        (
+            "Psionic Gift",
+            Kind::ActivatedGeneric,
+            "granted ability 0, cost",
+            1,
+        ),
+        (
+            "Mintstrosity",
+            Kind::ActivatedGeneric,
+            "Food Token: ability 0, cost",
+            2,
+        ),
+        (
+            "Mintstrosity",
+            Kind::CostPart,
+            "Food Token: ability 0, cost",
+            4,
+        ),
+        (
+            "Sylvan Caryatid",
+            Kind::ManaProduct,
+            "ability 0, mana product",
+            2,
+        ),
+        (
+            "Skycloud Expanse",
+            Kind::ManaProduct,
+            "ability 0, mana product",
+            2,
+        ),
+    ] {
+        let def = CARDS.get(card).expect("the witness card has a definition");
+        let scenarios: Vec<_> = generated_for(card).collect();
+        let baseline = expected(scenarios.clone());
+        assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
+        let mut checked = 0;
+        for m in mutants(def)
+            .into_iter()
+            .filter(|m| m.kind == kind && m.node.contains(node))
+        {
+            assert!(
+                killed_as(m.def, &baseline, Seen::ByOracles),
+                "{card}: {}: {}",
+                m.node,
+                m.neighbour
+            );
+            checked += 1;
+        }
+        assert_eq!(checked, expected_count, "{card}: {node}");
+    }
+}

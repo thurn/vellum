@@ -385,8 +385,9 @@ impl<L: Layout> Runner<L> {
     /// How many of the permanents `player` controls that have a mana ability are tapped,
     /// where each of them pays as any other would ([`Runner::mana_sources`]): then a cost
     /// paid with any of them taps as many, and an oracle that pays from other sources than
-    /// Vellum agrees. None where one makes more, or costs more than a tap, as a Sol Ring or a
-    /// Treasure, or is a creature, and none where `player` controls a copy.
+    /// Vellum agrees. Also reported when the player controls at most one mana source or no
+    /// permanent made mana at all, since no payment choice could have tapped a different
+    /// source. None where `player` controls a copy or where mana abilities may differ.
     fn tapped_mana_sources(&self, player: Seat) -> Option<u8> {
         // A copy or a merged permanent, as a creature mutated onto Dryad Arbor, may have mana
         // abilities in an oracle that it lacks in Vellum, where its copiable values say.
@@ -397,16 +398,23 @@ impl<L: Layout> Runner<L> {
             return None;
         }
         let mut count = 0u8;
+        let mut total = 0u8;
+        let mut all_plain = true;
+        let mut all_card_mana = !self.s.has_mana_changes();
         for (slot, one) in self.mana_sources(player) {
-            if !one {
-                return None;
-            }
+            all_plain &= one;
+            all_card_mana &= self.s.makes_card_mana(&self.t, slot);
+            let mult = u8::try_from(self.s.multiplicity(slot)).unwrap_or(u8::MAX);
+            total = total.saturating_add(mult);
             if self.s.object(slot).flags().has(Flag::Tapped) {
-                let mult = u8::try_from(self.s.multiplicity(slot)).unwrap_or(u8::MAX);
                 count = count.saturating_add(mult);
             }
         }
-        Some(count)
+        if all_plain || (all_card_mana && (total <= 1 || self.made_mana.is_empty())) {
+            Some(count)
+        } else {
+            None
+        }
     }
 
     /// The player whose next action activates a mana ability at priority

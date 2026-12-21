@@ -11,29 +11,47 @@ use super::Stimulus;
 use crate::derive::position::TURN;
 
 /// Activate each ability of face `f` that produces one kind of mana or sacrifices its source, including
-/// abilities whose amount counts objects on the battlefield. The snapshot shows the mana
-/// pool, where the oracles can compare the kind and amount before it is spent.
+/// abilities whose amount counts objects on the battlefield, and multi-term abilities whose every term
+/// produces one fixed kind of mana. The snapshot shows the mana pool, where the oracles can compare
+/// the kind and amount before it is spent.
 pub(super) fn mana_taps(def: &'static CardDef, f: FaceIx) -> Vec<(String, Vec<Stimulus>)> {
-    def.face(f)
-        .abilities
+    let single_or_sac = |a: &&vellum_engine::card::Ability| {
+        a.kind() == AbilityKind::Mana
+            && (a.cost().does(CostAction::Sacrifice)
+                || matches!(
+                    a.product(),
+                    [Term { kinds: Kinds::Fixed(colors), .. }] if colors.is_power_of_two()
+                ))
+    };
+    let multi_fixed = |a: &&vellum_engine::card::Ability| {
+        a.kind() == AbilityKind::Mana
+            && !single_or_sac(a)
+            && a.product().len() > 1
+            && a.product()
+                .iter()
+                .all(|t| matches!(t.kinds, Kinds::Fixed(colors) if colors.is_power_of_two()))
+    };
+    let make = |(i, _): (usize, _)| {
+        let index = u8::try_from(i).expect("a face has fewer than 256 abilities");
+        let action = Action::activate(P0, def.face(f).name, index);
+        (
+            format!("tap ability {i} for mana"),
+            vec![Stimulus::Try(action)],
+        )
+    };
+    let abilities = def.face(f).abilities;
+    abilities
         .iter()
         .enumerate()
-        .filter(|(_, a)| {
-            a.kind() == AbilityKind::Mana
-                && (a.cost().does(CostAction::Sacrifice)
-                    || matches!(
-                        a.product(),
-                        [Term { kinds: Kinds::Fixed(colors), .. }] if colors.is_power_of_two()
-                    ))
-        })
-        .map(|(i, _)| {
-            let index = u8::try_from(i).expect("a face has fewer than 256 abilities");
-            let action = Action::activate(P0, def.face(f).name, index);
-            (
-                format!("tap ability {i} for mana"),
-                vec![Stimulus::Try(action)],
-            )
-        })
+        .filter(|(_, a)| single_or_sac(a))
+        .map(make)
+        .chain(
+            abilities
+                .iter()
+                .enumerate()
+                .filter(|(_, a)| multi_fixed(a))
+                .map(make),
+        )
         .collect()
 }
 

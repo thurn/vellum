@@ -3,12 +3,13 @@
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, CostAction, Effect, FaceIx, Filter,
-    Kinds, ManaColor, ManaCost, ManaSet, Subject, Term, TriggerEvent, Types,
+    Kinds, ManaColor, ManaCost, ManaRestriction, ManaSet, Subject, Term, TriggerEvent, Types,
 };
 use vellum_engine::{CardTable, TurnStep, Zone};
 use vellum_scenario::{Action, P0, Permanent};
 use vellum_scenario_types::ME;
 
+use super::super::ability_costs::{admit_spare, spare_sources};
 use super::{Opening, matches};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN};
@@ -59,6 +60,63 @@ pub(in crate::derive) fn spent_kind_openings(
             opening.stimuli.push(Stimulus::Hold);
             openings.push(opening);
         }
+        // Append openings for multi-term and spend-restricted free mana abilities so
+        // existing scenario numbers stay stable.
+        let mut multi_kinds = 0u8;
+        for ability in def.face(face).abilities {
+            if ability.kind() != AbilityKind::Mana || !ability.cost().mana.is_zero() {
+                continue;
+            }
+            let terms = ability.product();
+            if terms.len() > 1 {
+                for term in terms {
+                    if let Kinds::Fixed(colors) = term.kinds {
+                        multi_kinds |= colors;
+                    }
+                }
+            }
+            if let Some(restriction) = ability.spend() {
+                let mut restricted_kinds = 0u8;
+                for term in terms {
+                    if let Kinds::Fixed(colors) = term.kinds {
+                        restricted_kinds |= colors;
+                    }
+                }
+                for color in ManaColor::ALL {
+                    if restricted_kinds & ManaSet::one(color).colors == 0 {
+                        continue;
+                    }
+                    let Some(spell) =
+                        spell_for_restriction(cards, def, color, 0, Some(restriction))
+                    else {
+                        continue;
+                    };
+                    if spell_for(cards, def, color, 0) == Some(spell) {
+                        continue;
+                    }
+                    let mut opening =
+                        Opening::new(def, place, format!("spend restricted {color:?} mana"));
+                    opening.fund(def, &[]);
+                    opening.cast(def, P0, spell);
+                    opening.stimuli.push(Stimulus::Hold);
+                    openings.push(opening);
+                }
+            }
+        }
+        for color in ManaColor::ALL {
+            let bit = ManaSet::one(color).colors;
+            if multi_kinds & bit == 0 || kinds & bit != 0 {
+                continue;
+            }
+            let Some(spell) = spell_for(cards, def, color, 0) else {
+                continue;
+            };
+            let mut opening = Opening::new(def, place, format!("spend {color:?} mana"));
+            opening.fund(def, &[]);
+            opening.cast(def, P0, spell);
+            opening.stimuli.push(Stimulus::Hold);
+            openings.push(opening);
+        }
     }
     openings
 }
@@ -73,6 +131,16 @@ fn spell_for(
     color: ManaColor,
     generic: u8,
 ) -> Option<&'static str> {
+    spell_for_restriction(cards, def, color, generic, None)
+}
+
+fn spell_for_restriction(
+    cards: &CardTable,
+    def: &CardDef,
+    color: ManaColor,
+    generic: u8,
+    restriction: Option<&ManaRestriction>,
+) -> Option<&'static str> {
     let mut symbols = [0; 6];
     symbols[color.index()] = 1;
     let cost = ManaCost::new(generic, symbols);
@@ -85,7 +153,12 @@ fn spell_for(
         .cards()
         .iter()
         .chain(fallback)
-        .filter(|card| card.name != def.name && card.faces.len() == 1 && card.front().cost == cost)
+        .filter(|card| {
+            card.name != def.name
+                && card.faces.len() == 1
+                && card.front().cost == cost
+                && restriction.is_none_or(|r| matches(r.cast, card, P0, Zone::Hand))
+        })
         .min_by_key(|card| {
             let front = card.front();
             (
@@ -316,7 +389,80 @@ pub(in crate::derive) fn product_openings(
             }
         }
     }
+    // Append openings for multi-term and spend-restricted priced/sacrificed mana abilities
+    // so existing scenario numbers stay stable.
+    append_extra_product_openings(cards, def, &mut openings);
     openings
+}
+
+fn append_extra_product_openings(
+    cards: &CardTable,
+    def: &'static CardDef,
+    openings: &mut Vec<Opening>,
+) {
+    for place in Place::of(def) {
+        let Place::Battlefield(f) = place else {
+            continue;
+        };
+        let face = def.face(f);
+        for (index, ability) in face.abilities.iter().enumerate() {
+            if ability.kind() != AbilityKind::Mana {
+                continue;
+            }
+            let price = ability.cost().mana;
+            let sacrificed = taps_and_sacrifices(ability);
+            if price.is_zero() && !sacrificed {
+                continue;
+            }
+            let Some(lands) = lands_for_mana_spent(price, ManaCost::NONE) else {
+                continue;
+            };
+            let (label, color, generic, restriction) = if ability.produces() == ManaSet::NONE {
+                let mut fixed_colors = 0u8;
+                for term in ability.product() {
+                    if let Kinds::Fixed(colors) = term.kinds {
+                        fixed_colors |= colors;
+                    }
+                }
+                let Some(color) = ManaColor::ALL
+                    .into_iter()
+                    .find(|&c| fixed_colors & ManaSet::one(c).colors != 0)
+                else {
+                    continue;
+                };
+                (
+                    format!("spend the multi-term mana from ability {index}"),
+                    color,
+                    0,
+                    ability.spend(),
+                )
+            } else if let Some(restriction) = ability.spend()
+                && let others = if sacrificed { face.abilities } else { &[] }
+                && let Some((color, generic)) = payment(ability, others)
+                && spell_for_restriction(cards, def, color, generic, Some(restriction))
+                    != spell_for(cards, def, color, generic)
+            {
+                (
+                    format!("spend the restricted mana from ability {index}"),
+                    color,
+                    generic,
+                    Some(restriction),
+                )
+            } else {
+                continue;
+            };
+            let mut out = Opening::new(def, place, label);
+            out.fund(def, &lands);
+            if sacrificed {
+                reflect(&mut out, def);
+            } else {
+                let index = u8::try_from(index).expect("a face has fewer than 256 abilities");
+                out.stimuli
+                    .push(Stimulus::Try(Action::activate(P0, face.name, index)));
+            }
+            spend_with(cards, def, out, color, generic, restriction, openings);
+        }
+    }
 }
 
 /// When doubling mana from a source that sacrifices itself, ask for a color
@@ -393,6 +539,71 @@ pub(in crate::derive) fn token_activation_openings(def: &'static CardDef) -> Vec
             openings.push(out);
         }
     }
+    // Append spare-mana and tapped-token openings after exact ones so existing scenario
+    // numbers stay stable.
+    for &token in def.tokens {
+        let token_face = token.front();
+        let all_tap = token_face
+            .abilities
+            .iter()
+            .filter(|a| a.kind() == AbilityKind::Activated && a.zones().contains(Zone::Battlefield))
+            .all(|a| a.cost().does(CostAction::Tap));
+        for (index, ability) in token_face.abilities.iter().enumerate() {
+            let price = ability.cost().mana;
+            if ability.kind() != AbilityKind::Activated
+                || !ability.zones().contains(Zone::Battlefield)
+                || price.x != 0
+            {
+                continue;
+            }
+            let Ok(index) = u8::try_from(index) else {
+                continue;
+            };
+            if price.generic > 0
+                && def.name != names::LEONIN_SCIMITAR
+                && let Some(sources) = spare_sources(price)
+            {
+                let label = format!(
+                    "create {} and spend one mana after ability {index}",
+                    token.name
+                );
+                let lands = |cost| maker_lands(cost, false, ManaColor::White);
+                if let Some(mut out) = make_token(def, token, label, &lands, 0, &sources) {
+                    admit_spare(&mut out, def, &sources);
+                    out.stimuli
+                        .push(Stimulus::Try(Action::activate(P0, token.name, index)));
+                    out.cast(def, P0, names::LEONIN_SCIMITAR);
+                    out.stimuli.push(Stimulus::Quiet);
+                    openings.push(out);
+                }
+            }
+            if all_tap
+                && ability.cost().does(CostAction::Tap)
+                && let Some(mut extra) = lands_for_mana_spent(price, ManaCost::NONE)
+            {
+                extra.push(Permanent::new(names::ICY_MANIPULATOR));
+                extra.push(Permanent::new(names::PLAINS));
+                let label = format!(
+                    "create {}, tap it, and verify ability {index} cannot activate",
+                    token.name
+                );
+                let lands = |cost| maker_lands(cost, false, ManaColor::White);
+                if let Some(mut out) = make_token(def, token, label, &lands, 0, &extra) {
+                    out.admit(def, names::ICY_MANIPULATOR);
+                    out.stimuli.push(Stimulus::Try(Action::activate(
+                        P0,
+                        names::ICY_MANIPULATOR,
+                        0,
+                    )));
+                    out.aim(P0, token.name);
+                    out.stimuli
+                        .push(Stimulus::Act(ME.can_activate(token.name, false)));
+                    out.stimuli.push(Stimulus::Keep);
+                    openings.push(out);
+                }
+            }
+        }
+    }
     openings
 }
 
@@ -410,14 +621,35 @@ fn make_token(
 ) -> Option<Opening> {
     let with_extra = |lands: &[Permanent]| [lands, extra].concat();
     let face = def.front();
-    let (index, maker) = face.abilities.iter().enumerate().find(|(_, a)| {
+    let creates_token = |a: &Ability| {
         let Behavior::Data(effect) = a.body() else {
             return false;
         };
         effect.any(
             &|e| matches!(e, Effect::CreateTokens { token: made, .. } if made.name == token.name),
         )
-    })?;
+    };
+    let Some((index, maker)) = face
+        .abilities
+        .iter()
+        .enumerate()
+        .find(|(_, a)| creates_token(a))
+    else {
+        // Also support Adventure or back-face spells that create the token when cast from hand.
+        let back = def.faces.get(1)?;
+        let has_spell = back
+            .abilities
+            .iter()
+            .any(|a| a.kind() == AbilityKind::Spell && creates_token(a));
+        if !has_spell {
+            return None;
+        }
+        let mut out = Opening::new(def, Place::Hand, label);
+        out.fund(def, &with_extra(&lands(back.cost)?));
+        out.stimuli
+            .push(Stimulus::Try(Action::cast_face(P0, def.name, FaceIx::BACK)));
+        return Some(out);
+    };
     let battlefield = Place::Battlefield(FaceIx::FRONT);
     let out = match (maker.kind(), maker.trigger().map(|t| (t.event, t.subject))) {
         (AbilityKind::Spell, _) | (_, Some((TriggerEvent::Enters, Subject::This))) => {
@@ -505,12 +737,24 @@ fn reflect(out: &mut Opening, def: &CardDef) {
 fn spend(
     cards: &CardTable,
     def: &CardDef,
-    mut out: Opening,
+    out: Opening,
     color: ManaColor,
     generic: u8,
     openings: &mut Vec<Opening>,
 ) {
-    if let Some(spell) = spell_for(cards, def, color, generic) {
+    spend_with(cards, def, out, color, generic, None, openings);
+}
+
+fn spend_with(
+    cards: &CardTable,
+    def: &CardDef,
+    mut out: Opening,
+    color: ManaColor,
+    generic: u8,
+    restriction: Option<&ManaRestriction>,
+    openings: &mut Vec<Opening>,
+) {
+    if let Some(spell) = spell_for_restriction(cards, def, color, generic, restriction) {
         out.cast(def, P0, spell);
         out.stimuli.push(Stimulus::Hold);
         openings.push(out);
@@ -519,14 +763,22 @@ fn spend(
 
 impl Opening {
     /// Replace the usual lands with just the resources for this payment.
-    /// Keep the source's face, counters and tapped state.
+    /// Keep the source's face, counters and tapped state, and any non-mana permanents.
     pub(in crate::derive::recipe) fn fund(&mut self, def: &CardDef, resources: &[Permanent]) {
         let mine = &mut self.start.setup.players[P0.index()];
+        let keep = |p: &Permanent| {
+            p.card == def.name
+                || CARDS.get(p.card).is_some_and(|card| {
+                    let face = card.face(p.face);
+                    !face.types.contains(Types::LAND)
+                        && !face.abilities.iter().any(|a| a.kind() == AbilityKind::Mana)
+                })
+        };
         mine.permanents = Vec::leak(
             mine.permanents
                 .iter()
                 .copied()
-                .filter(|p| p.card == def.name)
+                .filter(keep)
                 .chain(resources.iter().copied())
                 .collect(),
         );

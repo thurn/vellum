@@ -315,16 +315,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
 /// an entry, and its card's check ([`crate::card_check`]) fails for one no longer needed.
 pub const ORACLE_BLIND: &[(&str, &str, &str)] = &[
     (
-        "Strip Mine",
-        "ability 1, cost: drop part 0",
-        TAPPED_STRIP_MINE,
-    ),
-    (
-        "Strip Mine",
-        "ability 1, cost: part 0 sacrifice",
-        TAPPED_STRIP_MINE,
-    ),
-    (
         "Time Spiral",
         "ability 0, step 3: Amount::Fixed(5)",
         "only a run that untaps six lands tells five from six, and the generated runs stop at \
@@ -337,11 +327,6 @@ pub const ORACLE_BLIND: &[(&str, &str, &str)] = &[
          seven untaps those six too",
     ),
 ];
-
-/// Why a change to the tap in Strip Mine's cost stays in [`ORACLE_BLIND`].
-const TAPPED_STRIP_MINE: &str = "Strip Mine is sacrificed to pay the cost, so whether the cost \
-    also taps it shows only when it is already tapped, and a run that taps it for mana before \
-    activating it is one an oracle may pay differently";
 
 /// Observes transient changes that the final snapshot cannot see, such as a trigger that
 /// resolves earlier, or mana that a player spends before the scenario ends.
