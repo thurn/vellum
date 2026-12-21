@@ -885,6 +885,50 @@
       ]
     }
   ],
+  "Aeromunculus": [
+    {
+      "published_at": "2019-01-25",
+      "hash": "3e93f8442fbf",
+      "scenario": [
+        "Aeromunculus can adapt again if the Hexmage removes its counter in response"
+      ]
+    },
+    {
+      "published_at": "2019-01-25",
+      "hash": "8a9157d42014",
+      "scenario": [
+        "Aeromunculus can adapt again if the Hexmage removes its counter in response",
+        "Battlegrowth in response keeps adapt from adding a second counter"
+      ]
+    }
+  ],
+  "Aether Adept": [
+    {
+      "published_at": "2010-08-15",
+      "hash": "c4006c2bddce",
+      "scenario": [
+        "Aether Adept must return itself when it enters alone"
+      ]
+    }
+  ],
+  "Aether Helix": [
+    {
+      "published_at": "2021-04-16",
+      "hash": "c53d79dd703c",
+      "scenario": [
+        "Aether Helix needs a permanent card in its caster's own graveyard",
+        "Aether Helix cannot be cast on an empty battlefield with five mana floating"
+      ]
+    },
+    {
+      "published_at": "2021-04-16",
+      "hash": "ee70aded6200",
+      "scenario": [
+        "Aether Helix recovers a creature card after its target artifact is sacrificed",
+        "Aether Helix returns a land after its graveyard target is exiled"
+      ]
+    }
+  ],
   "Afflicted Deserter // Werewolf Ransacker": [
     {
       "published_at": "2011-01-22",
@@ -915,6 +959,74 @@
         "A regeneration shield saves the artifact and prevents the damage",
         "Declining to destroy the chosen artifact deals no damage",
         "Rest in Peace exiles the destroyed artifact and prevents the damage"
+      ]
+    }
+  ],
+  "Agate Instigator": [
+    {
+      "published_at": "2024-07-26",
+      "hash": "ad42b013cb75",
+      "scenario": [
+        "Offspring copies Wall of Omens as a 1/1 and the token draws a card",
+        "Offspring copying Adaptive Shimmerer enters with three counters on a 1/1"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "610998937818",
+      "scenario": [
+        "After Unsummon the offspring alone deals damage for the next creature"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "182a9bac1c5c",
+      "scenario": [
+        "Dress Down prevents the paid offspring ability from triggering"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "93ce3f914926",
+      "scenario": [
+        "Beast Whisperer sees one spell even with mana for two offspring payments"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "e0672bae2c61",
+      "scenario": [
+        "Countering Agate Instigator leaves no offspring"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "80ebe0821621",
+      "scenario": [
+        "Offspring copies Wall of Omens as a 1/1 and the token draws a card",
+        "Offspring copying Adaptive Shimmerer enters with three counters on a 1/1"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "9b41380cb32f",
+      "scenario": [
+        "After Unsummon the offspring alone deals damage for the next creature"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "801d1499b8e2",
+      "scenario": [
+        "Beast Whisperer sees one spell even with mana for two offspring payments"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "467f6ba2c297",
+      "scenario": [
+        "The offspring does not inherit the Instigator's +1/+1 counter",
+        "Offspring copies Wall of Omens as a 1/1 and the token draws a card"
       ]
     }
   ],
