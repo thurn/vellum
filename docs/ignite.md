@@ -5456,8 +5456,8 @@ owner, whoever switched it off.
   `ignite land --retire-check` by default (deleting the check or retiring the
   stale name if no listing of its family contains it) unless they can name a
   concrete product bug it catches and show why it is worth keeping, while
-  preserving every card's last behavioral test and all protected checks; fix
-  the product if its failure is a real product bug; rewrite it to be faster or
+  preserving every card's last behavioral test and all protected checks; fix the
+  product if its failure is a real product bug; rewrite it to be faster or
   deterministic only if it catches a concrete product bug worth its cost and
   cannot be retired. A check goes back on only through a landing that changes
   the test or the product, whose gate then runs and passes it. Switching it on
