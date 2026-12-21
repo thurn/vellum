@@ -11,7 +11,14 @@ from typing import Any
 from vellum_tools.publish import history, manifest, patches, release
 from vellum_tools.publish.store import MemoryStore, PreconditionFailed
 
-from .test_publish_release import MAC, SHA, SHA_2, make_release, push
+from .test_publish_release import (
+    MAC,
+    SHA,
+    SHA_2,
+    fake_publish_volume as fake_publish_volume,
+    make_release,
+    push,
+)
 
 
 def releases(store: MemoryStore) -> list[dict[str, Any]]:

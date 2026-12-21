@@ -11,7 +11,13 @@ import pytest
 from vellum_tools.publish import history, pack_ios, release
 from vellum_tools.publish.store import MemoryStore
 
-from .test_publish_release import MAC, SHA as RELEASE_SHA, make_release, push
+from .test_publish_release import (
+    MAC,
+    SHA as RELEASE_SHA,
+    fake_publish_volume as fake_publish_volume,
+    make_release,
+    push,
+)
 
 SHA = "a" * 40
 
