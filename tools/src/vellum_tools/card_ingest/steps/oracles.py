@@ -106,7 +106,25 @@ class Oracles:
                 self.name, "oracle:could not run", found.failed[0][1]
             )
         passed: set[str] = set()
+        timing_totals: dict[str, float] = {}
+        overlapped_runs = 0
+        timed_runs = 0
         for group, full in found.finished:
+            timings = full.get("timings")
+            if isinstance(timings, dict):
+                timed_runs += 1
+                if timings.get("overlap") is True:
+                    overlapped_runs += 1
+                for key in (
+                    "dump_seconds",
+                    "lock_wait_seconds",
+                    "playback_seconds",
+                    "xmage_seconds",
+                    "forge_seconds",
+                ):
+                    value = timings.get(key)
+                    if isinstance(value, (int, float)) and not isinstance(value, bool):
+                        timing_totals[key] = timing_totals.get(key, 0.0) + float(value)
             crashed = {
                 str(c["card"]): str(c["error"])
                 for c in cast(list[Json], full.get("crashed", []))
@@ -116,6 +134,15 @@ class Oracles:
                     report.reject(card, "oracle", crashed[card.name], "oracle:crashed")
             rest = [card for card in group if card.name not in crashed]
             passed |= {card.name for card in self.judged(rest, full, report)}
+        if timed_runs:
+            report.note(
+                "oracles",
+                {
+                    **{key: round(val, 3) for key, val in timing_totals.items()},
+                    "runs": timed_runs,
+                    "overlapped_runs": overlapped_runs,
+                },
+            )
         return [c for c in cards if c.name in passed]
 
     def judged(self, cards: list[Card], full: Json, report: Report) -> list[Card]:

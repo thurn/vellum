@@ -991,6 +991,9 @@ def test_dump_panics_are_isolated_before_one_combined_playback(
     assert len(dumps) == 15
     combined = [n for n in kept for _ in ("a", "b")]
     assert playbacks == {"xmage": [combined], "forge": [combined]}
+    timings = cast(dict[str, object], report.notes["oracles"])
+    assert timings["runs"] == 1
+    assert {"dump_seconds", "lock_wait_seconds", "playback_seconds"} <= timings.keys()
 
 
 def test_an_oracle_run_that_fails_without_a_panic_is_not_split(

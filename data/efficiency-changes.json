@@ -2930,5 +2930,10 @@
     "label": "`just set check` (`tools/src/vellum_tools/set_check.py`) tests every card file a change touches with one build, one render, one play, one oracle run and one interface run, where `just card check` starts each of them for every card, and `--mark` lets a card land with its unproven parts written in its file. A ticket can then hold 15 to 20 cards instead of one, and the `set-epic` skill files whole sets that way.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Non-simulating `vl oracle --no-sim` comparisons (`played` in `tools/src/vellum_tools/oracles.py` and `play_all` / `play_batch` in `tools/src/vellum_tools/oracle_batch.py`, used by `tools/src/vellum_tools/card_ingest/steps/oracles.py`) now overlap XMage and Forge on each prepared batch when the core grant (`IGNITE_CORES_FILE` / `IGNITE_CORES`) is at least two and fits `ENGINE_CORE_BUDGET` (`tools/src/vellum_tools/oracle_runner.py`, with each JVM bounded via `-XX:ActiveProcessorCount=1`), while keeping one-core and simulating runs serial, joining both runners on error, preserving ordered reports, and recording `lock_wait_seconds` separately from `dump_seconds` and `playback_seconds`.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

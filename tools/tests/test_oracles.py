@@ -3,9 +3,12 @@ import json
 import subprocess
 import sys
 import tempfile
+import threading
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -286,6 +289,7 @@ def fake_oracles(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
     cards each oracle played, then "sim" for each round of Forge's AI games."""
     played: list[list[str]] = []
     monkeypatch.setenv("VELLUM_CACHE", tempfile.mkdtemp(prefix="vellum-oracle-test-"))
+    monkeypatch.delenv("IGNITE_CORES_FILE", raising=False)
 
     def check(exports: oracle_exports.Exports, _work: Path) -> dict[str, object]:
         played.append([str(e["card"]) for e in exports.forge])
@@ -538,3 +542,265 @@ def test_an_engine_that_fails_writes_no_report(
     monkeypatch.setattr(oracles, "check_xmage", broken)
     assert oracles.oracle(oracle_args("Ponder", no_sim=True)) == 1
     assert capsys.readouterr().out == ""
+
+
+def test_non_sim_overlaps_engines_when_two_cores_fit_budgets(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake_oracles(monkeypatch)
+    monkeypatch.setenv("IGNITE_CORES", "2")
+    barrier: threading.Barrier = threading.Barrier(2, timeout=5.0)
+    entered: list[str] = []
+
+    def runner(
+        name: str,
+    ) -> Callable[[oracle_exports.Exports, Path], dict[str, object]]:
+        def run(exports: oracle_exports.Exports, _target: Path) -> dict[str, object]:
+            entered.append(name)
+            barrier.wait()
+            scenarios = [{**e, "status": "pass"} for e in exports.forge]
+            return {"pass": len(scenarios), "fail": 0, "scenarios": scenarios}
+
+        return run
+
+    monkeypatch.setattr(oracles, "check_xmage", runner("xmage"))
+    monkeypatch.setattr(oracles, "check_forge", runner("forge"))
+    assert oracles.oracle(oracle_args("Ponder", no_sim=True)) == 0
+    assert sorted(entered) == ["forge", "xmage"]
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["timings"]["overlap"] is True
+    assert summary["timings"]["cores"] == 2
+    assert "-XX:ActiveProcessorCount=1" in oracle_runner.JVM_FLAGS
+
+
+def test_one_core_simulating_and_tight_budget_stay_serial(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake_oracles(monkeypatch)
+    events: list[str] = []
+    active = 0
+    max_active = 0
+
+    def runner(
+        name: str,
+    ) -> Callable[[oracle_exports.Exports, Path], dict[str, object]]:
+        def run(exports: oracle_exports.Exports, _target: Path) -> dict[str, object]:
+            nonlocal active, max_active
+            active += 1
+            max_active = max(max_active, active)
+            events.append(f"{name}:start")
+            scenarios = [{**e, "status": "pass"} for e in exports.forge]
+            events.append(f"{name}:end")
+            active -= 1
+            return {"pass": len(scenarios), "fail": 0, "scenarios": scenarios}
+
+        return run
+
+    monkeypatch.setattr(oracles, "check_xmage", runner("xmage"))
+    monkeypatch.setattr(oracles, "check_forge", runner("forge"))
+
+    # One core stays serial even with --no-sim.
+    monkeypatch.setenv("IGNITE_CORES", "1")
+    assert oracles.oracle(oracle_args("Ponder", no_sim=True)) == 0
+    assert max_active == 1
+    assert events == ["xmage:start", "xmage:end", "forge:start", "forge:end"]
+    assert json.loads(capsys.readouterr().out)["timings"]["overlap"] is False
+
+    # Simulating runs stay serial even with plenty of cores.
+    events.clear()
+    monkeypatch.setenv("IGNITE_CORES", "4")
+    assert oracles.oracle(oracle_args("Ponder", no_sim=False)) == 0
+    assert events == ["xmage:start", "xmage:end", "forge:start", "forge:end"]
+    assert json.loads(capsys.readouterr().out)["timings"]["overlap"] is False
+
+    # Combined process budgets exceeding the core grant stay serial.
+    events.clear()
+    monkeypatch.setenv("IGNITE_CORES", "2")
+    monkeypatch.setattr(oracle_runner, "ENGINE_CORE_BUDGET", {"xmage": 2, "forge": 1})
+    assert oracles.oracle(oracle_args("Ponder", no_sim=True)) == 0
+    assert events == ["xmage:start", "xmage:end", "forge:start", "forge:end"]
+    assert json.loads(capsys.readouterr().out)["timings"]["overlap"] is False
+
+
+@pytest.mark.parametrize("failing", ["xmage", "forge"])
+def test_overlapped_playback_joins_both_runners_on_error(
+    failing: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    fake_oracles(monkeypatch)
+    monkeypatch.setenv("IGNITE_CORES", "2")
+    other_started: threading.Event = threading.Event()
+    failure_raised: threading.Event = threading.Event()
+    other_finished: threading.Event = threading.Event()
+    oracle_returned: threading.Event = threading.Event()
+    other_saw_early_return = False
+
+    def fail_runner(
+        _exports: oracle_exports.Exports, _target: Path
+    ) -> dict[str, object]:
+        assert other_started.wait(timeout=5.0)
+        try:
+            raise oracles.StepFailed(f"{failing} failed")
+        finally:
+            failure_raised.set()
+
+    def slow_runner(
+        exports: oracle_exports.Exports, _target: Path
+    ) -> dict[str, object]:
+        nonlocal other_saw_early_return
+        other_started.set()
+        assert failure_raised.wait(timeout=5.0)
+        other_saw_early_return = oracle_returned.is_set()
+        other_finished.set()
+        scenarios = [{**e, "status": "pass"} for e in exports.forge]
+        return {"pass": len(scenarios), "fail": 0, "scenarios": scenarios}
+
+    monkeypatch.setattr(
+        oracles, "check_xmage", fail_runner if failing == "xmage" else slow_runner
+    )
+    monkeypatch.setattr(
+        oracles, "check_forge", fail_runner if failing == "forge" else slow_runner
+    )
+    code = oracles.oracle(oracle_args("Ponder", no_sim=True))
+    oracle_returned.set()
+    assert code == 1
+    assert other_finished.is_set()
+    assert not other_saw_early_return
+    assert capsys.readouterr().out == ""
+
+
+def test_overlapped_and_serial_reports_match_order_failures_and_skips(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake_oracles(monkeypatch)
+    monkeypatch.setattr(oracle_batch, "PLAYBACK_BATCH", 2)
+    entries = [
+        {"card": "Bonecrusher Giant", "name": "casts Stomp"},
+        {"card": "Counterspell", "name": "counters a spell"},
+        {"card": "Counterspell", "name": "skipped trigger"},
+        {"card": "Ponder", "name": "looks at three"},
+    ]
+    monkeypatch.setattr(oracles, "dump_scenarios", lambda path, log, cards=(): entries)
+
+    def make_result(engine: str, exports: oracle_exports.Exports) -> dict[str, object]:
+        scenarios: list[dict[str, object]] = []
+        for entry in exports.forge:
+            name = str(entry["name"])
+            if name == "counters a spell" and engine == "xmage":
+                scenarios.append(
+                    {**entry, "status": "fail", "failure": "expected counter"}
+                )
+            elif name == "skipped trigger":
+                scenarios.append(
+                    {
+                        **entry,
+                        "status": "unsupported",
+                        "reason": "no exporter",
+                        "skipped": ["extra"],
+                    }
+                )
+            else:
+                scenarios.append({**entry, "status": "pass"})
+        counts = {
+            st: sum(1 for s in scenarios if s["status"] == st)
+            for st in ("pass", "fail", "allowlisted", "unsupported")
+        }
+        return {**counts, "stale_allowlist": 0, "scenarios": scenarios}
+
+    def run_mode(
+        cores: str, flip_order: bool
+    ) -> tuple[int, dict[str, object], dict[str, object]]:
+        monkeypatch.setenv("IGNITE_CORES", cores)
+        batch_seen: dict[str, int] = {"xmage": 0, "forge": 0}
+        gates: list[threading.Event] = [threading.Event(), threading.Event()]
+
+        def run_xmage(exports: oracle_exports.Exports, _log: Path) -> dict[str, object]:
+            idx = batch_seen["xmage"]
+            batch_seen["xmage"] += 1
+            if flip_order and idx == 0:
+                assert gates[0].wait(timeout=5.0)
+            result = make_result("xmage", exports)
+            if flip_order and idx == 1:
+                gates[1].set()
+            return result
+
+        def run_forge(
+            exports: oracle_exports.Exports, _work: Path
+        ) -> dict[str, object]:
+            idx = batch_seen["forge"]
+            batch_seen["forge"] += 1
+            if flip_order and idx == 1:
+                assert gates[1].wait(timeout=5.0)
+            result = make_result("forge", exports)
+            if flip_order and idx == 0:
+                gates[0].set()
+            return result
+
+        monkeypatch.setattr(oracles, "check_xmage", run_xmage)
+        monkeypatch.setattr(oracles, "check_forge", run_forge)
+        code = oracles.oracle(
+            oracle_args("Bonecrusher Giant", "Counterspell", "Ponder", no_sim=True)
+        )
+        summary = json.loads(capsys.readouterr().out)
+        full = json.loads(Path(summary["report"]).read_text())
+        return code, summary, full
+
+    serial_code, serial_summary, serial_full = run_mode("1", flip_order=False)
+    overlap_code, overlap_summary, overlap_full = run_mode("2", flip_order=True)
+    assert serial_code == overlap_code == 1
+    assert cast(dict[str, object], serial_summary["timings"])["overlap"] is False
+    assert cast(dict[str, object], overlap_summary["timings"])["overlap"] is True
+    for key in ("xmage", "forge", "crashed"):
+        assert overlap_summary[key] == serial_summary[key]
+        assert overlap_full[key] == serial_full[key]
+
+
+def test_diagnostic_timings_record_lock_wait_separately_from_dump_and_playback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake_oracles(monkeypatch)
+    monkeypatch.setenv("IGNITE_CORES", "1")
+    now: list[float] = [100.0]
+
+    def fake_monotonic() -> float:
+        return now[0]
+
+    monkeypatch.setattr(oracles.time, "monotonic", fake_monotonic)
+    monkeypatch.setattr(oracle_batch.time, "monotonic", fake_monotonic)
+
+    def dump(_path: Path, _log: Path, _cards: list[str]) -> list[dict[str, object]]:
+        now[0] += 1.5
+        return SCENARIOS
+
+    @contextmanager
+    def fake_locked(_timeout: float | None = None) -> Iterator[None]:
+        now[0] += 3.25
+        yield
+
+    def xmage_run(exports: oracle_exports.Exports, _log: Path) -> dict[str, object]:
+        now[0] += 2.0
+        scenarios = [{**e, "status": "pass"} for e in exports.forge]
+        return {"pass": len(scenarios), "fail": 0, "scenarios": scenarios}
+
+    def forge_run(exports: oracle_exports.Exports, _work: Path) -> dict[str, object]:
+        now[0] += 4.0
+        scenarios = [{**e, "status": "pass"} for e in exports.forge]
+        return {"pass": len(scenarios), "fail": 0, "scenarios": scenarios}
+
+    monkeypatch.setattr(oracles, "dump_scenarios", dump)
+    monkeypatch.setattr(oracles, "locked", fake_locked)
+    monkeypatch.setattr(oracles, "check_xmage", xmage_run)
+    monkeypatch.setattr(oracles, "check_forge", forge_run)
+
+    assert oracles.oracle(oracle_args("Ponder", no_sim=True)) == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["timings"] == {
+        "dump_seconds": 1.5,
+        "lock_wait_seconds": 3.25,
+        "cores": 1,
+        "overlap": False,
+        "xmage_seconds": 2.0,
+        "forge_seconds": 4.0,
+        "playback_seconds": 6.0,
+    }

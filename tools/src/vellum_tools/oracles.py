@@ -33,7 +33,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import xml.etree.ElementTree as ET
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -591,11 +590,6 @@ def check_forge(exports: oracle_exports.Exports, work: Path) -> dict[str, object
     )
 
 
-def xmage_tests() -> Path:
-    """Where the exported test classes go in the XMage checkout."""
-    return checkout(XMAGE) / "Mage.Tests/src/test/java/org/mage/test/vellum"
-
-
 def compiled_tests() -> Path:
     """Where Maven puts the compiled exported test classes."""
     return checkout(XMAGE) / "Mage.Tests/target/test-classes/org/mage/test/vellum"
@@ -607,30 +601,6 @@ def clear_compiled_tests() -> None:
     were the scenario just exported (the check passed on one machine and failed on another).
     """
     shutil.rmtree(compiled_tests(), ignore_errors=True)
-
-
-def reports() -> Path:
-    return checkout(XMAGE) / "Mage.Tests" / "target" / "surefire-reports"
-
-
-def surefire_results(classes: Sequence[str]) -> dict[tuple[str, str], str | None]:
-    """Each test's outcome from Surefire's reports, by class and method: None for a pass, else
-    the failure's message."""
-    outcomes: dict[tuple[str, str], str | None] = {}
-    for name in classes:
-        path = reports() / f"TEST-{xmage_java.PACKAGE}.{name}.xml"
-        if not path.is_file():
-            continue
-        for case in ET.parse(path).getroot().iter("testcase"):
-            problem = next(
-                (c for c in case if c.tag in ("failure", "error", "skipped")), None
-            )
-            message = None
-            if problem is not None:
-                text = (problem.get("message") or "").strip()
-                message = text.splitlines()[0][:300] if text else problem.tag
-            outcomes[(name, case.get("name", ""))] = message
-    return outcomes
 
 
 def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object]:
@@ -700,16 +670,29 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
     return {**counts, "stale_allowlist": stale, "scenarios": scenarios, "log": str(log)}
 
 
-def played(entries: list[card_store.Json], work: Path) -> dict[str, dict[str, object]]:
-    """Both engines' results for the entries, played batch by batch: XMage, then Forge."""
+def played(
+    entries: list[card_store.Json],
+    work: Path,
+    *,
+    overlap: bool = False,
+    timings: dict[str, object] | None = None,
+) -> dict[str, dict[str, object]]:
+    """Both engines' results for the entries, played batch by batch.
+
+    When `overlap` is set, at least two cores are granted, and both engines' process budgets fit,
+    XMage and Forge run concurrently on each prepared batch; otherwise XMage runs then Forge.
+    """
     xmage_log = log_dir() / "xmage-oracle.log"
     xmage_log.write_text("")
-    parts: dict[str, list[dict[str, object]]] = {"xmage": [], "forge": []}
-    for batch in oracle_batch.batches(entries):
-        exports = oracle_exports.Exports.prepare(batch, checkout(XMAGE))
-        parts["xmage"].append(check_xmage(exports, xmage_log))
-        parts["forge"].append(check_forge(exports, work))
-    return {engine: oracle_batch.merged(found) for engine, found in parts.items()}
+    return oracle_batch.play_all(
+        entries,
+        lambda batch: oracle_exports.Exports.prepare(batch, checkout(XMAGE)),
+        lambda exports: check_xmage(exports, xmage_log),
+        lambda exports: check_forge(exports, work),
+        overlap=overlap,
+        budgets=oracle_runner.ENGINE_CORE_BUDGET,
+        timings=timings,
+    )
 
 
 def oracle(args: argparse.Namespace) -> int:
@@ -719,20 +702,29 @@ def oracle(args: argparse.Namespace) -> int:
     work.mkdir(exist_ok=True)
     # Whether the oracles and the scenarios built, so that a failure is the scenarios'.
     built = False
+    timings: dict[str, object] = {}
     try:
         require_built()
         # The dump needs no oracle, so it runs before the wait for the lock, into a file of its
         # own: two runs may dump at once.
-        with tempfile.TemporaryDirectory(prefix="vellum-oracle-") as dump:
-            path, log = Path(dump) / "scenarios.json", log_dir() / "dump.log"
-            found = oracle_batch.dumped(
-                args.cards, lambda cards: dump_scenarios(path, log, cards), StepFailed
-            )
+        with oracle_batch.timed(timings, "dump_seconds"):
+            with tempfile.TemporaryDirectory(prefix="vellum-oracle-") as dump:
+                path, log = Path(dump) / "scenarios.json", log_dir() / "dump.log"
+                found = oracle_batch.dumped(
+                    args.cards,
+                    lambda cards: dump_scenarios(path, log, cards),
+                    StepFailed,
+                )
         try:
+            lock_started = time.monotonic()
             with locked(args.lock_wait):
+                timings["lock_wait_seconds"] = round(time.monotonic() - lock_started, 3)
                 require_built()  # Again: a setup may have held the lock to rebuild one.
                 built = True
-                results = played(found.entries, work)
+                with oracle_batch.timed(timings, "playback_seconds"):
+                    results = played(
+                        found.entries, work, overlap=bool(args.no_sim), timings=timings
+                    )
                 if not args.no_sim:
                     # A few AI-versus-AI games of the deck: Forge knows every card of it.
                     sim_log = log_dir() / "forge-sim.log"
@@ -753,7 +745,9 @@ def oracle(args: argparse.Namespace) -> int:
     # Each card whose own dump panicked, which no oracle played: the run fails.
     crashed = [{"card": card, "error": error} for card, error in found.crashed]
     report = log_dir() / "oracle.json"
-    report.write_text(json.dumps({**results, "crashed": crashed}, indent=2))
+    report.write_text(
+        json.dumps({**results, "crashed": crashed, "timings": timings}, indent=2)
+    )
     # Keep the count card check needs before filtering out clean passes.
     summary: dict[str, object] = {
         name: {
@@ -767,6 +761,7 @@ def oracle(args: argparse.Namespace) -> int:
         for name, result in results.items()
     }
     summary["crashed"] = crashed
+    summary["timings"] = timings
     summary["report"] = str(report)
     print(json.dumps(summary, indent=2))
     return 1 if crashed or stale or card_diverge.failed(results) else 0

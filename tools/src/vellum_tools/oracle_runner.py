@@ -64,11 +64,18 @@ def write_xmage_tests(
     return classes
 
 
-# Options for every JVM this module starts (`java` and `javac`). Each JVM lives for seconds, and the
-# default collector and JIT compilers start worker threads that burn several times the wall time
-# in CPU (a 12 s XMage run used 39 CPU-s). The serial collector and the first-tier compiler only
-# trade a little speed for far fewer CPU-seconds, which is what the landing gate pays for.
-JVM_FLAGS = ("-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-Xshare:auto")
+# Options for every JVM this module starts (`java` and `javac`). Each JVM lives for seconds, and
+# the default collector, JIT compilers and thread pools start worker threads that burn several
+# times the wall time in CPU (a 12 s XMage run used 39 CPU-s) and would oversubscribe a core grant
+# when XMage and Forge overlap. Bounding each JVM to one active processor with the serial
+# collector and first-tier compiler keeps each engine within a one-core process budget.
+ENGINE_CORE_BUDGET: dict[str, int] = {"xmage": 1, "forge": 1}
+JVM_FLAGS = (
+    "-XX:+UseSerialGC",
+    "-XX:TieredStopAtLevel=1",
+    "-XX:ActiveProcessorCount=1",
+    "-Xshare:auto",
+)
 
 
 # Each engine's own pin-independent Java files: an edit to one changes only that engine's side hash.
