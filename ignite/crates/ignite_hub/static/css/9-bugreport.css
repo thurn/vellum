@@ -1,0 +1,230 @@
+/* In-dashboard bug reporting overlay: region selection, description dialog and saved confirmation. */
+
+.c-bug-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.c-bug-overlay [hidden] {
+  display: none !important;
+}
+
+.c-bug-overlay[data-stage="select"] {
+  cursor: crosshair;
+}
+
+.c-bug-shade {
+  position: fixed;
+  background: rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.c-bug-overlay[data-stage="select"][data-dragging="1"] .c-bug-shade {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.c-bug-overlay[data-stage="describe"] .c-bug-shade,
+.c-bug-overlay[data-stage="saved"] .c-bug-shade {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.c-bug-frame {
+  position: fixed;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 16px rgba(82, 184, 173, 0.55);
+}
+
+.c-bug-overlay[data-stage="describe"] .c-bug-frame,
+.c-bug-overlay[data-stage="saved"] .c-bug-frame {
+  border-color: #ff2828;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 14px rgba(255, 40, 40, 0.45);
+}
+
+.c-bug-hint {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  box-shadow: var(--shadow-2);
+  pointer-events: none;
+}
+
+.c-bug-tools {
+  position: fixed;
+  top: max(var(--space-3), env(safe-area-inset-top));
+  right: max(var(--space-3), env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  z-index: 2;
+}
+
+.c-bug-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.c-bug-tool:hover {
+  background: var(--sunk);
+}
+
+.c-bug-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - var(--space-6)));
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: auto;
+  z-index: 2;
+}
+
+.c-bug-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.c-bug-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: move;
+}
+
+.c-bug-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.c-bug-input {
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--sunk);
+  color: var(--ink);
+  font: 400 var(--text-md) / 1.5 var(--font-sans);
+  resize: vertical;
+}
+
+.c-bug-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.c-bug-helper {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.c-bug-error {
+  margin: 0;
+  color: var(--tone-red);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.c-bug-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.c-bug-submit {
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--bg);
+  font: 500 var(--text-sm) / 1.4 var(--font-sans);
+  cursor: pointer;
+}
+
+.c-bug-submit:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.c-bug-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.c-bug-saved {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 600;
+  box-shadow: var(--shadow-2);
+  z-index: 2;
+}
+
+.c-bug-saved-id {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .c-bug-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: var(--c-bug-kb, 0px);
+    transform: none;
+    width: 100%;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .c-bug-panel-head {
+    cursor: default;
+  }
+}

@@ -116,6 +116,8 @@ pub struct PageOptions {
     pub description: String,
     pub base: Option<String>,
     pub feed: Option<Feed>,
+    /// Whether the page enables the in-dashboard bug reporting shortcut and menu item.
+    pub bug_report: bool,
 }
 
 /// The gear at the right of the header that opens the settings panel.
@@ -143,7 +145,7 @@ const THEME_SECTION: &str = "<section class=\"c-settings-section\" aria-labelled
 </div></section>";
 
 /// Native dialogs keep keyboard focus inside the chosen panel until it closes.
-fn settings(root: &str) -> String {
+fn settings(root: &str, bug_report: bool) -> String {
     let debug = format!(
         r#"<nav class="c-gear-list" aria-label="Diagnostics"><a href="{root}fleet">Fleet</a><a href="{root}checks">Checks</a></nav><section class="c-settings-section" data-actions="debug" hidden></section>"#,
         root = esc(root)
@@ -167,6 +169,9 @@ fn settings(root: &str) -> String {
         dialogs.push_str(&format!(
             r#"<dialog class="c-tool-dialog" id="c-{id}" aria-labelledby="c-{id}-title"><form method="dialog"><h2 id="c-{id}-title">{title}</h2><button aria-label="Close">×</button></form>{body}</dialog>"#
         ));
+    }
+    if bug_report {
+        menu.push_str(r#"<button type="button" data-bug-report>Report bug</button>"#);
     }
     format!(
         r#"<details class="c-settings">{SETTINGS_BUTTON}<div class="c-settings-menu c-gear-list">{menu}</div></details>{dialogs}"#
@@ -219,7 +224,7 @@ pub fn page_regions(options: &PageOptions) -> String {
             .wordmark
             .as_deref()
             .map_or_else(|| esc(&options.brand), str::to_owned),
-        settings(root),
+        settings(root, options.bug_report),
         options.body
     )
 }
@@ -253,11 +258,16 @@ pub fn document(options: &PageOptions, regions: &str) -> String {
             esc(name)
         )
     });
+    let bug_report = if options.bug_report {
+        "\n<meta name=\"cirrus-bug-report\" content=\"1\">"
+    } else {
+        ""
+    };
     format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n{base}\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n\
          <title>{}</title>\n<meta name=\"description\" content=\"{}\">\n\
-         <meta name=\"cirrus-root\" content=\"{}\">{icons}\n{THEME_BOOT}\n\
+         <meta name=\"cirrus-root\" content=\"{}\">{bug_report}{icons}\n{THEME_BOOT}\n\
          <link rel=\"stylesheet\" href=\"{}\">\n<script src=\"{}\" defer></script>\n</head>\n<body>\n\
          <div class=\"c-progress-bar\" aria-hidden=\"true\"></div>\n{regions}\n</body>\n</html>\n",
         esc(&options.title),

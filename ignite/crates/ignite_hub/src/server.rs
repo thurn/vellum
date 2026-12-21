@@ -690,8 +690,12 @@ fn api_path<'p>(path: &'p str, project: &str) -> Option<&'p str> {
         .and_then(|rest| rest.strip_prefix("/api"))
         .filter(|api| api.is_empty() || api.starts_with('/'))
         .or_else(|| {
-            path.strip_prefix("/api")
-                .filter(|api| *api == "/feed" || *api == "/actions" || api.starts_with("/actions/"))
+            path.strip_prefix("/api").filter(|api| {
+                *api == "/feed"
+                    || *api == "/actions"
+                    || api.starts_with("/actions/")
+                    || *api == "/reports"
+            })
         })
 }
 
@@ -711,7 +715,8 @@ fn writer<'h>(
         .or_else(|| {
             (api == Some("/batch")
                 || (api == Some("/fleet") && method == "PUT")
-                || (api == Some("/actions/runs") && method == "POST"))
+                || (api == Some("/actions/runs") && method == "POST")
+                || (api == Some("/reports") && method == "POST"))
                 .then(|| auth::dashboard_writer(login, header(auth::DASHBOARD_HEADER)))
                 .flatten()
         });
@@ -764,6 +769,7 @@ fn api_route(
         .or_else(|| routes::dispatch::handle(conn, request, now, &shared.test_paths))
         .or_else(|| routes::commands::handle(conn, request, now))
         .or_else(|| routes::actions::handle(conn, request, &shared.actions, now))
+        .or_else(|| routes::reports::handle(conn, request, private, attachments, now))
         .or_else(|| routes::transcripts::handle(conn, request, private, now))
         .or_else(|| {
             routes::cloud::handle_private_with_staging(conn, request, shared.staging.as_ref(), now)

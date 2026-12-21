@@ -382,6 +382,15 @@ pub struct Site<'a> {
     pub local_offset_minutes: i32,
 }
 
+/// Applies listener-level page framing (`wordmark` and `bug_report`) to `options`.
+fn with_site(site: &Site, options: PageOptions) -> PageOptions {
+    PageOptions {
+        wordmark: site.wordmark.map(str::to_owned),
+        bug_report: site.editable,
+        ..options
+    }
+}
+
 /// Like [`serve`], for the listener `site`.
 pub fn serve_with(
     conn: &Connection,
@@ -417,10 +426,7 @@ fn serve_pages(
     let fragment_kind = request.param("fragment");
     let root = dashboard_root();
     let seq = feed_position(conn);
-    let brand = |options: PageOptions| PageOptions {
-        wordmark: wordmark.map(str::to_owned),
-        ..options
-    };
+    let brand = |options: PageOptions| with_site(site, options);
     Some(match route {
         Route::Home => {
             let panel = || status::fragment(conn, &root, now);
@@ -525,10 +531,7 @@ fn train_reply(
         Err(error) => failed(&error),
         Ok(None) => not_found(root, site.wordmark, head),
         Ok(Some(options)) => {
-            let options = PageOptions {
-                wordmark: site.wordmark.map(str::to_owned),
-                ..options
-            };
+            let options = with_site(site, options);
             if request.param("fragment") == Some("all") {
                 fragment(seq, regions(&options), head)
             } else {
@@ -588,10 +591,7 @@ fn checks_reply(
         .with_round(request.param("round"))
         .with_tip_billions(site.tip_billions)
         .with_github(site.github_repository);
-    let brand = |options: PageOptions| PageOptions {
-        wordmark: site.wordmark.map(str::to_owned),
-        ..options
-    };
+    let brand = |options: PageOptions| with_site(site, options);
     let reply = |options: PageOptions| {
         if request.param("fragment") == Some("all") {
             fragment(seq, regions(&options), head)
@@ -669,10 +669,7 @@ fn session_reply(
         Err(error) => failed(&error),
         Ok(None) => missing(),
         Ok(Some(options)) => {
-            let options = PageOptions {
-                wordmark: site.wordmark.map(str::to_owned),
-                ..options
-            };
+            let options = with_site(site, options);
             if request.param("fragment") == Some("all") {
                 fragment(seq, regions(&options), head)
             } else {

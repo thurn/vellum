@@ -172,6 +172,7 @@ const PRIVATE_ROUTES: &[(&str, &str)] = &[
     ("POST", "/checks/state"),
     ("GET", "/commands/rejected"),
     ("POST", "/actions/runs"),
+    ("POST", "/reports"),
     ("POST", "/transcripts/append"),
     ("GET", "/transcripts/s1"),
     ("POST", "/cloud/sessions"),

@@ -34,6 +34,9 @@ const LABEL: &str = "bug-report";
 /// The label on a report that a member of the public sent, whose words are untrusted.
 const PUBLIC_LABEL: &str = "bug-report:public";
 
+/// The label on a report filed directly from the status dashboard.
+const DASHBOARD_LABEL: &str = "bug-report:dashboard";
+
 /// The metadata key under which the filer records the report's facts (`written`, `commit` and
 /// `platform`), each already checked and formatted by the filer.
 const FACTS_KEY: &str = "bug_report";
@@ -90,11 +93,22 @@ fn words(body: &str) -> String {
 /// One inbox report as the page shows it.
 fn report_html(root: &str, report: &Report, files: &[Attachment], private: bool) -> String {
     let public = report.labels.iter().any(|label| label == PUBLIC_LABEL);
+    let dashboard = report.labels.iter().any(|label| label == DASHBOARD_LABEL);
     let origin = if public {
         c::chip(
             "Public",
             Tone::Orange,
             Some("Sent by a member of the public"),
+        )
+    } else if dashboard {
+        format!(
+            "{} {}",
+            c::chip("Owner", Tone::Blue, Some("Sent by the owner")),
+            c::chip(
+                "Dashboard",
+                Tone::Teal,
+                Some("Filed from the status dashboard")
+            ),
         )
     } else {
         c::chip("Owner", Tone::Blue, Some("Sent by the owner"))
@@ -257,7 +271,7 @@ pub(crate) fn options(
         root,
         seq,
         PATH,
-        "Bug reports from the app. The owner triages the inbox with /bugfix.",
+        "Bug reports from the app and dashboard. The owner triages the inbox with /bugfix.",
         &body,
     ))
 }

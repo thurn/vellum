@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 
 use sha2::{Digest, Sha256};
 
-const STYLES: [&str; 8] = [
+const STYLES: [&str; 9] = [
     include_str!("../../static/css/1-tokens.css"),
     include_str!("../../static/css/2-layout.css"),
     include_str!("../../static/css/3-components.css"),
@@ -21,10 +21,11 @@ const STYLES: [&str; 8] = [
     include_str!("../../static/css/6-spend.css"),
     include_str!("../../static/css/7-efficiency.css"),
     include_str!("../../static/css/8-checks.css"),
+    include_str!("../../static/css/9-bugreport.css"),
 ];
 /// The scripts, served as one file: Cirrus, data cards, ticket and fleet editing, session
-/// transcripts, the theme choice and the action buttons.
-const SCRIPTS: [&str; 7] = [
+/// transcripts, the theme choice, the action buttons and the bug reporter.
+const SCRIPTS: [&str; 9] = [
     include_str!("../../static/cirrus.js"),
     include_str!("../../static/datacard.js"),
     include_str!("../../static/edit.js"),
@@ -32,6 +33,8 @@ const SCRIPTS: [&str; 7] = [
     include_str!("../../static/session.js"),
     include_str!("../../static/theme.js"),
     include_str!("../../static/actions.js"),
+    include_str!("../../static/bugreport-capture.js"),
+    include_str!("../../static/bugreport.js"),
 ];
 const WORKER: &str = include_str!("../../static/sw.js");
 const FAVICON_SVG: &[u8] = include_bytes!("../../static/favicon.svg");
