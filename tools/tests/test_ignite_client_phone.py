@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import json
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -120,7 +122,7 @@ def _init_repo(root: Path) -> Path:
     return workspace
 
 
-_REAL_RUN = subprocess.run
+_REAL_RUN: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run
 
 
 def _fake_cargo(
