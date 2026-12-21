@@ -34,6 +34,7 @@ pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> 
     tally_activated_openings(def, &mut out);
     subtype_search_openings(def, &mut out);
     modes::openings(def, &mut out);
+    super::modification::modification_openings(def, &mut out);
     out
 }
 

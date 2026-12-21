@@ -38,7 +38,7 @@ mod evidence;
 mod followed;
 mod keyed;
 mod keywords;
-mod library;
+pub(in crate::derive) mod library;
 mod modification;
 mod modified;
 mod own;

@@ -491,3 +491,39 @@ fn generated_effect_recipients_and_sequences() {
         assert!(checked > 0, "{card}: no {kind:?} mutant at {node}");
     }
 }
+
+/// Generated scenarios kill `WhileSource` modification durations, static granted abilities,
+/// static protection modifications and affected sets, and contrasting count amounts under
+/// `Seen::ByOracles`.
+#[test]
+fn generated_scenarios_exercise_amounts_durations_and_static_modifications() {
+    for (card, kinds) in [
+        ("Sower of Temptation", &[Kind::ModifyDuration][..]),
+        ("Psionic Gift", &[Kind::Amount][..]),
+        ("White Knight", &[Kind::StaticAffected][..]),
+        ("Kraul Harpooner", &[Kind::ModifyModification][..]),
+        ("Angel of Renewal", &[Kind::Amount][..]),
+    ] {
+        let def = CARDS
+            .get(card)
+            .expect("the regression card has a definition");
+        let scenarios: Vec<_> = generated_for(card).collect();
+        let baseline = expected(scenarios.clone());
+        assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
+        for &kind in kinds {
+            let matching: Vec<_> = mutants(def)
+                .into_iter()
+                .filter(|m| m.kind == kind)
+                .collect();
+            assert!(!matching.is_empty(), "{card} has no {kind:?} mutants");
+            for m in matching {
+                assert!(
+                    killed_as(m.def, &baseline, Seen::ByOracles),
+                    "{card}: {kind:?} survived: {}: {}",
+                    m.node,
+                    m.neighbour
+                );
+            }
+        }
+    }
+}

@@ -1,11 +1,7 @@
 //! The positions generated scenarios start from: basic lands, the designated props and the
 //! card, which the position holds only where the card starts.
 
-use std::cell::Cell;
-
-use vellum_card::{
-    Amount, CastingOption, CostAction, CostPart, LibraryOrder, LibraryRest, Measure,
-};
+use vellum_card::{Amount, CastingOption, CostAction, CostPart, Measure};
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CardDef, Cost, Effect, Face, FaceIx, Keywords, ManaColor,
     ManaCost, Players, Rewrite, Supertypes, TriggerEvent, Types,
@@ -79,9 +75,11 @@ const LIBRARY: &[&str] = &[
     props::SORCERY.card,
 ];
 
-/// If offspring makes an enters trigger look twice, keep both looks above the cards
-/// the first look puts on the bottom at random. Each oracle randomizes independently.
+/// Pad `library` when a fixed-count library effect or an offspring enters-dig needs more
+/// cards than `LIBRARY` holds, and use one card name when an effect always shuffles so each
+/// oracle sees the same top cards.
 fn library_for(def: &CardDef, library: &'static [&'static str]) -> &'static [&'static str] {
+    let needed = super::witness::library::needed_library_len(def, library.len());
     // A shuffle that always happens leaves chance which card is on top, and each oracle
     // shuffles its own way, so a scenario that then looks at the top card would end
     // differently in each. A library of one name gives every shuffle the same result.
@@ -90,39 +88,20 @@ fn library_for(def: &CardDef, library: &'static [&'static str]) -> &'static [&'s
             |ability| matches!(ability.body(), Behavior::Data(effect) if always_shuffles(effect)),
         )
     }) {
-        return leak(vec![names::ISLAND; library.len()]);
+        return leak(vec![names::ISLAND; needed]);
     }
-    let needed = Cell::new(library.len());
-    for face in def.faces.iter().filter(|face| {
-        face.casting
-            .iter()
-            .any(|option| matches!(option, CastingOption::Offspring(_)))
-    }) {
-        for ability in face.abilities.iter().filter(|ability| {
-            ability
-                .trigger()
-                .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Enters))
-        }) {
-            if let Behavior::Data(effect) = ability.body() {
-                effect.any(&|instruction| {
-                    if let Effect::Dig {
-                        look: Amount::Fixed(look),
-                        rest: LibraryRest::Bottom(LibraryOrder::Random),
-                        ..
-                    } = *instruction
-                    {
-                        needed.set(needed.get().max(2 * usize::from(look)));
-                    }
-                    false
-                });
-            }
-        }
-    }
-    if needed.get() == library.len() {
+    if needed == library.len() {
         return library;
     }
     let mut padded = library.to_vec();
-    padded.resize(needed.get(), names::ISLAND);
+    let filler = if library.is_empty() {
+        &[names::ISLAND][..]
+    } else {
+        library
+    };
+    while padded.len() < needed {
+        padded.push(filler[padded.len() % filler.len()]);
+    }
     leak(padded)
 }
 
@@ -360,7 +339,13 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         partners::add_return_costs(def, &mut battlefield);
     }
     let library = leak(without(LIBRARY, card));
-    let own_library = with_witness_library(library_for(def, library), witness);
+    let sized = library_for(def, library);
+    let own_library = with_witness_library(sized, witness);
+    let opponent_library = if sized.len() > library.len() {
+        sized
+    } else {
+        library
+    };
     let early = early(def, place);
     // XMage untaps the permanents of the player active as a scenario starts, so in the
     // opponent's turn theirs start untapped.
@@ -398,7 +383,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         hand: leak(without(OPPONENT_HAND, card)),
         permanents: leak(opponent),
         graveyard: leak(opponent_graveyard),
-        library,
+        library: opponent_library,
         ..PlayerSetup::NEW
     };
     scenario

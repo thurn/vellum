@@ -244,3 +244,14 @@ pub(in crate::derive) fn past_triggered_modifications(
     let stops = stops_of(def, |a| a.kind() == AbilityKind::Triggered);
     extended(&stops, stimuli).collect()
 }
+
+/// Like [`past_triggered_modifications`], for temporary modifications of any ability (including
+/// activated and spell abilities in combat or gated effect openings) whose duration ends within
+/// the turn.
+pub(in crate::derive) fn past_temporary_modifications(
+    def: &CardDef,
+    stimuli: &[Stimulus],
+) -> Vec<(&'static str, Vec<Stimulus>)> {
+    let stops = stops_of(def, |_| true);
+    extended(&stops, stimuli).collect()
+}

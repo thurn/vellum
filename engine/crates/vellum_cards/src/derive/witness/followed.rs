@@ -72,6 +72,15 @@ pub(in crate::derive) fn followed(def: &'static CardDef) -> Vec<Followed> {
                 then: None,
             }),
     );
+    out.extend(
+        super::library::late_library_witnesses(def)
+            .into_iter()
+            .map(|witness| Followed {
+                witness,
+                only: None,
+                then: None,
+            }),
+    );
     out.extend(prevention_followed(def));
     out
 }

@@ -462,6 +462,34 @@ impl Generator<'_> {
         {
             self.play_recipe(&opening);
         }
+        // Extend recipe, trigger and effect openings past non-triggered temporary modification
+        // durations (such as activated combat buffs) after earlier openings so existing scenario
+        // numbers stay unchanged.
+        for opening in recipe::openings(def)
+            .into_iter()
+            .chain(witness::trigger_openings(def))
+        {
+            let triggered = play::past_triggered_modifications(def, &opening.stimuli);
+            for (words, stimuli) in play::past_temporary_modifications(def, &opening.stimuli) {
+                if triggered.iter().any(|(w, _)| *w == words) {
+                    continue;
+                }
+                self.play_recipe(&recipe::Opening {
+                    label: format!("{} {words}", opening.label),
+                    stimuli,
+                    ..opening
+                });
+            }
+        }
+        for opening in witness::effect_openings(def) {
+            for (words, stimuli) in play::past_temporary_modifications(def, &opening.stimuli) {
+                self.play_recipe(&recipe::Opening {
+                    label: format!("{} {words}", opening.label),
+                    stimuli,
+                    ..opening
+                });
+            }
+        }
     }
 
     /// Play the openings again with a card in a graveyard for each triggered ability that
