@@ -266,7 +266,7 @@ fn fan_rests(
     camera: &Camera,
     scroll: usize,
 ) -> Solved {
-    let data = fit_between_edges(data, count, camera);
+    let data = fit_between_edges(data, camera);
     let anchor = camera.screen_pose(
         Vec2::new(data.across, data.edge),
         data.depth,
@@ -333,32 +333,47 @@ fn fan_rests(
     arrange(&container, &items, camera, scroll)
 }
 
-fn fit_between_edges(mut hand: HandData, count: usize, camera: &Camera) -> HandData {
+fn fit_between_edges(mut hand: HandData, camera: &Camera) -> HandData {
     let Some(right) = hand.clear_right else {
         return hand;
     };
     let window = camera.window;
     let left = window.safe_area.left;
+    let right = right.min(window.size.width - window.safe_area.right);
     let card = camera.data.card;
     let height = window.size.height * hand.height;
     let width = height * card.width / card.height;
     if width <= 0.0 {
         return hand;
     }
+    let centre = window.size.width * f32::midpoint(hand.across, 1.0);
+    let half_room = (centre - left).min(right - centre).max(0.0);
+    if half_room <= 0.0 {
+        hand.room = 0.0;
+        return hand;
+    }
     // The fan turns outer cards inward around their top edges. Only the fan's bias can
     // turn a lower corner farther out, by at most the height times the sine of that bias.
     let overhang = width * 0.5 + height * hand.bias_degrees.to_radians().sin().abs();
-    let available = (right - left - 2.0 * overhang) / width;
-    hand.room = hand.room.min(available.max(0.0));
-    if available >= 0.0 {
-        // Move the fan left only as far as this hand needs. Squeeze its spacing only
-        // once the span would use all the space between the safe edge and the buttons.
-        #[allow(clippy::cast_precision_loss)] // Card counts fit in the precision of f32.
-        let span = hand.room.min(hand.spacing * count.saturating_sub(1) as f32);
-        let half = 0.5 * width * span + overhang;
-        let preferred = window.size.width * f32::midpoint(hand.across, 1.0);
-        let centre = preferred.min(right - half).max(left + half);
-        hand.across = window.size.ndc(centre, 0.0).x;
+    let available = 2.0 * (half_room - overhang) / width;
+    if available >= hand.room {
+        return hand;
+    }
+    let target_room = hand
+        .room
+        .min(kit_base::tokens::ratio::HAND_LEAST_CENTRED_ROOM);
+    if available >= target_room {
+        hand.room = available;
+        return hand;
+    }
+    // Keep the hand centred at `hand.across` by scaling the cards and their protrusion from
+    // the bottom edge down together until `target_room` fits symmetrically inside `half_room`.
+    let needed_half = 0.5 * width * target_room + overhang;
+    let scale = (half_room / needed_half).clamp(0.0, 1.0);
+    hand.room = target_room;
+    hand.height *= scale;
+    if hand.edge > -1.0 {
+        hand.edge = -1.0 + (1.0 + hand.edge) * scale;
     }
     hand
 }

@@ -164,6 +164,74 @@ fn the_landscape_tablet_hand_leaves_more_of_each_card_visible() {
     }
 }
 
+/// On a landscape tablet, the viewer's hand stays centred horizontally under the life orb
+/// (as on desktop) while staying clear of the turn button and leaving cards readable.
+#[test]
+fn the_tablet_hand_stays_centred_under_the_life_orb() {
+    use kit_base::data::profiles::SizeClass;
+    use kit_frame::frame::Role;
+    use kit_scene::hit::covered;
+
+    let window = Size {
+        width: 1180.0,
+        height: 820.0,
+    };
+    let mut scene = Scene::open(
+        "story/game_table/tablet-hand-centred",
+        Side::YOU,
+        Some(SizeClass::Regular),
+        window,
+        2.0,
+    )
+    .expect("the reported tablet hand opens");
+    scene
+        .seek(&"2150ms".parse().expect("the reported moment"))
+        .expect("the main-phase prompt rests");
+    let frame = scene.frame();
+    let cards: Vec<_> = frame
+        .resolved
+        .iter()
+        .enumerate()
+        .filter(|(_, card)| card.role == Role::Card && card.place.label() == "hand.yours")
+        .collect();
+    assert_eq!(cards.len(), 7);
+    let (min_x, max_x) = cards
+        .iter()
+        .flat_map(|(_, card)| card.corners.iter())
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), corner| {
+            (lo.min(corner.x), hi.max(corner.x))
+        });
+    let midpoint = f32::midpoint(min_x, max_x);
+    let screen_mid = window.width / 2.0;
+    assert!(
+        (midpoint - screen_mid).abs() < 5.0,
+        "hand spans {min_x:.1}..{max_x:.1} (midpoint {midpoint:.1}), expected near {screen_mid:.1}"
+    );
+    assert!(min_x >= 0.0, "hand clips past left edge: {min_x:.1}");
+    let next = frame
+        .resolved
+        .iter()
+        .find(|el| el.role == Role::Button && frame.name(el.name) == "Next")
+        .expect("the Next turn-action button is drawn");
+    let next_left = next
+        .corners
+        .iter()
+        .fold(f32::INFINITY, |lo, corner| lo.min(corner.x));
+    assert!(
+        max_x < next_left,
+        "hand right edge {max_x:.1} overlaps Next button at {next_left:.1}"
+    );
+    for (index, card) in cards {
+        let hidden = covered(frame, u32::try_from(index).unwrap());
+        assert!(
+            hidden < 0.65,
+            "{} is {:.0}% covered",
+            frame.name(card.name),
+            hidden * 100.0
+        );
+    }
+}
+
 /// The generic checks see the arrow's control points but cannot see where its rendered
 /// ribbon enters the spearhead. Project the actual Enhanced draw records to check that join.
 #[test]

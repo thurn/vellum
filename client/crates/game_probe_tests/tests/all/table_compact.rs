@@ -724,6 +724,63 @@ fn a_crowded_row_with_an_attached_aura_keeps_its_pile_reachable() {
     }
 }
 
+/// Across regular-size-class viewports (landscape tablets and wide windows), hands of small,
+/// typical, and large counts stay centred horizontally while remaining clear of the right-side
+/// turn controls and safe area.
+#[test]
+fn the_regular_hand_stays_centred_across_regular_windows() {
+    for (width, height, scale) in [
+        (1180.0, 820.0, 2.0),
+        (1024.0, 640.0, 1.0),
+        (1440.0, 900.0, 1.0),
+        (1600.0, 900.0, 2.0),
+    ] {
+        let window = Window {
+            size: Size { width, height },
+            scale,
+            ..Window::default()
+        };
+        let clear_right = layout(window)
+            .hand()
+            .clear_right
+            .expect("regular layout sets clear_right");
+        for count in [1_usize, 3, 7, 10] {
+            let mut view = ViewBuilder::new();
+            for index in 0..count {
+                view.card(ZoneName::Hand, Side::YOU, &format!("Island {index}"));
+            }
+            let frame = frame_in(window, &view);
+            let cards: Vec<_> = frame
+                .resolved
+                .iter()
+                .filter(|el| el.role == Role::Card && el.place.label() == "hand.yours")
+                .collect();
+            assert_eq!(cards.len(), count, "{width}x{height} count={count}");
+            let (min_x, max_x) = cards
+                .iter()
+                .flat_map(|card| card.corners.iter())
+                .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), corner| {
+                    (lo.min(corner.x), hi.max(corner.x))
+                });
+            let midpoint = f32::midpoint(min_x, max_x);
+            let expected = width / 2.0;
+            assert!(
+                (midpoint - expected).abs() < 6.0,
+                "{width}x{height} count={count}: hand spans {min_x:.1}..{max_x:.1} (mid {midpoint:.1}, expected {expected:.1})"
+            );
+            assert!(
+                min_x >= window.safe_area.left && max_x <= clear_right + 4.0,
+                "{width}x{height} count={count}: hand {min_x:.1}..{max_x:.1} outside safe..{clear_right:.1}"
+            );
+            assert_eq!(
+                card_faults(&frame, window, reachable),
+                Vec::<String>::new(),
+                "{width}x{height} count={count}"
+            );
+        }
+    }
+}
+
 pub(crate) fn compact_bands(window: Window) -> Option<game_table::profiles::TableBands> {
     Profile::for_window(&crate::test_data::data().profiles, window).bands()
 }

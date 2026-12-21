@@ -1607,6 +1607,10 @@
         "value": 0.42,
         "note": "The opacity of a mana color the player cannot choose."
       },
+      "HAND_LEAST_CENTRED_ROOM": {
+        "value": 2.6,
+        "note": "The tightest centre span, in card widths, to which a centred regular hand squeezes before scaling the cards down uniformly around the bottom edge."
+      },
       "BROWSER_ACTION_Y": {
         "value": 0.8,
         "note": "The vertical position of reveal browser actions as a share of the table height (IHPV6yRaFlk 20:23.0, krskVfn2v5Q 23:46.5)."
