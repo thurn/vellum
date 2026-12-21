@@ -143,3 +143,72 @@ fn a_panel_over_a_glow_does_not_bloom() {
         }
     }
 }
+
+#[test]
+fn a_glow_matches_brightness_and_spread_at_reduced_render_scale() {
+    check_scaled_glow(enhanced());
+}
+
+#[test]
+fn a_glow_matches_brightness_and_spread_at_reduced_render_scale_on_mobile() {
+    check_scaled_glow(super::enhanced::mobile());
+}
+
+/// With `render_scale < 100`, upscale and bloom composite execute in one `LoadOp::Clear` pass
+/// instead of adding a separate `"bloom composite"` `LoadOp::Load` pass, while preserving the
+/// glow's brightness and spread.
+fn check_scaled_glow(mut renderer: vellum_render::Renderer) {
+    let glow = Draw::glow(placed(Vec2::splat(60.0)), [255; 4], sprites::DISC, 0.0);
+    let records = [(Band::Opaque, table()), (Band::Glows, glow)];
+    let (baseline, _) = draw_in(
+        Tier::Baseline,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &records,
+    );
+    // Warm the shadow map cache so both measured frames skip the shadow pass identically.
+    let _ = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &records,
+    );
+    let (full, full_calls) = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &records,
+    );
+    renderer.set_render_scale(85);
+    let (scaled, scaled_calls) = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &records,
+    );
+    assert_eq!(
+        scaled_calls, full_calls,
+        "merged upscale+bloom pass adds no extra draw call over full-resolution bloom"
+    );
+    // Just outside the disc the merged pass illuminates the halo with comparable brightness.
+    let outside = first_dark(&baseline, (100, 100));
+    let full_halo = full.at(outside, 100);
+    let scaled_halo = scaled.at(outside, 100);
+    assert!(
+        brightness(scaled_halo) > 0,
+        "at ({outside}, 100) scaled Enhanced drew {scaled_halo:?}"
+    );
+    assert!(
+        within(scaled_halo, full_halo, 24),
+        "at ({outside}, 100) scaled halo {scaled_halo:?} diverged from full {full_halo:?}"
+    );
+    // The disc centre stays at matching peak brightness.
+    assert!(within(scaled.at(100, 100), full.at(100, 100), 8));
+    // 60 pixels past the disc's edge no bloom light reaches.
+    let far = outside + 60;
+    assert_eq!(scaled.at(far, 100), baseline.at(far, 100), "at {far}");
+}

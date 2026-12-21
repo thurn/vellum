@@ -303,6 +303,14 @@ fn split_resolution_enhanced_keeps_the_flat_layer_at_native_resolution() {
         (200, 200),
         &records,
     );
+    // Warm the shadow map cache so both measured frames skip the shadow pass identically.
+    let _ = draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        overhead(),
+        (200, 200),
+        &records,
+    );
     let (full_enhanced, full_calls) = draw_in(
         Tier::Enhanced,
         &mut renderer,
