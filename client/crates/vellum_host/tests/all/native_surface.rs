@@ -379,24 +379,33 @@ fn native_metal_two_lost_presents_request_reload_once() {
 #[test]
 #[allow(unsafe_code)]
 fn native_metal_samples_the_main_pass_gpu_time() {
-    use std::cell::RefCell;
+    use std::cell::Cell;
     use std::ptr::NonNull;
     use std::rc::Rc;
     use std::time::Duration;
 
-    use kit_ui::input::Insets;
+    use kit_ui::input::{Insets, Tier};
     use objc2::rc::Retained;
     use objc2_quartz_core::CAMetalLayer;
-    use vellum_host::Feed;
     use vellum_host::timing::Timing;
+    use vellum_host::{Feed, Ticked};
     use vellum_render::{GpuPass, Native};
 
     #[derive(Clone, Default)]
     struct GpuFeed {
-        main_passes: Rc<RefCell<Vec<u64>>>,
+        sampled: Rc<Cell<bool>>,
     }
 
     impl Feed for GpuFeed {
+        fn after(&mut self, client: &mut Client, ticked: &Ticked) {
+            if ticked.shown.is_some() {
+                let frame = client.last_frame();
+                assert!(client.start_screen_shown());
+                assert_eq!(frame.tier, Tier::Baseline);
+                assert!(!frame.draws.is_empty(), "the Main pass has menu draws");
+            }
+        }
+
         fn timing(&mut self, event: &Timing) {
             if let Timing::Gpu(gpu) = event
                 && let Some(ns) = gpu.main_pass_gpu_ns
@@ -406,7 +415,7 @@ fn native_metal_samples_the_main_pass_gpu_time() {
                 baseline[GpuPass::Main as usize] = Some(ns);
                 assert_eq!(gpu.pass_gpu_ns, baseline);
                 assert_eq!(gpu.total_gpu_ns, Some(ns));
-                self.main_passes.borrow_mut().push(ns);
+                self.sampled.set(true);
             }
         }
     }
@@ -423,16 +432,20 @@ fn native_metal_samples_the_main_pass_gpu_time() {
     )
     .with_setup(|_, _| Chosen::BASELINE);
     // SAFETY: the layer outlives the host and stays valid until its surface is dropped.
-    unsafe { host.surface(native, 64, 64, 1.0, Insets::default()) }.expect("native Metal");
+    unsafe { host.surface(native, 800, 600, 1.0, Insets::default()) }.expect("native Metal");
+    // The session's startup reply opens the main menu. Without it the host only clears the
+    // drawable, which can leave Metal without two distinct Main timestamps.
+    host.send(Input::Agents(Vec::new()));
     // The timer's worker reads a sample after the GPU finishes, so frames keep coming until one
     // arrives. The bound only stops a hang.
     for frame in 0..500 {
-        host.send(moved(frame as f32));
+        host.send(Input::Nudge);
         let _ = host.frame(frame * INTERVAL_120);
-        if !feed.main_passes.borrow().is_empty() {
+        if feed.sampled.get() {
             return;
         }
         std::thread::sleep(Duration::from_millis(5));
     }
+    assert!(host.frames_shown() > 0, "Metal presented no menu frames");
     panic!("no main pass GPU time reached the frame loop");
 }
