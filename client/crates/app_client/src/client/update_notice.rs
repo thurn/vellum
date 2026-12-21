@@ -65,6 +65,12 @@ impl UpdateNotice {
     pub fn turning(&self) -> bool {
         self.shown == Shows::Updating
     }
+
+    /// Whether the update notice line is currently shown.
+    #[must_use]
+    pub fn showing(&self) -> bool {
+        self.shown != Shows::Nothing
+    }
 }
 
 impl Client {

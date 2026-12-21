@@ -300,6 +300,7 @@ mod milestone_three {
                         saved_game: None,
                         session: None,
                         has_recordings: false,
+                        update_notice: false,
                         fields: &FIELDS,
                         words: input.words,
                     },

@@ -301,6 +301,9 @@ pub struct Inputs<'a> {
     pub saved_game: Option<&'a Continuable>,
     pub session: Option<SessionId>,
     pub has_recordings: bool,
+    /// Whether an update notice footer will be appended to the card, so the main menu reserves
+    /// its height without scrolling.
+    pub update_notice: bool,
     pub fields: &'a Fields,
     /// Turns the screen's messages into text.
     pub words: &'a Words,
@@ -317,6 +320,7 @@ pub struct ViewKey {
     saved_game: Option<Continuable>,
     session: Option<SessionId>,
     has_recordings: bool,
+    update_notice: bool,
     words: Words,
 }
 
@@ -439,6 +443,7 @@ impl Feature for StartScreen {
             saved_game: inputs.saved_game.cloned(),
             session: inputs.session,
             has_recordings: inputs.has_recordings,
+            update_notice: inputs.update_notice,
             words: inputs.words.clone(),
         }
     }

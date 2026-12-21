@@ -126,13 +126,21 @@ impl Card {
     /// the list leaves, up to its masthead share, and a shorter list centers in
     /// the rest. The gaps shrink on a short card. Larger labels can use the
     /// spare space above and below the list before it needs to scroll.
+    /// `reserved` is the height of any footer attached below the body (such as
+    /// an update notice) so the body does not overflow into scrolling when the
+    /// footer is appended.
     #[must_use]
-    pub fn home<const N: usize>(self, title: &str, actions: [Element; N]) -> Element {
+    pub fn home<const N: usize>(
+        self,
+        title: &str,
+        actions: [Element; N],
+        reserved: f32,
+    ) -> Element {
         let count = actions.len() as f32;
         // The gaps between actions, plus the margins above the first and below the last.
         let margins = 2.0 * ratio::AMETHYST_LIST_MARGIN;
         let spaces = (count - 1.0).max(0.0) + margins;
-        let room = self.height - 2.0 * size::AMETHYST_HAIRLINE;
+        let room = (self.height - 2.0 * size::AMETHYST_HAIRLINE - reserved).max(0.0);
         let list_room = room - self.height * ratio::AMETHYST_SHORT_HEADER;
         let actions_height = count * self.control_height();
         let gap = self.height * ratio::AMETHYST_ACTION_GAP;

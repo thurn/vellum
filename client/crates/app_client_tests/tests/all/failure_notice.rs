@@ -301,3 +301,71 @@ fn a_full_disk_adds_the_advice_to_check_disk_space() {
         "Could not save the game history. Check disk space."
     ));
 }
+
+#[test]
+fn the_main_menu_never_scrolls_at_default_text_scale_with_an_update_notice() {
+    use app_screens::screens::start::Continuable;
+
+    let sizes = [
+        ("reported desktop", 1728.0, 1117.0),
+        ("desktop", 1600.0, 900.0),
+        ("phone", 393.0, 780.0),
+    ];
+    for (label, width, height) in sizes {
+        for with_continue in [false, true] {
+            for notice in [None, Some(29), Some(0)] {
+                let mut page = super::amethyst::home_at(Size { width, height });
+                if with_continue {
+                    page.give_input(Input::SavedGame(Continuable::Solo));
+                }
+                match notice {
+                    Some(0) => {
+                        page.give_input(Input::Updating(true));
+                        page.still();
+                    }
+                    Some(serial) => {
+                        page.give_input(Input::Updated(serial));
+                    }
+                    None => page.still(),
+                }
+                let frame = page.frame();
+                let scroll_height = frame
+                    .resolved
+                    .iter()
+                    .find(|item| frame.name(item.name) == "card scroll")
+                    .map_or(0.0, |item| {
+                        let min_y = item
+                            .corners
+                            .iter()
+                            .map(|c| c.y)
+                            .fold(f32::INFINITY, f32::min);
+                        let max_y = item
+                            .corners
+                            .iter()
+                            .map(|c| c.y)
+                            .fold(f32::NEG_INFINITY, f32::max);
+                        max_y - min_y
+                    });
+                assert!(
+                    scroll_height == 0.0,
+                    "{label} (continue={with_continue}, notice={notice:?}): main menu scrolled (thumb height {scroll_height})",
+                );
+                if with_continue {
+                    assert!(reads(frame, "Continue"), "{label}: missing Continue");
+                }
+                if notice == Some(29) {
+                    assert!(
+                        reads(frame, "Updated to v29"),
+                        "{label}: missing Updated to v29"
+                    );
+                }
+                if notice == Some(0) {
+                    assert!(
+                        reads(frame, "update notice"),
+                        "{label}: missing update notice"
+                    );
+                }
+            }
+        }
+    }
+}

@@ -112,6 +112,9 @@ impl Mounted for StartScreen {
             version: features.update_notice.version,
             commit: features.settings_state().short_commit(),
         };
+        let update_notice = features.update_notice.showing()
+            && features.sheet.is_none()
+            && features.failure.is_none();
         Some(features.slot::<Self>().view(start::Inputs {
             page,
             build,
@@ -122,6 +125,7 @@ impl Mounted for StartScreen {
             saved_game: saved_game.as_ref(),
             session: inputs.session.filter(|_| in_progress),
             has_recordings,
+            update_notice,
             fields: inputs.fields,
             words: inputs.hud.words,
         }))

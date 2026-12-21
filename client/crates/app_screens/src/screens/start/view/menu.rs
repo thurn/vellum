@@ -42,42 +42,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     }
     let mut footer = None;
     let body = match page {
-        Page::Home => {
-            let settings = card
-                .action(&words.format(&Msg::screen_settings()))
-                .on_press(SettingsMessage::Open);
-            let home = if let Some(continuable) = input.saved_game {
-                let resume = card
-                    .action(&words.format(&Msg::screen_continue()))
-                    .on_press(Message::Continue(continuable.clone()));
-                card.home(
-                    &title,
-                    [
-                        resume,
-                        link(Page::SinglePlayer),
-                        link(Page::Multiplayer),
-                        settings,
-                        link(Page::About),
-                    ],
-                )
-            } else {
-                card.home(
-                    &title,
-                    [
-                        link(Page::SinglePlayer),
-                        link(Page::Multiplayer),
-                        settings,
-                        link(Page::About),
-                    ],
-                )
-            };
-            return if input.column.is_some() || cfg!(any(target_os = "ios", target_os = "android"))
-            {
-                home
-            } else {
-                with_exit(home, input)
-            };
-        }
+        Page::Home => return home(card, &title, input, link),
         Page::SinglePlayer => formats(card, link),
         Page::Format(_) => setup(card, state, input),
         Page::Draft => draft(card, input),
@@ -117,6 +82,49 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
         card.header(&title, close)
     };
     card.assemble(header, body, footer)
+}
+
+fn home(card: Card, title: &str, input: &Inputs, link: impl Fn(Page) -> Element) -> Element {
+    let settings = card
+        .action(&input.words.format(&Msg::screen_settings()))
+        .on_press(SettingsMessage::Open);
+    let reserved = if input.update_notice {
+        size::AMETHYST_TARGET
+    } else {
+        0.0
+    };
+    let card_view = if let Some(continuable) = input.saved_game {
+        let resume = card
+            .action(&input.words.format(&Msg::screen_continue()))
+            .on_press(Message::Continue(continuable.clone()));
+        card.home(
+            title,
+            [
+                resume,
+                link(Page::SinglePlayer),
+                link(Page::Multiplayer),
+                settings,
+                link(Page::About),
+            ],
+            reserved,
+        )
+    } else {
+        card.home(
+            title,
+            [
+                link(Page::SinglePlayer),
+                link(Page::Multiplayer),
+                settings,
+                link(Page::About),
+            ],
+            reserved,
+        )
+    };
+    if input.column.is_some() || cfg!(any(target_os = "ios", target_os = "android")) {
+        card_view
+    } else {
+        with_exit(card_view, input)
+    }
 }
 
 /// A sibling of the card stays outside the action column's focus group.
