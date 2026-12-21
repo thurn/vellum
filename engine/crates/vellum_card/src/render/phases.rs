@@ -42,8 +42,11 @@ impl Ctx {
             return clauses;
         };
         let lead = match (trigger.until, trigger.event) {
-            // The combat damage condition already includes "this turn".
-            (Some(Duration::EndOfTurn), TriggerEvent::CombatDamageBatch)
+            // These events already include "this turn".
+            (
+                Some(Duration::EndOfTurn),
+                TriggerEvent::CombatDamageBatch | TriggerEvent::Attacks,
+            )
             | (Some(Duration::Indefinite) | None, _) => return clauses,
             (Some(Duration::EndOfTurn), _) => "until end of turn".to_owned(),
             (Some(Duration::UntilYourNextTurn), _) => "until your next turn".to_owned(),

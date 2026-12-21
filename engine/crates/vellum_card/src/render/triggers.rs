@@ -450,7 +450,14 @@ impl Ctx {
                 ("whenever", format!("{} or another {other}", self.this))
             }
         };
-        format!("{word} {subject} {}", self.event_verb(trigger))
+        let duration = if trigger.event == TriggerEvent::Attacks
+            && trigger.until == Some(Duration::EndOfTurn)
+        {
+            " this turn"
+        } else {
+            ""
+        };
+        format!("{word} {subject} {}{duration}", self.event_verb(trigger))
     }
 
     /// What the trigger event was about: "that card", "that spell", "that creature"
@@ -468,9 +475,9 @@ impl Ctx {
             {
                 "it"
             }
-            // "Whenever a creature attacks you or a planeswalker you control, it gets -1/-0."
+            // "Whenever a creature attacks this turn, put a +1/+1 counter on it."
             TriggerEvent::Attacks
-                if matches!(trigger.subject, Subject::AttackingYouOrYourPlaneswalkers) =>
+                if trigger.delayed || matches!(trigger.subject, Subject::AttackingYouOrYourPlaneswalkers) =>
             {
                 "it"
             }
