@@ -5,13 +5,14 @@
 //
 // The page loads no outside assets and has no analytics. Its script reads
 // `location.hash`, checks the code, tries `vellum://j/<code>` once when the page loads,
-// and shows an Open in Vellum link, the code with a Copy button, and a line saying to
-// paste the code into Vellum's Multiplayer page.
+// and shows an Open in Vellum link, the code with a Copy button, and steps to download
+// and install Vellum from `https://releases.playvellum.com` if it is not installed yet.
 //
 // `GET /j` and `HEAD /j` are 200. Any other method on `/j` is 405 with `Allow`, and any
 // other path is 404. The Worker writes no log lines and needs no bindings.
 
 export const CODE_LENGTH = 46;
+export const DOWNLOAD_URL = "https://releases.playvellum.com";
 
 export const PAGE = `<!doctype html>
 <html lang="en">
@@ -21,12 +22,25 @@ export const PAGE = `<!doctype html>
 <meta name="referrer" content="no-referrer">
 <title>Join a game in Vellum</title>
 <style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#14161c;color:#e8e6e1;font:16px/1.5 system-ui,sans-serif}
-main{max-width:30rem;padding:2rem;text-align:center}
-h1{font-size:1.5rem;margin:0 0 1rem}
-a.open{display:inline-block;padding:.7rem 1.4rem;border-radius:.5rem;background:#c9a24b;color:#14161c;font-weight:600;text-decoration:none}
-code{display:block;margin:1.5rem 0 .75rem;padding:.6rem;border-radius:.4rem;background:#232733;word-break:break-all;font-size:.95rem}
-button{padding:.4rem 1rem;border-radius:.4rem;border:1px solid #c9a24b;background:none;color:#c9a24b;font:inherit;cursor:pointer}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:#14161c;color:#e8e6e1;font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:100%;max-width:30rem;text-align:center}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 1.25rem}
+h2{font-size:1rem;margin:0 0 .65rem;color:#e8e6e1}
+a.open{display:inline-block;padding:.75rem 1.6rem;border-radius:.5rem;background:#c9a24b;color:#14161c;font-weight:600;text-decoration:none}
+a.open:hover,a.open:focus-visible{background:#d7b463}
+.code-box{margin:1.5rem 0 0;padding:1rem;border-radius:.6rem;background:#1c1f29;border:1px solid #2b3040}
+.code-label{margin:0 0 .5rem;font-size:.875rem;color:#a8a59e}
+.code-row{display:flex;gap:.5rem;align-items:stretch}
+code{flex:1;min-width:0;padding:.55rem .65rem;border-radius:.4rem;background:#14161c;border:1px solid #2b3040;word-break:break-all;font-size:.9rem;text-align:left;user-select:all}
+button{flex-shrink:0;padding:.55rem .95rem;border-radius:.4rem;border:1px solid #c9a24b;background:none;color:#c9a24b;font:inherit;font-size:.9rem;font-weight:500;cursor:pointer}
+button:hover,button:focus-visible{background:rgba(201,162,75,.12)}
+.install{margin:1.5rem 0 0;padding:1.15rem 1.25rem;border-radius:.6rem;background:#1c1f29;border:1px solid #2b3040;text-align:left}
+.install ol{margin:0 0 1rem;padding-left:1.25rem;color:#c7c4bc;font-size:.95rem}
+.install li+li{margin-top:.4rem}
+.install a.download{display:inline-block;padding:.55rem 1.1rem;border-radius:.45rem;border:1px solid #c9a24b;color:#c9a24b;font-size:.95rem;font-weight:500;text-decoration:none}
+.install a.download:hover,a.download:focus-visible{background:rgba(201,162,75,.12)}
+.install .platforms{margin:.65rem 0 0;font-size:.85rem;color:#8e8b84}
 p{color:#a8a59e}
 [hidden]{display:none}
 </style>
@@ -36,9 +50,23 @@ p{color:#a8a59e}
 <h1>Join a game in Vellum</h1>
 <div id="good" hidden>
 <a id="open" class="open" href="#">Open in Vellum</a>
+<section class="code-box" aria-label="Invite code">
+<p class="code-label">Or paste this code on Vellum's Multiplayer screen:</p>
+<div class="code-row">
 <code id="code"></code>
 <button id="copy" type="button">Copy</button>
-<p>Or paste this code into Vellum's Multiplayer page.</p>
+</div>
+</section>
+<section class="install" aria-labelledby="install-heading">
+<h2 id="install-heading">Don't have Vellum yet?</h2>
+<ol>
+<li>Download and run the installer for your device.</li>
+<li>Open Vellum once installation finishes.</li>
+<li>Return to this page and select <strong>Open in Vellum</strong>, or paste the code above on the <strong>Multiplayer</strong> screen.</li>
+</ol>
+<a id="download" class="download" href="${DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer">Download Vellum</a>
+<p class="platforms">Available for macOS, Windows, Linux, and iOS/iPadOS.</p>
+</section>
 </div>
 <p id="bad" hidden>This link has no valid game code. Ask the host to send it again.</p>
 </main>

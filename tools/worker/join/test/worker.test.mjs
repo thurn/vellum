@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
-import { CODE_LENGTH, handle, PAGE } from "../worker.mjs";
+import { CODE_LENGTH, DOWNLOAD_URL, handle, PAGE } from "../worker.mjs";
 
 const BASE = "https://join.example";
 const CODE = "A".repeat(20) + "-_" + "b".repeat(24);
@@ -28,13 +28,15 @@ function run(hash) {
   return { nodes, location, written };
 }
 
-test("GET /j is the page, with no outside assets", async () => {
+test("GET /j is the page, with no outside assets and a download link", async () => {
   const response = handle(new Request(`${BASE}/j`));
   assert.equal(response.status, 200);
   assert.match(response.headers.get("Content-Type"), /^text\/html/);
   assert.equal(await response.text(), PAGE);
-  assert.doesNotMatch(PAGE, /(src|href)\s*=\s*"https?:/);
+  assert.doesNotMatch(PAGE, /src\s*=\s*"https?:/);
   assert.doesNotMatch(PAGE, /<link|<img|@import|fetch\(|XMLHttpRequest/);
+  const externalHrefs = [...PAGE.matchAll(/href\s*=\s*"(https?:[^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(externalHrefs, [DOWNLOAD_URL]);
 });
 
 test("HEAD /j has no body; other methods are 405; other paths are 404", async () => {
