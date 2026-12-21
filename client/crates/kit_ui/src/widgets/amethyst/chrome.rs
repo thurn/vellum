@@ -9,15 +9,11 @@ use kit_frame::frame::Role;
 
 impl Card {
     pub(super) fn scroll_hint(self) -> Element {
-        let foot = if self.compact {
-            space::L
-        } else {
-            size::AMETHYST_ROW
-        };
+        let foot = if self.compact { space::L } else { size::ROW };
         let arrow = caret(false)
-            .scale(ratio::AMETHYST_HINT_SCALE)
+            .scale(ratio::HINT_SCALE)
             .passes(true)
-            .background_image(vec![gradient::AMETHYST_AURA]);
+            .background_image(vec![gradient::AURA]);
         let mut tail = column()
             .height(foot)
             .align_items(Align::Center)
@@ -30,19 +26,19 @@ impl Card {
     pub(super) fn decorate_body(sheet: &mut Element) {
         let rail = row()
             .position(Position::Absolute)
-            .width(size::AMETHYST_RULE)
-            .radius(size::AMETHYST_RULE / 2.0)
-            .background(color::AMETHYST_SOCKET)
+            .width(size::RULE)
+            .radius(size::RULE / 2.0)
+            .background(color::SOCKET)
             .passes(true);
         let thumb = Element::new(Role::Custom("scrollbar"))
             .name("card scroll")
             .position(Position::Absolute)
-            .width(size::AMETHYST_RULE)
+            .width(size::RULE)
             .height(0.0)
             .passes(true)
-            .radius(size::AMETHYST_RULE / 2.0)
-            .background_image(vec![gradient::AMETHYST_SCROLL])
-            .box_shadow(shadow::AMETHYST_LIT.to_vec());
+            .radius(size::RULE / 2.0)
+            .background_image(vec![gradient::SCROLL])
+            .box_shadow(shadow::LIT.to_vec());
         // Layout puts this pair in the trailing gutter of the viewport.
         sheet.children.extend([rail, thumb]);
     }
@@ -73,23 +69,16 @@ impl Card {
         tools: impl IntoIterator<Item = Element>,
         close: Option<Element>,
     ) -> Element {
-        let style = self.display_type(
-            type_style::AMETHYST_SETTINGS_TITLE,
-            type_style::AMETHYST_SECTION.size,
-        );
+        let style = self.display_type(type_style::SETTINGS_TITLE, type_style::SECTION.size);
         let mut light = divider(self.inset() / 2.0, 0.0);
-        light.children[0].style.scale = if self.compact {
-            1.0
-        } else {
-            ratio::AMETHYST_STAR_SCALE
-        };
+        light.children[0].style.scale = if self.compact { 1.0 } else { ratio::STAR_SCALE };
         let gap = if self.compact { space::S } else { space::M };
         let tools: Vec<Element> = tools.into_iter().collect();
         let buttons = tools.len() + usize::from(close.is_some());
         let spacer = buttons as f32 * (size::ICON_BUTTON + gap) - gap;
         row()
             .align_items(Align::Center)
-            .min_height(size::AMETHYST_HEADER * self.scale)
+            .min_height(size::HEADER * self.scale)
             .gap(gap)
             .padding(if self.compact {
                 space::S
@@ -99,8 +88,7 @@ impl Card {
             .children(
                 // A narrow card drops the spacer so the title keeps legible type.
                 (buttons > 0
-                    && self.width - 2.0 * spacer
-                        >= size::AMETHYST_TITLE_ROOM - 2.0 * size::ICON_BUTTON)
+                    && self.width - 2.0 * spacer >= size::TITLE_ROOM - 2.0 * size::ICON_BUTTON)
                     .then(|| row().width(spacer).shrink(0.0)),
             )
             .child(
@@ -109,7 +97,7 @@ impl Card {
                     .margin([space::S, 0.0, 0.0, 0.0])
                     .drop_shadow(shadow::OPENING_TITLE.to_vec())
                     .text_align(TextAlign::Center)
-                    .color(color::AMETHYST_TEXT)
+                    .color(color::TEXT)
                     .fit(true)
                     .min_width(0.0)
                     .basis(0.0)
@@ -124,13 +112,13 @@ impl Card {
     /// Tints the glass inside the rim. It carries no reflection or highlight of its own: the
     /// pointer's light is the only light on Amethyst surfaces.
     pub(super) fn glaze(panel: &mut Element) {
-        let inset = size::AMETHYST_GLASS_INSET;
+        let inset = size::GLASS_INSET;
         let pane = row()
             .position(Position::Absolute)
             .inset([Some(inset); 4])
-            .radius(size::AMETHYST_RADIUS)
+            .radius(size::RADIUS)
             .passes(true)
-            .background(color::AMETHYST_GLASS_TINT);
+            .background(color::GLASS_TINT);
         panel.children.insert(0, pane);
     }
 }

@@ -250,9 +250,9 @@ fn searchable_entry(
     element.style.text_align = kit_ui::element::TextAlign::Center;
     element.style.padding = [space::S, size::ENTRY_PADDING, space::S, size::ENTRY_PADDING];
     let (face, rim) = if chosen {
-        (color::ENTRY_CHOSEN, color::AMETHYST_HEADING)
+        (color::ENTRY_CHOSEN, color::HEADING)
     } else if highlighted {
-        (color::MENU_ACTIVE, color::AMETHYST_HEADING)
+        (color::MENU_ACTIVE, color::HEADING)
     } else {
         (color::ENTRY, color::ENTRY_RIM)
     };
@@ -288,7 +288,7 @@ fn entry(purpose: Purpose, words: &str, index: u16, chosen: bool) -> Element {
     element.style.text_align = kit_ui::element::TextAlign::Center;
     element.style.padding = [space::S, size::ENTRY_PADDING, space::S, size::ENTRY_PADDING];
     let (face, rim) = if chosen {
-        (color::ENTRY_CHOSEN, color::AMETHYST_HEADING)
+        (color::ENTRY_CHOSEN, color::HEADING)
     } else {
         (color::ENTRY, color::ENTRY_RIM)
     };

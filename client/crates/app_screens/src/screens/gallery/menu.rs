@@ -18,7 +18,7 @@ pub(super) fn view(state: &State, mut input: Inputs, tool: Tool) -> Element {
             body = body
                 .child(
                     note(name)
-                        .color(color::AMETHYST_HEADING)
+                        .color(color::HEADING)
                         .text_align(TextAlign::Center)
                         .fit(true),
                 )
@@ -26,13 +26,13 @@ pub(super) fn view(state: &State, mut input: Inputs, tool: Tool) -> Element {
                     Element::new(Role::Region)
                         .name(PREVIEW)
                         .min_width(0.0)
-                        .min_height(size::AMETHYST_TARGET)
+                        .min_height(size::TARGET)
                         .grow(1.0)
                         .basis(0.0)
-                        .background(color::AMETHYST_SOCKET)
-                        .radius(size::AMETHYST_FIELD_RADIUS)
-                        .border((color::AMETHYST_RIM, size::AMETHYST_HAIRLINE))
-                        .box_shadow(shadow::AMETHYST_INSET.to_vec()),
+                        .background(color::SOCKET)
+                        .radius(size::FIELD_RADIUS)
+                        .border((color::RIM, size::HAIRLINE))
+                        .box_shadow(shadow::INSET.to_vec()),
                 )
                 .children(
                     state

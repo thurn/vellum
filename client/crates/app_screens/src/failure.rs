@@ -256,19 +256,19 @@ pub fn in_card(failure: Failure, close: &str, width: f32, words: &Words, compact
     use kit_frame::frame::Role;
     use kit_ui::widgets::amethyst::Card;
     let message = text(&failure.text(words, compact))
-        .style(type_style::AMETHYST_HELP)
-        .color(color::AMETHYST_TEXT)
+        .style(type_style::HELP)
+        .color(color::TEXT)
         .min_width(0.0)
         .grow(1.0)
         .basis(0.0);
     // The long edge of a landscape phone can still leave a narrow
     // card. Keep room for a whole word at the largest text scale.
     let action = failure.action(words);
-    let stacked = action.is_some() && width < 8.0 * size::AMETHYST_TARGET;
+    let stacked = action.is_some() && width < 8.0 * size::TARGET;
     let mut dismiss = row()
         .background([0; 4])
         .border(([0; 4], 0.0))
-        .min_height(size::AMETHYST_TARGET)
+        .min_height(size::TARGET)
         .padding(space::S)
         .name(close)
         .align_items(Align::Center)
@@ -292,13 +292,13 @@ pub fn in_card(failure: Failure, close: &str, width: f32, words: &Words, compact
     if let Some((label, press)) = action {
         line = line.child(
             button(&label)
-                .radius(size::AMETHYST_RADIUS)
+                .radius(size::RADIUS)
                 .surface(kit_base::paint::MenuSurface::Button)
-                .background(color::AMETHYST_FIELD)
-                .color(color::AMETHYST_TEXT)
-                .style(type_style::AMETHYST_CAPTION)
-                .height(size::AMETHYST_TARGET)
-                .min_width(size::AMETHYST_TARGET)
+                .background(color::FIELD)
+                .color(color::TEXT)
+                .style(type_style::CAPTION)
+                .height(size::TARGET)
+                .min_width(size::TARGET)
                 .padding(space::M)
                 .shrink(0.0)
                 .on_press(press),

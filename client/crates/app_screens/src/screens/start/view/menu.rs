@@ -90,7 +90,7 @@ fn home(card: Card, title: &str, input: &Inputs, link: impl Fn(Page) -> Element)
         .action(&input.words.format(&Msg::screen_settings()))
         .on_press(SettingsMessage::Open);
     let reserved = if input.update_notice {
-        size::AMETHYST_TARGET
+        size::TARGET
     } else {
         0.0
     };
@@ -131,14 +131,14 @@ fn home(card: Card, title: &str, input: &Inputs, link: impl Fn(Page) -> Element)
 /// A sibling of the card stays outside the action column's focus group.
 fn with_exit(home: Element, input: &Inputs) -> Element {
     let name = input.words.format(&Msg::screen_quit_game());
-    let side = size::AMETHYST_EXIT;
+    let side = size::EXIT;
     let safe = input.window.safe_area;
     let mut exit = amethyst::icon(icons::EXIT, &name);
     let mut glyph = row()
         .width(size::ICON)
         .height(size::ICON)
-        .scale(ratio::AMETHYST_STAR_SCALE)
-        .color(color::AMETHYST_TEXT)
+        .scale(ratio::STAR_SCALE)
+        .color(color::TEXT)
         .passes(true);
     glyph.shows = exit.shows.take();
     let exit = exit
@@ -150,8 +150,8 @@ fn with_exit(home: Element, input: &Inputs) -> Element {
         .radius(side / 2.0)
         .position(Position::Absolute)
         .inset([
-            Some(safe.top + size::AMETHYST_EXIT_INSET),
-            Some(safe.right + size::AMETHYST_EXIT_INSET),
+            Some(safe.top + size::EXIT_INSET),
+            Some(safe.right + size::EXIT_INSET),
             None,
             None,
         ])
@@ -165,9 +165,9 @@ fn with_exit(home: Element, input: &Inputs) -> Element {
             side: TipSide::Below,
         },
     )
-    .background(color::AMETHYST_PANEL)
-    .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-    .color(color::AMETHYST_TEXT);
+    .background(color::CARD_PANEL)
+    .border((color::SILVER, size::HAIRLINE))
+    .color(color::TEXT);
     home.child(exit).child(tip)
 }
 
@@ -181,9 +181,9 @@ fn formats(card: Card, link: impl Fn(Page) -> Element) -> Element {
 fn draft(card: Card, input: &Inputs) -> Element {
     card.body().justify_content(Justify::Center).child(
         text(&input.words.format(&Msg::screen_draft_coming()))
-            .style(type_style::AMETHYST_CAPTION)
+            .style(type_style::CAPTION)
             .text_align(TextAlign::Center)
-            .color(color::AMETHYST_TEXT)
+            .color(color::TEXT)
             .shrink(0.0),
     )
 }
@@ -226,7 +226,7 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
     // keyboard-sized window can reveal the active control in full. The space above Start
     // takes what the rows leave, which puts Start at the foot of the card.
     let body = card.body().gap(0.0);
-    let width = card.width - 2.0 * (body.style.padding[1] + size::AMETHYST_HAIRLINE);
+    let width = card.width - 2.0 * (body.style.padding[1] + size::HAIRLINE);
     body.children(decks.into_iter().flatten())
         .children(
             state
@@ -244,18 +244,18 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
 fn option(card: Card, name: &str, selected: bool) -> Element {
     let button = card
         .action(name)
-        .style(type_style::AMETHYST_CAPTION)
-        .height(size::AMETHYST_TARGET)
-        .radius(size::AMETHYST_FIELD_RADIUS)
+        .style(type_style::CAPTION)
+        .height(size::TARGET)
+        .radius(size::FIELD_RADIUS)
         .padding(space::S)
         .selected(selected)
         .grow(1.0)
         .basis(0.0);
     if selected {
         button
-            .background_image(vec![gradient::AMETHYST_CHECKED])
-            .border((color::AMETHYST_HEADING, size::AMETHYST_HAIRLINE))
-            .box_shadow(shadow::AMETHYST_LIT.to_vec())
+            .background_image(vec![gradient::CHECKED])
+            .border((color::HEADING, size::HAIRLINE))
+            .box_shadow(shadow::LIT.to_vec())
     } else {
         button
     }
@@ -281,8 +281,8 @@ fn count_row(
     width: f32,
 ) -> Element {
     let caption = text(label)
-        .style(type_style::AMETHYST_CAPTION)
-        .color(color::AMETHYST_TEXT)
+        .style(type_style::CAPTION)
+        .color(color::TEXT)
         .min_width(0.0);
     let buttons =
         |range: std::ops::RangeInclusive<u8>| {
@@ -292,15 +292,15 @@ fn count_row(
         };
     let (first, last) = counts.into_inner();
     let gaps = f32::from(last - first);
-    let minimum = (gaps + 1.0) * size::AMETHYST_TARGET + gaps * space::S;
+    let minimum = (gaps + 1.0) * size::TARGET + gaps * space::S;
     // Reserve a full target for every count before giving the label its column.
     let line = if width >= minimum + size::SLIDER_WIDTH {
         row()
-            .min_height(size::AMETHYST_ROW - size::AMETHYST_HAIRLINE)
+            .min_height(size::ROW - size::HAIRLINE)
             .align_items(Align::Center)
             .gap(space::M)
             .child(caption.grow(1.0).basis(0.0))
-            .child(buttons(first..=last).width(minimum.max(width * ratio::AMETHYST_FIELD_SHARE)))
+            .child(buttons(first..=last).width(minimum.max(width * ratio::FIELD_SHARE)))
     } else {
         let group = column()
             .gap(space::S)

@@ -172,11 +172,8 @@ pub const fn artwork() -> LayeredIcon {
 /// The update indicator uses the same coverage cells in both tiers.
 /// Only the opponent's orb has a procedural replacement in Enhanced.
 pub const fn menu_artwork() -> LayeredIcon {
-    const LAYERS: [IconLayer; PARTS.len()] = layers(Some([
-        color::AMETHYST_SILVER,
-        color::AMETHYST_GLOW,
-        color::AMETHYST_HEADING,
-    ]));
+    const LAYERS: [IconLayer; PARTS.len()] =
+        layers(Some([color::SILVER, color::GLOW, color::HEADING]));
     LayeredIcon {
         layers: &LAYERS,
         highlight_baseline_only: false,

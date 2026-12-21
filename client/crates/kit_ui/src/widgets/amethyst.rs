@@ -46,24 +46,22 @@ impl Card {
         let width = safe.width;
         let height = safe.height;
         let gutter = if width > height {
-            size::AMETHYST_SHORT_GUTTER
+            size::SHORT_GUTTER
         } else {
-            size::AMETHYST_GUTTER
+            size::GUTTER
         };
         let available = height - 2.0 * gutter;
         let limit = if compact {
             available
         } else {
-            available.min(height * ratio::AMETHYST_HEIGHT_CAP)
+            available.min(height * ratio::HEIGHT_CAP)
         };
-        let height = ((width - 2.0 * gutter) * ratio::AMETHYST_ASPECT)
-            .min(limit)
-            .max(0.0);
+        let height = ((width - 2.0 * gutter) * ratio::ASPECT).min(limit).max(0.0);
         Self {
             window,
-            width: height / ratio::AMETHYST_ASPECT,
+            width: height / ratio::ASPECT,
             height,
-            scale: height / size::AMETHYST_REFERENCE,
+            scale: height / size::REFERENCE,
             compact,
         }
     }
@@ -83,7 +81,7 @@ impl Card {
         )
         .surface(MenuSurface::Button)
         .min_height(self.control_height())
-        .style(type_style::AMETHYST_ACTION)
+        .style(type_style::ACTION)
         .drop_shadow(shadow::OPENING_TITLE.to_vec())
     }
 
@@ -117,7 +115,7 @@ impl Card {
 
     /// The main menu: the wordmark and divider above a list of actions, all
     /// inside the card's fixed outer size. The list keeps a margin of
-    /// `AMETHYST_LIST_MARGIN` gaps above and below it. The wordmark takes what
+    /// `LIST_MARGIN` gaps above and below it. The wordmark takes what
     /// the list leaves, up to its masthead share, and a shorter list centers in
     /// the rest. The gaps shrink on a short card. Larger labels can use the
     /// spare space above and below the list before it needs to scroll.
@@ -133,20 +131,17 @@ impl Card {
     ) -> Element {
         let count = actions.len() as f32;
         // The gaps between actions, plus the margins above the first and below the last.
-        let margins = 2.0 * ratio::AMETHYST_LIST_MARGIN;
+        let margins = 2.0 * ratio::LIST_MARGIN;
         let spaces = (count - 1.0).max(0.0) + margins;
-        let room = (self.height - 2.0 * size::AMETHYST_HAIRLINE - reserved).max(0.0);
-        let short_header = self.height * ratio::AMETHYST_SHORT_HEADER;
+        let room = (self.height - 2.0 * size::HAIRLINE - reserved).max(0.0);
+        let short_header = self.height * ratio::SHORT_HEADER;
         let list_room = (room - short_header).max(0.0);
         let actions_height = count * self.control_height();
-        let gap = self.height * ratio::AMETHYST_ACTION_GAP;
+        let gap = self.height * ratio::ACTION_GAP;
         let gap = ((list_room - actions_height) / spaces).clamp(space::S.min(gap), gap);
         let list = actions_height + (count - 1.0).max(0.0) * gap;
-        let top = (room - list - margins * gap)
-            .clamp(short_header, self.height * ratio::AMETHYST_MASTHEAD);
-        let inset = (self.width * (1.0 - ratio::AMETHYST_ACTION_WIDTH) / 2.0
-            - size::AMETHYST_HAIRLINE)
-            .max(0.0);
+        let top = (room - list - margins * gap).clamp(short_header, self.height * ratio::MASTHEAD);
+        let inset = (self.width * (1.0 - ratio::ACTION_WIDTH) / 2.0 - size::HAIRLINE).max(0.0);
         let safe = self.window.safe_rect();
         let action_inset = if self.compact && safe.width > safe.height {
             inset.min(self.inset())
@@ -160,15 +155,15 @@ impl Card {
             .justify_content(Justify::Center)
             .child(
                 text(title)
-                    .style(self.display_type(type_style::AMETHYST_WORDMARK, 0.0))
+                    .style(self.display_type(type_style::WORDMARK, 0.0))
                     .margin([space::L * self.scale, 0.0, 0.0, 0.0])
                     .drop_shadow(shadow::OPENING_COIN_LABEL.to_vec())
-                    .color(color::AMETHYST_TEXT)
+                    .color(color::TEXT)
                     .text_align(TextAlign::Center)
                     .fit(true)
                     .min_width(0.0),
             )
-            .child(divider(self.inset(), glint / 2.0).height(2.0 * size::AMETHYST_HAIRLINE));
+            .child(divider(self.inset(), glint / 2.0).height(2.0 * size::HAIRLINE));
         header.style.padding = [0.0, inset, glint, inset];
         // Wrapped labels can take room from the wordmark and the gaps before the list scrolls.
         let gap = column().height(gap).min_height(space::S.min(gap));
@@ -253,11 +248,8 @@ impl Card {
         let popup = has_popup(&body);
         let footer = footer.or_else(|| {
             (header.name == "menu header").then(|| {
-                self.scroll_hint().height(if self.compact {
-                    space::L
-                } else {
-                    size::AMETHYST_CHECK
-                })
+                self.scroll_hint()
+                    .height(if self.compact { space::L } else { size::CHECK })
             })
         });
         // Keep the viewport stable while the popup owns scrolling.
@@ -286,11 +278,11 @@ impl Card {
             .height(self.height)
             .shrink(0.0)
             .surface(MenuSurface::Panel)
-            .radius(self.scale * size::AMETHYST_RADIUS)
-            .background(color::AMETHYST_PANEL)
-            .background_image(vec![gradient::AMETHYST_PANEL])
-            .box_shadow(shadow::AMETHYST_PANEL.to_vec())
-            .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
+            .radius(self.scale * size::RADIUS)
+            .background(color::CARD_PANEL)
+            .background_image(vec![gradient::PANEL])
+            .box_shadow(shadow::PANEL.to_vec())
+            .border((color::SILVER, size::HAIRLINE))
             .child(header)
             .child(body)
             .children(footer.map(|element| element.shrink(0.0)));
@@ -329,8 +321,8 @@ pub fn glint_divider() -> Element {
     let mut glint = Element::new(Role::Icon)
         .width(side)
         .height(side)
-        .background_image(vec![gradient::AMETHYST_GLINT])
-        .color(color::AMETHYST_TEXT)
+        .background_image(vec![gradient::GLINT])
+        .color(color::TEXT)
         .passes(true);
     glint.shows = Some(Shown::Icon(icons::GLINT, icons::BUTTON_SIDE));
     row()
@@ -340,8 +332,8 @@ pub fn glint_divider() -> Element {
         .child(
             row()
                 .grow(1.0)
-                .height(size::AMETHYST_HAIRLINE)
-                .background_image(vec![gradient::AMETHYST_DIVIDER])
+                .height(size::HAIRLINE)
+                .background_image(vec![gradient::DIVIDER])
                 .align_items(Align::Center)
                 .justify_content(Justify::Center)
                 .passes(true)
@@ -356,15 +348,15 @@ fn divider(inset: f32, gap: f32) -> Element {
     let mut glint = Element::new(Role::Icon)
         .width(side)
         .height(side)
-        .background_image(vec![gradient::AMETHYST_GLINT])
-        .color(color::AMETHYST_TEXT)
+        .background_image(vec![gradient::GLINT])
+        .color(color::TEXT)
         .passes(true);
     glint.shows = Some(Shown::Icon(icons::GLINT, icons::BUTTON_SIDE));
     row()
         .position(Position::Absolute)
         .inset([None, Some(inset), Some(gap), Some(inset)])
-        .height(size::AMETHYST_HAIRLINE)
-        .background_image(vec![gradient::AMETHYST_DIVIDER])
+        .height(size::HAIRLINE)
+        .background_image(vec![gradient::DIVIDER])
         .align_items(Align::Center)
         .justify_content(Justify::Center)
         .passes(true)
@@ -376,11 +368,11 @@ fn scrollbar() -> Element {
     let mut thumb = row()
         .position(Position::Absolute)
         .inset([Some(0.0), Some(0.0), None, None])
-        .width(size::AMETHYST_RULE)
+        .width(size::RULE)
         .height(0.0)
         .passes(true)
-        .radius(size::AMETHYST_RULE / 2.0)
-        .background(color::AMETHYST_SILVER)
+        .radius(size::RULE / 2.0)
+        .background(color::SILVER)
         .child(
             controls::chevron(false)
                 .name("more below")

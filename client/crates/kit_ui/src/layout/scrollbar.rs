@@ -22,7 +22,7 @@ impl Bar {
         // A flexible spacer can leave a fractional point of overflow.
         // Do not paint a full rail for a difference smaller than its rim.
         let overflow = view.most_scroll().y;
-        let limit = if overflow < size::AMETHYST_HAIRLINE {
+        let limit = if overflow < size::HAIRLINE {
             0.0
         } else {
             overflow
@@ -34,14 +34,14 @@ impl Bar {
         let (lane, inset, foot) = if centered {
             (view.element.style.padding[1], space::M, 0.0)
         } else {
-            (space::L, space::S, size::AMETHYST_THUMB)
+            (space::L, space::S, size::SLIDER_THUMB)
         };
         let track = (height - foot - inset).max(0.0);
         let thumb = (track * height / (limit + height).max(1.0))
-            .max(size::AMETHYST_THUMB)
+            .max(size::SLIDER_THUMB)
             .min(track);
         let thumb = if centered {
-            thumb.min(size::AMETHYST_SCROLL_CAP)
+            thumb.min(size::SCROLL_CAP)
         } else {
             thumb
         };
@@ -120,9 +120,9 @@ impl Node {
         let top = self.rect.y + self.scroll.y;
         let center = self.rect.right() - bar.lane / 2.0;
         thumb.rect = Rect {
-            x: center - size::AMETHYST_RULE / 2.0,
+            x: center - size::RULE / 2.0,
             y: top + bar.top,
-            width: size::AMETHYST_RULE,
+            width: size::RULE,
             height: if bar.limit > 0.0 { bar.height } else { 0.0 },
         };
         if thumb.element.name == "card scroll"
@@ -140,7 +140,7 @@ impl Node {
         }
         if let Some(arrow) = thumb.children.first_mut() {
             let y = if self.scroll.y < bar.limit {
-                top + self.rect.height - size::AMETHYST_THUMB
+                top + self.rect.height - size::SLIDER_THUMB
             } else {
                 // Clip the arrow at the end of the viewport.
                 top + self.rect.height

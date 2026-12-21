@@ -211,7 +211,7 @@ fn the_menu_paints_the_update_spinner_in_both_tiers() {
         assert!(
             frame.draws.iter().zip(&frame.owners).any(|(draw, index)| {
                 usize::try_from(*index) == Ok(owner)
-                    && draw.tint == kit_base::tokens::color::AMETHYST_HEADING
+                    && draw.tint == kit_base::tokens::color::HEADING
             }),
             "{tier:?}"
         );

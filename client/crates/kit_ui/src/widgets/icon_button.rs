@@ -42,9 +42,9 @@ pub fn icon_button_styled(icon: IconId, name: &str, style: IconButtonStyle) -> E
     match style {
         IconButtonStyle::Table => disc(icon, name, color::ICON_BUTTON, &shadow::ICON_BUTTON)
             .table_surface(MenuSurface::Button),
-        IconButtonStyle::Card => disc(icon, name, color::AMETHYST_FIELD, &shadow::AMETHYST_FACE)
+        IconButtonStyle::Card => disc(icon, name, color::FIELD, &shadow::FACE)
             .surface(MenuSurface::Button)
-            .color(color::AMETHYST_HEADING),
+            .color(color::HEADING),
         IconButtonStyle::Header => Element::new(Role::Button)
             .name(name)
             .width(size::ICON_BUTTON)
@@ -58,8 +58,8 @@ pub fn icon_button_styled(icon: IconId, name: &str, style: IconButtonStyle) -> E
         IconButtonStyle::Bare => {
             let mut element = Element::new(Role::Button)
                 .name(name)
-                .width(size::AMETHYST_TARGET)
-                .height(size::AMETHYST_TARGET)
+                .width(size::TARGET)
+                .height(size::TARGET)
                 .shrink(0.0)
                 .background([0; 4])
                 .border(([0; 4], 0.0));
@@ -77,11 +77,11 @@ pub(super) fn rimmed_mark(icon: IconId) -> Element {
         .width(side)
         .height(side)
         .radius(side / 2.0)
-        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-        .background(color::AMETHYST_PANEL)
-        .color(color::AMETHYST_TEXT)
-        .box_shadow(shadow::AMETHYST_INSET.to_vec())
-        .parent_highlight_shadow(&shadow::AMETHYST_POINTED)
+        .border((color::SILVER, size::HAIRLINE))
+        .background(color::CARD_PANEL)
+        .color(color::TEXT)
+        .box_shadow(shadow::INSET.to_vec())
+        .parent_highlight_shadow(&shadow::POINTED)
         .passes(true);
     mark.shows = Some(Shown::Icon(icon, icons::BUTTON_SIDE));
     mark.shrink(0.0)

@@ -4,7 +4,7 @@
 //! background color under its gradient. A disabled button is flat slate with dim type, and one
 //! under the pointer is brighter (the flat layer's `write` draws those states).
 //!
-//! Rectangular buttons share one corner radius (`AMETHYST_FIELD_RADIUS`, 7 pt) and vary along
+//! Rectangular buttons share one corner radius (`FIELD_RADIUS`, 7 pt) and vary along
 //! three explicit axes: [`ButtonTone`], [`ButtonSize`], and [`ButtonWidth`]. By default a button
 //! is a table surface (`Element::table_surface`) for in-game HUD bars; menu cards call
 //! `.surface(MenuSurface::Button)` to place it on a lit card surface instead.
@@ -31,7 +31,7 @@ pub enum ButtonTone {
 pub enum ButtonSize {
     /// Fixed height (`BUTTON_HEIGHT`) with single-line shrink-to-fit text for in-game bars.
     Standard,
-    /// Minimum height (`AMETHYST_COMPACT_HEIGHT`) with wrapping text for menu cards and dialogs.
+    /// Minimum height (`COMPACT_HEIGHT`) with wrapping text for menu cards and dialogs.
     Compact,
 }
 
@@ -94,9 +94,9 @@ pub fn button_frame(name: &str, style: ButtonStyle) -> Element {
             element.style.fit = true;
         }
         ButtonSize::Compact => {
-            element.style.text = type_style::AMETHYST_CAPTION;
-            element.style.min_height = Some(size::AMETHYST_COMPACT_HEIGHT);
-            element.style.min_width = Some(size::AMETHYST_BUTTON_MIN_WIDTH);
+            element.style.text = type_style::CAPTION;
+            element.style.min_height = Some(size::COMPACT_HEIGHT);
+            element.style.min_width = Some(size::BUTTON_COMPACT_MIN_WIDTH);
             element.style.padding = [
                 space::S,
                 size::BUTTON_PADDING,
@@ -116,7 +116,7 @@ pub fn button_frame(name: &str, style: ButtonStyle) -> Element {
     }
     element = element
         .background([0; 4])
-        .radius(size::AMETHYST_FIELD_RADIUS)
+        .radius(size::FIELD_RADIUS)
         .table_surface(MenuSurface::Button);
     match style.tone {
         ButtonTone::Primary => {
@@ -124,18 +124,15 @@ pub fn button_frame(name: &str, style: ButtonStyle) -> Element {
             element.style.box_shadow = shadow::PRIMARY.to_vec();
             element.style.background_image = vec![gradient::PRIMARY];
             element
-                .border(Border::uniform(color::PRIMARY_RIM, size::AMETHYST_HAIRLINE))
-                .color(color::PRIMARY_INK)
+                .border(Border::uniform(color::PRIMARY_RIM, size::HAIRLINE))
+                .color(color::TEXT)
         }
         ButtonTone::Secondary => {
             element.style.box_shadow = shadow::SECONDARY.to_vec();
             element.style.background_image = vec![gradient::SECONDARY];
             element
-                .border(Border::uniform(
-                    color::SECONDARY_RIM,
-                    size::AMETHYST_HAIRLINE,
-                ))
-                .color(color::SECONDARY_INK)
+                .border(Border::uniform(color::SILVER, size::HAIRLINE))
+                .color(color::TEXT)
         }
         ButtonTone::Ghost => element
             .border(Border::uniform([0; 4], 0.0))
@@ -179,7 +176,7 @@ pub fn pass_on(name: &str, side: f32) -> Element {
         .width(f32::from(glyph_size))
         .height(f32::from(glyph_size) * ratio::PASS_ON_GLYPH_ASPECT)
         .margin([0.0, 0.0, 0.0, 2.0 * size::PASS_ON_GLYPH_NUDGE])
-        .color(color::PRIMARY_INK)
+        .color(color::TEXT)
         .drop_shadow(shadow::PASS_ON.to_vec())
         .passes(true);
     glyph.shows = Some(Shown::Icon(icons::PASS_ON, glyph_size));
@@ -189,7 +186,7 @@ pub fn pass_on(name: &str, side: f32) -> Element {
         .height(side)
         .radius(side / 2.0)
         .background([0; 4])
-        .border(Border::uniform(color::PRIMARY_RIM, size::AMETHYST_HAIRLINE))
+        .border(Border::uniform(color::PRIMARY_RIM, size::HAIRLINE))
         .align_items(Align::Center)
         .justify_content(Justify::Center)
         .child(glyph)

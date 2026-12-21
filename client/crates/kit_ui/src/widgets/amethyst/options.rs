@@ -16,11 +16,11 @@ use kit_base::tokens::{color, duration, shadow, size, space, type_style};
 use kit_frame::frame::Role;
 
 /// How a dropdown's arrow turns as its list opens. The list itself has no entrance.
-pub(super) const OPEN: Timing = Timing::new(duration::AMETHYST_LIST_OPEN, 0.0, Curve::EASE_OUT);
+pub(super) const OPEN: Timing = Timing::new(duration::LIST_OPEN, 0.0, Curve::EASE_OUT);
 /// How a dropdown's list closes, fading as it slides back into its field. It has no entrance:
 /// the list is drawn in place by the frame that answers the click, so a player who pressed the
 /// field never waits for it to fade in.
-pub(super) const CLOSE: Timing = Timing::new(duration::AMETHYST_LIST_CLOSE, 0.0, Curve::EASE_IN);
+pub(super) const CLOSE: Timing = Timing::new(duration::LIST_CLOSE, 0.0, Curve::EASE_IN);
 
 /// A list that goes back into its field's edge: transparent, and moved toward the field by the
 /// gap between them, so that its top ends at the field's bottom edge. The offset is up,
@@ -29,7 +29,7 @@ pub(super) const CLOSE: Timing = Timing::new(duration::AMETHYST_LIST_CLOSE, 0.0,
 pub(super) fn unfold(timing: Timing) -> Presence {
     Presence {
         opacity: Some(0.0),
-        translation: Some(Vec2::new(0.0, -size::AMETHYST_POPUP_GAP)),
+        translation: Some(Vec2::new(0.0, -size::POPUP_GAP)),
         grouped: true,
         ..Presence::new(timing)
     }
@@ -42,14 +42,14 @@ pub fn option(item: &MenuRow) -> Element {
         .name(&item.label)
         .selected(item.checked)
         .enabled(item.enabled && item.action.is_some())
-        .min_height(size::AMETHYST_TARGET)
+        .min_height(size::TARGET)
         .shrink(0.0)
         .align_items(Align::Center)
         .padding(space::S)
         .gap(space::S)
         .surface(MenuSurface::Button)
         .background(if item.checked {
-            color::AMETHYST_SELECTION
+            color::SELECTION
         } else {
             [0; 4]
         })
@@ -57,11 +57,11 @@ pub fn option(item: &MenuRow) -> Element {
         .radius(space::S)
         .child(
             text(&item.label)
-                .style(type_style::AMETHYST_VALUE)
+                .style(type_style::VALUE)
                 .color(if item.enabled {
-                    color::AMETHYST_TEXT
+                    color::TEXT
                 } else {
-                    color::AMETHYST_SILVER
+                    color::SILVER
                 })
                 .grow(1.0)
                 .basis(0.0)
@@ -69,10 +69,10 @@ pub fn option(item: &MenuRow) -> Element {
         )
         .children(item.checked.then(|| {
             row()
-                .width(size::AMETHYST_CHECK)
+                .width(size::CHECK)
                 .shrink(0.0)
                 .justify_content(Justify::Center)
-                .child(mark().scale(kit_base::tokens::ratio::AMETHYST_TICK_SCALE))
+                .child(mark().scale(kit_base::tokens::ratio::TICK_SCALE))
         }));
     choice.style.padding[3] = space::M;
     choice.press.clone_from(&item.action);
@@ -97,16 +97,10 @@ impl Card {
         if font_scale > 1.0
             && let Some(popup) = field.children.iter_mut().find(|e| e.role == Role::List)
         {
-            popup.style.width = Some(self.width - 2.0 * size::AMETHYST_HAIRLINE);
+            popup.style.width = Some(self.width - 2.0 * size::HAIRLINE);
             popup.style.padding = [space::M, self.inset(), space::M, self.inset()];
         }
-        self.preference_line(
-            name,
-            field,
-            help,
-            width,
-            size::AMETHYST_ROW + 2.0 * space::S,
-        )
+        self.preference_line(name, field, help, width, size::ROW + 2.0 * space::S)
     }
 
     /// The first child of the popup is the field name. Layout clips this
@@ -120,14 +114,14 @@ impl Card {
         toggle: Action,
     ) -> Element {
         let width = self.preference_width(1.0);
-        let mut value = type_style::AMETHYST_VALUE;
+        let mut value = type_style::VALUE;
         value.weight = 600;
         let mut field = field_face(Element::new(Role::Button).name(name))
             .selected(open.is_some())
             .child(
                 text(chosen)
                     .style(value)
-                    .color(color::AMETHYST_TEXT)
+                    .color(color::TEXT)
                     .min_width(0.0)
                     .grow(1.0)
                     .basis(0.0),
@@ -144,19 +138,19 @@ impl Card {
                     focus: false,
                 },
             )
-            .gap(size::AMETHYST_HAIRLINE)
+            .gap(size::HAIRLINE)
             .surface(MenuSurface::Popup)
-            .background(color::AMETHYST_PANEL)
-            .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-            .radius(size::AMETHYST_FIELD_RADIUS)
-            .box_shadow(shadow::AMETHYST_FACE.to_vec())
+            .background(color::CARD_PANEL)
+            .border((color::SILVER, size::HAIRLINE))
+            .radius(size::FIELD_RADIUS)
+            .box_shadow(shadow::FACE.to_vec())
             .width(width)
             .padding(space::S);
             popup.children.insert(
                 0,
                 text(name)
-                    .style(type_style::AMETHYST_LABEL)
-                    .color(color::AMETHYST_HEADING)
+                    .style(type_style::LABEL)
+                    .color(color::HEADING)
                     .shrink(0.0),
             );
             // Stacked rows put a line of text directly above each field.

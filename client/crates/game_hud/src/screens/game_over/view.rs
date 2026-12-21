@@ -156,7 +156,7 @@ fn result(input: &Inputs, outcome: Option<&OutcomeView>) -> Element {
     });
     let mut heading = text(&title)
         .style(title_style)
-        .color(color::AMETHYST_TEXT)
+        .color(color::TEXT)
         .passes(true);
     heading.text = Some(words.upper(&title));
     let culprit = outcome.and_then(|outcome| match outcome {

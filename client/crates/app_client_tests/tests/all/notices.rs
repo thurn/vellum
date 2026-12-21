@@ -202,7 +202,7 @@ fn the_turn_banner_stands_centred_for_its_step_and_then_goes() {
 fn the_turn_banner_draws_counter_rotating_circles_for_both_players() {
     for (side, words, color) in [
         (Side::YOU, "Your Turn", color::CYAN),
-        (Side::OPPONENT, "Opponent's Turn", color::AMETHYST_GLOW),
+        (Side::OPPONENT, "Opponent's Turn", color::GLOW),
     ] {
         let [start, after] = scripted(vec![vec![turn(side)]], |_| {});
         let mut messages = vec![

@@ -232,7 +232,7 @@
       }
     },
     "type_style": {
-      "AMETHYST_WORDMARK": {
+      "WORDMARK": {
         "font": "Cinzel",
         "weight": 550,
         "size": 77,
@@ -240,7 +240,7 @@
         "letter_spacing": 0.04,
         "note": "The wordmark on the main menu."
       },
-      "AMETHYST_SETTINGS_TITLE": {
+      "SETTINGS_TITLE": {
         "font": "Cinzel",
         "weight": 570,
         "size": 45.5,
@@ -248,56 +248,56 @@
         "letter_spacing": 0.02,
         "note": "The heading above the fixed Settings divider."
       },
-      "AMETHYST_SETTINGS_SECTION": {
+      "SETTINGS_SECTION": {
         "font": "Cinzel",
         "weight": 560,
         "size": 25,
         "line_height": 1.2,
         "note": "Section headings in the Settings scroll."
       },
-      "AMETHYST_CAPTION": {
+      "CAPTION": {
         "font": "CrimsonPro",
         "weight": 550,
         "size": 21,
         "line_height": 1.11,
         "note": "A Settings caption with close leading when wrapped."
       },
-      "AMETHYST_SECTION": {
+      "SECTION": {
         "font": "Cinzel",
         "weight": 560,
         "size": 24,
         "line_height": 1.2,
         "note": "A section heading inside a scrolling menu."
       },
-      "AMETHYST_ACTION": {
+      "ACTION": {
         "font": "CrimsonPro",
         "weight": 590,
         "size": 22,
         "line_height": 1.15,
         "note": "A main menu action."
       },
-      "AMETHYST_LABEL": {
+      "LABEL": {
         "font": "CrimsonPro",
         "weight": 450,
         "size": 21,
         "line_height": 1.2,
         "note": "A wrapping menu row label."
       },
-      "AMETHYST_VALUE": {
+      "VALUE": {
         "font": "OpenSans",
         "weight": 500,
         "size": 16,
         "line_height": 1.3,
         "note": "A field or list value."
       },
-      "AMETHYST_HELP": {
+      "HELP": {
         "font": "OpenSans",
         "weight": 400,
         "size": 15,
         "line_height": 1.35,
         "note": "Explanatory text in a menu."
       },
-      "AMETHYST_BINDING": {
+      "BINDING": {
         "font": "OpenSans",
         "weight": 500,
         "size": 14,
@@ -586,111 +586,99 @@
       }
     },
     "size": {
-      "AMETHYST_FIELD_DEPTH": {
+      "FIELD_DEPTH": {
         "value": 1,
         "note": "The height of an inset field above the panel in logical points."
       },
-      "AMETHYST_BUTTON_DEPTH": {
+      "BUTTON_DEPTH": {
         "value": 3,
         "note": "The height of a raised face before a press."
       },
-      "AMETHYST_POPUP_DEPTH": {
+      "POPUP_DEPTH": {
         "value": 8,
         "note": "The height of a popup above the controls it covers."
       },
-      "AMETHYST_EXIT": {
+      "EXIT": {
         "value": 54,
         "note": "The diameter of the exit button outside the card."
       },
-      "AMETHYST_EXIT_INSET": {
+      "EXIT_INSET": {
         "value": 30,
         "note": "The clearance between the exit button and the safe edges."
       },
-      "AMETHYST_REFERENCE": {
+      "REFERENCE": {
         "value": 708.75,
         "note": "The card height at the reference desktop size of 1600 by 900."
       },
-      "AMETHYST_TITLE_ROOM": {
+      "TITLE_ROOM": {
         "value": 220,
         "note": "Minimum card width for balancing Close with an equal spacer."
       },
-      "AMETHYST_GLASS_INSET": {
+      "GLASS_INSET": {
         "value": 3,
         "note": "Distance from the panel edge to the translucent glass."
       },
-      "AMETHYST_SCROLL_CAP": {
+      "SCROLL_CAP": {
         "value": 96,
         "note": "Maximum thumb length on the long Settings page."
       },
-      "AMETHYST_HEADER": {
+      "HEADER": {
         "value": 96,
         "note": "The height of the Settings header at the reference card size."
       },
-      "AMETHYST_TARGET": {
+      "TARGET": {
         "value": 40,
         "note": "The shortest side of a compact control."
       },
-      "AMETHYST_COMPACT_HEIGHT": {
+      "COMPACT_HEIGHT": {
         "value": 36,
         "note": "The minimum height of a desktop menu button or compact form control."
       },
-      "AMETHYST_BUTTON_MIN_WIDTH": {
+      "BUTTON_COMPACT_MIN_WIDTH": {
         "value": 132,
         "note": "The narrowest a menu card's ordinary button is, so a one-word answer such as Yes still reads as a button."
       },
-      "AMETHYST_BUTTON_PADDING": {
-        "value": 24,
-        "note": "The space on either side of the label of a menu card's ordinary button."
-      },
-      "AMETHYST_GUTTER": {
+      "GUTTER": {
         "value": 16,
         "note": "The minimum space around the card in portrait."
       },
-      "AMETHYST_SHORT_GUTTER": {
+      "SHORT_GUTTER": {
         "value": 8,
         "note": "The minimum space around the card in landscape."
       },
-      "AMETHYST_RADIUS": {
+      "RADIUS": {
         "value": 12,
         "note": "The corner radius of the reference card."
       },
-      "AMETHYST_ROW": {
+      "ROW": {
         "value": 54,
         "note": "The minimum height of a settings row."
       },
-      "AMETHYST_CHECK": {
+      "CHECK": {
         "value": 26,
         "note": "The side of a checkbox inside the row."
       },
-      "AMETHYST_TRACK": {
+      "TRACK": {
         "value": 7,
         "note": "The height of the filled slider track."
       },
-      "AMETHYST_THUMB": {
-        "value": 20,
-        "note": "The diameter of the slider thumb."
-      },
-      "AMETHYST_READOUT": {
+      "READOUT": {
         "value": 54,
         "note": "Space reserved for a level including its percent sign."
       },
-      "AMETHYST_RULE": {
+      "RULE": {
         "value": 5,
         "note": "The width of the scrollbar thumb."
       },
-      "AMETHYST_POPUP_GAP": {
+      "POPUP_GAP": {
         "value": 6,
         "note": "The clearance between a field and its list."
       },
-      "AMETHYST_FIELD_RADIUS": {
-        "value": 7,
-        "note": "The corner radius of a menu field."
-      },
-      "AMETHYST_HAIRLINE": {
+      "HAIRLINE": {
         "value": 1,
         "note": "The silver rim of an Amethyst surface."
       },
-      "AMETHYST_FORMAT_WIDTH": {
+      "FORMAT_WIDTH": {
         "value": 110,
         "note": "The width one format button needs beside the others, on the host setup card, for its name to stay at a readable size."
       },
@@ -839,8 +827,8 @@
         "note": "The width of a text field's border: `.bug-text`'s `border: 1px solid var(--metal)`."
       },
       "FIELD_RADIUS": {
-        "value": 6,
-        "note": "The radius of a text field's corners: `.bug-text`'s `border-radius`."
+        "value": 7,
+        "note": "The shared corner radius of text fields and rectangular buttons."
       },
       "TRAY_PILE_BORDER": {
         "value": 1,
@@ -1236,63 +1224,55 @@
       }
     },
     "color": {
-      "AMETHYST_RULE": {
+      "RULE": {
         "value": "rgb(195 204 231 / 10%)",
         "note": "Line between two settings."
       },
-      "AMETHYST_RIM": {
+      "RIM": {
         "value": "#687288",
         "note": "The edge of an inset field."
       },
-      "AMETHYST_SOCKET": {
+      "SOCKET": {
         "value": "#0b101b",
         "note": "The unfilled portion of a slider or scrollbar."
       },
-      "AMETHYST_GLASS_TINT": {
+      "GLASS_TINT": {
         "value": "rgb(65 77 79 / 15%)",
         "note": "A translucent layer on the preferences panel."
       },
-      "AMETHYST_GROUP": {
+      "GROUP": {
         "value": "#272b3c",
         "note": "The raised surface behind a group of related controls."
       },
-      "AMETHYST_GROUP_RIM": {
+      "GROUP_RIM": {
         "value": "#4c5167",
         "note": "The quiet edge of a group inside the menu card."
       },
-      "AMETHYST_PANEL": {
+      "CARD_PANEL": {
         "value": "#171d28",
         "note": "The ink blue base under the glass."
       },
-      "AMETHYST_BUTTON": {
-        "value": "#253241",
-        "note": "The steel blue under the silver bevel on an idle action."
-      },
-      "AMETHYST_BUTTON_HOVER": {
+      "BUTTON_HOVER": {
         "value": "#3a4b60",
         "note": "The lighter slate of an action that is not the primary one, under the pointer or the focus. It never takes the primary's violet, so the primary stays the one violet button."
       },
-      "AMETHYST_FIELD": {
+      "FIELD": {
         "value": "#303849",
         "note": "A raised control at rest."
       },
-      "AMETHYST_SELECTION": {
+      "SELECTION": {
         "value": "#38256c",
         "note": "The field behind a saved selection."
       },
-      "AMETHYST_GLOW": {
+      "GLOW": {
         "value": "#9775ff",
         "note": "The violet light at an active edge."
       },
-      "AMETHYST_HEADING": {
+      "HEADING": {
         "value": "#d6c5ff",
         "note": "Section headings and icons."
       },
-      "AMETHYST_TEXT": {
-        "value": "#f4f2fa",
-        "note": "Text on the menu glass."
-      },
-      "AMETHYST_SILVER": {
+      "SILVER": {
         "value": "#969db6",
         "note": "The unlit rim of the card and its controls."
       },
@@ -1300,10 +1280,6 @@
         "color": "surface",
         "alpha": 224,
         "note": "`--surface`, slightly translucent for a panel over the table."
-      },
-      "BUTTON": {
-        "color": "surface-raised",
-        "note": "`--surface-raised`: a button's face."
       },
       "PRIMARY": {
         "value": "#5d469c",
@@ -1313,21 +1289,9 @@
         "value": "#d6c5ff",
         "note": "A primary button's pale lavender rim."
       },
-      "PRIMARY_INK": {
-        "value": "#f4f2fa",
-        "note": "A primary button's label."
-      },
       "SECONDARY": {
         "value": "#101520",
         "note": "Any other button's near-black ink-blue face."
-      },
-      "SECONDARY_RIM": {
-        "value": "#969db6",
-        "note": "Any other button's pale blue-grey rim."
-      },
-      "SECONDARY_INK": {
-        "value": "#f4f2fa",
-        "note": "Any other button's label."
       },
       "DISABLED": {
         "value": "#1e2635",
@@ -1521,73 +1485,73 @@
       }
     },
     "duration": {
-      "AMETHYST_LIST_OPEN": {
+      "LIST_OPEN": {
         "value": 160,
         "note": "How long a dropdown's arrow takes to turn as its list opens. The list itself appears at once."
       },
-      "AMETHYST_LIST_CLOSE": {
+      "LIST_CLOSE": {
         "value": 110,
         "note": "How long a dropdown's list takes to fade back into its field, while it opens at once, so that the field answers the press in the next frame."
       }
     },
     "ratio": {
-      "AMETHYST_TICK_SCALE": {
+      "TICK_SCALE": {
         "value": 0.78,
         "note": "Scale of a check within its square."
       },
-      "AMETHYST_TICK_MS": {
+      "TICK_MS": {
         "value": 150,
         "note": "Milliseconds a checkbox takes to draw or erase its tick and to fade its fill."
       },
-      "AMETHYST_STAR_SCALE": {
+      "STAR_SCALE": {
         "value": 1.4,
         "note": "Scale of the light on the Settings divider."
       },
-      "AMETHYST_HINT_SCALE": {
+      "HINT_SCALE": {
         "value": 1.5,
         "note": "Scale of the downward scroll hint."
       },
-      "AMETHYST_BIND_ACTION": {
+      "BIND_ACTION": {
         "value": 155,
         "note": "Relative width for the name of a command."
       },
-      "AMETHYST_BIND_KEY": {
+      "BIND_KEY": {
         "value": 130,
         "note": "Relative width for a keyboard binding."
       },
-      "AMETHYST_BIND_PAD": {
+      "BIND_PAD": {
         "value": 124,
         "note": "Relative width for a controller binding."
       },
-      "AMETHYST_FIELD_SHARE": {
+      "FIELD_SHARE": {
         "value": 0.46,
         "note": "The share of a settings row reserved for its field."
       },
-      "AMETHYST_ASPECT": {
+      "ASPECT": {
         "value": 1.4,
         "note": "The card is seven units high for every five units of width."
       },
-      "AMETHYST_SHORT_HEADER": {
+      "SHORT_HEADER": {
         "value": 0.2,
         "note": "Keep a fifth of the height for the wordmark when the main menu's actions need to scroll."
       },
-      "AMETHYST_HEIGHT_CAP": {
+      "HEIGHT_CAP": {
         "value": 0.7875,
         "note": "The fraction of the desktop safe height available to a card."
       },
-      "AMETHYST_ACTION_WIDTH": {
+      "ACTION_WIDTH": {
         "value": 0.786,
         "note": "The main actions span this fraction of the card width."
       },
-      "AMETHYST_ACTION_GAP": {
+      "ACTION_GAP": {
         "value": 0.028,
         "note": "The gap between actions relative to the card height."
       },
-      "AMETHYST_LIST_MARGIN": {
+      "LIST_MARGIN": {
         "value": 2,
         "note": "The main menu's space above its first action and below its last, in action gaps."
       },
-      "AMETHYST_MASTHEAD": {
+      "MASTHEAD": {
         "value": 0.375,
         "note": "The largest fraction of the card the main menu's wordmark and divider take. A shorter list centers in the rest."
       },
@@ -1729,27 +1693,27 @@
       }
     },
     "shadow": {
-      "AMETHYST_LIT": {
+      "LIT": {
         "value": "0 0 9px rgb(165 117 255 / 55%), inset 0 1px 2px rgb(247 226 255 / 60%)",
         "note": "Light around a selected square or slider thumb."
       },
-      "AMETHYST_POINTED": {
+      "POINTED": {
         "value": "0 0 0 1px #ede5ff, 0 0 12px rgb(176 136 255 / 80%), inset 0 1px 2px rgb(247 226 255 / 60%)",
         "note": "An independent focus ring at the control."
       },
-      "AMETHYST_INSET": {
+      "INSET": {
         "value": "0 2px 4px rgb(0 0 0 / 47%), inset 0 1px 1px rgb(245 245 255 / 10%)",
         "note": "Depth of a binding or field."
       },
-      "AMETHYST_FOCUS": {
+      "FOCUS": {
         "value": "0 0 6px rgb(151 117 255 / 80%), inset 0 0 7px rgb(151 117 255 / 48%)",
         "note": "The violet halo on a focused card control or a focused button over the table."
       },
-      "AMETHYST_PANEL": {
+      "PANEL": {
         "value": "inset 0 1px 2px rgb(224 224 255 / 34%), 0 12px 32px rgb(0 0 0 / 60%)",
         "note": "The inside bevel and shadow of a card."
       },
-      "AMETHYST_FACE": {
+      "FACE": {
         "value": "inset 0 1px 1px rgb(255 255 255 / 18%), 0 4px 8px rgb(0 0 0 / 45%)",
         "note": "The top edge and shadow of a raised control."
       },
@@ -1835,67 +1799,67 @@
       }
     },
     "gradient": {
-      "AMETHYST_CHECKED": {
+      "CHECKED": {
         "value": "linear-gradient(180deg, #8164c9, #5d469c 42%, #503783)",
         "note": "The lit glass inside a checked setting."
       },
-      "AMETHYST_EMPTY": {
+      "EMPTY": {
         "value": "linear-gradient(180deg, #080c15, #1e2635)",
         "note": "The empty socket of a checkbox."
       },
-      "AMETHYST_RAIL": {
+      "RAIL": {
         "value": "linear-gradient(90deg, #7752d1, #ba9cf7)",
         "note": "The level below the slider thumb."
       },
-      "AMETHYST_AURA": {
+      "AURA": {
         "value": "radial-gradient(ellipse 50% 50% at 50% 50%, rgb(191 158 255 / 40%), transparent)",
         "note": "Light behind the scroll indicator."
       },
-      "AMETHYST_KEY": {
+      "KEY": {
         "value": "linear-gradient(180deg, #2b3344, #1e2634 64%, #101420)",
         "note": "A recessed keyboard or controller binding."
       },
-      "AMETHYST_DOWN": {
+      "DOWN": {
         "value": "linear-gradient(45deg, transparent 38%, #cfbbfd 47%, #cfbbfd 53%, transparent 62%)",
         "note": "The descending half of the hairline caret."
       },
-      "AMETHYST_UP": {
+      "UP": {
         "value": "linear-gradient(135deg, transparent 38%, #cfbbfd 47%, #cfbbfd 53%, transparent 62%)",
         "note": "The ascending half of the hairline caret."
       },
-      "AMETHYST_KNOB": {
+      "KNOB": {
         "value": "linear-gradient(180deg, #ffffff, #ceb3ff 64%, #b494f2)",
         "note": "The catch on a slider thumb."
       },
-      "AMETHYST_SCROLL": {
+      "SCROLL": {
         "value": "linear-gradient(90deg, #e3d1ff, #b390f6 40%, #8764c9)",
         "note": "The violet thumb beside the settings list."
       },
-      "AMETHYST_RISE": {
+      "RISE": {
         "value": "linear-gradient(135deg, rgb(255 255 255 / 0%) 34%, #ffffff 42%, #ffffff 58%, rgb(255 255 255 / 0%) 66%)",
         "note": "The rising stroke of a white check mark."
       },
-      "AMETHYST_FALL": {
+      "FALL": {
         "value": "linear-gradient(45deg, rgb(255 255 255 / 0%) 27%, #ffffff 37%, #ffffff 63%, rgb(255 255 255 / 0%) 73%)",
         "note": "The shorter stroke of a white check mark."
       },
-      "AMETHYST_DIVIDER": {
+      "DIVIDER": {
         "value": "linear-gradient(90deg, rgb(214 197 255 / 0%), #e4dfff 46%, #e4dfff 54%, rgb(214 197 255 / 0%))",
         "note": "The tapered line under the wordmark."
       },
-      "AMETHYST_GLINT": {
+      "GLINT": {
         "value": "radial-gradient(ellipse 50% 50% at 50% 50%, #f4f2fa, rgb(142 92 255 / 88%) 14%, rgb(142 92 255 / 25%) 42%, rgb(142 92 255 / 0%))",
         "note": "The violet halo of the four-point glint."
       },
-      "AMETHYST_RULE": {
+      "RULE": {
         "value": "linear-gradient(90deg, rgb(214 197 255 / 60%), rgb(214 197 255 / 0%))",
         "note": "The fading rule after a section title."
       },
-      "AMETHYST_PANEL": {
+      "PANEL": {
         "value": "linear-gradient(180deg, #252c3c, #171d28 40%, #101520 85%, #1b2030)",
         "note": "The cool reflection on dark glass."
       },
-      "AMETHYST_FACE": {
+      "FACE": {
         "value": "linear-gradient(180deg, #363e51, #282f40 48%, #1c2231 90%, #272b40)",
         "note": "The face of a raised control."
       },

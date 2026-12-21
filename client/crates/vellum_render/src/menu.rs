@@ -169,19 +169,19 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
     // Only the last point of travel sinks below the resting height. Follow
     // the spring through release, even when a drag has canceled the press.
     let resting_height = match face.material {
-        MenuSurface::Button => size::AMETHYST_BUTTON_DEPTH,
-        MenuSurface::Field => size::AMETHYST_FIELD_DEPTH,
+        MenuSurface::Button => size::BUTTON_DEPTH,
+        MenuSurface::Field => size::FIELD_DEPTH,
         MenuSurface::Panel | MenuSurface::Popup => 0.0,
     };
     let compression = (resting_height * face.opacity - face.elevation).clamp(0.0, 1.0);
     // The button a prompt expects to be pressed keeps its violet face under the light.
     let primary = face.state.has(StateBits::PRIMARY);
     let (kind, base) = match face.material {
-        MenuSurface::Panel => (0.0, color::AMETHYST_PANEL),
+        MenuSurface::Panel => (0.0, color::CARD_PANEL),
         MenuSurface::Button if primary => (1.0, color::PRIMARY),
         MenuSurface::Button => (1.0, color::SECONDARY),
-        MenuSurface::Field => (2.0, color::AMETHYST_FIELD),
-        MenuSurface::Popup => (3.0, color::AMETHYST_PANEL),
+        MenuSurface::Field => (2.0, color::FIELD),
+        MenuSurface::Popup => (3.0, color::CARD_PANEL),
     };
     // Under the pointer, the focus or a press, a primary button and a field take the violet
     // emphasis. Any other button rises in its own slate instead, a lighter face under a brighter
@@ -194,11 +194,11 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
         (false, _) => 0.0,
     };
     let base = if selected && !primary {
-        color::AMETHYST_SELECTION
+        color::SELECTION
     } else if raised {
-        color::AMETHYST_BUTTON_HOVER
+        color::BUTTON_HOVER
     } else if active && !primary {
-        color::AMETHYST_SELECTION
+        color::SELECTION
     } else {
         base
     };

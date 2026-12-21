@@ -141,8 +141,8 @@ fn select(words: &Words, drag: Option<Rect>, window: Rect, layout: Layout) -> Ve
         let hint = text(&words.format(&Msg::screen_drag_to_select()))
             .style(style)
             .color(color::TEXT)
-            .background(color::AMETHYST_PANEL)
-            .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE));
+            .background(color::CARD_PANEL)
+            .border((color::SILVER, size::HAIRLINE));
         let mut hint = hint;
         hint.style.padding = [
             size::BUG_HINT_PADDING_Y,
@@ -363,13 +363,13 @@ fn panel(words: &Words, children: Vec<Element>) -> Element {
         .holds_focus()
         .width(PANEL_WIDTH)
         .gap(PANEL_GAP)
-        .background(color::AMETHYST_PANEL)
-        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-        .radius(size::AMETHYST_RADIUS)
+        .background(color::CARD_PANEL)
+        .border((color::SILVER, size::HAIRLINE))
+        .radius(size::RADIUS)
         .children(children);
     panel.style.padding = PANEL_PADDING;
     // Flat paint: the panel stands over the table, so it has no glass surface.
-    panel.style.box_shadow = shadow::AMETHYST_PANEL.to_vec();
+    panel.style.box_shadow = shadow::PANEL.to_vec();
     panel
 }
 
@@ -403,8 +403,8 @@ fn tools(words: &Words, whole: Option<Rect>, layout: Layout, window: Rect) -> El
     let mut pill = row()
         .name("bug tools")
         .gap(2.0)
-        .background(color::AMETHYST_PANEL)
-        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
+        .background(color::CARD_PANEL)
+        .border((color::SILVER, size::HAIRLINE))
         // `border-radius: 999px` on a pill one tool tall: half its height.
         .radius(side / 2.0 + size::BUG_TOOLS_PADDING + 1.0)
         .position(Position::Absolute)
@@ -464,7 +464,7 @@ fn framed(region: Rect, window: Rect, shade: [u8; 4]) -> Vec<Element> {
     children.push(
         placed("region", region)
             .background([0; 4])
-            .border((color::AMETHYST_GLOW, size::BORDER)),
+            .border((color::GLOW, size::BORDER)),
     );
     children
 }

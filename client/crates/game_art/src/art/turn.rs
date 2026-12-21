@@ -62,7 +62,7 @@ pub(super) const ICONS: u16 = GROUPS.len() as u16;
 pub const fn tint(side: Side) -> [u8; 4] {
     match side {
         Side::YOU => color::CYAN,
-        _ => color::AMETHYST_GLOW,
+        _ => color::GLOW,
     }
 }
 

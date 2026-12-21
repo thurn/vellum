@@ -179,17 +179,17 @@ fn primary() -> ButtonLook {
     ButtonLook {
         faces: stops_of(gradient::PRIMARY),
         rims: vec![color::PRIMARY_RIM],
-        ink: color::PRIMARY_INK,
-        border: size::AMETHYST_HAIRLINE,
+        ink: color::TEXT,
+        border: size::HAIRLINE,
     }
 }
 
 fn secondary() -> ButtonLook {
     ButtonLook {
         faces: stops_of(gradient::SECONDARY),
-        rims: vec![color::SECONDARY_RIM],
-        ink: color::SECONDARY_INK,
-        border: size::AMETHYST_HAIRLINE,
+        rims: vec![color::SILVER],
+        ink: color::TEXT,
+        border: size::HAIRLINE,
     }
 }
 

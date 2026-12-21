@@ -45,8 +45,8 @@ pub(super) fn modal(proposal: &ProposalView, input: &HudIn) -> Element {
         .child(heading(&proposal.card))
         .children((!proposal.summary.is_empty()).then(|| {
             text(&proposal.summary)
-                .style(type_style::AMETHYST_HELP)
-                .color(color::AMETHYST_SILVER)
+                .style(type_style::HELP)
+                .color(color::SILVER)
                 .shrink(0.0)
         }))
         .child(heading(&count))

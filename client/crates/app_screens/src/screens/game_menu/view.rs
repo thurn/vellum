@@ -40,11 +40,7 @@ pub(super) fn view(state: State, input: &Inputs) -> Element {
         let close = Card::header_button(icons::CLOSE, &words.format(&Msg::screen_close()))
             .on_press(Message::Close);
         let foot = (input.version.is_some() || input.commit.is_some()).then(|| {
-            let label = |value: &str| {
-                text(value)
-                    .style(type_style::AMETHYST_HELP)
-                    .color(color::AMETHYST_SILVER)
-            };
+            let label = |value: &str| text(value).style(type_style::HELP).color(color::SILVER);
             let version = input
                 .version
                 .map(|serial| label(&words.format(&Msg::screen_version(serial.to_string()))));

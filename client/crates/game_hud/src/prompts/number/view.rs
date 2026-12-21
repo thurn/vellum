@@ -195,7 +195,7 @@ fn two_line_confirm(
     let line = |words: &str| {
         text(words)
             .style(type_style::STEPPER_PAY)
-            .color(color::PRIMARY_INK)
+            .color(color::TEXT)
             .text_align(TextAlign::Center)
     };
     let steps: u8 = if large_steps { 4 } else { 2 };

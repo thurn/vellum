@@ -41,53 +41,38 @@ fn geometry_rows(card: Card, input: &Inputs) -> [Element; 8] {
             &words.format(&Msg::screen_amethyst_current_card()),
             &current_size,
         ),
-        spec_row(
-            "Aspect ratio",
-            &format!("5:7 ({:.1})", ratio::AMETHYST_ASPECT),
-        ),
+        spec_row("Aspect ratio", &format!("5:7 ({:.1})", ratio::ASPECT)),
         spec_row(
             "Desktop height cap",
-            &format!("{:.2}%", ratio::AMETHYST_HEIGHT_CAP * ratio::PERCENT),
+            &format!("{:.2}%", ratio::HEIGHT_CAP * ratio::PERCENT),
         ),
         spec_row(
             "Edge gutters",
             &format!(
                 "{:.0} pt portrait · {:.0} pt landscape",
-                size::AMETHYST_GUTTER,
-                size::AMETHYST_SHORT_GUTTER
+                size::GUTTER,
+                size::SHORT_GUTTER
             ),
         ),
         spec_row(
             "Min touch target",
-            &format!(
-                "{:.0} × {:.0} pt",
-                size::AMETHYST_TARGET,
-                size::AMETHYST_TARGET
-            ),
+            &format!("{:.0} × {:.0} pt", size::TARGET, size::TARGET),
         ),
         spec_row(
             "Row / Button height",
-            &format!(
-                "{:.0} pt · {:.0} pt",
-                size::AMETHYST_ROW,
-                card.control_height()
-            ),
+            &format!("{:.0} pt · {:.0} pt", size::ROW, card.control_height()),
         ),
         spec_row(
             "Card / Field radius",
-            &format!(
-                "{:.0} pt · {:.0} pt",
-                size::AMETHYST_RADIUS,
-                size::AMETHYST_FIELD_RADIUS
-            ),
+            &format!("{:.0} pt · {:.0} pt", size::RADIUS, size::FIELD_RADIUS),
         ),
         spec_row(
             "Surface elevations",
             &format!(
                 "{:.0} / {:.0} / {:.0} pt",
-                size::AMETHYST_FIELD_DEPTH,
-                size::AMETHYST_BUTTON_DEPTH,
-                size::AMETHYST_POPUP_DEPTH
+                size::FIELD_DEPTH,
+                size::BUTTON_DEPTH,
+                size::POPUP_DEPTH
             ),
         ),
     ]
@@ -104,11 +89,11 @@ fn timing_rows() -> [Element; 8] {
             "Dropdown open / close",
             &format!(
                 "{:.0} ms · {:.0} ms",
-                duration::AMETHYST_LIST_OPEN,
-                duration::AMETHYST_LIST_CLOSE
+                duration::LIST_OPEN,
+                duration::LIST_CLOSE
             ),
         ),
-        spec_row("Tick stroke", &format!("{:.0} ms", ratio::AMETHYST_TICK_MS)),
+        spec_row("Tick stroke", &format!("{:.0} ms", ratio::TICK_MS)),
         spec_row("Page exchange", "100 ms out · 60–200 ms in"),
     ]
 }
@@ -137,7 +122,7 @@ fn playground(card: Card, demo: &Demo, input: &Inputs) -> Element {
                         .on_press(msg(Message::Press)),
                 ),
         )
-        .child(help_note(&count).color(color::AMETHYST_HEADING))
+        .child(help_note(&count).color(color::HEADING))
 }
 
 fn focus_demo(demo: &Demo, input: &Inputs) -> Element {
@@ -165,6 +150,6 @@ fn focus_demo(demo: &Demo, input: &Inputs) -> Element {
         ))
         .child(
             help_note(&words.format(&Msg::screen_amethyst_reduce_motion_note()))
-                .color(color::AMETHYST_HEADING),
+                .color(color::HEADING),
         )
 }

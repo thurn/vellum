@@ -410,7 +410,7 @@ pub fn present(shown: &Presentation, profile: Profile, style: OpeningStyle) -> E
         };
         let mut label = text(words)
             .style(sizes.coin)
-            .color(color::AMETHYST_HEADING)
+            .color(color::HEADING)
             .passes(true);
         if let Some(scale) = sizes.header_scale {
             label = label.drop_shadow(scaled_shadows(&shadow::OPENING_COIN_LABEL, scale));
@@ -611,7 +611,7 @@ fn waiting(metrics: OpeningStyle) -> Element {
             .width(metrics.dot)
             .height(metrics.dot)
             .radius(metrics.dot / 2.0)
-            .background(color::AMETHYST_HEADING)
+            .background(color::HEADING)
             .passes(true)
     };
     let mut dots = row()

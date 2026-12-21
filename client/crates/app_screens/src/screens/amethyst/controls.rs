@@ -68,7 +68,7 @@ fn buttons_section(card: Card, demo: &Demo, input: &Inputs) -> Element {
         .gap(space::M)
         .margin([space::M, 0.0, space::M, 0.0])
         .shrink(0.0)
-        .child(help_note(&count).color(color::AMETHYST_HEADING))
+        .child(help_note(&count).color(color::HEADING))
         .child(
             row()
                 .wrap(true)
@@ -122,8 +122,8 @@ fn toggles_section(card: Card, demo: &Demo, input: &Inputs) -> [Element; 3] {
         .shrink(0.0)
         .child(
             text(&words.format(&Msg::screen_amethyst_tick_marks()))
-                .style(type_style::AMETHYST_VALUE)
-                .color(color::AMETHYST_SILVER)
+                .style(type_style::VALUE)
+                .color(color::SILVER)
                 .grow(1.0)
                 .basis(0.0)
                 .min_width(0.0),
@@ -182,8 +182,8 @@ fn fields_section(demo: &Demo, input: &Inputs) -> [Element; 2] {
         .shrink(0.0)
         .child(
             text(&words.format(&Msg::screen_amethyst_field_label()))
-                .style(type_style::AMETHYST_CAPTION)
-                .color(color::AMETHYST_TEXT)
+                .style(type_style::CAPTION)
+                .color(color::TEXT)
                 .min_width(0.0),
         )
         .child(amethyst::text_field(SAMPLE_FIELD, &field_state));
@@ -200,7 +200,7 @@ fn fields_section(demo: &Demo, input: &Inputs) -> [Element; 2] {
         .children(demo.disclosure_open.then(|| {
             help_note(&words.format(&Msg::screen_amethyst_disclosure_note()))
                 .margin([0.0, space::M, space::S, space::M])
-                .color(color::AMETHYST_HEADING)
+                .color(color::HEADING)
         }));
     [field_row, disclosure]
 }
@@ -275,7 +275,7 @@ fn chrome_section(card: Card, input: &Inputs) -> Element {
         .child(specimen_card([help_note(
             &words.format(&Msg::screen_amethyst_notice_sample()),
         )
-        .color(color::AMETHYST_HEADING)]))
+        .color(color::HEADING)]))
 }
 
 fn segmented_row(card: Card, demo: &Demo, label: &str) -> Element {
@@ -286,17 +286,17 @@ fn segmented_row(card: Card, demo: &Demo, label: &str) -> Element {
             let selected = demo.segment == value;
             let base = card
                 .action(&value.to_string())
-                .style(type_style::AMETHYST_CAPTION)
-                .height(size::AMETHYST_TARGET)
+                .style(type_style::CAPTION)
+                .height(size::TARGET)
                 .padding(space::S)
                 .selected(selected)
                 .grow(1.0)
                 .basis(0.0)
                 .on_press(msg(Message::Segment(value)));
             if selected {
-                base.background_image(vec![gradient::AMETHYST_CHECKED])
-                    .border((color::AMETHYST_HEADING, size::AMETHYST_HAIRLINE))
-                    .box_shadow(shadow::AMETHYST_LIT.to_vec())
+                base.background_image(vec![gradient::CHECKED])
+                    .border((color::HEADING, size::HAIRLINE))
+                    .box_shadow(shadow::LIT.to_vec())
             } else {
                 base
             }
@@ -306,8 +306,8 @@ fn segmented_row(card: Card, demo: &Demo, label: &str) -> Element {
         .shrink(0.0)
         .child(
             text(label)
-                .style(type_style::AMETHYST_VALUE)
-                .color(color::AMETHYST_SILVER)
+                .style(type_style::VALUE)
+                .color(color::SILVER)
                 .min_width(0.0),
         )
         .child(options)
@@ -319,8 +319,8 @@ fn binding_pair(label: &str, key: Element, pad: Element) -> Element {
         .shrink(0.0)
         .child(
             text(label)
-                .style(type_style::AMETHYST_VALUE)
-                .color(color::AMETHYST_SILVER)
+                .style(type_style::VALUE)
+                .color(color::SILVER)
                 .min_width(0.0),
         )
         .child(

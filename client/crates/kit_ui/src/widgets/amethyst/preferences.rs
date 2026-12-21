@@ -55,16 +55,16 @@ pub fn is_info_card(name: &str) -> bool {
 pub fn note(of: &str, words: &str, close: Action, width: f32) -> Element {
     let mut card = text(words)
         .name(&format!("{of} card"))
-        .style(type_style::AMETHYST_HELP)
-        .color(color::AMETHYST_TEXT)
+        .style(type_style::HELP)
+        .color(color::TEXT)
         .width(width)
         .shrink(0.0)
         .padding(space::M)
         .surface(MenuSurface::Popup)
-        .background(color::AMETHYST_PANEL)
-        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-        .radius(size::AMETHYST_FIELD_RADIUS)
-        .box_shadow(shadow::AMETHYST_FACE.to_vec());
+        .background(color::CARD_PANEL)
+        .border((color::SILVER, size::HAIRLINE))
+        .radius(size::FIELD_RADIUS)
+        .box_shadow(shadow::FACE.to_vec());
     card.anchor = Some(Anchor::Dropdown);
     card.press = Some(close);
     card
@@ -77,11 +77,11 @@ fn annotation(name: &str, help: Help, width: f32) -> Element {
     // only the glyph turns violet, with no lit rim around it.
     let mut info = icon_button_styled(icons::INFO, &name, IconButtonStyle::Bare)
         .color(if help.open {
-            color::AMETHYST_TEXT
+            color::TEXT
         } else {
-            color::AMETHYST_SILVER
+            color::SILVER
         })
-        .hover_color(color::AMETHYST_GLOW)
+        .hover_color(color::GLOW)
         .selected(help.open)
         .position(Position::Absolute)
         .children(
@@ -94,8 +94,8 @@ fn annotation(name: &str, help: Help, width: f32) -> Element {
 
 pub(super) fn caption(name: &str) -> Element {
     text(name)
-        .style(type_style::AMETHYST_CAPTION)
-        .color(color::AMETHYST_TEXT)
+        .style(type_style::CAPTION)
+        .color(color::TEXT)
         .min_width(0.0)
 }
 
@@ -104,7 +104,7 @@ pub(super) fn caption(name: &str) -> Element {
 /// than repainting them: one arrow fades out as the other fades in, in time with the list.
 pub(super) fn caret(open: bool) -> Element {
     let mut arrow = chevron(open);
-    let mut strokes = [gradient::AMETHYST_DOWN, gradient::AMETHYST_UP];
+    let mut strokes = [gradient::DOWN, gradient::UP];
     // The up arrow comes as the list opens and goes as it closes; the down arrow the reverse.
     let (name, enter, leave) = if open {
         strokes.reverse();
@@ -134,13 +134,13 @@ pub(super) fn caret(open: bool) -> Element {
 /// drawn. A gradient cannot be interpolated by a style transition, so the checked fill is a
 /// layer of its own.
 fn checked_fill() -> Element {
-    let timing = Timing::new(ratio::AMETHYST_TICK_MS, 0.0, Curve::LINEAR);
+    let timing = Timing::new(ratio::TICK_MS, 0.0, Curve::LINEAR);
     row()
         .name("checked fill")
         .position(Position::Absolute)
         .inset([Some(0.0); 4])
         .radius(space::S)
-        .background_image(vec![gradient::AMETHYST_CHECKED])
+        .background_image(vec![gradient::CHECKED])
         .passes(true)
         .enter(Presence::fade(timing))
         .leave(Presence::fade(timing))
@@ -148,24 +148,24 @@ fn checked_fill() -> Element {
 
 pub(super) fn square(checked: bool) -> Element {
     let (edge, shade) = if checked {
-        (color::AMETHYST_HEADING, shadow::AMETHYST_LIT.to_vec())
+        (color::HEADING, shadow::LIT.to_vec())
     } else {
-        (color::AMETHYST_RIM, shadow::AMETHYST_INSET.to_vec())
+        (color::RIM, shadow::INSET.to_vec())
     };
     row()
-        .width(size::AMETHYST_CHECK)
-        .height(size::AMETHYST_CHECK)
+        .width(size::CHECK)
+        .height(size::CHECK)
         .shrink(0.0)
         .align_items(Align::Center)
         .justify_content(Justify::Center)
         .radius(space::S)
-        .border((edge, size::AMETHYST_HAIRLINE))
-        .background_image(vec![gradient::AMETHYST_EMPTY])
+        .border((edge, size::HAIRLINE))
+        .background_image(vec![gradient::EMPTY])
         .box_shadow(shade)
-        .parent_highlight_shadow(&shadow::AMETHYST_POINTED)
+        .parent_highlight_shadow(&shadow::POINTED)
         .passes(true)
         .children(checked.then(checked_fill))
-        .child(super::controls::tick_mark(checked).scale(ratio::AMETHYST_TICK_SCALE))
+        .child(super::controls::tick_mark(checked).scale(ratio::TICK_SCALE))
 }
 
 pub fn heading(icon: IconId, title: &str, rows: impl IntoIterator<Item = Element>) -> Element {
@@ -184,9 +184,9 @@ pub fn heading(icon: IconId, title: &str, rows: impl IntoIterator<Item = Element
 
 pub fn rule() -> Element {
     row()
-        .height(size::AMETHYST_HAIRLINE)
+        .height(size::HAIRLINE)
         .shrink(0.0)
-        .background(color::AMETHYST_RULE)
+        .background(color::RULE)
         .passes(true)
 }
 
@@ -198,12 +198,12 @@ pub fn group(title: &str, open: bool) -> Element {
     .surface(MenuSurface::Button)
     .padding(0.0)
     .selected(open)
-    .min_height(size::AMETHYST_ROW)
+    .min_height(size::ROW)
     .align_items(Align::Center)
     .child(
         label(title)
             .margin([0.0, 0.0, 0.0, space::M])
-            .color(color::AMETHYST_HEADING)
+            .color(color::HEADING)
             .grow(1.0)
             .min_width(0.0),
     )
@@ -216,7 +216,7 @@ impl Card {
         // space than the short caption. Stack them on the smallest cards.
         let width = self.content_width();
         let field = if self.stacked_fields() && width >= 2.0 * size::SLIDER_WIDTH - space::L {
-            width - size::SLIDER_WIDTH + size::AMETHYST_TARGET
+            width - size::SLIDER_WIDTH + size::TARGET
         } else {
             self.field_width()
         };
@@ -225,12 +225,12 @@ impl Card {
             Self::level(name, level, readout, action, field),
             None,
             field,
-            size::AMETHYST_ROW,
+            size::ROW,
         )
     }
 
     pub(super) fn content_width(self) -> f32 {
-        self.width - 2.0 * (self.inset() + size::AMETHYST_HAIRLINE)
+        self.width - 2.0 * (self.inset() + size::HAIRLINE)
     }
 
     pub fn preference_toggle(
@@ -241,7 +241,7 @@ impl Card {
         action: Action,
     ) -> Element {
         let width = self.content_width();
-        let target = size::AMETHYST_TARGET;
+        let target = size::TARGET;
         let right = width - target;
         let room = if self.stacked_fields() {
             right
@@ -252,7 +252,7 @@ impl Card {
         let mut toggle = Element::new(Role::Toggle)
             .name(name)
             .selected(checked)
-            .min_height(size::AMETHYST_ROW - size::AMETHYST_HAIRLINE)
+            .min_height(size::ROW - size::HAIRLINE)
             .align_items(Align::Center)
             .justify_content(Justify::SpaceBetween)
             .child(caption(name).width(available).margin([
@@ -289,11 +289,7 @@ impl Card {
         field: f32,
         height: f32,
     ) -> Element {
-        let reserve = if help.is_some() {
-            size::AMETHYST_TARGET
-        } else {
-            0.0
-        };
+        let reserve = if help.is_some() { size::TARGET } else { 0.0 };
         let width = self.content_width();
         let stacked = field >= width;
         let available = if stacked {
@@ -316,7 +312,7 @@ impl Card {
                 .child(control.width(field))
         };
         let mut line = row
-            .min_height(height - size::AMETHYST_HAIRLINE)
+            .min_height(height - size::HAIRLINE)
             .children(help.map(|h| annotation(name, h, width)));
         line.role = Role::Custom("preference");
         setting().child(line)
@@ -342,7 +338,7 @@ impl Card {
             .first_mut()
             .and_then(|section| section.children.first_mut())
         {
-            first.style.min_height = Some(size::AMETHYST_ROW - space::L);
+            first.style.min_height = Some(size::ROW - space::L);
             first.style.margin[2] = 2.0 * space::S;
         }
         self.assemble_named(NAME, header, body, Some(self.scroll_hint()))

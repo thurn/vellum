@@ -375,7 +375,7 @@ fn dust(
     light: Dust,
 ) {
     let count = if builder.tier() == Tier::Enhanced {
-        if panel.height < kit_base::tokens::size::AMETHYST_REFERENCE * 0.7 {
+        if panel.height < kit_base::tokens::size::REFERENCE * 0.7 {
             30
         } else if matches!(light, Dust::Actions) {
             22
@@ -411,9 +411,9 @@ fn dust(
         }
         let alpha = opacity * (0.24 + depth * 0.43) * (age * std::f32::consts::PI).sin();
         let color = if i % 3 == 0 {
-            color::AMETHYST_GLOW
+            color::GLOW
         } else {
-            color::AMETHYST_HEADING
+            color::HEADING
         };
         mote(builder, plane, rect, color, alpha, i < 8);
     }
@@ -440,7 +440,7 @@ fn mote(
         };
         let glow = Draw::panel(
             plane.layer_transform(halo),
-            light::fade(color::AMETHYST_GLOW, alpha * 0.27 / scale),
+            light::fade(color::GLOW, alpha * 0.27 / scale),
             [0; 4],
             Vec2::splat(diameter),
             diameter / 2.0,

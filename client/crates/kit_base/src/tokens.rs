@@ -57,7 +57,7 @@ pub mod duration {
 }
 
 /// Colors as RGBA, not premultiplied: each token of kind `color`, named for it in upper case
-/// (`--surface-raised` is `SURFACE_RAISED`), then the flat layer's own (`PANEL`, `BUTTON`), then
+/// (`--surface-raised` is `SURFACE_RAISED`), then the flat layer's own (`PANEL`, `SECONDARY`), then
 /// the effects' colors, which the web interface writes in `ui/src/stage/effects.css` rather than
 /// as tokens. The colours that tell a state, such as a target arrow's or a picked card's, are
 /// not here but in [`crate::palette::Palette`], so that a setting can swap them.

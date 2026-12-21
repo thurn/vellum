@@ -165,12 +165,12 @@ impl Client {
         let mut line = holder()
             .name(NOTICE)
             .passes(true)
-            .height(size::AMETHYST_TARGET)
+            .height(size::TARGET)
             .align_items(Align::Center)
             .child(
                 text(&self.words.format(&label))
-                    .style(type_style::AMETHYST_HELP)
-                    .color(color::AMETHYST_HEADING)
+                    .style(type_style::HELP)
+                    .color(color::HEADING)
                     .min_width(0.0)
                     .grow(1.0)
                     .text_align(TextAlign::Center)
@@ -189,7 +189,7 @@ impl Client {
         let card = kit_ui::widgets::amethyst::Card::fit(window, compact);
         let safe = window.safe_rect();
         let x = safe.x + f32::midpoint(safe.width - card.width, SPINNER) + space::M;
-        let y = safe.y + (safe.height + card.height - size::AMETHYST_TARGET) / 2.0;
+        let y = safe.y + (safe.height + card.height - size::TARGET) / 2.0;
         self.layer.set_float_look(
             floats::UPDATE_SPINNER,
             FloatLook {

@@ -18,7 +18,7 @@ final class TextEntry: NSObject, UITextViewDelegate {
         view.delegate = self
         view.isHidden = true
         view.backgroundColor = .clear
-        // AMETHYST_TEXT and AMETHYST_GLOW in data/design-tokens.json.
+        // TEXT and GLOW in data/design-tokens.json.
         view.textColor = UIColor(red: 244 / 255, green: 242 / 255, blue: 250 / 255, alpha: 1)
         view.tintColor = UIColor(red: 151 / 255, green: 117 / 255, blue: 1, alpha: 1)
         view.textContainerInset = .zero

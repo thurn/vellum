@@ -92,8 +92,8 @@ fn offer_row(offer: &ShortcutOffer, index: usize, selected: bool) -> Element {
         .child(name)
         .children((!offer.summary.is_empty()).then(|| {
             text(&offer.summary)
-                .style(type_style::AMETHYST_HELP)
-                .color(color::AMETHYST_SILVER)
+                .style(type_style::HELP)
+                .color(color::SILVER)
                 .shrink(0.0)
         }))
 }
@@ -188,8 +188,8 @@ pub(super) fn side_name(side: Side, words: &game_table::words::Words) -> String 
 /// A label over one of the selected offer's settings.
 pub(super) fn heading(label: &str) -> Element {
     text(label)
-        .style(type_style::AMETHYST_CAPTION)
-        .color(color::AMETHYST_TEXT)
+        .style(type_style::CAPTION)
+        .color(color::TEXT)
         .shrink(0.0)
 }
 
@@ -227,8 +227,8 @@ pub(super) fn stepper(
         .child(
             text(&words.format(&Msg::hud_shortcut_count(i64::from(count))))
                 .name("count")
-                .style(type_style::AMETHYST_VALUE)
-                .color(color::AMETHYST_TEXT),
+                .style(type_style::VALUE)
+                .color(color::TEXT),
         )
         .child(step(
             icon_button(icons::PLUS, &words.format(&Msg::hud_control_more())),

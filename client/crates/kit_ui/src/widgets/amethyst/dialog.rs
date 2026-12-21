@@ -15,9 +15,9 @@ impl Card {
                 .child(column().grow(1.0))
                 .child(
                     text(detail)
-                        .style(type_style::AMETHYST_CAPTION)
+                        .style(type_style::CAPTION)
                         .text_align(TextAlign::Center)
-                        .color(color::AMETHYST_TEXT)
+                        .color(color::TEXT)
                         .shrink(0.0),
                 )
                 .child(column().grow(1.0)),

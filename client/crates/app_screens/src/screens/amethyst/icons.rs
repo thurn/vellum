@@ -73,22 +73,18 @@ pub(super) fn view(card: Card, input: &Inputs) -> Element {
     let phases = PHASE_NAMES
         .into_iter()
         .zip(icons::PHASES)
-        .map(|(name, id)| tile(name, id, color::AMETHYST_TEXT));
+        .map(|(name, id)| tile(name, id, color::TEXT));
     let steps_filled = STEP_NAMES
         .into_iter()
         .zip(icons::STEPS)
-        .map(|(name, id)| tile(name, id, color::AMETHYST_HEADING));
+        .map(|(name, id)| tile(name, id, color::HEADING));
     let steps_outlined = STEP_NAMES
         .into_iter()
         .zip(icons::STEPS_OUTLINED)
-        .map(|(name, id)| tile(name, id, color::AMETHYST_SILVER));
-    let pad = PadButton::ALL.into_iter().map(|button| {
-        tile(
-            pad_label(button),
-            icons::pad_icon(button),
-            color::AMETHYST_TEXT,
-        )
-    });
+        .map(|(name, id)| tile(name, id, color::SILVER));
+    let pad = PadButton::ALL
+        .into_iter()
+        .map(|button| tile(pad_label(button), icons::pad_icon(button), color::TEXT));
 
     card.body()
         .gap(space::L)
@@ -101,22 +97,26 @@ pub(super) fn view(card: Card, input: &Inputs) -> Element {
             [grid(
                 CHROME_ICONS
                     .into_iter()
-                    .map(|(name, id)| tile(name, id, color::AMETHYST_TEXT)),
+                    .map(|(name, id)| tile(name, id, color::TEXT)),
             )],
         ))
         .child(preferences::heading(
             icons::CARDS,
             &words.format(&Msg::screen_amethyst_icons_sections()),
-            [grid(SECTION_ICONS.into_iter().map(|(name, id)| {
-                tile(name, id, color::AMETHYST_HEADING)
-            }))],
+            [grid(
+                SECTION_ICONS
+                    .into_iter()
+                    .map(|(name, id)| tile(name, id, color::HEADING)),
+            )],
         ))
         .child(preferences::heading(
             icons::SHIELD,
             &words.format(&Msg::screen_amethyst_icons_marks()),
-            [grid(MARK_ICONS.into_iter().map(|(name, id)| {
-                tile(name, id, color::AMETHYST_HEADING)
-            }))],
+            [grid(
+                MARK_ICONS
+                    .into_iter()
+                    .map(|(name, id)| tile(name, id, color::HEADING)),
+            )],
         ))
         .child(preferences::heading(
             icons::GLOBE,
@@ -142,20 +142,20 @@ fn grid(tiles: impl IntoIterator<Item = Element>) -> Element {
 fn tile(label: &str, id: IconId, tint: [u8; 4]) -> Element {
     let glyph = icon_glyph(id, tint);
     column()
-        .width(size::AMETHYST_TARGET + size::AMETHYST_CHECK)
+        .width(size::TARGET + size::CHECK)
         .padding(space::S)
         .gap(space::S)
         .align_items(Align::Center)
         .justify_content(Justify::Center)
         .shrink(0.0)
-        .radius(size::AMETHYST_FIELD_RADIUS)
-        .background(color::AMETHYST_FIELD)
-        .border((color::AMETHYST_RIM, size::AMETHYST_HAIRLINE))
+        .radius(size::FIELD_RADIUS)
+        .background(color::FIELD)
+        .border((color::RIM, size::HAIRLINE))
         .child(glyph)
         .child(
             text(label)
-                .style(type_style::AMETHYST_BINDING)
-                .color(color::AMETHYST_SILVER)
+                .style(type_style::BINDING)
+                .color(color::SILVER)
                 .text_align(TextAlign::Center)
                 .fit(true)
                 .min_width(0.0),

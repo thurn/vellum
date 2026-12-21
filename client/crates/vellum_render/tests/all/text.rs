@@ -658,7 +658,7 @@ fn a_pressed_button_darkens_and_keeps_a_narrow_ring() {
         let mut frame = raised_row();
         frame.tier = tier;
         let [up, down] = [1.0, -1.0].map(|offset| {
-            frame.menu_faces[1].elevation = size::AMETHYST_BUTTON_DEPTH + offset;
+            frame.menu_faces[1].elevation = size::BUTTON_DEPTH + offset;
             render_menu(&mut renderer, &frame)
         });
         let blue = |pixels: &[u8], y| at(pixels, 100, y)[2];

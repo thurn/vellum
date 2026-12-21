@@ -34,11 +34,7 @@ pub fn viewer_dialog(
         .name("header")
         .align_items(Align::Center)
         .gap(size::VIEWER_GAP)
-        .child(
-            text(title)
-                .style(type_style::TITLE)
-                .color(color::AMETHYST_HEADING),
-        )
+        .child(text(title).style(type_style::TITLE).color(color::HEADING))
         .child(text(count).grow(1.0).color(color::TEXT_DIM))
         .children(close);
     let mut panel = column()

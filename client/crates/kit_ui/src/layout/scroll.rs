@@ -165,7 +165,7 @@ impl Layer {
             // Keep the ring above the fade and inside the popup rim. If a
             // long explanation cannot fit, reveal the control itself first.
             if area.card_popup() || area.element.name == crate::widgets::amethyst::BODY {
-                let gap = kit_base::tokens::space::S + kit_base::tokens::size::AMETHYST_HAIRLINE;
+                let gap = kit_base::tokens::space::S + kit_base::tokens::size::HAIRLINE;
                 if shown.height + 2.0 * gap > area.rect.height {
                     shown = target.rect;
                 }

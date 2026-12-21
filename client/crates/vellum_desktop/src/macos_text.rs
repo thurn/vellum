@@ -345,7 +345,7 @@ impl Overlay {
         };
         let mtm = self.content.mtm();
         let frame = self.frame(layout);
-        // AMETHYST_TEXT in data/design-tokens.json.
+        // TEXT in data/design-tokens.json.
         let color = NSColor::colorWithSRGBRed_green_blue_alpha(
             244.0 / 255.0,
             242.0 / 255.0,

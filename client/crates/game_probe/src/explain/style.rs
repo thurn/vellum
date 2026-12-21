@@ -124,7 +124,7 @@ pub fn styles(
         mask, scroll_fade, filter, hover_filter, border, radius, legend,
         surface, table, box_shadow => &format!("flat.shadow.{variant}"), parent_highlight_shadow, drop_shadow,
         text => "flat.type_style.BUTTON", text_align,
-        color => &format!("flat.color.{variant}_INK"), hover_color, fit, fit_least, truncate, passes, backdrop,
+        color => "tokens.text", hover_color, fit, fit_least, truncate, passes, backdrop,
         backdrop_filter,
     );
     if let Some(border) = values
@@ -132,8 +132,13 @@ pub fn styles(
         .find(|value| value["property"] == "border")
         && border["source"]["kind"] == "widget"
     {
+        let rim = if element.primary {
+            "flat.color.PRIMARY_RIM"
+        } else {
+            "flat.color.SILVER"
+        };
         border["also_from"] = json!([
-            source("token", &format!("flat.color.{variant}_RIM"), TOKENS),
+            source("token", rim, TOKENS),
             source("token", "flat.size.BORDER", TOKENS),
         ]);
     }

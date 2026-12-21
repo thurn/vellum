@@ -183,7 +183,7 @@ pub(super) fn panel(
         legend: None,
     });
     panel.border = Border {
-        color: [color::AMETHYST_HEADING; 4],
+        color: [color::HEADING; 4],
         width: panel.border.width.map(|width| width.max(size::BORDER)),
     };
     Some(panel)
@@ -192,7 +192,7 @@ pub(super) fn panel(
 fn highlights_child(node: &Node) -> bool {
     node.children
         .iter()
-        .any(|child| child.element.style.parent_highlight_shadow == shadow::AMETHYST_POINTED)
+        .any(|child| child.element.style.parent_highlight_shadow == shadow::POINTED)
 }
 
 impl Layer {
@@ -246,7 +246,7 @@ fn plain_panel(
     }
     let (tint, radius, border) = match (usual, top) {
         (true, true) => (color::PANEL, size::PANEL_RADIUS, size::BORDER),
-        (true, false) => (color::BUTTON, node.rect.height / 2.0, size::BORDER),
+        (true, false) => (color::SECONDARY, node.rect.height / 2.0, size::BORDER),
         (false, _) => ([0; 4], 0.0, 0.0),
     };
     let mut tint = background.unwrap_or(tint);
@@ -269,7 +269,7 @@ fn plain_panel(
         {
             return None;
         }
-        tint = color::AMETHYST_BUTTON_HOVER;
+        tint = color::BUTTON_HOVER;
     }
     if state.has(StateBits::DISABLED) && node.element.role == Role::Button && !icon {
         (tint, gradients) = (color::DISABLED, false);
@@ -334,15 +334,15 @@ pub(super) fn box_shadows(
     let element = &node.element;
     let focused = |bits: StateBits| focus_shown && bits.has(StateBits::FOCUSED);
     if element.style.surface.is_some() && focused(state) && !highlights_child(node) {
-        return &shadow::AMETHYST_FOCUS;
+        return &shadow::FOCUS;
     }
     // A toggle's square and a header button's rim carry their control's pointer light. While
     // the control is held down they drop the bright ring for the softer light a checked square
     // rests in, so a press shows at once although the control acts only on release.
     if parent_control.has(StateBits::HELD)
-        && element.style.parent_highlight_shadow == shadow::AMETHYST_POINTED
+        && element.style.parent_highlight_shadow == shadow::POINTED
     {
-        return &shadow::AMETHYST_LIT;
+        return &shadow::LIT;
     }
     if (parent_control.has(StateBits::HOVERED) || focused(parent_control))
         && !element.style.parent_highlight_shadow.is_empty()

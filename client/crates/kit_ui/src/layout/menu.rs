@@ -452,7 +452,7 @@ impl Node {
     /// the body and let the player scroll the heading and choices together.
     fn place_popup(&mut self, field: Rect, origin: Vec2, body: Rect) -> Vec2 {
         let top = origin.y + field.y;
-        let below = top + field.height + size::AMETHYST_POPUP_GAP;
+        let below = top + field.height + size::POPUP_GAP;
         let bottom = body.bottom();
         let left = (origin.x + field.x)
             .min(body.right() - self.rect.width)
@@ -467,12 +467,12 @@ impl Node {
             .rfind(|child| child.element.role == Role::MenuItem)
             .map_or(0.0, |row| row.rect.bottom() + heading.rect.y);
         let choices = (height - skip).max(0.0);
-        let above = top - size::AMETHYST_POPUP_GAP - choices;
+        let above = top - size::POPUP_GAP - choices;
         // Rotation can move the field outside the viewport while its list
         // still owns focus. Use the headed list until the field fits again.
         // A list spanning the body replaces the scroll view. Keep its
         // heading, including when there is room for a shorter anchored list.
-        let (y, opens) = if self.rect.width >= body.width - size::AMETHYST_HAIRLINE
+        let (y, opens) = if self.rect.width >= body.width - size::HAIRLINE
             || top < body.y
             || top + field.height > bottom
         {
@@ -507,8 +507,8 @@ impl Node {
     fn place_note(&self, field: Rect, origin: Vec2, holder: Option<f32>, body: Rect) -> Vec2 {
         let height = self.rect.height;
         let top = origin.y + field.y;
-        let below = top + field.height + size::AMETHYST_POPUP_GAP;
-        let above = top - size::AMETHYST_POPUP_GAP - height;
+        let below = top + field.height + size::POPUP_GAP;
+        let above = top - size::POPUP_GAP - height;
         let bottom = body.bottom();
         let left = holder
             .unwrap_or(origin.x + field.x)

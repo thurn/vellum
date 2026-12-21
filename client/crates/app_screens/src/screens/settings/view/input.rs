@@ -47,8 +47,8 @@ pub(super) fn rows(input: &Inputs, card: amethyst::Card) -> Vec<Element> {
             .shrink(0.0)
             .child(
                 text(&title)
-                    .style(type_style::AMETHYST_LABEL)
-                    .color(color::AMETHYST_HEADING)
+                    .style(type_style::LABEL)
+                    .color(color::HEADING)
                     .margin([0.0, 0.0, 0.0, space::M]),
             )
             .child(amethyst::preferences::rule())
@@ -69,19 +69,13 @@ fn with_notice(input: &Inputs, action: Option<&str>, control: Element) -> Elemen
     let mut group = column().shrink(0.0).gap(space::S).child(control);
     group.role = kit_frame::frame::Role::Custom("setting");
     if let Some(notice) = input.input_section.notice_for(action) {
-        group = group.child(
-            text(notice)
-                .style(type_style::AMETHYST_HELP)
-                .color(color::AMETHYST_HEADING),
-        );
+        group = group.child(text(notice).style(type_style::HELP).color(color::HEADING));
     }
     group
 }
 
 fn caption(label: &str) -> Element {
-    text(label)
-        .style(type_style::AMETHYST_HELP)
-        .color(color::AMETHYST_HEADING)
+    text(label).style(type_style::HELP).color(color::HEADING)
 }
 
 fn header(keyboard: &str, controller: &str) -> Element {
@@ -102,8 +96,8 @@ fn entry_row(
     let keyboard_cell = cell(input, id, label, key, Device::Keyboard, keyboard);
     let controller_cell = cell(input, id, label, button, Device::Controller, controller);
     let label = text(label)
-        .style(type_style::AMETHYST_LABEL)
-        .color(color::AMETHYST_TEXT)
+        .style(type_style::LABEL)
+        .color(color::TEXT)
         .min_width(0.0);
     let row = binding_row()
         .name(id)
@@ -117,9 +111,9 @@ fn binding_row() -> Element {
     row()
         .display(Display::Grid)
         .grid_template_columns(vec![
-            Track::Fraction(ratio::AMETHYST_BIND_ACTION),
-            Track::Fraction(ratio::AMETHYST_BIND_KEY),
-            Track::Fraction(ratio::AMETHYST_BIND_PAD),
+            Track::Fraction(ratio::BIND_ACTION),
+            Track::Fraction(ratio::BIND_KEY),
+            Track::Fraction(ratio::BIND_PAD),
         ])
         .gap(2.0 * space::S)
         .align_items(Align::Center)

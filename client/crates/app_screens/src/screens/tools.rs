@@ -91,8 +91,8 @@ impl Tool {
 
 pub(super) fn note(label: &str) -> Element {
     text(label)
-        .style(type_style::AMETHYST_HELP)
-        .color(color::AMETHYST_TEXT)
+        .style(type_style::HELP)
+        .color(color::TEXT)
         .min_width(0.0)
         .shrink(0.0)
 }
@@ -107,21 +107,21 @@ pub(super) fn caption(label: &str) -> Element {
         .margin([space::M, 0.0, space::M, 0.0])
         .child(
             note(label)
-                .style(type_style::AMETHYST_CAPTION)
-                .color(color::AMETHYST_HEADING)
+                .style(type_style::CAPTION)
+                .color(color::HEADING)
                 .shrink(1.0),
         )
         .child(
             row()
                 .grow(1.0)
-                .height(size::AMETHYST_HAIRLINE)
-                .background_image(vec![gradient::AMETHYST_RULE]),
+                .height(size::HAIRLINE)
+                .background_image(vec![gradient::RULE]),
         )
 }
 
 pub(super) fn empty(label: &str) -> Element {
     note(label)
-        .style(type_style::AMETHYST_LABEL)
+        .style(type_style::LABEL)
         .text_align(TextAlign::Center)
         .margin([space::L, 0.0, space::L, 0.0])
 }
@@ -143,7 +143,7 @@ pub(super) fn entry(label: &str, selected: bool, action: Action) -> Element {
     let mut item = MenuRow::new(label);
     item.checked = selected;
     item.action = Some(action);
-    let mut row = amethyst::option(&item).min_height(size::AMETHYST_ROW - size::AMETHYST_HAIRLINE);
+    let mut row = amethyst::option(&item).min_height(size::ROW - size::HAIRLINE);
     row.role = Role::Button;
     row.focus = true;
     row

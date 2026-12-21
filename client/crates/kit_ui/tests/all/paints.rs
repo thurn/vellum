@@ -75,7 +75,7 @@ fn focused_button_panels(shown: bool) -> Vec<kit_frame::frame::Draw> {
 
 #[test]
 fn a_focused_text_button_wears_a_ring_only_while_the_focus_highlight_shows() {
-    let rim = kit_base::tokens::color::AMETHYST_HEADING.map(u16::from);
+    let rim = kit_base::tokens::color::HEADING.map(u16::from);
     let ringed = |draw: &kit_frame::frame::Draw| {
         draw.uv == rim && draw.params[3] >= kit_base::tokens::size::BORDER
     };
@@ -147,7 +147,7 @@ fn a_ghost_button_draws_no_panel_at_rest_and_lights_on_hover_or_focus() {
     layer.move_focus(true, true);
     layer.show_focus(true);
     let (_, focused_panels, _) = write_panels(&mut layer);
-    let rim = kit_base::tokens::color::AMETHYST_HEADING.map(u16::from);
+    let rim = kit_base::tokens::color::HEADING.map(u16::from);
     assert!(
         focused_panels
             .iter()

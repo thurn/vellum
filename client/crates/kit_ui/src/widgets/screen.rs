@@ -291,9 +291,7 @@ pub fn row_viewer(
         .children(tiles.map(|tile| tile.min_width(size::VIEWER_CARD)));
     let centre = Vec2::new(window.width, window.height) / 2.0;
     strip.anchor = Some(Anchor::Point(centre, Vec2::splat(0.5)));
-    let title = text(title)
-        .style(type_style::TITLE)
-        .color(color::AMETHYST_HEADING);
+    let title = text(title).style(type_style::TITLE).color(color::HEADING);
     let [heading, actions] = centered_sections(window, (space::L, 0.0), title, close);
     modal(window, [heading, strip, actions])
 }

@@ -199,9 +199,9 @@ impl FrameBuilder<'_> {
         }
         let elevation = match material {
             MenuSurface::Panel => 0.0,
-            MenuSurface::Field => size::AMETHYST_FIELD_DEPTH,
-            MenuSurface::Button => size::AMETHYST_BUTTON_DEPTH,
-            MenuSurface::Popup => size::AMETHYST_POPUP_DEPTH,
+            MenuSurface::Field => size::FIELD_DEPTH,
+            MenuSurface::Button => size::BUTTON_DEPTH,
+            MenuSurface::Popup => size::POPUP_DEPTH,
         };
         self.frame.menu_faces.push(MenuFace {
             id: node.id,

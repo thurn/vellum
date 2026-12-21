@@ -38,7 +38,7 @@ pub struct Palette {
     pub mark_hover: [u8; 4],
     /// The outline of what has been picked: the `--tone` of `.stage-mark-selected`.
     pub mark_selected: [u8; 4],
-    /// The ring round what the offered default would use: the violet of `color::AMETHYST_GLOW`.
+    /// The ring round what the offered default would use: the violet of `color::GLOW`.
     pub mark_suggested: [u8; 4],
     /// The tap symbol on a permanent picked to pay a cost: the `color` of
     /// `.stage-mark-paying::after`.
@@ -70,7 +70,7 @@ impl Palette {
         mark_eligible: [51, 220, 254, 255],
         mark_hover: [90, 175, 255, 255],
         mark_selected: [255, 205, 96, 255],
-        mark_suggested: color::AMETHYST_GLOW,
+        mark_suggested: color::GLOW,
         mark_paying: [243, 234, 215, 255],
         mark_friendly_target: [116, 240, 136, 255],
         mark_hostile_target: [255, 92, 74, 255],
@@ -89,7 +89,7 @@ impl Palette {
         hostile_target_core: [255, 226, 190, 255],
         mark_friendly_target: [40, 110, 230, 255],
         mark_hostile_target: [225, 85, 0, 255],
-        // A deeper violet than `color::AMETHYST_GLOW`: under simulated deuteranopia the glow
+        // A deeper violet than `color::GLOW`: under simulated deuteranopia the glow
         // is too close to the hover highlight's blue, and a darker ring differs in lightness.
         mark_suggested: [120, 66, 225, 255],
         ..Self::DEFAULT

@@ -135,7 +135,7 @@ fn a_payment_button_reports_widget_defaults_and_the_dock_override() {
         "client/crates/game_hud/src/prompts/bar/view.rs"
     );
     let color = style("color");
-    assert_eq!(color["source"]["key"], "flat.color.PRIMARY_INK");
+    assert_eq!(color["source"]["key"], "tokens.text");
     assert_eq!(color["source"]["file"], "data/design-tokens.json");
     let animation = style("layout_slide");
     assert_eq!(animation["source"]["file"], "data/client/flat.json");
@@ -145,7 +145,7 @@ fn a_payment_button_reports_widget_defaults_and_the_dock_override() {
     assert_eq!(text.code, 0, "{}", text.stderr);
     assert!(text.stdout.starts_with("just client explain pay-default "));
     assert!(text.stdout.contains("kit_ui::widgets::button::button"));
-    assert!(text.stdout.contains("PRIMARY_INK"));
+    assert!(text.stdout.contains("tokens.text"));
 }
 
 #[test]

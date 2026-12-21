@@ -25,7 +25,7 @@ const DISPLAY_SAMPLES: [TypeSample; 4] = [
         role: "Vellum Wordmark",
         meta: "Cinzel · 77 pt · 550",
         sample: "Vellum",
-        style: type_style::AMETHYST_WORDMARK,
+        style: type_style::WORDMARK,
         fit: true,
         heading_color: false,
         shadowed: true,
@@ -34,7 +34,7 @@ const DISPLAY_SAMPLES: [TypeSample; 4] = [
         role: "Page Title",
         meta: "Cinzel · 45.5 pt · 570",
         sample: "Settings",
-        style: type_style::AMETHYST_SETTINGS_TITLE,
+        style: type_style::SETTINGS_TITLE,
         fit: true,
         heading_color: false,
         shadowed: true,
@@ -43,7 +43,7 @@ const DISPLAY_SAMPLES: [TypeSample; 4] = [
         role: "Section Heading",
         meta: "Cinzel · 25 pt · 560",
         sample: "Gameplay",
-        style: type_style::AMETHYST_SETTINGS_SECTION,
+        style: type_style::SETTINGS_SECTION,
         fit: true,
         heading_color: true,
         shadowed: false,
@@ -52,7 +52,7 @@ const DISPLAY_SAMPLES: [TypeSample; 4] = [
         role: "Compact Section",
         meta: "Cinzel · 24 pt · 560",
         sample: "Graphics",
-        style: type_style::AMETHYST_SECTION,
+        style: type_style::SECTION,
         fit: true,
         heading_color: true,
         shadowed: false,
@@ -64,7 +64,7 @@ const CONTROL_SAMPLES: [TypeSample; 4] = [
         role: "Main Action",
         meta: "Crimson Pro · 22 pt · 590",
         sample: "Single Player",
-        style: type_style::AMETHYST_ACTION,
+        style: type_style::ACTION,
         fit: true,
         heading_color: false,
         shadowed: true,
@@ -82,7 +82,7 @@ const CONTROL_SAMPLES: [TypeSample; 4] = [
         role: "Control Caption",
         meta: "Crimson Pro · 21 pt · 550",
         sample: "Auto Order Triggered Abilities",
-        style: type_style::AMETHYST_CAPTION,
+        style: type_style::CAPTION,
         fit: false,
         heading_color: false,
         shadowed: false,
@@ -91,7 +91,7 @@ const CONTROL_SAMPLES: [TypeSample; 4] = [
         role: "Setting Label",
         meta: "Crimson Pro · 21 pt · 450",
         sample: "Reduce Motion",
-        style: type_style::AMETHYST_LABEL,
+        style: type_style::LABEL,
         fit: false,
         heading_color: false,
         shadowed: false,
@@ -103,7 +103,7 @@ const BODY_SAMPLES: [TypeSample; 4] = [
         role: "Field Value",
         meta: "Open Sans · 16 pt · 500",
         sample: "Enhanced · 1920 × 1080 · 100%",
-        style: type_style::AMETHYST_VALUE,
+        style: type_style::VALUE,
         fit: false,
         heading_color: false,
         shadowed: false,
@@ -112,7 +112,7 @@ const BODY_SAMPLES: [TypeSample; 4] = [
         role: "Help & Notice Text",
         meta: "Open Sans · 15 pt · 400",
         sample: "Move focus with arrows or D-pad; Cancel unwinds one level at a time.",
-        style: type_style::AMETHYST_HELP,
+        style: type_style::HELP,
         fit: false,
         heading_color: false,
         shadowed: false,
@@ -121,7 +121,7 @@ const BODY_SAMPLES: [TypeSample; 4] = [
         role: "Binding Value",
         meta: "Open Sans · 14 pt · 500",
         sample: "Shift + Space · Esc",
-        style: type_style::AMETHYST_BINDING,
+        style: type_style::BINDING,
         fit: false,
         heading_color: true,
         shadowed: false,
@@ -165,9 +165,9 @@ fn sample_row(item: &TypeSample, words: &game_table::words::Words) -> Element {
     let mut glyph = text(item.sample)
         .style(item.style)
         .color(if item.heading_color {
-            color::AMETHYST_HEADING
+            color::HEADING
         } else {
-            color::AMETHYST_TEXT
+            color::TEXT
         })
         .min_width(0.0);
     if item.fit {
@@ -182,8 +182,8 @@ fn sample_row(item: &TypeSample, words: &game_table::words::Words) -> Element {
         .margin([space::M, 0.0, space::M, 0.0])
         .child(
             text(&words.format(&Msg::screen_amethyst_type_meta(item.role, item.meta)))
-                .style(type_style::AMETHYST_BINDING)
-                .color(color::AMETHYST_SILVER)
+                .style(type_style::BINDING)
+                .color(color::SILVER)
                 .min_width(0.0),
         )
         .child(glyph)

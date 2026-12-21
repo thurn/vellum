@@ -28,7 +28,7 @@ pub(super) fn dock(dock: Rect, pass_on: bool, words: &Words) -> Element {
         .name(&words.format(&Msg::hud_control_full_control()))
         .width(side)
         .height(side)
-        .color(color::AMETHYST_HEADING)
+        .color(color::HEADING)
         .drop_shadow(shadow::FULL_CONTROL.to_vec())
         .passes(true);
     mark.shows = Some(Shown::Icon(icons::FULL_CONTROL, icons::FULL_CONTROL_SIDE));
@@ -50,7 +50,7 @@ pub(super) fn middle_band(slot: Rect, shared: bool, words: &Words) -> Element {
         .name(&words.lower(&words.format(&Msg::hud_control_full_control())))
         .width(side)
         .height(side)
-        .color(color::AMETHYST_HEADING)
+        .color(color::HEADING)
         .drop_shadow(shadow::FULL_CONTROL.to_vec())
         .passes(true);
     mark.shows = Some(Shown::Icon(

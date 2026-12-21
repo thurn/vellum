@@ -54,11 +54,11 @@ impl Fields {
 pub(crate) fn field_face(element: Element) -> Element {
     element
         .surface(MenuSurface::Field)
-        .min_height(size::AMETHYST_TARGET)
-        .radius(size::AMETHYST_FIELD_RADIUS)
-        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-        .background(color::AMETHYST_FIELD)
-        .color(color::AMETHYST_TEXT)
+        .min_height(size::TARGET)
+        .radius(size::FIELD_RADIUS)
+        .border((color::SILVER, size::HAIRLINE))
+        .background(color::FIELD)
+        .color(color::TEXT)
         .padding(space::M)
         .gap(space::S)
         .align_items(Align::Center)
@@ -76,14 +76,13 @@ pub fn field(name: &str, state: &FieldState) -> Element {
     } else {
         &state.text
     };
-    let mut element =
-        field_face(Element::new(Role::Field).name(name)).style(type_style::AMETHYST_VALUE);
+    let mut element = field_face(Element::new(Role::Field).name(name)).style(type_style::VALUE);
     element.focus = true;
     if !words.is_empty() {
         element.text = Some(words.clone());
     }
     if empty {
-        element.style.color = Some(color::AMETHYST_SILVER);
+        element.style.color = Some(color::SILVER);
     }
     element.field = Some(Box::new(state.clone()));
     element

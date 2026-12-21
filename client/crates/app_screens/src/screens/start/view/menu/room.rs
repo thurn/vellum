@@ -51,7 +51,7 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
                     .child(player)
                     .child(invitations(card, state, input, room))
             } else {
-                player.min_height(size::AMETHYST_TARGET)
+                player.min_height(size::TARGET)
             }
         };
         body = body.child(panel.name(SEAT_NAMES.get(index).copied().unwrap_or("seat")));
@@ -177,7 +177,7 @@ fn own_seat(card: Card, input: &Inputs, room: &RoomView, seat: &SeatView, open: 
             row()
                 .align_items(Align::Center)
                 .gap(space::M)
-                .child(form::mark(icons::CROWN, size::AMETHYST_CHECK))
+                .child(form::mark(icons::CROWN, size::CHECK))
                 .child(label(&words.format(&Msg::screen_room_host()))),
         );
     }
@@ -214,8 +214,8 @@ fn seat_row(input: &Inputs, room: &RoomView, (at, seat): (u8, &SeatView), host: 
     let tick = ready.then(|| {
         row()
             .name(&words.format(&Msg::screen_ready()))
-            .width(size::AMETHYST_CHECK)
-            .height(size::AMETHYST_CHECK)
+            .width(size::CHECK)
+            .height(size::CHECK)
             .shrink(0.0)
             .align_items(Align::Center)
             .justify_content(Justify::Center)
@@ -235,7 +235,7 @@ fn seat_row(input: &Inputs, room: &RoomView, (at, seat): (u8, &SeatView), host: 
         .shrink(0.0)
         .align_items(Align::Center)
         .gap(space::M)
-        .child(form::mark(icon, size::AMETHYST_CHECK))
+        .child(form::mark(icon, size::CHECK))
         .child(name)
         .children(tick)
         .children(remove)
@@ -311,7 +311,7 @@ pub(super) fn shown_name(words: &game_table::words::Words, name: &str) -> String
 
 pub(super) fn label(words: &str) -> Element {
     text(words)
-        .style(type_style::AMETHYST_CAPTION)
-        .color(color::AMETHYST_TEXT)
+        .style(type_style::CAPTION)
+        .color(color::TEXT)
         .min_width(0.0)
 }

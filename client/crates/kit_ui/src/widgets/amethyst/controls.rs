@@ -15,28 +15,28 @@ use kit_frame::frame::Role;
 #[must_use]
 pub fn section(icon: IconId, title: &str) -> Element {
     let mut mark = Element::new(Role::Icon)
-        .width(size::AMETHYST_CHECK)
-        .height(size::AMETHYST_CHECK)
+        .width(size::CHECK)
+        .height(size::CHECK)
         .shrink(0.0)
-        .color(color::AMETHYST_HEADING);
+        .color(color::HEADING);
     mark.shows = Some(Shown::Icon(icon, icons::atlas_size(icon)));
     let heading = row()
         .align_items(Align::Center)
         .gap(space::M)
-        .min_height(size::AMETHYST_ROW)
+        .min_height(size::ROW)
         .child(mark)
         .child(
             text(title)
                 .fit(true)
                 .min_width(0.0)
-                .style(type_style::AMETHYST_SETTINGS_SECTION)
-                .color(color::AMETHYST_HEADING),
+                .style(type_style::SETTINGS_SECTION)
+                .color(color::HEADING),
         )
         .child(
             row()
                 .grow(1.0)
-                .height(size::AMETHYST_HAIRLINE)
-                .background_image(vec![gradient::AMETHYST_RULE]),
+                .height(size::HAIRLINE)
+                .background_image(vec![gradient::RULE]),
         );
     let mut group = column()
         .name(title)
@@ -55,8 +55,8 @@ pub(super) fn setting() -> Element {
 
 pub(super) fn label(name: &str) -> Element {
     text(name)
-        .style(type_style::AMETHYST_CAPTION)
-        .color(color::AMETHYST_TEXT)
+        .style(type_style::CAPTION)
+        .color(color::TEXT)
         .min_width(0.0)
 }
 
@@ -74,7 +74,7 @@ pub fn info(name: &str, expanded: bool) -> Element {
 /// The bundled typefaces lack a check glyph. Two diagonal strokes form one
 /// mark so an option and a checkbox can show the same saved value.
 pub(super) fn mark() -> Element {
-    let short = size::AMETHYST_CHECK * ratio::QUARTER;
+    let short = size::CHECK * ratio::QUARTER;
     mark_row().children(strokes(short))
 }
 
@@ -85,9 +85,9 @@ pub(super) fn mark() -> Element {
 /// as a yes that is not a control, such as a player being ready.
 #[must_use]
 pub fn tick_mark(checked: bool) -> Element {
-    let short = size::AMETHYST_CHECK * ratio::QUARTER;
-    let first = ratio::AMETHYST_TICK_MS * ratio::QUARTER;
-    let rest = ratio::AMETHYST_TICK_MS - first;
+    let short = size::CHECK * ratio::QUARTER;
+    let first = ratio::TICK_MS * ratio::QUARTER;
+    let rest = ratio::TICK_MS - first;
     let timed = |delay, duration| Timing::new(duration, delay, Curve::LINEAR);
     let [mut short_stroke, mut long_stroke] = strokes(short);
     short_stroke = short_stroke
@@ -99,7 +99,7 @@ pub fn tick_mark(checked: bool) -> Element {
         .enter(Presence::fade(timed(first, rest)))
         .leave(Presence::fade(timed(0.0, rest)));
     mark_row()
-        .width(short + short * 2.0 - size::AMETHYST_HAIRLINE)
+        .width(short + short * 2.0 - size::HAIRLINE)
         .height(short * 2.0)
         .children(
             checked
@@ -116,13 +116,8 @@ fn mark_row() -> Element {
 fn strokes(short: f32) -> [Element; 2] {
     let stroke = |side, ink| row().width(side).height(side).background_image(vec![ink]);
     [
-        stroke(short, gradient::AMETHYST_FALL),
-        stroke(short * 2.0, gradient::AMETHYST_RISE).margin([
-            0.0,
-            0.0,
-            0.0,
-            -size::AMETHYST_HAIRLINE,
-        ]),
+        stroke(short, gradient::FALL),
+        stroke(short * 2.0, gradient::RISE).margin([0.0, 0.0, 0.0, -size::HAIRLINE]),
     ]
 }
 
@@ -139,7 +134,7 @@ fn toggle(name: &str, checked: bool, caption: Element) -> Element {
         .padding(space::S)
         .gap(space::M)
         .shrink(0.0)
-        .min_height(size::AMETHYST_ROW)
+        .min_height(size::ROW)
         .align_items(Align::Center)
         .justify_content(Justify::SpaceBetween)
         .child(caption)
@@ -147,8 +142,8 @@ fn toggle(name: &str, checked: bool, caption: Element) -> Element {
 }
 
 pub(super) fn chevron(open: bool) -> Element {
-    let side = size::AMETHYST_CHECK * ratio::QUARTER;
-    let mut strokes = [gradient::AMETHYST_FALL, gradient::AMETHYST_RISE];
+    let side = size::CHECK * ratio::QUARTER;
+    let mut strokes = [gradient::FALL, gradient::RISE];
     if open {
         strokes.reverse();
     }
@@ -167,8 +162,8 @@ pub fn binding(name: &str, value: &str, active: bool) -> Element {
         name,
         active,
         text(value)
-            .style(type_style::AMETHYST_BINDING)
-            .color(color::AMETHYST_TEXT)
+            .style(type_style::BINDING)
+            .color(color::TEXT)
             .text_align(TextAlign::Center)
             .min_width(0.0)
             .grow(1.0)
@@ -187,7 +182,7 @@ pub fn binding_icon(name: &str, icon: IconId, label: &str, active: bool) -> Elem
         .width(side)
         .height(side)
         .shrink(0.0)
-        .color(color::AMETHYST_TEXT);
+        .color(color::TEXT);
     glyph.shows = Some(Shown::Icon(icon, icons::atlas_size(icon)));
     key_cap(
         name,
@@ -204,28 +199,28 @@ pub fn binding_icon(name: &str, icon: IconId, label: &str, active: bool) -> Elem
 fn key_cap(name: &str, active: bool, content: Element) -> Element {
     // Each cell accepts a full-height tap. Only the inset key cap is lit.
     let face = row()
-        .min_height(size::AMETHYST_TARGET - space::S)
+        .min_height(size::TARGET - space::S)
         .padding(space::S)
         .align_items(Align::Center)
         .min_width(0.0)
         .grow(1.0)
         .basis(0.0)
         .passes(true)
-        .radius(size::AMETHYST_FIELD_RADIUS)
+        .radius(size::FIELD_RADIUS)
         .background_image(vec![if active {
-            gradient::AMETHYST_CHECKED
+            gradient::CHECKED
         } else {
-            gradient::AMETHYST_KEY
+            gradient::KEY
         }])
-        .border((color::AMETHYST_RIM, size::AMETHYST_HAIRLINE))
-        .parent_highlight_shadow(&shadow::AMETHYST_POINTED)
+        .border((color::RIM, size::HAIRLINE))
+        .parent_highlight_shadow(&shadow::POINTED)
         .child(content);
     Element::new(Role::Button)
         .name(name)
         .background([0; 4])
         .border(([0; 4], 0.0))
         .min_width(0.0)
-        .min_height(size::AMETHYST_TARGET)
+        .min_height(size::TARGET)
         .align_items(Align::Center)
         .selected(active)
         .child(face)
@@ -238,7 +233,7 @@ pub fn text_field(name: &str, state: &FieldState) -> Element {
 
 impl Card {
     pub(super) fn inset(self) -> f32 {
-        (size::AMETHYST_TARGET * self.scale).max(space::L)
+        (size::TARGET * self.scale).max(space::L)
     }
 
     /// A scrollable page with room along the edge for the thumb and focus ring.
@@ -271,19 +266,19 @@ impl Card {
     }
 
     pub(super) fn field_width(self) -> f32 {
-        let width = self.width - 2.0 * (self.inset() + size::AMETHYST_HAIRLINE);
+        let width = self.width - 2.0 * (self.inset() + size::HAIRLINE);
         if self.stacked_fields() {
             width
         } else {
-            width * ratio::AMETHYST_FIELD_SHARE
+            width * ratio::FIELD_SHARE
         }
     }
 
     /// Whether two controls would be too narrow side by side in the body.
     #[must_use]
     pub fn stacked(self) -> bool {
-        let room = self.width - 2.0 * (self.inset() + size::AMETHYST_HAIRLINE);
-        room * ratio::AMETHYST_FIELD_SHARE < size::SLIDER_WIDTH
+        let room = self.width - 2.0 * (self.inset() + size::HAIRLINE);
+        room * ratio::FIELD_SHARE < size::SLIDER_WIDTH
     }
 
     /// In a settings list, wrap long labels in the same column as dropdown labels.
@@ -291,12 +286,12 @@ impl Card {
     pub fn checkbox(self, name: &str, checked: bool) -> Element {
         if self.stacked_fields() {
             let mut caption = label(name).grow(1.0).basis(0.0);
-            caption.style.text.size = type_style::AMETHYST_VALUE.size;
+            caption.style.text.size = type_style::VALUE.size;
             return toggle(name, checked, caption)
                 .padding(space::S)
                 .gap(space::S);
         }
-        let width = self.width - 2.0 * (self.inset() + size::AMETHYST_HAIRLINE);
+        let width = self.width - 2.0 * (self.inset() + size::HAIRLINE);
         toggle(name, checked, label(name).width(width / 2.0))
     }
 
@@ -304,13 +299,7 @@ impl Card {
     /// full control will no longer fit, put it under the label.
     #[must_use]
     pub fn row(self, name: &str, control: Element) -> Element {
-        self.preference_line(
-            name,
-            control,
-            None,
-            self.preference_width(1.0),
-            size::AMETHYST_ROW,
-        )
+        self.preference_line(name, control, None, self.preference_width(1.0), size::ROW)
     }
 
     /// The readout occupies a fixed column even as the number of digits changes.
@@ -321,10 +310,10 @@ impl Card {
         action: crate::element::Action,
         field_width: f32,
     ) -> Element {
-        let width = field_width - size::AMETHYST_READOUT;
-        let track = size::AMETHYST_TRACK;
+        let width = field_width - size::READOUT;
+        let track = size::TRACK;
         let thumb = size::SLIDER_THUMB;
-        let height = size::AMETHYST_TARGET;
+        let height = size::TARGET;
         let value = f32::from(level.min(100)) / ratio::PERCENT;
         let centre = (width - thumb) * value;
         let fill = row()
@@ -345,7 +334,7 @@ impl Card {
             .width(width)
             .height(height)
             .shrink(0.0)
-            .radius(size::AMETHYST_FIELD_RADIUS)
+            .radius(size::FIELD_RADIUS)
             .align_items(Align::Center);
         let rail = row()
             .name("track")
@@ -354,28 +343,28 @@ impl Card {
             .radius(track / 2.0);
         slider = slider
             .child(
-                rail.background(color::AMETHYST_SOCKET)
+                rail.background(color::SOCKET)
                     .passes(true)
-                    .child(fill.background_image(vec![gradient::AMETHYST_RAIL])),
+                    .child(fill.background_image(vec![gradient::RAIL])),
             )
             .child(
-                knob.background_image(vec![gradient::AMETHYST_KNOB])
-                    .border((color::AMETHYST_TEXT, size::AMETHYST_HAIRLINE))
+                knob.background_image(vec![gradient::KNOB])
+                    .border((color::TEXT, size::HAIRLINE))
                     .passes(true)
-                    .parent_highlight_shadow(&shadow::AMETHYST_POINTED)
-                    .box_shadow(shadow::AMETHYST_LIT.to_vec()),
+                    .parent_highlight_shadow(&shadow::POINTED)
+                    .box_shadow(shadow::LIT.to_vec()),
             );
         slider.focus = true;
         slider.press = Some(action);
         row().align_items(Align::Center).child(slider).child(
             row()
-                .width(size::AMETHYST_READOUT)
+                .width(size::READOUT)
                 .shrink(0.0)
                 .justify_content(Justify::End)
                 .child(
                     text(readout)
-                        .style(type_style::AMETHYST_VALUE)
-                        .color(color::AMETHYST_TEXT)
+                        .style(type_style::VALUE)
+                        .color(color::TEXT)
                         .min_width(0.0)
                         .fit(true),
                 ),

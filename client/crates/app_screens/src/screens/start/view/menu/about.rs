@@ -21,14 +21,14 @@ fn build(card: Card, input: &Inputs) -> Element {
         .align_items(Align::Center)
         .child(
             note(&words.format(&Msg::screen_vellum()))
-                .style(type_style::AMETHYST_SETTINGS_SECTION)
+                .style(type_style::SETTINGS_SECTION)
                 .drop_shadow(shadow::OPENING_TITLE.to_vec())
                 .fit(true),
         )
         .children(input.build.version.map(|serial| {
             note(&words.format(&Msg::screen_version(serial.to_string())))
-                .style(type_style::AMETHYST_VALUE)
-                .color(color::AMETHYST_HEADING)
+                .style(type_style::VALUE)
+                .color(color::HEADING)
                 .fit(true)
         }));
     column()
@@ -38,7 +38,7 @@ fn build(card: Card, input: &Inputs) -> Element {
         .children(input.build.commit.map(|commit| {
             note(commit)
                 .text_align(TextAlign::Center)
-                .color(color::AMETHYST_HEADING)
+                .color(color::HEADING)
         }))
 }
 
@@ -53,13 +53,9 @@ pub(super) fn view(card: Card, input: &Inputs) -> Element {
                 .gap(space::S)
                 .child(
                     note(&words.format(&Msg::screen_credit_heading(kinds, author, license)))
-                        .style(type_style::AMETHYST_CAPTION),
+                        .style(type_style::CAPTION),
                 )
-                .children(
-                    packs
-                        .iter()
-                        .map(|pack| note(pack).color(color::AMETHYST_HEADING)),
-                )
+                .children(packs.iter().map(|pack| note(pack).color(color::HEADING)))
         });
     let notices = [
         Msg::screen_about_source(env!("CARGO_PKG_LICENSE")),
@@ -87,7 +83,7 @@ pub(super) fn view(card: Card, input: &Inputs) -> Element {
 pub(super) fn tools(card: Card, input: &Inputs) -> Element {
     let words = input.words;
     let actions = column()
-        .gap(card.height * ratio::AMETHYST_ACTION_GAP)
+        .gap(card.height * ratio::ACTION_GAP)
         .shrink(0.0)
         .child(
             card.action(&words.format(&Msg::screen_gallery()))

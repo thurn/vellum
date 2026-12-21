@@ -186,8 +186,8 @@ impl Page<'_> {
         if self.state.enhanced_unavailable {
             rows.push(
                 text(&words.format(&Msg::screen_enhanced_unavailable()))
-                    .style(type_style::AMETHYST_HELP)
-                    .color(color::AMETHYST_HEADING),
+                    .style(type_style::HELP)
+                    .color(color::HEADING),
             );
         }
         if !operating_system_decides(self.input) {

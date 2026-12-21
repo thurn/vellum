@@ -319,7 +319,7 @@ pub(super) fn ends(
     style: TypeStyle,
 ) -> Element {
     let piles = piles.each_ref().map(|pile| words.format(pile));
-    let word = |words: &str| text(words).style(style).color(color::AMETHYST_HEADING);
+    let word = |words: &str| text(words).style(style).color(color::HEADING);
     let mut ends = row()
         .name("ends")
         .width(width)

@@ -570,10 +570,7 @@ fn menu_and_in_game_buttons_share_unified_face_border_shadow_and_radius() {
     let in_game_secondary = button("Pass");
     assert!(in_game_secondary.style.table);
     assert_eq!(in_game_secondary.style.surface, Some(MenuSurface::Button));
-    assert!(close(
-        in_game_secondary.style.radius,
-        size::AMETHYST_FIELD_RADIUS
-    ));
+    assert!(close(in_game_secondary.style.radius, size::FIELD_RADIUS));
 
     for menu_secondary in [
         card.action("Play"),
@@ -646,7 +643,7 @@ fn menu_and_in_game_buttons_share_unified_face_border_shadow_and_radius() {
         assert!(ghost.style.background_image.is_empty());
         assert_eq!(ghost.style.border, Some(Border::uniform([0; 4], 0.0)));
         assert!(ghost.style.box_shadow.is_empty());
-        assert!(close(ghost.style.radius, size::AMETHYST_FIELD_RADIUS));
+        assert!(close(ghost.style.radius, size::FIELD_RADIUS));
     }
 }
 
@@ -671,9 +668,9 @@ fn icon_button_field_list_and_slider_variants_are_unified() {
     let card_styled = icon_button_styled(icons::EXIT, "Exit", IconButtonStyle::Card);
     assert!(!card_disc.style.table);
     assert_eq!(card_disc.style.surface, card_styled.style.surface);
-    assert_eq!(card_disc.style.background, Some(color::AMETHYST_FIELD));
-    assert_eq!(card_disc.style.box_shadow, shadow::AMETHYST_FACE.to_vec());
-    assert_eq!(card_disc.style.color, Some(color::AMETHYST_HEADING));
+    assert_eq!(card_disc.style.background, Some(color::FIELD));
+    assert_eq!(card_disc.style.box_shadow, shadow::FACE.to_vec());
+    assert_eq!(card_disc.style.color, Some(color::HEADING));
 
     let header = Card::header_button(icons::CLOSE, "Close");
     assert!(!header.style.table);
@@ -683,8 +680,8 @@ fn icon_button_field_list_and_slider_variants_are_unified() {
     assert_eq!(header.children.len(), 1);
 
     let bare = icon_button_styled(icons::INFO, "Info", IconButtonStyle::Bare);
-    assert_eq!(bare.style.width, Some(size::AMETHYST_TARGET));
-    assert_eq!(bare.style.height, Some(size::AMETHYST_TARGET));
+    assert_eq!(bare.style.width, Some(size::TARGET));
+    assert_eq!(bare.style.height, Some(size::TARGET));
     assert_eq!(bare.style.background, Some([0; 4]));
     assert!(bare.shows.is_some());
 
@@ -696,17 +693,14 @@ fn icon_button_field_list_and_slider_variants_are_unified() {
     let unified = field("search", &state);
     let wrapped = amethyst::text_field("search", &state);
     assert_eq!(unified.style.surface, Some(MenuSurface::Field));
-    assert!(close(unified.style.radius, size::AMETHYST_FIELD_RADIUS));
-    assert_eq!(unified.style.background, Some(color::AMETHYST_FIELD));
+    assert!(close(unified.style.radius, size::FIELD_RADIUS));
+    assert_eq!(unified.style.background, Some(color::FIELD));
     assert_eq!(
         unified.style.border,
-        Some(Border::uniform(
-            color::AMETHYST_SILVER,
-            size::AMETHYST_HAIRLINE
-        ))
+        Some(Border::uniform(color::SILVER, size::HAIRLINE))
     );
-    assert_eq!(unified.style.color, Some(color::AMETHYST_TEXT));
-    assert_eq!(unified.style.text, type_style::AMETHYST_VALUE);
+    assert_eq!(unified.style.color, Some(color::TEXT));
+    assert_eq!(unified.style.text, type_style::VALUE);
     assert_eq!(wrapped.style.surface, unified.style.surface);
     assert_eq!(wrapped.style.background, unified.style.background);
     assert_eq!(wrapped.style.border, unified.style.border);

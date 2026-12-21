@@ -238,7 +238,7 @@ pub fn overview(card: Card, demo: &Demo, input: &Inputs) -> Element {
         .gap(space::L)
         .child(
             help_note(&words.format(&Msg::screen_amethyst_intro()))
-                .color(color::AMETHYST_HEADING)
+                .color(color::HEADING)
                 .text_align(TextAlign::Center),
         )
         .child(section(
@@ -293,12 +293,12 @@ fn overview_swatches() -> Element {
         .shrink(0.0)
         .children(palette::CORE_SWATCHES.iter().map(|swatch| {
             row()
-                .width(size::AMETHYST_TARGET)
-                .height(size::AMETHYST_CHECK)
+                .width(size::TARGET)
+                .height(size::CHECK)
                 .shrink(0.0)
                 .radius(space::S)
                 .background(swatch.rgba)
-                .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
+                .border((color::SILVER, size::HAIRLINE))
         }))
 }
 
@@ -309,21 +309,21 @@ fn overview_typography(input: &Inputs) -> Element {
         .shrink(0.0)
         .child(
             text(&words.format(&Msg::screen_amethyst_type_display()))
-                .style(type_style::AMETHYST_SECTION)
-                .color(color::AMETHYST_TEXT)
+                .style(type_style::SECTION)
+                .color(color::TEXT)
                 .fit(true)
                 .min_width(0.0),
         )
         .child(
             text(&words.format(&Msg::screen_amethyst_type_controls()))
-                .style(type_style::AMETHYST_CAPTION)
-                .color(color::AMETHYST_TEXT)
+                .style(type_style::CAPTION)
+                .color(color::TEXT)
                 .min_width(0.0),
         )
         .child(
             text(&words.format(&Msg::screen_amethyst_type_body()))
-                .style(type_style::AMETHYST_HELP)
-                .color(color::AMETHYST_HEADING)
+                .style(type_style::HELP)
+                .color(color::HEADING)
                 .min_width(0.0),
         )
 }
@@ -338,13 +338,13 @@ fn overview_in_game(input: &Inputs) -> Element {
         .child(
             primary(&words.format(&Msg::screen_amethyst_submit()))
                 .surface(MenuSurface::Button)
-                .min_width(size::AMETHYST_BUTTON_MIN_WIDTH)
+                .min_width(size::BUTTON_COMPACT_MIN_WIDTH)
                 .on_press(msg(Message::Press)),
         )
         .child(
             button(&words.format(&Msg::screen_amethyst_cancel()))
                 .surface(MenuSurface::Button)
-                .min_width(size::AMETHYST_BUTTON_MIN_WIDTH)
+                .min_width(size::BUTTON_COMPACT_MIN_WIDTH)
                 .on_press(msg(Message::Press)),
         )
         .child(
@@ -375,7 +375,7 @@ fn overview_icons() -> Element {
                 ui_icons::pad_icon(PadButton::South),
             ]
             .into_iter()
-            .map(|id| icon_glyph(id, color::AMETHYST_HEADING)),
+            .map(|id| icon_glyph(id, color::HEADING)),
         )
 }
 
@@ -394,8 +394,8 @@ pub fn detail(card: Card, topic: Topic, demo: &Demo, input: &Inputs) -> Element 
 
 pub(super) fn help_note(label: &str) -> Element {
     text(label)
-        .style(type_style::AMETHYST_HELP)
-        .color(color::AMETHYST_TEXT)
+        .style(type_style::HELP)
+        .color(color::TEXT)
         .min_width(0.0)
         .shrink(0.0)
 }
@@ -409,16 +409,16 @@ pub(super) fn spec_row(name: &str, value: &str) -> Element {
         .margin([space::S, 0.0, space::S, 0.0])
         .child(
             text(name)
-                .style(type_style::AMETHYST_VALUE)
-                .color(color::AMETHYST_TEXT)
+                .style(type_style::VALUE)
+                .color(color::TEXT)
                 .grow(1.0)
                 .basis(0.0)
                 .min_width(0.0),
         )
         .child(
             text(value)
-                .style(type_style::AMETHYST_BINDING)
-                .color(color::AMETHYST_HEADING)
+                .style(type_style::BINDING)
+                .color(color::HEADING)
                 .shrink(0.0)
                 .fit(true),
         )
@@ -432,14 +432,14 @@ pub(super) fn pad_xy(mut element: Element, y: f32, x: f32) -> Element {
 pub(super) fn pill_tag(label: &str) -> Element {
     pad_xy(
         row()
-            .radius(size::AMETHYST_FIELD_RADIUS)
-            .background(color::AMETHYST_FIELD)
-            .border((color::AMETHYST_RIM, size::AMETHYST_HAIRLINE))
+            .radius(size::FIELD_RADIUS)
+            .background(color::FIELD)
+            .border((color::RIM, size::HAIRLINE))
             .shrink(0.0)
             .child(
                 text(label)
-                    .style(type_style::AMETHYST_BINDING)
-                    .color(color::AMETHYST_TEXT)
+                    .style(type_style::BINDING)
+                    .color(color::TEXT)
                     .fit(true),
             ),
         space::S,
@@ -469,10 +469,10 @@ pub(super) fn specimen_card(children: impl IntoIterator<Item = Element>) -> Elem
         .gap(space::S)
         .padding(space::M)
         .shrink(0.0)
-        .radius(size::AMETHYST_FIELD_RADIUS)
-        .background(color::AMETHYST_PANEL)
-        .background_image(vec![gradient::AMETHYST_PANEL])
-        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-        .box_shadow(shadow::AMETHYST_INSET.to_vec())
+        .radius(size::FIELD_RADIUS)
+        .background(color::CARD_PANEL)
+        .background_image(vec![gradient::PANEL])
+        .border((color::SILVER, size::HAIRLINE))
+        .box_shadow(shadow::INSET.to_vec())
         .children(children)
 }

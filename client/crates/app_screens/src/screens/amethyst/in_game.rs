@@ -51,7 +51,7 @@ fn dock_section(demo: &Demo, input: &Inputs) -> Element {
         .margin([space::M, 0.0, space::M, 0.0])
         .shrink(0.0)
         .child(help_note(&words.format(&Msg::screen_amethyst_dock_note())))
-        .child(help_note(&count).color(color::AMETHYST_HEADING))
+        .child(help_note(&count).color(color::HEADING))
         .child(captioned(
             dock_sized(
                 primary(&submit)
@@ -90,7 +90,7 @@ fn dock_section(demo: &Demo, input: &Inputs) -> Element {
                 )
                 .child(
                     help_note("48 pt pass-on disc beside the turn button")
-                        .color(color::AMETHYST_SILVER)
+                        .color(color::SILVER)
                         .grow(1.0)
                         .basis(0.0),
                 ),
@@ -105,9 +105,9 @@ fn icon_buttons_section(demo: &Demo) -> Element {
     )
     .selected(demo.full_control)
     .color(if demo.full_control {
-        color::AMETHYST_GLOW
+        color::GLOW
     } else {
-        color::AMETHYST_HEADING
+        color::HEADING
     });
     column()
         .gap(space::M)
@@ -117,7 +117,7 @@ fn icon_buttons_section(demo: &Demo) -> Element {
             help_note(
                 "44 pt dark glass discs with a faint rim; Full Control toggles active state.",
             )
-            .color(color::AMETHYST_SILVER),
+            .color(color::SILVER),
         )
         .child(
             row()
@@ -166,30 +166,30 @@ fn game_menu_section(input: &Inputs) -> Element {
         ))
         .child(specimen_card([
             text(&words.format(&Msg::screen_menu()))
-                .style(type_style::AMETHYST_SECTION)
-                .color(color::AMETHYST_TEXT)
+                .style(type_style::SECTION)
+                .color(color::TEXT)
                 .text_align(TextAlign::Center)
                 .fit(true),
             preferences::rule(),
             help_note("1. Return to Game · 2. Settings · 3. Log / Bug (phone) · 4. Concede")
                 .text_align(TextAlign::Center),
             text(sample_commit)
-                .style(type_style::AMETHYST_BINDING)
-                .color(color::AMETHYST_SILVER)
+                .style(type_style::BINDING)
+                .color(color::SILVER)
                 .text_align(TextAlign::Center),
         ]))
         .child(pad_xy(
             row()
-                .min_height(size::AMETHYST_TARGET)
+                .min_height(size::TARGET)
                 .align_items(Align::Center)
                 .justify_content(Justify::Center)
                 .shrink(0.0)
-                .radius(size::AMETHYST_FIELD_RADIUS)
+                .radius(size::FIELD_RADIUS)
                 .background_image(vec![gradient::TURN_BANNER_BAND])
-                .border((color::AMETHYST_RIM, size::AMETHYST_HAIRLINE))
+                .border((color::RIM, size::HAIRLINE))
                 .child(
                     text(&words.format(&Msg::screen_amethyst_your_turn()))
-                        .style(type_style::AMETHYST_SECTION)
+                        .style(type_style::SECTION)
                         .color(color::TURN_BANNER_TITLE)
                         .fit(true),
                 ),
@@ -198,16 +198,16 @@ fn game_menu_section(input: &Inputs) -> Element {
         ))
         .child(pad_xy(
             row()
-                .radius(size::AMETHYST_TARGET / 2.0)
-                .background(color::AMETHYST_PANEL)
-                .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-                .box_shadow(shadow::AMETHYST_FACE.to_vec())
+                .radius(size::TARGET / 2.0)
+                .background(color::CARD_PANEL)
+                .border((color::SILVER, size::HAIRLINE))
+                .box_shadow(shadow::FACE.to_vec())
                 .align_self(Align::Center)
                 .shrink(0.0)
                 .child(
                     text(&words.format(&Msg::screen_amethyst_scry_pill()))
                         .style(type_style::PILL)
-                        .color(color::AMETHYST_TEXT)
+                        .color(color::TEXT)
                         .fit(true),
                 ),
             space::S,
@@ -237,7 +237,7 @@ fn plaque(label: &str, fill: [u8; 4], ink: [u8; 4]) -> Element {
         row()
             .radius(space::S)
             .background(fill)
-            .border((badge::PLAQUE_BORDER, size::AMETHYST_HAIRLINE))
+            .border((badge::PLAQUE_BORDER, size::HAIRLINE))
             .shrink(0.0)
             .child(
                 text(label)
@@ -253,9 +253,9 @@ fn plaque(label: &str, fill: [u8; 4], ink: [u8; 4]) -> Element {
 fn counter_disc(label: &str, ink: [u8; 4]) -> Element {
     pad_xy(
         row()
-            .radius(size::AMETHYST_TARGET / 2.0)
+            .radius(size::TARGET / 2.0)
             .background(badge::COUNTER_DISC)
-            .border((badge::COUNTER_DISC_RIM, size::AMETHYST_HAIRLINE))
+            .border((badge::COUNTER_DISC_RIM, size::HAIRLINE))
             .shrink(0.0)
             .child(
                 text(label)
@@ -273,7 +273,7 @@ fn count_badge(label: &str) -> Element {
         row()
             .radius(space::S)
             .background(badge::COUNT)
-            .border((badge::COUNT_BORDER, size::AMETHYST_HAIRLINE))
+            .border((badge::COUNT_BORDER, size::HAIRLINE))
             .shrink(0.0)
             .child(
                 text(label)
@@ -291,7 +291,7 @@ fn copy_badge(label: &str) -> Element {
         row()
             .radius(space::S)
             .background(badge::COPY)
-            .border((badge::COPY_BORDER, size::AMETHYST_HAIRLINE))
+            .border((badge::COPY_BORDER, size::HAIRLINE))
             .shrink(0.0)
             .child(
                 text(label)

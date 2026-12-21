@@ -214,7 +214,7 @@ fn a_focused_icon_button_gates_its_focus_look_on_focus_shown() {
     let frame = write_looking(&mut layer);
     let id = frame.resolved[find(&frame, Role::Button, "Settings")].id;
     let (role, name) = (Role::Button, "Settings");
-    let focused = &shadow::AMETHYST_FOCUS[..];
+    let focused = &shadow::FOCUS[..];
     {
         layer.focus(Some(id));
         layer.show_focus(false);
@@ -272,10 +272,10 @@ fn a_held_amethyst_toggle_drops_its_squares_pointer_ring() {
     };
     layer.point_at(Some(toggle), None);
     let hovered = write_looking(&mut layer);
-    assert_eq!(drawn(&hovered, &shadow::AMETHYST_POINTED), 1);
-    let resting = drawn(&hovered, &shadow::AMETHYST_LIT);
+    assert_eq!(drawn(&hovered, &shadow::POINTED), 1);
+    let resting = drawn(&hovered, &shadow::LIT);
     layer.point_at(Some(toggle), Some(toggle));
     let held = write_looking(&mut layer);
-    assert_eq!(drawn(&held, &shadow::AMETHYST_POINTED), 0);
-    assert_eq!(drawn(&held, &shadow::AMETHYST_LIT), resting + 1);
+    assert_eq!(drawn(&held, &shadow::POINTED), 0);
+    assert_eq!(drawn(&held, &shadow::LIT), resting + 1);
 }

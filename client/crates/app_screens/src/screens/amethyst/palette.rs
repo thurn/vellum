@@ -22,37 +22,37 @@ pub(super) const CORE_SWATCHES: [Swatch; 6] = [
     Swatch {
         name: "Panel",
         hex: "#171D28",
-        rgba: color::AMETHYST_PANEL,
+        rgba: color::CARD_PANEL,
         note: "Dark ink-blue glass surface",
     },
     Swatch {
         name: "Field",
         hex: "#303849",
-        rgba: color::AMETHYST_FIELD,
+        rgba: color::FIELD,
         note: "Neutral fields and raised faces",
     },
     Swatch {
         name: "Selection",
         hex: "#38256C",
-        rgba: color::AMETHYST_SELECTION,
+        rgba: color::SELECTION,
         note: "Selected values and checked boxes",
     },
     Swatch {
         name: "Glow",
         hex: "#9775FF",
-        rgba: color::AMETHYST_GLOW,
+        rgba: color::GLOW,
         note: "Active rim, spill, and nearby motes",
     },
     Swatch {
         name: "Heading",
         hex: "#D6C5FF",
-        rgba: color::AMETHYST_HEADING,
+        rgba: color::HEADING,
         note: "Section headings and line icons",
     },
     Swatch {
         name: "Text",
         hex: "#F4F2FA",
-        rgba: color::AMETHYST_TEXT,
+        rgba: color::TEXT,
         note: "Primary near-white text",
     },
 ];
@@ -61,31 +61,31 @@ const SUPPORTING_SWATCHES: [Swatch; 5] = [
     Swatch {
         name: "Silver",
         hex: "#969DB6",
-        rgba: color::AMETHYST_SILVER,
+        rgba: color::SILVER,
         note: "Structural hairlines and borders",
     },
     Swatch {
         name: "Button",
-        hex: "#253241",
-        rgba: color::AMETHYST_BUTTON,
+        hex: "#101520",
+        rgba: color::SECONDARY,
         note: "Resting neutral action face",
     },
     Swatch {
         name: "Button Hover",
         hex: "#3A4B60",
-        rgba: color::AMETHYST_BUTTON_HOVER,
+        rgba: color::BUTTON_HOVER,
         note: "Hovered slate lift face",
     },
     Swatch {
         name: "Rim",
         hex: "#687288",
-        rgba: color::AMETHYST_RIM,
+        rgba: color::RIM,
         note: "Inset control and key-cap edges",
     },
     Swatch {
         name: "Socket",
         hex: "#0B101B",
-        rgba: color::AMETHYST_SOCKET,
+        rgba: color::SOCKET,
         note: "Slider track and scrollbar rail",
     },
 ];
@@ -149,33 +149,17 @@ pub(super) fn view(card: Card, input: &Inputs) -> Element {
         .map(swatch_row);
 
     let materials = [
-        material_bar(
-            "Panel glass",
-            gradient::AMETHYST_PANEL,
-            color::AMETHYST_SILVER,
-        ),
-        material_bar(
-            "Action face",
-            gradient::AMETHYST_FACE,
-            color::AMETHYST_SILVER,
-        ),
+        material_bar("Panel glass", gradient::PANEL, color::SILVER),
+        material_bar("Action face", gradient::FACE, color::SILVER),
         material_bar("Primary violet", gradient::PRIMARY, color::PRIMARY_RIM),
-        material_bar("Secondary dark", gradient::SECONDARY, color::SECONDARY_RIM),
-        material_bar(
-            "Checked fill",
-            gradient::AMETHYST_CHECKED,
-            color::AMETHYST_HEADING,
-        ),
-        material_bar("Slider rail", gradient::AMETHYST_RAIL, color::AMETHYST_RIM),
-        material_bar(
-            "Scroll thumb",
-            gradient::AMETHYST_SCROLL,
-            color::AMETHYST_HEADING,
-        ),
+        material_bar("Secondary dark", gradient::SECONDARY, color::SILVER),
+        material_bar("Checked fill", gradient::CHECKED, color::HEADING),
+        material_bar("Slider rail", gradient::RAIL, color::RIM),
+        material_bar("Scroll thumb", gradient::SCROLL, color::HEADING),
         specimen_card([
             text(&words.format(&Msg::screen_amethyst_divider_glint()))
-                .style(type_style::AMETHYST_BINDING)
-                .color(color::AMETHYST_HEADING)
+                .style(type_style::BINDING)
+                .color(color::HEADING)
                 .min_width(0.0),
             amethyst::glint_divider(),
         ]),
@@ -218,13 +202,13 @@ pub(super) fn view(card: Card, input: &Inputs) -> Element {
 
 fn swatch_row(swatch: &Swatch) -> Element {
     let chip = row()
-        .width(size::AMETHYST_TARGET)
-        .height(size::AMETHYST_CHECK)
+        .width(size::TARGET)
+        .height(size::CHECK)
         .shrink(0.0)
         .radius(space::S)
         .background(swatch.rgba)
-        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-        .box_shadow(shadow::AMETHYST_INSET.to_vec());
+        .border((color::SILVER, size::HAIRLINE))
+        .box_shadow(shadow::INSET.to_vec());
     let detail = column()
         .grow(1.0)
         .basis(0.0)
@@ -235,24 +219,24 @@ fn swatch_row(swatch: &Swatch) -> Element {
                 .align_items(Align::Center)
                 .child(
                     text(swatch.name)
-                        .style(type_style::AMETHYST_VALUE)
-                        .color(color::AMETHYST_TEXT)
+                        .style(type_style::VALUE)
+                        .color(color::TEXT)
                         .grow(1.0)
                         .basis(0.0)
                         .min_width(0.0),
                 )
                 .child(
                     text(swatch.hex)
-                        .style(type_style::AMETHYST_BINDING)
-                        .color(color::AMETHYST_HEADING)
+                        .style(type_style::BINDING)
+                        .color(color::HEADING)
                         .shrink(0.0)
                         .fit(true),
                 ),
         )
         .child(
             text(swatch.note)
-                .style(type_style::AMETHYST_HELP)
-                .color(color::AMETHYST_SILVER)
+                .style(type_style::HELP)
+                .color(color::SILVER)
                 .min_width(0.0),
         );
     row()
@@ -267,17 +251,17 @@ fn swatch_row(swatch: &Swatch) -> Element {
 fn material_bar(label: &str, fill: Gradient, rim: [u8; 4]) -> Element {
     pad_xy(
         row()
-            .min_height(size::AMETHYST_TARGET)
+            .min_height(size::TARGET)
             .align_items(Align::Center)
             .shrink(0.0)
-            .radius(size::AMETHYST_FIELD_RADIUS)
+            .radius(size::FIELD_RADIUS)
             .background_image(vec![fill])
-            .border((rim, size::AMETHYST_HAIRLINE))
-            .box_shadow(shadow::AMETHYST_FACE.to_vec())
+            .border((rim, size::HAIRLINE))
+            .box_shadow(shadow::FACE.to_vec())
             .child(
                 text(label)
-                    .style(type_style::AMETHYST_VALUE)
-                    .color(color::AMETHYST_TEXT)
+                    .style(type_style::VALUE)
+                    .color(color::TEXT)
                     .min_width(0.0),
             ),
         space::S,

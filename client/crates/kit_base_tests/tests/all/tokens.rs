@@ -25,8 +25,9 @@ fn colors_are_the_css_values() {
             0xe0
         ]
     );
-    // The flat layer's button: `--surface-raised`.
-    assert_eq!(color::BUTTON, color::SURFACE_RAISED);
+    assert_eq!(color::CARD_PANEL, color::SURFACE);
+    assert_eq!(color::SECONDARY, [0x10, 0x15, 0x20, 0xff]);
+    assert_eq!(color::SILVER, [0x96, 0x9d, 0xb6, 0xff]);
 }
 
 #[test]
@@ -38,6 +39,10 @@ fn flat_values_follow_the_tokens_they_name() {
     // `--button-gap: 10px` and `--button-height: 48px`.
     exactly(space::M, 10.0);
     exactly(size::BUTTON_HEIGHT, 48.0);
+    exactly(size::BUTTON_COMPACT_MIN_WIDTH, 132.0);
+    exactly(size::BUTTON_PADDING, 21.6);
+    exactly(size::FIELD_RADIUS, 7.0);
+    exactly(size::SLIDER_THUMB, 20.0);
     assert!(type_style::ALL.contains(&type_style::TITLE));
 }
 
@@ -81,7 +86,7 @@ fn default_palette_keeps_the_state_colours() {
     assert_eq!(palette.mark_eligible, [51, 220, 254, 255]);
     assert_eq!(palette.mark_hover, [90, 175, 255, 255]);
     assert_eq!(palette.mark_selected, [255, 205, 96, 255]);
-    assert_eq!(palette.mark_suggested, color::AMETHYST_GLOW);
+    assert_eq!(palette.mark_suggested, color::GLOW);
     assert_eq!(palette.mark_paying, [243, 234, 215, 255]);
     assert_eq!(palette.mark_friendly_target, [116, 240, 136, 255]);
     assert_eq!(palette.mark_hostile_target, [255, 92, 74, 255]);

@@ -339,7 +339,7 @@ fn the_resolution_list_flips_above_the_field_and_confirms_the_focused_value() {
     );
     let frame = write_layer(&mut layer, true);
     let state = |label| frame.resolved[find(&frame, Role::MenuItem, label)].state;
-    let rim = kit_base::tokens::color::AMETHYST_HEADING.map(u16::from);
+    let rim = kit_base::tokens::color::HEADING.map(u16::from);
     assert!(
         frame
             .draws

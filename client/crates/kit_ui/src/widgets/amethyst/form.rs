@@ -15,9 +15,9 @@ pub fn group() -> Element {
         .shrink(0.0)
         .gap(space::L)
         .padding(space::L + space::S)
-        .radius(size::AMETHYST_RADIUS)
-        .background(color::AMETHYST_GROUP)
-        .border((color::AMETHYST_GROUP_RIM, size::AMETHYST_HAIRLINE))
+        .radius(size::RADIUS)
+        .background(color::GROUP)
+        .border((color::GROUP_RIM, size::HAIRLINE))
 }
 
 /// A decorative mark whose neighboring text supplies its meaning.
@@ -28,7 +28,7 @@ pub fn mark(icon: IconId, side: f32) -> Element {
         .height(side)
         .shrink(0.0)
         .passes(true)
-        .color(color::AMETHYST_HEADING);
+        .color(color::HEADING);
     mark.shows = Some(Shown::Icon(icon, icons::atlas_size(icon)));
     mark
 }
@@ -41,8 +41,8 @@ pub fn labeled(label: &str, field: Element) -> Element {
         .min_width(0.0)
         .child(
             text(label)
-                .style(type_style::AMETHYST_BINDING)
-                .color(color::AMETHYST_HEADING)
+                .style(type_style::BINDING)
+                .color(color::HEADING)
                 .fit(true),
         )
         .child(field)
@@ -66,9 +66,9 @@ impl Card {
     #[must_use]
     pub fn control_height(self) -> f32 {
         if self.compact {
-            size::AMETHYST_TARGET
+            size::TARGET
         } else {
-            size::AMETHYST_COMPACT_HEIGHT
+            size::COMPACT_HEIGHT
         }
     }
 
@@ -84,7 +84,7 @@ impl Card {
         control.style.height = None;
         let inset = if control.field.is_some() {
             ((height - control.style.text.size * control.style.text.line_height) / 2.0
-                - size::AMETHYST_HAIRLINE)
+                - size::HAIRLINE)
                 .max(space::S)
         } else {
             space::S
@@ -108,8 +108,8 @@ impl Card {
         .child(mark(icon, space::L))
         .child(
             text(label)
-                .style(type_style::AMETHYST_BINDING)
-                .color(color::AMETHYST_TEXT)
+                .style(type_style::BINDING)
+                .color(color::TEXT)
                 .fit(true)
                 .min_width(0.0)
                 .passes(true),
@@ -133,8 +133,8 @@ impl Card {
         .child(mark(icon, space::L))
         .child(
             text(label)
-                .style(type_style::AMETHYST_CAPTION)
-                .color(color::AMETHYST_HEADING)
+                .style(type_style::CAPTION)
+                .color(color::HEADING)
                 .fit(true)
                 .passes(true),
         )
