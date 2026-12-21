@@ -4,19 +4,18 @@ use std::rc::Rc;
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Dealing, DealtTo, Designation,
-    Effect, Face, Filter, ManaSet, Modal, Mode, Subject, TargetSpec, Timing, Trigger, TriggerEvent,
-    TurnStep, Types, ZoneSet,
+    Effect, Face, Filter, Malformed, ManaSet, Modal, Mode, Subject, TargetSpec, Timing, Trigger,
+    TriggerEvent, TurnStep, Types, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
 
 use super::{Kind, at as at_node, continuous, costs, effects, leak, leak_slice, operands};
 
-/// Whether an ability put in place of the one being examined leaves a definition the check
-/// accepts.
-pub(super) type Placed = Rc<dyn Fn(Ability) -> bool>;
+/// Check an ability in its original position. The error distinguishes a required
+/// keyword field from a candidate that needs a different neighbour.
+pub(super) type Placed = Rc<dyn Fn(Ability) -> Result<(), Malformed>>;
 
-/// Whether `def` with its `i`th ability of face `f` (of the abilities it grants, if `granted`)
-/// replaced passes the definition check.
+/// Recheck `def` after replacing ability `i` of face `f` (a granted ability if `granted`).
 pub(super) fn placed(def: &'static CardDef, f: usize, granted: bool, i: usize) -> Placed {
     Rc::new(move |changed| {
         let face = &def.faces[f];
@@ -29,7 +28,7 @@ pub(super) fn placed(def: &'static CardDef, f: usize, granted: bool, i: usize) -
         } else {
             super::with(face, abilities, face.grants)
         };
-        super::with_face(def, f, face).check().is_ok()
+        super::with_face(def, f, face).check()
     })
 }
 
@@ -39,7 +38,7 @@ fn instruction_check(
     rebuild: impl Fn(&'static Effect) -> Ability + 'static,
 ) -> effects::Valid {
     let valid = Rc::clone(valid);
-    Rc::new(move |changed| valid(rebuild(leak(changed))))
+    Rc::new(move |changed| valid(rebuild(leak(changed))).is_ok())
 }
 
 pub(super) fn ability_neighbours(
@@ -122,7 +121,7 @@ fn own_neighbours(
             }
         }
         AbilityKind::Triggered => {
-            for (field, kind, name, trigger) in triggers(ability, at) {
+            for (field, kind, name, trigger) in triggers(ability, at, valid) {
                 if listens_to(&trigger, ability.zones()).is_ok() {
                     add(field, kind, name, ability.with_trigger(leak(trigger)));
                 }
@@ -147,7 +146,7 @@ fn own_neighbours(
         };
         let found = at_node(&format!("{at_ability}, condition"), || {
             operands::conditions_matching(*condition, &|changed| {
-                valid(ability.only_if(leak(changed)))
+                valid(ability.only_if(leak(changed))).is_ok()
             })
         });
         for (name, changed) in found {
@@ -301,7 +300,7 @@ fn target_neighbours(
             rebuild(leak_slice(specs))
         };
         let flips = super::targets::filters(spec, &node, &|filter| {
-            !super::recording() || valid(replace(TargetSpec { filter, ..*spec }))
+            !super::recording() || valid(replace(TargetSpec { filter, ..*spec })).is_ok()
         });
         let filters = flips.len();
         super::record(&node, || super::what("Filter", &spec.filter), filters);
@@ -320,7 +319,7 @@ fn target_neighbours(
                     ..*spec
                 })
             })
-            .filter(|changed| !super::recording() || valid(*changed));
+            .filter(|changed| !super::recording() || valid(*changed).is_ok());
         super::record(
             &node,
             || super::what("TargetSpec", spec),
@@ -673,26 +672,31 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             last: last - 1,
         },
         Event::State(condition) => Event::State(leak(Condition::Not(condition))),
-        // What makes a reflexive ability trigger is the condition of the instruction that
-        // names it, whose neighbours negate it. Miracle's ability is linked to the reveal of
-        // its own card as it is drawn: no other event makes it trigger. A room's ability
-        // triggers as the venture marker moves into its room, and no other room's event is
-        // one this room could have. Only removing a counter of its kind empties it.
-        Event::Reflexive
-        | Event::Miracle
-        | Event::Room(_)
-        | Event::DiesOrExiled
-        | Event::LastCounterRemoved(_) => return None,
+        Event::LastCounterRemoved(kind) => {
+            use vellum_card::CounterKind::{PlusOne, Time};
+            Event::LastCounterRemoved(if kind == Time { PlusOne } else { Time })
+        }
+        // At the next end step instead of immediately after the instruction.
+        Event::Reflexive => Event::Step(TurnStep::End),
+        // Miracle fires on the reveal and a room on entry.
+        Event::Miracle | Event::Room(_) | Event::DiesOrExiled => return None,
     })
 }
 
-fn triggers(ability: &Ability, at: &str) -> Vec<(&'static str, Kind, String, Trigger)> {
+fn triggers(
+    ability: &Ability,
+    at: &str,
+    valid: &Placed,
+) -> Vec<(&'static str, Kind, String, Trigger)> {
     let trigger = ability.trigger().expect("triggered ability");
     let player = super::roles::trigger_player(trigger, ability.zones());
-    let subject = trigger_subject(trigger, ability);
+    let subject =
+        super::roles::subject_change(ability, trigger, trigger_subject(trigger, ability), valid);
     let fixed_subject = subject.is_none() && !matches!(trigger.subject, Subject::Carried(_));
+    let (event, fixed_event) =
+        super::roles::event_change(ability, trigger, neighbour_event(trigger), valid);
     if super::recording() {
-        super::roles::trigger_sites(at, trigger, player, fixed_subject);
+        super::roles::trigger_sites(at, trigger, player, fixed_subject, fixed_event);
     }
     let mut out = Vec::new();
     if let Some(whose) = player {
@@ -703,7 +707,6 @@ fn triggers(ability: &Ability, at: &str) -> Vec<(&'static str, Kind, String, Tri
             trigger.whose(whose),
         ));
     }
-    let event = neighbour_event(trigger);
     if let Some(event) = event {
         out.push((
             "trigger event",
@@ -731,9 +734,6 @@ fn triggers(ability: &Ability, at: &str) -> Vec<(&'static str, Kind, String, Tri
             changed,
         ));
     }
-    if event.is_none() {
-        return out;
-    }
     if trigger.batched {
         out.push((
             "trigger frequency",
@@ -760,7 +760,8 @@ fn triggers(ability: &Ability, at: &str) -> Vec<(&'static str, Kind, String, Tri
     }
     out.extend(duration(trigger));
     out.extend(attackers_declared(trigger));
-    if !trigger.delayed {
+    // Miracle and room abilities fire directly. They never register a listener to expire.
+    if !trigger.delayed && !matches!(trigger.event, TriggerEvent::Miracle | TriggerEvent::Room(_)) {
         out.push((
             "trigger frequency",
             Kind::TriggerFrequency,

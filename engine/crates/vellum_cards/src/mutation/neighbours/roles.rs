@@ -1,6 +1,10 @@
 //! The player and subject of a trigger, and the combat roles a target filter names.
 
-use vellum_card::{Filter, Players, Trigger, TriggerEvent, ZoneSet};
+use super::abilities::Placed;
+use vellum_card::{
+    Ability, Act, Acts, Dealing, Filter, Malformed, Players, Subject, Trigger, TriggerEvent, Zone,
+    ZoneSet,
+};
 use vellum_kernel::listener::{Unmatched, listens_to};
 
 use super::{Kind, Mutant, Neighbours, Site, leak, leak_slice, record, what};
@@ -56,6 +60,8 @@ pub(super) enum Coverage {
     UnusedPlayer,
     /// A subject the trigger does not test or the listener requires, including its placeholder filter.
     FixedSubject,
+    /// A linked instruction or keyword requires this occurrence of the event.
+    FixedEvent,
     /// A player fixed by a mana ability or instruction with no legal two-player neighbour.
     FixedPlayer,
     /// An object reference fixed by a rule or repeat-reveal loop with no legal neighbour.
@@ -79,6 +85,7 @@ pub(super) fn count_survivors(sites: &mut [Site], valid: &[Mutant]) {
                 .count(),
             Coverage::Count(_)
             | Coverage::UnusedPlayer
+            | Coverage::FixedEvent
             | Coverage::FixedSubject
             | Coverage::FixedPlayer
             | Coverage::FixedObject
@@ -127,6 +134,116 @@ pub(super) fn trigger_player(trigger: &Trigger, zones: ZoneSet) -> Option<Player
     })
 }
 
+/// If the normal event loses information the listener or effect reads, try one that
+/// retains it. Only a constraint that requires the original event fixes the site.
+/// All alternatives still go through the listener and whole-card checks.
+pub(super) fn event_change(
+    ability: &Ability,
+    trigger: &Trigger,
+    candidate: Option<TriggerEvent>,
+    valid: &Placed,
+) -> (Option<TriggerEvent>, bool) {
+    use TriggerEvent as Event;
+    let Some(event) = candidate else {
+        return (None, false);
+    };
+    // Only Casts can carry an ordinal. The ordinal has its own neighbours.
+    if trigger.cast_number.is_some() {
+        return (None, true);
+    }
+    // Only rebuild the definition early when the rejection could identify a
+    // fixed field or select a different event. The final check sees every mutant.
+    if !matches!(
+        trigger.event,
+        Event::Casts
+            | Event::Sacrifices
+            | Event::TappedForMana
+            | Event::Acts(_)
+            | Event::BecomesBlocked { .. }
+            | Event::DealsDamage { .. }
+            | Event::LastCounterRemoved(_)
+            | Event::BecomesTargetOfSpellOrAbility
+            | Event::Reflexive
+    ) && !ability.is_unearth_exile()
+    {
+        return (Some(event), false);
+    }
+    let changed = Trigger { event, ..*trigger };
+    match valid(ability.with_trigger(leak(changed))) {
+        Ok(()) if listens_to(&changed, ability.zones()).is_ok() => return (Some(event), false),
+        // Storm and replicate count spells or payments on this cast. Flanking needs
+        // its matching keyword bit. Ward and suspend each require their own event.
+        Err(
+            Malformed::CastBefore
+            | Malformed::Flanking
+            | Malformed::FlankingGrant
+            | Malformed::WardCost
+            | Malformed::Suspend,
+        ) => return (None, true),
+        // A reflexive instruction or exert names a reflexive ability. Unearth
+        // likewise names its own exile ability. An ordinary delay breaks either link.
+        Err(Malformed::Delayed)
+            if ability.is_unearth_exile() || trigger.event == Event::Reflexive =>
+        {
+            return (None, true);
+        }
+        _ => {}
+    }
+    let fallback = match trigger.event {
+        // A cast alone can test the targets or mana value of the spell.
+        Event::Casts => Event::CastsFrom(Zone::Graveyard),
+        // Both name the permanent and the player who acted on it.
+        Event::Sacrifices => Event::TappedForMana,
+        Event::TappedForMana => Event::Sacrifices,
+        // A crewing creature can saddle a Mount instead.
+        Event::Acts(acts) if acts.has(Act::Crews) => Event::Acts(Acts::of(Act::Saddles)),
+        // Preserve the defending player, the recipient or the amount dealt.
+        Event::BecomesBlocked { by: None } => Event::Attacks,
+        Event::DealsDamage { dealing, to } => Event::DealsDamage {
+            dealing: if dealing == Dealing::Combat {
+                Dealing::Noncombat
+            } else {
+                Dealing::Combat
+            },
+            to,
+        },
+        _ => return (None, false),
+    };
+    (Some(fallback), false)
+}
+
+/// A delayed departure can watch only its own source. A defending player or a
+/// declaration of multiple attackers can also be relative to an attached creature.
+pub(super) fn subject_change(
+    ability: &Ability,
+    trigger: &Trigger,
+    candidate: Option<Subject>,
+    valid: &Placed,
+) -> Option<Subject> {
+    let subject = candidate?;
+    if !matches!(trigger.subject, Subject::This) {
+        return Some(subject);
+    }
+    if trigger.delayed && trigger.event == TriggerEvent::Leaves {
+        return None;
+    }
+    match valid(ability.with_trigger(leak(Trigger {
+        subject,
+        ..*trigger
+    }))) {
+        // Spell counts, the flanking bit and the first occurrence of a source's
+        // event require this exact subject.
+        Err(
+            Malformed::CastBefore
+            | Malformed::Flanking
+            | Malformed::FlankingGrant
+            | Malformed::FirstTime,
+        ) => None,
+        Err(Malformed::DefendingPlayer | Malformed::AttacksWithFilter) => Some(Subject::AttachedTo),
+        _ => Some(subject),
+    }
+}
+
 /// Keep the walk's original type and variant even for a placeholder. Each site accounts
 /// for one occurrence, leaving identical players and filters in the effect to their own sites.
 pub(super) fn trigger_sites(
@@ -134,9 +251,14 @@ pub(super) fn trigger_sites(
     trigger: &Trigger,
     player: Option<Players>,
     fixed_subject: bool,
+    fixed_event: bool,
 ) {
     let node = format!("{at}, trigger");
-    let event = Coverage::Trigger(Kind::TriggerEvent);
+    let event = if fixed_event {
+        Coverage::FixedEvent
+    } else {
+        Coverage::Trigger(Kind::TriggerEvent)
+    };
     record(&node, || what("TriggerEvent", &trigger.event), event);
     record(
         &node,

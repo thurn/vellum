@@ -107,7 +107,7 @@ pub(in super::super::super) fn ability_products(
             ManaSet { colors, ..product },
             ability.after_mana(),
         );
-        if valid(changed) {
+        if valid(changed).is_ok() {
             out.push((format!("{from:?} to {to:?}"), changed));
         }
     }
@@ -134,7 +134,7 @@ pub(in super::super::super) fn ability_products(
             None
         };
         if let Some(changed) = changed
-            && valid(changed)
+            && valid(changed).is_ok()
         {
             amount_mutants.push((format!("amount {amount}"), changed));
         }
@@ -164,7 +164,7 @@ fn term_amounts(ability: &Ability, valid: &Placed) -> Neighbours<Ability> {
             let mut next = terms.to_vec();
             next[index].amount = amount;
             if let Some(changed) = with_terms(ability, &next)
-                && valid(changed)
+                && valid(changed).is_ok()
             {
                 let label = if terms.len() > 1 {
                     format!("term {index} {name}")

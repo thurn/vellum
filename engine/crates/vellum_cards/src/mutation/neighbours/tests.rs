@@ -9,6 +9,7 @@ use crate::mutation::{cards_with_mutant, result};
 mod filters;
 mod instructions;
 mod modes;
+mod triggers;
 
 fn card(name: &str) -> &'static vellum_card::CardDef {
     CARDS.get(name).expect("the card has a definition")
@@ -296,22 +297,22 @@ fn a_placeholder_accounts_for_exactly_one_subject_filter() {
             assert!(!found.contains(&gap), "{name}: {found:?}");
         }
     }
-    let found = unmutated(card("Sample Collector"));
-    assert!(found.contains(&"ability 1, trigger: TriggerEvent::Reflexive".to_owned()));
 }
 
 /// "Whenever you attack" counts the attackers that match the filter.
 #[test]
-fn a_player_attack_still_reports_its_unmutated_attacker_filter() {
-    let found = unmutated(card("Sparring Regimen"));
-    assert!(
-        found.contains(&"ability 1, trigger: Subject::A".to_owned()),
-        "{found:?}"
-    );
-    assert!(
-        found.contains(&"ability 1, trigger subject filter: Filter::Any".to_owned()),
-        "{found:?}"
-    );
+fn a_player_attack_can_count_only_artifact_creatures() {
+    let def = card("Sparring Regimen");
+    let found = unmutated(def);
+    assert!(!found.contains(&"ability 1, trigger: Subject::A".to_owned()));
+    assert!(!found.contains(&"ability 1, trigger subject filter: Filter::Any".to_owned()));
+    assert!(mutants(def).iter().any(|m| {
+        m.node == "ability 1, trigger subject filter"
+            && matches!(
+                m.def.front().abilities[1].trigger().unwrap().subject,
+                vellum_card::Subject::A(vellum_card::Filter::Types(vellum_card::Types::ARTIFACT))
+            )
+    }));
 }
 
 #[test]

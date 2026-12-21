@@ -43,6 +43,7 @@ pub(super) enum Scope {
     Battlefield,
     Stack,
     TriggerStack,
+    Attackers,
     Card,
     Target(TargetKind),
     Fixed,
@@ -62,13 +63,14 @@ impl Scope {
     fn for_trigger(event: TriggerEvent) -> Self {
         if event.is_cast() {
             Self::TriggerStack
+        } else if matches!(event, TriggerEvent::PlayerAttacks(_)) {
+            Self::Attackers
         } else if matches!(
             event,
             TriggerEvent::Attacks
                 | TriggerEvent::Blocks
                 | TriggerEvent::BecomesBlocked { .. }
                 | TriggerEvent::AttacksAndIsntBlocked
-                | TriggerEvent::PlayerAttacks(_)
                 | TriggerEvent::AttacksWith(_)
         ) {
             Self::Fixed
@@ -85,6 +87,11 @@ impl Scope {
             )],
             // An ability on the stack has no characteristics the filter of a card could name.
             Self::Target(kind) if kind.abilities().is_some() && !kind.spells() => Vec::new(),
+            // Every declared attacker is a creature. Only some are artifacts.
+            Self::Attackers => vec![(
+                "filter artifacts".to_owned(),
+                Filter::Types(Types::ARTIFACT),
+            )],
             Self::Fixed => Vec::new(),
             Self::Battlefield | Self::Stack | Self::TriggerStack | Self::Card | Self::Target(_) => {
                 vec![(
@@ -463,11 +470,7 @@ pub(super) fn subject_only_flips(
         );
         return Vec::new();
     }
-    let tests_subject = !fixed_subject
-        && !matches!(
-            trigger.event,
-            TriggerEvent::PlayerAttacks(_) | TriggerEvent::AttacksWith(_)
-        );
+    let tests_subject = !fixed_subject && !matches!(trigger.event, TriggerEvent::AttacksWith(_));
     let scope = Scope::for_trigger(trigger.event);
     let zones = ability.zones();
     let valid = |f: Filter| {
