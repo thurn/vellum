@@ -743,5 +743,26 @@ pub(super) fn openings(def: &'static CardDef) -> Vec<Opening> {
         .collect()
 }
 
+/// Play the same event for the player the trigger ignores. A recipe independent of
+/// the player (such as playing the source itself) already ran in the ordinary openings.
+pub(super) fn opposite_player(def: &'static CardDef, place: Place, event: Trigger) -> Vec<Opening> {
+    let other = match event.whose {
+        Players::You => Players::EachOpponent,
+        Players::EachOpponent => Players::You,
+        _ => return Vec::new(),
+    };
+    let usual = trigger(event);
+    trigger(event.whose(other))
+        .into_iter()
+        .filter(|recipe| !usual.contains(recipe))
+        .filter_map(|recipe| open_recipe(def, place, recipe))
+        .map(|mut opening| {
+            // The original card should do nothing. Keep that outcome for comparison.
+            opening.stimuli.push(super::play::Stimulus::Keep);
+            opening
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests;

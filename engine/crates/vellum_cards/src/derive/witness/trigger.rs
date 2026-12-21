@@ -2,15 +2,17 @@
 //! openings for trigger subjects, events, repetition, batches and turn-tally conditions.
 
 use vellum_card::{
-    Ability, CardDef, FaceIx, Filter, Players, Subject, TargetSpec, TriggerEvent, TurnStep, Types,
+    Ability, AbilityKind, Behavior, CardDef, Effect, Face, FaceIx, Filter, Players, Subject,
+    Subtype, TargetSpec, TriggerEvent, TurnStep, Types, Zone,
 };
 use vellum_scenario::{Action, P0, P1, Permanent};
 use vellum_scenario_types::{ME, THEM};
 
 use crate::derive::play::Stimulus;
-use crate::derive::position::{Place, TURN, preamble, start};
-use crate::derive::recipe::Opening;
+use crate::derive::position::{LAST_TURN, Place, TURN, preamble, start};
+use crate::derive::recipe::{self, Opening, source_name};
 use crate::{names, props};
+use events::{add_mana_for, equip_ability, has_subtype, with_targets};
 
 mod events;
 
@@ -297,5 +299,339 @@ fn attack(def: &'static CardDef, place: Place, attacker: Permanent) -> Opening {
         start,
         stimuli: preamble(def, place),
         label: "attack a player with less life".to_owned(),
+    }
+}
+
+/// Append these after every earlier opening. In particular, a play on which the
+/// original trigger does nothing can still expose a broader subject or timing.
+pub(in crate::derive) fn trigger_contrasts(def: &'static CardDef) -> Vec<Opening> {
+    let mut out = Vec::new();
+    for place in Place::of(def) {
+        let Place::Battlefield(ix) = place else {
+            continue;
+        };
+        let face = def.face(ix);
+        granted_attack_openings(def, place, face, &mut out);
+        for ability in face.abilities {
+            let Some(t) = ability.trigger() else { continue };
+            if t.delayed || !ability.zones().contains(Zone::Battlefield) {
+                continue;
+            }
+            if let TriggerEvent::Step(step) = t.event {
+                step_openings(def, place, face, step, &mut out);
+                continue;
+            }
+            for mut opening in recipe::opposite_player(def, place, *t) {
+                with_targets(def, place, &mut opening, face.abilities);
+                out.push(opening);
+            }
+            match (t.event, t.subject) {
+                (TriggerEvent::Dies | TriggerEvent::Leaves, subject) => {
+                    departure_openings(
+                        def,
+                        place,
+                        face,
+                        subject,
+                        !ability.targets().is_empty(),
+                        &mut out,
+                    );
+                }
+                (TriggerEvent::Sacrifices, Subject::Another(_))
+                    if face.types.contains(Types::CREATURE) =>
+                {
+                    // Sacrifice the source as the sole creature available to pay for a spell.
+                    // An extra trigger would resolve in place of the spell.
+                    let mut opening =
+                        Opening::new(def, place, "sacrifice the source to cast a spell");
+                    opening.cast(def, P0, names::VILLAGE_RITES);
+                    out.push(opening);
+                }
+                (TriggerEvent::Attacks, Subject::AttachedTo) => {
+                    if let Some(mut opening) =
+                        attached(def, place, face, "attack with the attached creature")
+                    {
+                        attack_lower_life(&mut opening);
+                        out.push(opening);
+                    }
+                }
+                (TriggerEvent::Attacks, Subject::This)
+                    if !ability.targets().is_empty() || ability.condition().is_some() =>
+                {
+                    let mut opening =
+                        Opening::new(def, place, "attack with a legal trigger target");
+                    opening.permanent(P0, props::GREEN_CREATURE.card);
+                    with_targets(def, place, &mut opening, face.abilities);
+                    attack_lower_life(&mut opening);
+                    out.push(opening);
+                }
+                (
+                    TriggerEvent::BecomesBlocked { .. }
+                    | TriggerEvent::BlocksOrBecomesBlocked { .. },
+                    Subject::This,
+                ) => {
+                    blocked_openings(def, place, &mut out);
+                }
+                (TriggerEvent::Enters | TriggerEvent::EntersUntapped, Subject::This)
+                    if has_subtype(face, Subtype::Aura) =>
+                {
+                    // An unattached Aura would be in the graveyard before the land entered.
+                    if let Some(mut opening) =
+                        attached(def, place, face, "play a land after casting the Aura")
+                    {
+                        opening.stimuli.push(Stimulus::Try(ME.plays(names::PLAINS)));
+                        out.push(opening);
+                    }
+                }
+                (TriggerEvent::TurnedFaceUp, Subject::This) => {
+                    let mut opening = Opening::new(
+                        def,
+                        place,
+                        "turn another creature face up beside matching permanents",
+                    );
+                    with_targets(def, place, &mut opening, face.abilities);
+                    let mine = &mut opening.start.setup.players[P0.index()];
+                    let card = props::VANILLA.card;
+                    mine.permanents =
+                        Vec::leak([mine.permanents, &[Permanent::new(card).manifested()]].concat());
+                    opening
+                        .stimuli
+                        .push(Stimulus::Try(Action::TurnFaceUp { player: P0, card }));
+                    out.push(opening);
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+/// An attack on the following turn distinguishes an ability granted for this
+/// turn from one that lasts until the controller's next turn.
+fn granted_attack_openings(
+    def: &'static CardDef,
+    place: Place,
+    face: &Face,
+    out: &mut Vec<Opening>,
+) {
+    for (index, ability) in face.abilities.iter().enumerate() {
+        if ability.kind() != AbilityKind::Activated {
+            continue;
+        }
+        let Behavior::Data(Effect::GrantTrigger { ability: granted }) = ability.body() else {
+            continue;
+        };
+        let Some(trigger) = face
+            .abilities
+            .get(granted.index())
+            .and_then(Ability::trigger)
+        else {
+            continue;
+        };
+        if trigger.event != TriggerEvent::Attacks || trigger.until.is_none() {
+            continue;
+        }
+        let index = u8::try_from(index).expect("a face has fewer than 256 abilities");
+        let mut opening = Opening::new(
+            def,
+            place,
+            "face an attack after granting an attack trigger",
+        );
+        opening.stimuli.extend([
+            Stimulus::Try(Action::activate(P0, source_name(def, place), index)),
+            Stimulus::PassUntil(LAST_TURN, TurnStep::DeclareAttackers),
+        ]);
+        out.push(opening);
+    }
+}
+
+/// Begin on the preceding turn and stop with the upkeep resolved, before the draw.
+/// For later steps this also tests that nothing happens at upkeep. The ordinary
+/// preamble would already have passed both steps by the first main phase.
+fn step_openings(
+    def: &'static CardDef,
+    place: Place,
+    face: &Face,
+    step: TurnStep,
+    out: &mut Vec<Opening>,
+) {
+    for (player, previous, turn) in [(P0, P1, TURN), (P1, P0, LAST_TURN)] {
+        let mut opening = Opening::new(
+            def,
+            place,
+            format!("reach {player:?}'s upkeep before drawing"),
+        );
+        with_targets(def, place, &mut opening, face.abilities);
+        opening.start = opening
+            .start
+            .at(turn - 1, previous, TurnStep::PostcombatMain);
+        opening.stimuli = vec![Stimulus::PassUntil(turn, TurnStep::Upkeep), Stimulus::Keep];
+        out.push(opening);
+        if step != TurnStep::Upkeep {
+            let mut later = Opening::new(def, place, format!("reach {player:?}'s {step:?}"));
+            with_targets(def, place, &mut later, face.abilities);
+            later
+                .stimuli
+                .extend([Stimulus::PassUntil(turn, step), Stimulus::Keep]);
+            out.push(later);
+        }
+    }
+}
+
+fn attached(def: &'static CardDef, place: Place, face: &Face, label: &str) -> Option<Opening> {
+    let aura = has_subtype(face, Subtype::Aura);
+    let place = if aura { Place::Hand } else { place };
+    let mut opening = Opening::new(def, place, label);
+    let host = props::GREEN_CREATURE.card;
+    opening.permanent(P0, host);
+    with_targets(def, place, &mut opening, face.abilities);
+    if aura {
+        add_mana_for(&mut opening, P0, def.name, 1);
+        opening.cast(def, P0, def.name);
+    } else {
+        let equip = Action::activate(P0, source_name(def, place), equip_ability(face)?);
+        opening.stimuli.push(Stimulus::Try(equip));
+    }
+    opening.aim(P0, host);
+    Some(opening)
+}
+
+fn attack_lower_life(opening: &mut Opening) {
+    opening.start.setup.players[P1.index()].life = 17;
+    opening.stimuli.extend([
+        Stimulus::PassUntil(TURN, TurnStep::DeclareAttackers),
+        Stimulus::Keep,
+    ]);
+}
+
+/// A lone attacker keeps the block unambiguous. Stop before combat damage so a
+/// temporary bonus is visible even if its recipient would die in combat.
+fn blocked_openings(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
+    let mut block = Opening::new(def, place, "block a ground attacker with the source");
+    block.start = block.start.at(TURN - 1, P1, TurnStep::PrecombatMain);
+    block.stimuli.clear();
+    block.start.setup.players[P1.index()].permanents = const {
+        &[
+            Permanent::new(props::VANILLA.card),
+            Permanent::new(names::ISLAND),
+            Permanent::new(names::ISLAND),
+            Permanent::new(names::ISLAND),
+        ]
+    };
+    block.stimuli.extend([
+        Stimulus::PassUntil(TURN - 1, TurnStep::DeclareBlockers),
+        Stimulus::Keep,
+    ]);
+    out.push(block);
+
+    let mut other = Opening::new(
+        def,
+        place,
+        "block another attacker while the source stays back",
+    );
+    let mine = &mut other.start.setup.players[P0.index()];
+    let mut permanents = mine.permanents.to_vec();
+    if let Some(source) = permanents.iter_mut().find(|p| p.card == def.name) {
+        *source = source.tapped();
+    }
+    mine.permanents = Vec::leak(permanents);
+    other.permanent(P0, props::GREEN_CREATURE.card);
+    other.permanent(P1, props::GREEN_WHITE_CREATURE.card);
+    other.stimuli.extend([
+        Stimulus::PassUntil(TURN, TurnStep::DeclareBlockers),
+        Stimulus::Keep,
+    ]);
+    out.push(other);
+}
+
+/// Leave legal targets for the trigger after its source or host has gone.
+fn departure_openings(
+    def: &'static CardDef,
+    place: Place,
+    face: &Face,
+    subject: Subject,
+    targeted: bool,
+    out: &mut Vec<Opening>,
+) {
+    match subject {
+        Subject::This => {
+            let source = source_name(def, place);
+            let mut bounce = Opening::new(def, place, "return the source to hand");
+            with_targets(def, place, &mut bounce, face.abilities);
+            bounce.cast(def, P0, names::BOOMERANG);
+            bounce.aim(P0, source);
+            out.push(bounce);
+            if targeted {
+                let mut kill =
+                    Opening::new(def, place, "destroy the source with targets available");
+                with_targets(def, place, &mut kill, face.abilities);
+                kill.cast(def, P0, names::GET_LOST);
+                kill.aim(P0, source);
+                out.push(kill);
+            }
+        }
+        Subject::AttachedTo => {
+            for spell in [names::BOOMERANG, names::GET_LOST] {
+                if let Some(mut opening) =
+                    attached(def, place, face, "remove the attached creature")
+                {
+                    opening.cast(def, P0, spell);
+                    opening.aim(P0, props::GREEN_CREATURE.card);
+                    out.push(opening);
+                }
+            }
+        }
+        Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) => {
+            filtered_departure(def, place, face, filter, out);
+        }
+        Subject::Carried(_) | Subject::AttackingYouOrYourPlaneswalkers => {}
+    }
+}
+
+/// A creature leaving is no contrast for a land or artifact trigger. Use the
+/// same matching permanent once for a return to hand and once for destruction.
+fn filtered_departure(
+    def: &'static CardDef,
+    place: Place,
+    face: &Face,
+    filter: Filter,
+    out: &mut Vec<Opening>,
+) {
+    let Some((seat, partner)) =
+        crate::derive::position::partners::candidate(def, filter, &|_| false)
+    else {
+        return;
+    };
+    let Some(card) = crate::CARDS.get(partner.card) else {
+        return;
+    };
+    let types = card.front().types;
+    for destroy in [false, true] {
+        let label = if destroy {
+            "destroy a matching permanent"
+        } else {
+            "return a matching permanent to hand"
+        };
+        let mut opening = Opening::new(def, place, label);
+        let setup = &mut opening.start.setup.players[seat.index()];
+        if !setup.permanents.iter().any(|p| p.card == partner.card) {
+            setup.permanents = Vec::leak([setup.permanents, &[partner]].concat());
+            opening.admit(def, partner.card);
+        }
+        with_targets(def, place, &mut opening, face.abilities);
+        if !destroy {
+            opening.cast(def, P0, names::BOOMERANG);
+        } else if types.contains(Types::LAND) {
+            opening.permanent(P0, names::STRIP_MINE);
+            opening.admit(def, names::STRIP_MINE);
+            opening
+                .stimuli
+                .push(Stimulus::Try(Action::activate(P0, names::STRIP_MINE, 1)));
+        } else if types.contains(Types::ARTIFACT) {
+            opening.cast(def, P0, names::SHATTER);
+        } else {
+            opening.cast(def, P0, names::GET_LOST);
+        }
+        opening.aim(P0, partner.card);
+        out.push(opening);
     }
 }

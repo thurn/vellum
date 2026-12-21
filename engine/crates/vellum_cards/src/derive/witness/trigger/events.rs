@@ -43,12 +43,17 @@ pub(super) fn subject_and_event_openings(def: &'static CardDef) -> Vec<Opening> 
     out
 }
 
-fn has_subtype(face: &Face, subtype: Subtype) -> bool {
+pub(super) fn has_subtype(face: &Face, subtype: Subtype) -> bool {
     face.subtypes.read(&Words::NONE).contains(subtype)
 }
 
 /// Upgrade an opening with filter partners and any graveyard targets read by `abilities`.
-fn with_targets(def: &'static CardDef, place: Place, out: &mut Opening, abilities: &[Ability]) {
+pub(super) fn with_targets(
+    def: &'static CardDef,
+    place: Place,
+    out: &mut Opening,
+    abilities: &[Ability],
+) {
     if let Some(upgraded) = with_filter_partners(def, place, &out.start) {
         out.start = upgraded;
     }
@@ -62,7 +67,7 @@ fn with_targets(def: &'static CardDef, place: Place, out: &mut Opening, abilitie
 }
 
 /// Add basic lands so `player` can cast `count` copies of `card`.
-fn add_mana_for(out: &mut Opening, player: Seat, card: &'static str, count: usize) {
+pub(super) fn add_mana_for(out: &mut Opening, player: Seat, card: &'static str, count: usize) {
     let Some(cost) = CARDS.get(card).map(|c| c.front().cost) else {
         return;
     };
@@ -252,7 +257,7 @@ fn noncombat_damage(
     out.push(opening);
 }
 
-fn equip_ability(face: &Face) -> Option<u8> {
+pub(super) fn equip_ability(face: &Face) -> Option<u8> {
     face.abilities
         .iter()
         .position(|a| {
