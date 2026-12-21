@@ -22,6 +22,7 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             count,
             found,
         } => {
+            super::super::noted("Filter", &filter, usize::from(filter != Filter::Any));
             if filter != Filter::Any {
                 add(
                     Kind::SearchFilter,

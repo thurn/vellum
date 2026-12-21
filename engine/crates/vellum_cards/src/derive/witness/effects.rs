@@ -15,6 +15,8 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::derive::recipe::{Opening, players, source_name};
 use crate::{CARDS, names, props};
 
+mod modes;
+
 /// Gated openings appended after the standard openings so existing scenario numbers stay put.
 pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
@@ -28,6 +30,7 @@ pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> 
     equipment_other_dies_openings(def, &mut out);
     tally_activated_openings(def, &mut out);
     subtype_search_openings(def, &mut out);
+    modes::openings(def, &mut out);
     out
 }
 

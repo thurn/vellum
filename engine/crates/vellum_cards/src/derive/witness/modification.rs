@@ -2,7 +2,7 @@
 //! changes one at a time (`modify_neighbours` in `crate::mutation`).
 
 use vellum_card::{CounterKind, Modification};
-use vellum_engine::card::{Behavior, CardDef, Effect};
+use vellum_engine::card::{CardDef, Effect};
 use vellum_scenario::Permanent;
 
 use super::Witness;
@@ -64,10 +64,7 @@ pub(super) fn modification_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         .faces
         .iter()
         .flat_map(|face| face.abilities.iter().chain(face.grants))
-        .filter_map(|a| match a.body() {
-            Behavior::Data(effect) => Some(effect),
-            Behavior::Custom(_) => None,
-        });
+        .flat_map(vellum_card::Ability::data_effects);
     for effect in bodies {
         effect.any(&|e| {
             if let Effect::Modify { modifications, .. } = e {

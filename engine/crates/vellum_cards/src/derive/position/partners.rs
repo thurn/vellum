@@ -72,7 +72,8 @@ pub(super) fn target_filters(def: &CardDef) -> Vec<(Filter, Zone)> {
         face.abilities
             .iter()
             .chain(face.grants)
-            .flat_map(vellum_card::Ability::targets)
+            .flat_map(crate::derive::instructions)
+            .flat_map(|(_, targets)| targets)
     });
     for spec in specs {
         let zone = match spec.kind {

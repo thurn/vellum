@@ -603,6 +603,7 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         Effect::Keyword(KeywordEffect::Bolster { .. }) => {
             out.extend([&TIED_CREATURES, &CHANGED_TOUGHNESS]);
         }
+        Effect::ForEachPlayer { .. } => out.extend(keywords::player_choice(effect)),
         Effect::Keyword(KeywordEffect::Populate { .. }) => {
             out.extend([&ONE_CREATURE_TOKEN, &TWO_CREATURE_TOKENS]);
         }

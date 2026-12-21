@@ -7,6 +7,7 @@ use crate::CARDS;
 use crate::mutation::{cards_with_mutant, result};
 
 mod instructions;
+mod modes;
 
 fn card(name: &str) -> &'static vellum_card::CardDef {
     CARDS.get(name).expect("the card has a definition")
@@ -610,28 +611,6 @@ fn repeated_filter_leaf_preserves_genuine_zero() {
     );
     assert!(
         found.contains(&"ability 0: Players::MostLife".to_owned()),
-        "{found:?}"
-    );
-}
-
-/// Heartless Act's two modes each target a creature of their own. Each mode's instruction can
-/// name another object in place of its target, and the check accepts the change.
-#[test]
-fn a_modal_target_has_an_alternative() {
-    let def = card("Heartless Act");
-    let all = mutants(def);
-    for m in 0..2 {
-        let node = format!("ability 0, mode {m}");
-        assert!(
-            all.iter()
-                .any(|x| x.node.starts_with(&node) && x.kind == super::Kind::EffectObjects),
-            "{node}"
-        );
-    }
-    let found = unmutated(def);
-    assert!(
-        !found.iter().any(|line| line.ends_with("Objects::Target")
-            || (line.contains(", mode ") && line.contains(": Effect::"))),
         "{found:?}"
     );
 }

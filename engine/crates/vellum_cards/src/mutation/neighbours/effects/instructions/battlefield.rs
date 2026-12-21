@@ -33,6 +33,16 @@ pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String
                 add(Kind::PutController, name, changed);
             }
         }
+        // A card chosen from your hand already enters under your control.
+        None if onto.objects == vellum_card::Objects::Those
+            && matches!(
+                super::super::before(),
+                Some(vellum_card::Objects::InZoneOf {
+                    zone: vellum_card::Zone::Hand,
+                    players: Players::You,
+                    ..
+                })
+            ) => {}
         None => add(
             Kind::PutController,
             "under Players::You".to_owned(),

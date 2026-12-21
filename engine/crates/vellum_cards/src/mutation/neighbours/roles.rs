@@ -48,12 +48,11 @@ pub(super) fn role_swaps(filter: Filter) -> Neighbours<Filter> {
     }
 }
 
-/// Trigger and modal instruction sites are recorded before the listener and card
+/// Trigger sites are recorded before the listener and card
 /// checks can reject a candidate. Count only the surviving changes to these sites.
 pub(super) enum Coverage {
     Count(usize),
     Trigger(Kind),
-    ModalInstruction,
     UnusedPlayer,
     /// A subject the trigger does not test or the listener requires, including its placeholder filter.
     FixedSubject,
@@ -76,8 +75,6 @@ pub(super) fn count_survivors(sites: &mut [Site], valid: &[Mutant]) {
                 .iter()
                 .filter(|m| m.kind == kind && m.node.starts_with(&site.node))
                 .count(),
-            // A changed child does not change the instruction that contains it.
-            Coverage::ModalInstruction => valid.iter().filter(|m| m.node == site.node).count(),
             Coverage::Count(_)
             | Coverage::UnusedPlayer
             | Coverage::FixedSubject

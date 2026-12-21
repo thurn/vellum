@@ -1,8 +1,8 @@
 //! Generated openings that need an opponent's turn or a spell targeting the source.
 
 use vellum_card::{
-    Behavior, CardDef, CastingOption, Castings, Condition, CostAction, CostPart, Effect, Filter,
-    Governed, Objects, Players, RuleChange, Stat, TargetKind, Types, When, Zone,
+    CardDef, CastingOption, Castings, Condition, CostAction, CostPart, Effect, Filter, Governed,
+    Objects, Players, RuleChange, Stat, TargetKind, Types, When, Zone,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -89,16 +89,22 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
             ]);
             openings.push(opening);
         }
+        let response = Stimulus::TryRespond(P0, Action::cast_face(P0, def.name, face_ix));
+        if face.spell_ability().is_some_and(needs_red_lead) {
+            let lead = names::MONSS_GOBLIN_RAIDERS;
+            let mut opening = opponent_lead(def, "respond to a red spell", lead);
+            opening.permanent(P1, names::MOUNTAIN);
+            opening.admit(def, lead);
+            opening.stimuli.push(response);
+            openings.push(opening);
+        }
         if face.spell_ability().is_some_and(needs_colorless_lead) {
             let mut opening = opponent_lead(
                 def,
                 "respond to a colorless spell",
                 props::COLORLESS_CREATURE.card,
             );
-            opening.stimuli.push(Stimulus::TryRespond(
-                P0,
-                Action::cast_face(P0, def.name, face_ix),
-            ));
+            opening.stimuli.push(response);
             openings.push(opening);
         }
     }
@@ -106,16 +112,34 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     openings
 }
 
+/// The ordinary leads are white or blue. A spell that checks for red at
+/// resolution needs another spell on the stack to exercise its counter effect.
+fn needs_red_lead(ability: &vellum_card::Ability) -> bool {
+    crate::derive::instructions(ability).any(|(effect, targets)| {
+        let Effect::If {
+            condition: Condition::Is(Objects::Target(spec), filter),
+            ..
+        } = effect
+        else {
+            return false;
+        };
+        targets[spec.index()].kind.spells() && *filter == Filter::Colors(vellum_card::Colors::RED)
+    })
+}
+
 /// A free spell satisfies a colorless restriction and leaves the opponent mana to pay
 /// an "unless" cost. Countering your own spell cannot distinguish who is asked to pay.
 fn needs_colorless_lead(ability: &vellum_card::Ability) -> bool {
-    ability
-        .targets()
-        .iter()
-        .any(|target| target.kind.spells() && target.filter == Filter::Colorless)
-        || matches!(ability.body(), Behavior::Data(Effect::Unless {
-        player: Players::ControllerOf(Objects::Target(spec)), ..
-    }) if ability.targets()[spec.index()].kind.spells())
+    crate::derive::instructions(ability).any(|(effect, targets)| {
+        targets
+            .iter()
+            .any(|target| target.kind.spells() && target.filter == Filter::Colorless)
+            || matches!(
+                effect,
+                Effect::Unless { player: Players::ControllerOf(Objects::Target(spec)), .. }
+                    if targets[spec.index()].kind.spells()
+            )
+    })
 }
 
 /// Whether a filter restricts by mana value, however deeply it is combined.

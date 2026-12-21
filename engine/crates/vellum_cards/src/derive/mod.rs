@@ -28,6 +28,7 @@
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::OnceLock;
 
+use vellum_card::{Ability, Effect, TargetSpec};
 use vellum_engine::card::{Behavior, CardDef};
 use vellum_engine::{CardTable, DecisionKind};
 use vellum_scenario::{Action, Counters, Scenario};
@@ -50,6 +51,20 @@ use position::{
     with_graveyard_payment, with_object_payment,
 };
 use witness::{Witness, witnesses};
+
+/// Each resolving instruction with the targets its indices refer to. Target zero
+/// can mean a different object or player in every mode.
+fn instructions(
+    ability: &Ability,
+) -> impl Iterator<Item = (&'static Effect, &'static [TargetSpec])> + use<> {
+    let body = match ability.body() {
+        Behavior::Data(effect) => Some((effect, ability.targets())),
+        Behavior::Custom(_) => None,
+    };
+    let modes = ability.modes().map_or(&[][..], |modal| modal.modes);
+    body.into_iter()
+        .chain(modes.iter().map(|mode| (mode.effect, mode.targets)))
+}
 
 /// What every generated scenario's name starts with, which the oracles' report marks them by.
 pub const PREFIX: &str = "generated";

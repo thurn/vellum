@@ -196,3 +196,27 @@ pub(super) fn roll_die(
         }
     }
 }
+
+/// A condition can narrow an otherwise unrestricted target on resolution.
+/// Mutate that test independently of which targets can be chosen on cast.
+pub(super) fn target_condition(
+    spec: vellum_card::SpecIx,
+    filter: vellum_card::Filter,
+    build: &dyn Fn(Condition) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    use super::super::super::targets;
+    let Some(target) = targets::targets().get(spec.index()) else {
+        return;
+    };
+    let which = Objects::Target(spec);
+    let change = |f| build(Condition::Is(which, f));
+    for (name, other) in
+        targets::filters_matching(filter, targets::Scope::Target(target.kind), &|f| {
+            accepted(change(f))
+        })
+    {
+        add(Kind::EffectCondition, name, change(other));
+    }
+    operands::objects_of(which, |o| build(Condition::Is(o, filter)), add);
+}

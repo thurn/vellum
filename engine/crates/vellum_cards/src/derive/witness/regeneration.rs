@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 
 use vellum_card::{CostPart, Filter, Seat, Zone};
-use vellum_engine::card::{Behavior, CardDef, Effect, FaceIx, Objects};
+use vellum_engine::card::{CardDef, Condition, Effect, FaceIx, Objects};
 use vellum_scenario::{P0, P1, Permanent};
 use vellum_scenario_types::{ME, Resolve};
 
@@ -103,28 +103,39 @@ fn destroyed_filters(def: &CardDef) -> Vec<(Filter, bool)> {
         .iter()
         .flat_map(|f| f.abilities.iter().chain(f.grants));
     for ability in abilities {
-        let Behavior::Data(effect) = ability.body() else {
-            continue;
-        };
         let chooses = (ability.cost().parts().iter()).any(|p| matches!(p, CostPart::Chosen(..)));
-        effect.any(&|e| {
-            let filter = match e {
-                Effect::Destroy {
-                    objects: Objects::Target(spec),
-                    ..
-                } => ability.targets().get(spec.index()).map(|t| t.filter),
-                Effect::Destroy {
-                    objects: Objects::All { filter, .. },
-                    ..
-                } => Some(*filter),
-                _ => None,
-            };
-            let mut found = found.borrow_mut();
-            if let Some(filter) = filter.filter(|&f| !found.contains(&(f, chooses))) {
-                found.push((filter, chooses));
-            }
-            false
-        });
+        for (effect, targets) in crate::derive::instructions(ability) {
+            effect.any(&|e| {
+                let filter = match e {
+                    Effect::Destroy {
+                        objects: Objects::Target(spec),
+                        ..
+                    } => targets.get(spec.index()).map(|t| t.filter),
+                    // A spell can target any permanent but check its color at resolution.
+                    Effect::If {
+                        condition: Condition::Is(Objects::Target(spec), filter),
+                        then:
+                            Effect::Destroy {
+                                objects: Objects::Target(destroyed),
+                                ..
+                            },
+                        ..
+                    } if spec == destroyed && targets[spec.index()].filter == Filter::Any => {
+                        Some(*filter)
+                    }
+                    Effect::Destroy {
+                        objects: Objects::All { filter, .. },
+                        ..
+                    } => Some(*filter),
+                    _ => None,
+                };
+                let mut found = found.borrow_mut();
+                if let Some(filter) = filter.filter(|&f| !found.contains(&(f, chooses))) {
+                    found.push((filter, chooses));
+                }
+                false
+            });
+        }
     }
     found.into_inner()
 }
@@ -164,12 +175,19 @@ pub(super) fn target_shields(def: &'static CardDef) -> Vec<&'static Witness> {
         // name with, such as a basic land paying for spells.
         let used =
             |name: &str| name == def.name || name == names::REKNIT || present.contains(&name);
-        let Some((seat, permanent)) = candidate(def, filter, &used) else {
+        // Prefer shielding the noncreature artifact already on the battlefield.
+        // Another artifact can introduce an ability that changes the opening.
+        let artifact = Permanent::new(props::ARTIFACT.card);
+        let (seat, permanent, added) = if def.name != artifact.card && accepts(filter, P1, artifact)
+        {
+            (P1, artifact, &[][..])
+        } else if let Some((seat, permanent)) = candidate(def, filter, &used) {
+            (seat, permanent, leak(vec![permanent]))
+        } else {
             continue;
         };
-        let added = Vec::leak(vec![permanent]);
         let (mine, theirs): (&'static [Permanent], &'static [Permanent]) = if seat == P0 {
-            (leak([SHIELD_MANA, &added[..]].concat()), &[])
+            (leak([SHIELD_MANA, added].concat()), &[])
         } else {
             (SHIELD_MANA, added)
         };

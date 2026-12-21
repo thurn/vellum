@@ -163,7 +163,8 @@ pub(super) fn openings(
     // lead even where it can be cast without.
     let targets = |kind: fn(TargetKind) -> bool| {
         (def.faces.iter().flat_map(|face| face.abilities))
-            .any(|a| a.targets().iter().any(|t| kind(t.kind)))
+            .flat_map(super::instructions)
+            .any(|(_, targets)| targets.iter().any(|t| kind(t.kind)))
     };
     let targets_spells =
         targets(|kind| matches!(kind, TargetKind::Spell | TargetKind::SpellOrPermanent));

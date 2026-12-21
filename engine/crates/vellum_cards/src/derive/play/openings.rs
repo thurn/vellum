@@ -2,9 +2,7 @@
 //! its triggered abilities wait for on the battlefield.
 
 use vellum_card::{Condition, Duration};
-use vellum_engine::card::{
-    Ability, AbilityKind, Behavior, CardDef, Effect, FaceIx, TriggerEvent, Types,
-};
+use vellum_engine::card::{Ability, AbilityKind, CardDef, Effect, FaceIx, TriggerEvent, Types};
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0};
 
@@ -162,10 +160,7 @@ fn stops_of(def: &CardDef, of: impl Fn(&Ability) -> bool) -> Vec<(&'static str, 
     }) {
         add(("and stop with the stack empty", Stimulus::Quiet));
     }
-    for ability in abilities.filter(|&a| of(a)) {
-        let Behavior::Data(effect) = ability.body() else {
-            continue;
-        };
+    for effect in abilities.filter(|&a| of(a)).flat_map(Ability::data_effects) {
         effect.any(&|e| {
             // "Until the end of your next turn": on into that turn, where an effect that ended
             // sooner is gone, and past its cleanup step, where this one has ended.

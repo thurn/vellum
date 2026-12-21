@@ -208,6 +208,10 @@ pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
                 );
             let others = if same {
                 here("Players", who, Vec::new())
+            } else if zone == Zone::Battlefield && *who == Players::ThatPlayer {
+                // In a loop over all players, swapping each for the other
+                // still visits every battlefield. Use just the controller's.
+                alternative(*who, Players::You)
             } else {
                 players(*who)
             };
@@ -530,7 +534,19 @@ pub(super) fn instruction_players(effect: Effect, add: &mut impl FnMut(Kind, Str
         }
         return;
     }
-    for (name, other) in chooser(who) {
+    let alternatives = match effect {
+        Effect::Choose {
+            player: Players::ThatPlayer,
+            among:
+                Objects::InZoneOf {
+                    zone: Zone::Battlefield,
+                    ..
+                },
+            ..
+        } => recipients(who),
+        _ => chooser(who),
+    };
+    for (name, other) in alternatives {
         *actor(&mut changed).expect("same instruction") = other;
         add(Kind::EffectPlayers, name, changed);
     }
@@ -546,7 +562,17 @@ pub(super) fn player_count(
     for (name, player) in recipients(player) {
         add(Kind::EffectPlayers, name, build(player, count));
     }
-    for (name, count) in amounts(count) {
+    let counts = if count == Amount::X {
+        // Announcing the same X still creates one more token or looks at one more card.
+        here(
+            "Amount",
+            &count,
+            vec![("X plus one".to_owned(), Amount::Plus(1, &Amount::X))],
+        )
+    } else {
+        amounts(count)
+    };
+    for (name, count) in counts {
         add(Kind::Amount, name, build(player, count));
     }
 }

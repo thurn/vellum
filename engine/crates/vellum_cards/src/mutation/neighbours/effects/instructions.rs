@@ -1,6 +1,6 @@
 //! The neighbouring values of a single effect instruction, with its children left alone.
 
-use vellum_card::{Condition, Effect, Players, Regeneration};
+use vellum_card::{Condition, Effect, Objects, Players, Regeneration};
 
 use super::super::continuous::rules;
 use super::super::operands::{
@@ -54,6 +54,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             then,
             otherwise,
         } => {
+            if let Condition::Is(Objects::Target(spec), filter) = condition {
+                flow::target_condition(spec, filter, &|condition| Effect::If { condition, then, otherwise }, &mut add);
+            }
             let negated = match condition {
                 Condition::Not(inner) => *inner,
                 _ => Condition::Not(leak(condition)),
@@ -400,7 +403,20 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             // Manifest and cloak differ by ward {2} on the face-down permanent.
             let other = vellum_card::Manifest { way: m.way.other(), ..m };
             add(Kind::Keyword, format!("{:?}", other.way), Effect::Manifest(other));
-            for (name, player) in players(m.player) {
+            // Each owner manifests their own top card if included. Adding
+            // other manifesters cannot change who manifests your top card.
+            let alternatives = match m.cards {
+                Objects::LibraryTop { players: owner, .. } if *owner == m.player => chooser(m.player),
+                _ => players(m.player),
+            };
+            if let Objects::LibraryTop { players: owner, count } = m.cards {
+                let from = |cards| Effect::Manifest(vellum_card::Manifest { cards, ..m });
+                objects_of(m.cards, from, &mut add);
+                for (name, count) in amounts(*count) {
+                    add(Kind::Amount, name, from(Objects::LibraryTop { players: owner, count: leak(count) }));
+                }
+            }
+            for (name, player) in alternatives {
                 add(
                     Kind::EffectPlayers,
                     name,

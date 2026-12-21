@@ -102,3 +102,48 @@ pub(super) const MANA_TO_TRANSFORM: Witness = Witness {
     mine_library: &[],
     prelude: &[],
 };
+
+/// A choice for each affected player needs candidates on both sides of
+/// the battlefield to distinguish "each opponent" from "each player".
+pub(super) fn player_choice(effect: &vellum_card::Effect) -> Option<&'static Witness> {
+    use vellum_card::{Effect, Filter, Objects};
+    let Effect::ForEachPlayer { effect, .. } = effect else {
+        return None;
+    };
+    let Effect::Choose {
+        among: Objects::InZoneOf { filter, .. },
+        ..
+    } = effect
+    else {
+        return None;
+    };
+    if *filter == Filter::Token
+        || matches!(filter, Filter::All(parts) if parts.contains(&Filter::Token))
+    {
+        Some(&TOKEN_CHOICE)
+    } else if *filter == Filter::Types(vellum_card::Types::PLANESWALKER) {
+        Some(&WALKER_CHOICE)
+    } else {
+        None
+    }
+}
+
+/// Two candidates make the player choose even when only one is needed.
+const TOKEN_CHOICE: Witness = Witness {
+    theirs: &[Permanent::token(ELEMENTAL), Permanent::token(SPAWN)],
+    ..TWO_CREATURE_TOKENS
+};
+
+const WALKER_CHOICE: Witness = Witness {
+    words: "with planeswalkers on both sides",
+    mine: &[Permanent::new(props::PLANESWALKER.card)],
+    theirs: &[
+        Permanent::new(props::PLANESWALKER.card),
+        Permanent::new(names::TEFERI_HERO_OF_DOMINARIA),
+    ],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};

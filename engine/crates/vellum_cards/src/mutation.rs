@@ -214,36 +214,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the card is in its owner's opening hand and \"you\" is that owner, so it begins the game under its owner's control either way",
     ),
     (
-        "Uro, Titan of Nature's Wrath",
-        "ability 1, step 3",
-        "under Players::You",
-        "the chosen land is in your hand, so you own it and the land enters under your control either way",
-    ),
-    (
-        "Uro, Titan of Nature's Wrath",
-        "ability 2, step 3",
-        "under Players::You",
-        "the chosen land is in your hand, so you own it and the land enters under your control either way",
-    ),
-    (
-        "Sneak Attack",
-        "ability 0, step 1",
-        "under Players::You",
-        "the chosen creature is in your hand, so you own it and it enters under your control either way",
-    ),
-    (
-        "Through the Breach",
-        "ability 0, step 1",
-        "under Players::You",
-        "the chosen creature is in your hand, so you own it and it enters under your control either way",
-    ),
-    (
-        "Stoneforge Mystic",
-        "ability 1, step 1",
-        "under Players::You",
-        "the chosen Equipment is in your hand, so you own it and it enters under your control either way",
-    ),
-    (
         "Hardened Scales",
         "ability 0, replacement event",
         "Counters { objects: All([Types(Types(4)), Whose(You)]), kind: Some(PlusOne), only_effects: true }",
@@ -328,24 +298,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Players::EachOpponent",
         "only creatures you don't control are exiled, so you control none of them and search \
          for zero cards, and a search for zero cards does nothing",
-    ),
-    (
-        "Mastery of the Unseen",
-        "ability 1",
-        "Players::EachPlayer",
-        "manifest_top(&Players::You, n) names the player whose library it takes and the player who manifests by one `Players`, and the mutant changes only the second to each player. \"You\" are among each player, so you still manifest the top of your own library and no other player manifests anything",
-    ),
-    (
-        "Whisperwood Elemental",
-        "ability 0",
-        "Players::EachPlayer",
-        "manifest_top(&Players::You, n) names the player whose library it takes and the player who manifests by one `Players`, and the mutant changes only the second to each player. \"You\" are among each player, so you still manifest the top of your own library and no other player manifests anything",
-    ),
-    (
-        "Whisperwood Elemental",
-        "granted ability 0",
-        "Players::EachPlayer",
-        "manifest_top(&Players::You, n) names the player whose library it takes and the player who manifests by one `Players`, and the mutant changes only the second to each player. \"You\" are among each player, so you still manifest the top of your own library and no other player manifests anything",
     ),
     (
         "Archetype of Courage",

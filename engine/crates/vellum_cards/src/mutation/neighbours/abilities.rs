@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Dealing, DealtTo, Designation,
-    Effect, Face, Filter, ManaSet, Modal, Mode, Subject, Timing, Trigger, TriggerEvent, TurnStep,
-    Types, ZoneSet,
+    Effect, Face, Filter, ManaSet, Modal, Mode, Subject, TargetSpec, Timing, Trigger, TriggerEvent,
+    TurnStep, Types, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
 
@@ -172,9 +172,13 @@ fn own_neighbours(
             );
         }
     }
-    for (field, kind, name, changed) in target_neighbours(ability, at_ability) {
-        add(&field, kind, name, changed);
-    }
+    target_neighbours(
+        ability.targets(),
+        at,
+        |targets| ability.targeting(targets),
+        valid,
+        &mut out,
+    );
     if let Some(modal) = ability.modes() {
         mode_neighbours(ability, modal, at, valid, &mut out);
     }
@@ -214,10 +218,8 @@ fn body_neighbours(
     }
 }
 
-/// The neighbours of each mode of a modal ability: the objects its instructions name, with the
-/// mode's own targets as the ones they can name. A mode's other nodes, and its targets'
-/// filters, have no neighbour yet, as no generated play picks each mode under the witness that
-/// would tell one from the card, so each records a site with none ([`objects_only`]).
+/// A mode numbers its targets from zero. Rebuild only that mode when checking a
+/// target or instruction, leaving the other modes and their targets alone.
 fn mode_neighbours(
     ability: &Ability,
     modal: &'static Modal,
@@ -236,39 +238,26 @@ fn mode_neighbours(
             }))
         };
         let at = format!("{at}, mode {m}");
-        let since = super::recorded_count();
         let mut effects = Vec::new();
         let mode = *mode;
         let check = instruction_check(valid, move |effect| with_mode(Mode { effect, ..mode }));
         super::targets::targeting(mode.targets, || {
+            target_neighbours(
+                mode.targets,
+                &at,
+                |targets| with_mode(Mode { targets, ..mode }),
+                valid,
+                out,
+            );
             effects::checking(Some(check), || {
                 effects::effect_neighbours(mode.effect, &at, &mut effects);
             });
         });
-        objects_only(since);
-        let objects = [Kind::EffectObjects, Kind::DamageRecipients];
         for (node, kind, neighbour, changed) in effects {
-            if !objects.contains(&kind) {
-                continue;
-            }
             let effect = leak(changed);
             out.push((node, kind, neighbour, with_mode(Mode { effect, ..mode })));
         }
     }
-}
-
-/// Only changes to objects are kept in a mode. The instruction that names
-/// them counts a change only if the mutant survives the definition check.
-fn objects_only(since: usize) {
-    super::SITES.with_borrow_mut(|sites| {
-        for site in sites.iter_mut().flatten().skip(since) {
-            if site.what.starts_with("Effect::") || site.what.starts_with("KeywordEffect::") {
-                site.found = super::roles::Coverage::ModalInstruction;
-            } else if !site.what.starts_with("Objects") {
-                site.found = super::roles::Coverage::Count(0);
-            }
-        }
-    });
 }
 
 fn after_mana(
@@ -301,53 +290,63 @@ fn after_mana(
     }
 }
 
-/// Neighbours of an ability's targets: a wider or narrower filter ([`super::targets::filters`]),
-/// a combat role in a target's filter swapped for another, and an optional target made required
-/// or the reverse.
-fn target_neighbours(ability: &Ability, at: &str) -> Vec<(String, Kind, String, Ability)> {
-    let mut out = Vec::new();
-    let mut add = |field: &str, kind, name, changed| {
-        out.push((field.to_owned(), kind, name, changed));
-    };
-    for (j, spec) in ability.targets().iter().enumerate() {
+/// Change one target of an ability or mode. Check the rebuilt definition before
+/// counting a neighbour for any part of a compound filter. Outside recording,
+/// the final check in [`super::mutants`] already discards invalid definitions.
+fn target_neighbours(
+    targets: &'static [TargetSpec],
+    at: &str,
+    rebuild: impl Fn(&'static [TargetSpec]) -> Ability,
+    valid: &Placed,
+    out: &mut Vec<(String, Kind, String, Ability)>,
+) {
+    for (j, spec) in targets.iter().enumerate() {
         let node = format!("{at}, target {j}");
-        let flips = super::targets::filters(spec, &node);
+        let replace = |changed| {
+            let mut specs = targets.to_vec();
+            specs[j] = changed;
+            rebuild(leak_slice(specs))
+        };
+        let flips = super::targets::filters(spec, &node, &|filter| {
+            !super::recording() || valid(replace(TargetSpec { filter, ..*spec }))
+        });
         let filters = flips.len();
         super::record(&node, || super::what("Filter", &spec.filter), filters);
-        let optional = usize::from(spec.minimum == 0);
+        for (name, filter) in flips {
+            out.push((
+                format!("{node} filter"),
+                Kind::TargetFilter,
+                name,
+                replace(TargetSpec { filter, ..*spec }),
+            ));
+        }
+        let optional = (spec.minimum == 0)
+            .then(|| {
+                replace(TargetSpec {
+                    optional: !spec.optional,
+                    ..*spec
+                })
+            })
+            .filter(|changed| !super::recording() || valid(*changed));
         super::record(
             &node,
             || super::what("TargetSpec", spec),
-            filters + optional,
+            filters + usize::from(optional.is_some()),
         );
-        for (name, filter) in flips {
-            let mut specs = ability.targets().to_vec();
-            specs[j].filter = filter;
-            add(
-                &format!("target {j} filter"),
-                Kind::TargetFilter,
-                name,
-                ability.targeting(leak_slice(specs)),
-            );
+        if let Some(changed) = optional {
+            out.push((
+                node,
+                Kind::TargetOptional,
+                if spec.optional {
+                    "required"
+                } else {
+                    "optional"
+                }
+                .to_owned(),
+                changed,
+            ));
         }
-        if spec.minimum > 0 {
-            continue;
-        }
-        let mut specs = ability.targets().to_vec();
-        specs[j].optional = !spec.optional;
-        add(
-            &format!("target {j}"),
-            Kind::TargetOptional,
-            if spec.optional {
-                "required"
-            } else {
-                "optional"
-            }
-            .to_owned(),
-            ability.targeting(leak_slice(specs)),
-        );
     }
-    out
 }
 
 fn with_cost_or_product(ability: &Ability, cost: Cost, product: ManaSet) -> Ability {

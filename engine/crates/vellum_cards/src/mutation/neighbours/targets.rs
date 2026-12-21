@@ -99,19 +99,20 @@ impl Scope {
 /// The narrower filters of the target `spec`, at `node`, with a site recorded for each part of
 /// its filter. The site of the filter itself is the caller's, which adds its other neighbours
 /// to these.
-pub(super) fn filters(spec: &TargetSpec, node: &str) -> Neighbours<Filter> {
+pub(super) fn filters(
+    spec: &TargetSpec,
+    node: &str,
+    valid: &dyn Fn(Filter) -> bool,
+) -> Neighbours<Filter> {
     let scope = Scope::Target(spec.kind);
     at(node, || match spec.kind {
         // "Target opponent" for "target player". "Target player" for "target opponent" is
         // wider, and "you" is no target a card names, so the player inside "opponent" has no
         // neighbour.
-        TargetKind::Player => match spec.filter {
-            Filter::Any => scope.narrow_any(),
-            _ => Vec::new(),
-        },
+        TargetKind::Player if spec.filter != Filter::Any => Vec::new(),
         // An ability on the stack has no characteristics the filter of a card could name.
         kind if kind.abilities().is_some() && !kind.spells() => Vec::new(),
-        _ => parts_with(spec.filter, scope, node, &|f| f, &|_| true),
+        _ => parts_with(spec.filter, scope, node, &|f| f, valid),
     })
 }
 
