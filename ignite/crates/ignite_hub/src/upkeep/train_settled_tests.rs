@@ -626,7 +626,14 @@ fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_
     );
 
     // Another family arrives while `first` is claimed: it gets a second provisional owner.
-    report_verdicts(&mut conn, &pin, &required, &[], &["rust:a", "pytest:x"], &clock);
+    report_verdicts(
+        &mut conn,
+        &pin,
+        &required,
+        &[],
+        &["rust:a", "pytest:x"],
+        &clock,
+    );
     clock.advance(60.0);
     let second = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed[0].clone();
     assert_ne!(second, first);
@@ -642,15 +649,28 @@ fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_
     );
     clock.advance(60.0);
     assert_eq!(
-        upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed.len(),
+        upkeep
+            .pass(&mut conn, clock.now())
+            .unwrap()
+            .tickets_filed
+            .len(),
         2
     );
-    assert!(upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed.is_empty());
+    assert!(
+        upkeep
+            .pass(&mut conn, clock.now())
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
 
     // A second worker claims `second`, so both causes are worked concurrently.
     let mut claim_second = claim(&second, "local_2");
     claim_second["machine"] = json!("m-2");
-    assert_eq!(post(&mut conn, "/claims", &claim_second, clock.now()).0, 200);
+    assert_eq!(
+        post(&mut conn, "/claims", &claim_second, clock.now()).0,
+        200
+    );
 
     // A third family overflows onto the earliest open provisional owner instead of opening a third.
     report_verdicts(&mut conn, &pin, &required, &[], &required, &clock);
@@ -680,7 +700,10 @@ fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_
     let second_stale = active_target(&conn, &second);
     let (m1, m2): (MachineId, MachineId) = ("m-1".parse().unwrap(), "m-2".parse().unwrap());
     finish_append(&mut conn, &m1, &first, "local_1", "cccc", clock.now());
-    assert_eq!(tickets::load(&conn, &first).unwrap().unwrap().status, Status::Closed);
+    assert_eq!(
+        tickets::load(&conn, &first).unwrap().unwrap().status,
+        Status::Closed
+    );
     let gen2 = active(&conn);
     assert_eq!(gen2.pin.generation, pin.generation + 1);
     assert_eq!(gen2.phase, Phase::Verifying);
@@ -710,20 +733,55 @@ fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_
         upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed,
         vec![second.clone()]
     );
-    assert_eq!(tickets::load(&conn, &first).unwrap().unwrap().status, Status::Closed);
-    assert_eq!(tickets::load(&conn, &second).unwrap().unwrap().status, Status::InProgress);
+    assert_eq!(
+        tickets::load(&conn, &first).unwrap().unwrap().status,
+        Status::Closed
+    );
+    assert_eq!(
+        tickets::load(&conn, &second).unwrap().unwrap().status,
+        Status::InProgress
+    );
 
     let attr_lease = write(&mut conn, |tx| {
         train::set_phase(tx, &gen2_lease, Phase::Repairing, clock.now())?;
-        lease(tx, &gen2.pin, &TrainOperation::Attribute(Os::Linux), clock.now())
+        lease(
+            tx,
+            &gen2.pin,
+            &TrainOperation::Attribute(Os::Linux),
+            clock.now(),
+        )
     });
-    let landed = attribute(&mut conn, &attr_lease, &key("pytest:x", &gen2.pin), &original, clock.now());
+    let landed = attribute(
+        &mut conn,
+        &attr_lease,
+        &key("pytest:x", &gen2.pin),
+        &original,
+        clock.now(),
+    );
     assert_ne!(landed, second);
-    assert_eq!(tickets::load(&conn, &second).unwrap().unwrap().status, Status::InProgress);
     assert_eq!(
-        attribute(&mut conn, &attr_lease, &key("pytest:y", &gen2.pin), &original, clock.now()),
+        tickets::load(&conn, &second).unwrap().unwrap().status,
+        Status::InProgress
+    );
+    assert_eq!(
+        attribute(
+            &mut conn,
+            &attr_lease,
+            &key("pytest:y", &gen2.pin),
+            &original,
+            clock.now()
+        ),
         landed
     );
-    assert_eq!(tickets::load(&conn, &second).unwrap().unwrap().status, Status::Closed);
-    assert!(upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed.is_empty());
+    assert_eq!(
+        tickets::load(&conn, &second).unwrap().unwrap().status,
+        Status::Closed
+    );
+    assert!(
+        upkeep
+            .pass(&mut conn, clock.now())
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
 }

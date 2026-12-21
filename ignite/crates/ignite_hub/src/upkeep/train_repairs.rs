@@ -296,11 +296,11 @@ fn provisional_owner_index(
     let family = sighting.result.as_ref().map(|r| r.check.family());
     if let Some((_, _, i, _)) = active.iter().find(|(_, _, i, _)| {
         family.is_some_and(|fam| {
-            owners[*i]
-                .1
-                .evidence
-                .iter()
-                .any(|seen| seen.result.as_ref().is_some_and(|r| r.check.family() == fam))
+            owners[*i].1.evidence.iter().any(|seen| {
+                seen.result
+                    .as_ref()
+                    .is_some_and(|r| r.check.family() == fam)
+            })
         })
     }) {
         return Ok(Some(*i));

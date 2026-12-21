@@ -742,7 +742,12 @@ fn two_provisional_owners_settle_independently_through_switch_off_and_attributio
         Status::InProgress
     );
     let attr_lease = write(&mut conn, |tx| {
-        lease(tx, &train.pin, &TrainOperation::Attribute(Os::Linux), clock.now())
+        lease(
+            tx,
+            &train.pin,
+            &TrainOperation::Attribute(Os::Linux),
+            clock.now(),
+        )
     });
     assert_eq!(
         attribute(
