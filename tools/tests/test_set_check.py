@@ -9,6 +9,7 @@ import json
 import os
 import signal
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,7 @@ from vellum_tools import (
     count_relative,
     paths,
     provisional,
+    rulings,
     set_check,
     set_debt,
     set_plan,
@@ -108,6 +110,7 @@ def tree(
     ruling = {"oracle_id": OLD, "published_at": "2020-01-01", "comment": "It draws."}
     bulk.write_text(json.dumps(ruling) + "\n")
     monkeypatch.setattr(card, "ruling_bulk", lambda: bulk)
+    monkeypatch.setattr(rulings, "GROUPS", tmp_path / "groups.json")
     for name in NAMES:
         if name not in BROKEN:
             fake.path(name).write_text(written(name))
@@ -116,7 +119,8 @@ def tree(
 
 def check(sources: card.Sources, *names: str, **flags: bool) -> int:
     chosen = {"fast": False, "mark": False, "moments": False, **flags}
-    return set_check.run(argparse.Namespace(names=list(names), **chosen), sources)
+    made_up = replace(sources, ledger=sources.cards.parent / "ledger.json")
+    return set_check.run(argparse.Namespace(names=list(names), **chosen), made_up)
 
 
 def test_one_run_says_what_is_wrong_with_each_card_and_marks_the_others(
