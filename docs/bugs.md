@@ -264,21 +264,20 @@ fixed in the same session. Newest first.
   `cease_to_exist` documents that they go stale. The invariant now counts only
   those that name the current incarnation. Guard: `individual_token_references`
   yields `ObjectRef` values for carried objects, delayed triggers and targets.
-  `State::current_slots` checks each incarnation before the invariant sees a slot.
-  The tests `a_stale_target_does_not_name_a_stack_made_in_its_slot` and
+  `State::current_slots` checks each incarnation before the invariant sees a
+  slot. The tests `a_stale_target_does_not_name_a_stack_made_in_its_slot` and
   `a_stale_delayed_trigger_does_not_name_a_stack_made_in_its_slot` in
   `vellum_kernel/src/stacks/tests.rs` cover slot reuse, as does seed 31 of the
-  Commander rollouts.
-  The other things the invariant forbids (attachments, combat, memos) name slots
-  that are live by construction.
+  Commander rollouts. The other things the invariant forbids (attachments,
+  combat, memos) name slots that are live by construction.
 
 - **A stale `carried_objects` row broke the stacked-token invariant.** In
   four-seat Commander fuzzing, a delayed trigger carrying multiple objects kept
   an `ObjectRef` in `State::carried_objects` after one carried token ceased to
   exist and its pool slot was freed. When a new stack of tokens reused that
   slot, `check_stacks` inserted `row.object.slot` without checking
-  `self.is_current(row.object)`, even though `carried_group` already checked
-  the incarnation. Guard: `carried_group` and `check_stacks` now both use
+  `self.is_current(row.object)`, even though `carried_group` already checked the
+  incarnation. Guard: `carried_group` and `check_stacks` now both use
   `State::current_slots`. The test
   `a_stale_carried_object_does_not_name_a_stack_made_in_its_slot` in
   `vellum_kernel/src/stacks/tests.rs` checks that the group keeps the surviving
