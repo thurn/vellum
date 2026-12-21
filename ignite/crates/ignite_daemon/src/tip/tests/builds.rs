@@ -338,3 +338,151 @@ fn a_build_run_must_pass_for_the_inputs_the_round_listed() {
 
     assert!(outcomes.is_empty());
 }
+
+fn family_check(family: &str, text: &str, hash: char) -> TipCheck {
+    let mut c = check(text, hash);
+    c.check = name(&format!("{family}:{text}"));
+    c.key.check = c.check.clone();
+    c.family = family.to_owned();
+    c
+}
+
+/// Past its deadline, a train generation lists build families and families that can still
+/// produce a forced check (protected by exact name, edited, failing, or already settled),
+/// and skips unrelated families—including ones named only by bare family in `[rules] protected`.
+#[test]
+fn deadline_train_mode_skips_listing_non_required_families() {
+    use super::trains::CUT;
+    use super::trains::selection::{fleet as selecting, scored, verify};
+    use crate::checks::Scoring;
+    use ignite_core::protocol::client::Exit;
+    use ignite_core::tipround::shared::Policy;
+    use ignite_core::tipround::shared::train::Phase;
+    use ignite_store::hub::candidate_round;
+
+    let (mut fleet, _) = selecting(60);
+    fleet.linux.config.train.deadline_minutes = 30;
+    fleet.linux.config.rules.protected = vec!["prot:named".into(), "bare".into()];
+    let mut policy = Policy::from_config(&fleet.linux.config);
+    policy.train_platforms = [Os::Linux].into();
+    candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+
+    let build = vet("a", 'a');
+    let prot = family_check("prot", "named", 'b');
+    let bare = family_check("bare", "x", 'c');
+    let edit = family_check("edit", "one", 'd');
+    let slow = family_check("slow", "heavy", 'e');
+
+    let mut edited_record = scored(&edit, 0.0, 200.0);
+    edited_record.edited = true;
+    *fleet.world.work.scoring.lock().unwrap() = Some(Scoring {
+        areas: vec!["src".to_owned()],
+        checks: vec![
+            scored(&build, 0.0, 1.0),
+            scored(&prot, 0.0, 1.0),
+            scored(&bare, 5.0, 1.0),
+            edited_record,
+            scored(&slow, 5.0, 1.0),
+        ],
+    });
+    let cut = commit(CUT);
+    fleet.world.work.set_checks(
+        &cut,
+        vec![
+            build.clone(),
+            prot.clone(),
+            bare.clone(),
+            edit.clone(),
+            slow.clone(),
+        ],
+    );
+
+    // Cut the train first, then advance past the deadline before verifying.
+    let _ = fleet.local().next_candidate(&fleet.linux).unwrap();
+    fleet.world.clock.advance(31.0 * 60.0);
+    fleet.world.work.listed_families.lock().unwrap().clear();
+
+    assert_eq!(verify(&fleet), Exit::Success);
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+
+    let listed = fleet.world.work.listed_families.lock().unwrap().clone();
+    assert_eq!(listed.len(), 1, "{listed:?}");
+    let expected: BTreeSet<String> = ["vet", "prot", "edit"]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(listed[0], expected);
+}
+
+/// Before the deadline, all families still list so value-based selection can pick from them.
+/// Once the deadline passes, families with existing passes or failures still list while
+/// unanswered value-selected families are skipped.
+#[test]
+fn deadline_train_mode_lists_failing_and_settled_families_only() {
+    use super::trains::CUT;
+    use super::trains::selection::{fleet as selecting, scored, verify};
+    use crate::checks::Scoring;
+    use ignite_core::protocol::client::Exit;
+    use ignite_core::tipround::shared::Policy;
+    use ignite_store::hub::candidate_round;
+
+    let (mut fleet, _) = selecting(60);
+    fleet.linux.config.train.deadline_minutes = 30;
+    let mut policy = Policy::from_config(&fleet.linux.config);
+    policy.train_platforms = [Os::Linux].into();
+    candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+
+    let build = vet("a", 'a');
+    let passed = family_check("unit", "ok", 'b');
+    let failing = family_check("fail", "bad", 'c');
+    let slow = family_check("slow", "heavy", 'd');
+
+    *fleet.world.work.scoring.lock().unwrap() = Some(Scoring {
+        areas: vec!["src".to_owned()],
+        checks: vec![
+            scored(&build, 0.0, 1.0),
+            scored(&passed, 5.0, 1.0),
+            scored(&failing, 5.0, 1.0),
+            scored(&slow, 5.0, 1.0),
+        ],
+    });
+    let cut = commit(CUT);
+    fleet.world.work.set_checks(
+        &cut,
+        vec![build.clone(), passed.clone(), failing.clone(), slow.clone()],
+    );
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &failing.check, Outcome::Fail);
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &slow.check, Outcome::Incomplete);
+
+    // Round 1 (before deadline): every family lists.
+    assert_eq!(verify(&fleet), Exit::Success);
+    let first_listed = fleet.world.work.listed_families.lock().unwrap().clone();
+    assert_eq!(
+        first_listed.last().unwrap(),
+        &["vet", "unit", "fail", "slow"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<BTreeSet<_>>()
+    );
+
+    // Round 2 (past deadline): `vet` (build), `unit` (passed), and `fail` (failed) list;
+    // `slow` (unanswered, not forced) is skipped.
+    fleet.world.clock.advance(31.0 * 60.0);
+    fleet.world.work.listed_families.lock().unwrap().clear();
+    assert_eq!(verify(&fleet), Exit::Success);
+    let second_listed = fleet.world.work.listed_families.lock().unwrap().clone();
+    assert_eq!(second_listed.len(), 1, "{second_listed:?}");
+    assert_eq!(
+        second_listed[0],
+        ["vet", "unit", "fail"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<BTreeSet<_>>()
+    );
+}

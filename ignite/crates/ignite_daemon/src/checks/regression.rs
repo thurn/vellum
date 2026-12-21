@@ -51,11 +51,13 @@ impl Checks {
             false,
             class,
             &std::collections::BTreeSet::new(),
+            None,
         ))
     }
 
     /// A gate may have displaced specific recent catches before the family
     /// became scheduled. Keep only those names in the candidate's obligation.
+    #[cfg(test)]
     pub(crate) fn regression_with_witnesses(
         &self,
         ctx: &Context,
@@ -63,6 +65,21 @@ impl Checks {
         phase: ListingPhase,
         witnesses: &std::collections::BTreeSet<CheckName>,
         off_platforms: &std::collections::BTreeSet<Os>,
+    ) -> Result<TipSet> {
+        self.regression_with_witnesses_in(ctx, tree, phase, witnesses, off_platforms, None)
+    }
+
+    /// Like [`Self::regression_with_witnesses`], restricted when `only_families` is `Some` to
+    /// build families and the named families so minimal/deadline train rounds skip building and
+    /// listing families that cannot contribute a required check.
+    pub(crate) fn regression_with_witnesses_in(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        phase: ListingPhase,
+        witnesses: &std::collections::BTreeSet<CheckName>,
+        off_platforms: &std::collections::BTreeSet<Os>,
+        only_families: Option<&std::collections::BTreeSet<String>>,
     ) -> Result<TipSet> {
         let (mut checks, mut tree) = self.open(ctx, tree)?;
         tree.signals.required.extend(witnesses.iter().cloned());
@@ -81,6 +98,7 @@ impl Checks {
                 false,
                 Class::Tip,
                 &BTreeSet::new(),
+                only_families,
             ));
         }
         if ctx.config.family_shares() {
@@ -99,7 +117,15 @@ impl Checks {
                 declaration.family.native_tier = ignite_core::manifest::NativeTier::Candidate;
             }
         }
-        let mut set = checks.regression_in(ctx, &tree, phase, false, Class::Tip, off_platforms);
+        let mut set = checks.regression_in(
+            ctx,
+            &tree,
+            phase,
+            false,
+            Class::Tip,
+            off_platforms,
+            only_families,
+        );
         let required = |check: &TipCheck| {
             !scheduled.contains(check.family.as_str()) || witnesses.contains(&check.check)
         };
@@ -134,6 +160,7 @@ impl Checks {
                 true,
                 Class::Tip,
                 &std::collections::BTreeSet::new(),
+                None,
             ),
             covered_by: checks.covered_by().clone(),
         })
@@ -151,6 +178,7 @@ impl Checks {
     /// machine kept at the hub, as for another platform's listing, and none of them is runnable
     /// here. A slow machine that listed every family built products for families whose checks
     /// faster machines had already claimed.
+    #[allow(clippy::too_many_arguments)]
     fn regression_in(
         &self,
         ctx: &Context,
@@ -159,6 +187,7 @@ impl Checks {
         cached_only: bool,
         class: Class,
         off_platforms: &std::collections::BTreeSet<Os>,
+        only_families: Option<&std::collections::BTreeSet<String>>,
     ) -> TipSet {
         let train = (class == Class::Tip && ctx.config.effective_train().is_some())
             .then_some((ctx, &tree.signals.required));
@@ -171,6 +200,8 @@ impl Checks {
                 let family = &declared.family;
                 family.kind == Kind::Regression
                     && phase.includes(family.builds)
+                    && only_families
+                        .is_none_or(|allowed| family.builds || allowed.contains(name.as_str()))
                     && if train.is_some() {
                         family.train_required()
                             || witnesses_for(&tree.signals.required, name).next().is_some()

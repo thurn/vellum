@@ -22,11 +22,7 @@ impl TipVerifier {
         tip: &Commit,
         phase: super::ListingPhase,
     ) -> Result<super::TipSet> {
-        let off = self
-            .fleet_notice()
-            .map_or_else(BTreeSet::new, |notice| notice.off_platforms);
-        self.work
-            .candidate_checks(ctx, tip, phase, &self.displaced_catches, &off)
+        self.candidate_checks_for(ctx, tip, phase, None)
     }
 }
 

@@ -9,7 +9,7 @@ use ignite_core::score::shares::Share;
 use ignite_core::score::{BILLIONS_PER_CPU_SECOND, Cost};
 
 /// A record for `check` with the given value, costing `seconds` CPU seconds.
-pub(super) fn scored(check: &TipCheck, value: f64, seconds: f64) -> GateCheck {
+pub(in crate::tip::tests) fn scored(check: &TipCheck, value: f64, seconds: f64) -> GateCheck {
     GateCheck {
         check: check.check.clone(),
         always: false,
@@ -40,7 +40,7 @@ pub(super) fn scored(check: &TipCheck, value: f64, seconds: f64) -> GateCheck {
 /// A fleet whose train is verified on Linux alone, selecting within `minutes`, with three
 /// checks: a cheap one of high value, an expensive one of low value, and an expensive one
 /// whose own file the train edits.
-pub(super) fn fleet(minutes: u32) -> (Fleet, [TipCheck; 3]) {
+pub(in crate::tip::tests) fn fleet(minutes: u32) -> (Fleet, [TipCheck; 3]) {
     let mut fleet = Fleet::new();
     fleet.linux.config.candidate.budget_cpu_minutes = 180;
     fleet.linux.config.train.verify_minutes = minutes;
@@ -79,7 +79,7 @@ fn evidence(fleet: &Fleet) -> ignite_core::tipround::shared::train::Evidence {
 
 /// Runs one train round on Linux, and returns its exit code. A round that records a failed
 /// check still succeeds.
-pub(super) fn verify(fleet: &Fleet) -> Exit {
+pub(in crate::tip::tests) fn verify(fleet: &Fleet) -> Exit {
     let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
     let request = TipRoundVerb::selected_request(&selected, Seq(0), &fleet.linux.repo);
     let verb = TipRoundVerb::new(fleet.world.work.clone(), "test", "local", None);

@@ -294,8 +294,13 @@ pub trait TipWork: Send + Sync {
         phase: ListingPhase,
         _witnesses: &BTreeSet<CheckName>,
         _off_platforms: &BTreeSet<ignite_core::config::Os>,
+        _only_families: Option<&BTreeSet<String>>,
     ) -> Result<TipSet> {
         self.checks(ctx, commit, phase)
+    }
+    /// Families that may contain a check whose own file changed between `from` and `to`.
+    fn edited_families(&self, _ctx: &Context, _from: &Commit, _to: &Commit) -> BTreeSet<String> {
+        BTreeSet::new()
     }
     /// Keys the checks at `commit` using only listings already in the cache.
     fn cached_checks(&self, _ctx: &Context, _commit: &Commit) -> Result<Option<CachedTipSet>> {

@@ -282,17 +282,30 @@ impl TipWork for CheckTipWork {
         phase: ListingPhase,
         witnesses: &std::collections::BTreeSet<CheckName>,
         off_platforms: &std::collections::BTreeSet<ignite_core::config::Os>,
+        only_families: Option<&std::collections::BTreeSet<String>>,
     ) -> Result<TipSet> {
         if ctx.config.effective_train().is_none()
             && witnesses.is_empty()
             && off_platforms.is_empty()
+            && only_families.is_none()
         {
             return self.checks(ctx, commit, phase);
         }
-        let products = self.products_for(|_| true);
+        let builds = self.build_families();
+        let products = self.products_for(|family| {
+            let is_build = builds.contains(family);
+            phase.includes(is_build)
+                && only_families.is_none_or(|allowed| is_build || allowed.contains(family))
+        });
         self.at(ctx, commit, &products, |tree| {
-            self.checks
-                .regression_with_witnesses(ctx, tree, phase, witnesses, off_platforms)
+            self.checks.regression_with_witnesses_in(
+                ctx,
+                tree,
+                phase,
+                witnesses,
+                off_platforms,
+                only_families,
+            )
         })?
     }
 

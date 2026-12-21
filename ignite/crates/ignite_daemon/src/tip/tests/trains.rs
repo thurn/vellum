@@ -10,14 +10,14 @@ use ignite_store::hub::{candidate_round, train as journal};
 use std::sync::Mutex;
 
 const REF: &str = "refs/builds/review";
-const CUT: &str = "bbbb001";
+pub(super) const CUT: &str = "bbbb001";
 const NOW: Timestamp = Timestamp::EPOCH;
 
-struct Fleet {
-    world: World,
-    linux: Context,
+pub(super) struct Fleet {
+    pub(super) world: World,
+    pub(super) linux: Context,
     windows: Context,
-    db: Arc<Mutex<rusqlite::Connection>>,
+    pub(super) db: Arc<Mutex<rusqlite::Connection>>,
 }
 
 impl Fleet {
@@ -65,7 +65,7 @@ impl Fleet {
         }
     }
 
-    fn local(&self) -> TipVerifier {
+    pub(super) fn local(&self) -> TipVerifier {
         self.world.verifier().with_host("local")
     }
 
@@ -80,7 +80,7 @@ impl Fleet {
         candidate_round::accept(&self.db.lock().unwrap(), &tip, NOW, repair).unwrap();
     }
 
-    fn active(&self) -> Record {
+    pub(super) fn active(&self) -> Record {
         journal::status(&self.db.lock().unwrap())
             .unwrap()
             .active
@@ -557,7 +557,7 @@ mod delivery;
 mod journey;
 
 #[path = "train_selection.rs"]
-mod selection;
+pub(super) mod selection;
 
 #[path = "train_interim.rs"]
 mod interim;

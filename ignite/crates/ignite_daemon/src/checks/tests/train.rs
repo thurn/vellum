@@ -350,3 +350,122 @@ fn a_tip_run_after_master_moves_stores_its_results_at_the_listed_keys() {
     assert_eq!(sample[0].key, key);
     assert_eq!(sample[0].stage, Some(RunStage::TipAfter));
 }
+
+const DEADLINE_MANIFEST: &str = r#"
+[product.vet-bin]
+build = "build vet-bin"
+inputs = ["src"]
+outputs = ["out-vet"]
+
+[product.prot-bin]
+build = "build prot-bin"
+inputs = ["src"]
+outputs = ["out-prot"]
+
+[product.slow-bin]
+build = "build slow-bin"
+inputs = ["src"]
+outputs = ["out-slow"]
+
+[family.vet]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+stage = "gate"
+builds = true
+list_needs = ["vet-bin"]
+list = "lister --vet"
+run = "runner {checks}"
+inputs = ["src"]
+
+[family.prot]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+stage = "gate"
+list_needs = ["prot-bin"]
+list = "lister --prot"
+run = "runner {checks}"
+inputs = ["src"]
+
+[family.slow]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+stage = "gate"
+list_needs = ["slow-bin"]
+list = "lister --slow"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+
+#[test]
+fn deadline_family_filter_skips_building_and_listing_other_families() {
+    let mut world = world(DEADLINE_MANIFEST, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    world.hub.set_open_regressions(Vec::new());
+    let tree = TreeId::new("tree-01").unwrap();
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"vet:a"}
+{"check":"prot:named"}
+{"check":"slow:heavy"}"#
+        .into();
+
+    let allowed: std::collections::BTreeSet<String> = ["prot".to_owned()].into();
+    let listed = world
+        .checks
+        .regression_with_witnesses_in(
+            &world.ctx,
+            &tree,
+            ListingPhase::All,
+            &std::collections::BTreeSet::new(),
+            &std::collections::BTreeSet::new(),
+            Some(&allowed),
+        )
+        .unwrap();
+
+    let families: std::collections::BTreeSet<_> =
+        listed.checks.iter().map(|c| c.family.as_str()).collect();
+    assert_eq!(families, ["vet", "prot"].into());
+
+    let built: Vec<String> = world
+        .builds
+        .requests()
+        .into_iter()
+        .map(|(_, product, _)| product)
+        .collect();
+    assert!(built.iter().any(|p| p == "vet-bin"), "{built:?}");
+    assert!(built.iter().any(|p| p == "prot-bin"), "{built:?}");
+    assert!(!built.iter().any(|p| p == "slow-bin"), "{built:?}");
+
+    let listers: Vec<Vec<String>> = world.launcher.commands("lister");
+    assert!(
+        listers.iter().any(|a| a.contains(&"--vet".to_owned())),
+        "{listers:?}"
+    );
+    assert!(
+        listers.iter().any(|a| a.contains(&"--prot".to_owned())),
+        "{listers:?}"
+    );
+    assert!(
+        !listers.iter().any(|a| a.contains(&"--slow".to_owned())),
+        "{listers:?}"
+    );
+
+    // Also verify `ListingPhase::Other` skips both build and non-allowed families.
+    let other = world
+        .checks
+        .regression_with_witnesses_in(
+            &world.ctx,
+            &tree,
+            ListingPhase::Other,
+            &std::collections::BTreeSet::new(),
+            &std::collections::BTreeSet::new(),
+            Some(&allowed),
+        )
+        .unwrap();
+    let other_families: std::collections::BTreeSet<_> =
+        other.checks.iter().map(|c| c.family.as_str()).collect();
+    assert_eq!(other_families, ["prot"].into());
+}

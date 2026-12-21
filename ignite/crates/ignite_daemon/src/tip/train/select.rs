@@ -18,7 +18,7 @@
 //! for excluded landings are forced. Unanswered checks from earlier rounds, earlier
 //! generations' failures, witnesses and displaced catches are deferred. No check is selected by value.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::hub::ResultKey;
@@ -28,7 +28,7 @@ use ignite_core::tipround::shared::train::Evidence;
 
 use super::super::admission::Scores;
 use super::super::families::FamilyBatches;
-use super::super::{TipCheck, TipVerifier};
+use super::super::{ListingPhase, TipCheck, TipSet, TipVerifier};
 use super::spent;
 use crate::checks::plan::class_rates;
 use crate::server::Context;
@@ -183,6 +183,70 @@ pub(in crate::tip) fn past_deadline(deadline: Option<Timestamp>, now: Timestamp)
 }
 
 impl TipVerifier {
+    pub(in crate::tip) fn candidate_checks_for(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        phase: ListingPhase,
+        only_families: Option<&BTreeSet<String>>,
+    ) -> ignite_core::traits::Result<TipSet> {
+        let off = self
+            .fleet_notice()
+            .map_or_else(BTreeSet::new, |notice| notice.off_platforms);
+        self.work.candidate_checks(
+            ctx,
+            tip,
+            phase,
+            &self.displaced_catches,
+            &off,
+            only_families,
+        )
+    }
+
+    /// In minimal/deadline train mode (past `[train] deadline_minutes` with `verify_minutes > 0`),
+    /// returns the non-build families that can still produce a required check or displaced catch
+    /// for this generation. Returns `None` outside deadline mode, when any family may be selected
+    /// by value.
+    pub(in crate::tip) fn deadline_families(
+        &self,
+        ctx: &Context,
+        base: &Commit,
+        evidence: &Evidence,
+    ) -> Option<BTreeSet<String>> {
+        if ctx.config.train.verify_minutes == 0 {
+            return None;
+        }
+        let attempt = self.train.as_ref()?;
+        if !past_deadline(attempt.deadline, ctx.clock.now()) {
+            return None;
+        }
+        let mut families: BTreeSet<String> = attempt
+            .forced_failures(evidence, true)
+            .into_iter()
+            .map(|check| check.family().to_owned())
+            .collect();
+        families.extend(
+            evidence
+                .passed
+                .iter()
+                .map(|key| key.check.family().to_owned()),
+        );
+        families.extend(
+            ctx.config
+                .rules
+                .protected
+                .iter()
+                .filter_map(|entry| entry.split_once(':').map(|(family, _)| family.to_owned())),
+        );
+        families.extend(
+            self.displaced_catches
+                .iter()
+                .map(|check| check.family().to_owned()),
+        );
+        families.extend(self.work.edited_families(ctx, base, &evidence.pin.head));
+        Some(families)
+    }
+
     /// Returns the generation's obligations and records the other listed keys in
     /// `evidence.deferred`. With `verify_minutes = 0`, or without scores, every listed check is
     /// an obligation.

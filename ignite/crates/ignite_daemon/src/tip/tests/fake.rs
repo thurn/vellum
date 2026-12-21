@@ -92,6 +92,8 @@ pub(super) struct FakeWork {
     pub(super) proven: Mutex<BTreeSet<CheckName>>,
     /// Called when the round starts listing a phase.
     pub(super) before_listing: Mutex<Option<BeforeListing>>,
+    /// Families listed by each `checks` / `candidate_checks` call, in order.
+    pub(super) listed_families: Mutex<Vec<BTreeSet<String>>>,
     pub(super) listing_errors: Mutex<HashMap<MachineId, ignite_core::traits::Error>>,
     /// Called when a family's batches start, before the first claim, where the real work
     /// builds and lists the family.
@@ -218,23 +220,34 @@ impl FakeWork {
 }
 
 impl FakeWork {
-    fn listing(&self, at: &Commit, phase: ListingPhase) -> TipSet {
+    fn listing(
+        &self,
+        at: &Commit,
+        phase: ListingPhase,
+        only_families: Option<&BTreeSet<String>>,
+    ) -> TipSet {
+        let listed = self.listed(at);
+        let off = self.off.lock().unwrap();
+        let off = off.get(at).map(Vec::as_slice).unwrap_or_default();
+        let build_families: HashSet<String> = listed
+            .iter()
+            .chain(off)
+            .filter(|check| check.is_build())
+            .map(|check| check.family.clone())
+            .collect();
+        let is_build_family = |family: &str| build_families.contains(family);
+        let allowed = |family: &str| {
+            only_families
+                .is_none_or(|families| is_build_family(family) || families.contains(family))
+        };
         let matches = |check: &TipCheck| {
             phase.includes(check.is_build())
+                && allowed(&check.family)
                 && match phase {
                     ListingPhase::Build => check.runnable,
                     ListingPhase::PeerBuild => !check.runnable,
                     ListingPhase::All | ListingPhase::Other => true,
                 }
-        };
-        let listed = self.listed(at);
-        let off = self.off.lock().unwrap();
-        let off = off.get(at).map(Vec::as_slice).unwrap_or_default();
-        let is_build_family = |family: &str| {
-            listed
-                .iter()
-                .chain(off)
-                .any(|check| check.is_build() && check.family == family)
         };
         let unlisted: Vec<crate::tip::Unlisted> = self
             .unlisted
@@ -243,7 +256,9 @@ impl FakeWork {
             .get(at)
             .into_iter()
             .flatten()
-            .filter(|missing| phase.includes(is_build_family(&missing.family)))
+            .filter(|missing| {
+                phase.includes(is_build_family(&missing.family)) && allowed(&missing.family)
+            })
             .filter(|missing| match phase {
                 ListingPhase::Build => missing.reportable,
                 ListingPhase::PeerBuild => !missing.reportable,
@@ -304,13 +319,33 @@ impl TipWork for FakeWork {
     }
 
     fn checks(&self, ctx: &Context, at: &Commit, phase: ListingPhase) -> Result<TipSet> {
+        self.candidate_checks(ctx, at, phase, &BTreeSet::new(), &BTreeSet::new(), None)
+    }
+
+    fn candidate_checks(
+        &self,
+        ctx: &Context,
+        at: &Commit,
+        phase: ListingPhase,
+        _witnesses: &BTreeSet<CheckName>,
+        _off_platforms: &BTreeSet<ignite_core::config::Os>,
+        only_families: Option<&BTreeSet<String>>,
+    ) -> Result<TipSet> {
         if let Some(before) = self.before_listing.lock().unwrap().as_ref() {
             before(phase);
         }
         if let Some(error) = self.listing_errors.lock().unwrap().get(&ctx.machine) {
             return Err(error.clone());
         }
-        let listing = self.listing(at, phase);
+        let listing = self.listing(at, phase, only_families);
+        let families: BTreeSet<String> = listing
+            .checks
+            .iter()
+            .chain(&listing.off)
+            .map(|c| c.family.clone())
+            .chain(listing.unlisted.iter().map(|u| u.family.clone()))
+            .collect();
+        self.listed_families.lock().unwrap().push(families);
         // The build step lists only the families declared `builds = true`, so with none there is
         // no command to run.
         let lists = match phase {
@@ -322,6 +357,22 @@ impl TipWork for FakeWork {
             Self::launch(ctx, "list");
         }
         Ok(listing)
+    }
+
+    fn edited_families(&self, _ctx: &Context, _from: &Commit, _to: &Commit) -> BTreeSet<String> {
+        self.scoring
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|scoring| {
+                scoring
+                    .checks
+                    .iter()
+                    .filter(|record| record.edited)
+                    .map(|record| record.check.family().to_owned())
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// Every check switched off at any commit is `Off` at the hub, as the hub's switch is not
@@ -356,7 +407,7 @@ impl TipWork for FakeWork {
         let known = self.checks.lock().unwrap().contains_key(at)
             && !self.cold_listings.lock().unwrap().contains(at);
         Ok(known.then(|| CachedTipSet {
-            listing: self.listing(at, ListingPhase::All),
+            listing: self.listing(at, ListingPhase::All, None),
             covered_by: self.covered_by(),
         }))
     }

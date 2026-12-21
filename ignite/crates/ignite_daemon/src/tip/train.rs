@@ -696,7 +696,8 @@ impl TipVerifier {
     ) -> Result<Vec<CheckName>> {
         let tip = &evidence.pin.head.clone();
         let started = ctx.clock.now();
-        let mut listing = self.candidate_checks(ctx, tip, ListingPhase::All)?;
+        let only = self.deadline_families(ctx, base, evidence);
+        let mut listing = self.candidate_checks_for(ctx, tip, ListingPhase::All, only.as_ref())?;
         require_running()?;
         listing.train_platform(ctx, evidence.platform);
         let waited = self.drop_witnesses(evidence, &mut listing.dropped_witnesses);
