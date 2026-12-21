@@ -91,7 +91,7 @@ impl Blit {
         } else {
             wgpu::LoadOp::Clear(wgpu::Color::BLACK)
         };
-        let mut pass = screen::pass(encoder, self.label, output, load);
+        let mut pass = screen::pass(encoder, self.label, output, load, None);
         if let Some(rect) = viewport {
             pass.set_viewport(rect.x, rect.y, rect.width, rect.height, 0.0, 1.0);
         }

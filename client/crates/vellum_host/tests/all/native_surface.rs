@@ -351,7 +351,7 @@ fn native_metal_samples_the_main_pass_gpu_time() {
     use objc2_quartz_core::CAMetalLayer;
     use vellum_host::Feed;
     use vellum_host::timing::Timing;
-    use vellum_render::Native;
+    use vellum_render::{GpuPass, Native};
 
     #[derive(Clone, Default)]
     struct GpuFeed {
@@ -363,6 +363,11 @@ fn native_metal_samples_the_main_pass_gpu_time() {
             if let Timing::Gpu(gpu) = event
                 && let Some(ns) = gpu.main_pass_gpu_ns
             {
+                assert!(gpu.main_pass_sampled);
+                let mut baseline = [None; GpuPass::COUNT];
+                baseline[GpuPass::Main as usize] = Some(ns);
+                assert_eq!(gpu.pass_gpu_ns, baseline);
+                assert_eq!(gpu.total_gpu_ns, Some(ns));
                 self.main_passes.borrow_mut().push(ns);
             }
         }

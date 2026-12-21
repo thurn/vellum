@@ -526,6 +526,7 @@ impl Renderer {
             ..draws
         };
         let into = offscreen.as_ref().unwrap_or(view);
+        let counter = self.counter.as_ref();
         let mut draw_calls = match &mut self.enhanced {
             Some(tier) if enhanced => tier.render(
                 &self.device,
@@ -534,16 +535,9 @@ impl Renderer {
                 into,
                 &self.pipelines,
                 &depth,
-                self.counter.as_ref(),
+                counter,
             ),
-            _ => baseline_pass(
-                &mut encoder,
-                &under,
-                into,
-                &depth,
-                &self.pipelines,
-                self.counter.as_ref(),
-            ),
+            _ => baseline_pass(&mut encoder, &under, into, &depth, &self.pipelines, counter),
         };
         if let Some(backdrop) = backdrop {
             if let (Some(panel), Some(blur)) = (backdrop.panel, &mut self.panel_blur) {
@@ -555,7 +549,8 @@ impl Renderer {
                         source: into,
                         output: view,
                         size: [width, height],
-                        counter: self.counter.as_ref(),
+                        timestamps: draws.timestamps(crate::GpuPass::PanelBlur),
+                        counter,
                     },
                     &backdrop,
                     panel,
@@ -578,7 +573,7 @@ impl Renderer {
                         .filter(|_| enhanced)
                         .and_then(|tier| tier.menu_lighting(&draws)),
                 ),
-                self.counter.as_ref(),
+                counter,
             );
         }
         let measured = timing

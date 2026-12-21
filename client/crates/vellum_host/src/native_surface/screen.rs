@@ -9,7 +9,7 @@ use kit_frame::frame::Frame;
 use vellum_render::{DrawFailure, GpuTimer, Presented, Readback, Renderer, Surface, Target};
 
 use crate::frames::{Draw, FrameLoop, Shown, Ticks};
-use crate::timing::{GpuTiming, Timing};
+use crate::timing::Timing;
 
 /// How many consecutive lost presents trigger a `Request::Reload`.
 const LOST_PRESENTS_FOR_RELOAD: u8 = 2;
@@ -55,15 +55,7 @@ impl Screen {
     /// main pass's time (`FrameLoop::note_timing`).
     pub(super) fn drain(&self, frames: &mut FrameLoop<impl Ticks>) {
         if let Some(gpu) = &self.gpu {
-            gpu.drain(|sample| {
-                frames.note_timing(&Timing::Gpu(GpuTiming {
-                    sequence: sample.tick,
-                    submit_ns: sample.submit_ns,
-                    observed_ns: sample.observed_ns,
-                    main_pass_gpu_ns: sample.main_pass_gpu_ns,
-                    main_pass_sampled: sample.main_pass_sampled,
-                }));
-            });
+            gpu.drain(|sample| frames.note_timing(&Timing::Gpu(sample.into())));
         }
     }
 

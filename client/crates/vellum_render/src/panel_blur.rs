@@ -143,6 +143,7 @@ impl PanelBlur {
             output,
             size,
             counter,
+            timestamps,
         } = render;
         let sigma = backdrop.blur.max(0.0);
         // Small blurs retain half resolution. Larger ones use smaller targets so the Gaussian
@@ -191,13 +192,14 @@ impl PanelBlur {
         // The downsample pass cannot bind its own output as a texture.
         let downsample = group(&targets.second);
         let composite = group(&targets.first);
-        for (target, pipeline, group) in [
-            (&targets.first, &self.downsample, &downsample),
-            (&targets.second, &self.blur, &targets.across),
-            (&targets.first, &self.blur, &targets.down),
-            (output, &self.composite, &composite),
+        let [start, end] = crate::gpu_timing::split_timestamps(timestamps);
+        for (target, pipeline, group, writes) in [
+            (&targets.first, &self.downsample, &downsample, start),
+            (&targets.second, &self.blur, &targets.across, None),
+            (&targets.first, &self.blur, &targets.down, None),
+            (output, &self.composite, &composite, end),
         ] {
-            let mut pass = screen::pass(encoder, "panel backdrop", target, screen::CLEAR);
+            let mut pass = screen::pass(encoder, "panel backdrop", target, screen::CLEAR, writes);
             count::begin(counter, &mut pass);
             pass.set_pipeline(pipeline);
             pass.set_bind_group(0, group, &[]);
@@ -247,6 +249,7 @@ pub(crate) struct Apply<'a> {
     pub(crate) source: &'a wgpu::TextureView,
     pub(crate) output: &'a wgpu::TextureView,
     pub(crate) size: [u32; 2],
+    pub(crate) timestamps: Option<wgpu::RenderPassTimestampWrites<'a>>,
     pub(crate) counter: Option<&'a FragmentCounter>,
 }
 

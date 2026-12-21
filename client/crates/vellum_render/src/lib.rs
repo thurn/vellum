@@ -30,7 +30,7 @@ pub use enhanced::SHADER as ENHANCED_SHADER;
 pub use enhanced::vfx::SHADER as VFX_SHADER;
 pub use faces::BACK_LAYER;
 pub use faults::{FaultKind, GpuFault};
-pub use gpu_timing::{GpuCompletion, GpuTimer};
+pub use gpu_timing::{GpuCompletion, GpuPass, GpuTimer};
 pub use mesh::CARD_RADIUS;
 pub use presented::Presentation;
 pub use renderer::{Drawn, Limits, Renderer};

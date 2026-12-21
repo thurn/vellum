@@ -206,8 +206,11 @@ impl Bloom {
             debug_assert!(false, "bloom's targets are sized before it is applied");
             return 0;
         };
+        let [start, end] =
+            crate::gpu_timing::split_timestamps(draws.timestamps(crate::GpuPass::Bloom));
         let mut draw_calls = {
-            let mut pass = screen::pass(encoder, "bloom glows", &targets.first, screen::CLEAR);
+            let mut pass =
+                screen::pass(encoder, "bloom glows", &targets.first, screen::CLEAR, start);
             count::begin(counter, &mut pass);
             let calls = ranges
                 .into_iter()
@@ -224,7 +227,7 @@ impl Bloom {
             count::end(counter, &mut pass);
             calls
         };
-        draw_calls += self.filter(encoder, targets, Some(view), counter);
+        draw_calls += self.filter(encoder, targets, Some(view), counter, end);
         draw_calls
     }
 
@@ -236,15 +239,23 @@ impl Bloom {
         menu: &crate::menu::Menu,
         emit: &wgpu::RenderPipeline,
         counter: Option<&FragmentCounter>,
+        timestamps: Option<wgpu::RenderPassTimestampWrites<'_>>,
     ) -> u32 {
+        let [start, end] = crate::gpu_timing::split_timestamps(timestamps);
         let targets = self.targets.as_ref().expect("sized before table resolve");
         {
-            let mut pass = screen::pass(encoder, "menu emission", &targets.first, screen::CLEAR);
+            let mut pass = screen::pass(
+                encoder,
+                "menu emission",
+                &targets.first,
+                screen::CLEAR,
+                start,
+            );
             count::begin(counter, &mut pass);
             menu.stack(&mut pass, emit);
             count::end(counter, &mut pass);
         }
-        1 + self.filter(encoder, targets, None, counter)
+        1 + self.filter(encoder, targets, None, counter, end)
     }
 
     pub(super) fn composite(&self) -> &wgpu::BindGroup {
@@ -263,16 +274,18 @@ impl Bloom {
         targets: &Targets,
         view: Option<&wgpu::TextureView>,
         counter: Option<&FragmentCounter>,
+        mut end: Option<wgpu::RenderPassTimestampWrites<'_>>,
     ) -> u32 {
         let mut draw_calls = 0;
         let steps = [
             ("bloom across", &targets.second, &targets.across, &self.blur),
             ("bloom down", &targets.first, &targets.down, &self.blur),
         ];
-        for (label, into, reads, pipeline) in steps
+        let mut steps = steps
             .into_iter()
             .chain(view.map(|view| ("bloom composite", view, &targets.composite, &self.composite)))
-        {
+            .peekable();
+        while let Some((label, into, reads, pipeline)) = steps.next() {
             // The composite loads the picture it adds to; each blur writes every texel.
             let clear = view.is_none_or(|view| !std::ptr::eq(into, view));
             let load = if clear {
@@ -280,7 +293,12 @@ impl Bloom {
             } else {
                 wgpu::LoadOp::Load
             };
-            let mut pass = screen::pass(encoder, label, into, load);
+            let writes = if steps.peek().is_none() {
+                end.take()
+            } else {
+                None
+            };
+            let mut pass = screen::pass(encoder, label, into, load, writes);
             pass.set_pipeline(pipeline);
             pass.set_bind_group(0, reads, &[]);
             count::begin(counter, &mut pass);

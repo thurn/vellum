@@ -417,7 +417,7 @@ fn an_icon_is_tinted_on_its_ink_and_empty_in_its_hole() {
 
 /// A pale label on a focused row, optionally under an opaque popup. Use the
 /// same physical sample points at both display scales.
-fn menu_row(glyph: Draw, scale: f32, popup: bool, tier: Tier) -> Frame {
+pub(super) fn menu_row(glyph: Draw, scale: f32, popup: bool, tier: Tier) -> Frame {
     use kit_base::geometry::Rect;
     use kit_base::paint::MenuSurface;
     use kit_frame::frame::{ElementId, NameRef, Place, Resolved, Role, StateBits};

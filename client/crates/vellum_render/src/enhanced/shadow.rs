@@ -195,7 +195,7 @@ impl Shadow {
                 }),
                 stencil_ops: None,
             }),
-            timestamp_writes: None,
+            timestamp_writes: draws.timestamps(crate::GpuPass::Shadow),
             occlusion_query_set: None,
             multiview_mask: None,
         });

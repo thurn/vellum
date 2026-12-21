@@ -89,9 +89,9 @@ impl Renderer {
         // beneath, such as a dark rounded rectangle from the main menu's Single Player button
         // across the Report bug window's text field. Cast the overlay's own faces first.
         let mut draw_calls = 0;
-        if let (true, Some(tier), Some(menu)) = (enhanced, self.enhanced.as_mut(), draws.menu) {
+        if let Some(tier) = self.enhanced.as_mut().filter(|_| enhanced) {
             draw_calls +=
-                tier.prepare_menu(&self.device, &mut encoder, menu, self.counter.as_ref());
+                tier.prepare_menu(&self.device, &mut encoder, &draws, self.counter.as_ref());
         }
         let lighting = (self.enhanced.as_ref())
             .filter(|_| enhanced)

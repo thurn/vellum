@@ -32,6 +32,13 @@ pub(crate) struct Draws<'a> {
 }
 
 impl Draws<'_> {
+    pub(crate) fn timestamps(
+        &self,
+        pass: crate::GpuPass,
+    ) -> Option<wgpu::RenderPassTimestampWrites<'_>> {
+        self.timing?.pass_timestamps(pass)
+    }
+
     /// Draw the mechanism and its glass in the resting cards' depth range.
     pub(crate) fn draw_table(&self, pass: &mut wgpu::RenderPass<'_>) -> u32 {
         let Some(table) = self.table else {
@@ -179,7 +186,7 @@ pub(crate) fn baseline_pass(
             }),
             stencil_ops: None,
         }),
-        timestamp_writes: draws.timing.and_then(crate::gpu_timing::Work::timestamps),
+        timestamp_writes: draws.timestamps(crate::GpuPass::Main),
         occlusion_query_set: None,
         multiview_mask: None,
     });
@@ -220,7 +227,7 @@ pub(crate) fn over_pass(
             }),
             stencil_ops: None,
         }),
-        timestamp_writes: None,
+        timestamp_writes: draws.timestamps(crate::GpuPass::FlatLayer),
         occlusion_query_set: None,
         multiview_mask: None,
     });

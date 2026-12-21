@@ -346,7 +346,7 @@ impl Enhanced {
                     },
                 })],
                 depth_stencil_attachment: Some(depth_attachment(&targets.depth)),
-                timestamp_writes: draws.timing.and_then(crate::gpu_timing::Work::timestamps),
+                timestamp_writes: draws.timestamps(crate::GpuPass::Main),
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
@@ -371,9 +371,7 @@ impl Enhanced {
         draw_calls += self
             .bloom
             .apply(encoder, draws, view, self.vfx.bloom(), counter);
-        if let Some(menu) = draws.menu {
-            draw_calls += self.prepare_menu(device, encoder, menu, counter);
-        }
+        draw_calls += self.prepare_menu(device, encoder, draws, counter);
         if draws.frame.layer < draws.kept {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("flat layer"),
@@ -387,7 +385,7 @@ impl Enhanced {
                     },
                 })],
                 depth_stencil_attachment: Some(depth_attachment(layer_depth)),
-                timestamp_writes: None,
+                timestamp_writes: draws.timestamps(crate::GpuPass::FlatLayer),
                 occlusion_query_set: None,
                 multiview_mask: None,
             });

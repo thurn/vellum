@@ -143,16 +143,11 @@ pub fn window_limits(adapter: &wgpu::Limits) -> wgpu::Limits {
 
 impl Renderer {
     pub fn gpu_timer(&self, epoch: Instant, worker_setup: fn()) -> crate::GpuTimer {
-        crate::GpuTimer::new(
-            self.device.clone(),
-            self.queue.get_timestamp_period(),
-            epoch,
-            worker_setup,
-        )
+        crate::GpuTimer::new(self.device.clone(), self.queue.clone(), epoch, worker_setup)
     }
 
-    /// Whether the device has timestamp queries, so that a [`crate::GpuTimer`] samples the main
-    /// render pass's GPU time. The window devices ask for them on macOS.
+    /// Whether the device has timestamp queries, so that a [`crate::GpuTimer`] samples render
+    /// passes on macOS and iOS.
     #[must_use]
     pub fn samples_gpu_time(&self) -> bool {
         self.device
@@ -452,7 +447,7 @@ fn window_device(
         required_features: (adapter.features() & crate::faces::COMPRESSION)
             | crate::slots::mapped_features(&adapter)
             | crate::enhanced::profile_features(&adapter, mobile)
-            | if cfg!(target_os = "macos") {
+            | if cfg!(any(target_os = "macos", target_os = "ios")) {
                 adapter.features() & wgpu::Features::TIMESTAMP_QUERY
             } else {
                 wgpu::Features::empty()

@@ -212,7 +212,7 @@ impl Filter {
         for (at, uniforms) in passes.iter().enumerate() {
             queue.write_buffer(&self.uniforms[at], 0, bytemuck::bytes_of(uniforms));
             let load = wgpu::LoadOp::Clear(wgpu::Color::BLACK);
-            let mut pass = screen::pass(encoder, "backdrop", targets[at], load);
+            let mut pass = screen::pass(encoder, "backdrop", targets[at], load, None);
             pass.set_pipeline(&self.pipelines[at]);
             pass.set_bind_group(0, &pictures.groups[at], &[]);
             pass.draw(0..3, 0..1);

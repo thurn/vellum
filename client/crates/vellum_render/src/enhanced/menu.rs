@@ -42,6 +42,7 @@ impl Passes {
         menu: &Menu,
         map: &wgpu::TextureView,
         counter: Option<&FragmentCounter>,
+        timestamp_writes: Option<wgpu::RenderPassTimestampWrites<'_>>,
     ) {
         let mut depth = super::depth_attachment(map);
         depth.depth_ops.as_mut().expect("depth attachment").store = wgpu::StoreOp::Store;
@@ -49,7 +50,7 @@ impl Passes {
             label: Some("menu shadow map"),
             color_attachments: &[],
             depth_stencil_attachment: Some(depth),
-            timestamp_writes: None,
+            timestamp_writes,
             occlusion_query_set: None,
             multiview_mask: None,
         });
@@ -84,14 +85,28 @@ impl Enhanced {
         &mut self,
         device: &wgpu::Device,
         encoder: &mut wgpu::CommandEncoder,
-        menu: &Menu,
+        draws: &Draws,
         counter: Option<&FragmentCounter>,
     ) -> u32 {
+        let Some(menu) = draws.menu else { return 0 };
         let passes = self
             .menu
             .get_or_insert_with(|| Passes::new(device, self.format, &self.layout));
-        passes.shadows(encoder, menu, &self.shadow.view, counter);
-        1 + self.bloom.menu(encoder, menu, &passes.emit, counter)
+        // Metal can finish filtering emission before it starts drawing the shadow map.
+        passes.shadows(
+            encoder,
+            menu,
+            &self.shadow.view,
+            counter,
+            draws.timestamps(crate::GpuPass::Menu),
+        );
+        1 + self.bloom.menu(
+            encoder,
+            menu,
+            &passes.emit,
+            counter,
+            draws.timestamps(crate::GpuPass::Menu),
+        )
     }
 
     pub(crate) fn menu_lighting(&self, draws: &Draws) -> Option<Lighting<'_>> {

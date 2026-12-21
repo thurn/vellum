@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use kit_ui::input::Tier;
 use serde::{Deserialize, Serialize};
-use vellum_render::DrawFailure;
+use vellum_render::{DrawFailure, GpuCompletion, GpuPass};
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 pub struct DisplayTick {
@@ -117,6 +117,24 @@ pub struct GpuTiming {
     pub main_pass_gpu_ns: Option<u64>,
     #[serde(default)]
     pub main_pass_sampled: bool,
+    #[serde(default)]
+    pub pass_gpu_ns: [Option<u64>; GpuPass::COUNT],
+    #[serde(default)]
+    pub total_gpu_ns: Option<u64>,
+}
+
+impl From<GpuCompletion> for GpuTiming {
+    fn from(sample: GpuCompletion) -> Self {
+        Self {
+            sequence: sample.tick,
+            submit_ns: sample.submit_ns,
+            observed_ns: sample.observed_ns,
+            main_pass_gpu_ns: sample.main_pass_gpu_ns,
+            main_pass_sampled: sample.main_pass_sampled,
+            pass_gpu_ns: sample.pass_gpu_ns,
+            total_gpu_ns: sample.total_gpu_ns,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
