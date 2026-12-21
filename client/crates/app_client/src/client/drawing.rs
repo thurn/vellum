@@ -10,6 +10,7 @@ use glam::Vec2;
 use kit_base::geometry::plane::ScreenPlane;
 use kit_frame::frame::{ElementId, Frame, FrameBuilder, Sound, Wake};
 use kit_scene::Tree;
+use kit_ui::element::floats;
 use kit_ui::input::{FaceSize, Tier};
 use kit_ui::layout::{self, Layer};
 
@@ -304,6 +305,8 @@ fn update_hud_features(
     // Each total shows what `prepare` laid out, over the opening too, as the web's does.
     let opening = features.opening.shown;
     let defeated = defeated(show, features, table_now);
+    let inspector = layer.float_rect(floats::INSPECTOR);
+    let previous_pools = inspector.map(|_| floats::POOL.map(|pool| layer.float_rect(pool)));
     features.totals(counts::Draw {
         layer,
         counts: show.counts(),
@@ -317,6 +320,24 @@ fn update_hud_features(
         defeated,
         words,
     });
+    // A pool can return with the table after the inspector chose its position from the last
+    // frame. If the pool would cover it, wait for the next frame, when placement can see both.
+    if let Some((inspector, previous_pools)) = inspector.zip(previous_pools)
+        && floats::POOL
+            .into_iter()
+            .zip(previous_pools)
+            .any(|(pool, previous)| {
+                layer
+                    .float_rect_now(pool, |anchor| builder.anchor_bounds(anchor))
+                    .is_some_and(|rect| {
+                        Some(rect) != previous
+                            && kit_scene::hit::intersection(rect, inspector).is_some()
+                    })
+            })
+    {
+        layer.float(floats::INSPECTOR, None);
+        features.inspect(&game_hud::hud::inspector::Message::Invalidate);
+    }
     features.update_piles(piles::Draw {
         layer,
         table,

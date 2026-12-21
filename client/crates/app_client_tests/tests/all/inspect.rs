@@ -641,3 +641,74 @@ fn tall_inspector_clears_revealed_cards_over_targets() {
     let faults = page.faults();
     assert!(faults.is_empty(), "{faults:?}");
 }
+
+#[test]
+fn the_inspector_clears_mana_on_the_first_frame_back_from_the_menu() {
+    use app_client::settings::FontScale;
+    use app_screens::screens::game_menu::Message;
+    use kit_ui::element::Action;
+    use vellum_protocol::protocol::{Counter, CounterView};
+
+    let mut view = ViewBuilder::new();
+    view.script(ScriptBuilder::reset().build());
+    let card = view.card(
+        ZoneName::Battlefield,
+        Side::OPPONENT,
+        "Tamiyo, Seasoned Scholar",
+    );
+    card.types = vec![CardType::Planeswalker];
+    card.other_face = Some("Tamiyo, Inquisitive Student".to_owned());
+    card.transformed = true;
+    card.counters = [
+        Counter::Charge,
+        Counter::Stun,
+        Counter::Lore,
+        Counter::Shield,
+        Counter::Loyalty,
+    ]
+    .map(|kind| CounterView { kind, count: 1 })
+    .to_vec();
+    let mut update = view.update();
+    update.view.players.you_mut().mana.white = 1;
+    let mut messages = vec![FixtureMessage::game_update(&update)];
+    messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
+    let size = Size {
+        width: 1440.0,
+        height: 900.0,
+    };
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(messages).into(),
+        Side::YOU,
+        size,
+    )
+    .expect("the view can be read")
+    .with_font_scale(FontScale::Percent150);
+    page.still();
+    hover(&mut page, "card \"Tamiyo, Seasoned Scholar\"");
+    page.find("text \"1 Loyalty Counter\"");
+
+    page.client_mut().dispatch(&Action::new(Message::Open));
+    page.step(Duration::from_millis(500));
+    assert!(page.try_find("text \"{W}1\"").is_err());
+    page.client_mut().dispatch(&Action::new(Message::Close));
+    // The story player settles the view before checking it. Read the first native frame
+    // after the menu closes, when the inspector and mana pool can return together.
+    let frame = page.client_mut().frame(1_000_000_000);
+    let box_of = |name| {
+        frame
+            .resolved
+            .iter()
+            .find(|element| element.role == Role::Text && frame.name(element.name) == name)
+            .map(kit_scene::hit::bounds)
+    };
+    let pool = box_of("{W}1").expect("the mana pool returns with the table");
+    assert!(!box_of("1 Loyalty Counter").is_some_and(|label| overlaps(pool, label)));
+    let frame = page.client_mut().frame(1_000_000_000);
+    assert!(
+        frame
+            .resolved
+            .iter()
+            .any(|element| frame.name(element.name) == "1 Loyalty Counter")
+    );
+}
