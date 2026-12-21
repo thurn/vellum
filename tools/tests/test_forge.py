@@ -384,6 +384,37 @@ def test_forge_advances_to_the_snapshot_after_a_silent_turn_change() -> None:
     ]
 
 
+def test_forge_stops_for_snapshot_assertions_after_a_land_play() -> None:
+    entry = next(e for e in dumped() if e["card"] == "Thieving Skydiver")
+    assertion = {"assert": "Controls", "player": 0, "card": "Island", "count": 1}
+    check_land = {"action": "Assert", "assertion": assertion}
+    entry["actions"] = [
+        {"action": "PlayLand", "player": 0, "card": "Island"},
+        check_land,
+        check_land,
+    ]
+    entry["snapshot"] = 2
+    priority = {
+        "turn": 1,
+        "step": "PrecombatMain",
+        "kind": "Priority",
+        "active": 0,
+        "decider": 0,
+        "stack": [],
+        "flips": [],
+    }
+    entry["trace"] = [priority, priority, priority]
+
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    assert steps(scenarios[0]) == [
+        {"op": "play_land", "player": 0, "card": "Island"},
+        {"op": "advance", "turn": 1, "phase": "MAIN1", "stack": 0},
+        {"op": "assert", "assertion": assertion},
+        {"op": "assert", "assertion": assertion},
+    ]
+
+
 @pytest.mark.parametrize("remaining", [[], [{"name": "Counterspell"}]])
 def test_forge_stops_at_the_recorded_stack_depth_after_a_resolution_choice(
     remaining: list[Json],

@@ -403,6 +403,17 @@ def advance_to_snapshot(
                 and len(cast(list[JsonObject], previous.get("stack", []))) > stack_size
             ):
                 return advance_index, advance_step(position) | {"stack": stack_size}
+            # Forge can pass the active player's priority after a land play when
+            # its available actions differ from Vellum's. Stop at the recorded
+            # priority so the assertions run before the phase advances.
+            if (
+                action["action"] == "PlayLand"
+                and position.get("active") is not None
+                and position.get("decider") == position["active"]
+                and (previous["turn"], previous["step"])
+                == (position["turn"], position["step"])
+            ):
+                return advance_index, advance_step(position) | {"stack": stack_size}
             break
         # Explicit assertions at this priority must wait for the same phase and
         # stack as the generated snapshot. Choices earlier in the trace stay put.
