@@ -143,6 +143,9 @@ pub mod scenarios {
                     Prop::Flier,
                 ],
             )
+            // Secret Entrance removes the Forest and five draws follow before Throne of the Dead
+            // Three resolves, leaving twelve cards so revealing the top ten differs from nine or
+            // eleven.
             .library(
                 P0,
                 &[
@@ -153,6 +156,12 @@ pub mod scenarios {
                     Prop::GreenCreature,
                     Prop::GreenCreature,
                     Prop::GreenCreature,
+                    Prop::GreenCreature,
+                    Prop::GreenCreature,
+                    Prop::GreenCreature,
+                    Prop::Vanilla,
+                    Prop::Vanilla,
+                    Prop::Vanilla,
                     Prop::Vanilla,
                     Prop::Vanilla,
                     Prop::Vanilla,
