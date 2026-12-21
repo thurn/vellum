@@ -668,6 +668,43 @@ fn a_pressed_button_darkens_and_keeps_a_narrow_ring() {
     }
 }
 
+/// An idle secondary button uses the dark ink-blue `SECONDARY` base color on both tiers, rises to
+/// neutral slate when hovered or focused (never turning violet), and stays distinct from a
+/// primary button's violet face.
+#[test]
+fn secondary_button_rests_dark_and_rises_in_neutral_slate() {
+    use kit_frame::frame::StateBits;
+    let mut renderer = super::enhanced::enhanced();
+    for tier in [Tier::Baseline, Tier::Enhanced] {
+        let mut frame = raised_row();
+        frame.tier = tier;
+        frame.menu_faces[1].focus_visible = false;
+        frame.menu_faces[1].state = StateBits(0);
+        let idle = at(&render_menu(&mut renderer, &frame), 100, 100);
+
+        frame.menu_faces[1].state = StateBits(StateBits::HOVERED);
+        let hovered = at(&render_menu(&mut renderer, &frame), 100, 100);
+
+        frame.menu_faces[1].state = StateBits(StateBits::PRIMARY);
+        let primary = at(&render_menu(&mut renderer, &frame), 100, 100);
+
+        // Idle secondary is near-black ink-blue (`#101520`), noticeably darker than hovered slate.
+        assert!(
+            idle[2] < 55 && hovered[2] > idle[2] + 20,
+            "{tier:?}: idle {idle:?}, hovered {hovered:?}"
+        );
+        // Hovered secondary stays cool slate (green >= red), whereas primary is violet (red > green).
+        assert!(
+            hovered[1] >= hovered[0],
+            "{tier:?}: hovered secondary turned violet: {hovered:?}"
+        );
+        assert!(
+            primary[0] > primary[1] + 15,
+            "{tier:?}: primary lost violet tint: {primary:?}"
+        );
+    }
+}
+
 #[test]
 fn menu_emission_blooms_until_covered() {
     use kit_base::paint::MenuSurface;

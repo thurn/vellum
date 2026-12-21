@@ -179,7 +179,7 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
     let (kind, base) = match face.material {
         MenuSurface::Panel => (0.0, color::AMETHYST_PANEL),
         MenuSurface::Button if primary => (1.0, color::PRIMARY),
-        MenuSurface::Button => (1.0, color::AMETHYST_BUTTON),
+        MenuSurface::Button => (1.0, color::SECONDARY),
         MenuSurface::Field => (2.0, color::AMETHYST_FIELD),
         MenuSurface::Popup => (3.0, color::AMETHYST_PANEL),
     };
