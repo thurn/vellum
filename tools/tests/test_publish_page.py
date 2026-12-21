@@ -83,19 +83,19 @@ def test_only_expected_urls_and_names() -> None:
         assert "thurn" not in lowered, f"found 'Thurn' in {name}"
 
 
-def test_ios_download_and_sources() -> None:
+def test_ios_button_adds_the_altstore_source() -> None:
     texts = _site_texts()
     index = texts["index.html"]
-    assert (
-        'data-platform="ios-arm64" href="installers/ios-arm64/latest.json" hidden'
-        in index
-    )
+    feed = "https://releases.playvellum.com/altstore.json"
+    button = re.search(r'<a [^>]*id="download-ios".*?</a>', index, re.S)
+    assert button
+    assert 'class="download-btn"' in button[0]
+    assert f'href="altstore-classic://source?url={feed}"' in button[0]
+    assert '<span class="btn-title">Add to AltStore Classic</span>' in button[0]
+    assert index.count("Add to AltStore Classic") == 1
+    assert ".ipa" not in index.lower()
     assert 'id="ios-sources" hidden' in index
-    for scheme in ("altstore", "sidestore"):
-        assert (
-            f'href="{scheme}://source?url=https://releases.playvellum.com/altstore.json"'
-            in index
-        )
+    assert f'href="sidestore://source?url={feed}"' in index
     assert 'href="altstore.json"' in index
     assert '"ios-arm64": "iOS"' in texts["releases.js"]
     assert 'ipa: "IPA"' in texts["releases.js"]

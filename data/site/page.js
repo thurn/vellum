@@ -34,11 +34,13 @@
       })
       .then(function (data) {
         if (data && typeof data.installer === "string" && data.installer.length > 0) {
-          link.setAttribute("href", data.installer.replace(/^\/+/, ""));
-          link.hidden = false;
           if (platform === "ios-arm64") {
+            // Keep the source link so AltStore can offer future updates.
             iosSources.hidden = false;
+          } else {
+            link.setAttribute("href", data.installer.replace(/^\/+/, ""));
           }
+          link.hidden = false;
           shown += 1;
         }
       })

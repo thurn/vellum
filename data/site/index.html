@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vellum</title>
   <link rel="stylesheet" href="style.css">
-  <script defer src="page.js"></script>
+  <script defer src="page.js?v=2"></script>
 </head>
 <body>
   <main class="container">
@@ -13,7 +13,7 @@
       <h1>Vellum</h1>
       <p class="lead">
         Vellum is a Magic: The Gathering game with an AI opponent for two players,
-        built with a native 3D tabletop client for macOS, Linux, and Windows.
+        built with a native 3D tabletop client for macOS, Linux, Windows, iPhone, and iPad.
       </p>
     </header>
 
@@ -32,13 +32,12 @@
           <span class="btn-title">Download for Windows</span>
           <span class="btn-sub">Windows 10 or 11, 64-bit</span>
         </a>
-        <a class="download-btn" id="download-ios" data-platform="ios-arm64" href="installers/ios-arm64/latest.json" hidden>
-          <span class="btn-title">Download for iOS (.ipa)</span>
-          <span class="btn-sub">Sideload on iPhone or iPad</span>
+        <a class="download-btn" id="download-ios" data-platform="ios-arm64" href="altstore-classic://source?url=https://releases.playvellum.com/altstore.json" hidden>
+          <span class="btn-title">Add to AltStore Classic</span>
+          <span class="btn-sub">Install Vellum on iPhone or iPad</span>
         </a>
       </div>
       <p class="ios-sources" id="ios-sources" hidden>
-        <a href="altstore://source?url=https://releases.playvellum.com/altstore.json">Add to AltStore Classic</a>
         <a href="sidestore://source?url=https://releases.playvellum.com/altstore.json">Add to SideStore</a>
         <a href="altstore.json">Source URL</a>
       </p>
@@ -56,7 +55,7 @@
       <ul class="req-list">
         <li><strong>macOS:</strong> Apple Silicon, macOS 13 or later, Metal.</li>
         <li><strong>Linux:</strong> 64-bit Linux (x86_64), Vulkan or OpenGL.</li>
-        <li><strong>iOS / iPadOS:</strong> 15.0 or later. Sideload with AltStore Classic, SideStore, or Sideloadly.</li>
+        <li><strong>iOS / iPadOS:</strong> 15.0 or later. Install with AltStore Classic or SideStore.</li>
         <li><strong>Windows:</strong> Windows 10 or 11 (64-bit), DirectX 12 or OpenGL.</li>
       </ul>
     </section>
