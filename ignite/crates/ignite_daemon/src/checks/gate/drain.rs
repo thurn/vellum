@@ -262,6 +262,9 @@ pub(super) fn queue(
     for ((), own) in ran {
         run.absorb(own);
     }
+    // Only share builds within this admitted group, after the runnable checks pass.
+    let _pending = (run.passed() && !stop.load(Ordering::SeqCst))
+        .then(|| checks.stage_execution_builds(&ctx, tree, &waiting, options));
     for (family, items) in waiting {
         if !run.passed() || stop.load(Ordering::SeqCst) {
             run.skipped = run

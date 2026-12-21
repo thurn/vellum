@@ -451,10 +451,10 @@ fn assemble(
     req: &Request,
 ) -> Result<Assembled> {
     let base = crate::main::assemble::Base::read(options)?;
-    let builds = Arc::new(RemoteBuilds {
-        remote: remote.clone(),
-        has_built: has_built(&base, db.clone()),
-    });
+    let builds = Arc::new(RemoteBuilds::new(
+        remote.clone(),
+        has_built(&base, db.clone()),
+    ));
     let launcher = Arc::new(RemoteLauncher(remote.clone()));
     let landing = {
         let remote = remote.clone();

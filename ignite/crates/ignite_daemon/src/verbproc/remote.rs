@@ -3,20 +3,21 @@
 //! daemon through the host protocol.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::mpsc;
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use ignite_core::ids::{Commit, TicketId, TreeId};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::Usage;
 use ignite_core::protocol::host::{
-    BorrowCores, Build, BuildReply, Command, ExpressBuild, ExpressBuildStage, HostCall as _,
-    LeaseLanding, LeaseLandingReply, ReleaseLanding, RequestIds, ReturnCores, Run, RunReply,
-    Selected,
+    BorrowCores, Build, BuildReply, BuildWho, Command, ExpressBuild, ExpressBuildStage,
+    HostCall as _, LeaseLanding, LeaseLandingReply, ReleaseLanding, RequestIds, ReturnCores, Run,
+    RunReply, Selected,
 };
 use ignite_core::traits::{
-    BuildFor, BuildResult, Builds, Clock, CommandSpec, Error, Launcher, Result, RunResult,
+    BuildFor, BuildResult, Builds, Clock, CommandSpec, Error, Launcher, PendingGuard, Result,
+    RunResult,
 };
 
 use super::link::Link;
@@ -150,15 +151,81 @@ fn wait_for(run: &RunDir, stop: &dyn Fn() -> bool) -> RunResult {
 /// Whether a tree has built a product before (see [`Builds::has_built`]).
 pub type HasBuilt = Arc<dyn Fn(&TreeId, &str) -> bool + Send + Sync>;
 
+/// A verb knows which families it is about to list or run. The guard for
+/// that group owns the selections, so the next group cannot inherit them.
+struct Staged {
+    tree: TreeId,
+    requests: Vec<(String, Vec<String>, BuildFor)>,
+}
+
 /// [`Builds`] that makes products current through the daemon's build manager (`host-build`).
 pub struct RemoteBuilds {
     pub remote: Arc<Remote>,
     /// Whether a tree has built a product before (see [`Builds::has_built`]), answered from
     /// what the daemon records and what is on disk.
     pub has_built: HasBuilt,
+    staged: Mutex<Vec<Weak<Staged>>>,
+}
+
+impl RemoteBuilds {
+    pub fn new(remote: Arc<Remote>, has_built: HasBuilt) -> Self {
+        Self {
+            remote,
+            has_built,
+            staged: Mutex::default(),
+        }
+    }
+
+    /// Send one other family's original selection through the same host call
+    /// used by paired batches. The daemon checks its inputs and features and
+    /// retries the caller alone if the combined build fails.
+    fn peer(
+        &self,
+        tree: &TreeId,
+        product: &str,
+        packages: &[String],
+        who: &BuildFor,
+    ) -> Option<Vec<String>> {
+        let groups = crate::handles::lock(&self.staged);
+        let group = groups
+            .iter()
+            .rev()
+            .filter_map(Weak::upgrade)
+            .find(|group| {
+                group.tree == *tree
+                    && group.requests.iter().any(|(p, selection, owner)| {
+                        p == product && selection == packages && owner == who
+                    })
+            })?;
+        group.requests.iter().find_map(|(p, selection, owner)| {
+            (p == product
+                && selection != packages
+                && !selection.is_empty()
+                && BuildWho::from(owner) == BuildWho::from(who))
+            .then(|| selection.clone())
+        })
+    }
 }
 
 impl Builds for RemoteBuilds {
+    fn stage_pending(
+        &self,
+        tree: &TreeId,
+        requests: &[(String, Vec<String>, BuildFor)],
+    ) -> PendingGuard {
+        if requests.len() < 2 {
+            return PendingGuard::empty();
+        }
+        let group = Arc::new(Staged {
+            tree: tree.clone(),
+            requests: requests.to_vec(),
+        });
+        let mut groups = crate::handles::lock(&self.staged);
+        groups.retain(|entry| entry.strong_count() != 0);
+        groups.push(Arc::downgrade(&group));
+        PendingGuard::new(group)
+    }
+
     fn express_build(&self, tree: &Path, output: &Path, stage: ExpressBuildStage) -> Result<()> {
         let remote = &self.remote;
         if remote.link.hello()?.protocol < ExpressBuild::SINCE {
@@ -200,7 +267,8 @@ impl Builds for RemoteBuilds {
         packages: &[String],
         who: &BuildFor,
     ) -> BuildResult {
-        self.ask_build(tree, product, packages, who, None, &[])
+        let peer = self.peer(tree, product, packages, who).unwrap_or_default();
+        self.ask_build(tree, product, packages, who, None, &peer)
     }
 
     fn ensure_pair(
@@ -567,12 +635,11 @@ mod tests {
         },
     };
 
-    #[test]
-    fn a_land_process_uses_the_local_checkout_marker_across_handoffs() {
+    fn remote(host: Arc<FakeHost>) -> Arc<Remote> {
         let handle = ignite_core::ids::Handle::new("L-99").unwrap();
-        let remote = Arc::new(Remote {
+        Arc::new(Remote {
             link: Arc::new(Link::new(
-                Arc::new(FakeHost::default()),
+                host,
                 Hello {
                     handle: handle.clone(),
                     protocol: PROTOCOL_VERSION,
@@ -584,7 +651,48 @@ mod tests {
             ids: Arc::new(RequestIds::new(handle)),
             clock: Arc::new(FakeClock::new(T0)),
             notes: PathBuf::new(),
-        });
+        })
+    }
+
+    #[test]
+    fn a_verb_pairs_only_live_requests_for_the_same_product_and_tree() {
+        let host = Arc::new(FakeHost::default());
+        let builds = RemoteBuilds::new(remote(host.clone()), Arc::new(|_, _| true));
+        let tree = TreeId::new("tree-01").unwrap();
+        let owner = BuildFor {
+            class: Class::Agent,
+            ticket: None,
+            session: None,
+            retry_failure: false,
+            reserve: None,
+            family: Some("portable".into()),
+        };
+        let peer = BuildFor {
+            family: Some("platform".into()),
+            ..owner.clone()
+        };
+        let packages = vec!["core".into(), "rules".into()];
+        let requests = [
+            ("tests".into(), packages.clone(), owner.clone()),
+            ("other".into(), vec!["unrelated".into()], peer.clone()),
+            ("tests".into(), vec!["cards".into(), "rules".into()], peer),
+        ];
+        let pending = builds.stage_pending(&tree, &requests);
+        builds.ensure_for(&tree, "tests", &packages, &owner);
+        builds.ensure_for(&TreeId::new("tree-02").unwrap(), "tests", &packages, &owner);
+        drop(pending);
+        builds.ensure_for(&tree, "tests", &packages, &owner);
+        let calls = host.builds();
+        assert_eq!(calls.len(), 3);
+        assert_eq!(calls[0].0.packages, packages);
+        assert_eq!(calls[0].0.next_packages, ["cards", "rules"]);
+        assert!(calls[1].0.next_packages.is_empty());
+        assert!(calls[2].0.next_packages.is_empty());
+    }
+
+    #[test]
+    fn a_land_process_uses_the_local_checkout_marker_across_handoffs() {
+        let remote = remote(Arc::new(FakeHost::default()));
         let local = crate::land::TestTrees::default();
         local.continuation.lock().unwrap().bundle = true;
         let trees = RemoteLandTrees {

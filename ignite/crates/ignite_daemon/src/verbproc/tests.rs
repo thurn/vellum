@@ -168,10 +168,10 @@ fn process(
 pub(super) fn assembled(remote: &Arc<Remote>, verb: FakeVerb) -> Assembled {
     let mut ctx = context();
     ctx.launcher = Arc::new(RemoteLauncher(remote.clone()));
-    ctx.builds = Arc::new(RemoteBuilds {
-        remote: remote.clone(),
-        has_built: Arc::new(|_: &TreeId, _: &str| true),
-    });
+    ctx.builds = Arc::new(RemoteBuilds::new(
+        remote.clone(),
+        Arc::new(|_: &TreeId, _: &str| true),
+    ));
     Assembled {
         verb: Arc::new(verb),
         ctx,

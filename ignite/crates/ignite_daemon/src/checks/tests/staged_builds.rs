@@ -10,6 +10,8 @@ use ignite_core::traits::{Builds, CommandSpec, Launcher, Reserve, RunResult};
 use super::*;
 use crate::build::{BuildManager, BuildSettings};
 
+mod mixed;
+
 const CARDS_V1: &str = "//! The cards.\npub fn exile() {}\n";
 const CARDS_CODE: &str = "//! The cards.\npub fn exile() { let _ = 1; }\n";
 
@@ -85,8 +87,14 @@ impl Launcher for DisjointLauncher {
                 && filter.is_none_or(|f| f.contains(pkg))
         };
         let mut suites = Vec::new();
+        let mut results = String::new();
         for (pkg, tc) in [("core", "a"), ("cards", "b")] {
             if has(pkg) {
+                writeln!(
+                    results,
+                    r#"{{"type":"test","event":"ok","name":"{pkg}::{pkg}${tc}{suffix}"}}"#
+                )
+                .unwrap();
                 suites.push(format!(
                     "\"{pkg}\": {{\"binary-id\": \"{pkg}\", \"binary-name\": \"{pkg}\", \
                      \"package-name\": \"{pkg}\", \"testcases\": {{\"{tc}{suffix}\": \
@@ -96,7 +104,11 @@ impl Launcher for DisjointLauncher {
         }
         RunResult {
             exit: Some(0),
-            output: self.write_output(&format!("{{\"rust-suites\": {{{}}}}}\n", suites.join(", "))),
+            output: if args.get(2).is_some_and(|arg| arg == "run") {
+                self.write_output(&results)
+            } else {
+                self.write_output(&format!("{{\"rust-suites\": {{{}}}}}\n", suites.join(", ")))
+            },
             usage: Usage::default(),
             hung: false,
         }

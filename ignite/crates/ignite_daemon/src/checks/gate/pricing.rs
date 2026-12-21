@@ -10,7 +10,9 @@ use ignite_core::inputs::{self, Area};
 use ignite_core::protocol::Usage;
 use ignite_core::protocol::hub::CheckState;
 use ignite_core::score::BILLIONS_PER_CPU_SECOND;
-use ignite_core::traits::{BuildFor, BuildResult, Builds, CommandSpec, Launcher, RunResult};
+use ignite_core::traits::{
+    BuildFor, BuildResult, Builds, CommandSpec, Launcher, PendingGuard, RunResult,
+};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -108,6 +110,14 @@ impl Meter {
         }
     }
 
+    fn approved(&self, product: &str, packages: &[String]) -> bool {
+        !self.sealed.load(Ordering::Relaxed)
+            && (self.whole.contains(product)
+                || self.packages.get(product).is_some_and(|edited| {
+                    !packages.is_empty() && packages.iter().all(|name| edited.contains(name))
+                }))
+    }
+
     fn run_build(
         &self,
         tree: &TreeId,
@@ -115,21 +125,14 @@ impl Meter {
         packages: &[String],
         who: Option<&BuildFor>,
     ) -> BuildResult {
-        let sealed = self.sealed.load(Ordering::Relaxed);
-        if sealed || !self.whole.contains(product) {
-            let approved = self.packages.get(product).is_some_and(|edited| {
-                !packages.is_empty() && packages.iter().all(|name| edited.contains(name))
-            });
-            if sealed || !approved {
-                // The planning proof can expire if inputs change. Never turn an optional request
-                // into a build while serving the checks. A listing that meets this refusal is
-                // left to tip verification (`Prices::defer_refused`), not read as a fault.
-                return if self.builds.current(tree, product, packages) {
-                    BuildResult::Current
-                } else {
-                    self.refuse(product)
-                };
-            }
+        if !self.approved(product, packages) {
+            // A planning proof can expire. Leave optional checks with stale
+            // products to tip verification instead of starting another build.
+            return if self.builds.current(tree, product, packages) {
+                BuildResult::Current
+            } else {
+                self.refuse(product)
+            };
         }
         let result = match who {
             Some(who) => self.builds.ensure_for(tree, product, packages, who),
@@ -143,6 +146,20 @@ impl Meter {
 }
 
 impl Builds for Meter {
+    fn stage_pending(
+        &self,
+        tree: &TreeId,
+        requests: &[(String, Vec<String>, BuildFor)],
+    ) -> PendingGuard {
+        // A mandatory build must never pull an optional package into Cargo.
+        let approved: Vec<_> = requests
+            .iter()
+            .filter(|(product, packages, _)| self.approved(product, packages))
+            .cloned()
+            .collect();
+        self.builds.stage_pending(tree, &approved)
+    }
+
     fn ensure(&self, tree: &TreeId, product: &str, packages: &[String]) -> BuildResult {
         self.run_build(tree, product, packages, None)
     }

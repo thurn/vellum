@@ -419,6 +419,7 @@ impl Checks {
         if ctx.config.gate.streaming() {
             return drain::queue(self, ctx, tree, families, options, run);
         }
+        let _pending = self.stage_execution_builds(ctx, tree, &families, options);
         let stop = AtomicBool::new(false);
         let stop = (options.verb != "check").then(|| super::execute::Stop::fail_fast(&stop));
         let ran = super::prepare::on_threads(families, |(family, items), own| {

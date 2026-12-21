@@ -225,10 +225,10 @@ pub(crate) fn gate_process(
         .load()?
         .ok_or_else(|| Error::Invalid("no saved cloud session for this gate".to_owned()))?;
     let (base, cloud) = read(options, &session)?;
-    let builds: Arc<dyn Builds> = Arc::new(RemoteBuilds {
-        remote: remote.clone(),
-        has_built: crate::verbproc::has_built(&base, db.clone()),
-    });
+    let builds: Arc<dyn Builds> = Arc::new(RemoteBuilds::new(
+        remote.clone(),
+        crate::verbproc::has_built(&base, db.clone()),
+    ));
     let trees = Trees::new(
         TreeConfig::checkout_only(&base.options.repo, &base.config, &base.manifest),
         base.open()?,

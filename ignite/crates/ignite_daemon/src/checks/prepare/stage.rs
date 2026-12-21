@@ -1,10 +1,13 @@
-//! Stage known disjoint package build requests before concurrent family listing or execution
+//! Stage known package build requests before family listing or execution
 //! starts, so the first Cargo invocation can combine compatible subsets without waiting.
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::protocol::hub::CachedResult;
 use ignite_core::protocol::{Class, Outcome};
 use ignite_core::traits::{BuildFor, PendingGuard};
 
+use super::super::batches::MAX_PREBUILD_PACKAGES;
 use super::super::package_listings::Reuse;
 use super::super::{Checks, Keyed, OpenTree, RunOptions, execute};
 use super::FamilyWork;
@@ -12,16 +15,52 @@ use crate::server::Context;
 
 pub(super) type FamilyItems = (String, Vec<(Keyed, Option<CachedResult>)>);
 
+type Request = (String, Vec<String>, BuildFor);
+
 impl Checks {
+    /// A verb may pass a second selection to the daemon with a build. Keep each
+    /// selection intact, since splitting one can change Cargo's feature resolution.
+    /// Train batches have their own limit and claim checks in `next_batch_prebuild`.
+    fn stage_families(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        options: &RunOptions,
+        mut requests: Vec<Request>,
+    ) -> PendingGuard {
+        if matches!(options.class, Class::Agent | Class::Land) {
+            let mut known = BTreeMap::<String, BTreeSet<String>>::new();
+            requests.retain(|(product, packages, who)| {
+                if who
+                    .family
+                    .as_deref()
+                    .and_then(|name| self.pair_product(name))
+                    != Some(product)
+                {
+                    return false;
+                }
+                let set = known.entry(product.clone()).or_default();
+                let added = packages.iter().filter(|p| !set.contains(*p)).count();
+                if set.len() + added > MAX_PREBUILD_PACKAGES {
+                    return false;
+                }
+                set.extend(packages.iter().cloned());
+                true
+            });
+        }
+        ctx.builds.stage_pending(&tree.id, &requests)
+    }
+
     /// Registers the package builds that `work` is already known to need for listing, before
     /// each family starts on its own thread.
     pub(super) fn stage_listing_builds(
+        &self,
         ctx: &Context,
         tree: &OpenTree,
         work: &[FamilyWork<'_>],
         options: &RunOptions,
     ) -> PendingGuard {
-        let mut requests: Vec<(String, Vec<String>, BuildFor)> = Vec::new();
+        let mut requests: Vec<Request> = Vec::new();
         for one in work {
             if one.family.schedule_commit && options.verb == "native" {
                 continue;
@@ -47,7 +86,7 @@ impl Checks {
                 requests.push((product.clone(), packages.clone(), who.clone()));
             }
         }
-        ctx.builds.stage_pending(&tree.id, &requests)
+        self.stage_families(ctx, tree, options, requests)
     }
 
     pub(in crate::checks) fn pending_packages<'a>(
@@ -72,14 +111,14 @@ impl Checks {
 
     /// Registers the package builds that uncached checks across `families` are already known to
     /// need, before each family starts on its own thread.
-    pub(super) fn stage_execution_builds(
+    pub(in crate::checks) fn stage_execution_builds(
         &self,
         ctx: &Context,
         tree: &OpenTree,
         families: &[FamilyItems],
         options: &RunOptions,
     ) -> PendingGuard {
-        let mut requests: Vec<(String, Vec<String>, BuildFor)> = Vec::new();
+        let mut requests: Vec<Request> = Vec::new();
         for (name, items) in families {
             let Some(declared) = self.settings.manifest.families.get(name) else {
                 continue;
@@ -97,6 +136,6 @@ impl Checks {
                 requests.push((product.clone(), packages.clone(), who.clone()));
             }
         }
-        ctx.builds.stage_pending(&tree.id, &requests)
+        self.stage_families(ctx, tree, options, requests)
     }
 }

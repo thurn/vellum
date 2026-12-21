@@ -17,10 +17,8 @@ use ignite_core::traits::Error;
 use super::{CheckRun, Checks, Keyed, Prepared, RunOptions, incomplete};
 use crate::server::Context;
 
-/// Cap on distinct Cargo packages combined into one train pre-build so a large
-/// workspace consolidates repeated test builds without blocking the first batch
-/// on an unbounded compilation.
-const MAX_PREBUILD_PACKAGES: usize = 16;
+/// Limit how much compilation the first batch or family can start for its peers.
+pub(super) const MAX_PREBUILD_PACKAGES: usize = 16;
 
 /// A check that passed and the input hash it passed at.
 pub type Pass = (CheckName, InputHash);
@@ -74,7 +72,7 @@ impl Checks {
     }
 
     /// Only the first product of a nextest family selects the packages for its tests.
-    fn pair_product(&self, name: &str) -> Option<&str> {
+    pub(super) fn pair_product(&self, name: &str) -> Option<&str> {
         let manifest = &self.settings.manifest;
         let declared = manifest.families.get(name)?;
         let family = &declared.family;

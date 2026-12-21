@@ -352,7 +352,7 @@ impl Checks {
         run: &mut CheckRun,
         only: Option<&HashSet<CheckName>>,
     ) -> Vec<Prepared> {
-        let _pending = Self::stage_listing_builds(ctx, tree, &work, options);
+        let _pending = self.stage_listing_builds(ctx, tree, &work, options);
         let found = on_threads(work, |one, own| {
             self.prepare_family(ctx, tree, one, options, own, only)
         });
