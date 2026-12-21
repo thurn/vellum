@@ -77,7 +77,10 @@ impl Client {
     /// Where the word stands, centred under the permanent the refusal names, when that is a
     /// named permanent an opponent controls on the battlefield and the decision is still open.
     fn notice_place(&self) -> Option<Anchor> {
-        if self.features.screen != Screen::Game || !self.table_shown() {
+        if self.features.screen != Screen::Game
+            || !self.table_shown()
+            || self.features.viewer().open().is_some()
+        {
             return None;
         }
         let decision = self.open_decision()?.id;

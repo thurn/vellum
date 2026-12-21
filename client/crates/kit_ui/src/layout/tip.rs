@@ -11,7 +11,9 @@ use glam::Vec2;
 use super::{Layer, menu::fit, write::intersection, write::pressable};
 use crate::element::{Anchor, Display, TipSide};
 use crate::input::Rect;
-use kit_frame::frame::{Anchor as SceneAnchor, AnchorBox, ElementId, FrameBuilder, NodeRef, Role};
+use kit_frame::frame::{
+    Anchor as SceneAnchor, AnchorBox, ElementId, FrameBuilder, NodeRef, Role, StateBits,
+};
 
 /// What a tooltip's name starts with, before the name of the element it explains.
 pub const TIP_PREFIX: &str = "tooltip ";
@@ -201,7 +203,16 @@ impl Layer {
                 && !contains(node, tip.target)
                 && painted(node.id, builder).is_some_and(|rect| overlaps(rect, stands))
         };
-        if any_node(root, &blocked) {
+        let blocked_by_card = builder.resolved_elements().iter().any(|element| {
+            element.id != id
+                && element.id != tip.target
+                && element.role == Role::Card
+                && element.state.has(StateBits::SHOWN)
+                && element.state.has(StateBits::HOVERED)
+                && element.opacity > 0.0
+                && overlaps(AnchorBox::around(element.corners).rect(), stands)
+        });
+        if any_node(root, &blocked) || blocked_by_card {
             return None;
         }
         Some((anchor, target))

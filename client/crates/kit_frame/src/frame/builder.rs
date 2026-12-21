@@ -355,6 +355,12 @@ impl<'a> FrameBuilder<'a> {
         self.frame.looking
     }
 
+    /// Each element already written into the frame.
+    #[must_use]
+    pub fn resolved_elements(&self) -> &[Resolved] {
+        &self.frame.resolved
+    }
+
     /// Each laid-out line of text already written into the frame, paired with the resolved element
     /// it belongs to.
     pub fn written_lines(&self) -> impl Iterator<Item = (&TextLine, &Resolved)> + '_ {

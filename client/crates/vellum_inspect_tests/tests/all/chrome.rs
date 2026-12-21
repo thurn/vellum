@@ -243,3 +243,21 @@ fn a_refused_click_shows_the_reason_under_the_inspector_and_a_word_under_the_per
     page.step(Duration::from_str("300ms").expect("a duration"));
     assert!(!page_shows(&mut page, reason), "the pointer left the card");
 }
+
+#[test]
+fn a_refusal_notice_hides_while_a_pile_viewer_is_open() {
+    let mut page = page("teferi-timing", Side::YOU, SizeClass::Regular, SIZE)
+        .unwrap_or_else(|why| panic!("{why}"));
+    let moment = Moment::from_str("prompt:4").unwrap_or_else(|why| panic!("{why:?}"));
+    page.seek(&moment).unwrap_or_else(|why| panic!("{why}"));
+    page.still();
+    page.press("card \"Thirst for Discovery\"");
+    page.step(Duration::from_str("300ms").expect("a duration"));
+    assert!(page_shows(&mut page, "Sorcery speed only"));
+    page.press("pile \"Opponent's library\"");
+    page.step(Duration::from_str("100ms").expect("a duration"));
+    assert!(
+        !page_shows(&mut page, "Sorcery speed only"),
+        "the timing refusal notice hides while a pile viewer covers the table"
+    );
+}

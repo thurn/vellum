@@ -246,3 +246,77 @@ fn unified_button_variants_participate_in_tab_focus_order() {
         ["primary", "secondary", "ghost", "primary"]
     );
 }
+
+#[test]
+fn a_tooltip_hides_when_it_overlaps_a_hovered_shown_card() {
+    use glam::{Affine3A, Vec2};
+    use kit_base::geometry::{Window, plane::ScreenPlane};
+    use kit_frame::frame::{
+        ElementId, Frame, FrameBuilder, NameRef, Place, Resolved, Role, StateBits,
+    };
+    use kit_ui::element::{Anchor, TipPlacement, TipSide};
+    use kit_ui::input::Tier;
+    use kit_ui::widgets::hover_tip;
+
+    let mut layer = Layer::new();
+    let window = Window::default();
+    layer.resize(window);
+    let mut target = pressable("stop");
+    target.anchor = Some(Anchor::Point(Vec2::new(300.0, 200.0), Vec2::splat(0.5)));
+    let tip = hover_tip(
+        "Opponent's beginning of combat".to_owned(),
+        "stop",
+        kit_base::data::flat::Flat::shipped().tooltip,
+        TipPlacement {
+            target: target.role,
+            side: TipSide::Below,
+        },
+    );
+    layer.show(Some(column().name("screen").child(target).child(tip)));
+    layer.move_focus(true, true);
+    layer.focus_tip();
+    layer.tick(0);
+
+    let write_with_card = |state: StateBits| {
+        let mut frame = Frame::with_capacity(64, 256, 4096);
+        let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+        builder.resolved(
+            "Forth Eorlingas!",
+            Resolved {
+                id: ElementId(99),
+                parent: u32::MAX,
+                role: Role::Card,
+                place: Place::named("hand.yours"),
+                name: NameRef::default(),
+                pose: None,
+                corners: [
+                    Vec2::new(220.0, 190.0),
+                    Vec2::new(400.0, 190.0),
+                    Vec2::new(400.0, 420.0),
+                    Vec2::new(220.0, 420.0),
+                ],
+                depth: 0.0,
+                clip: None,
+                opacity: 1.0,
+                interactive: true,
+                state,
+                face: None,
+                count: 0,
+                annotations: [NameRef::default(); 2],
+            },
+        );
+        let plane = ScreenPlane::new(Affine3A::IDENTITY, window, 1.0, 1.0);
+        layer.write(&mut builder, &plane, true);
+        builder.finish();
+        (frame.resolved.iter()).any(|element| frame.name(element.name) == "tooltip stop")
+    };
+
+    assert!(
+        write_with_card(StateBits(StateBits::SHOWN)),
+        "a resting shown card does not suppress the tooltip"
+    );
+    assert!(
+        !write_with_card(StateBits(StateBits::SHOWN | StateBits::HOVERED)),
+        "a hovered shown card suppresses the overlapping tooltip"
+    );
+}
