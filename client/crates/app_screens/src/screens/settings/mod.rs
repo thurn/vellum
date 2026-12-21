@@ -3,7 +3,7 @@
 mod view;
 
 pub(super) use view::CREDITS;
-pub use view::{GEAR_INSET, corner};
+pub use view::{GEAR_INSET, corner, describe_binding};
 
 use std::sync::Arc;
 

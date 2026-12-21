@@ -235,6 +235,8 @@ pub(super) struct Features {
     pub sheet: Option<Sheet>,
     /// What the client knows about updates of the app, and what its update notice shows.
     pub update_notice: super::update_notice::UpdateNotice,
+    /// State of the one-time in-game bug report callout.
+    pub bug_hint: super::bug_hint::BugHint,
     pub failure: Option<super::Failure>,
     /// Whether a click was refused since the last frame, which then plays the refusal sound
     /// once.
@@ -301,6 +303,7 @@ impl Default for Features {
             result_fx: game_hud::screens::game_over::fx::ResultFx::default(),
             sheet: None,
             update_notice: super::update_notice::UpdateNotice::default(),
+            bug_hint: super::bug_hint::BugHint::default(),
             failure: None,
             refused: false,
             log_history: Logged::default(),

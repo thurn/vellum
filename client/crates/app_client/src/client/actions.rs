@@ -51,6 +51,11 @@ impl Client {
         } else if action.downcast_ref::<DismissMenu>().is_some() {
             self.dismiss_menu();
             self.wake = kit_frame::frame::Wake::Now;
+        } else if let Some(&super::bug_hint::Message::Dismiss) =
+            action.downcast_ref::<super::bug_hint::Message>()
+        {
+            self.dismiss_bug_hint(true);
+            self.wake = kit_frame::frame::Wake::Now;
         }
     }
 

@@ -44,6 +44,7 @@ fn settings_written_read_back_equal() {
     // Applying a level turns the sound back on, so mute it again.
     changed.apply(Setting::Muted(true));
     changed.analytics_answered = true;
+    changed.bug_hint_seen = true;
     changed.effort = Some(7);
     changed.calibrated_effort = Some(5);
     changed.calibrated_brand = Some("Apple M4 Max".to_owned());
@@ -97,6 +98,7 @@ fn legacy_settings_take_every_later_default() {
     assert_eq!(loaded.locale, None);
     assert!(!loaded.collect_crash_reports && !loaded.collect_gameplay_logs);
     assert!(!loaded.analytics_answered);
+    assert!(!loaded.bug_hint_seen);
     assert_eq!(loaded.fps_limit, FpsLimit::Display);
     assert_eq!(loaded.window_mode, WindowMode::Fullscreen);
     assert_eq!(loaded.render_scale, RenderScale::Full);

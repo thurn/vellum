@@ -57,6 +57,7 @@ impl Client {
         self.advance_gesture(now);
         self.close_log_for_inspector();
         self.advance_prompt(table_now);
+        self.advance_bug_hint(table_now);
         self.settle_pickup();
         let seen_cards = self.seen_cards_mounted();
         self.show.cover_table(self.prompt_cover());

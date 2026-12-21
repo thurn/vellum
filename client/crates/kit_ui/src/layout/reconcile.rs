@@ -217,8 +217,9 @@ impl Layer {
         let Some(tip) = self.tip else { return };
         let Some(node) = self
             .screen
-            .as_mut()
-            .and_then(|screen| screen.find_mut(tip.tooltip))
+            .iter_mut()
+            .chain(self.floats.iter_mut().map(|float| &mut float.node))
+            .find_map(|node| node.find_mut(tip.tooltip))
         else {
             return;
         };

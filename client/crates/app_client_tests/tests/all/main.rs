@@ -28,6 +28,7 @@ mod amethyst_gallery;
 mod analytics;
 mod avatar_glow;
 mod background_mute;
+mod bug_hint;
 mod bug_report;
 mod catalog_scroll;
 mod checks;

@@ -96,6 +96,7 @@ pub struct TipPlacement {
 pub enum TipSide {
     Above,
     Below,
+    Left,
 }
 
 /// What an element shows in its box besides its text and children.
@@ -482,6 +483,8 @@ pub mod floats {
     pub const STACK_COUNT: FloatId = FloatId(46);
     /// The optional frame rate readout at the window’s top left.
     pub const FRAME_RATES: FloatId = FloatId(40);
+    /// The one-time bug report callout shown when a new player idles in their first main phase.
+    pub const BUG_HINT: FloatId = FloatId(82);
 }
 
 #[cfg(test)]

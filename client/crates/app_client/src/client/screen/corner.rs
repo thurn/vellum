@@ -9,8 +9,10 @@ use crate::client::Client;
 use crate::command::SessionCommand;
 
 use app_screens::screens::{self, Screen};
+use kit_scene::rebinds::Device;
 use kit_ui::element::{Action, floats};
 use kit_ui::layout::FloatLook;
+use vellum_messages::Msg;
 
 impl Client {
     /// Shows the corner's buttons at the window's top right (`screens::corner`): the gear that
@@ -43,8 +45,26 @@ impl Client {
         // after it, so its buttons stay on top, as Arena keeps its gear above its card browser.
         // Under a sheet, the corner stays beneath the sheet.
         let sheet = self.features.sheet.is_some();
+        let bug_tip = (bug && !self.features.bug_hint.showing()).then(|| {
+            let label = self
+                .rebinds()
+                .binding("bug_report", Device::Keyboard)
+                .and_then(|binding| {
+                    app_screens::screens::settings::describe_binding(
+                        &self.words,
+                        Device::Keyboard,
+                        binding,
+                        self.mac(),
+                    )
+                })
+                .map_or_else(
+                    || self.words.format(&Msg::screen_report_bug_tooltip_unbound()),
+                    |key| self.words.format(&Msg::screen_report_bug_tooltip(key)),
+                );
+            (label, self.data().flat.tooltip)
+        });
         let corner = at.map(|_| {
-            let mut corner = screens::corner(&self.words, bug, undo);
+            let mut corner = screens::corner(&self.words, bug, bug_tip, undo);
             if !sheet {
                 corner.layer_depth = kit_ui::element::LayerDepth::Foreground;
             }
@@ -80,6 +100,7 @@ impl Client {
             .undoable()
             .and_then(|decision| self.features.prompts.begin_decision_action(decision))
         {
+            self.note_bug_hint_action();
             self.commands.push_back(SessionCommand::Undo(decision));
         }
     }
@@ -129,6 +150,7 @@ impl Client {
             .unwrap_or_default();
         let (changed, request) = self.features.prompts.shortcut(message, &offers);
         if let Some(request) = request {
+            self.note_bug_hint_action();
             self.commands.push_back(SessionCommand::Shortcut(request));
         }
         changed

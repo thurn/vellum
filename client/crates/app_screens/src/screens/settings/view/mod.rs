@@ -13,10 +13,12 @@ pub(super) use menu::view as settings;
 
 use super::Inputs;
 use game_table::words::Words;
+use kit_base::data::flat::Tooltip;
 use kit_base::tokens::size;
+use kit_frame::frame::Role;
 use kit_scene::SizeClass;
-use kit_ui::element::{Action, Element, column};
-use kit_ui::widgets::{icon_button, icons};
+use kit_ui::element::{Action, Element, TipPlacement, TipSide, column};
+use kit_ui::widgets::{hover_tip, icon_button, icons};
 use vellum_messages::Msg;
 
 include!(concat!(env!("OUT_DIR"), "/credits.rs"));
@@ -29,7 +31,13 @@ pub const GEAR_INSET: f32 = size::SETTINGS_GEAR_INSET;
 /// `undo` holds the press it sends, with no gap kept for a button left out. This is the web's `Corner` and `UndoButton`
 /// (`ui/src/game/Corner.tsx`). The web hides its bug button while the report is open.
 #[must_use]
-pub fn corner(words: &Words, bug: bool, undo: Option<Action>) -> Element {
+pub fn corner(
+    words: &Words,
+    bug: bool,
+    bug_tip: Option<(String, Tooltip)>,
+    undo: Option<Action>,
+) -> Element {
+    let bug_name = words.format(&Msg::screen_report_bug());
     // Clear, as `element::holder` is: a float's top element is otherwise drawn on a panel.
     column()
         .name("corner")
@@ -41,8 +49,18 @@ pub fn corner(words: &Words, bug: bool, undo: Option<Action>) -> Element {
                 .on_press(crate::screens::game_menu::Message::Open),
         )
         .children(bug.then(|| {
-            icon_button(icons::BUG, &words.format(&Msg::screen_report_bug()))
-                .on_press(crate::screens::bug_report::Message::Open)
+            icon_button(icons::BUG, &bug_name).on_press(crate::screens::bug_report::Message::Open)
+        }))
+        .children(bug.then_some(bug_tip).flatten().map(|(label, metrics)| {
+            hover_tip(
+                label,
+                &bug_name,
+                metrics,
+                TipPlacement {
+                    target: Role::Button,
+                    side: TipSide::Left,
+                },
+            )
         }))
         .children(undo.map(|press| {
             let mut button = icon_button(icons::UNDO, &words.format(&Msg::screen_undo()));

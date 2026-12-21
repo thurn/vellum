@@ -44,6 +44,9 @@ pub struct Settings {
     /// Whether the player has answered the prompt that asks whether crash reports and gameplay
     /// logs may be sent. Not shown on the settings sheet.
     pub analytics_answered: bool,
+    /// Whether the one-time in-game bug report hint has been shown or dismissed. Not shown on the
+    /// settings sheet.
+    pub bug_hint_seen: bool,
     /// How the visual tier is chosen (the sheet's Quality Level).
     pub graphics: Graphics,
     /// The most frames drawn each second.
@@ -99,6 +102,7 @@ impl Default for Settings {
             collect_crash_reports: false,
             collect_gameplay_logs: false,
             analytics_answered: false,
+            bug_hint_seen: false,
             graphics: Graphics::Automatic,
             fps_limit: FpsLimit::default(),
             window_mode: WindowMode::default(),

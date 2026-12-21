@@ -4,6 +4,8 @@
 //! the other accessors a host reads, are in `host.rs`.
 
 mod bug;
+mod bug_hint;
+pub use bug_hint::{BUG_HINT_IDLE_NS, BUG_HINT_NAME, BUG_HINT_SHOW_NS};
 mod carry;
 mod console;
 mod data;

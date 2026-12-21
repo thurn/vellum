@@ -68,6 +68,14 @@ screen-close = close
 # Composed: the button and the title of the bug report.
 screen-report-bug = Report bug
 
+# The hover tooltip on the corner bug report button, with or without a keyboard shortcut.
+screen-report-bug-tooltip = Report a bug ({ $key })
+screen-report-bug-tooltip-unbound = Report a bug
+
+# The one-time callout shown when a new player is idle at the start of their first main phase.
+screen-bug-hint-corner = Something not working? Report a bug!
+screen-bug-hint-gesture = Something not working? Double-tap with two fingers to report a bug!
+
 screen-console-placeholder = Command...
 screen-console-open = Console
 screen-console-hint-keyboard = Something went wrong. Press ` for the debug console.

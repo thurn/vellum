@@ -86,6 +86,7 @@ struct Saved {
     collect_crash_reports: bool,
     collect_gameplay_logs: bool,
     analytics_answered: bool,
+    bug_hint_seen: bool,
     /// The sheet's Quality Level.
     #[serde(with = "named")]
     graphics: Graphics,
@@ -216,6 +217,7 @@ impl From<Settings> for Saved {
             collect_crash_reports: settings.collect_crash_reports,
             collect_gameplay_logs: settings.collect_gameplay_logs,
             analytics_answered: settings.analytics_answered,
+            bug_hint_seen: settings.bug_hint_seen,
             graphics: settings.graphics,
             fps_limit: settings.fps_limit,
             window_mode: settings.window_mode,
@@ -254,6 +256,7 @@ impl From<Saved> for Settings {
             collect_crash_reports: saved.collect_crash_reports,
             collect_gameplay_logs: saved.collect_gameplay_logs,
             analytics_answered: saved.analytics_answered,
+            bug_hint_seen: saved.bug_hint_seen,
             graphics: saved.graphics,
             fps_limit: saved.fps_limit,
             window_mode: saved.window_mode,

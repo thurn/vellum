@@ -291,6 +291,22 @@ impl Layer {
     pub(super) fn find(&self, id: ElementId) -> Option<&Node> {
         self.screen.as_ref().and_then(|node| node.find(id))
     }
+
+    /// Node `id` on the screen or in any float.
+    pub(super) fn find_any(&self, id: ElementId) -> Option<&Node> {
+        self.screen
+            .iter()
+            .chain(self.floats.iter().map(|float| &float.node))
+            .find_map(|node| node.find(id))
+    }
+
+    /// Mutable node `id` on the screen or in any float.
+    pub(super) fn find_any_mut(&mut self, id: ElementId) -> Option<&mut Node> {
+        self.screen
+            .iter_mut()
+            .chain(self.floats.iter_mut().map(|float| &mut float.node))
+            .find_map(|node| node.find_mut(id))
+    }
 }
 
 /// The node the focus order stays inside: the last node under `root` that takes input, in

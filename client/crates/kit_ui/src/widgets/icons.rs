@@ -76,9 +76,13 @@ pub const LINK: IconId = IconId(66);
 pub const AMETHYST: IconId = IconId(67);
 /// A right-pointing Play triangle.
 pub const PLAY: IconId = IconId(68);
+/// A right-pointing triangle flush with its left edge, used as a speech-bubble pointer.
+pub const CARET_RIGHT: IconId = IconId(69);
+/// The atlas size of [`CARET_RIGHT`], in logical points.
+pub const CARET_SIDE: u16 = 14;
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = PLAY.0 + 1;
+const PAD_FIRST: u16 = CARET_RIGHT.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 

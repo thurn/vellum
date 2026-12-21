@@ -58,11 +58,13 @@ impl Client {
             }
         ) {
             if let Some(decision) = self.features.prompts.cancel() {
+                self.note_bug_hint_action();
                 self.commands.push_back(SessionCommand::Cancel(decision));
             }
             return;
         }
         if let Some(request) = self.features.prompts.click(click, &mut self.show) {
+            self.note_bug_hint_action();
             self.commands.push_back(SessionCommand::Click(request));
         }
     }
@@ -73,6 +75,7 @@ impl Client {
             return;
         }
         if let Some(request) = self.features.prompts.choose(index) {
+            self.note_bug_hint_action();
             self.commands.push_back(SessionCommand::Choose(request));
         }
     }

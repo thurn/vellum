@@ -181,7 +181,7 @@ impl Client {
                     .hide_at(self.show.table().data().hud)
                     .map(|at| self.features.bug().frame_time(at))
             };
-            self.wake().or_at(banner)
+            self.wake().or_at(banner).or_at(self.bug_hint_due())
         }
     }
 

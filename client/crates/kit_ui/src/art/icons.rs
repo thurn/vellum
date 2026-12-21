@@ -4,11 +4,11 @@ use kit_base::atlas::IconId;
 use kit_base::atlas::artwork::{Artwork, Fill, Outline, Shape};
 
 use crate::widgets::icons::{
-    ACCESSIBILITY, AMETHYST, BOOK, BUG, BUTTON_SIDE, CARDS, CHAIN, CHIP, CLOSE, CROWN, D20,
-    D20_SIDE, EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD,
-    LINK, LOCK, LOCK_SIDE, LOG, MENU, MINUS, MONITOR, MONSTROUS, PASS_ON, PERSON, PHASE_SIDE,
-    PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS, SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS,
-    STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP, WHOLE, WRENCH,
+    ACCESSIBILITY, AMETHYST, BOOK, BUG, BUTTON_SIDE, CARDS, CARET_RIGHT, CARET_SIDE, CHAIN, CHIP,
+    CLOSE, CROWN, D20, D20_SIDE, EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT,
+    GLOBE, INFO, KEYBOARD, LINK, LOCK, LOCK_SIDE, LOG, MENU, MINUS, MONITOR, MONSTROUS, PASS_ON,
+    PERSON, PHASE_SIDE, PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS, SECTION_SIDE, SHIELD, SPEAKER,
+    SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP, WHOLE, WRENCH,
 };
 
 /// The view box of the web's 24-unit icons.
@@ -161,7 +161,7 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
 }
 
 /// The widgets' icons, in ID order.
-const WIDGETS: [Artwork; 69] = [
+const WIDGETS: [Artwork; 70] = [
     // `Gear`, game/Corner.tsx: filled even-odd, its hole left empty (`.gear`, table.css).
     button(
         GEAR,
@@ -783,4 +783,10 @@ const WIDGETS: [Artwork; 69] = [
         ],
     ),
     button(PLAY, &[filled("M6 3 L21 12 L6 21 Z")]),
+    Artwork {
+        icon: CARET_RIGHT,
+        size: CARET_SIDE,
+        view: BOX_24,
+        shapes: &[filled("M0 2 L16 12 L0 22 Z")],
+    },
 ];

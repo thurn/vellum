@@ -74,7 +74,7 @@ impl Layer {
             return;
         }
         self.tip = wanted.and_then(|(tooltip, target)| {
-            let node = self.screen.as_ref()?.find(tooltip)?;
+            let node = self.find_any(tooltip)?;
             let Some(Anchor::Tip(placement)) = node.element.anchor else {
                 return None;
             };
@@ -113,7 +113,7 @@ impl Layer {
         let tip = self.tip.as_ref()?;
         if tip.shown {
             // A playing phase can replace the words under a stationary pointer.
-            let node = self.find(tip.tooltip)?;
+            let node = self.find_any(tip.tooltip)?;
             return self
                 .ticks
                 .filter(|_| node.pending_tip_text)
@@ -128,7 +128,7 @@ impl Layer {
         if self.reduce_motion {
             return;
         }
-        let Some(node) = self.screen.as_mut().and_then(|node| node.find_mut(id)) else {
+        let Some(node) = self.find_any_mut(id) else {
             return;
         };
         if let Some(enter) = node.element.style.enter {
@@ -151,44 +151,77 @@ impl Layer {
         let tip = self.tip.filter(|tip| tip.shown && tip.tooltip == id)?;
         let target = painted(tip.target, builder)?;
         let (edge, gap) = (self.tuning.menu_edge, self.tuning.tooltip.gap);
-        let x = target.x + (target.width - size.x) / 2.0;
-        let dx = fit(x, size.x, self.window.size.width, edge) - x;
-        let above = match tip.side.unwrap_or(TipSide::Above) {
-            TipSide::Above => target.y - gap - size.y >= edge,
-            TipSide::Below => {
-                bottom(target) + gap + size.y > self.window.size.height - edge
-                    && target.y - gap - size.y >= edge
-            }
-        };
-        let shown = Rect {
-            x: x + dx,
-            ..target
-        };
-        let clear = self.clear_of_controls(tip.target, shown, size, gap, above, builder);
-        let anchor = if above {
-            SceneAnchor::new(
-                tip.target,
-                Vec2::new(0.5, 0.0),
-                Vec2::new(0.5, 1.0),
-                Vec2::new(dx, clear.y - target.y - gap),
-            )
-        } else {
-            SceneAnchor::new(
-                tip.target,
-                Vec2::new(0.5, 1.0),
-                Vec2::new(0.5, 0.0),
-                Vec2::new(dx, bottom(clear) - bottom(target) + gap),
-            )
-        };
-        let stands = Rect {
-            x: shown.x,
-            y: if above {
-                clear.y - gap - size.y
+        let (anchor, stands) = if matches!(tip.side, Some(TipSide::Left)) {
+            let y = target.y + (target.height - size.y) / 2.0;
+            let dy = fit(y, size.y, self.window.size.height, edge) - y;
+            let left = target.x - gap - size.x >= edge;
+            let anchor = if left {
+                SceneAnchor::new(
+                    tip.target,
+                    Vec2::new(0.0, 0.5),
+                    Vec2::new(1.0, 0.5),
+                    Vec2::new(-gap, dy),
+                )
             } else {
-                bottom(clear) + gap
-            },
-            width: size.x,
-            height: size.y,
+                SceneAnchor::new(
+                    tip.target,
+                    Vec2::new(1.0, 0.5),
+                    Vec2::new(0.0, 0.5),
+                    Vec2::new(gap, dy),
+                )
+            };
+            let stands = Rect {
+                x: if left {
+                    target.x - gap - size.x
+                } else {
+                    target.right() + gap
+                },
+                y: y + dy,
+                width: size.x,
+                height: size.y,
+            };
+            (anchor, stands)
+        } else {
+            let x = target.x + (target.width - size.x) / 2.0;
+            let dx = fit(x, size.x, self.window.size.width, edge) - x;
+            let above = match tip.side.unwrap_or(TipSide::Above) {
+                TipSide::Above | TipSide::Left => target.y - gap - size.y >= edge,
+                TipSide::Below => {
+                    bottom(target) + gap + size.y > self.window.size.height - edge
+                        && target.y - gap - size.y >= edge
+                }
+            };
+            let shown = Rect {
+                x: x + dx,
+                ..target
+            };
+            let clear = self.clear_of_controls(tip.target, shown, size, gap, above, builder);
+            let anchor = if above {
+                SceneAnchor::new(
+                    tip.target,
+                    Vec2::new(0.5, 0.0),
+                    Vec2::new(0.5, 1.0),
+                    Vec2::new(dx, clear.y - target.y - gap),
+                )
+            } else {
+                SceneAnchor::new(
+                    tip.target,
+                    Vec2::new(0.5, 1.0),
+                    Vec2::new(0.5, 0.0),
+                    Vec2::new(dx, bottom(clear) - bottom(target) + gap),
+                )
+            };
+            let stands = Rect {
+                x: shown.x,
+                y: if above {
+                    clear.y - gap - size.y
+                } else {
+                    bottom(clear) + gap
+                },
+                width: size.x,
+                height: size.y,
+            };
+            (anchor, stands)
         };
         // A tip pushed past its neighbours can land over a control elsewhere on the screen, such as
         // the cards of a prompt that opens under a resting pointer. Its words would overlap the
@@ -307,8 +340,9 @@ impl Layer {
             return None;
         }
         self.screen
-            .as_ref()
-            .and_then(|node| search(node, name, role))
+            .iter()
+            .chain(self.floats.iter().map(|float| &float.node))
+            .find_map(|node| search(node, name, role))
     }
 }
 
