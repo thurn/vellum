@@ -429,10 +429,17 @@ fn a_compiling_lease_returns_before_its_seed_and_a_build_waits_for_the_seed() {
     trees.record_build(&other.tree, &f.tip()).unwrap();
     builds.set_held(true);
 
-    // A ticket that names no files prebuilds nothing, so this one names a file to have its
-    // prebuild wait for the seed.
+    // A ticket that names neither a matching workspace nor a repair family prebuilds nothing,
+    // so this one names a repair family to have its prebuild wait for the seed.
+    trees
+        .config()
+        .family_prebuilds
+        .set(std::collections::BTreeMap::from([(
+            "unit".to_owned(),
+            vec!["bin".to_owned()],
+        )]));
     let mut request = f.request("T.2", true);
-    request.files = vec!["src/lib.rs".to_owned()];
+    request.families = vec!["unit".to_owned()];
     let lease = match trees.lease(request).unwrap() {
         Lease::Ready(lease) => lease,
         Lease::Waiting(waiter) => panic!("{}", waiter.reason()),

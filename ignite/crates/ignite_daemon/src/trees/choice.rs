@@ -104,6 +104,74 @@ impl TreeConfig {
             .collect()
     }
 
+    /// Each prebuild product's working directory (`product.dir`), when non-empty.
+    pub(super) fn prebuild_dirs(
+        manifest: &Manifest,
+        prebuild: &[String],
+    ) -> BTreeMap<String, String> {
+        prebuild
+            .iter()
+            .filter_map(|name| {
+                let dir = manifest
+                    .products
+                    .get(name)?
+                    .dir
+                    .as_deref()?
+                    .trim_matches('/');
+                (!dir.is_empty()).then(|| (name.clone(), dir.to_owned()))
+            })
+            .collect()
+    }
+
+    /// Forced-path patterns declared by gate families that need each prebuild product:
+    /// `always_when`, `zero_extra_builds_always_when`, `gate_inputs`, and `gate_list_paths`
+    /// when `own_inputs_run_in_gate` is set.
+    pub(super) fn prebuild_triggers(
+        manifest: &Manifest,
+        prebuild: &[String],
+    ) -> BTreeMap<String, Vec<String>> {
+        let prebuild_set: BTreeSet<&str> = prebuild.iter().map(String::as_str).collect();
+        let mut triggers: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for declared in manifest.families.values() {
+            let family = &declared.family;
+            if family.stage != Stage::Gate {
+                continue;
+            }
+            let mut patterns: BTreeSet<String> = BTreeSet::new();
+            if family.always && !family.always_when.is_empty() {
+                patterns.extend(family.always_when.iter().cloned());
+            }
+            if let Some(paths) = &family.zero_extra_builds_always_when {
+                patterns.extend(paths.iter().cloned());
+            }
+            for paths in family.gate_inputs.values() {
+                patterns.extend(paths.iter().cloned());
+            }
+            if family.own_inputs_run_in_gate {
+                patterns.extend(family.gate_list_paths.iter().cloned());
+            }
+            if patterns.is_empty() {
+                continue;
+            }
+            for product in family
+                .needs
+                .iter()
+                .chain(family.list_needs.iter().flatten())
+            {
+                if prebuild_set.contains(product.as_str()) {
+                    triggers
+                        .entry(product.clone())
+                        .or_default()
+                        .extend(patterns.iter().cloned());
+                }
+            }
+        }
+        triggers
+            .into_iter()
+            .map(|(product, patterns)| (product, patterns.into_iter().collect()))
+            .collect()
+    }
+
     pub(super) fn compiled_outputs(manifest: &Manifest) -> BTreeSet<String> {
         manifest
             .products
@@ -119,18 +187,23 @@ impl TreeConfig {
         self.keep.set(keep);
         self.family_prebuilds
             .set(Self::family_prebuilds(manifest, &prebuild));
+        self.prebuild_dirs
+            .set(Self::prebuild_dirs(manifest, &prebuild));
+        self.prebuild_triggers
+            .set(Self::prebuild_triggers(manifest, &prebuild));
         self.prebuild.set(prebuild);
         self.prebuild_outputs.set(outputs);
         self.compiled_outputs.set(Self::compiled_outputs(manifest));
     }
 
     /// The prebuild products in the order a lease for a ticket naming `files` builds them: first
-    /// those that write a workspace-local directory beside the files, then those matching a shared
-    /// root output directory, then the rest, each group in name order.
+    /// those that write a workspace-local directory beside the files, then those whose gate
+    /// families have forced-path triggers matching the files, then those matching a shared root
+    /// output directory, then the rest, each group in name order.
     pub fn prebuild_order(&self, files: &[String]) -> Vec<String> {
         let mut ordered = self.prebuild.get().as_ref().clone();
         let ranks = self.prebuild_ranks(files);
-        ordered.sort_by_key(|product| ranks.get(product).copied().unwrap_or(2));
+        ordered.sort_by_key(|product| ranks.get(product).copied().unwrap_or(3));
         ordered
     }
 
@@ -139,13 +212,11 @@ impl TreeConfig {
     ///
     /// - With `families`, the prebuild products those families need. A regression ticket names
     ///   the failing check and no files, and its session runs that check first.
-    /// - Otherwise, with `files`, the products whose output directories lie beside them: only the
-    ///   workspace-local ones when there are any, so a lease does not compile unrelated
-    ///   workspaces.
-    /// - With neither, nothing: the session builds what its first command needs. Such tickets
-    ///   (bug reports, ad hoc work, Ignite's own repairs) used to prebuild every product. In the
-    ///   week to 2026-12-17, 836 leases on the fleet did so, an estimated 270 core-hours, and
-    ///   their sessions ran no check that used about three quarters of it.
+    /// - Otherwise, with `files`, only the products whose workspace-local output directories lie
+    ///   beside `files` or whose gate families declare forced-path triggers matching `files`. A
+    ///   shared root output directory alone (such as a workspace-wide `target`) never warms an
+    ///   unrelated product.
+    /// - With neither, nothing: the session builds what its first command needs.
     pub fn lease_prebuild_products(&self, files: &[String], families: &[String]) -> Vec<String> {
         if !families.is_empty() {
             let needs = self.family_prebuilds.get();
@@ -164,17 +235,15 @@ impl TreeConfig {
             return Vec::new();
         }
         let ranks = self.prebuild_ranks(files);
-        let best = ranks.values().copied().min().unwrap_or(2);
-        if best < 2 {
-            self.prebuild
-                .get()
-                .iter()
-                .filter(|product| ranks.get(*product).copied().unwrap_or(2) == best)
-                .cloned()
-                .collect()
-        } else {
-            self.prebuild_order(files)
-        }
+        let mut selected: Vec<String> = self
+            .prebuild
+            .get()
+            .iter()
+            .filter(|product| ranks.get(*product).copied().unwrap_or(3) <= 1)
+            .cloned()
+            .collect();
+        selected.sort_by_key(|product| ranks.get(product).copied().unwrap_or(3));
+        selected
     }
 
     /// The products the idle prebuild of a free tree builds: those that a lease would prebuild
@@ -201,20 +270,45 @@ impl TreeConfig {
         let keep = self.keep.get();
         let wanted = wanted(&keep, files);
         let outputs = self.prebuild_outputs.get();
+        let dirs = self.prebuild_dirs.get();
+        let triggers = self.prebuild_triggers.get();
         self.prebuild
             .get()
             .iter()
             .map(|product| {
-                let rank = match outputs.get(product) {
-                    Some(dirs)
-                        if dirs
-                            .iter()
-                            .any(|dir| dir.contains('/') && wanted.contains(&dir.as_str())) =>
-                    {
-                        0
-                    }
-                    Some(dirs) if dirs.iter().any(|dir| wanted.contains(&dir.as_str())) => 1,
-                    _ => 2,
+                let workspace_local = outputs.get(product).is_some_and(|product_outputs| {
+                    let product_dir = dirs.get(product).map(String::as_str);
+                    product_outputs.iter().any(|dir| {
+                        dir.contains('/')
+                            && (wanted.contains(&dir.as_str())
+                                || product_dir.is_some_and(|workspace| {
+                                    within(dir, workspace)
+                                        && files.iter().any(|file| {
+                                            within(file, workspace) && !within(file, dir)
+                                        })
+                                }))
+                    })
+                });
+                let triggered = !workspace_local
+                    && triggers.get(product).is_some_and(|patterns| {
+                        files.iter().any(|file| {
+                            patterns
+                                .iter()
+                                .any(|pattern| ignite_core::inputs::path_matches(pattern, file))
+                        })
+                    });
+                let rank = if workspace_local {
+                    0
+                } else if triggered {
+                    1
+                } else if outputs.get(product).is_some_and(|product_outputs| {
+                    product_outputs
+                        .iter()
+                        .any(|dir| wanted.contains(&dir.as_str()))
+                }) {
+                    2
+                } else {
+                    3
                 };
                 (product.clone(), rank)
             })
@@ -356,6 +450,8 @@ mod tests {
             prebuild: outputs.keys().cloned().collect::<Vec<_>>().into(),
             compiled_outputs: BTreeSet::from(["out".to_owned()]).into(),
             prebuild_outputs: outputs.into(),
+            prebuild_dirs: BTreeMap::new().into(),
+            prebuild_triggers: BTreeMap::new().into(),
             family_prebuilds: BTreeMap::new().into(),
             outside_reclaim: None.into(),
             checkout_only: false,
@@ -450,6 +546,8 @@ inputs = ["ui/**"]
             prebuild: outputs.keys().cloned().collect::<Vec<_>>().into(),
             compiled_outputs: BTreeSet::from(["target".to_owned()]).into(),
             prebuild_outputs: outputs.into(),
+            prebuild_dirs: BTreeMap::new().into(),
+            prebuild_triggers: BTreeMap::new().into(),
             family_prebuilds: BTreeMap::new().into(),
             outside_reclaim: None.into(),
             checkout_only: false,
@@ -528,6 +626,8 @@ inputs = ["**"]
             landing_trees: 0,
             keep: keep.into(),
             family_prebuilds: TreeConfig::family_prebuilds(&manifest, &prebuild).into(),
+            prebuild_dirs: TreeConfig::prebuild_dirs(&manifest, &prebuild).into(),
+            prebuild_triggers: TreeConfig::prebuild_triggers(&manifest, &prebuild).into(),
             prebuild: prebuild.into(),
             compiled_outputs: BTreeSet::new().into(),
             prebuild_outputs: outputs.into(),
@@ -564,6 +664,114 @@ inputs = ["**"]
         assert_eq!(
             config.lease_prebuild_products(&engine, &[]),
             ["engine-tests"]
+        );
+    }
+
+    #[test]
+    fn shared_root_target_skips_unrelated_leases_and_keeps_forced_and_explicit_checks() {
+        let manifest = ignite_core::manifest::Manifest::from_files(&[(
+            std::path::PathBuf::from("checks.toml"),
+            r#"[product.boundary]
+dir = "ui"
+build = "cargo check -p ui"
+inputs = ["crate-lib:ui"]
+outputs = ["target"]
+[product.engine-tests]
+dir = "engine"
+build = "cargo build -p engine"
+inputs = ["crate-closure"]
+outputs = ["target", "engine/target/debug"]
+[product.headless]
+dir = "ui"
+build = "cargo build -p headless"
+inputs = ["crate-lib:headless"]
+outputs = ["target", "ui/target/debug"]
+[product.python-env]
+build = "uv sync"
+inputs = ["tools/**"]
+outputs = ["tools/.venv"]
+[family.boundary]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+zero_extra_builds_only = true
+zero_extra_builds_always_when = ["engine/crates/protocol/src/*.rs"]
+needs = ["python-env", "boundary"]
+list = "list"
+run = "run {checks}"
+inputs = ["tools/src/ui.py", "engine/crates/protocol/**"]
+[family.engine]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["engine-tests"]
+list = "list"
+run = "run {checks}"
+inputs = ["engine/**"]
+[family.screens]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["headless"]
+list = "list"
+run = "run {checks}"
+inputs = ["ui/**"]
+[family.pytest]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["python-env"]
+list = "list"
+run = "run {checks}"
+inputs = ["tools/**"]"#
+                .to_owned(),
+        )])
+        .unwrap();
+        let config = config(&[]);
+        config.reload(&manifest);
+
+        let tools = [
+            "tools/src/ingest.py".to_owned(),
+            "data/catalog.json".to_owned(),
+        ];
+        assert!(config.lease_prebuild_products(&tools, &[]).is_empty());
+        let kernel = ["engine/crates/kernel/src/lib.rs".to_owned()];
+        assert_eq!(
+            config.lease_prebuild_products(&kernel, &[]),
+            ["engine-tests"]
+        );
+        let protocol_test = ["engine/crates/protocol/tests/timing.rs".to_owned()];
+        assert_eq!(
+            config.lease_prebuild_products(&protocol_test, &[]),
+            ["engine-tests"]
+        );
+        let protocol_src = ["engine/crates/protocol/src/lib.rs".to_owned()];
+        assert_eq!(
+            config.lease_prebuild_products(&protocol_src, &[]),
+            ["engine-tests", "boundary"]
+        );
+        let ui = ["ui/crates/hud/src/lib.rs".to_owned()];
+        assert_eq!(config.lease_prebuild_products(&ui, &[]), ["headless"]);
+        let repair = ["boundary".to_owned()];
+        assert_eq!(
+            config.lease_prebuild_products(&tools, &repair),
+            ["boundary"]
+        );
+        assert!(
+            config
+                .idle_prebuild_products(&[(tools.to_vec(), Vec::new())])
+                .is_empty()
+        );
+        assert_eq!(
+            config.idle_prebuild_products(&[
+                (tools.to_vec(), Vec::new()),
+                (protocol_src.to_vec(), Vec::new()),
+            ]),
+            ["boundary", "engine-tests"]
         );
     }
 

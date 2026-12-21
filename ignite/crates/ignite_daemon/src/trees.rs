@@ -125,6 +125,11 @@ pub struct TreeConfig {
     /// Each prebuild product's output directories, which order a lease's prebuild by the
     /// ticket's files ([`TreeConfig::prebuild_order`]).
     pub prebuild_outputs: Live<BTreeMap<String, Vec<String>>>,
+    /// Each prebuild product's working directory (`product.dir`), when set, so nested
+    /// workspace-local outputs match files in that workspace.
+    pub prebuild_dirs: Live<BTreeMap<String, String>>,
+    /// Forced-path patterns declared by gate families that need each prebuild product.
+    pub prebuild_triggers: Live<BTreeMap<String, Vec<String>>>,
     /// Each family's prebuild products, which a lease for a ticket repairing that family
     /// prebuilds ([`TreeConfig::lease_prebuild_products`]).
     pub family_prebuilds: Live<BTreeMap<String, Vec<String>>>,
@@ -157,6 +162,8 @@ impl TreeConfig {
             landing_trees: derived.landing_trees,
             keep: keep.into(),
             family_prebuilds: Self::family_prebuilds(manifest, &prebuild).into(),
+            prebuild_dirs: Self::prebuild_dirs(manifest, &prebuild).into(),
+            prebuild_triggers: Self::prebuild_triggers(manifest, &prebuild).into(),
             prebuild: prebuild.into(),
             prebuild_outputs: prebuild_outputs.into(),
             compiled_outputs: Self::compiled_outputs(manifest).into(),

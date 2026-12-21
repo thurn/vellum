@@ -161,6 +161,8 @@ impl Fixture {
             prebuild: vec!["bin".to_owned()].into(),
             compiled_outputs: BTreeSet::from(["out".to_owned()]).into(),
             prebuild_outputs: BTreeMap::from([("bin".to_owned(), vec!["out".to_owned()])]).into(),
+            prebuild_dirs: BTreeMap::new().into(),
+            prebuild_triggers: BTreeMap::new().into(),
             family_prebuilds: BTreeMap::new().into(),
         };
         let clock = Arc::new(FakeClock::new(

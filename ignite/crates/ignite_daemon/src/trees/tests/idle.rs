@@ -293,3 +293,150 @@ fn a_prebuild_records_each_build_under_the_lease() {
     assert!((record.cpu_s - 300.0).abs() < f64::EPSILON);
     assert!((record.wall_s - 40.0).abs() < f64::EPSILON);
 }
+
+/// Shared root outputs (such as `target`) do not warm unrelated Cargo products on tools-only
+/// leases or idle prebuilds, while forced-path protocol edits and explicit family repairs still
+/// prebuild the checks their gate will run.
+#[test]
+fn shared_target_idle_and_lease_prebuilds_skip_tools_only_and_keep_protocol_forced_checks() {
+    use ignite_core::protocol::Class;
+
+    let manifest = ignite_core::manifest::Manifest::from_files(&[(
+        std::path::PathBuf::from("checks.toml"),
+        r#"
+[product.boundary]
+dir = "ui"
+build = "cargo check -p ui"
+inputs = ["crate-lib:ui"]
+outputs = ["target"]
+
+[product.engine-tests]
+dir = "engine"
+build = "cargo build -p engine"
+inputs = ["crate-closure"]
+outputs = ["target", "engine/target/debug"]
+
+[product.headless]
+dir = "ui"
+build = "cargo build -p headless"
+inputs = ["crate-lib:headless"]
+outputs = ["target", "ui/target/debug"]
+
+[product.python-env]
+build = "uv sync"
+inputs = ["tools/**"]
+outputs = ["tools/.venv"]
+
+[family.boundary]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+zero_extra_builds_only = true
+zero_extra_builds_always_when = ["engine/crates/protocol/src/*.rs"]
+needs = ["python-env", "boundary"]
+list = "list"
+run = "run {checks}"
+inputs = ["tools/src/ui.py", "engine/crates/protocol/**"]
+
+[family.engine]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["engine-tests"]
+list = "list"
+run = "run {checks}"
+inputs = ["engine/**"]
+
+[family.screens]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["headless"]
+list = "list"
+run = "run {checks}"
+inputs = ["ui/**"]
+
+[family.pytest]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["python-env"]
+list = "list"
+run = "run {checks}"
+inputs = ["tools/**"]
+"#
+        .to_owned(),
+    )])
+    .unwrap();
+
+    let f = Fixture::new(6, 1);
+    f.trees.reload_products(&manifest);
+
+    let tools_files = vec![
+        "tools/src/ingest.py".to_owned(),
+        "data/catalog.json".to_owned(),
+    ];
+    let protocol_files = vec!["engine/crates/protocol/src/lib.rs".to_owned()];
+    let repair_families = vec!["boundary".to_owned()];
+
+    // Idle prebuild with only tools-only ready tickets skips all Cargo products.
+    let tools_ready: Vec<_> = (0..4).map(|_| (tools_files.clone(), Vec::new())).collect();
+    let idle_tools = f.trees.config().idle_prebuild_products(&tools_ready);
+    assert!(idle_tools.is_empty());
+    assert!(
+        f.trees
+            .start_idle_prebuild(&f.tip(), &idle_tools)
+            .unwrap()
+            .is_none()
+    );
+    assert!(f.builds.requests().is_empty());
+
+    // Synthetic 6-ticket workload: 4 tools-only leases, 1 protocol edit, 1 explicit repair.
+    let workload = [
+        ("T.1", tools_files.as_slice(), &[][..]),
+        ("T.2", tools_files.as_slice(), &[][..]),
+        ("T.3", tools_files.as_slice(), &[][..]),
+        ("T.4", tools_files.as_slice(), &[][..]),
+        ("T.5", protocol_files.as_slice(), &[][..]),
+        ("T.6", tools_files.as_slice(), repair_families.as_slice()),
+    ];
+    let mut lease_products: Vec<(String, Vec<String>)> = Vec::new();
+    for (ticket, files, families) in workload {
+        let lease = f.lease(ticket, false);
+        let products = f.trees.config().lease_prebuild_products(files, families);
+        assert!(
+            f.trees
+                .build(&lease.tree, &f.tip(), &products, Class::Agent)
+        );
+        lease_products.push((ticket.to_owned(), products));
+    }
+
+    assert_eq!(
+        lease_products,
+        [
+            ("T.1".to_owned(), Vec::<String>::new()),
+            ("T.2".to_owned(), Vec::<String>::new()),
+            ("T.3".to_owned(), Vec::<String>::new()),
+            ("T.4".to_owned(), Vec::<String>::new()),
+            (
+                "T.5".to_owned(),
+                vec!["engine-tests".to_owned(), "boundary".to_owned()]
+            ),
+            ("T.6".to_owned(), vec!["boundary".to_owned()]),
+        ]
+    );
+
+    // Every tools-only lease made 0 speculative Cargo calls; the protocol edit warmed both
+    // `engine-tests` and forced `boundary`; the explicit repair warmed `boundary`.
+    let built: Vec<String> = f
+        .builds
+        .requests()
+        .into_iter()
+        .map(|(_, product, _)| product)
+        .collect();
+    assert_eq!(built, ["engine-tests", "boundary", "boundary"]);
+}
