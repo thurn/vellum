@@ -128,7 +128,7 @@ pub(super) fn isolated(test: &str) -> bool {
 }
 
 /// As `isolated`, with the environment variables `env` set in the child process.
-fn isolated_with(test: &str, env: &[(&str, &str)]) -> bool {
+pub(super) fn isolated_with(test: &str, env: &[(&str, &str)]) -> bool {
     const CHILD: &str = "VELLUM_CLOSE_TEST_CHILD";
     if std::env::var_os(CHILD).is_some() {
         return true;

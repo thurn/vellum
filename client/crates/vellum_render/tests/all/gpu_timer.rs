@@ -50,7 +50,9 @@ fn metal_samples_only_the_passes_drawn_in_this_frame() {
     for (frame, passes) in [
         (&effects, &[Shadow, Main, Bloom, PanelBlur, FlatLayer][..]),
         (&menu, &[Shadow, Main, FlatLayer, Menu][..]),
-        (&plain, &[Shadow, Main][..]),
+        // The plain scene holds still between the menu sample and its own.
+        // Its first draw fills the shadow map and the sampled draw reuses it.
+        (&plain, &[Main][..]),
     ] {
         loop {
             tick += 1;

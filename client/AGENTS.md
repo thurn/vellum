@@ -34,18 +34,11 @@ draws the same frames, and an animation-only frame allocates nothing.
 
 ## Building and testing
 
-The engine and the client are one Cargo workspace, whose manifest and lock file
-are the repository's `Cargo.toml` and `Cargo.lock`. Run Cargo for the client
-from inside `client/`. `client/.cargo/config.toml` puts the client's binaries in
-`client/target` and its compiled units in the shared build directory `target/`
-at the repository root, where the engine's builds put theirs, so the client's
-build reuses every engine crate the engine's builds compiled. The client's
-commands select only the client's packages (`workspace.CLIENT_SCOPE` in
-`tools/src/vellum_tools/workspace.py`). Use `just client cargo check -p <crate>`
-to type-check, and `just client cargo-test -p <crate>` to build and run a
-crate's tests. Tests, the recorder and the gate share a build in Cargo's test
-profile. Use these commands to reuse it. Avoid `just client cargo build` and
-`cargo run`, which compile a separate profile.
+The engine and client share the root Cargo workspace and build directory. Run
+Cargo for the client from `client/`. Use `just client cargo check -p <crate>`
+to type-check and `just client cargo-test -p <crate>` to run tests. The tests,
+recorder and gate share Cargo's test profile. `just client cargo build` and
+`cargo run` compile a separate profile.
 
 Put integration tests in `tests/all/main.rs` with one module per file. Use
 `app_client_tests` for tests of the assembled client and `vellum_inspect_tests`
@@ -92,19 +85,15 @@ release. Use `just client live` or `vl console` with debug or release desktop
 apps. `just crash-check` crashes the release app and checks its Sentry event; it
 needs `sentry-cli` and `sentry_*` secrets, and is run by hand.
 
-For phone host changes, `just ios-smoke` and `just android-smoke` replay a
-recording headlessly and save a screenshot and frame log under
-`$VELLUM_CACHE/b3d/phone`. Use the documented touch and lifecycle options for
-host input and suspend or resume, and
-`just ios-smoke --game legacy-jeskai-control` or `--game forgetful-fish` to play
-a whole seeded game of that deck against the AI. The Android smoke's cards show
-Vellum's frame without scans, because the emulator cannot reach Scryfall, and it
-fails when the text still lacks glyphs after the recording ends. Install on a
-paired iPhone or iPad with `just ios-device --user-asked` only when the user
-asks. When both are paired, `--iphone` or `--ipad` picks the target; without
-either, the first paired device that `devicectl` lists gets it.
-`just mobile-bugs` pulls the bug reports the phone smokes saved into the
-desktop's bugs folder, and `--device` also pulls from a paired iPhone.
+Use `just ios-smoke` or `just android-smoke` for a headless replay with a
+screenshot and frame log under `$VELLUM_CACHE/b3d/phone`. Their touch and
+lifecycle options exercise host input and suspend or resume. iOS also plays a
+seeded game against the AI with `--game legacy-jeskai-control` or
+`--game forgetful-fish`. Android smoke has no Scryfall scans and fails if the
+replay ends with missing glyphs. Install with `just ios-device --user-asked`
+only when the user asks. Use `--iphone` or `--ipad` to select a paired device.
+`just mobile-bugs` pulls smoke reports into the desktop bugs folder.
+Pass `--device` to also pull reports from a paired iPhone.
 
 ## More than two players
 
@@ -142,7 +131,18 @@ that marks a land shows a button opening the row's viewer, where it is pressed
 (`game_hud/src/prompts/bar/lands.rs`). A card's press area adds up to 3 points
 (`kit_scene::hit::PRESS_MARGIN`), so a 36-point card is pressed over 40.
 
-## Frame budgets
+## Graphics and frame budgets
+
+[`lighting.json`](../data/client/lighting.json)'s `enhanced.mobile` profile uses
+2× MSAA, 1024-pixel shadow maps, quarter-resolution bloom with five taps and
+85% 3D scale. Flat UI renders at native resolution. Mobile `Automatic` probes
+this profile at startup and drops to `Baseline` on serious or critical heat.
+
+The `frames.jsonl` summary and PostHog's `frames_summary` and `game_finished`
+events report p50, p95 and p99 for `client_ms` (client CPU work), `waited_ms`
+(drawable wait), `encoded_ms` (encoding, submission and presentation on the
+CPU) and `gpu_ms` (the sum of measured GPU pass durations). With GPU timestamp
+samples, `gpu_passes_ms` maps each sampled pass to its p50 and p95.
 
 `just client gate` checks native work against per-board budgets. `--counts`
 checks Callgrind instruction counts and `--gpu` checks shading and draw work.
