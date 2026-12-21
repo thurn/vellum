@@ -21,7 +21,15 @@ impl super::Client {
     /// the cards still showing during the transition as well as the arriving view.
     pub(super) fn placement_scene(&self) -> Option<PlacementScene> {
         let profile = self.show.table().profile();
-        profile.data().hud.floating_prompt?;
+        let reveal_pick = self
+            .features
+            .prompts
+            .answerable_prompt()
+            .and_then(Piles::of)
+            .is_some_and(Piles::is_reveal_pick);
+        if profile.data().hud.floating_prompt.is_none() && !reveal_pick {
+            return None;
+        }
         let mut layout = PlacementScene::default();
         if self.probe.is_some() {
             layout.record();

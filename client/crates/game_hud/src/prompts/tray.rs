@@ -105,7 +105,8 @@ impl Kind {
 }
 
 impl<'a> Piles<'a> {
-    pub(super) fn is_reveal_pick(self) -> bool {
+    #[must_use]
+    pub fn is_reveal_pick(self) -> bool {
         self.kind == Kind::RevealPick
     }
 

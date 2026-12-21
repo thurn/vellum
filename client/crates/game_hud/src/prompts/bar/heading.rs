@@ -12,7 +12,7 @@ use vellum_protocol::script::Subject;
 
 use super::view::{subtitle, turn_action};
 use super::{Controls, Message, captioned_dock, dock_sized};
-use crate::hud::{HudIn, players::face_centre};
+use crate::hud::{HudIn, placement_scene::Group, players::face_centre};
 use crate::prompts::bar_buttons;
 use game_table::words::Words;
 use kit_base::data::profiles::{Heading, SlotName};
@@ -394,11 +394,42 @@ pub(super) fn reveal_bar(prompt: &PromptView, asks: &str, input: &HudIn) -> Elem
         actions,
     );
     // A look that takes up to several cards counts the picks in the lower-right
-    // dock (nBj2ikeYCtk 0:06.5, 4:02.5). Other browsers center the controls.
-    if prompt.is(Purpose::Look)
-        && matches!(prompt.body, ShapeBody::Pick { least: 0, most, .. } if most > 1)
-    {
+    // dock (nBj2ikeYCtk 0:06.5, 4:02.5). Other browsers center the controls, or
+    // stack them in that dock when a crowded hand rises under the centered row
+    // (the viewer's phase stops leave no room to raise the buttons above it).
+    let look_docked = prompt.is(Purpose::Look)
+        && matches!(prompt.body, ShapeBody::Pick { least: 0, most, .. } if most > 1);
+    let covers_hand = !look_docked
+        && input.placement_scene.is_some_and(|scene| {
+            let Some(Anchor::Point(point, _)) = actions.anchor else {
+                return false;
+            };
+            let bottom = point.y + size::BUTTON_HEIGHT / 2.0;
+            scene
+                .group(Group::Hand)
+                .into_iter()
+                .any(|card| card.y - space::S < bottom)
+        });
+    if look_docked {
         actions.anchor = Some(Anchor::Point(dock_corner(input), Vec2::ONE));
+    } else if covers_hand {
+        let buttons: Vec<&PromptButton> = bar_buttons(prompt).collect();
+        let foot = buttons
+            .iter()
+            .copied()
+            .find(|b| b.id == ButtonId::Confirm)
+            .or_else(|| buttons.iter().copied().find(|b| b.primary));
+        let face = |b: &PromptButton| dock_sized(action_button(b, input.words, false));
+        let others: Vec<Element> = buttons
+            .iter()
+            .copied()
+            .filter(|b| foot.is_none_or(|f| f.id != b.id))
+            .rev()
+            .map(face)
+            .collect();
+        let mut dock = captioned_dock().children(others).children(foot.map(face));
+        dock.anchor = Some(Anchor::Point(dock_corner(input), Vec2::ONE));
+        actions = dock;
     }
     // The prompt inserts its shade into this holder. Leave the shade below the HUD.
     holder()

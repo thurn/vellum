@@ -1918,5 +1918,10 @@
     "seed": 20867148133962920,
     "deck": "legacy-doomsday",
     "seat": 0
+  },
+  {
+    "seed": 20867148133966481,
+    "deck": "legacy-lands",
+    "seat": 1
   }
 ]
