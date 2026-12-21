@@ -281,7 +281,7 @@ pub fn overview(card: Card, demo: &Demo, input: &Inputs) -> Element {
             Topic::Motion,
             Msg::screen_amethyst_motion_summary(),
             row().wrap(true).gap(space::S).shrink(0.0).children(
-                ["5∶7 card", "40 pt target", "72 ms press", "144 ms settle"].map(pill_tag),
+                ["5:7 card", "40 pt target", "72 ms press", "144 ms settle"].map(pill_tag),
             ),
         ))
 }

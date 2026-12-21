@@ -7,12 +7,12 @@ use std::path::{Path, PathBuf};
 use kit_text::text::fonts::ALL;
 use swash::FontRef;
 
-fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
+fn sources(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
         if path.is_dir() {
-            sources(&path, out);
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            sources(&path, extension, out);
+        } else if path.extension().is_some_and(|ext| ext == extension) {
             out.push(path);
         }
     }
@@ -31,17 +31,27 @@ fn scene_literals_have_a_glyph() {
     for crate_name in ["app_screens", "game_hud", "game_play", "kit_ui"] {
         let directory = format!("client/crates/{crate_name}/src");
         vellum_test_files::read_dir(&directory).unwrap();
-        sources(&root.join(directory), &mut files);
+        sources(&root.join(directory), "rs", &mut files);
     }
+    let words_directory = "data/words/en-US";
+    vellum_test_files::read_dir(words_directory).unwrap();
+    sources(&root.join(words_directory), "ftl", &mut files);
     let mut missing = Vec::new();
     for path in files {
+        let is_ftl = path.extension().is_some_and(|ext| ext == "ftl");
         for (number, line) in fs::read_to_string(&path).unwrap().lines().enumerate() {
-            // Comments may use any character; only code draws.
+            // Comments may use any character; only code and message text draw.
             let code = line.trim_start();
-            if code.starts_with("//") {
+            let comment = if is_ftl { "#" } else { "//" };
+            if code.starts_with(comment) {
                 continue;
             }
-            for character in code.split("//").next().unwrap().chars() {
+            let text = if is_ftl {
+                code
+            } else {
+                code.split("//").next().unwrap()
+            };
+            for character in text.chars() {
                 if character.is_ascii() || character.is_whitespace() {
                     continue;
                 }
