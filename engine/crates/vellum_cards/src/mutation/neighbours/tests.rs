@@ -180,7 +180,7 @@ fn the_upkeep_player_and_damage_recipient_change_independently() {
     let def = card("Copper Tablet");
     let found = unmutated(def);
     assert!(
-        found.iter().any(|line| line.ends_with("Subject::A")),
+        !found.contains(&"ability 0, trigger: Subject::A".to_owned()),
         "{found:?}"
     );
     let changes = mutants(def);
