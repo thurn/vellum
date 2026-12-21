@@ -423,6 +423,8 @@ pub struct Night {
     pub executed_s: f64,
     /// Runs that ended with a result.
     pub batches: i64,
+    /// Runs whose result was a pass.
+    pub passed: i64,
     /// Runs whose result was a failure.
     pub failed: i64,
     /// Runs that ended without a result, and the CPU seconds they used.
@@ -447,15 +449,37 @@ impl Night {
 
     /// The exact verdict, in words a later night's worker can compare.
     pub fn verdict(&self) -> String {
-        match (self.matrix, self.is_short()) {
-            (true, false) => "matrix passed".to_owned(),
-            (true, true) => "matrix shortfall: no run ended with a result".to_owned(),
-            (false, false) => "exploration complete".to_owned(),
-            (false, true) => format!(
+        if self.matrix {
+            return if self.batches == 0 {
+                "matrix shortfall: no run ended with a result".to_owned()
+            } else if self.passed == 0 && self.failed > 0 {
+                let word = if self.failed == 1 {
+                    "result"
+                } else {
+                    "results"
+                };
+                format!("matrix failed: {} failed {word}", self.failed)
+            } else if self.failed > 0 {
+                let word = if self.failed == 1 {
+                    "result"
+                } else {
+                    "results"
+                };
+                format!("matrix passed after {} failed {word}", self.failed)
+            } else if self.passed > 0 {
+                "matrix passed".to_owned()
+            } else {
+                "matrix incomplete: no run passed or failed".to_owned()
+            };
+        }
+        if self.is_short() {
+            format!(
                 "exploration shortfall: {:.0} CPU seconds left unexecuted, more than one \
                  batch's {BATCH_S:.0}",
                 self.limit_s - self.executed_s
-            ),
+            )
+        } else {
+            "exploration complete".to_owned()
         }
     }
 }
@@ -468,6 +492,7 @@ pub fn expired(conn: &Connection, now: Timestamp) -> Result<Vec<Night>> {
         "SELECT n.night,n.family,n.commit_sha,n.matrix,n.ticket,n.limit_s,n.spent_s,
             total(CASE WHEN r.outcome IS NOT NULL THEN r.cpu_s END),
             count(r.outcome),
+            count(CASE WHEN r.outcome='pass' THEN 1 END),
             count(CASE WHEN r.outcome='fail' THEN 1 END),
             count(r.id)-count(r.outcome),
             total(CASE WHEN r.outcome IS NULL THEN r.cpu_s END)
@@ -488,9 +513,10 @@ pub fn expired(conn: &Connection, now: Timestamp) -> Result<Vec<Night>> {
                 spent_s: r.get(6)?,
                 executed_s: r.get(7)?,
                 batches: r.get(8)?,
-                failed: r.get(9)?,
-                empty: r.get(10)?,
-                empty_s: r.get(11)?,
+                passed: r.get(9)?,
+                failed: r.get(10)?,
+                empty: r.get(11)?,
+                empty_s: r.get(12)?,
             })
         },
     )?;

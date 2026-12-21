@@ -124,6 +124,69 @@ fn a_matrix_whose_runs_all_lacked_a_result_is_short() {
         all[0].verdict(),
         "matrix shortfall: no run ended with a result"
     );
+    assert!(all[0].is_short());
+}
+
+#[test]
+fn matrix_verdicts_distinguish_failure_shortfall_pass_and_recovery() {
+    let db = open_in_memory().unwrap();
+    night(
+        &db,
+        "failed",
+        true,
+        7200.,
+        Some("W1"),
+        &[(7631., Some("fail"))],
+    );
+    night(&db, "missing", true, 7200., Some("W2"), &[]);
+    night(
+        &db,
+        "passed",
+        true,
+        7200.,
+        Some("W3"),
+        &[(315., Some("pass"))],
+    );
+    night(
+        &db,
+        "recovered",
+        true,
+        7200.,
+        Some("W4"),
+        &[(400., Some("fail")), (315., Some("pass"))],
+    );
+    let all = nightly::expired(&db, at()).unwrap();
+    let verdicts: Vec<_> = all
+        .iter()
+        .map(|n| (n.family.as_str(), n.verdict()))
+        .collect();
+    assert_eq!(
+        verdicts,
+        [
+            ("failed", "matrix failed: 1 failed result".to_owned()),
+            (
+                "missing",
+                "matrix shortfall: no run ended with a result".to_owned()
+            ),
+            ("passed", "matrix passed".to_owned()),
+            (
+                "recovered",
+                "matrix passed after 1 failed result".to_owned()
+            ),
+        ]
+    );
+    assert!((all[0].spent_s - 7631.).abs() < 1e-8);
+    assert!((all[0].executed_s - 7631.).abs() < 1e-8);
+    assert_eq!((all[0].batches, all[0].passed, all[0].failed), (1, 0, 1));
+    assert!((all[3].spent_s - 715.).abs() < 1e-8);
+    assert!((all[3].executed_s - 715.).abs() < 1e-8);
+    assert_eq!((all[3].batches, all[3].passed, all[3].failed), (2, 1, 1));
+    let short: Vec<_> = nightly::shortfalls(&db, at())
+        .unwrap()
+        .into_iter()
+        .map(|n| n.family)
+        .collect();
+    assert_eq!(short, ["missing"]);
 }
 
 /// A family whose checks hold a shared resource runs one command at a time, so one session

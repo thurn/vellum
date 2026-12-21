@@ -717,3 +717,95 @@ fn a_finding_that_passes_at_the_newer_commit_files_nothing_and_is_recorded() {
         1
     );
 }
+
+#[test]
+fn matrix_verdicts_distinguish_failure_shortfall_and_recovery_without_extra_filing() {
+    let now = start().now();
+    let mut db = hub::open_in_memory().unwrap();
+    let commit = "a".repeat(40);
+    let expires = now.plus_seconds(-3600.).to_string();
+    let cases = [
+        ("oracle-failed", vec![(7631., Some("fail"))]),
+        ("oracle-empty", vec![]),
+        ("oracle-passed", vec![(315., Some("pass"))]),
+        (
+            "oracle-recovered",
+            vec![(400., Some("fail")), (315., Some("pass"))],
+        ),
+    ];
+    let mut ids = BTreeMap::new();
+    for (family, runs) in &cases {
+        let id = apply(
+            &mut db,
+            vec![Operation::Create {
+                fields: TicketFields {
+                    title: Some(format!("Nightly {family}")),
+                    ..TicketFields::default()
+                },
+                parent: None,
+                deps: Vec::new(),
+                request_key: None,
+            }],
+            now,
+        )
+        .remove(0);
+        let spent: f64 = runs.iter().map(|r| r.0).sum();
+        db.execute(
+            "INSERT INTO audit_nights(night,family,commit_sha,expires,ticket,limit_s,spent_s,matrix)
+             VALUES ('2026-12-20',?1,?2,?3,?4,7200.,?5,1)",
+            rusqlite::params![family, commit, expires, id, spent],
+        )
+        .unwrap();
+        for (cpu_s, outcome) in runs {
+            db.execute(
+                "INSERT INTO audit_runs(machine,assigned_at,commit_sha,lane,family,ticket,finished_at,cpu_s,outcome)
+                 VALUES ('m','x',?1,0,?2,?3,'y',?4,?5)",
+                rusqlite::params![commit, family, id, cpu_s, outcome],
+            )
+            .unwrap();
+        }
+        ids.insert(*family, id);
+    }
+
+    let repairs = super::shortfalls(&mut db, now).unwrap();
+    assert_eq!(repairs.len(), 1);
+    assert!(
+        super::shortfalls(&mut db, now.plus_seconds(60.))
+            .unwrap()
+            .is_empty()
+    );
+
+    let comment = |family: &str| {
+        let rows = tickets::comments(&db, &ids[family]).unwrap();
+        assert_eq!(rows.len(), 1);
+        rows[0].text.clone()
+    };
+    let failed = comment("oracle-failed");
+    assert!(failed.contains("charged: 7631 CPU seconds"));
+    assert!(failed.contains("with outcomes: 7631 CPU seconds in 1 batches"));
+    assert!(failed.contains("failed results: 1"));
+    assert!(failed.contains("missing results: 0 runs, 0 CPU seconds"));
+    assert!(failed.contains("verdict: matrix failed: 1 failed result"));
+    assert!(!failed.contains("verdict: matrix passed"));
+
+    let empty = comment("oracle-empty");
+    assert!(empty.contains("verdict: matrix shortfall: no run ended with a result"));
+
+    let passed = comment("oracle-passed");
+    assert!(passed.contains("failed results: 0"));
+    assert!(
+        passed.contains("verdict: matrix passed\n") || passed.ends_with("verdict: matrix passed")
+    );
+
+    let recovered = comment("oracle-recovered");
+    assert!(recovered.contains("charged: 715 CPU seconds"));
+    assert!(recovered.contains("with outcomes: 715 CPU seconds in 2 batches"));
+    assert!(recovered.contains("failed results: 1"));
+    assert!(recovered.contains("verdict: matrix passed after 1 failed result"));
+
+    let repair = ticket(&db, &repairs[0]);
+    assert!(repair.body.contains(&ids["oracle-empty"]));
+    assert!(!repair.body.contains(&ids["oracle-failed"]));
+    assert!(!repair.body.contains(&ids["oracle-passed"]));
+    assert!(!repair.body.contains(&ids["oracle-recovered"]));
+}
