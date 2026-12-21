@@ -91,7 +91,7 @@ fn the_page_has_its_navigation_entry_window_control_and_every_section() {
         page.contains("href=\"/checks?days=7\" aria-current=\"true\">7 days</a>"),
         "{page}"
     );
-    assert!(page.contains("href=\"/checks?days=30\">30 days</a>"));
+    assert!(page.contains("href=\"/checks?days=14\">14 days</a>"));
     assert!(
         text(&conn, "/fleet", &[]).contains("href=\"/checks\">Checks</a>"),
         "every page's navigation links it"
@@ -99,17 +99,17 @@ fn the_page_has_its_navigation_entry_window_control_and_every_section() {
 }
 
 #[test]
-fn the_window_is_one_seven_or_thirty_days_and_keeps_other_parameters() {
+fn the_window_is_one_seven_or_fourteen_days_and_keeps_other_parameters() {
     let now = Timestamp::parse(NOW).unwrap();
-    assert_eq!(Window::parse(Some("30"), now).days, 30);
+    assert_eq!(Window::parse(Some("14"), now).days, 14);
     assert_eq!(Window::parse(Some("1"), now).since_day, "2026-12-08");
-    for other in [None, Some("3"), Some("x"), Some("-1")] {
+    for other in [None, Some("30"), Some("3"), Some("x"), Some("-1")] {
         assert_eq!(Window::parse(other, now).days, 7, "{other:?}");
     }
     let conn = hub::open_in_memory().unwrap();
-    let page = text(&conn, "/checks", &[("days", "30"), ("sort", "cost")]);
-    assert!(page.contains("Nov 9 – Dec 9"), "{page}");
-    assert!(page.contains("data-include=\"/checks/part/slow?days=30\""));
+    let page = text(&conn, "/checks", &[("days", "14"), ("sort", "cost")]);
+    assert!(page.contains("Nov 25 – Dec 9"), "{page}");
+    assert!(page.contains("data-include=\"/checks/part/slow?days=14\""));
     assert!(
         page.contains("href=\"/checks?sort=cost&amp;days=1\">24 h</a>"),
         "{page}"
@@ -142,7 +142,7 @@ mod report;
 
 /// Five families over the week to `NOW`: `alpha` finds most bugs, `bravo` spends 20 core-hours
 /// a week and finds none, `charlie` is cheap per bug, `delta` is dear per bug, and `echo` has
-/// not run in 30 days.
+/// not run in 14 days.
 fn seed_inventory(conn: &Connection) {
     let families = [
         ("alpha", 2, 144_000.0, 10, 3),
@@ -161,13 +161,17 @@ fn seed_inventory(conn: &Connection) {
                 [&name, family],
             )
             .unwrap();
-            if family != "echo" {
-                conn.execute(
-                    "INSERT INTO check_run_days VALUES ('2026-12-08', ?1, 'gate', 4, 0, 1.0)",
-                    [&name],
-                )
-                .unwrap();
-            }
+            // Even before upkeep deletes an old row, it cannot make a family look active.
+            let day = if family == "echo" {
+                "2026-11-24"
+            } else {
+                "2026-12-08"
+            };
+            conn.execute(
+                "INSERT INTO check_run_days VALUES (?1, ?2, 'gate', 4, 0, 1.0)",
+                [day, &name],
+            )
+            .unwrap();
         }
         if cpu_s > 0.0 {
             conn.execute(
@@ -232,7 +236,7 @@ fn the_inventory_headline_counts_families_that_find_bugs_and_those_that_find_non
     );
     assert!(part.contains("<td class=\"c-num\">4.0</td></tr>"), "{part}");
     // Only the family with checks and no runs carries the chip.
-    assert_eq!(part.matches("no runs in 30 days").count(), 1, "{part}");
+    assert_eq!(part.matches("no runs in 14 days").count(), 1, "{part}");
     assert!(
         part.contains("<td class=\"c-num\">3</td>"),
         "alpha's no-fix-needed count"
@@ -644,9 +648,9 @@ fn the_flaky_section_counts_checks_when_no_family_dominates() {
         [],
     )
     .unwrap();
-    let page = text(&conn, "/checks/part/flaky", &[("days", "30")]);
+    let page = text(&conn, "/checks/part/flaky", &[("days", "14")]);
     assert!(
-        page.contains("2 checks gave flaky results in the last 30 days"),
+        page.contains("2 checks gave flaky results in the last 14 days"),
         "{page}"
     );
     assert!(

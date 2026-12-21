@@ -27,6 +27,8 @@ pub(super) const LEFT_OUT: &[&str] = &[
     // Check listings of each family, and their texts; daemons publish them again.
     "listings",
     "listing_texts",
+    // Daily run and failure counts start over after a restore.
+    "check_run_days",
     // Per-area run counts, per-check costs, tip family costs and compile measurements, which
     // selection and scheduling learn again from new runs.
     "check_stats",

@@ -6012,11 +6012,14 @@ listener shows no edit controls and refuses every write.
   other change.
 
 The hub backs up its database hourly and exports tickets daily. A snapshot
-copies the whole schema but leaves the caches and measurements empty, since the
-hub refills them from new reports: cached check results, efficiency rows, check
-listings, check statistics and costs, tip costs, compile units, machine samples
-and transcript lines. On jarvis that cut a snapshot from 15 GB to under 0.5 GB
-before compression. Upkeep removes abandoned staging directories before writing
+copies the whole schema but leaves out cached check results, efficiency rows,
+check listings, daily run and failure counts, check statistics and costs, tip
+costs, compile units, machine samples and transcript lines. Daily counts start
+over after a restore. The hub keeps 14 days of those counts and the three newest
+listings per family per machine. Snapshots keep release train evidence because
+earlier failures can still require a check to run in a later generation.
+
+Upkeep removes abandoned staging directories before writing
 backups. A snapshot needs room on the backup volume for the raw copy and the
 archive, with 4 GiB of headroom for live writes. The hub keeps the newest 6
 snapshots and the newest of each day for 7 days when space permits. To fit the

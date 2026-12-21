@@ -1,8 +1,8 @@
 //! The replay evidence of each confirmed product repair, kept when the repair is recorded.
 //!
 //! `ignite gate replay` judges a repair by the check's exact first failure, the stage that ran
-//! it (the control stage) and the check's runs in the 30 days before it. Those come from the
-//! `results` cache, which upkeep prunes within days, and from `check_run_days`, kept 35 days.
+//! it (the control stage) and the check's runs in the 14 days before it. Those come from the
+//! `results` cache, which upkeep prunes within days, and from `check_run_days`, kept for 14 days.
 //! Computed only at replay time, most repairs older than a few days had no exact failure and an
 //! unknown control stage. A row here keeps them for [`KEEP_DAYS`], and nothing that prunes the
 //! caches deletes it.
@@ -18,7 +18,7 @@ use super::results::parse;
 use crate::Result;
 
 /// How long a repair's evidence is kept after the repair was recorded. Twice the 30-day window
-/// that the check pages and replay quality report read.
+/// that the replay quality report reads.
 pub const KEEP_DAYS: f64 = 60.0;
 
 /// What a replay reads for one repair.
@@ -93,7 +93,7 @@ impl Reader {
 /// Keeps the evidence of every product repair recorded by close `close_seq` of `ticket`. Runs in
 /// the transaction that records the close, after its fix outcomes are written.
 ///
-/// Ranking the prior window reads a month of the check's family in `check_run_days`. That
+/// Ranking the prior window reads two weeks of the check's family in `check_run_days`. That
 /// happens only for a close with a product repair, a few a day.
 pub(super) fn preserve(conn: &Connection, ticket: &str, close_seq: i64) -> Result<()> {
     let fixes = replay::fixes(

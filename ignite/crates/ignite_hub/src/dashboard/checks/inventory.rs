@@ -67,9 +67,6 @@ const CHEAP_PER_BUG: f64 = 2.0;
 /// Core-hours per bug over this is red.
 const DEAR_PER_BUG: f64 = 20.0;
 
-/// The longest window the page offers, in days, which "no runs" looks back over.
-const LONGEST_DAYS: f64 = 30.0;
-
 /// One family's row of the table, over a window.
 #[derive(Clone, Debug)]
 pub struct FamilyRow {
@@ -88,8 +85,8 @@ pub struct FamilyRow {
     pub bugs: u64,
     /// Those closed with no change to product code.
     pub none: u64,
-    /// It has checks, and none of them ran in the last 30 days.
-    pub idle_30_days: bool,
+    /// It has checks, and none of them ran in the last 14 days.
+    pub idle_14_days: bool,
 }
 
 impl FamilyRow {
@@ -160,10 +157,10 @@ pub fn family_rows(
     let bugs = outcome("product")?;
     let none = outcome("none")?;
     let stages = check_run_days::by_family(conn, &window.since_day)?;
-    let month = if window.days >= 30 {
+    let history = if window.days >= check_run_days::KEEP_DAYS {
         None
     } else {
-        let since_day = now.plus_seconds(-LONGEST_DAYS * 86_400.0).day();
+        let since_day = check_run_days::first_day(now);
         Some(check_run_days::by_family(conn, &since_day)?)
     };
     let weeks = f64::from(window.days) / 7.0;
@@ -177,9 +174,12 @@ pub fn family_rows(
             let family = stages.family.clone();
             let ran = |s: &FamilyStages| s.stages.iter().sum::<u64>() + s.unknown;
             let checks = ran(&stages) + stages.not_run;
-            let in_month = match &month {
+            let in_history = match &history {
                 None => &stages,
-                Some(month) => month.iter().find(|m| m.family == family).unwrap_or(&stages),
+                Some(history) => history
+                    .iter()
+                    .find(|m| m.family == family)
+                    .unwrap_or(&stages),
             };
             let core_h = (cpu.get(&family).copied().unwrap_or_default()
                 + builds.get(&family).copied().unwrap_or_default())
@@ -191,7 +191,7 @@ pub fn family_rows(
                 flaky: count(&flaky, &family),
                 bugs: count(&bugs, &family),
                 none: count(&none, &family),
-                idle_30_days: checks > 0 && ran(in_month) == 0,
+                idle_14_days: checks > 0 && ran(in_history) == 0,
                 family,
                 stages,
             }
@@ -393,8 +393,8 @@ fn render(
         .iter()
         .enumerate()
         .map(|(i, row)| {
-            let chip = if row.idle_30_days {
-                c::chip("no runs in 30 days", Tone::Muted, None)
+            let chip = if row.idle_14_days {
+                c::chip("no runs in 14 days", Tone::Muted, None)
             } else {
                 String::new()
             };

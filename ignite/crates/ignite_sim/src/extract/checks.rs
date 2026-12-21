@@ -93,7 +93,9 @@ pub(super) fn states(src: &Source<'_>) -> Result<Vec<CheckState>, SnapshotError>
 pub(super) fn days(src: &Source<'_>) -> Result<Vec<CheckDay>, SnapshotError> {
     // The rows are whole UTC days, so the first and last day count whole though the window
     // starts and ends within them.
-    let (first, last) = (src.args.warmup_from.day(), src.args.to.day());
+    // Only daily counts have the hub's 14-day limit. Other tables cover the full warm-up.
+    let oldest = src.args.to.plus_seconds(-14.0 * 86_400.0);
+    let (first, last) = (src.args.warmup_from.max(oldest).day(), src.args.to.day());
     src.all(
         "SELECT day, check_name, stage, runs, failures, cpu_s FROM check_run_days
          WHERE day >= ?1 AND day <= ?2 ORDER BY day, check_name, stage",

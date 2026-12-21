@@ -12,7 +12,7 @@ fn time(text: &str) -> Timestamp {
     text.parse().unwrap()
 }
 
-/// What upkeep deletes within 35 days: every cached result and every day of run counts.
+/// Simulate upkeep after the result cache and daily run counts have expired.
 fn prune_caches(db: &Connection) {
     db.execute_batch("DELETE FROM results; DELETE FROM records; DELETE FROM check_run_days;")
         .unwrap();

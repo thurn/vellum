@@ -171,7 +171,7 @@ fn a_check_counts_under_the_strictest_stage_it_ran_in_during_the_window() {
 }
 
 #[test]
-fn rows_older_than_35_days_are_pruned() {
+fn rows_older_than_14_days_are_pruned() {
     let mut conn = hub::open_in_memory().unwrap();
     store(
         &mut conn,
@@ -195,17 +195,28 @@ fn rows_older_than_35_days_are_pruned() {
             Some(RunStage::Gate),
         )],
     );
-    // 35 days after 2026-11-01 at noon is 2026-12-06 at noon.
-    let now: Timestamp = "2026-12-06T13:00:00.000Z".parse().unwrap();
-    assert_eq!(prune(&conn, now).unwrap(), 0);
-    let now: Timestamp = "2026-12-07T13:00:00.000Z".parse().unwrap();
-    assert_eq!(prune(&conn, now).unwrap(), 1);
+    assert_eq!(prune(&conn, at(15)).unwrap(), 0);
+    assert_eq!(prune(&conn, at(16)).unwrap(), 1);
     let left = by_check(&conn, "rust", "2026-10-01").unwrap();
     assert_eq!(left[0].stages, vec![runs(Some(RunStage::Gate), 1, 0, 1.5)]);
 }
 
 #[test]
-fn discovery_includes_nightly_and_daytime_failures_for_the_last_thirty_days() {
+fn prune_spreads_one_expired_day_over_multiple_passes() {
+    let conn = hub::open_in_memory().unwrap();
+    conn.execute(
+        "WITH RECURSIVE checks(n) AS (VALUES (0) UNION ALL SELECT n+1 FROM checks WHERE n < ?1)
+         INSERT INTO check_run_days SELECT '2026-11-01', 'unit:' || n, 'gate', 1, 0, 1 FROM checks",
+        [DELETE_BATCH],
+    )
+    .unwrap();
+    assert_eq!(prune(&conn, at(16)).unwrap(), DELETE_BATCH as u64);
+    assert_eq!(prune(&conn, at(16)).unwrap(), 1);
+    assert_eq!(prune(&conn, at(16)).unwrap(), 0);
+}
+
+#[test]
+fn discovery_includes_nightly_and_daytime_failures_for_the_last_fourteen_days() {
     let mut conn = hub::open_in_memory().unwrap();
     let stage = Some(RunStage::TipAfter);
     store(
@@ -219,7 +230,7 @@ fn discovery_includes_nightly_and_daytime_failures_for_the_last_thirty_days() {
     );
     store(
         &mut conn,
-        18,
+        10,
         &[result(
             "matrix:medium",
             '4',
@@ -228,13 +239,13 @@ fn discovery_includes_nightly_and_daytime_failures_for_the_last_thirty_days() {
             Some(RunStage::TipBefore),
         )],
     );
-    let within = stage_history(&conn, "matrix", at(30)).unwrap();
+    let within = stage_history(&conn, "matrix", at(15)).unwrap();
     assert_eq!(
         within.failed_30d,
         ["matrix-nightly:small".into(), "matrix:medium".into()].into()
     );
-    let edge = stage_history(&conn, "matrix", at(30).plus_seconds(23. * 3600.)).unwrap();
+    let edge = stage_history(&conn, "matrix", at(15).plus_seconds(11. * 3600.)).unwrap();
     assert_eq!(edge.failed_30d, within.failed_30d);
-    let later = stage_history(&conn, "matrix", at(30).plus_seconds(2. * 86400.)).unwrap();
+    let later = stage_history(&conn, "matrix", at(16)).unwrap();
     assert_eq!(later.failed_30d, ["matrix:medium".into()].into());
 }

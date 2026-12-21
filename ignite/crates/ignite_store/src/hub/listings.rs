@@ -6,11 +6,15 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, 
 
 use crate::Result;
 
-/// How many listings of one family each machine keeps; older ones are forgotten. Partitioning
-/// by `(family, machine)` stops busy ticket workers on one platform from evicting another
-/// platform's listing that tip verification needs. At 48 per family without deduplication the
-/// listings and their texts were 1.3 GB of the hub's database on 2026-12-03.
-pub const KEPT: i64 = 8;
+/// Each machine keeps this many listings of each family so a busy platform cannot evict
+/// another platform's listings. With eight, four machines and 248 family names (counting each
+/// shard separately) held 3,893 listings of up to 26 MB each on December 21, 2026. Their texts
+/// took 6.1 GB. A machine computes and publishes a missing listing again.
+pub const KEPT: i64 = 3;
+
+/// Limit both the old listings and the unreferenced texts per upkeep pass. Dropping from
+/// eight to three frees about 4 GB, too much to delete while holding the writer lock once.
+const DELETE_BATCH: i64 = 4;
 
 /// The listing stored for `family` under `hash`, if any.
 pub fn get(conn: &Connection, family: &str, hash: &str) -> Result<Option<String>> {
@@ -62,9 +66,9 @@ pub fn put(
     Ok(())
 }
 
-/// Forgets all but the [`KEPT`] newest listings of each family per machine, and the texts no
-/// listing names any more; returns how many listings it forgot. Upkeep runs it, so that a
-/// machine storing a listing never waits while megabytes of old ones are deleted.
+/// Delete one batch of old listings and one batch of texts that no listing references.
+/// Return the number of listings deleted. Upkeep repeats this until each machine has at
+/// most [`KEPT`] listings of each family.
 pub fn prune(conn: &Connection) -> Result<u64> {
     let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
     let forgotten = tx.execute(
@@ -73,13 +77,15 @@ pub fn prune(conn: &Connection) -> Result<u64> {
              SELECT rowid, row_number() OVER (
                PARTITION BY family, machine ORDER BY at DESC, rowid DESC) AS newest
              FROM listings)
-           WHERE newest > ?1)",
-        params![KEPT],
+           WHERE newest > ?1 ORDER BY newest DESC LIMIT ?2)",
+        params![KEPT, DELETE_BATCH],
     )?;
     tx.execute(
-        "DELETE FROM listing_texts WHERE NOT EXISTS
-           (SELECT 1 FROM listings WHERE listings.digest = listing_texts.digest)",
-        [],
+        "DELETE FROM listing_texts WHERE digest IN (
+           SELECT t.digest FROM listing_texts t WHERE NOT EXISTS
+             (SELECT 1 FROM listings l WHERE l.digest = t.digest)
+           LIMIT ?1)",
+        [DELETE_BATCH],
     )?;
     tx.commit()?;
     Ok(forgotten as u64)
@@ -154,38 +160,47 @@ mod tests {
     }
 
     #[test]
-    fn prune_keeps_the_eight_newest_listings_of_each_family() {
+    fn prune_reaches_three_listings_per_family_over_several_passes() {
         let conn = open_in_memory().unwrap();
-        for n in 0..10 {
-            let at = format!("2026-11-02T00:00:{n:02}.000Z");
+        let at = "2026-11-02T00:00:00.000Z";
+        for n in 0..DELETE_BATCH + 4 {
             put(
                 &conn,
                 "unit",
                 &format!("h{n}"),
                 &format!("[{n}]"),
                 "m-1",
-                &at,
+                at,
             )
             .unwrap();
         }
-        put(
-            &conn,
-            "other",
-            "h0",
-            "[other]",
-            "m-1",
-            "2026-11-01T00:00:00.000Z",
-        )
-        .unwrap();
-        assert_eq!(prune(&conn).unwrap(), 2);
-        assert_eq!(get(&conn, "unit", "h1").unwrap(), None);
-        assert_eq!(get(&conn, "unit", "h2").unwrap().as_deref(), Some("[2]"));
-        assert!(contains(&conn, "other", "h0").unwrap());
-        assert_eq!(
-            texts(&conn),
-            9,
-            "the two forgotten listings' texts are gone"
-        );
+        put(&conn, "other", "h0", "[0]", "m-1", at).unwrap();
+
+        assert_eq!(prune(&conn).unwrap(), DELETE_BATCH as u64);
+        assert_eq!(texts(&conn), 5);
+        assert_eq!(prune(&conn).unwrap(), 1);
+        assert_eq!(prune(&conn).unwrap(), 0);
+        assert_eq!(texts(&conn), 4);
+        assert_eq!(get(&conn, "other", "h0").unwrap().as_deref(), Some("[0]"));
+        for n in 0..DELETE_BATCH + 4 {
+            assert_eq!(
+                contains(&conn, "unit", &format!("h{n}")).unwrap(),
+                n > DELETE_BATCH
+            );
+        }
+    }
+
+    #[test]
+    fn prune_batches_texts_orphaned_by_replacing_a_listing() {
+        let conn = open_in_memory().unwrap();
+        for n in 0..DELETE_BATCH + 2 {
+            put(&conn, "unit", "h", &format!("[{n}]"), "m-1", "t").unwrap();
+        }
+        assert_eq!(prune(&conn).unwrap(), 0);
+        assert_eq!(texts(&conn), 2);
+        assert_eq!(prune(&conn).unwrap(), 0);
+        assert_eq!(texts(&conn), 1);
+        assert!(get(&conn, "unit", "h").unwrap().is_some());
     }
 
     #[test]

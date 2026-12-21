@@ -63,6 +63,13 @@ fn a_snapshot_keeps_tickets_and_schema_and_leaves_the_caches_empty() {
         clock.now(),
     );
     fill_results(&conn, 3);
+    conn.execute_batch(
+        "INSERT INTO check_run_days VALUES ('2026-12-01', 'rust:a', 'gate', 2, 1, 1.0);
+         INSERT INTO train_records(id, record_json) VALUES (1, '{}');
+         INSERT INTO train_evidence(train, generation, platform, evidence_json)
+         VALUES (1, 1, 'linux', '{}');",
+    )
+    .unwrap();
     let dir = fresh("schema");
     let file = dir.join("hub.sqlite");
 
@@ -82,6 +89,8 @@ fn a_snapshot_keeps_tickets_and_schema_and_leaves_the_caches_empty() {
     drop(copy);
     let reopened = hub::open(&file).unwrap();
     assert_eq!(count(&reopened, "tickets"), 1);
+    assert_eq!(count(&reopened, "check_run_days"), 0);
+    assert_eq!(count(&reopened, "train_evidence"), 1);
     drop(reopened);
     let _ = std::fs::remove_dir_all(&dir);
 }

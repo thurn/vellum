@@ -81,7 +81,7 @@ fn row_of(check: &CheckStages, window: &Window) -> FamilyRow {
         flaky: 0,
         bugs: 0,
         none: 0,
-        idle_30_days: false,
+        idle_14_days: false,
     }
 }
 

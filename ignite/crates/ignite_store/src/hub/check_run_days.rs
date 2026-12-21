@@ -14,9 +14,18 @@ use ignite_core::time::Timestamp;
 use crate::hub::checks::state_from;
 use crate::{Result, StoreError};
 
-/// Rows for days more than this many days ago are deleted. The longest window a reader shows
-/// is 30 days.
-pub const KEEP_DAYS: f64 = 35.0;
+/// The longest lookback for daily run counts. At the December 2026 rate, keeping 35 days
+/// would take about 5 GB including the index.
+pub const KEEP_DAYS: u32 = 14;
+
+/// A single expired day can contain hundreds of thousands of rows. Release the writer
+/// between batches and let the next upkeep pass continue.
+const DELETE_BATCH: i64 = 5_000;
+
+/// Keep the entire UTC day that contains the start of the longest window.
+pub fn first_day(now: Timestamp) -> String {
+    now.plus_seconds(-f64::from(KEEP_DAYS) * 86_400.0).day()
+}
 
 /// What a result from a daemon that did not send its stage is stored under.
 const UNKNOWN: &str = "unknown";
@@ -79,11 +88,14 @@ pub(crate) fn count(
     Ok(())
 }
 
-/// Deletes the rows for days more than [`KEEP_DAYS`] days before `now`; returns how many.
+/// Deletes one batch of rows for days more than [`KEEP_DAYS`] days before `now`; returns how many.
 /// Hub upkeep calls it on every pass.
 pub fn prune(conn: &Connection, now: Timestamp) -> Result<u64> {
-    let cutoff = now.plus_seconds(-KEEP_DAYS * 86_400.0).day();
-    let deleted = conn.execute("DELETE FROM check_run_days WHERE day < ?1", params![cutoff])?;
+    let deleted = conn.execute(
+        "DELETE FROM check_run_days WHERE (day, check_name, stage) IN (
+           SELECT day, check_name, stage FROM check_run_days WHERE day < ?1 LIMIT ?2)",
+        params![first_day(now), DELETE_BATCH],
+    )?;
     Ok(deleted as u64)
 }
 
@@ -229,10 +241,11 @@ pub fn stage_history(
     now: Timestamp,
 ) -> Result<ignite_core::score::shares::StageHistory> {
     let mut history = ignite_core::score::shares::StageHistory::default();
-    let since = now.plus_seconds(-30. * 86_400.).day();
+    let since = first_day(now);
     let mut failures=conn.prepare_cached("SELECT DISTINCT check_name FROM check_run_days WHERE failures>0 AND day>=?1 AND (substr(check_name,1,instr(check_name,':')-1)=?2 OR substr(check_name,1,instr(check_name,':')-1)=?3)")?;
     let nightly = format!("{family}-nightly");
     for name in failures.query_map(params![since, family, nightly], |r| r.get::<_, String>(0))? {
+        // Existing listing adapters read this wire name even with a shorter history.
         history.failed_30d.insert(name?);
     }
     let mut catches = std::collections::BTreeMap::<_, u32>::new();

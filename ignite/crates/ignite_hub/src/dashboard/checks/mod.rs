@@ -1,6 +1,6 @@
 //! The `checks` page: is anything holding `master`, where build and check time goes, what a tip
 //! round spends its time on, which checks run where and whether they catch bugs, what is flaky
-//! and what is slow, over a window of the last 1, 7 or 30 days.
+//! and what is slow, over a window of the last 1, 7 or 14 days.
 //!
 //! The page itself holds only the title, the window control and one placeholder per section.
 //! Each section is a fragment at `/checks/part/<section>?days=N` that the script loads after the
@@ -26,6 +26,7 @@ pub mod value;
 use rusqlite::Connection;
 
 use ignite_core::time::Timestamp;
+use ignite_store::hub::check_run_days::KEEP_DAYS;
 
 use super::attention::{frame, nav};
 use super::components::{self as c, PageOptions, esc};
@@ -36,7 +37,7 @@ use super::references::percent_encode;
 pub(crate) const PATH: &str = "checks";
 
 /// The windows the page offers, in days, with their labels on the control.
-const WINDOWS: [(u32, &str); 3] = [(1, "24 h"), (7, "7 days"), (30, "30 days")];
+const WINDOWS: [(u32, &str); 3] = [(1, "24 h"), (7, "7 days"), (KEEP_DAYS, "14 days")];
 
 /// The window a page shows when the address names no other.
 const DEFAULT_DAYS: u32 = 7;
@@ -62,7 +63,7 @@ pub struct Window {
 }
 
 impl Window {
-    /// The window that the `days` query parameter names: 1, 7 or 30, and 7 for anything else.
+    /// The window that the `days` query parameter names: 1, 7 or 14, and 7 for anything else.
     pub fn parse(days: Option<&str>, now: Timestamp) -> Window {
         let days = days
             .and_then(|days| days.parse::<u32>().ok())

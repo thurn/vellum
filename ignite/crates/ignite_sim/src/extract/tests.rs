@@ -281,6 +281,34 @@ INSERT INTO check_run_days (day, check_name, stage, runs, failures, cpu_s) VALUE
     )
 }
 
+#[test]
+fn a_long_warm_up_reads_only_the_last_fourteen_days_of_run_counts() {
+    let dir = ignite_core::test_files::temp_dir().join("extract-daily-counts");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let args = ExtractArgs {
+        hub: dir.join("hub.db"),
+        repo: dir.clone(),
+        warmup_from: t("2026-11-01T08:00:00Z"),
+        from: t("2026-12-01T08:00:00Z"),
+        to: t("2026-12-04T08:00:00Z"),
+        classify: classify(),
+        now: t("2026-12-11T00:00:00Z"),
+    };
+    seed(&args.hub, "product", "test");
+    let days = |args: &ExtractArgs| {
+        let src = super::Source::open(args).unwrap();
+        super::checks::days(&src).unwrap()
+    };
+    assert_eq!(days(&args).len(), 2);
+    let later = ExtractArgs {
+        to: t("2026-12-05T08:00:00Z"),
+        ..args
+    };
+    assert_eq!(lines(&days(&later), |d| d.day.clone()), ["2026-12-02"]);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// Extracts the seeded hub in a folder of its own, `name`, and writes the snapshot there.
 fn extracted(name: &str) -> (Snapshot, PathBuf, String, String) {
     let dir = ignite_core::test_files::temp_dir().join(name);

@@ -2,7 +2,7 @@
 //! the repair itself can establish which checks could have detected a failure.
 //! Only the small projection for confirmed product repairs leaves the hub.
 //!
-//! The `results` cache is pruned within days and `check_run_days` within 35 days, so each
+//! The `results` cache is pruned within days and `check_run_days` after 14 days, so each
 //! repair's evidence is also kept when the repair is recorded ([`super::replay_evidence`]).
 //! A replay reads that kept evidence first and computes from the caches only without it.
 
@@ -229,7 +229,7 @@ pub(super) fn window(
     let from = format!("{family}:");
     let to = format!("{family};");
     let day = at.day();
-    let since = at.plus_seconds(-30. * 86400.).day();
+    let since = super::check_run_days::first_day(at);
     // This is score::shares::value with the same listing estimate as the
     // live selector, without the family's severity (a constant within one
     // family) or the prior pooled over the parts of check names. Use only whole days strictly before the first failure.
@@ -338,7 +338,7 @@ fn snapshot(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<Proje
     ranks(conn, report, &first, &ranked)
 }
 
-/// Ranks each row's check among its family in the 30 days before its episode's first
+/// Ranks each row's check among its family in the 14 days before its episode's first
 /// failure, except the rows in `skip`.
 pub(super) fn ranks(
     conn: &Connection,
@@ -423,6 +423,7 @@ mod tests {
             ('a:slow','a','fail','m',1,'2026-11-02T00:00:01.000Z',''),
             ('a:new','a','fail','m',1,'2026-11-02T00:00:01.000Z','');
             INSERT INTO check_run_days VALUES
+            ('2026-10-18','a:new','gate',1,0,1),
             ('2026-11-01','a:slow','gate',1,0,1),
             ('2026-11-02','a:new','gate',1,1,20),
             ('2026-11-03','a:slow','gate',100,50,3000);
