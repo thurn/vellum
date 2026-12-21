@@ -429,11 +429,7 @@ impl Idle {
         let (workers, cores, slice) = if family.grows {
             let per_cmd = self.settings.cores.max(1) as usize;
             let workers = parallel.div_ceil(per_cmd).min(count).max(1);
-            let cores = parallel
-                .div_ceil(workers)
-                .min(per_cmd)
-                .min(count)
-                .max(1) as u32;
+            let cores = parallel.div_ceil(workers).min(per_cmd).min(count).max(1) as u32;
             (workers, cores, Some(count.div_ceil(workers)))
         } else {
             (parallel.min(count).max(1), 1, None)
@@ -531,7 +527,9 @@ impl Idle {
                 let finished = completed
                     .fetch_add(done.len(), std::sync::atomic::Ordering::Relaxed)
                     + done.len();
-                crate::steps::step(format!("running {name}: {finished}/{count} checks finished"));
+                crate::steps::step(format!(
+                    "running {name}: {finished}/{count} checks finished"
+                ));
             }
             outcome
         });

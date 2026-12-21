@@ -149,6 +149,12 @@ fn a_growing_nightly_family_runs_one_command_when_max_per_command_covers_paralle
 #[test]
 fn a_growing_nightly_family_splits_only_as_far_as_max_per_command_requires() {
     // Host like multivac (max_per_command = 3, shared = 5) or cloud (2, 4): 2 commands of 2 cores.
-    assert_eq!(run_growing_batch(3, 5, 144), vec![(2, true, 72), (2, true, 72)]);
-    assert_eq!(run_growing_batch(2, 4, 144), vec![(2, true, 72), (2, true, 72)]);
+    assert_eq!(
+        run_growing_batch(3, 5, 144),
+        vec![(2, true, 72), (2, true, 72)]
+    );
+    assert_eq!(
+        run_growing_batch(2, 4, 144),
+        vec![(2, true, 72), (2, true, 72)]
+    );
 }

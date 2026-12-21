@@ -305,10 +305,7 @@ fn a_growing_batch_grant_keeps_its_floor_under_load() {
     assert_eq!(step.granted.len(), 2);
 
     // Enqueue a growing batch command wanting 4 cores (under the 8-core batch floor).
-    let batch = ledger.enqueue(
-        growing(Class::Batch, 4, "/runs/b/cores".into()),
-        at(1.0),
-    );
+    let batch = ledger.enqueue(growing(Class::Batch, 4, "/runs/b/cores".into()), at(1.0));
     let step = ledger.step(at(1.0));
     let grant = step.granted.iter().find(|g| g.id == batch).unwrap();
     assert_eq!(grant.cores, 1);
