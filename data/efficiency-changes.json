@@ -1,5 +1,10 @@
 [
   {
+    "label": "Replay interface checks count shared arrows, check their shape and save them for the next checked frame in a single pass.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite combines compatible Cargo test builds for selected packages across families in the same test or landing gate.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -2877,13 +2882,13 @@
     "expect": "down"
   },
   {
-    "label": "Canonical train verifiers (`ignite/crates/ignite_daemon/src/tip/train/idle.rs`, wired into `tip/train.rs`, `tip/train/after.rs`, `tip/round.rs`, and `tip/state.rs`) now back off exponentially (5 to 30 minutes) and yield to portable work or a `master` sweep after a verification round finishes with zero checks run and no new verdicts on an unchanged pin and repair state, waking immediately when the train head, generation, or repair state changes instead of repeating redundant 0-run rounds.",
-    "metric": "ignite.cpu-per-work",
+    "label": "Deferred `master` sweeps (`TrainPollSchedule` and `list_deferred_checks` in `ignite/crates/ignite_daemon/src/tip/train/after.rs`, `Round::renew_until` and `stop_for_train` in `tip/families.rs`, and `wait_for_lease` in `tip/work.rs`) now poll the hub on the round's clock at each scheduled Pacific train boundary as well as the 60 s poll interval, and cancel pending builds, core waits, landing-tree waits and in-flight batches via `Activity::stop_itself` (withdrawn before returning `Superseded`) without recording cancelled builds as failures, so a due train starts on time instead of waiting behind an in-progress sweep.",
+    "metric": "ignite.master-lag-minutes",
     "expect": "down"
   },
   {
-    "label": "Deferred `master` sweeps (`TrainPollSchedule` and `list_deferred_checks` in `ignite/crates/ignite_daemon/src/tip/train/after.rs`, `Round::renew_until` and `stop_for_train` in `tip/families.rs`, and `wait_for_lease` in `tip/work.rs`) now poll the hub on the round's clock at each scheduled Pacific train boundary as well as the 60 s poll interval, and cancel pending builds, core waits, landing-tree waits and in-flight batches via `Activity::stop_itself` (withdrawn before returning `Superseded`) without recording cancelled builds as failures, so a due train starts on time instead of waiting behind an in-progress sweep.",
-    "metric": "ignite.master-lag-minutes",
+    "label": "Canonical train verifiers (`ignite/crates/ignite_daemon/src/tip/train/idle.rs`, wired into `tip/train.rs`, `tip/train/after.rs`, `tip/round.rs`, and `tip/state.rs`) now back off exponentially (5 to 30 minutes) and yield to portable work or a `master` sweep after a verification round finishes with zero checks run and no new verdicts on an unchanged pin and repair state, waking immediately when the train head, generation, or repair state changes instead of repeating redundant 0-run rounds.",
+    "metric": "ignite.cpu-per-work",
     "expect": "down"
   }
 ]

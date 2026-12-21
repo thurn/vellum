@@ -8,8 +8,8 @@ use kit_base::data::profiles::SizeClass;
 use kit_frame::frame::{ElementId, Frame, FrameBuilder, NameRef, Resolved, Role, StateBits};
 use kit_probe::agent::checks::check;
 use kit_probe::agent::checks::{
-    KeptArrow, duplicates, keep_arrows, lines_hold, minimum_sizes, named, on_screen, overlap,
-    reachable,
+    KeptArrow, arrows_held, check_and_keep_arrows, duplicates, keep_arrows, lines_hold,
+    minimum_sizes, named, on_screen, overlap, reachable,
 };
 use kit_probe::agent::locate::LocateError;
 use kit_probe::agent::text_overlap::text_overlap;
@@ -769,6 +769,64 @@ fn an_arrow_that_changes_shape_with_its_ends_at_rest_is_a_fault() {
         )),
         vec![]
     );
+}
+
+#[test]
+fn arrow_checks_count_shared_ids_and_report_reshapes_in_frame_order() {
+    let arrow = |id, bend, end, moving| {
+        element(Role::Arrow, "target", id, LANDS, rect(0.0, 0.0, 0.0, 0.0)).with(|e| {
+            e.corners = [
+                Vec2::ZERO,
+                Vec2::new(100.0, bend),
+                Vec2::new(200.0, bend),
+                Vec2::new(end, 0.0),
+            ];
+            if moving {
+                e.state.0 |= StateBits::MOVING;
+            }
+        })
+    };
+    let absent = || frame(vec![card("Island", 5, LANDS, 0.0, 0.0, 0.0)]);
+    let entering = frame((5..=9).map(|id| arrow(id, -50.0, 300.0, id == 7)).collect());
+    let changed = frame(vec![
+        arrow(9, -80.0, 300.0, false),
+        card("Island", 6, LANDS, 0.0, 0.0, 0.0),
+        arrow(5, -80.0, 300.0, false),
+        arrow(6, -80.0, 300.0, true),
+        arrow(7, -80.0, 300.0, false),
+        arrow(8, -80.0, 320.0, false),
+        arrow(10, -80.0, 300.0, false),
+    ]);
+    let context = regular_context();
+    let mut kept = Vec::new();
+    for (frame, count) in [
+        (&absent(), 0),
+        (&entering, 0),
+        (&changed, 5),
+        (&absent(), 0),
+        (&changed, 0),
+    ] {
+        let mut faults = Vec::new();
+        let expected = lines_hold(&kept, frame, &context);
+        assert_eq!(arrows_held(&kept, frame), count);
+        assert_eq!(
+            check_and_keep_arrows(frame, &context, &mut kept, &mut faults),
+            count
+        );
+        assert_eq!(faults, expected);
+        let mut expected_kept = Vec::new();
+        keep_arrows(frame, &mut expected_kept);
+        assert_eq!(kept, expected_kept);
+        if count != 0 {
+            assert_eq!(
+                summary(&faults),
+                [
+                    (Rule::LinesHold, vec!["arrow \"target\" #9".to_owned()]),
+                    (Rule::LinesHold, vec!["arrow \"target\" #5".to_owned()]),
+                ]
+            );
+        }
+    }
 }
 
 #[test]

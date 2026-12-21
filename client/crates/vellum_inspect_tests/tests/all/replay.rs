@@ -84,6 +84,59 @@ fn overlapping_flights_keep_their_samples_and_fault_order() {
     }
 }
 
+#[test]
+fn replay_arrows_match_separate_count_and_shape_checks() {
+    use app_client::driver::{Duration, Mode, Page};
+    use game_probe::agent::schedule;
+    use kit_base::data::profiles::SizeClass;
+    use kit_probe::agent::checks::{arrows_held, keep_arrows, lines_hold};
+    use kit_probe::agent::{Count, Rule};
+    use std::collections::BTreeSet;
+    use vellum_inspect::pages::Recorded;
+
+    for name in ["arrow-stacked", "arrow-target-leaves"] {
+        let mut page = Page::fixture(name, Side::YOU, SizeClass::Regular);
+        let tick = Duration::from_millis(16);
+        page.set_tick(tick);
+        let end = page.time_of(&"end".parse().unwrap()).unwrap();
+        for (mode, times) in [
+            (Mode::AtCheckTimes, page.check_times()),
+            (Mode::EveryTick, schedule::every_tick(tick.0, end)),
+        ] {
+            let mut times = times.into_iter();
+            let mut context = page.context();
+            let mut kept = Vec::new();
+            let mut count = Count::default();
+            let mut faults = Vec::new();
+            let mut seen = BTreeSet::new();
+            let checked = page.check_observing(mode, |frame| {
+                context.at = times.next().expect("each checked frame has a time");
+                let held = arrows_held(&kept, frame);
+                if held != 0 {
+                    count.frames += 1;
+                    count.elements += held as u64;
+                    faults.extend(
+                        lines_hold(&kept, frame, &context)
+                            .into_iter()
+                            .filter(|fault| seen.insert(fault.elements[0].locator.clone())),
+                    );
+                }
+                keep_arrows(frame, &mut kept);
+            });
+            assert_eq!(times.next(), None, "{name} {mode:?}: unchecked time");
+            assert!(count.frames > 0, "{name} {mode:?}: no shared arrows");
+            assert_eq!(checked.line_pairs as u64, count.frames, "{name} {mode:?}");
+            assert_eq!(checked.judged.of(Rule::LinesHold), count, "{name} {mode:?}");
+            let reported: Vec<_> = checked
+                .faults
+                .into_iter()
+                .filter(|fault| fault.rule == Rule::LinesHold)
+                .collect();
+            assert_eq!(reported, faults, "{name} {mode:?}");
+        }
+    }
+}
+
 /// Recordings with overlapping arrivals (`vellum-client-arrive`), prompts and overlapping
 /// scripts play to the same end without building the moment list: the public schedule,
 /// visibility samples, faults and `check_all_owned` match `check_all`, and the full named

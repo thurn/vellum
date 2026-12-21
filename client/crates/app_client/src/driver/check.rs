@@ -18,7 +18,7 @@ use game_probe::agent::{check_with, schedule};
 use game_table::table::Camera;
 use kit_base::data::Audit;
 use kit_frame::frame::Frame;
-use kit_probe::agent::checks::{KeptArrow, arrows_held, keep_arrows, lines_hold};
+use kit_probe::agent::checks::{KeptArrow, check_and_keep_arrows};
 use kit_probe::agent::navigable;
 use kit_probe::agent::tree::locator_of;
 use kit_probe::agent::{self, Checked, Context, Fault, Rule, Subject};
@@ -399,12 +399,9 @@ impl Page {
                     tally.add(Rule::Navigable, judged_nav);
                     tally.frame(frame, &context);
                     game_probe::agent::count_frame(&mut tally, frame);
-                    tally.lines(&kept, frame);
-                    if arrows_held(&kept, frame) > 0 {
-                        line_pairs += 1;
-                        faults.extend(lines_hold(&kept, frame, &context));
-                    }
-                    keep_arrows(frame, &mut kept);
+                    let held = check_and_keep_arrows(frame, &context, &mut kept, &mut faults);
+                    tally.add(Rule::LinesHold, held);
+                    line_pairs += usize::from(held != 0);
                 }
             }
             if sampled.contains(&t) {
@@ -509,11 +506,7 @@ impl Page {
         let mut faults = game_probe::agent::check(frame, &context);
         self.check_pointer_route(&context, &mut faults);
         self.check_navigation(&context, &mut faults);
-        let held = arrows_held(kept, frame) > 0;
-        if held {
-            faults.extend(lines_hold(kept, frame, &context));
-        }
-        keep_arrows(frame, kept);
+        let held = check_and_keep_arrows(frame, &context, kept, &mut faults) != 0;
         if faults.iter().any(|fault| !allowed(fault)) {
             let printed: Vec<String> = faults
                 .iter()

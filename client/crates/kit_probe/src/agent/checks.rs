@@ -11,7 +11,7 @@ use super::press::pressable;
 use super::seen::flat_controls;
 use super::tree::locator_of;
 use kit_frame::frame::{
-    AnchorBox, Draw, Frame, Missing, NodeRef, Place, Ring, Role, ShapeAnchor, StateBits,
+    AnchorBox, Draw, Frame, Missing, NodeRef, Place, Resolved, Ring, Role, ShapeAnchor, StateBits,
     outline_corners,
 };
 use kit_scene::hit::{Scratch, bounds, intersection, is_within, visible_bounds};
@@ -550,6 +550,16 @@ pub struct KeptArrow {
     pub moving: bool,
 }
 
+impl KeptArrow {
+    fn of(element: &Resolved) -> Self {
+        Self {
+            id: element.id.0,
+            corners: element.corners,
+            moving: element.state.has(StateBits::MOVING),
+        }
+    }
+}
+
 /// Replaces `kept` with the arrows of `frame`. Allocates only when `frame` has more arrows than
 /// `kept` has ever held.
 pub fn keep_arrows(frame: &Frame, kept: &mut Vec<KeptArrow>) {
@@ -559,11 +569,7 @@ pub fn keep_arrows(frame: &Frame, kept: &mut Vec<KeptArrow>) {
             .resolved
             .iter()
             .filter(|element| element.role == Role::Arrow)
-            .map(|element| KeptArrow {
-                id: element.id.0,
-                corners: element.corners,
-                moving: element.state.has(StateBits::MOVING),
-            }),
+            .map(KeptArrow::of),
     );
 }
 
@@ -594,28 +600,67 @@ pub fn lines_hold(before: &[KeptArrow], after: &Frame, context: &Context) -> Vec
         let Some(was) = before.iter().find(|was| was.id == now.id.0) else {
             continue;
         };
-        if was.moving || now.state.has(StateBits::MOVING) {
-            continue;
-        }
-        let moved = |corner: usize| was.corners[corner].distance(now.corners[corner]);
-        let still =
-            moved(0) <= context.audit.line_end_points && moved(3) <= context.audit.line_end_points;
-        let reshaped = moved(1) >= context.audit.line_reshape_points
-            || moved(2) >= context.audit.line_reshape_points;
-        if still && reshaped {
-            let subject = subject(after, index as u32);
-            faults.push(fault(
-                Rule::LinesHold,
-                context,
-                format!(
-                    "{} changed shape while both its ends were at rest",
-                    subject.describe()
-                ),
-                vec![subject],
-            ));
-        }
+        faults.extend(line_fault(was, &KeptArrow::of(now), after, index, context));
     }
     faults
+}
+
+/// Checks "lines hold", returns the number of shared arrows, and replaces `kept` with
+/// this frame's arrows in one traversal.
+pub fn check_and_keep_arrows(
+    frame: &Frame,
+    context: &Context,
+    kept: &mut Vec<KeptArrow>,
+    faults: &mut Vec<Fault>,
+) -> usize {
+    let previous = kept.len();
+    let mut held = 0;
+    for (index, element) in frame.resolved.iter().enumerate() {
+        if element.role != Role::Arrow {
+            continue;
+        }
+        let now = KeptArrow::of(element);
+        if let Some(was) = kept[..previous].iter().find(|was| was.id == now.id) {
+            held += 1;
+            faults.extend(line_fault(was, &now, frame, index, context));
+        }
+        kept.push(now);
+    }
+    // Keep the previous arrows available until every arrow has been compared by ID.
+    if previous != 0 {
+        drop(kept.drain(..previous));
+    }
+    held
+}
+
+fn line_fault(
+    was: &KeptArrow,
+    now: &KeptArrow,
+    frame: &Frame,
+    index: usize,
+    context: &Context,
+) -> Option<Fault> {
+    if was.moving || now.moving {
+        return None;
+    }
+    let moved = |corner: usize| was.corners[corner].distance(now.corners[corner]);
+    let still =
+        moved(0) <= context.audit.line_end_points && moved(3) <= context.audit.line_end_points;
+    let reshaped = moved(1) >= context.audit.line_reshape_points
+        || moved(2) >= context.audit.line_reshape_points;
+    if still && reshaped {
+        let subject = subject(frame, index as u32);
+        return Some(fault(
+            Rule::LinesHold,
+            context,
+            format!(
+                "{} changed shape while both its ends were at rest",
+                subject.describe()
+            ),
+            vec![subject],
+        ));
+    }
+    None
 }
 
 pub(super) fn subject(frame: &Frame, index: u32) -> Subject {
