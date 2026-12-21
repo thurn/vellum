@@ -22,8 +22,8 @@ MODULE = "tools/src/vellum_tools/xmage_java.py"
 # The real exporter, which `Fake` replaces with a counting one.
 REAL_EXPORTED = adapter.exported
 
-# Writes the lines of the file named by its first argument, or only those whose label the file
-# after `--names` gives, and records its arguments beside that file.
+# Writes the lines of the file named by its first argument, filtered by `--names`, `--cards`,
+# and `--generated 0`, and records its arguments beside that file.
 FAKE_DUMP = """\
 import json, sys
 lines_file, args = sys.argv[1], sys.argv[2:]
@@ -32,8 +32,23 @@ with open(lines_file + ".args", "a") as log:
 names = None
 if "--names" in args:
     names = set(open(args[args.index("--names") + 1]).read().splitlines())
+cards = None
+if "--cards" in args:
+    cards = set(open(args[args.index("--cards") + 1]).read().splitlines())
+generated = int(args[args.index("--generated") + 1]) if "--generated" in args else 0
+def card_ok(card):
+    if cards is None:
+        return True
+    return any(
+        c == card or c.split(" // ")[0] == card or card.split(" // ")[0] == c
+        for c in cards
+    )
 for line in open(lines_file, "rb"):
     entry = json.loads(line)
+    if entry["card"] == "Generated" and generated == 0:
+        continue
+    if not card_ok(entry["card"]):
+        continue
     if names is None or f"{entry['card']} / {entry['name']}" in names:
         sys.stdout.buffer.write(line)
 """
@@ -195,3 +210,141 @@ def test_parallel_batches_preserve_listing_digests_and_cache_rows(
             ).fetchall()
 
     assert rows(parallel) == rows(serial)
+
+
+def _full_gate_lines(
+    fake: Fake,
+    monkeypatch: pytest.MonkeyPatch,
+    files: dict[str, str],
+) -> list[dict[str, object]]:
+    """Reference gate output computed by filtering the full dump without card bounds."""
+    monkeypatch.setattr(adapter, "gate_cards", lambda *_: None)
+    return adapter.list_checks("oracle", fake.repo, "gate")
+
+
+def test_gate_listing_bounds_dump_and_matches_full_filtering(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool: list[dict[str, object]] = [
+        {
+            "card": "Generated",
+            "name": "Generated 1",
+            "setup": {"hand": ["Trinket Mage"]},
+        },
+        {"card": "Generated", "name": "Generated 2", "setup": {"hand": ["Mana Tithe"]}},
+        {"card": "Mana Tithe", "name": "counters a spell", "setup": {"seed": 0}},
+        {"card": "Mana Tithe", "name": "is paid for", "setup": {"seed": 1}},
+        {"card": "Trinket Mage", "name": "finds an artifact", "setup": {"seed": 0}},
+        {"card": "Trinket Mage", "name": "finds nothing", "setup": {"seed": 1}},
+        {"card": "Unrelated", "name": "never dumped", "setup": {"seed": 0}},
+    ]
+    fake = Fake(tmp_path, monkeypatch, pool)
+    edited_path = "engine/cards/c/abc/trinket_mage.rs"
+    files = {
+        "Mana Tithe": "engine/cards/c/abc/mana_tithe.rs",
+        "Trinket Mage": edited_path,
+        "Unrelated": "engine/cards/c/abc/unrelated.rs",
+    }
+    monkeypatch.setattr(adapter, "card_paths", lambda _: files)
+    args_log = Path(f"{fake.lines}.args")
+
+    # Warm the cache with a full legacy listing first.
+    fake.listed()
+    args_log.unlink()
+
+    history = tmp_path / "history.json"
+    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
+    req_witness = adapter.check_name("oracle", pool[3], "forge")
+    req_missing = "oracle:Missing+Card/missing+scenario/xmage"
+    history.write_text(
+        json.dumps(
+            {
+                "changed_paths": [edited_path, "engine/cards/c/abc/deleted.rs"],
+                "required": [req_witness, req_missing, "rust:unrelated"],
+            }
+        )
+    )
+
+    # Bounded gate listing hits the warm cache (0 re-exports) and skips Generated + Unrelated.
+    fake.exported = []
+    bounded = adapter.list_checks("oracle", fake.repo, "gate")
+    assert fake.exported == []
+    dump_args = json.loads(args_log.read_text().splitlines()[-1])
+    assert "--cards" in dump_args
+    assert dump_args[dump_args.index("--generated") + 1] == "0"
+
+    # Exact ordered names, inputs, and digests match full filtering.
+    with monkeypatch.context() as ctx:
+        full = _full_gate_lines(fake, ctx, files)
+    assert bounded == full
+    assert [line["check"] for line in bounded] == [
+        adapter.check_name("oracle", pool[3], "xmage"),
+        adapter.check_name("oracle", pool[3], "forge"),
+        adapter.check_name("oracle", pool[4], "xmage"),
+        adapter.check_name("oracle", pool[4], "forge"),
+        adapter.check_name("oracle", pool[5], "xmage"),
+        adapter.check_name("oracle", pool[5], "forge"),
+    ]
+
+    # Witness change outside the edited card re-exports only that witness with its global index.
+    changed_pool = list(pool)
+    changed_pool[3] = {**pool[3], "setup": {"seed": 99}}
+    fake.write(changed_pool)
+    fake.exported = []
+    after_witness = adapter.list_checks("oracle", fake.repo, "gate")
+    assert fake.exported == ["Mana Tithe / is paid for"]
+    with monkeypatch.context() as ctx:
+        full_after = _full_gate_lines(fake, ctx, files)
+    assert after_witness == full_after
+    assert after_witness[0]["digest"] != bounded[0]["digest"]
+    assert after_witness[2:] == bounded[2:]
+
+    # A required Generated scenario requests generated seeds and preserves drawn inputs.
+    req_gen = adapter.check_name("oracle", changed_pool[1], "xmage")
+    history.write_text(
+        json.dumps({"changed_paths": [edited_path], "required": [req_gen]})
+    )
+    args_log.unlink()
+    gen_bounded = adapter.list_checks("oracle", fake.repo, "gate")
+    gen_args = json.loads(args_log.read_text().splitlines()[-1])
+    assert "--cards" in gen_args
+    assert gen_args[gen_args.index("--generated") + 1] == str(adapter.oracles.GENERATED)
+    with monkeypatch.context() as ctx:
+        gen_full = _full_gate_lines(fake, ctx, files)
+    assert gen_bounded == gen_full
+    assert gen_bounded[0]["inputs"] == [files["Mana Tithe"]]
+
+    # Ambiguous required check falls back to a full dump.
+    history.write_text(
+        json.dumps({"changed_paths": [edited_path], "required": ["oracle:malformed"]})
+    )
+    args_log.unlink()
+    fallback = adapter.list_checks("oracle", fake.repo, "gate")
+    fb_args = json.loads(args_log.read_text().splitlines()[-1])
+    assert "--cards" not in fb_args
+    assert fb_args[fb_args.index("--generated") + 1] == str(adapter.oracles.GENERATED)
+    assert len(fallback) == 4
+
+    # Empty gate does not invoke vellum_scenario dump at all.
+    args_log.unlink()
+    monkeypatch.setenv("IGNITE_GATE_PATHS", "[]")
+    history.write_text(json.dumps({"changed_paths": [edited_path], "required": []}))
+    assert adapter.list_checks("oracle", fake.repo, "gate") == []
+    assert not args_log.exists()
+
+
+def test_selected_skips_generated_seeds_when_not_needed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = Fake(tmp_path, monkeypatch, ENTRIES)
+    args_log = Path(f"{fake.lines}.args")
+    assert adapter.selected("oracle", [], fake.repo) == ([], {})
+    assert not args_log.exists()
+
+    entries, _ = adapter.selected(
+        "oracle", ["oracle:Trinket+Mage/finds+an+artifact/forge"], fake.repo
+    )
+    assert entries == ENTRIES[2:]
+    args = json.loads(args_log.read_text().splitlines()[-1])
+    assert "--names" in args
+    assert args[args.index("--generated") + 1] == "0"

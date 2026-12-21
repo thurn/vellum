@@ -723,3 +723,52 @@ def test_the_runner_and_the_adapter_hash_a_side_the_same_way(tmp_path: Path) -> 
     assert adapter.side(tmp_path, "xmage") == oracle_runner.side_hash(
         tmp_path, "xmage", pin
     )
+
+
+def test_gate_cards_handles_aliases_engines_overrides_and_ambiguity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools.ignite import stage_history
+
+    files = {
+        "Fire // Ice": "engine/cards/c/abc/fire_ice.rs",
+        "Trinket Mage": "engine/cards/c/abc/trinket_mage.rs",
+    }
+    history = stage_history.History(
+        paths=frozenset(
+            {"engine/cards/c/abc/fire_ice.rs", "engine/cards/c/abc/missing.rs"}
+        ),
+        required=frozenset(
+            {
+                "oracle:Trinket+Mage/finds+nothing/xmage",
+                "oracle:Generated/Generated+7/forge",
+                "oracle-nightly:Other/scen/forge",
+                "rust:unrelated",
+            }
+        ),
+        supplied_paths=True,
+    )
+    assert adapter.gate_cards("oracle", history, history.paths, files) == [
+        "Fire // Ice",
+        "Generated",
+        "Trinket Mage",
+    ]
+    for ambiguous in (
+        "oracle:malformed",
+        "oracle:Trinket+Mage/finds+nothing/unknown",
+        "oracle:Trinket%20Mage/finds+nothing/forge",
+    ):
+        bad = stage_history.History(
+            paths=history.paths, required=frozenset({ambiguous}), supplied_paths=True
+        )
+        assert adapter.gate_cards("oracle", bad, bad.paths, files) is None
+
+    monkeypatch.delenv("IGNITE_GATE_PATHS", raising=False)
+    with pytest.raises(ValueError):
+        adapter.gate_paths(stage_history.History(supplied_paths=False))
+    monkeypatch.setenv(
+        "IGNITE_GATE_PATHS", json.dumps(["engine/cards/c/abc/trinket_mage.rs"])
+    )
+    assert adapter.gate_paths(stage_history.History(supplied_paths=False)) == frozenset(
+        {"engine/cards/c/abc/trinket_mage.rs"}
+    )

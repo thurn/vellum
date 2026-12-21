@@ -280,10 +280,12 @@ def dump_lines(
     generated: int,
     seed: int | None = None,
     names: Iterable[str] | None = None,
+    cards: Iterable[str] | None = None,
 ) -> Iterator[bytes]:
     """The lines `vellum_scenario dump` writes, one scenario each, as it writes them: with the
     random scenarios of `generated` seeds from `seed` on (from the binary's own first seed
-    when None), and only the scenarios `names` gives as labels when it is not None."""
+    when None), only the scenarios `names` gives as labels when it is not None, and only the
+    cards `cards` names when it is not None."""
     with tempfile.TemporaryDirectory(prefix="vellum-ignite-oracle-") as work:
         command = [*dump_command(repo), "--generated", str(generated)]
         if seed is not None:
@@ -292,6 +294,10 @@ def dump_lines(
             listed = Path(work) / "names.txt"
             listed.write_text("".join(f"{name}\n" for name in names))
             command += ["--names", str(listed)]
+        if cards is not None:
+            listed_cards = Path(work) / "cards.txt"
+            listed_cards.write_text("".join(f"{card}\n" for card in cards))
+            command += ["--cards", str(listed_cards)]
         with (Path(work) / "stderr").open("w+") as err:
             process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=err)
             out = cast(IO[bytes], process.stdout)
@@ -353,12 +359,55 @@ def kept(entry: dict[str, object]) -> dict[str, object]:
 SAMPLE_SCENARIOS = 256
 
 
+def gate_paths(history: Any) -> frozenset[str]:
+    """The changed paths a `gate` listing selects card scenarios from."""
+    if raw := os.environ.get("IGNITE_GATE_PATHS"):
+        items = json.loads(raw)
+        if not isinstance(items, list) or not all(isinstance(p, str) for p in items):
+            raise ValueError("Expected a JSON list of edited paths")
+        return frozenset(items)
+    if not history.supplied_paths:
+        raise ValueError("The gate must provide the paths changed by the landing")
+    return history.paths
+
+
+def gate_cards(
+    family: str,
+    history: Any,
+    paths: frozenset[str],
+    files: Mapping[str, str],
+) -> list[str] | None:
+    """The cards whose scenarios a `gate` listing can keep, or None when any required
+    check of `family` is ambiguous and needs a full dump."""
+    wanted: set[str] = {card for card, rel in files.items() if rel in paths}
+    prefix = f"{family}:"
+    for check in history.required:
+        if not check.startswith(prefix):
+            continue
+        try:
+            card, scenario, engine = parse_name(check)
+        except ValueError:
+            return None
+        if engine not in ENGINES:
+            return None
+        if check_name(family, {"card": card, "name": scenario}, engine) != check:
+            return None
+        wanted.add(card)
+    return sorted(wanted)
+
+
 def scoped(
-    family: str, entries: Iterable[oracle_listing.Listed], repo: Path, stage: str
+    family: str,
+    entries: Iterable[oracle_listing.Listed],
+    repo: Path,
+    stage: str,
+    history: Any = None,
+    files: dict[str, str] | None = None,
 ) -> tuple[list[oracle_listing.Listed], dict[str, str] | None]:
     from . import stage_history
 
-    history: stage_history.History = stage_history.read()
+    if history is None:
+        history = stage_history.read()
     required: list[oracle_listing.Listed] = []
 
     def optional() -> Iterator[oracle_listing.Listed]:
@@ -371,17 +420,9 @@ def scoped(
                 yield item
 
     if stage == "gate":
-        paths = history.paths
-        if raw := os.environ.get("IGNITE_GATE_PATHS"):
-            items = json.loads(raw)
-            if not isinstance(items, list) or not all(
-                isinstance(p, str) for p in items
-            ):
-                raise ValueError("Expected a JSON list of edited paths")
-            paths = frozenset(items)
-        elif not history.supplied_paths:
-            raise ValueError("The gate must provide the paths changed by the landing")
-        files = card_paths(repo)
+        paths = gate_paths(history)
+        if files is None:
+            files = card_paths(repo)
         edited = [
             item for item in optional() if files.get(str(item.entry["card"])) in paths
         ]
@@ -427,13 +468,33 @@ def list_checks(
     if family == "oracle-generated":
         return []  # An exploration family's checks come from next.
     oracles.require_built()
+    history = None
+    files: dict[str, str] | None = None
+    cards: list[str] | None = None
+    generated = oracles.GENERATED
+    if stage == "gate":
+        from . import stage_history
+
+        history = stage_history.read()
+        paths = gate_paths(history)
+        files = card_paths(repo)
+        cards = gate_cards(family, history, paths, files)
+        if cards is not None:
+            if not cards:
+                print("oracle: listed 0 scenarios, exported 0", file=sys.stderr)
+                return []
+            generated = oracles.GENERATED if GENERATED in cards else 0
     key = oracle_listing.exporter_key(repo, [side(repo, e) for e in ENGINES])
     with oracle_listing.Cache.open(oracle_listing.path(), key) as cache:
+        stream = (
+            dump_lines(repo, generated)
+            if cards is None
+            else dump_lines(repo, generated, None, None, cards)
+        )
         found: Iterator[oracle_listing.Listed] = oracle_listing.read(
-            dump_lines(repo, oracles.GENERATED), cache, kept
+            stream, cache, kept
         )
         picked: list[oracle_listing.Listed] = []
-        files = None
 
         def all_scenarios() -> Iterator[oracle_listing.Listed]:
             for item in found:
@@ -443,7 +504,7 @@ def list_checks(
         if stage in {"author", "nightly", "legacy"}:
             oracle_listing.finish(all_scenarios(), cache, exported)
         else:
-            picked, files = scoped(family, found, repo, stage)
+            picked, files = scoped(family, found, repo, stage, history, files)
             oracle_listing.finish(picked, cache, exported)
         cache.prune()
         print(
@@ -520,6 +581,8 @@ def selected(
     for name in names:
         card, scenario, engine = parse_name(name)
         wanted.setdefault(f"{card} / {scenario}", set()).add(engine)
+    if not wanted:
+        return [], wanted
     if family == "oracle-generated":
         seeds = [
             int(label.removeprefix(f"{GENERATED} / {GENERATED_PREFIX}"))
@@ -527,7 +590,12 @@ def selected(
         ]
         entries = dump(repo, max(seeds) - min(seeds) + 1, min(seeds), sorted(wanted))
     else:
-        entries = dump(repo, oracles.GENERATED, None, sorted(wanted))
+        generated = (
+            oracles.GENERATED
+            if any(label.startswith(f"{GENERATED} / ") for label in wanted)
+            else 0
+        )
+        entries = dump(repo, generated, None, sorted(wanted))
     return [e for e in entries if oracle_exports.label(e) in wanted], wanted
 
 

@@ -2890,5 +2890,10 @@
     "label": "Canonical train verifiers (`ignite/crates/ignite_daemon/src/tip/train/idle.rs`, wired into `tip/train.rs`, `tip/train/after.rs`, `tip/round.rs`, and `tip/state.rs`) now back off exponentially (5 to 30 minutes) and yield to portable work or a `master` sweep after a verification round finishes with zero checks run and no new verdicts on an unchanged pin and repair state, waking immediately when the train head, generation, or repair state changes instead of repeating redundant 0-run rounds.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Oracle gate listings (`list_checks` and `gate_cards` in `tools/src/vellum_tools/ignite/oracle.py`) now pass `--cards FILE` (and `--generated 0` unless a `Generated` check is required) to `vellum_scenario dump` (`engine/crates/vellum_cards/src/bin/vellum_scenario.rs`), and scoped `--cards`/`--names` dumps generate derived scenarios (`derive_selected`) and random seeds only for selected cards instead of calling `derive::all()` across the whole card pool, falling back to a full dump when selection is ambiguous while preserving per-card scenario indices and export cache digests. On a 2-core run, one-card Phase gate listing dropped from 396.0 s wall / 895.0 CPU-s (6,807 dumped scenarios, excluding a 35 s one-time unpack) to 10.03 s wall / 7.29 CPU-s for Hazoret's Monument (3 scenarios, 6 checks; run 35.79 s wall / 47.20 CPU-s) and 7.86 s wall / 7.42 CPU-s for Onyx Talisman (1 scenario, 2 checks; run 28.10 s wall / 32.68 CPU-s), while `selected` in `run` dropped 22.61 s wall / 155.94 CPU-s of unused `derive::all()` and random-seed generation.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

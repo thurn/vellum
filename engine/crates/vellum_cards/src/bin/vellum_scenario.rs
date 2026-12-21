@@ -4,7 +4,7 @@
 //! `--json` it prints one JSON object per card and line, `{"name": .., "faces": [{"name": ..,
 //! "text": ..}]}`, which `just card render` reads.
 //!
-//! `vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... [--names FILE]`:
+//! `vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... [--names FILE] [--cards FILE]`:
 //! writes every card's scenarios as JSON lines, one scenario per line, to PATH or to standard
 //! output, for the oracle exporters (architecture §17.2). The scenarios are each card's own and
 //! its rules library entries', those of the scenarios generated for each card built from
@@ -17,7 +17,9 @@
 //! their generated scenarios are made, so another card can't crash the dump. The lines are sorted by card, then by
 //! scenario name, and are the same however many threads write them: one per core, or as many
 //! as `IGNITE_CORES` grants. `--names FILE` writes only the scenarios FILE names, one
-//! `CARD / SCENARIO` per line, and skips choosing the witnesses of every other card. It lives
+//! `CARD / SCENARIO` per line, and `--cards FILE` writes only the scenarios of the cards FILE
+//! names, one `CARD` per line; both skip generating derived scenarios, choosing witnesses, and
+//! generating random seeds for cards they do not select. It lives
 //! here rather than in `vellum_scenario` because it needs the cards, and the cards depend on
 //! that crate.
 //!
@@ -68,7 +70,7 @@ use vellum_scenario::Scenario;
 const SEED: u64 = 1;
 
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... \
-                     [--names FILE] \
+                     [--names FILE] [--cards FILE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
                      | same FILE | render [--json] [NAME]... | inventory";
 
@@ -111,25 +113,20 @@ fn main() -> ExitCode {
         seed = s;
         args.drain(i..i + 2);
     }
-    let mut only = None;
-    if let Some(i) = args.iter().position(|a| a == "--names") {
-        let Some(file) = args.get(i + 1) else {
-            return usage();
-        };
-        match std::fs::read_to_string(file) {
-            Ok(text) => only = Some(text.lines().map(str::to_owned).collect()),
-            Err(e) => {
-                eprintln!("vellum_scenario: {file}: {e}");
-                return ExitCode::FAILURE;
-            }
-        }
-        args.drain(i..i + 2);
-    }
+    let only = match take_lines_flag(&mut args, "--names") {
+        Ok(set) => set,
+        Err(code) => return code,
+    };
+    let only_cards = match take_lines_flag(&mut args, "--cards") {
+        Ok(set) => set,
+        Err(code) => return code,
+    };
     let dump = Dump {
         generated,
         seed,
         named: &named,
         only: only.as_ref(),
+        only_cards: only_cards.as_ref(),
     };
     match (args.as_slice(), named.as_slice()) {
         ([command], []) if command == "inventory" => inventory(),
@@ -157,21 +154,59 @@ fn main() -> ExitCode {
     }
 }
 
+/// Parses an optional `flag FILE` pair from `args` into a set of non-empty lines.
+fn take_lines_flag(
+    args: &mut Vec<String>,
+    flag: &str,
+) -> Result<Option<std::collections::BTreeSet<String>>, ExitCode> {
+    let Some(i) = args.iter().position(|a| a == flag) else {
+        return Ok(None);
+    };
+    let Some(file) = args.get(i + 1) else {
+        return Err(usage());
+    };
+    let text = std::fs::read_to_string(file).map_err(|e| {
+        eprintln!("vellum_scenario: {file}: {e}");
+        ExitCode::FAILURE
+    })?;
+    let lines = text
+        .lines()
+        .filter(|line| !line.is_empty())
+        .map(str::to_owned)
+        .collect();
+    args.drain(i..i + 2);
+    Ok(Some(lines))
+}
+
 /// What `dump` writes: the random scenarios of `generated` seeds from `seed` on, the generated
-/// scenarios of the `named` cards complete from the store, and, when `only` is given, only the
-/// scenarios it names as `CARD / SCENARIO`. When cards are named, the generated scenarios of no
-/// other card are written.
+/// scenarios of the `named` cards complete from the store, and, when `only` or `only_cards` is
+/// given, only the scenarios they select (`CARD / SCENARIO` labels or `CARD` names). When cards
+/// are named, the generated scenarios of no other card are written.
 struct Dump<'a> {
     generated: usize,
     seed: u64,
     named: &'a [String],
     only: Option<&'a std::collections::BTreeSet<String>>,
+    only_cards: Option<&'a std::collections::BTreeSet<String>>,
 }
 
 impl Dump<'_> {
+    fn card_matches(selector: &str, card: &str) -> bool {
+        selector == card
+            || selector.split(" // ").next() == Some(card)
+            || card.split(" // ").next() == Some(selector)
+    }
+
+    fn matches_only_cards(&self, card: &str) -> bool {
+        self.only_cards
+            .is_none_or(|cards| cards.iter().any(|c| Self::card_matches(c, card)))
+    }
+
     fn wants(&self, card: &str, scenario: &str) -> bool {
-        self.only
-            .is_none_or(|only| only.contains(&format!("{card} / {scenario}")))
+        self.matches_only_cards(card)
+            && self
+                .only
+                .is_none_or(|only| only.contains(&format!("{card} / {scenario}")))
     }
 
     /// Whether `card` is one of the named cards. The tools may name a card with two faces by
@@ -182,11 +217,18 @@ impl Dump<'_> {
             .any(|n| n == card || n.split(" // ").next() == Some(card))
     }
 
-    /// Whether any scenario of `card` is wanted, so its witnesses are worth choosing.
+    /// Whether any scenario of `card` is wanted, so its derived scenarios and witnesses are worth
+    /// generating.
     fn wants_card(&self, card: &str) -> bool {
-        let prefix = format!("{card} / ");
-        self.only
-            .is_none_or(|only| only.iter().any(|n| n.starts_with(&prefix)))
+        self.matches_only_cards(card)
+            && self.only.is_none_or(|only| {
+                let prefix = format!("{card} / ");
+                only.iter().any(|n| n.starts_with(&prefix))
+            })
+    }
+
+    fn is_scoped(&self) -> bool {
+        self.only.is_some() || self.only_cards.is_some()
     }
 }
 
@@ -215,35 +257,42 @@ fn dump_lines(
     dump: &Dump,
     mut write: impl FnMut(&str) -> std::io::Result<()>,
 ) -> std::io::Result<()> {
-    let random = generate::scenarios(dump.generated, dump.seed);
+    let random = if dump.generated > 0 && dump.wants_card(generate::CARD) {
+        generate::scenarios(dump.generated, dump.seed)
+    } else {
+        Vec::new()
+    };
     let mut cards = vellum_cards::scenarios().to_vec();
     // The rules library's entries' scenarios, each as its card's.
     for (card, of_entry) in vellum_cards::library::by_card() {
         cards.push((card, of_entry));
     }
     // The generated scenarios of the cards built from library effects, and of the named
-    // cards complete from the store, each as its card's. A dump for named cards generates only
-    // theirs, so a card it was not asked for, such as a draft that failed an earlier step of
-    // `card ingest`, can't make it crash.
-    let mut derived: Vec<(&'static vellum_card::CardDef, &[Scenario])> = if dump.named.is_empty() {
-        derive::all()
-            .iter()
-            .map(|&(card, generated)| (find(card).expect("a derived card is built"), generated))
-            .collect()
-    } else {
-        vellum_cards::CARDS
-            .cards()
-            .iter()
-            .filter(|def| dump.names(def.name))
-            .map(|&def| (def, derive::of_card(def)))
-            .collect()
-    };
+    // cards complete from the store, each as its card's. A dump for named cards or a scoped
+    // selection generates only the cards it will keep, so it skips unrelated cards and a draft
+    // it was not asked for can't make it crash.
+    let mut derived: Vec<(&'static vellum_card::CardDef, &[Scenario])> =
+        if !dump.named.is_empty() || dump.is_scoped() {
+            let defs: Vec<_> = vellum_cards::CARDS
+                .cards()
+                .iter()
+                .copied()
+                .filter(|def| {
+                    (dump.named.is_empty() || dump.names(def.name)) && dump.wants_card(def.name)
+                })
+                .collect();
+            derive_selected(&defs)
+        } else {
+            derive::all()
+                .iter()
+                .map(|&(card, generated)| (find(card).expect("a derived card is built"), generated))
+                .collect()
+        };
     for &def in vellum_cards::CARDS.from_store() {
-        if dump.names(def.name) {
+        if dump.names(def.name) && dump.wants_card(def.name) {
             derived.push((def, derive::for_card(def).scenarios.leak()));
         }
     }
-    derived.retain(|(def, _)| dump.wants_card(def.name));
     let witnesses = witnesses_of(&derived);
     cards.extend(witnesses.iter().map(|(card, s)| (*card, s.as_slice())));
     cards.push((generate::CARD, random.as_slice()));
@@ -280,6 +329,32 @@ fn dump_lines(
         }
     }
     Ok(())
+}
+
+/// Generates derived scenarios for `defs`, shared across `cores()` threads in input order.
+fn derive_selected(
+    defs: &[&'static vellum_card::CardDef],
+) -> Vec<(&'static vellum_card::CardDef, &'static [Scenario])> {
+    let run = |part: &[&'static vellum_card::CardDef]| -> Vec<_> {
+        part.iter()
+            .map(|&def| (def, derive::of_card(def)))
+            .filter(|&(_, s)| !s.is_empty())
+            .collect()
+    };
+    if defs.len() <= 1 {
+        return run(defs);
+    }
+    let threads = cores().min(defs.len());
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = defs
+            .chunks(defs.len().div_ceil(threads))
+            .map(|part| scope.spawn(move || run(part)))
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().expect("generating derived scenarios panicked"))
+            .collect()
+    })
 }
 
 /// The threads a command shares its cards among: one per core, within Ignite's grant
