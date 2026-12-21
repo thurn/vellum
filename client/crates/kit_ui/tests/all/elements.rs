@@ -534,24 +534,14 @@ fn a_clipped_menu_button_keeps_one_stationary_target_during_a_press() {
 #[test]
 fn a_table_surface_has_a_bare_face_only_in_enhanced() {
     use kit_base::paint::MenuSurface;
-    use kit_base::tokens::color;
+    use kit_ui::widgets::button;
 
-    let button = || {
-        column().child(
-            text("Pass")
-                .name("Pass")
-                .width(120.0)
-                .height(40.0)
-                .background(color::AMETHYST_BUTTON)
-                .table_surface(MenuSurface::Button)
-                .on_press(1_u8),
-        )
-    };
+    let hud_button = || column().child(button("Pass").on_press(1_u8));
     let mut enhanced = layer();
-    enhanced.show(Some(button()));
+    enhanced.show(Some(hud_button()));
     let lit = write_in(&mut enhanced, Tier::Enhanced);
     let mut baseline = layer();
-    baseline.show(Some(button()));
+    baseline.show(Some(hud_button()));
     let flat = write_in(&mut baseline, Tier::Baseline);
 
     let [face] = lit.menu_faces.as_slice() else {
@@ -565,4 +555,97 @@ fn a_table_surface_has_a_bare_face_only_in_enhanced() {
     assert!(!face.paint.is_empty());
     assert!(flat.menu_faces.is_empty());
     assert_eq!(flat.draws, lit.draws);
+}
+
+#[test]
+fn menu_and_in_game_buttons_share_unified_face_border_shadow_and_radius() {
+    use kit_base::paint::MenuSurface;
+    use kit_base::tokens::size;
+    use kit_ui::element::Border;
+    use kit_ui::widgets::amethyst::{Card, preferences};
+    use kit_ui::widgets::button::{ButtonSize, ButtonStyle, ButtonTone, ButtonWidth};
+    use kit_ui::widgets::{button, button_styled, icons, primary};
+
+    let card = Card::fit(window(), false);
+    let in_game_secondary = button("Pass");
+    assert!(in_game_secondary.style.table);
+    assert_eq!(in_game_secondary.style.surface, Some(MenuSurface::Button));
+    assert!(close(
+        in_game_secondary.style.radius,
+        size::AMETHYST_FIELD_RADIUS
+    ));
+
+    for menu_secondary in [
+        card.action("Play"),
+        card.button("Back"),
+        card.marked_button(icons::LINK, "Copy"),
+    ] {
+        assert!(!menu_secondary.primary);
+        assert!(!menu_secondary.style.table);
+        assert_eq!(menu_secondary.style.surface, Some(MenuSurface::Button));
+        assert_eq!(
+            menu_secondary.style.background,
+            in_game_secondary.style.background
+        );
+        assert_eq!(
+            menu_secondary.style.background_image,
+            in_game_secondary.style.background_image
+        );
+        assert_eq!(menu_secondary.style.border, in_game_secondary.style.border);
+        assert_eq!(
+            menu_secondary.style.box_shadow,
+            in_game_secondary.style.box_shadow
+        );
+        assert!(close(
+            menu_secondary.style.radius,
+            in_game_secondary.style.radius
+        ));
+    }
+
+    let in_game_primary = primary("Keep");
+    let menu_primary = card.primary_button("Start");
+    assert!(in_game_primary.primary && menu_primary.primary);
+    assert!(in_game_primary.style.table && !menu_primary.style.table);
+    assert_eq!(menu_primary.style.surface, Some(MenuSurface::Button));
+    assert_eq!(
+        menu_primary.style.background,
+        in_game_primary.style.background
+    );
+    assert_eq!(
+        menu_primary.style.background_image,
+        in_game_primary.style.background_image
+    );
+    assert_eq!(menu_primary.style.border, in_game_primary.style.border);
+    assert_eq!(
+        menu_primary.style.box_shadow,
+        in_game_primary.style.box_shadow
+    );
+    assert!(close(
+        menu_primary.style.radius,
+        in_game_primary.style.radius
+    ));
+
+    let ghost_styled = button_styled(
+        "Reset",
+        ButtonStyle {
+            tone: ButtonTone::Ghost,
+            size: ButtonSize::Compact,
+            width: ButtonWidth::Intrinsic,
+        },
+    )
+    .surface(MenuSurface::Button);
+    for ghost in [
+        ghost_styled,
+        card.text_action(icons::PLUS, "Add seat"),
+        preferences::group("Audio", false),
+    ] {
+        assert!(!ghost.primary);
+        assert!(!ghost.style.table);
+        assert_eq!(ghost.style.surface, Some(MenuSurface::Button));
+        assert_eq!(ghost.style.background, Some([0; 4]));
+        assert!(ghost.style.background_image.is_empty());
+        assert_eq!(ghost.style.border, Some(Border::uniform([0; 4], 0.0)));
+        assert!(ghost.style.box_shadow.is_empty());
+        assert!(close(ghost.style.radius, size::AMETHYST_FIELD_RADIUS));
+    }
 }

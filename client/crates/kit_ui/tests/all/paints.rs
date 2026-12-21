@@ -88,3 +88,70 @@ fn a_focused_text_button_wears_a_ring_only_while_the_focus_highlight_shows() {
         "a pointer player sees no ring"
     );
 }
+
+#[test]
+fn a_ghost_button_draws_no_panel_at_rest_and_lights_on_hover_or_focus() {
+    use kit_base::paint::MenuSurface;
+    use kit_ui::widgets::{ButtonStyle, ButtonTone, ButtonWidth, button_styled};
+
+    let write_panels = |layer: &mut Layer| {
+        let plane = ScreenPlane::new(Affine3A::IDENTITY, Window::default(), 1.0, 1.0);
+        let mut frame = Frame::with_capacity(4, 4, 16);
+        let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+        layer.write(&mut builder, &plane, true);
+        let frame = builder.finish();
+        let panels: Vec<_> = frame
+            .draws
+            .iter()
+            .filter(|draw| draw.material == Material::Panel as u8)
+            .copied()
+            .collect();
+        let gradients = frame
+            .draws
+            .iter()
+            .filter(|draw| draw.material == Material::Gradient as u8)
+            .count();
+        let id = frame
+            .resolved
+            .iter()
+            .find(|node| frame.name(node.name) == "Reset")
+            .expect("ghost button resolved")
+            .id;
+        (id, panels, gradients)
+    };
+
+    let mut layer = Layer::new();
+    layer.show(Some(
+        holder().child(
+            button_styled(
+                "Reset",
+                ButtonStyle::compact(ButtonTone::Ghost, ButtonWidth::Intrinsic),
+            )
+            .surface(MenuSurface::Button)
+            .on_press("reset".to_owned()),
+        ),
+    ));
+
+    let (id, rest_panels, rest_gradients) = write_panels(&mut layer);
+    assert!(rest_panels.is_empty(), "ghost button has no box at rest");
+    assert_eq!(rest_gradients, 0, "ghost button has no gradient at rest");
+
+    layer.point_at(Some(id), None);
+    let (_, hovered_panels, _) = write_panels(&mut layer);
+    assert!(
+        !hovered_panels.is_empty(),
+        "ghost button paints a hover surface under the pointer"
+    );
+
+    layer.point_at(None, None);
+    layer.move_focus(true, true);
+    layer.show_focus(true);
+    let (_, focused_panels, _) = write_panels(&mut layer);
+    let rim = kit_base::tokens::color::AMETHYST_HEADING.map(u16::from);
+    assert!(
+        focused_panels
+            .iter()
+            .any(|draw| draw.uv == rim && draw.params[3] >= kit_base::tokens::size::BORDER),
+        "ghost button wears the focus ring when focused"
+    );
+}

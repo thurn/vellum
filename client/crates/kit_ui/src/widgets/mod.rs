@@ -3,7 +3,7 @@
 //! Screens build themselves from these, so a widget looks and behaves the same everywhere.
 
 pub mod amethyst;
-mod button;
+pub mod button;
 pub mod card_chooser;
 mod dock;
 mod field;
@@ -18,7 +18,10 @@ mod slider;
 mod tooltip;
 mod wheel;
 
-pub use button::{button, pass_on, primary};
+pub use button::{
+    ButtonSize, ButtonStyle, ButtonTone, ButtonWidth, button, button_frame, button_styled, pass_on,
+    primary,
+};
 pub use dock::{captioned, captioned_dock, dock_action, dock_sized, fit_dock_to_stage};
 pub use field::{FieldState, Fields, field};
 pub use icon_button::icon_button;

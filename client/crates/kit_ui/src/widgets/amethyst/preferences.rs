@@ -9,7 +9,7 @@ use super::controls::{chevron, label, setting};
 use crate::element::{
     Action, Align, Anchor, Element, Justify, Position, Presence, Shown, Timing, column, row, text,
 };
-use crate::widgets::{IconId, icons};
+use crate::widgets::{ButtonStyle, ButtonTone, ButtonWidth, IconId, button_frame, icons};
 use kit_base::paint::MenuSurface;
 use kit_base::pose::Curve;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
@@ -194,28 +194,24 @@ pub fn rule() -> Element {
         .passes(true)
 }
 
-fn transparent(button: Element) -> Element {
-    button
-        .background([0; 4])
-        .border(([0; 4], 0.0))
-        .min_height(size::AMETHYST_TARGET)
-        .align_items(Align::Center)
-}
-
 pub fn group(title: &str, open: bool) -> Element {
-    transparent(Element::new(Role::Button).name(title))
-        .surface(MenuSurface::Button)
-        .radius(space::S)
-        .selected(open)
-        .min_height(size::AMETHYST_ROW)
-        .child(
-            label(title)
-                .margin([0.0, 0.0, 0.0, space::M])
-                .color(color::AMETHYST_HEADING)
-                .grow(1.0)
-                .min_width(0.0),
-        )
-        .child(caret(open).margin([0.0, space::M, 0.0, space::M]))
+    button_frame(
+        title,
+        ButtonStyle::compact(ButtonTone::Ghost, ButtonWidth::Full),
+    )
+    .surface(MenuSurface::Button)
+    .padding(0.0)
+    .selected(open)
+    .min_height(size::AMETHYST_ROW)
+    .align_items(Align::Center)
+    .child(
+        label(title)
+            .margin([0.0, 0.0, 0.0, space::M])
+            .color(color::AMETHYST_HEADING)
+            .grow(1.0)
+            .min_width(0.0),
+    )
+    .child(caret(open).margin([0.0, space::M, 0.0, space::M]))
 }
 
 impl Card {

@@ -3,7 +3,7 @@
 
 use super::Card;
 use crate::element::{Align, Element, Justify, Shown, column, row, text};
-use crate::widgets::{IconId, icons};
+use crate::widgets::{ButtonStyle, ButtonTone, ButtonWidth, IconId, button_frame, icons};
 use kit_base::paint::MenuSurface;
 use kit_base::tokens::{color, size, space, type_style};
 use kit_frame::frame::Role;
@@ -96,43 +96,47 @@ impl Card {
     /// A secondary action with an icon and a caption.
     #[must_use]
     pub fn marked_button(self, icon: IconId, label: &str) -> Element {
-        self.compact_control(Element::new(Role::Button).name(label))
-            .align_items(Align::Center)
-            .shrink(0.0)
-            .background(color::AMETHYST_FIELD)
-            .radius(size::AMETHYST_FIELD_RADIUS)
-            .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-            .justify_content(Justify::Center)
-            .gap(space::M)
-            .child(mark(icon, space::L))
-            .child(
-                text(label)
-                    .style(type_style::AMETHYST_BINDING)
-                    .color(color::AMETHYST_TEXT)
-                    .fit(true)
-                    .min_width(0.0)
-                    .passes(true),
-            )
+        button_frame(
+            label,
+            ButtonStyle::compact(ButtonTone::Secondary, ButtonWidth::Full),
+        )
+        .surface(MenuSurface::Button)
+        .min_height(self.control_height())
+        .align_items(Align::Center)
+        .justify_content(Justify::Center)
+        .gap(space::M)
+        .child(mark(icon, space::L))
+        .child(
+            text(label)
+                .style(type_style::AMETHYST_BINDING)
+                .color(color::AMETHYST_TEXT)
+                .fit(true)
+                .min_width(0.0)
+                .passes(true),
+        )
     }
 
     /// An action without a raised button face.
     #[must_use]
     pub fn text_action(self, icon: IconId, label: &str) -> Element {
-        self.compact_control(Element::new(Role::Button).name(label))
-            .align_self(Align::Center)
-            .background([0; 4])
-            .border(([0; 4], 0.0))
-            .surface(MenuSurface::Button)
-            .align_items(Align::Center)
-            .justify_content(Justify::Center)
-            .gap(space::M)
-            .child(mark(icon, space::L))
-            .child(
-                text(label)
-                    .style(type_style::AMETHYST_CAPTION)
-                    .color(color::AMETHYST_HEADING)
-                    .fit(true)
-                    .passes(true),
-            )
+        button_frame(
+            label,
+            ButtonStyle::compact(ButtonTone::Ghost, ButtonWidth::Intrinsic),
+        )
+        .surface(MenuSurface::Button)
+        .min_height(self.control_height())
+        .min_width(0.0)
+        .align_self(Align::Center)
+        .align_items(Align::Center)
+        .justify_content(Justify::Center)
+        .gap(space::M)
+        .child(mark(icon, space::L))
+        .child(
+            text(label)
+                .style(type_style::AMETHYST_CAPTION)
+                .color(color::AMETHYST_HEADING)
+                .fit(true)
+                .passes(true),
+        )
     }
 }

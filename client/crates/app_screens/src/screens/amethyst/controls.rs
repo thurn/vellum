@@ -288,7 +288,6 @@ fn segmented_row(card: Card, demo: &Demo, label: &str) -> Element {
                 .action(&value.to_string())
                 .style(type_style::AMETHYST_CAPTION)
                 .height(size::AMETHYST_TARGET)
-                .radius(size::AMETHYST_FIELD_RADIUS)
                 .padding(space::S)
                 .selected(selected)
                 .grow(1.0)

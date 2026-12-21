@@ -223,3 +223,26 @@ fn an_unanchored_modal_screen_child_restricts_input_on_table_cards() {
         "controls inside the modal child stay interactive"
     );
 }
+
+#[test]
+fn unified_button_variants_participate_in_tab_focus_order() {
+    use kit_ui::widgets::{ButtonStyle, ButtonTone, ButtonWidth, button_styled};
+
+    let variant = |name: &str, tone: ButtonTone| {
+        button_styled(name, ButtonStyle::compact(tone, ButtonWidth::Intrinsic))
+            .on_press(name.to_owned())
+    };
+    let mut layer = Layer::new();
+    layer.show(Some(
+        column()
+            .name("variants")
+            .child(variant("primary", ButtonTone::Primary))
+            .child(variant("secondary", ButtonTone::Secondary))
+            .child(variant("ghost", ButtonTone::Ghost))
+            .child(variant("off", ButtonTone::Ghost).enabled(false)),
+    ));
+    assert_eq!(
+        tab(&mut layer, true, 4),
+        ["primary", "secondary", "ghost", "primary"]
+    );
+}

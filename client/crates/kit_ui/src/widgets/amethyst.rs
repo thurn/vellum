@@ -14,7 +14,9 @@ pub use options::{list, option};
 use crate::element::{
     Align, Element, Justify, Overflow, Position, Shown, TextAlign, column, row, text,
 };
-use crate::widgets::{button, icons, screen::whole_window};
+use crate::widgets::{
+    ButtonStyle, ButtonTone, ButtonWidth, button_styled, icons, screen::whole_window,
+};
 use kit_base::geometry::Window;
 use kit_base::paint::MenuSurface;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
@@ -75,49 +77,42 @@ impl Card {
     /// A full-width action grows with the text when its label wraps.
     #[must_use]
     pub fn action(self, label: &str) -> Element {
-        self.compact_control(button(label))
-            .surface(MenuSurface::Button)
-            .style(type_style::AMETHYST_ACTION)
-            .fit(false)
-            .shrink(0.0)
-            .radius(self.scale * size::AMETHYST_RADIUS)
-            .background(color::AMETHYST_BUTTON)
-            .background_image(vec![gradient::AMETHYST_FACE])
-            .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
-            .box_shadow(shadow::AMETHYST_FACE.to_vec())
-            .drop_shadow(shadow::OPENING_TITLE.to_vec())
-            .color(color::AMETHYST_TEXT)
+        button_styled(
+            label,
+            ButtonStyle::compact(ButtonTone::Secondary, ButtonWidth::Full),
+        )
+        .surface(MenuSurface::Button)
+        .min_height(self.control_height())
+        .style(type_style::AMETHYST_ACTION)
+        .drop_shadow(shadow::OPENING_TITLE.to_vec())
     }
 
     /// A dialog answer keeps its natural width so short answers can share a row.
     /// Long labels wrap within the card even when the footer moves the button to its own row.
     #[must_use]
     pub fn button(self, label: &str) -> Element {
-        let mut button = self
-            .action(label)
-            .style(type_style::AMETHYST_CAPTION)
-            .min_width(size::AMETHYST_BUTTON_MIN_WIDTH)
-            .max_width(self.content_width())
-            .radius(size::AMETHYST_FIELD_RADIUS)
-            .align_self(Align::Center);
-        button.style.padding[1] = size::AMETHYST_BUTTON_PADDING;
-        button.style.padding[3] = size::AMETHYST_BUTTON_PADDING;
-        button
+        button_styled(
+            label,
+            ButtonStyle::compact(ButtonTone::Secondary, ButtonWidth::Intrinsic),
+        )
+        .surface(MenuSurface::Button)
+        .min_height(self.control_height())
+        .max_width(self.content_width())
+        .align_self(Align::Center)
     }
 
     /// The answer a prompt expects: a [`Card::button`] of the same size in the violet, lavender
     /// rimmed style of [`super::primary`], as the mulligan's Keep and the game's New Game use.
     #[must_use]
     pub fn primary_button(self, label: &str) -> Element {
-        let mut button = self
-            .button(label)
-            .background([0; 4])
-            .border((color::PRIMARY_RIM, size::AMETHYST_HAIRLINE))
-            .color(color::PRIMARY_INK);
-        button.primary = true;
-        button.style.box_shadow = shadow::PRIMARY.to_vec();
-        button.style.background_image = vec![gradient::PRIMARY];
-        button
+        button_styled(
+            label,
+            ButtonStyle::compact(ButtonTone::Primary, ButtonWidth::Intrinsic),
+        )
+        .surface(MenuSurface::Button)
+        .min_height(self.control_height())
+        .max_width(self.content_width())
+        .align_self(Align::Center)
     }
 
     /// The main menu: the wordmark and divider above a list of actions, all
