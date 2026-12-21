@@ -8,6 +8,8 @@ use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
 
 #[cfg(target_os = "linux")]
+mod fiemap;
+#[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
@@ -23,6 +25,8 @@ use macos as native;
 #[cfg(windows)]
 use windows as native;
 
+#[cfg(target_os = "linux")]
+pub use fiemap::private_file_bytes;
 #[cfg(target_os = "linux")]
 pub use linux::{total_memory_bytes, used_memory_bytes};
 #[cfg(target_os = "macos")]

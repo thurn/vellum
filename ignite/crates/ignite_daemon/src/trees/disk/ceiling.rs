@@ -109,12 +109,12 @@ fn bytes(path: &Path, file_bytes: &mut impl FnMut(&Path, &fs::Metadata) -> u64) 
     })
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 fn private_file_bytes() -> impl FnMut(&Path, &fs::Metadata) -> u64 {
     |_, meta| meta.len()
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn private_file_bytes() -> impl FnMut(&Path, &fs::Metadata) -> u64 {
     use std::os::unix::fs::MetadataExt as _;
 
@@ -124,7 +124,11 @@ fn private_file_bytes() -> impl FnMut(&Path, &fs::Metadata) -> u64 {
         if meta.nlink() > 1 && !hard_links.insert((meta.dev(), meta.ino())) {
             return 0;
         }
-        ignite_os::system::private_file_bytes(path).unwrap_or(meta.len())
+        #[cfg(target_os = "macos")]
+        let bytes = ignite_os::system::private_file_bytes(path);
+        #[cfg(target_os = "linux")]
+        let bytes = ignite_os::system::private_file_bytes(path, meta.len());
+        bytes.unwrap_or(meta.len())
     }
 }
 

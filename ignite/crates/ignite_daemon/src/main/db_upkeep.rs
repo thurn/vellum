@@ -18,6 +18,8 @@ use super::loops::Parts;
 /// incremental auto-vacuum mode. Must be called before any other connection opens `daemon.db`.
 pub(super) fn compact_at_startup(base: &Base) -> ignite_core::traits::Result<()> {
     let db = base.open()?;
+    #[cfg(target_os = "linux")]
+    let before = thread_writes();
     match ignite_store::local::compact_if_sparse(&db) {
         Ok(Some(done)) => eprintln!(
             "ignite: compacted daemon.db from {} to {} bytes",
@@ -26,7 +28,37 @@ pub(super) fn compact_at_startup(base: &Base) -> ignite_core::traits::Result<()>
         Ok(None) => {}
         Err(error) => eprintln!("ignite: could not compact daemon.db: {error}"),
     }
+    #[cfg(target_os = "linux")]
+    log_writes("startup compaction", before, thread_writes());
     Ok(())
+}
+
+// Linux adds reaped children's writes to /proc/self/io. A finished build can
+// look like a burst of database writes, so measure just the calling thread.
+#[cfg(target_os = "linux")]
+fn thread_writes() -> Option<u64> {
+    let io = std::fs::read_to_string("/proc/thread-self/io").ok()?;
+    parse_writes(&io)
+}
+
+#[cfg(target_os = "linux")]
+fn parse_writes(io: &str) -> Option<u64> {
+    io.lines()
+        .find_map(|line| line.strip_prefix("write_bytes:"))?
+        .trim()
+        .parse()
+        .ok()
+}
+
+#[cfg(target_os = "linux")]
+fn log_writes(stage: &str, before: Option<u64>, after: Option<u64>) {
+    // Report bursts at least as large as a full incremental vacuum pass.
+    if let (Some(start), Some(end)) = (before, after)
+        && let Some(bytes) = end.checked_sub(start)
+        && bytes >= 16 * 1024 * 1024
+    {
+        eprintln!("ignite: daemon.db {stage} wrote {bytes} bytes");
+    }
 }
 
 /// How often local database maintenance runs.
@@ -49,6 +81,8 @@ pub struct Report {
 pub fn run_pass(conn: &Connection, now: Timestamp) -> std::result::Result<Report, String> {
     let mut report = Report::default();
     let mut errors = Vec::new();
+    #[cfg(target_os = "linux")]
+    let before = thread_writes();
     match results::prune(conn, now) {
         Ok(deleted) => report.results = deleted,
         Err(error) => errors.push(format!("results::prune: {error}")),
@@ -64,8 +98,16 @@ pub fn run_pass(conn: &Connection, now: Timestamp) -> std::result::Result<Report
     if let Err(error) = compaction::release_free_pages(conn) {
         errors.push(format!("release_free_pages: {error}"));
     }
+    #[cfg(target_os = "linux")]
+    let checkpoint = thread_writes();
     if let Err(error) = compaction::checkpoint_truncate(conn) {
         errors.push(format!("checkpoint_truncate: {error}"));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let after = thread_writes();
+        log_writes("pruning and incremental vacuum", before, checkpoint);
+        log_writes("checkpoint", checkpoint, after);
     }
     if errors.is_empty() {
         Ok(report)
@@ -108,6 +150,17 @@ impl Parts {
 mod tests {
     use super::*;
     use ignite_store::local::rows;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn disk_writes_exclude_cancelled_writes_and_character_counts() {
+        let other = "wchar: 999\nread_bytes: 123\ncancelled_write_bytes: 51\n";
+        assert_eq!(parse_writes(other), None);
+        assert_eq!(
+            parse_writes(&format!("{other}write_bytes: 4294967296\n")),
+            Some(1 << 32)
+        );
+    }
 
     fn temp_db(name: &str) -> (std::path::PathBuf, Connection) {
         let dir = ignite_core::test_files::temp_dir()

@@ -128,7 +128,7 @@ fn a_partial_trace_only_removes_unreferenced_variants_of_the_targets_it_used() {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 #[test]
 fn a_cloned_output_stays_under_the_ceiling_while_its_donor_holds_the_blocks() {
     use ignite_os::clones::Clones as _;
@@ -159,6 +159,25 @@ fn a_cloned_output_stays_under_the_ceiling_while_its_donor_holds_the_blocks() {
     .unwrap();
     assert!(copy.join(library).is_file());
 
+    // The first write should charge the changed range without charging the
+    // untouched part of the clone. The pressure fallback still sees both names.
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::FileExt as _;
+        let path = copy.join(library);
+        let file = fs::File::options().write(true).open(&path).unwrap();
+        file.write_all_at(&[1; 4096], 0).unwrap();
+        file.sync_all().unwrap();
+        let changed = Size::Private.measure(dirs).unwrap();
+        assert!(changed > 0 && changed < 256 * 1024);
+        fs::hard_link(path, copy.join("alias")).unwrap();
+        assert_eq!(Size::Private.measure(dirs).unwrap(), changed);
+        assert_eq!(Size::Logical.measure(dirs).unwrap(), 512 * 1024);
+
+        // XFS can defer releasing an unlinked file's blocks. Truncation
+        // releases the donor's ranges before we measure the copy again.
+        fs::File::create(donor.join(library)).unwrap();
+    }
     fs::remove_dir_all(donor).unwrap();
     assert!(Size::Private.measure(dirs).unwrap() > ceiling);
 }
