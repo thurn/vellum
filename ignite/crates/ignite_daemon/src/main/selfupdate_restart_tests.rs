@@ -25,6 +25,15 @@ const LANDING: Busy<'static> = Busy {
     train: None,
     critical: false,
     landing: true,
+    action: false,
+};
+
+/// A dashboard action runs, such as an install build, and nothing else.
+const ACTION: Busy<'static> = Busy {
+    train: None,
+    critical: false,
+    landing: false,
+    action: true,
 };
 
 /// The home the daemon's executable store is in, with a start record for this run, as the
@@ -199,8 +208,9 @@ fn a_release_of_landing_code_waits_for_a_landing_up_to_the_landing_cap() {
     assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
     let reason = this_run(&home).reason.unwrap();
     assert!(
-        reason
-            .ends_with(", after waiting 3600 s for landings, newer releases and the main checkout"),
+        reason.ends_with(
+            ", after waiting 3600 s for landings, actions, newer releases and the main checkout"
+        ),
         "{reason}"
     );
 }
@@ -448,7 +458,7 @@ fn a_landing_holds_a_release_that_changes_the_landing_code_until_it_ends() {
     assert!(
         reason.ends_with(
             ", ready 10 s after the release appeared, after waiting 2400 s for landings, \
-             newer releases and the main checkout"
+             actions, newer releases and the main checkout"
         ),
         "{reason}"
     );
@@ -678,4 +688,45 @@ fn neither_a_hub_only_release_nor_a_rollback_waits_for_train_verification() {
     settle(&update);
     update.after_heartbeat(Some(OLD), VERIFYING);
     assert_eq!(restart.started(), [update.store.path(&commit(OLD))]);
+}
+
+/// On 2026-12-20 a daemon restart into a release cut off the dashboard's iPad install build
+/// seven minutes in, and the dashboard reported only "jarvis stopped reporting on the run". Any
+/// restart cuts an action's command off, so a running action holds even a release that changes
+/// none of the landing code, up to the landing cap, and the restart goes ahead once it ends.
+#[test]
+fn a_running_dashboard_action_holds_any_restart_until_it_ends() {
+    let (update, git, restart, clock) = daemon_with_clock(NEW);
+    git.set_changed(&commit(OLD), &commit(NEW), &[DAEMON_FILE]);
+    update.after_master_moved().unwrap();
+    settle(&update);
+
+    update.after_heartbeat(Some(OLD), ACTION);
+    // Past the ordinary cap, short of the landing cap.
+    clock.advance(f64::midpoint(
+        WINDOW.cap_seconds,
+        WINDOW.landing_cap_seconds,
+    ));
+    update.after_heartbeat(Some(OLD), ACTION);
+    assert!(restart.started().is_empty());
+    clock.advance(10.0);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
+}
+
+/// An action that runs longer than the landing cap does not keep the daemon on an old build.
+#[test]
+fn a_dashboard_action_holds_a_restart_at_most_the_landing_cap() {
+    let (update, git, restart, clock) = daemon_with_clock(NEW);
+    git.set_changed(&commit(OLD), &commit(NEW), &[DAEMON_FILE]);
+    update.after_master_moved().unwrap();
+    settle(&update);
+
+    update.after_heartbeat(Some(OLD), ACTION);
+    clock.advance(WINDOW.landing_cap_seconds - 1.0);
+    update.after_heartbeat(Some(OLD), ACTION);
+    assert!(restart.started().is_empty());
+    clock.advance(1.0);
+    update.after_heartbeat(Some(OLD), ACTION);
+    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
 }

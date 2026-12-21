@@ -134,6 +134,12 @@ pub struct Busy<'a> {
     /// a landing that has not begun its push and runs it again under the new build. Any other
     /// restart leaves the landing running under its own build and does not wait.
     pub landing: bool,
+    /// A dashboard action runs, such as an install build (see [`crate::actions`]). Every restart
+    /// cuts its command off, whatever the release changes, and the hub then reports the run as
+    /// "stopped reporting". On 2026-12-20 a restart cut off an iPad install build seven minutes
+    /// in. The restart waits for it up to the window's landing cap, which is also an action's
+    /// default `limit_minutes`.
+    pub action: bool,
 }
 
 /// The hub's login service on this machine, which runs `bin/current hub`.
@@ -617,7 +623,14 @@ impl SelfUpdate {
             && changes
                 .as_ref()
                 .is_none_or(|changes| changes.iter().any(|path| affects_landing(at, path)));
-        let Some((waited, held)) = self.hold(landing, target.as_ref()) else {
+        let long = if landing {
+            Some(Held::Landing)
+        } else if busy.action {
+            Some(Held::Action)
+        } else {
+            None
+        };
+        let Some((waited, held)) = self.hold(long, target.as_ref()) else {
             return;
         };
         let mut reason = match (&target, &changes) {
@@ -674,10 +687,10 @@ impl SelfUpdate {
 
     /// Whether a restart into `target` (`None` for an executable outside the store) may go ahead
     /// now: `Some` with the seconds since the first pending release appeared and since one was
-    /// ready (see [`Decision::Go`]), or `None` while the quiet window has not passed, `landing`
-    /// says a landing runs or a newer release builds, until the window's cap: the landing cap
-    /// while a landing runs.
-    fn hold(&self, landing: bool, target: Option<&Commit>) -> Option<(f64, f64)> {
+    /// ready (see [`Decision::Go`]), or `None` while the quiet window has not passed, `long`
+    /// says a landing or a dashboard action runs, or a newer release builds, until the window's
+    /// cap: the landing cap while a landing or an action runs.
+    fn hold(&self, long: Option<Held<'static>>, target: Option<&Commit>) -> Option<(f64, f64)> {
         let Some(target) = target else {
             return Some((0.0, 0.0));
         };
@@ -690,8 +703,8 @@ impl SelfUpdate {
                     && failed.as_ref() != Some(&newest)
                     && !self.store.is_rejected(&newest)
             });
-        let held = if landing {
-            Some(Held::Landing)
+        let held = if long.is_some() {
+            long
         } else if newer_builds {
             Some(Held::Other("a newer release builds"))
         } else if !self.checkout_holds(target) {

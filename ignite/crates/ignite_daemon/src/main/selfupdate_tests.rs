@@ -26,12 +26,14 @@ const IDLE: Busy<'static> = Busy {
     train: None,
     critical: false,
     landing: false,
+    action: false,
 };
 /// A landing is pushing.
 const PUSHING: Busy<'static> = Busy {
     train: None,
     critical: true,
     landing: true,
+    action: false,
 };
 
 fn commit(hex: &str) -> Commit {

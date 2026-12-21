@@ -32,8 +32,8 @@ struct Pending {
     /// When a restart into one of them was first asked for, which happens once a release is
     /// built and ready: the time before this went to building, not to the hold.
     ready_at: Option<Timestamp>,
-    /// Whether a running landing held the restart when it was last asked about, which makes
-    /// its cap `landing_cap_seconds`.
+    /// Whether a running landing or dashboard action held the restart when it was last asked
+    /// about, which makes its cap `landing_cap_seconds`.
     landing: bool,
     /// Renewing the lease or receiving another release never extends the wait.
     train: TrainWait,
@@ -45,6 +45,9 @@ pub enum Held<'a> {
     /// A landing runs that the restart would stop and run again: held up to
     /// `landing_cap_seconds`.
     Landing,
+    /// A dashboard action runs, whose command any restart cuts off: held up to
+    /// `landing_cap_seconds`, like a landing.
+    Action,
     /// Something else, named for the log, such as a newer release that builds: held up to
     /// `cap_seconds`.
     Other(&'a str),
@@ -154,7 +157,7 @@ impl RestartWindow {
                 held: 0.0,
             };
         };
-        pending.landing = held == Some(Held::Landing);
+        pending.landing = matches!(held, Some(Held::Landing | Held::Action));
         let cap = pending.cap(&config);
         let waited = now.seconds_since(pending.first);
         let held_for = now.seconds_since(*pending.ready_at.get_or_insert(now));
@@ -167,6 +170,7 @@ impl RestartWindow {
         let quiet_for = now.seconds_since(pending.newest_at);
         let why = match held {
             Some(Held::Landing) => "a landing runs".to_owned(),
+            Some(Held::Action) => "a dashboard action runs".to_owned(),
             Some(Held::Other(why)) => why.to_owned(),
             None if quiet_for < config.quiet_seconds => format!(
                 "no newer release has appeared for {:.0} s yet",

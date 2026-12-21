@@ -141,6 +141,12 @@ impl ActionRunner {
         }
     }
 
+    /// Whether a run of any action goes on now. A daemon restart would cut it off, so a
+    /// release's restart waits for it (see `crate::main::selfupdate::Busy::action`).
+    pub fn any_running(&self) -> bool {
+        !lock(&self.running).is_empty()
+    }
+
     /// The worktree that the action with ID `action` runs in.
     pub fn tree(&self, action: &str) -> PathBuf {
         self.dir.join(action).join("tree")

@@ -212,7 +212,7 @@ impl Parts {
                             || Ok(headless_dispatch.pressure(ctx.clock.now())),
                         );
                     });
-                    poll_and_restart(&update, &hub_version, &server, &db, &emergencies);
+                    poll_and_restart(&update, &hub_version, &server, &db, &emergencies, &actions);
                     sent
                 });
                 // Between rounds, transcript lines go out as soon as they are queued, so someone
@@ -320,6 +320,7 @@ fn poll_and_restart(
     server: &Server,
     db: &Connection,
     emergencies: &crate::emergency::Emergencies,
+    actions: &crate::actions::ActionRunner,
 ) {
     if let Err(error) = crate::loop_health::phase("release polling", || update.poll_release()) {
         eprintln!("ignite: the release branch was not checked: {error}");
@@ -330,6 +331,7 @@ fn poll_and_restart(
         server,
         db,
         emergencies,
+        actions,
     );
 }
 
@@ -340,6 +342,7 @@ fn restart_if_ready(
     server: &Server,
     db: &Connection,
     emergencies: &crate::emergency::Emergencies,
+    actions: &crate::actions::ActionRunner,
 ) {
     let train = || {
         if emergencies.in_force().is_some() {
@@ -357,6 +360,7 @@ fn restart_if_ready(
             critical: steps.critical_now(),
             train: Some(&train),
             landing,
+            action: actions.any_running(),
         },
     );
 }
