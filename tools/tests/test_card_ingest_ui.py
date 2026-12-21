@@ -131,6 +131,31 @@ def test_measure_records_every_card(tmp_path: Path, fakes: Fakes) -> None:
     assert fakes.recorded == [sorted([PASSING, SCRIPTED, CRAMPED])]
 
 
+def test_measure_skips_cards_with_no_spec_moments(tmp_path: Path, fakes: Fakes) -> None:
+    cards = [card(tmp_path, n) for n in (PASSING, SCRIPTED, UNMOVED, CRAMPED)]
+    report = Report(["cards_1993"], measure=True)
+    ui.STEP.run(cards, report, measure=True)
+    assert fakes.recorded == [sorted([PASSING, SCRIPTED, CRAMPED])]
+    assert failures(report)[UNMOVED] == ["script:no-moments"]
+
+
+def test_measure_completes_when_no_card_has_spec_moments(
+    tmp_path: Path, fakes: Fakes
+) -> None:
+    cards = [card(tmp_path, UNMOVED)]
+    report = Report(["cards_1993"], measure=True)
+    passed = ui.STEP.run(cards, report, measure=True)
+    assert passed == []
+    assert fakes.recorded == []
+    assert failures(report) == {UNMOVED: ["script:no-moments"]}
+    assert report.notes["ui"] == {
+        "moments": 0,
+        "recordings": 0,
+        "tests": 0,
+        "cpu_seconds": pytest.approx(0.0, abs=5.0),
+    }
+
+
 def test_a_fault_no_card_owns_raises_infrastructure_error(
     tmp_path: Path, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -27,7 +27,7 @@ code reruns.
 3. The report's notes hold, under `ui`, the moments played, the recordings and interface tests
    run, and the CPU-seconds the step's checks spent, its builds left out.
 
-In a `--measure` run every card goes to `layout`, whatever `script` found.
+In a `--measure` run every card with at least one spec moment goes to `layout`, whatever `script` found.
 """
 
 from __future__ import annotations
@@ -247,8 +247,12 @@ class Ui:
             raise InfrastructureError(self.name, "ui:build", error)
         started = cpu_seconds()
         failed: set[str] = set()
-        moments = self.scripted(cards, report, failed)
-        rest = cards if measure else [c for c in cards if c.name not in failed]
+        moments, no_moments = self.scripted(cards, report, failed)
+        rest = (
+            [c for c in cards if c.name not in no_moments]
+            if measure
+            else [c for c in cards if c.name not in failed]
+        )
         layout = self.layout(rest, report, failed) if rest else None
         report.note(
             "ui",
@@ -262,9 +266,11 @@ class Ui:
         return [c for c in cards if c.name not in failed]
 
     @staticmethod
-    def scripted(cards: list[Card], report: Report, failed: set[str]) -> int:
+    def scripted(
+        cards: list[Card], report: Report, failed: set[str]
+    ) -> tuple[int, set[str]]:
         """Runs the cards' `script` checks, rejecting each card that fails one or has none.
-        Returns the number of checks run."""
+        Returns the number of checks run and the names of cards with no spec moments."""
         by_slug = {script.slug(c.name): c for c in cards}
         try:
             checks = listed(list(by_slug))
@@ -310,14 +316,16 @@ class Ui:
                 f"{check}: {result.message}"
             )
         listed_slugs = {owner(check) for check in checks}
+        no_moments: set[str] = set()
         for slug, card in by_slug.items():
             if slug not in listed_slugs:
                 report.reject(card, "ui", "no spec moment", "script:no-moments")
                 failed.add(card.name)
+                no_moments.add(card.name)
             for bucket, lines in found[slug].items():
                 report.reject(card, "ui", "\n".join(lines), bucket)
                 failed.add(card.name)
-        return len(checks)
+        return len(checks), no_moments
 
     def layout(
         self, cards: list[Card], report: Report, failed: set[str]
