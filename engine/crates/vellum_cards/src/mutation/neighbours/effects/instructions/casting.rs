@@ -2,7 +2,7 @@
 
 use vellum_card::{CastFace, Duration, Effect, StackEffect, TargetChange};
 
-use super::super::super::operands::objects_in;
+use super::super::super::operands::{objects_in, objects_of};
 use super::Kind;
 
 /// Ward reads the cost on the ability. A change of targets can name only a spell
@@ -97,7 +97,7 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
     else {
         return;
     };
-    let offer = |free, free_below, face, within_x| Effect::MayCast {
+    let offer = |card, free, free_below, face, within_x| Effect::MayCast {
         player,
         card,
         free,
@@ -106,26 +106,31 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         face,
         within_x,
     };
+    objects_of(
+        card,
+        |other| offer(other, free, free_below, face, within_x),
+        add,
+    );
     add(
         Kind::FreeCast,
         format!("free: {}", !free),
-        offer(!free, None, face, within_x),
+        offer(card, !free, None, face, within_x),
     );
     if let Some(below) = free_below {
         for (name, below) in super::super::super::operands::amounts_matching(below, &|below| {
-            super::super::accepted(offer(free, Some(below), face, within_x))
+            super::super::accepted(offer(card, free, Some(below), face, within_x))
         }) {
             add(
                 Kind::Amount,
                 format!("free below {name}"),
-                offer(free, Some(below), face, within_x),
+                offer(card, free, Some(below), face, within_x),
             );
         }
     }
     if face != CastFace::Up || within_x {
-        let up = offer(free, free_below, CastFace::Up, within_x);
+        let up = offer(card, free, free_below, CastFace::Up, within_x);
         add(Kind::FreeCast, "face: Up".to_owned(), up);
-        let limit = offer(free, free_below, face, !within_x);
+        let limit = offer(card, free, free_below, face, !within_x);
         add(Kind::FreeCast, format!("within_x: {}", !within_x), limit);
     }
 }

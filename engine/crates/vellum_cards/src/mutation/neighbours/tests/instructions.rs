@@ -53,7 +53,7 @@ fn a_face_up_exile_does_not_change_the_foretell_permission() {
     }));
     let missing = unmutated(def);
     assert!(
-        missing.contains(&"ability 1, step 1: Objects::Those".to_owned()),
+        !missing.contains(&"ability 1, step 1: Objects::Those".to_owned()),
         "{missing:?}"
     );
     assert!(
@@ -91,17 +91,17 @@ fn the_offer_for_the_matching_card_is_independent_of_the_exile() {
         "{missing:?}"
     );
     assert!(
-        missing.contains(&"ability 0, step 0, when found: Objects::Those".to_owned()),
+        !missing.contains(&"ability 0, step 0, when found: Objects::Those".to_owned()),
         "{missing:?}"
     );
 }
 
 #[test]
-fn omitting_the_delayed_sacrifice_does_not_cover_the_carried_object() {
+fn the_delayed_sacrifice_can_change_which_object_it_sacrifices() {
     let token = card("Jadar, Ghoulcaller of Nephalia").tokens[0];
     let missing = unmutated(token);
     assert!(
-        missing.contains(&"ability 1: Objects::Carried".to_owned()),
+        !missing.contains(&"ability 1: Objects::Carried".to_owned()),
         "{missing:?}"
     );
     assert!(
@@ -111,7 +111,7 @@ fn omitting_the_delayed_sacrifice_does_not_cover_the_carried_object() {
     assert!(mutants(token).iter().any(|m| m.node == "ability 1"
         && matches!(
             m.def.front().abilities[1].body(),
-            Behavior::Data(Effect::Sequence([]))
+            Behavior::Data(Effect::Sacrifice(Objects::AttachedTo))
         )));
 }
 
@@ -402,6 +402,140 @@ fn objects_in_falls_back_to_all_creatures_when_primary_candidates_fail_check() {
         !found.contains(&"ability 0, step 0: Objects::Target".to_owned()),
         "{found:?}"
     );
+}
+
+#[test]
+fn divided_damage_keeps_the_recipients_of_its_distribution() {
+    for name in ["Rolling Thunder", "Fury"] {
+        let missing = unmutated(card(name));
+        assert!(
+            !missing
+                .iter()
+                .any(|line| line.ends_with("Objects::Target") || line.ends_with("Players::Target")),
+            "{name}: {missing:?}"
+        );
+    }
+}
+
+#[test]
+fn returning_a_dead_creature_checks_which_zone_it_is_in() {
+    for name in ["Woodfall Primus", "Geralf's Messenger"] {
+        let def = card(name);
+        assert!(
+            mutants(def).iter().any(|m| {
+                m.def.front().abilities.iter().any(|a| {
+                    matches!(
+                        a.body(),
+                        Behavior::Data(Effect::PutOntoBattlefield(onto))
+                            if onto.objects == Objects::TriggeredOnIn(vellum_card::Zone::Exile)
+                    )
+                })
+            }),
+            "{name}"
+        );
+        let missing = unmutated(def);
+        assert!(
+            !missing
+                .iter()
+                .any(|line| line.ends_with("Objects::TriggeredOnIn")),
+            "{name}: {missing:?}"
+        );
+    }
+}
+
+#[test]
+fn the_sacrificed_creature_and_the_source_have_different_toughness() {
+    detected_change("Miren, the Moaning Well", "ability 1", 1, |effect| {
+        matches!(
+            effect,
+            Effect::GainLife {
+                player: Players::You,
+                amount: vellum_card::Amount::Toughness(Objects::This),
+            }
+        )
+    });
+}
+
+#[test]
+fn looking_at_a_hand_mutates_its_owner_separately_from_the_viewer() {
+    let def = card("Elite Spellbinder");
+    let missing = unmutated(def);
+    let sites = super::super::sites(def);
+    for what in ["Objects::InZoneOf", "Players::Target", "Filter::Any"] {
+        assert_eq!(
+            sites
+                .iter()
+                .filter(|s| s.node == "ability 0, step 0" && s.what == what)
+                .count(),
+            1,
+            "{what}"
+        );
+        assert!(
+            !missing.contains(&format!("ability 0, step 0: {what}")),
+            "{missing:?}"
+        );
+    }
+    assert!(mutants(def).iter().any(|m| matches!(
+        m.def.front().abilities[0].body(),
+        Behavior::Data(Effect::Sequence([
+            Effect::LookAt {
+                player: Players::You,
+                cards: Objects::InZoneOf {
+                    players: Players::EachOther(Players::Target(_)),
+                    ..
+                },
+            },
+            ..
+        ]))
+    )));
+}
+
+#[test]
+fn only_the_controller_reference_changes_who_can_pay() {
+    let def = card("Daze");
+    assert!(mutants(def).iter().any(|m| matches!(
+        m.def.front().abilities[0].body(),
+        Behavior::Data(Effect::Unless {
+            player: Players::ControllerOf(Objects::This),
+            effect: Effect::Counter(Objects::Target(_)),
+            ..
+        })
+    )));
+    assert!(!unmutated(def).contains(&"ability 0: Objects::Target".to_owned()));
+}
+
+#[test]
+fn rebound_offers_a_different_card_from_the_source_it_carries() {
+    let def = card("Ephemerate");
+    assert!(mutants(def).iter().any(|m| matches!(
+        m.def.front().abilities[1].body(),
+        Behavior::Data(Effect::MayCast {
+            card: Objects::AttachedTo,
+            ..
+        })
+    )));
+    assert!(!unmutated(def).contains(&"ability 1: Objects::Carried".to_owned()));
+}
+
+#[test]
+fn keyword_and_set_operands_have_their_own_sites() {
+    for (name, what) in [
+        ("Living End", "Objects::Those"),
+        ("Living End", "Objects::This"),
+        ("Dregscape Zombie", "Objects::Those"),
+        ("Dregscape Zombie", "Players::EachPlayer"),
+        ("Bloodbraid Elf", "Objects::This"),
+        ("Bloodbraid Elf", "Objects::Those"),
+        ("Noble Hierarch", "Players::You"),
+        ("Supply Runners", "Objects::All"),
+        ("Coalition Skyknight", "Objects::Paid"),
+    ] {
+        let missing = unmutated(card(name));
+        assert!(
+            !missing.iter().any(|line| line.ends_with(what)),
+            "{name}: {missing:?}"
+        );
+    }
 }
 
 /// Echo, cumulative upkeep, and proliferate each produce a validated `Effect::NOTHING` mutant.

@@ -58,7 +58,7 @@ pub(super) fn for_card(def: &'static CardDef) -> Vec<Scenario> {
         UNDERWORLD_BREACH => vec![OPPONENT_GRAVEYARD],
         _ => Vec::new(),
     };
-    out.extend(distinctions::for_card(card));
+    out.extend(distinctions::for_card(def));
     let sources =
         std::iter::once((def, false)).chain(def.tokens.iter().map(|&token| (token, true)));
     for (source, token) in sources {

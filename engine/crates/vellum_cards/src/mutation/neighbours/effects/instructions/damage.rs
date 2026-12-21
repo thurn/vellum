@@ -10,6 +10,14 @@ use super::{Kind, Neighbours, amounts, players};
 
 pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
     if let Amount::Divided { spec, total } = amount {
+        // The distribution and both recipients must name the same spec.
+        // Changing just one reference fails the divided-target check.
+        if let Recipients::Both(player, _) = to {
+            operands::fixed_player(player);
+        }
+        if let Recipients::Both(_, objects) | Recipients::Permanents(objects) = to {
+            operands::fixed_object(objects);
+        }
         let (full, more) = match total {
             vellum_card::DividedTotal::Fixed(n) => (Amount::Fixed(n), Amount::Fixed(n + 1)),
             vellum_card::DividedTotal::X => (Amount::X, Amount::Plus(1, &Amount::X)),

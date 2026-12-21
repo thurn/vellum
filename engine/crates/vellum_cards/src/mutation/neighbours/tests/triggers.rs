@@ -29,6 +29,11 @@ fn alternative_events_survive_the_listener_and_card_checks() {
         ),
         ("Ammit Eternal", 0, TriggerEvent::Attacks),
         (
+            "Zhalfirin Knight",
+            0,
+            TriggerEvent::BecomesBlocked { by: None },
+        ),
+        (
             "Keldon Marauders",
             2,
             TriggerEvent::LastCounterRemoved(CounterKind::PlusOne),
@@ -82,11 +87,11 @@ fn a_fixed_cast_event_still_mutates_its_ordinal() {
 fn keyword_links_fix_only_the_required_trigger_fields() {
     for (name, i, event) in [
         ("Brain Freeze", 1, "Casts"),
-        ("Zhalfirin Knight", 0, "BecomesBlocked"),
         ("Dregscape Zombie", 1, "Step"),
         ("Living End", 2, "LastCounterRemoved"),
         ("Kappa Cannoneer", 0, "BecomesTargetOfSpellOrAbility"),
         ("Sample Collector", 1, "Reflexive"),
+        ("Coalition Skyknight", 0, "Reflexive"),
     ] {
         let def = card(name);
         let found = unmutated(def);

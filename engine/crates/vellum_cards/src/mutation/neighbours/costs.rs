@@ -52,6 +52,20 @@ pub(super) fn parts(parts: &'static [CostPart]) -> Neighbours<&'static [CostPart
     out
 }
 
+/// Emerge and harmonize select one permanent or at most one, respectively.
+/// The keyword determines the action and count. Only the filter varies.
+pub(super) fn reduced_parts(cost: &'static [CostPart]) -> Neighbours<&'static [CostPart]> {
+    let [part @ CostPart::Chosen(action, chosen)] = cost else {
+        return parts(cost);
+    };
+    let changes = chosen_filters(*chosen, |chosen| CostPart::Chosen(*action, chosen));
+    noted("CostPart", part, changes.len());
+    changes
+        .into_iter()
+        .map(|(name, changed)| (format!("part 0 {name}"), leak_slice(vec![changed])))
+        .collect()
+}
+
 fn changes(part: CostPart) -> Neighbours<CostPart> {
     let number = |n, build: fn(u8) -> CostPart| {
         unsigned(n)

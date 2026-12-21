@@ -84,7 +84,10 @@ fn casting_option_parts(
     let mut push_parts =
         |parts: &'static [vellum_card::CostPart],
          rebuild: &dyn Fn(&'static [vellum_card::CostPart]) -> CastingOption| {
-            let found = at(&format!("{prefix}{node}"), || costs::parts(parts));
+            let found = at(&format!("{prefix}{node}"), || match option {
+                CastingOption::Reduced { .. } => costs::reduced_parts(parts),
+                _ => costs::parts(parts),
+            });
             for (name, changed) in found {
                 let mut casting = face.casting.to_vec();
                 casting[index] = rebuild(changed);

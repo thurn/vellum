@@ -147,6 +147,12 @@ pub(super) fn event_change(
     let Some(event) = candidate else {
         return (None, false);
     };
+    // Enlist queues its bonus directly when the creature taps. The delayed
+    // ability never waits for an event, so even a different event cannot
+    // change when the bonus triggers.
+    if trigger.event == Event::Reflexive && ability.is_enlist() {
+        return (None, true);
+    }
     // Only Casts can carry an ordinal. The ordinal has its own neighbours.
     if trigger.cast_number.is_some() {
         return (None, true);
@@ -248,11 +254,12 @@ pub(super) fn subject_change(
 /// for one occurrence, leaving identical players and filters in the effect to their own sites.
 pub(super) fn trigger_sites(
     at: &str,
-    trigger: &Trigger,
+    ability: &Ability,
     player: Option<Players>,
     fixed_subject: bool,
     fixed_event: bool,
 ) {
+    let trigger = ability.trigger().expect("triggered ability");
     let node = format!("{at}, trigger");
     let event = if fixed_event {
         Coverage::FixedEvent
@@ -272,7 +279,11 @@ pub(super) fn trigger_sites(
     record(
         &node,
         || what("Players", &trigger.whose),
-        if player.is_some() {
+        // Changing whose end step triggers the exile replaces the keyword
+        // ability. Unearth requires that exact ability at the linked index.
+        if ability.is_unearth_exile() {
+            Coverage::FixedPlayer
+        } else if player.is_some() {
             Coverage::Trigger(Kind::TriggerPlayer)
         } else {
             Coverage::UnusedPlayer

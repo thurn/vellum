@@ -123,3 +123,25 @@ fn remaining_filter_variants_and_token_mana_filters_are_mutated() {
         assert!(missing.is_empty(), "{name}: {missing:?}");
     }
 }
+
+#[test]
+fn emerge_changes_which_permanent_can_be_sacrificed() {
+    use vellum_card::{CostAction, CostPart, Measure};
+    let def = card("Crabomination");
+    let original = def.front().casting[0].parts();
+    let mut changed = false;
+    for m in mutants(def) {
+        let [option] = m.def.front().casting else {
+            continue;
+        };
+        let parts = option.parts();
+        if parts != original {
+            let [CostPart::Chosen(CostAction::Sacrifice, chosen)] = parts else {
+                panic!("emerge must sacrifice a permanent")
+            };
+            assert_eq!(chosen.measure, Measure::Count(1));
+            changed = true;
+        }
+    }
+    assert!(changed);
+}

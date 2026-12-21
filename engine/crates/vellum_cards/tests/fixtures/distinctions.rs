@@ -1,32 +1,90 @@
 //! Positions that expose an extra trigger, the wrong controller, or an effect
 //! lasting beyond its stated turn. Each script must also pass on the real card.
 
-use vellum_card::{Castings, DecisionKind, FaceIx, TurnStep, Zone};
+use vellum_card::{CardDef, Castings, CounterKind, DecisionKind, FaceIx, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use super::leak;
 use crate::names::{
-    BOROMIR_WARDEN_OF_THE_TOWER, BRUTAL_CATHAR, FOREST, GURMAG_ANGLER, HIDDEN_DRAGONSLAYER, ISLAND,
-    KARMIC_GUIDE, MASTERY_OF_THE_UNSEEN, NETTLECYST, PLAINS, SIX, SNUFF_OUT, SOUL_WARDEN, SWAMP,
+    BESEECH_THE_MIRROR, BOROMIR_WARDEN_OF_THE_TOWER, BRUTAL_CATHAR, FOREST, GURMAG_ANGLER,
+    HIDDEN_DRAGONSLAYER, ISLAND, KARMIC_GUIDE, LEYLINE_OF_THE_VOID, MALCOLM_ALLURING_SCOUNDREL,
+    MASTERY_OF_THE_UNSEEN, MISHRAS_BAUBLE, NETTLECYST, PLAINS, SIX, SNUFF_OUT, SOUL_WARDEN, SWAMP,
     TENACIOUS_UNDERDOG, UNYIELDING_GATEKEEPER,
 };
 use crate::{props::Prop, tokens::DETECTIVE_TOKEN};
 
-pub(super) fn for_card(card: &'static str) -> Vec<Scenario> {
-    match card {
+pub(super) fn for_card(def: &'static CardDef) -> Vec<Scenario> {
+    let card = def.name;
+    let mut out = match card {
+        BESEECH_THE_MIRROR => vec![FOUR_MANA],
         BOROMIR_WARDEN_OF_THE_TOWER => vec![NEXT_TURN],
         BRUTAL_CATHAR => vec![OTHER_TARGET],
         HIDDEN_DRAGONSLAYER => vec![shielded_target(card)],
         KARMIC_GUIDE => vec![OTHER_ENTRY],
+        MALCOLM_ALLURING_SCOUNDREL => vec![THIRD_COUNTER],
         MASTERY_OF_THE_UNSEEN => vec![MANIFEST],
         NETTLECYST => vec![ENTRIES],
         SIX => vec![THEIR_GRAVEYARD],
         TENACIOUS_UNDERDOG => vec![BOUNCED],
         UNYIELDING_GATEKEEPER => vec![stolen_target(card, true), stolen_target(card, false)],
         _ => Vec::new(),
+    };
+    // Starting with no time counters distinguishes "at least one" from
+    // "at least zero" even though neither upkeep can remove a counter.
+    if def
+        .front()
+        .abilities
+        .iter()
+        .any(|a| a.suspend_time().is_some())
+    {
+        const ACTIONS: &[Action] = &[advance_to(3, TurnStep::Upkeep), stack(0)];
+        out.push(
+            Scenario::new("A card in exile with no time counters is not suspended")
+                .exile(P0, leak(vec![card]))
+                .library(P0, &[ISLAND; 3])
+                .library(P1, &[ISLAND; 3])
+                .actions(ACTIONS),
+        );
     }
+    out
 }
+
+const FOUR_MANA: Scenario =
+    Scenario::new("Bargain allows casting a spell of mana value exactly four")
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP, MISHRAS_BAUBLE])
+        .hand(P0, &[BESEECH_THE_MIRROR])
+        .library(P0, &[LEYLINE_OF_THE_VOID, SWAMP])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: BESEECH_THE_MIRROR,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            Resolve,
+            ME.picks(LEYLINE_OF_THE_VOID),
+            ME.chooses(DecisionKind::CastOffer, LEYLINE_OF_THE_VOID),
+            Resolve,
+            ME.controls(LEYLINE_OF_THE_VOID, 1),
+        ]);
+
+const THIRD_COUNTER: Scenario =
+    Scenario::new("The third chorus counter does not offer a free spell")
+        .permanents(
+            P0,
+            &[Permanent::new(MALCOLM_ALLURING_SCOUNDREL).counters(CounterKind::Chorus, 2)],
+        )
+        .library(P0, &[Prop::Flier])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(MALCOLM_ALLURING_SCOUNDREL),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.has(Zone::Graveyard, Prop::Flier, 1),
+        ]);
 
 /// A shield on a creature with enough power to be a legal target reveals
 /// whether destroying it forbids regeneration.
@@ -206,7 +264,7 @@ fn witnesses_play_the_same_in_both_layouts_and_every_slot_order() {
     let mut failures = Vec::new();
     for def in crate::CARDS.cards() {
         let name = def.name;
-        for case in for_card(name) {
+        for case in for_card(def) {
             if let Some(error) = crate::card_check::plays_alike_in_every_slot_order(name, &case) {
                 failures.push(error);
             } else if let Err(error) =

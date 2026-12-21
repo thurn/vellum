@@ -39,7 +39,9 @@ pub(super) fn ability_neighbours(
     at: &str,
     valid: &Placed,
 ) -> Vec<(String, Kind, String, Ability)> {
-    let source = carries_source(ability, siblings);
+    // Rebound schedules its trigger as the spell leaves the stack. The
+    // exiled card is both its source and the card it carries.
+    let source = ability.is_rebound() || carries_source(ability, siblings);
     super::targets::targeting(ability.targets(), || {
         operands::carrying_source(source, || {
             own_neighbours(ability, siblings, face, at, valid)
@@ -687,7 +689,7 @@ fn triggers(
     let (event, fixed_event) =
         super::roles::event_change(ability, trigger, neighbour_event(trigger), valid);
     if super::recording() {
-        super::roles::trigger_sites(at, trigger, player, fixed_subject, fixed_event);
+        super::roles::trigger_sites(at, ability, player, fixed_subject, fixed_event);
     }
     let mut out = Vec::new();
     if let Some(whose) = player {

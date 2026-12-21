@@ -211,6 +211,10 @@ pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
                 );
             let others = if same {
                 here("Players", who, Vec::new())
+            } else if zone == Zone::Hand && matches!(who, Players::Target(_)) {
+                // Looking at both hands need not reveal anything more to a viewer
+                // who knows their own hand. Switch hands instead.
+                alternative(*who, Players::EachOther(who))
             } else if zone == Zone::Battlefield && *who == Players::ThatPlayer {
                 // In a loop over all players, swapping each for the other
                 // still visits every battlefield. Use just the controller's.
@@ -294,7 +298,7 @@ fn sets(which: Objects) -> Neighbours<Objects> {
                 Vec::new()
             };
             out.extend(
-                other_objects(*inner)
+                objects(*inner)
                     .into_iter()
                     .map(|(name, set)| (name, Objects::Other(leak(set)))),
             );
@@ -350,13 +354,9 @@ pub(super) fn carrying_source<R>(carries: bool, f: impl FnOnce() -> R) -> R {
     out
 }
 
-/// The objects an instruction could have named instead of one it names one at a time:
-/// the ability's source and its targets for what the instruction before acted on, for what the
-/// ability triggered on and for the object a "for each" is being done for, the source for what
-/// it is attached to, the whole of what the ability triggered on for the part of it still in a
-/// zone, and the carried objects with and without "you control". Whether the definition can
-/// still read the one put in its place (an object an earlier instruction moved, a result no
-/// instruction before made) is the definition check's to say ([`objects_in`]).
+/// Substitute another reference for a single object or a previous result.
+/// The enclosing instruction checks whether the replacement is in scope and
+/// whether an earlier step moved it (see [`objects_in`]).
 fn references(which: Objects) -> Neighbours<Objects> {
     let named = |o: Objects| (format!("Objects::{o:?}"), o);
     match which {
@@ -367,18 +367,34 @@ fn references(which: Objects) -> Neighbours<Objects> {
             let before = super::effects::before();
             if which == Objects::Those {
                 out.retain(|&(_, o)| Some(o) != before);
+                // After the source moves, the following instruction can use its
+                // attachment instead of the object that just changed zones.
+                if out.is_empty() {
+                    out.push(named(Objects::AttachedTo));
+                }
             }
             out
         }
         Objects::LastOfThose => vec![named(Objects::Those)],
-        // The carried objects with "you control" and without differ only after a change of
-        // control between the two abilities, so the source stands in for them.
-        Objects::Carried | Objects::CarriedYouControl if CARRIES_SOURCE.get() => Vec::new(),
+        // If the ability carries its own source, naming the source changes
+        // nothing. Name the object it is attached to instead.
+        Objects::Carried | Objects::CarriedYouControl if CARRIES_SOURCE.get() => {
+            vec![named(Objects::AttachedTo)]
+        }
         Objects::AttachedTo | Objects::Carried | Objects::CarriedYouControl => {
             vec![named(Objects::This)]
         }
-        // The object the trigger was about, wherever it is, is the same object while it is in
-        // the zone the trigger names, and a new one with nothing of it elsewhere (CR 400.7).
+        // Dropping the zone test would still find the same object until it
+        // moves again. Ask for it in a different zone instead.
+        Objects::TriggeredOnIn(zone) => {
+            let other = if zone == Zone::Exile {
+                Zone::Graveyard
+            } else {
+                Zone::Exile
+            };
+            vec![named(Objects::TriggeredOnIn(other))]
+        }
+        Objects::Paid(_) => vec![named(Objects::This)],
         _ => Vec::new(),
     }
 }
@@ -572,20 +588,26 @@ pub(super) fn instruction_players(effect: Effect, add: &mut impl FnMut(Kind, Str
     let Some(&mut who) = actor(&mut changed) else {
         return;
     };
+    let build = |player| {
+        let mut changed = effect;
+        *actor(&mut changed).expect("same instruction") = player;
+        changed
+    };
     if matches!(
         effect,
         Effect::MayCast { .. } | Effect::ExileUntil { .. } | Effect::RevealUntil { .. }
     ) {
-        for (name, wrapped) in single_in(who, |p| {
-            let mut next = effect;
-            *actor(&mut next).expect("same instruction") = p;
-            next
-        }) {
+        for (name, wrapped) in single_in(who, build) {
             add(Kind::EffectPlayers, name, wrapped);
         }
         return;
     }
     let alternatives = match effect {
+        // The source's controller replaces the usual "you" alternative.
+        // This also tests which object supplies the controller.
+        _ if let Players::ControllerOf(target @ Objects::Target(_)) = who => {
+            here("Players", &who, controllers(target, &build))
+        }
         Effect::Choose {
             player: Players::ThatPlayer,
             among:
@@ -598,9 +620,16 @@ pub(super) fn instruction_players(effect: Effect, add: &mut impl FnMut(Kind, Str
         _ => chooser(who),
     };
     for (name, other) in alternatives {
-        *actor(&mut changed).expect("same instruction") = other;
-        add(Kind::EffectPlayers, name, changed);
+        add(Kind::EffectPlayers, name, build(other));
     }
+}
+
+/// Change only the object whose controller acts, keeping the controller relation.
+fn controllers(target: Objects, build: &dyn Fn(Players) -> Effect) -> Neighbours<Players> {
+    objects_in(target, &|o| build(Players::ControllerOf(o)))
+        .into_iter()
+        .map(|(name, o)| (format!("controller of {name}"), Players::ControllerOf(o)))
+        .collect()
 }
 
 /// The neighbours of an instruction of a player and an amount.
@@ -610,7 +639,11 @@ pub(super) fn player_count(
     build: impl Fn(Players, Amount) -> Effect,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    for (name, player) in recipients(player) {
+    let mut others = recipients(player);
+    if let Players::ControllerOf(target @ Objects::Target(_)) = player {
+        others.extend(controllers(target, &|p| build(p, count)));
+    }
+    for (name, player) in others {
         add(Kind::EffectPlayers, name, build(player, count));
     }
     let counts = if count == Amount::X {

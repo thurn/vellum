@@ -85,7 +85,7 @@ fn other_affected(objects: Objects) -> Neighbours<Objects> {
             .into_iter()
             .map(|(name, filter)| (name, Objects::Everywhere(filter)))
             .collect(),
-        Objects::Other(inner) => other_affected(*inner)
+        Objects::Other(inner) => affected(*inner)
             .into_iter()
             .map(|(name, o)| (name, Objects::Other(leak(o))))
             .collect(),

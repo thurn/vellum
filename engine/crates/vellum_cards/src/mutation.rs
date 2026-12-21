@@ -127,6 +127,18 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Living End is a sorcery, so the creature that the suspend cast trigger gives haste never exists; the rules test a_creature_cast_this_way_has_haste_until_its_controller_loses_control_of_it plays it with a suspended creature",
     ),
     (
+        "Living End",
+        "ability 2, step 1",
+        "condition 1 Objects::AttachedTo",
+        "Living End is a sorcery spell. It cannot be attached to a creature, so testing what it is attached to also fails the creature test.",
+    ),
+    (
+        "Living End",
+        "ability 2, step 1, then",
+        "Objects::AttachedTo",
+        "Living End is a sorcery. The creature test fails before the haste instruction reads its object.",
+    ),
+    (
         "Monstrous Rage",
         "Monster: ability 0, target 0",
         "optional",
