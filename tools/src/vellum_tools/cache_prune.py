@@ -85,12 +85,14 @@ def lock_is_held(lock: Path) -> bool:
 
 
 def in_use(path: Path) -> bool:
-    """Whether a build is running in the phone build directory `path`: the checkout's cargo lock
-    beside it, or the lock inside it that one phone build holds, is held."""
-    if not BUILD_DIR.match(path.name):
-        return False
-    locks = [path.with_name(path.name + ".lock"), *path.glob("*/build.lock")]
-    return any(lock.exists() and lock_is_held(lock) for lock in locks)
+    """Whether a build or baseline cache entry at `path` holds an active lock."""
+    if BUILD_DIR.match(path.name):
+        locks = [path.with_name(path.name + ".lock"), *path.glob("*/build.lock")]
+        return any(lock.exists() and lock_is_held(lock) for lock in locks)
+    if path.parent.name == "baselines" and path.parent.parent.name == "phase":
+        lock = path.with_suffix(".lock")
+        return lock.exists() and lock_is_held(lock)
+    return False
 
 
 def old_publish_builds(platform: Path) -> list[Path]:
@@ -115,6 +117,13 @@ def disposable_paths(root: Path) -> list[Path]:
     ]
     for name in DISPOSABLE_DIRS:
         found.extend(sorted((b3d / name).glob("*")))
+    baselines = root / "phase" / "baselines"
+    if not baselines.is_symlink():
+        found.extend(
+            child
+            for child in sorted(baselines.glob("entry-*"))
+            if not child.name.endswith(".lock")
+        )
     publish = root / "publish"
     if not publish.is_symlink():
         for platform in publish.glob("*"):

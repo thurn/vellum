@@ -48,6 +48,7 @@ from ...client import corpus, pack
 from ...client import cli as client_cli
 from ...ignite import script
 from ...split_runs import split
+from .. import baseline_cache
 from ..report import InfrastructureError
 
 if TYPE_CHECKING:
@@ -146,22 +147,33 @@ def ran(checks: list[str]) -> dict[str, Result]:
         return found
 
 
-def baseline(resources: ExitStack[None]) -> Path | str:
-    """Builds the clean client recorder and inspector and snapshots the corpus signatures,
-    keeping them until `resources` closes. Returns the error when setup fails."""
+def _build_baseline(temp: Path) -> Path | str:
     if client_cli.scoped_build("client"):
         return "the client's recorder and inspector did not build"
     inspector = client_cli.program("client")
     recorder = client_cli.program("record")
     try:
-        temp = resources.enter_context(
-            tempfile.TemporaryDirectory(prefix="ingest-baseline-")
-        )
-        return corpus.baseline(inspector, recorder, Path(temp), keep_local=True)
+        return corpus.baseline(inspector, recorder, temp, keep_local=True)
     except subprocess.CalledProcessError as error:
         return f"{Path(str(error.cmd[0])).name} exited {error.returncode}"
     except (OSError, ValueError) as error:
         return str(error)
+
+
+def baseline(resources: ExitStack[None]) -> Path | str:
+    """Returns a private clean corpus baseline snapshot, reusing a cached snapshot when
+    proven clean inputs match or building the clean client recorder and inspector otherwise.
+    Keeps the snapshot until `resources` closes, and returns the error when setup fails.
+    """
+    try:
+        temp = Path(
+            resources.enter_context(
+                tempfile.TemporaryDirectory(prefix="ingest-baseline-")
+            )
+        )
+    except OSError as error:
+        return str(error)
+    return baseline_cache.get_or_create(temp, _build_baseline)
 
 
 def swept(names: list[str], signatures: Path | None = None) -> Layout:

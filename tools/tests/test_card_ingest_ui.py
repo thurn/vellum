@@ -7,17 +7,20 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
+import threading
+import time
 from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
 
-from vellum_tools import cache_prune, draft
+from vellum_tools import cache_prune, draft, paths
 from vellum_tools import card as card_tools
-from vellum_tools.card_ingest import checkpoint_inputs, driver
+from vellum_tools.card_ingest import baseline_cache, checkpoint_inputs, driver
 from vellum_tools.card_ingest.report import InfrastructureError, Report
 from vellum_tools.card_ingest.steps import ui
 from vellum_tools.card_ingest.steps.ui import baseline as ui_baseline
@@ -25,7 +28,7 @@ from vellum_tools.card_ingest.steps.ui import swept as ui_sweep
 from vellum_tools.client import corpus
 
 from .test_card_ingest import commands, lea, sources
-from .test_card_ingest_checkpoint import args, cache, run
+from .test_card_ingest_checkpoint import args, cache, commit, run
 from .test_client_pack import encode
 
 PASSING = "Kept Bear"
@@ -629,3 +632,292 @@ def test_ingest_keeps_clean_signatures_through_layout_pruning(
         assert inputs["external"] == checkpoint_inputs.digest(
             [hashlib.sha256(clean).hexdigest(), None]
         )
+
+
+def _init_clean_repo(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "README.md").write_text("clean\n")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    commit(root)
+    monkeypatch.setattr(paths, "REPO", root)
+    monkeypatch.setattr(checkpoint_inputs, "toolchain", lambda: ["rustc 1.0"])
+    monkeypatch.delenv("VELLUM_CLIENT_DATA", raising=False)
+
+
+def test_baseline_reuses_clean_snapshot_across_concurrent_attempts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_git: None,
+) -> None:
+    repo = tmp_path / "repo"
+    _init_clean_repo(repo, monkeypatch)
+    clean_bytes: bytes = b"clean-corpus-signatures-v1"
+    builds: int = 0
+    snapshots: int = 0
+    started: threading.Event = threading.Event()
+    release: threading.Event = threading.Event()
+    lock: threading.Lock = threading.Lock()
+
+    def fake_build(_name: str) -> int:
+        nonlocal builds
+        with lock:
+            builds += 1
+        started.set()
+        assert release.wait(timeout=5.0)
+        return 0
+
+    def fake_corpus_baseline(
+        _inspector: Path, _recorder: Path, temp: Path, *, keep_local: bool
+    ) -> Path:
+        nonlocal snapshots
+        assert keep_local is True
+        with lock:
+            snapshots += 1
+        out = temp / "signatures.bin"
+        out.write_bytes(clean_bytes)
+        return out
+
+    monkeypatch.setattr(ui.client_cli, "scoped_build", fake_build)
+    monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
+    monkeypatch.setattr(corpus, "baseline", fake_corpus_baseline)
+
+    results: list[Path | str] = []
+    errors: list[BaseException] = []
+    stacks: list[ExitStack[None]] = [ExitStack(), ExitStack()]
+
+    def worker(index: int) -> None:
+        try:
+            results.append(ui.baseline(stacks[index]))
+        except BaseException as exc:  # pragma: no cover - surfaced by assertion below
+            errors.append(exc)
+
+    try:
+        first = threading.Thread(target=worker, args=(0,))
+        second = threading.Thread(target=worker, args=(1,))
+        first.start()
+        assert started.wait(timeout=5.0)
+        second.start()
+        # Give the second worker time to block on the single-writer entry lock.
+        time.sleep(0.05)
+        release.set()
+        first.join(timeout=5.0)
+        second.join(timeout=5.0)
+        assert not errors
+        assert len(results) == 2
+        first_path, second_path = results
+        assert isinstance(first_path, Path) and isinstance(second_path, Path)
+        assert builds == 1
+        assert snapshots == 1
+        assert first_path != second_path
+        assert first_path.read_bytes() == clean_bytes
+        assert second_path.read_bytes() == clean_bytes
+
+        # Closing one attempt's ExitStack removes only its own private copy.
+        stacks[0].close()
+        assert not first_path.exists()
+        assert second_path.is_file()
+        assert second_path.read_bytes() == clean_bytes
+    finally:
+        for stack in stacks:
+            stack.close()
+
+
+def test_baseline_cache_normalizes_worktree_path_and_ignores_scheduling_env(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_git: None,
+) -> None:
+    repo_a = tmp_path / "tree-01"
+    _init_clean_repo(repo_a, monkeypatch)
+    repo_b = tmp_path / "tree-02"
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(repo_a),
+            "worktree",
+            "add",
+            "-q",
+            "--detach",
+            str(repo_b),
+            "HEAD",
+        ],
+        check=True,
+    )
+    venv_a = repo_a / "tools" / ".venv" / "bin"
+    venv_b = repo_b / "tools" / ".venv" / "bin"
+    venv_a.mkdir(parents=True)
+    venv_b.mkdir(parents=True)
+    base_path = os.environ.get("PATH", "")
+
+    monkeypatch.setenv("PATH", f"{venv_a}{os.pathsep}{base_path}")
+    monkeypatch.setenv("CARGO_BUILD_JOBS", "2")
+    monkeypatch.setenv("RUST_TEST_THREADS", "2")
+    monkeypatch.setenv("VELLUM_FUZZ_JOBS", "1")
+    id_a = baseline_cache.clean_identity()
+    assert id_a is not None
+
+    monkeypatch.setattr(paths, "REPO", repo_b)
+    monkeypatch.setenv("PATH", f"{venv_b}{os.pathsep}{base_path}")
+    monkeypatch.setenv("CARGO_BUILD_JOBS", "8")
+    monkeypatch.setenv("RUST_TEST_THREADS", "8")
+    monkeypatch.setenv("VELLUM_FUZZ_JOBS", "4")
+    id_b = baseline_cache.clean_identity()
+    assert id_b == id_a
+
+
+def test_baseline_cache_rejects_failed_producer_changed_inputs_corruption_and_pruning(
+    tmp_path: Path,
+    own_cache: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_git: None,
+) -> None:
+    repo = tmp_path / "repo"
+    _init_clean_repo(repo, monkeypatch)
+    payload: bytes = b"clean-v1"
+    builds: int = 0
+    fail_build: bool = True
+
+    def fake_build(_name: str) -> int:
+        nonlocal builds
+        builds += 1
+        return 1 if fail_build else 0
+
+    def fake_corpus_baseline(
+        _inspector: Path, _recorder: Path, temp: Path, *, keep_local: bool
+    ) -> Path:
+        assert keep_local is True
+        out = temp / "signatures.bin"
+        out.write_bytes(payload)
+        return out
+
+    monkeypatch.setattr(ui.client_cli, "scoped_build", fake_build)
+    monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
+    monkeypatch.setattr(corpus, "baseline", fake_corpus_baseline)
+
+    # 1. A failed producer never publishes a cache entry.
+    with ExitStack() as resources:
+        assert (
+            ui.baseline(resources)
+            == "the client's recorder and inspector did not build"
+        )
+    assert builds == 1
+    assert not list((own_cache / "phase" / "baselines").glob("entry-*.json"))
+
+    # 2. First succeeding attempt populates the cache; second hits it.
+    fail_build = False
+    with ExitStack() as resources:
+        first = ui.baseline(resources)
+        assert isinstance(first, Path) and first.read_bytes() == payload
+    assert builds == 2
+    with ExitStack() as resources:
+        second = ui.baseline(resources)
+        assert isinstance(second, Path) and second.read_bytes() == payload
+    assert builds == 2
+
+    # 3. Dirty checkout bypasses cache completely.
+    dirty = repo / "untracked.txt"
+    dirty.write_text("dirty")
+    payload = b"dirty-v1"
+    with ExitStack() as resources:
+        got = ui.baseline(resources)
+        assert isinstance(got, Path) and got.read_bytes() == b"dirty-v1"
+    assert builds == 3
+    dirty.unlink()
+    payload = b"clean-v1"
+    with ExitStack() as resources:
+        got = ui.baseline(resources)
+        assert isinstance(got, Path) and got.read_bytes() == b"clean-v1"
+    assert builds == 3
+
+    # 4. External data, toolchain, build settings, and applicable env invalidate reuse.
+    ext = tmp_path / "client-data"
+    ext.mkdir()
+    (ext / "badges.json").write_text('{"a": 1}')
+    monkeypatch.setenv("VELLUM_CLIENT_DATA", str(ext))
+    payload = b"ext-v1"
+    with ExitStack() as resources:
+        got = ui.baseline(resources)
+        assert isinstance(got, Path) and got.read_bytes() == b"ext-v1"
+    assert builds == 4
+    (ext / "badges.json").write_text('{"a": 2}')
+    payload = b"ext-v2"
+    with ExitStack() as resources:
+        got = ui.baseline(resources)
+        assert isinstance(got, Path) and got.read_bytes() == b"ext-v2"
+    assert builds == 5
+    monkeypatch.delenv("VELLUM_CLIENT_DATA")
+
+    monkeypatch.setattr(checkpoint_inputs, "toolchain", lambda: ["rustc 2.0"])
+    payload = b"tc-v2"
+    with ExitStack() as resources:
+        got = ui.baseline(resources)
+        assert isinstance(got, Path) and got.read_bytes() == b"tc-v2"
+    assert builds == 6
+
+    orig_args = ui.client_cli.scoped_build_args
+    monkeypatch.setattr(
+        ui.client_cli, "scoped_build_args", lambda name: [*orig_args(name), "--locked"]
+    )
+    payload = b"args-v2"
+    with ExitStack() as resources:
+        got = ui.baseline(resources)
+        assert isinstance(got, Path) and got.read_bytes() == b"args-v2"
+    assert builds == 7
+    monkeypatch.setattr(ui.client_cli, "scoped_build_args", orig_args)
+
+    monkeypatch.setenv("RUSTFLAGS", "-C debuginfo=0")
+    payload = b"env-v2"
+    with ExitStack() as resources:
+        got = ui.baseline(resources)
+        assert isinstance(got, Path) and got.read_bytes() == b"env-v2"
+    assert builds == 8
+    monkeypatch.delenv("RUSTFLAGS")
+
+    # 5. Corruption in payload or metadata cannot supply a stale or corrupt snapshot.
+    identity = baseline_cache.clean_identity()
+    assert identity is not None
+    base_dir = own_cache / "phase" / "baselines"
+    bin_path = base_dir / f"entry-{identity.key}.bin"
+    meta_path = base_dir / f"entry-{identity.key}.json"
+    bin_path.write_bytes(b"corrupted-bytes")
+    payload = b"rebuilt-after-bin-corrupt"
+    with ExitStack() as resources:
+        got = ui.baseline(resources)
+        assert isinstance(got, Path) and got.read_bytes() == payload
+    assert builds == 9
+
+    meta_path.write_text("{not valid json")
+    payload = b"rebuilt-after-meta-corrupt"
+    with ExitStack() as resources:
+        got = ui.baseline(resources)
+        assert isinstance(got, Path) and got.read_bytes() == payload
+    assert builds == 10
+
+    # 6. Pruning evicts cached entries while leaving an active private copy intact.
+    with ExitStack() as resources:
+        private = ui.baseline(resources)
+        assert isinstance(private, Path) and private.read_bytes() == payload
+        assert builds == 10
+        cache_prune.prune(own_cache, limit=0)
+        assert not bin_path.exists()
+        assert not meta_path.exists()
+        assert private.is_file() and private.read_bytes() == payload
+
+    payload = b"rebuilt-after-prune"
+    with ExitStack() as resources:
+        got = ui.baseline(resources)
+        assert isinstance(got, Path) and got.read_bytes() == payload
+    assert builds == 11
+
+    # 7. Cache stays bounded to MAX_ENTRIES.
+    for i in range(baseline_cache.MAX_ENTRIES + 3):
+        monkeypatch.setenv("VELLUM_COMMIT", f"{i:040x}")
+        payload = f"bounded-{i}".encode()
+        with ExitStack() as resources:
+            got = ui.baseline(resources)
+            assert isinstance(got, Path) and got.read_bytes() == payload
+    kept_metas = list(base_dir.glob("entry-*.json"))
+    kept_bins = list(base_dir.glob("entry-*.bin"))
+    assert len(kept_metas) <= baseline_cache.MAX_ENTRIES
+    assert len(kept_bins) <= baseline_cache.MAX_ENTRIES

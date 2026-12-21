@@ -15,9 +15,10 @@ from typing import cast
 import pytest
 
 from vellum_tools import card, card_check, card_store, draft, paths, progress
-from vellum_tools.card_ingest import driver, marker, register
-from vellum_tools.card_ingest.report import InfrastructureError, Report
+from vellum_tools.card_ingest import checkpoint_inputs, driver, marker, register
+from vellum_tools.card_ingest.report import InfrastructureError, Report, summary_path
 from vellum_tools.card_ingest.steps import build, ui
+from vellum_tools.card_ingest.steps.ui import baseline as ui_baseline
 from vellum_tools.client import corpus
 
 
@@ -453,10 +454,13 @@ def test_a_run_says_each_step_and_times_it(
     assert isinstance(notes, dict)
     assert set(notes["seconds"]) == {
         "select",
+        "baseline",
         "write",
         "total",
         *(step.name for step in driver.STEPS),
     }
+    summary = json.loads(summary_path(tmp_path / "report.json").read_text())
+    assert set(summary["seconds"]) == set(notes["seconds"])
 
 
 def test_selects_cards_drafted_face_by_face(
@@ -1153,6 +1157,8 @@ def test_clean_baseline_failure_stops_before_writing_or_checking_drafts(
     notes = report["notes"]
     assert isinstance(notes, dict)
     assert notes["ui_setup"] == stale
+    assert "baseline" in notes["seconds"]
+    assert "write" not in notes["seconds"]
     cards = report["cards"]
     assert isinstance(cards, dict)
     assert {name: entry["outcome"] for name, entry in cards.items()} == {
@@ -1493,3 +1499,98 @@ def test_checkpoint_requires_a_verifying_manifest(
     assert "--checkpoint requires --manifest" in capsys.readouterr().out
     assert not commands.ran
     assert lea(sources) == ["written_bear.rs"]
+
+
+def test_matching_clean_manifest_runs_reuse_baseline_and_report_setup_time(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_git: None,
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "README.md").write_text("clean\n")
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(repo),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            "-c",
+            "commit.gpgSign=false",
+            "commit",
+            "-qm",
+            "fixture",
+        ],
+        check=True,
+    )
+    monkeypatch.setattr(paths, "REPO", repo)
+    monkeypatch.setattr(checkpoint_inputs, "toolchain", lambda: ["rustc 1.0"])
+    monkeypatch.delenv("VELLUM_CLIENT_DATA", raising=False)
+
+    builds = 0
+    seen_snapshots: list[tuple[Path, bytes]] = []
+
+    def fake_build(_name: str) -> int:
+        nonlocal builds
+        builds += 1
+        return 0
+
+    def fake_corpus_baseline(
+        _inspector: Path, _recorder: Path, temp: Path, *, keep_local: bool
+    ) -> Path:
+        assert keep_local is True
+        out = temp / "signatures.bin"
+        out.write_bytes(b"clean-manifest-baseline")
+        return out
+
+    def fake_swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+        assert signatures is not None
+        seen_snapshots.append((signatures, signatures.read_bytes()))
+        return ui.Layout(corpus.Sweep([], [], len(names)), len(names))
+
+    monkeypatch.setattr(ui, "baseline", ui_baseline)
+    monkeypatch.setattr(ui.client_cli, "scoped_build", fake_build)
+    monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
+    monkeypatch.setattr(corpus, "baseline", fake_corpus_baseline)
+    monkeypatch.setattr(ui, "swept", fake_swept)
+
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps(sorted(ALL)))
+    reports_data: list[dict[str, object]] = []
+    for index in range(2):
+        dest = tmp_path / f"report-{index}.json"
+        args = argparse.Namespace(
+            crate=[],
+            manifest=str(manifest),
+            limit=None,
+            dry_run=False,
+            measure=True,
+            expect_start_commit=None,
+            report=str(dest),
+        )
+        assert driver.ingest(args, sources) == 0
+        reports_data.append(json.loads(dest.read_text()))
+        summary = json.loads(summary_path(dest).read_text())
+        assert "baseline" in summary["seconds"]
+
+    assert builds == 1
+    assert len(seen_snapshots) == 2
+    assert seen_snapshots[0][0] != seen_snapshots[1][0]
+    assert seen_snapshots[0][1] == b"clean-manifest-baseline"
+    assert seen_snapshots[1][1] == b"clean-manifest-baseline"
+    assert reports_data[0]["counts"] == reports_data[1]["counts"]
+    assert reports_data[0]["cards"] == reports_data[1]["cards"]
+    for data in reports_data:
+        notes = cast(dict[str, object], data["notes"])
+        seconds = cast(dict[str, object], notes["seconds"])
+        assert "baseline" in seconds
+        assert "select" in seconds
+        assert "write" in seconds
+        assert "total" in seconds

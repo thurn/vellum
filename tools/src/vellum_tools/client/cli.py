@@ -152,26 +152,30 @@ def shared_build() -> int:
     return cargo.build(SHARED_BUILD)
 
 
-def scoped_build(name: str) -> int:
-    """Build one replay tool and the recorder with the shared test build's features."""
+def scoped_build_args(name: str) -> list[str]:
+    """Cargo arguments to build one replay tool and the recorder with the shared test
+    build's features."""
     # Selecting the whole workspace includes client_workspace_hack in feature resolution.
     # A binary-only build omits dev-dependencies, so enable the workspace's test features here.
     # vellum_client's Windows tests enable the GDI feature on windows-sys.
-    return cargo.build(
-        [
-            "build",
-            "-q",
-            *CLIENT_SCOPE,
-            "--profile",
-            "test",
-            "--features",
-            "game_play/driver,vellum_host/drive,tools,windows-sys/Win32_Graphics_Gdi",
-            "--bin",
-            name,
-            "--bin",
-            "record",
-        ]
-    )
+    return [
+        "build",
+        "-q",
+        *CLIENT_SCOPE,
+        "--profile",
+        "test",
+        "--features",
+        "game_play/driver,vellum_host/drive,tools,windows-sys/Win32_Graphics_Gdi",
+        "--bin",
+        name,
+        "--bin",
+        "record",
+    ]
+
+
+def scoped_build(name: str) -> int:
+    """Build one replay tool and the recorder with the shared test build's features."""
+    return cargo.build(scoped_build_args(name))
 
 
 def program(name: str) -> Path:

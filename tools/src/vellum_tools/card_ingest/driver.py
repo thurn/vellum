@@ -36,7 +36,8 @@ or pass a bare filename to choose its name in the cache. The command prints the 
 summary paths. Repeat the command in a clean checkout to resume from the last stage whose
 inputs and results still match.
 Its note
-`seconds` gives the wall time of selecting, writing, each step and the whole run, and each of
+`seconds` gives the wall time of selecting, snapshotting the clean baseline, writing, each
+step and the whole run, and each of
 those writes a line to `IGNITE_PROGRESS_FILE` (`progress.say`) as it starts, so that
 `ignite run --hang-limit` shows which step a long run is in.
 
@@ -597,7 +598,8 @@ def run(
     signatures: Path | None = None
     if selection.chosen:
         progress.say("ingest: snapshotting the clean client corpus baseline")
-        baseline = ui.baseline(resources)
+        with Timer(report, "baseline"):
+            baseline = ui.baseline(resources)
         if isinstance(baseline, str):
             for record, _ in selection.chosen:
                 report.add(engine_name(record))

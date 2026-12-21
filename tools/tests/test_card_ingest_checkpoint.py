@@ -22,6 +22,7 @@ from vellum_tools.card_ingest import (
 )
 from vellum_tools.card_ingest.report import Report, summary_path
 from vellum_tools.card_ingest.steps import ui
+from vellum_tools.card_ingest.steps.ui import baseline as ui_baseline
 from vellum_tools.client import corpus
 
 from .test_card_ingest import ALL, KEPT, Commands, commands, lea, sources
@@ -641,3 +642,67 @@ def test_reported_unplayable_scenario_is_a_reusable_card_rejection(
         assert result["complete"] is True
         assert result["counts"] == {"generated": 1}
     assert not calls
+
+
+def test_cached_clean_baseline_preserves_checkpoint_reuse_and_invalidation(
+    args: argparse.Namespace,
+    sources: card.Sources,
+    commands: Commands,
+    own_cache: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    calls: list[tuple[str, list[str]]],
+) -> None:
+    Path(args.manifest).write_text(json.dumps([KEPT]))
+    args.measure = True
+    snapshot_bytes: bytes = b"clean-baseline-v1"
+    builds: int = 0
+
+    def fake_build(_name: str) -> int:
+        nonlocal builds
+        builds += 1
+        return 0
+
+    def fake_corpus_baseline(
+        _inspector: Path, _recorder: Path, temp: Path, *, keep_local: bool
+    ) -> Path:
+        assert keep_local is True
+        out = temp / "signatures.bin"
+        out.write_bytes(snapshot_bytes)
+        return out
+
+    monkeypatch.delenv("VELLUM_CLIENT_DATA", raising=False)
+    monkeypatch.setattr(ui, "baseline", ui_baseline)
+    monkeypatch.setattr(ui.client_cli, "scoped_build", fake_build)
+    monkeypatch.setattr(ui.client_cli, "program", lambda name: own_cache / name)
+    monkeypatch.setattr(corpus, "baseline", fake_corpus_baseline)
+
+    first = packet(run(args, sources))
+    assert first["counts"] == {"passed": 1}
+    assert builds == 1
+    first_seconds = cast(
+        dict[str, object], cast(dict[str, object], first["notes"])["seconds"]
+    )
+    assert "baseline" in first_seconds
+
+    # Second run reuses both the cached clean baseline and every checkpointed stage.
+    calls.clear()
+    second = packet(run(args, sources))
+    assert second["counts"] == {"passed": 1}
+    assert builds == 1
+    assert not calls
+    second_seconds = cast(
+        dict[str, object], cast(dict[str, object], second["notes"])["seconds"]
+    )
+    assert "baseline" in second_seconds
+
+    # Changing external client data produces a new baseline snapshot and invalidates `ui`.
+    ext = own_cache / "client-data"
+    ext.mkdir()
+    (ext / "badges.json").write_text('{"v": 2}')
+    monkeypatch.setenv("VELLUM_CLIENT_DATA", str(ext))
+    snapshot_bytes = b"clean-baseline-v2"
+    calls.clear()
+    third = packet(run(args, sources))
+    assert third["counts"] == {"passed": 1}
+    assert builds == 2
+    assert [name for name, _ in calls] == ["ui", "fuzz"]
