@@ -1,5 +1,4 @@
-"""The builds `vl cloud-pack` runs for a pack (`cloud_pack.py`): every product the landing gate
-needs on Linux whose outputs the pack holds, with its command as Ignite fills it in.
+"""Select the builds `vl cloud-pack` runs and the target packs it can reuse.
 
 `cloud_pack.py` runs from a clone as a script with the standard library alone, and imports this
 file beside it, so this file imports nothing of the package's either.
@@ -7,10 +6,12 @@ file beside it, so this file imports nothing of the package's either.
 
 from __future__ import annotations
 
+import re
 import shlex
 import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,25 @@ PACKED: tuple[str, ...] = ("target", "engine/target", "client/target")
 # exploration families run on fleet machines or build products that the regression families
 # already need.
 NIGHTLY_FAMILIES: tuple[str, ...] = ("fuzz", "exhaust")
+TARGET_PACK: re.Pattern[str] = re.compile(r"cloud-target-[0-9a-f]{40}\.tar\.zst")
+TARGET_PACK_INTERVAL: int = 3 * 60 * 60
+
+
+def recent_target_pack(
+    artifacts: Iterable[Mapping[str, Any]], now: float
+) -> str | None:
+    """Find a completed target pack uploaded within the last three hours."""
+    for artifact in artifacts:
+        name = artifact["name"]
+        if not TARGET_PACK.fullmatch(name) or not artifact.get("bytes"):
+            continue
+        # The hub's `modified` timestamp records the upload, independent of mirror refreshes.
+        modified = artifact.get("modified")
+        if modified:
+            age = now - datetime.fromisoformat(modified).timestamp()
+            if age < TARGET_PACK_INTERVAL:
+                return name
+    return None
 
 
 @dataclass(frozen=True)

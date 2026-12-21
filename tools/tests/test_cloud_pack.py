@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -260,6 +261,112 @@ def test_size_reports_only_published_target_packs(
     assert capsys.readouterr().out == f"{name} 3606940276 bytes\n"
 
 
+@pytest.fixture
+def fixed_pack_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = datetime.fromisoformat("2026-12-21T12:00:00Z").timestamp()
+    monkeypatch.setattr(cloud_pack.time, "time", lambda: now)
+
+
+@pytest.mark.usefixtures("fixed_pack_time")
+@pytest.mark.parametrize(
+    ("name", "modified", "size", "builds"),
+    [
+        (cloud_pack.pack_name("b" * 40), "2026-12-21T09:00:00.001Z", 1024, False),
+        (cloud_pack.pack_name("b" * 40), "2026-12-21T09:00:00.000Z", 1024, True),
+        (cloud_pack.pack_name("a" * 40), "2026-12-21T08:00:00.000Z", 1024, False),
+        (cloud_pack.pack_name("b" * 40), "2026-12-21T11:00:00.000Z", 0, True),
+        (
+            f".{cloud_pack.pack_name('b' * 40)}.part",
+            "2026-12-21T11:00:00.000Z",
+            1024,
+            True,
+        ),
+        ("cloud-target-recent-v1.txt", "2026-12-21T11:00:00.000Z", 1024, True),
+        ("oracles-test.tar.zst", "2026-12-21T11:00:00.000Z", 1024, True),
+        (None, "", 0, True),
+    ],
+)
+def test_build_once_uses_the_upload_time_of_completed_target_packs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str | None,
+    modified: str,
+    size: int,
+    builds: bool,
+) -> None:
+    root = tmp_path / "vellum"
+    root.mkdir()
+    commit = "a" * 40
+    listed: list[dict[str, Any]] = [
+        {"name": cloud_pack.ignite_name(commit), "modified": "2026-12-21T11:00:00.000Z"}
+    ]
+    if name is not None:
+        listed.append({"name": name, "modified": modified, "bytes": size})
+    uploaded: list[str] = []
+    monkeypatch.setattr(cloud_pack, "CLONE", root)
+    monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
+    monkeypatch.setattr(cloud_pack, "artifacts", lambda: listed)
+    monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
+    monkeypatch.setattr(cloud_pack, "ensure_pack_cargo_home", lambda: tmp_path)
+    monkeypatch.setattr(cloud_pack, "run_builds", lambda *args: ("target",))
+    monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args: None)
+    monkeypatch.setattr(cloud_pack, "pack", lambda root, out, folders: out.touch())
+    monkeypatch.setattr(cloud_pack, "upload", lambda name, *args: uploaded.append(name))
+
+    expected = cloud_pack.pack_name(commit)
+    assert cloud_pack.build_once() == (expected if builds else None)
+    assert uploaded == ([expected] if builds else [])
+
+
+@pytest.mark.usefixtures("fixed_pack_time")
+@pytest.mark.parametrize("have_ignite", [False, True])
+def test_recent_target_pack_still_publishes_missing_artifacts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, have_ignite: bool
+) -> None:
+    root = tmp_path / "vellum"
+    root.mkdir()
+    (root / "ignite.toml").touch()
+    commit: str = "a" * 40
+    release = cloud_pack.ignite_name(commit)
+    oracle = "oracles-test.tar.zst"
+    oracle_pins: Path = root / cloud_pack.oracle_pack.ORACLES
+    oracle_pins.parent.mkdir(parents=True)
+    listed: list[dict[str, Any]] = [
+        {
+            "name": cloud_pack.pack_name("b" * 40),
+            "modified": "2026-12-21T11:00:00.000Z",
+            "bytes": 1024,
+        }
+    ]
+    if have_ignite:
+        listed.append({"name": release})
+    uploaded: list[str] = []
+
+    def git(*args: str) -> str:
+        if args[0] == "rev-parse":
+            return "b" * 40
+        assert args[-1] == commit
+        oracle_pins.touch()
+        return ""
+
+    monkeypatch.setattr(cloud_pack, "CLONE", root)
+    monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
+    monkeypatch.setattr(cloud_pack, "artifacts", lambda: listed)
+    monkeypatch.setattr(cloud_pack, "git", git)
+    monkeypatch.setattr(cloud_pack.oracle_pack, "archive_name", lambda root: oracle)
+    monkeypatch.setattr(cloud_pack, "run_waiting", lambda *args: 0)
+    monkeypatch.setattr(cloud_pack, "upload", lambda name, *args: uploaded.append(name))
+    monkeypatch.setattr(
+        cloud_pack, "upload_ignite", lambda root, commit: uploaded.append(release)
+    )
+    monkeypatch.setattr(
+        cloud_pack, "run_builds", lambda *args: pytest.fail("target build ran")
+    )
+
+    assert cloud_pack.build_once() is None
+    assert uploaded == ([oracle] if have_ignite else [oracle, release])
+
+
 def test_run_builds_omits_client_target_when_no_client_build_is_declared(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -320,7 +427,7 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
     monkeypatch.setattr(cloud_pack, "GATE_TARGET", tmp_path / cloud_pack.GATE_PACKED)
     monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
     monkeypatch.setattr(
-        cloud_pack, "hub_has", lambda name: name == cloud_pack.ignite_name(commit)
+        cloud_pack, "artifacts", lambda: [{"name": cloud_pack.ignite_name(commit)}]
     )
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "reexec_if_changed", lambda commit: None)
@@ -396,7 +503,7 @@ def test_failed_upload_retries_with_engine_and_count_gate(
     monkeypatch.setattr(cloud_pack, "CLONE", root)
     monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
     monkeypatch.setattr(
-        cloud_pack, "hub_has", lambda name: name == cloud_pack.ignite_name(commit)
+        cloud_pack, "artifacts", lambda: [{"name": cloud_pack.ignite_name(commit)}]
     )
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "reexec_if_changed", lambda commit: None)
@@ -903,7 +1010,7 @@ def test_a_new_staging_commit_that_changes_the_script_runs_the_new_script(
     tmp_path: Path,
 ) -> None:
     """A direct build from an older checkout re-executes the script from the fetched tip.
-    The fake hub lacks both packs on the first listings and has both after re-execution.
+    The fake hub lacks both packs on the first listing and has both after re-execution.
     """
     source = Path(cloud_pack.__file__).read_text()
     changed = source.replace(
@@ -945,8 +1052,7 @@ def test_a_new_staging_commit_that_changes_the_script_runs_the_new_script(
     fake = bin / "ignite"
     fake.write_text(
         "#!/bin/sh\n"
-        f'n=$(cat "{tmp_path}/n" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "{tmp_path}/n"\n'
-        'if [ "$n" -lt 3 ]; then echo \'{"artifacts": []}\'; exit 0; fi\n'
+        'if [ -z "$VELLUM_CLOUD_PACK_REEXEC" ]; then echo \'{"artifacts": []}\'; exit 0; fi\n'
         f'echo \'{{"artifacts": [{{"name": "cloud-target-{tip}.tar.zst"}},'
         f'{{"name": "ignite-linux-{tip}.tar.zst"}}]}}\'\n'
     )
@@ -1024,7 +1130,7 @@ def test_a_clone_with_alternates_to_a_deleted_folder_is_detected(
     assert not cloud_pack.has_missing_alternates(tmp_path)
 
 
-def test_hub_has_retries_an_unreachable_hub_and_reports_its_error(
+def test_artifacts_retries_an_unreachable_hub_and_reports_its_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(cloud_pack, "UPLOAD_ATTEMPTS", 2)
@@ -1033,13 +1139,13 @@ def test_hub_has_retries_an_unreachable_hub_and_reports_its_error(
         subprocess.CompletedProcess([], 0, '{"artifacts":[{"name":"a"}]}', ""),
     ]
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: replies.pop(0))
-    assert cloud_pack.hub_has("a")
+    assert cloud_pack.artifacts() == [{"name": "a"}]
     assert not replies
 
     down = subprocess.CompletedProcess([], 4, "", "hub unreachable")
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: down)
     with pytest.raises(cloud_pack.Failed) as failure:
-        cloud_pack.hub_has("a")
+        cloud_pack.artifacts()
     assert failure.value.output == ["hub unreachable"]
 
 

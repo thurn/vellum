@@ -10,11 +10,9 @@ Cargo decides freshness from file modification times and recorded absolute paths
 also holds `cloud-pack.json`: the checkout's root and `CARGO_HOME`, the `rustc -V` it was built
 with, and the modification time of every tracked file and directory, which unpacking sets again.
 
-`build` keeps its own clone at `$HOME/cloud-pack/vellum`, which fetches the `staging` tip from
-the public repository, and returns at once when the hub already has that commit's pack, so the
-systemd timer that `install` sets up (`tools/cloud/cloud-pack.timer`) runs it one minute
-after the last run ends. The service refreshes the clone before running this file. It needs
-only the standard library.
+`build` keeps its own clone at `$HOME/cloud-pack/vellum`. The systemd timer runs it one minute
+after the last run ends. The service refreshes the clone before running this file.
+An existing target pack for the tip or a pack uploaded in the last three hours defers the build.
 
 The pack also holds the count gate's build (`count-gate/`), so that a container's landing runs
 the `counts` checks without compiling the benchmarks, which took 7 minutes on cygnus on
@@ -51,9 +49,10 @@ from typing import TYPE_CHECKING, Any
 if not TYPE_CHECKING and not __package__:
     import oracle_pack  # pyre-ignore[21]
     from cloud_builds import PACKED, declared_builds  # pyre-ignore[21]
+    from cloud_builds import recent_target_pack
 else:
     from . import oracle_pack
-    from .cloud_builds import PACKED, declared_builds
+    from .cloud_builds import PACKED, declared_builds, recent_target_pack
 
 REPO: Path = Path(__file__).resolve().parents[3]
 # The files the service runs: this one and what it imports.
@@ -234,10 +233,6 @@ def artifacts() -> list[dict[str, Any]]:
     if ls.returncode != 0:
         raise Failed(f"artifact list exited {ls.returncode}", ls.stderr.splitlines())
     return json.loads(ls.stdout)["artifacts"]
-
-
-def hub_has(name: str) -> bool:
-    return any(a["name"] == name for a in artifacts())
 
 
 def size(_args: argparse.Namespace) -> int:
@@ -633,19 +628,21 @@ def pack(root: Path, out: Path, folders: tuple[str, ...]) -> None:
 
 
 def build_once() -> str | None:
-    """Builds, packs and uploads the pack of the `staging` tip, and its release `ignite` and the
-    oracles' archive when the hub lacks them. Returns the pack's name, or None when the hub
-    already has it."""
+    """Publish missing cloud artifacts and return the name of any newly uploaded target pack."""
     try:
         commit = staging_commit()
         name = pack_name(commit)
-        have_pack, have_ignite = hub_has(name), hub_has(ignite_name(commit))
-        # The clone is usually at the tip already, from the last round.
-        oracles = oracle_pack.published(CLONE, hub_has)
-        if have_pack and have_ignite and oracles:
-            print(f"cloud-pack: the hub has {name} and {ignite_name(commit)}")
-            return None
-        git("checkout", "--quiet", "--force", "--detach", commit)
+        stored = artifacts()
+        names = {artifact["name"] for artifact in stored}
+        existing_pack = (
+            name if name in names else recent_target_pack(stored, time.time())
+        )
+        have_ignite = ignite_name(commit) in names
+        if (
+            not (existing_pack and have_ignite and (CLONE / "ignite.toml").is_file())
+            or git("rev-parse", "HEAD") != commit
+        ):
+            git("checkout", "--quiet", "--force", "--detach", commit)
         reexec_if_changed(commit)
     except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as e:
         output = getattr(e, "stderr", None) or ""
@@ -653,11 +650,12 @@ def build_once() -> str | None:
     # The oracles' archive for cloud workers, when a pin change has left the hub without it.
     oracle_pack.publish_missing(
         CLONE,
-        hub_has,
+        names.__contains__,
         lambda cmd: run_waiting(batch(cmd), CLONE, None, deque(maxlen=OUTPUT_LINES)),
         lambda name, file: upload(name, file, CLONE),
     )
-    if have_pack:
+    if existing_pack:
+        print(f"cloud-pack: the hub has {existing_pack}")
         if not have_ignite:
             upload_ignite(CLONE, commit)
         return None

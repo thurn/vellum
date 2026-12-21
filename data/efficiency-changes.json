@@ -2900,5 +2900,10 @@
     "label": "Generated mana payment openings (`spent_kind_openings` in `engine/crates/vellum_cards/src/derive/recipe/opening/mana.rs`) now name only the mana color and zone (`spend <Color> mana on the battlefield`) instead of formatting the pool-selected witness spell into the scenario description. Adding a new eligible spell to the card pool no longer renames generated recordings in `data/client/corpus.txt`, avoiding stale-name Phase ingest discards and repeated corpus refresh releases while keeping the actual cast, mana-kind proof, and content-based check invalidation intact.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Cygnus reuses a cloud target pack uploaded in the last three hours across staging tips, avoiding repeated builds and archive writes while still publishing missing oracle archives and Ignite release binaries.",
+    "metric": "machine.cores-in-use[host=cygnus]",
+    "expect": "down"
   }
 ]
