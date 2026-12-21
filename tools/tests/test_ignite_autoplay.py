@@ -309,7 +309,9 @@ def test_completion_cache_rebuilds_on_corrupt_or_partial_entry(
     cache_dir, pack, binary, rec = _completion_env(tmp_path, monkeypatch)
     pack_sha = autoplay._file_sha256(pack)
     bin_sha = autoplay._file_sha256(binary)
-    cache_path = cache_dir / f"ignite-completion-rows-{pack_sha[:16]}-{bin_sha[:16]}.json"
+    cache_path = (
+        cache_dir / f"ignite-completion-rows-{pack_sha[:16]}-{bin_sha[:16]}.json"
+    )
     cache_path.write_text(bad_content, encoding="utf-8")
     scans = 0
     good_row = '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'

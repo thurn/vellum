@@ -132,7 +132,9 @@ def _file_sha256(path: Path) -> str:
 def _validate_completion_row(value: object) -> dict[str, object]:
     """Validate one completion row from `vellum --completion-list` or the cache."""
     if not isinstance(value, dict):
-        raise ValueError(f"completion row must be an object, got {type(value).__name__}")
+        raise ValueError(
+            f"completion row must be an object, got {type(value).__name__}"
+        )
     missing = REQUIRED_ROW_KEYS - value.keys()
     if missing:
         raise ValueError(f"completion row missing keys: {sorted(missing)}")
@@ -149,7 +151,11 @@ def _validate_completion_row(value: object) -> dict[str, object]:
         raise ValueError(f"invalid completion row shape: {shape!r}")
     if not isinstance(purpose, str) or not purpose:
         raise ValueError(f"invalid completion row purpose: {purpose!r}")
-    if isinstance(candidates, bool) or not isinstance(candidates, int) or candidates < 0:
+    if (
+        isinstance(candidates, bool)
+        or not isinstance(candidates, int)
+        or candidates < 0
+    ):
         raise ValueError(f"invalid completion row candidates: {candidates!r}")
     return {
         "name": name,
