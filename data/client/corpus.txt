@@ -2951,6 +2951,7 @@ gisas-bidding/discarded-is-cast-for-its-madness-cost
 gisas-bidding/discarded-is-cast-for-its-madness-cost-ask-2
 gisas-bidding/discarded-is-cast-for-its-madness-cost-no-2
 gisas-bidding/discarded-with-no-black-mana-goes-to-the-graveyard
+gisas-bidding/madness-casts-gisas-bidding-during-the-opponents-upkeep
 gisela-the-broken-blade/brisela-exiled-by-flickerwisp-returns-as-gisela-and-bruna
 gisela-the-broken-blade/brisela-returned-to-its-owners-hand-is-two-cards
 gisela-the-broken-blade/gisela-and-bruna-meld-into-brisela-at-your-end-step
@@ -3979,6 +3980,7 @@ living-end/countering-living-ends-cast-trigger-leaves-it-exiled-0
 living-end/declining-the-free-cast-leaves-living-end-exiled-with-no-counters
 living-end/does-not-return-creatures-that-leyline-of-the-void-exiled
 living-end/is-suspended-to-exile-cast-free-on-the-third-upkeep-and-goes-to-graveyard
+living-end/refreshes-layers-between-each-players-sacrifice
 living-end/swaps-the-creatures-of-both-graveyards-and-battlefields-0
 living-end/swaps-the-creatures-of-both-graveyards-and-battlefields-ask-13
 living-end/swaps-the-creatures-of-both-graveyards-and-battlefields-bounced-0
