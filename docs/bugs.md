@@ -268,6 +268,17 @@ fixed in the same session. Newest first.
   The other things the invariant forbids (attachments, combat, memos) name slots
   that are live by construction.
 
+- **A stale `carried_objects` row broke the stacked-token invariant.** In
+  four-seat Commander fuzzing, a delayed trigger carrying multiple objects kept
+  an `ObjectRef` in `State::carried_objects` after one carried token ceased to
+  exist and its pool slot was freed. When a new stack of tokens reused that
+  slot, `check_stacks` inserted `row.object.slot` without checking
+  `self.is_current(row.object)`, even though `carried_group` already filters
+  by `self.is_current(row.object)`. The invariant now counts only
+  `carried_objects` rows that name the current incarnation. Guard:
+  `a_stale_carried_object_does_not_name_a_stack_made_in_its_slot` in
+  `vellum_kernel/src/stacks/tests.rs`.
+
 - **Host game failed in the installed app after a fix that claimed to repair
   it.** This is a client and process bug, kept here because the class it belongs
   to can hide any feature, rules included. On 2026-12-18, Host game and Join

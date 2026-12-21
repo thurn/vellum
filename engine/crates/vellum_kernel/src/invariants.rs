@@ -274,15 +274,17 @@ impl<L: Layout> State<L> {
             return Ok(());
         }
         let mut forbidden = self.memos.names();
-        for row in self.carried_objects.iter() {
-            forbidden.insert(row.object.slot);
-        }
-        // A delayed trigger or a target names one incarnation of a slot: once that object is
-        // gone (see CR 400.7: "An object that moves from one zone to another becomes a new
-        // object with no memory of, or relation to, its previous existence."), a token made
+        // A carried object, delayed trigger or target names one incarnation of a slot: once that
+        // object is gone (see CR 400.7: "An object that moves from one zone to another becomes a
+        // new object with no memory of, or relation to, its previous existence."), a token made
         // later in the same slot is not named, and may be a stack. A delayed trigger that
-        // returns an exiled object "until" something happens, for one, outlives the token it
+        // returns exiled objects "until" something happens, for one, outlives a token it
         // exiled, which ceased to exist.
+        for row in self.carried_objects.iter() {
+            if self.is_current(row.object) {
+                forbidden.insert(row.object.slot);
+            }
+        }
         for trigger in self.delayed.iter() {
             for r in trigger.object_references() {
                 if self.is_current(r) {

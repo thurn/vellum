@@ -477,3 +477,28 @@ fn a_stale_delayed_trigger_does_not_name_a_stack_made_in_its_slot() {
     assert_eq!(stack, token, "the new stack reuses the freed pool slot");
     s.check_invariants(&t).unwrap();
 }
+
+/// A delayed trigger carrying a group of objects (`carried_objects`) names each object by
+/// incarnation: when one token in the group ceases to exist and a new stack of tokens reuses
+/// its pool slot, the stale `carried_objects` row does not name the new stack.
+#[test]
+fn a_stale_carried_object_does_not_name_a_stack_made_in_its_slot() {
+    let (t, mut s) = dealt_large();
+    let card = LargeCardIx::FIRST;
+    let first = make_battlefield_stack(&t, &mut s, Seat::P0, 1, Copiable::of_card(card));
+    let second = make_battlefield_stack(&t, &mut s, Seat::P0, 1, Copiable::of_card(card));
+    let mut group = Bitboard::single(first);
+    group.insert(second);
+    s.delay_trigger(&mut Sink::off(), AbilityRef::default(), 0, group, None)
+        .unwrap();
+    assert!(
+        !s.carried_objects.is_empty(),
+        "a multi-object delayed trigger records carried_objects rows"
+    );
+    s.move_object(&mut Sink::off(), second, Zone::Exile, Place::Top)
+        .unwrap();
+    s.cease_to_exist(second).unwrap();
+    let stack = make_battlefield_stack(&t, &mut s, Seat::P0, 2, Copiable::of_card(card));
+    assert_eq!(stack, second, "the new stack reuses the freed pool slot");
+    s.check_invariants(&t).unwrap();
+}
