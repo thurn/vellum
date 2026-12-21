@@ -116,7 +116,7 @@ impl Checks {
                 Err(error) => broken.push(invalid_entry(&listed.check, &error)),
             }
         }
-        let mut sources = Self::source_paths(tree, &listing.checks);
+        let mut sources = Self::source_paths(tree, family, &listing.checks);
         // A kept listing holds only while the files its build was observed to read are as they
         // were, since a build script may generate tests from them.
         sources.extend(reads.iter().flat_map(observed::every_path));

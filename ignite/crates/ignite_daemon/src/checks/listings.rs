@@ -12,10 +12,12 @@
 //! When the family declares `list_inputs`, those files replace the broad path inputs above.
 //! The commands, toolchain, platform and digest inputs still matter.
 //!
-//! A listing also records the hash of its sources: what its checks' own inputs name, and the
-//! directory holding each file among them, so a new file beside a check's file (a new test
-//! module, a new script) also counts. A kept listing whose sources differ in the tree at hand
-//! was made from other files, and the family is listed again.
+//! A listing also records the hash of its sources: what its checks' own inputs name, and, when
+//! the family does not declare a closed `check_inputs` set, the directory holding each file among
+//! them, so a new file beside a check's file (a new test module, a new script) also counts. When
+//! `check_inputs` is declared, checks cannot print undeclared paths, so files are hashed directly
+//! without widening to unrelated siblings in the same directory. A kept listing whose sources
+//! differ in the tree at hand was made from other files, and the family is listed again.
 //!
 //! An empty listing is never kept. A package selection can list no tests, but a whole `nextest`
 //! family must list tests, and a `jsonl` family that listed checks before must still list some.
@@ -29,18 +31,20 @@ mod declared;
 mod foreign;
 mod history;
 mod selected;
+mod sources;
 pub(super) use declared::Declared;
 pub(super) use history::Signals;
 pub(super) use selected::GatePaths;
+use sources::refuse_undeclared_inputs;
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};
 
 use serde::{Deserialize, Serialize};
 
-use ignite_core::hash::{self, HashParts};
+use ignite_core::hash;
 use ignite_core::ids::InputHash;
 use ignite_core::inputs;
 use ignite_core::manifest::{Adapter, Family, InputPattern};
@@ -382,46 +386,6 @@ impl Checks {
         serde_json::from_str(&text).ok()
     }
 
-    /// The patterns that a listing's sources hash covers: each check's own inputs, and the
-    /// directory holding each tracked file among them.
-    pub(crate) fn source_patterns(tree: &OpenTree, checks: &[Listed]) -> Vec<InputPattern> {
-        let tracked: HashSet<&str> = tree.tracked.iter().map(String::as_str).collect();
-        let mut patterns = BTreeSet::new();
-        for text in checks.iter().flat_map(|c| &c.inputs) {
-            if tracked.contains(text.as_str())
-                && let Some((dir, _)) = text.rsplit_once('/')
-            {
-                patterns.insert(dir.to_owned());
-            }
-            patterns.insert(text.clone());
-        }
-        patterns.into_iter().map(InputPattern::from).collect()
-    }
-
-    /// The paths of a listing's sources in the tree. A pattern that names nothing now names no
-    /// path, so a file that is gone changes the hash.
-    pub(crate) fn source_paths(tree: &OpenTree, checks: &[Listed]) -> Vec<String> {
-        let mut paths = BTreeSet::new();
-        for pattern in Self::source_patterns(tree, checks) {
-            let one = std::slice::from_ref(&pattern);
-            if let Ok(found) = inputs::resolve(one, None, &tree.graph, &tree.tracked) {
-                paths.extend(found);
-            }
-        }
-        paths.into_iter().collect()
-    }
-
-    /// The hash of a listing's sources from their object IDs, sorted by path.
-    pub(crate) fn sources_hash(ids: &[(String, ignite_core::ids::Oid)]) -> InputHash {
-        hash::input_hash(&HashParts {
-            inputs: ids,
-            digest: None,
-            commands: &[],
-            toolchain: "",
-            platform: None,
-        })
-    }
-
     /// Keeps a listing made here, in memory, locally and at the hub.
     pub(crate) fn keep(&self, key: ListingKey, kept: Kept) {
         let Ok(text) = serde_json::to_string(&kept) else {
@@ -756,30 +720,6 @@ impl Checks {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .contains(name)
-    }
-}
-
-/// Refuses each check that prints an input of its own that the family's `check_inputs` does not
-/// name, when it names any. A gate without a kept listing judges such a family by those inputs
-/// alone, so a check reading another file could be left out of a change to it.
-fn refuse_undeclared_inputs(listed: &mut [Listed], family: &Family) {
-    if family.check_inputs.is_empty() {
-        return;
-    }
-    for check in listed.iter_mut().filter(|c| c.refused.is_none()) {
-        let undeclared: Vec<&str> = check
-            .inputs
-            .iter()
-            .filter(|input| !family.check_inputs.contains(input))
-            .map(String::as_str)
-            .collect();
-        if !undeclared.is_empty() {
-            check.refused = Some(format!(
-                "{} prints inputs its family's check_inputs does not name: {}",
-                check.check,
-                undeclared.join(", ")
-            ));
-        }
     }
 }
 

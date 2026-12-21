@@ -117,3 +117,209 @@ fn disabling_the_gate_restores_the_original_key_with_the_declaration_still_prese
         .set_object("src", Oid::new("a".repeat(40)).unwrap());
     list(&world, &paths, 3);
 }
+
+const CLOSED_CHECK_INPUTS_MANIFEST: &str = r#"
+[product.player]
+build = "make player"
+inputs = ["engine/src/**", "data/store.tsv"]
+outputs = ["engine/target"]
+
+[family.plays]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["player"]
+list = "lister"
+listing_ignores_comments = true
+run = "runner {checks}"
+digest_inputs = ["engine/src/**", "data/store.tsv", "decks/**"]
+inputs = ["tools/adapter.py"]
+check_inputs = ["data/ui/fixtures.json", "cards", "decks"]
+"#;
+
+const CLOSED_CHECK_INPUTS_TRACKED: &[&str] = &[
+    "cards/alpha/bolt.rs",
+    "client/render/tests/gpu_timer.rs",
+    "data/store.tsv",
+    "data/ui/corpus.txt",
+    "data/ui/fixtures.json",
+    "decks/aggro.txt",
+    "engine/src/lib.rs",
+    "tools/adapter.py",
+];
+
+const CLOSED_CHECK_INPUTS_LISTING: &str = concat!(
+    "{\"check\":\"plays:bolt/cast/yours\",\"digest\":\"d1\"}\n",
+    "{\"check\":\"plays:bolt/cast/theirs\",\"digest\":\"d2\"}\n",
+    "{\"check\":\"plays:bolt/panic/yours\",\"digest\":\"d3\"}\n",
+    "{\"check\":\"plays:fixtures/opening/yours\",\"inputs\":[\"data/ui/fixtures.json\",\"cards\",\"decks\"]}\n",
+);
+
+fn closed_check_inputs_world() -> World {
+    let world = world(CLOSED_CHECK_INPUTS_MANIFEST, &[], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = CLOSED_CHECK_INPUTS_LISTING.to_owned();
+    let base = Oid::new("a".repeat(40)).unwrap();
+    for path in CLOSED_CHECK_INPUTS_TRACKED.iter().copied().chain([
+        "cards",
+        "data/ui",
+        "decks",
+        "engine/src",
+    ]) {
+        world.git.set_object(path, base.clone());
+    }
+    write_plays_sources(&world.dir);
+    world
+}
+
+fn write_plays_sources(dir: &Path) {
+    for (rel, body) in [
+        ("cards/alpha/bolt.rs", "pub fn bolt() {}\n"),
+        ("engine/src/lib.rs", "pub fn run() {}\n"),
+    ] {
+        let full = dir.join(rel);
+        fs::create_dir_all(full.parent().unwrap()).unwrap();
+        fs::write(full, body).unwrap();
+    }
+}
+
+fn apply_unrelated_edits(world: &World) {
+    let unrelated = Oid::new("b".repeat(40)).unwrap();
+    world
+        .git
+        .set_object("client/render/tests/gpu_timer.rs", unrelated.clone());
+    world
+        .git
+        .set_object("data/ui/corpus.txt", unrelated.clone());
+    world.git.set_object("data/ui", unrelated);
+}
+
+fn plays_daemon(world: &World, dir: &Path, changed: &[&str]) -> Arc<Checks> {
+    let mut trees = FakeTrees::new(dir, changed);
+    trees.tracked = CLOSED_CHECK_INPUTS_TRACKED
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+    daemon(world, ignite_store::local::open_in_memory().unwrap(), trees)
+}
+
+fn prepare_plays(
+    world: &World,
+    dir: &Path,
+    changed: &[&str],
+) -> Vec<(
+    CheckName,
+    Option<String>,
+    ignite_core::protocol::hub::ResultKey,
+)> {
+    let checks = plays_daemon(world, dir, changed);
+    let tree_id = TreeId::new("tree-01").unwrap();
+    let (_, open) = checks.open(&world.ctx, &tree_id).unwrap();
+    let mut run = CheckRun::default();
+    let prepared = checks.prepare(&world.ctx, &open, &["plays"], &options(true), &mut run);
+    assert_eq!(prepared.len(), 1);
+    assert!(prepared[0].broken.is_empty(), "{:?}", prepared[0].broken);
+    prepared[0]
+        .keyed
+        .iter()
+        .map(|k| {
+            (
+                k.listed.check.clone(),
+                k.listed.digest.clone(),
+                k.key.clone(),
+            )
+        })
+        .collect()
+}
+
+/// A family declaring a closed `check_inputs` set hashes each check's file inputs directly
+/// without widening them to their parent directory. Editing an unrelated client test and an
+/// unrelated sibling file in the fixture file's directory reuses the complete listing across
+/// trees with identical ordered checks, digests and keys, while any real input edit relists.
+#[test]
+fn closed_check_inputs_reuse_listing_across_unrelated_sibling_and_client_edits() {
+    let world = closed_check_inputs_world();
+    let first = prepare_plays(&world, &world.dir, &[]);
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+
+    // Apply both unrelated edits: a client test file and a sibling file inside `data/ui/`,
+    // which changes the `data/ui` directory tree object ID.
+    apply_unrelated_edits(&world);
+    let other = temp_dir();
+    write_plays_sources(&other);
+    let unrelated_paths = ["client/render/tests/gpu_timer.rs", "data/ui/corpus.txt"];
+
+    // A second tree with an empty local cache reuses the hub's listing with 0 new lister calls.
+    let reused = prepare_plays(&world, &other, &unrelated_paths);
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+    assert_eq!(reused, first);
+
+    // Compare against a cold run on the exact same edited state: ordered checks, digests and
+    // keys must be identical.
+    let cold_world = closed_check_inputs_world();
+    apply_unrelated_edits(&cold_world);
+    let cold = prepare_plays(&cold_world, &other, &unrelated_paths);
+    assert_eq!(cold_world.launcher.commands("lister").len(), 1);
+    assert_eq!(reused, cold);
+
+    // Gate scoping with the kept listing also leaves `plays` out of scope for the two edits.
+    let checks = plays_daemon(&world, &other, &unrelated_paths);
+    let gated = checks.gate(
+        &world.ctx,
+        &TreeId::new("tree-01").unwrap(),
+        &RunOptions {
+            verb: "land".to_owned(),
+            class: Class::Land,
+            stage: ignite_core::protocol::hub::RunStage::Gate,
+            rerun: false,
+            ticket: Some("tk.1".parse().unwrap()),
+            session: None,
+            reserve: None,
+        },
+    );
+    assert_eq!(gated.run.out_of_scope, ["plays"]);
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+
+    // Changing any real input still forces a fresh listing.
+    world
+        .git
+        .set_object("data/ui/fixtures.json", Oid::new("c".repeat(40)).unwrap());
+    prepare_plays(&world, &other, &["data/ui/fixtures.json"]);
+    assert_eq!(world.launcher.commands("lister").len(), 2);
+
+    fs::write(
+        other.join("cards/alpha/bolt.rs"),
+        "pub fn bolt() { let _ = 1; }\n",
+    )
+    .unwrap();
+    world
+        .git
+        .set_object("cards/alpha/bolt.rs", Oid::new("d".repeat(40)).unwrap());
+    world
+        .git
+        .set_object("cards", Oid::new("d".repeat(40)).unwrap());
+    prepare_plays(&world, &other, &["cards/alpha/bolt.rs"]);
+    assert_eq!(world.launcher.commands("lister").len(), 3);
+
+    world
+        .git
+        .set_object("data/store.tsv", Oid::new("e".repeat(40)).unwrap());
+    prepare_plays(&world, &other, &["data/store.tsv"]);
+    assert_eq!(world.launcher.commands("lister").len(), 4);
+
+    fs::write(
+        other.join("engine/src/lib.rs"),
+        "pub fn run() { let _ = 1; }\n",
+    )
+    .unwrap();
+    world
+        .git
+        .set_object("engine/src/lib.rs", Oid::new("f".repeat(40)).unwrap());
+    prepare_plays(&world, &other, &["engine/src/lib.rs"]);
+    assert_eq!(world.launcher.commands("lister").len(), 5);
+
+    world
+        .git
+        .set_object("tools/adapter.py", Oid::new("1".repeat(40)).unwrap());
+    prepare_plays(&world, &other, &["tools/adapter.py"]);
+    assert_eq!(world.launcher.commands("lister").len(), 6);
+}

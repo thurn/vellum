@@ -204,7 +204,7 @@ impl Checks {
                 }
                 Some((_, listing)) => {
                     let mut patterns = self.scope_patterns(ctx, family);
-                    patterns.extend(Self::source_patterns(tree, &listing.checks));
+                    patterns.extend(Self::source_patterns(tree, family, &listing.checks));
                     // What the family's builds were observed to read, which its declared
                     // inputs no longer name.
                     patterns.extend(
