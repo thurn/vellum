@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import threading
 from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
@@ -148,6 +149,7 @@ def comparable(path: Path) -> dict[str, object]:
     report = packet(path)
     notes = cast(dict[str, object], report["notes"])
     notes.pop("seconds", None)
+    notes.pop("baseline", None)
     notes.pop("build_attempts", None)
     notes.pop("checkpoint", None)
     cast(dict[str, object], notes["ui"]).pop("cpu_seconds")
@@ -370,7 +372,7 @@ def test_suffix_from_a_previous_attempt_requires_its_own_predecessor(
     # Rebuild the same drafts, then stop before replacing any verification result.
     (cache() / "draft.json").unlink()
     with monkeypatch.context() as patch:
-        patch.setattr(ui, "baseline", lambda _: "setup failed")
+        patch.setattr(ui, "baseline", lambda *_: "setup failed")
         run(args, sources, 1)
     calls.clear()
     assert comparable(run(args, sources)) == clean
@@ -422,7 +424,7 @@ def test_recover_interrupted_cleanup_without_deleting_user_files(
     if edit == "hidden":
         kept.rename(checkpoint_files.hidden(kept))
 
-        def baseline(_: ExitStack[None]) -> Path:
+        def baseline(_: ExitStack[None], stats: object) -> Path:
             assert lea(sources) == ["written_bear.rs"]
             return paths.REPO / "baseline.bin"
 
@@ -663,7 +665,12 @@ def test_cached_clean_baseline_preserves_checkpoint_reuse_and_invalidation(
         return 0
 
     def fake_corpus_baseline(
-        _inspector: Path, _recorder: Path, temp: Path, *, keep_local: bool
+        _inspector: Path,
+        _recorder: Path,
+        temp: Path,
+        *,
+        keep_local: bool,
+        **kwargs: object,
     ) -> Path:
         assert keep_local is True
         out = temp / "signatures.bin"
@@ -676,9 +683,13 @@ def test_cached_clean_baseline_preserves_checkpoint_reuse_and_invalidation(
     monkeypatch.setattr(ui.client_cli, "program", lambda name: own_cache / name)
     monkeypatch.setattr(corpus, "baseline", fake_corpus_baseline)
 
-    first = packet(run(args, sources))
+    first_path = run(args, sources)
+    first = packet(first_path)
     assert first["counts"] == {"passed": 1}
     assert builds == 1
+    cold = packet(summary_path(first_path))["baseline"]
+    assert isinstance(cold, dict) and cold["cache"] == {"miss": 1}
+    assert {"compile", "lock_wait", "publish"} <= cold["seconds"].keys()
     first_seconds = cast(
         dict[str, object], cast(dict[str, object], first["notes"])["seconds"]
     )
@@ -686,9 +697,14 @@ def test_cached_clean_baseline_preserves_checkpoint_reuse_and_invalidation(
 
     # Second run reuses both the cached clean baseline and every checkpointed stage.
     calls.clear()
-    second = packet(run(args, sources))
+    second_path = run(args, sources)
+    second = packet(second_path)
     assert second["counts"] == {"passed": 1}
     assert builds == 1
+    warm = packet(summary_path(second_path))["baseline"]
+    assert isinstance(warm, dict) and warm["cache"] == {"hit": 1}
+    assert set(warm["seconds"]) == {"identity", "lock_wait", "copy"}
+    assert warm == cast(dict[str, object], second["notes"])["baseline"]
     assert not calls
     second_seconds = cast(
         dict[str, object], cast(dict[str, object], second["notes"])["seconds"]
@@ -706,3 +722,34 @@ def test_cached_clean_baseline_preserves_checkpoint_reuse_and_invalidation(
     assert third["counts"] == {"passed": 1}
     assert builds == 2
     assert [name for name, _ in calls] == ["ui", "fuzz"]
+
+
+def test_formatting_overlaps_snapshot_but_no_files_appear_on_failure(
+    args: argparse.Namespace,
+    sources: card.Sources,
+    monkeypatch: pytest.MonkeyPatch,
+    calls: list[tuple[str, list[str]]],
+) -> None:
+    Path(args.manifest).write_text(json.dumps([KEPT]))
+    args.measure = True
+    formatting: threading.Event = threading.Event()
+    snapshotting: threading.Event = threading.Event()
+    original: Callable[[driver.Json, draft.Draft], str] = driver.text
+
+    def format_card(record: driver.Json, proposal: draft.Draft) -> str:
+        formatting.set()
+        assert snapshotting.wait(timeout=30)
+        return original(record, proposal)
+
+    def fail_snapshot(_: ExitStack[None], stats: object) -> str:
+        snapshotting.set()
+        assert formatting.wait(timeout=30)
+        assert lea(sources) == ["written_bear.rs"]
+        return "snapshot failed"
+
+    monkeypatch.setattr(driver, "text", format_card)
+    monkeypatch.setattr(ui, "baseline", fail_snapshot)
+    failed = run(args, sources, 1)
+    assert decisions(failed)["executed"] == ["draft"]
+    assert [name for name, _ in calls] == ["draft"]
+    assert lea(sources) == ["written_bear.rs"]

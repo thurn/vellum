@@ -28,7 +28,9 @@ if TYPE_CHECKING:
 # How many of the largest buckets the command prints.
 SHOWN = 25
 
-ATTEMPT_NOTES: frozenset[str] = frozenset({"checkpoint", "seconds", "build_attempts"})
+ATTEMPT_NOTES: frozenset[str] = frozenset(
+    {"checkpoint", "seconds", "build_attempts", "baseline"}
+)
 
 # Buckets that a step puts every card past it in when it fails for the whole run (the build
 # or the interface sweep could not start, or the oracle run produced no report). Such a bucket
@@ -280,6 +282,8 @@ class Report:
             if key not in {"selected_names", "skipped_names"}
         }
         packet["seconds"] = self.notes.get("seconds", {})
+        if "baseline" in self.notes:
+            packet["baseline"] = self.notes["baseline"]
         return packet
 
     def write(self, path: Path, *, exclusive: bool = False) -> None:

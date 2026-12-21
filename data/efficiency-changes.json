@@ -1,5 +1,10 @@
 [
   {
+    "label": "Phase formats drafts for the checkpoint while the clean client baseline builds or waits for another checkout to finish it.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Oracle dumps look up card names and scenario label prefixes in ordered sets so each absent card skips a scan of the entire selection.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -2907,13 +2912,13 @@
     "expect": "down"
   },
   {
-    "label": "Cygnus reuses a cloud target pack uploaded in the last three hours across staging tips, avoiding repeated builds and archive writes while still publishing missing oracle archives and Ignite release binaries.",
-    "metric": "machine.cores-in-use[host=cygnus]",
+    "label": "Kept-listing source validation (`Checks::source_patterns` in `ignite/crates/ignite_daemon/src/checks/listings/sources.rs`, called by `key_listing` and `scope`) no longer widens tracked check input files to their parent directories when the family declares a closed `check_inputs` set. Previously, `script` fixture checks declaring `data/client/fixtures.json` widened to `data/client/`, so unrelated sibling edits such as `data/client/corpus.txt` mismatched `kept.sources` and forced a full 117 s / 1,349 CPU-s `script` relist across release-train generations even though the listing key was unchanged.",
+    "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
-    "label": "Kept-listing source validation (`Checks::source_patterns` in `ignite/crates/ignite_daemon/src/checks/listings/sources.rs`, called by `key_listing` and `scope`) no longer widens tracked check input files to their parent directories when the family declares a closed `check_inputs` set. Previously, `script` fixture checks declaring `data/client/fixtures.json` widened to `data/client/`, so unrelated sibling edits such as `data/client/corpus.txt` mismatched `kept.sources` and forced a full 117 s / 1,349 CPU-s `script` relist across release-train generations even though the listing key was unchanged.",
-    "metric": "ignite.cpu-per-work",
+    "label": "Cygnus reuses a cloud target pack uploaded in the last three hours across staging tips, avoiding repeated builds and archive writes while still publishing missing oracle archives and Ignite release binaries.",
+    "metric": "machine.cores-in-use[host=cygnus]",
     "expect": "down"
   }
 ]

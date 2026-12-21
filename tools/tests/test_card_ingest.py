@@ -236,7 +236,7 @@ def commands(
     # The `ui` step's own runs: each card has one moment that passes, and no fault
     # (tools/tests/test_card_ingest_ui.py tests the step).
     monkeypatch.setattr(ui, "build", lambda: "")
-    monkeypatch.setattr(ui, "baseline", lambda _: tmp_path / "baseline.bin")
+    monkeypatch.setattr(ui, "baseline", lambda *_: tmp_path / "baseline.bin")
     monkeypatch.setattr(
         ui, "listed", lambda slugs: [f"script:{s}/cast/yours" for s in slugs]
     )
@@ -1089,7 +1089,7 @@ def test_clean_baseline_is_captured_before_writing_drafts_and_reused(
         [card_store.Json, draft.Draft, card.Sources], driver.Card
     ] = driver.write
 
-    def tracking_baseline(_: ExitStack[None]) -> Path:
+    def tracking_baseline(_: ExitStack[None], stats: object) -> Path:
         events.append("baseline")
         assert lea(sources) == ["written_bear.rs"]
         return snapshot
@@ -1130,7 +1130,7 @@ def test_clean_baseline_failure_stops_before_writing_or_checking_drafts(
     stale = (
         'corpus.txt names 25 unknown recordings, first "floodfarm-verge/generated-1"'
     )
-    monkeypatch.setattr(ui, "baseline", lambda _: stale)
+    monkeypatch.setattr(ui, "baseline", lambda *_: stale)
 
     report_path = tmp_path / "report.json"
     args = argparse.Namespace(
@@ -1210,7 +1210,7 @@ def test_manifest_selects_mixed_crates_records_skips_and_provenance(
     fake = Commands(mixed.cards, tmp_path / "oracle.json")
     monkeypatch.setattr(card_check, "command", fake)
     monkeypatch.setattr(ui, "build", lambda: "")
-    monkeypatch.setattr(ui, "baseline", lambda _: tmp_path / "baseline.bin")
+    monkeypatch.setattr(ui, "baseline", lambda *_: tmp_path / "baseline.bin")
     monkeypatch.setattr(
         ui, "listed", lambda slugs: [f"script:{s}/cast/yours" for s in slugs]
     )
@@ -1543,7 +1543,12 @@ def test_matching_clean_manifest_runs_reuse_baseline_and_report_setup_time(
         return 0
 
     def fake_corpus_baseline(
-        _inspector: Path, _recorder: Path, temp: Path, *, keep_local: bool
+        _inspector: Path,
+        _recorder: Path,
+        temp: Path,
+        *,
+        keep_local: bool,
+        **kwargs: object,
     ) -> Path:
         assert keep_local is True
         out = temp / "signatures.bin"

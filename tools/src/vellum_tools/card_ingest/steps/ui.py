@@ -147,20 +147,26 @@ def ran(checks: list[str]) -> dict[str, Result]:
         return found
 
 
-def _build_baseline(temp: Path) -> Path | str:
-    if client_cli.scoped_build("client"):
+def _build_baseline(temp: Path, diagnostics: baseline_cache.Diagnostics) -> Path | str:
+    with diagnostics.measure("compile"):
+        failed = client_cli.scoped_build("client")
+    if failed:
         return "the client's recorder and inspector did not build"
     inspector = client_cli.program("client")
     recorder = client_cli.program("record")
     try:
-        return corpus.baseline(inspector, recorder, temp, keep_local=True)
+        return corpus.baseline(
+            inspector, recorder, temp, keep_local=True, measure=diagnostics.measure
+        )
     except subprocess.CalledProcessError as error:
         return f"{Path(str(error.cmd[0])).name} exited {error.returncode}"
     except (OSError, ValueError) as error:
         return str(error)
 
 
-def baseline(resources: ExitStack[None]) -> Path | str:
+def baseline(
+    resources: ExitStack[None], diagnostics: baseline_cache.Diagnostics | None = None
+) -> Path | str:
     """Returns a private clean corpus baseline snapshot, reusing a cached snapshot when
     proven clean inputs match or building the clean client recorder and inspector otherwise.
     Keeps the snapshot until `resources` closes, and returns the error when setup fails.
@@ -173,7 +179,10 @@ def baseline(resources: ExitStack[None]) -> Path | str:
         )
     except OSError as error:
         return str(error)
-    return baseline_cache.get_or_create(temp, _build_baseline)
+    stats = diagnostics or baseline_cache.Diagnostics()
+    return baseline_cache.get_or_create(
+        temp, lambda path: _build_baseline(path, stats), stats
+    )
 
 
 def swept(names: list[str], signatures: Path | None = None) -> Layout:

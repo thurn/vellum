@@ -35,11 +35,10 @@ that `phase/` directory). With a manifest, `--checkpoint KEY` saves each stage u
 or pass a bare filename to choose its name in the cache. The command prints the report and
 summary paths. Repeat the command in a clean checkout to resume from the last stage whose
 inputs and results still match.
-Its note
-`seconds` gives the wall time of selecting, snapshotting the clean baseline, writing, each
-step and the whole run, and each of
-those writes a line to `IGNITE_PROGRESS_FILE` (`progress.say`) as it starts, so that
-`ignite run --hang-limit` shows which step a long run is in.
+The `seconds` note gives wall times for selection, the baseline, writing, each step and
+the whole run. The baseline overlaps checkpoint draft formatting. The `baseline` note
+separates cache lookup and waiting from compilation and corpus signatures. Each stage
+writes to `IGNITE_PROGRESS_FILE` as it starts so `ignite run --hang-limit` shows progress.
 
 Ingest never edits a file it did not write, and never adds an entry to an allowlist,
 `data/card-escalations.json` or any other list that would let a card through.
@@ -55,6 +54,7 @@ import tempfile
 import time
 from collections import Counter
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -75,7 +75,7 @@ from .. import (
     store_cards,
     system,
 )
-from . import checkpoint, marker
+from . import baseline_cache, checkpoint, marker
 from .checkpoint_files import Files
 from .report import InfrastructureError, Report, load, summary_path
 from .report import merge as merge_reports
@@ -593,13 +593,24 @@ def run(
             report.add(str(record["name"]))
         report.settle(report.failures, "drafted")
         return
-    if resume is not None:
-        resume.save_drafts(selection)
     signatures: Path | None = None
+    if not selection.chosen and resume is not None:
+        resume.save_drafts(selection)
     if selection.chosen:
         progress.say("ingest: snapshotting the clean client corpus baseline")
-        with Timer(report, "baseline"):
-            baseline = ui.baseline(resources)
+        stats = baseline_cache.Diagnostics()
+        with ExitStack() as setup:
+            # Formatting uses scratch files and saves only to the checkpoint. Both
+            # operations must finish before prepare publishes cards in the checkout.
+            saving = None
+            if resume is not None and "draft" not in resume.reused:
+                pool = setup.enter_context(ThreadPoolExecutor(max_workers=1))
+                saving = pool.submit(resume.save_drafts, selection)
+            with Timer(report, "baseline"):
+                baseline = ui.baseline(resources, stats)
+            report.note("baseline", stats.packet())
+            if saving is not None:
+                saving.result()
         if isinstance(baseline, str):
             for record, _ in selection.chosen:
                 report.add(engine_name(record))

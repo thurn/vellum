@@ -17,8 +17,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable
-from dataclasses import dataclass
+import time
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import paths, system
@@ -71,6 +73,28 @@ UNSAFE_GIT_ENV: tuple[str, ...] = (
     "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES",
 )
+
+
+@dataclass
+class Diagnostics:
+    """Record only fixed stage names and durations. The cache inputs can be private."""
+
+    cache: str = "bypass"
+    seconds: dict[str, float] = field(default_factory=dict)
+
+    @contextmanager
+    def measure(self, stage: str) -> Iterator[None]:
+        start = time.monotonic()
+        try:
+            yield
+        finally:
+            # A prune during the copy can make the corpus retry the same stage.
+            elapsed = time.monotonic() - start
+            self.seconds[stage] = round(self.seconds.get(stage, 0.0) + elapsed, 6)
+
+    def packet(self) -> dict[str, object]:
+        # Counts add across manifest shards, even if some hit and others miss.
+        return {"cache": {self.cache: 1}, "seconds": self.seconds}
 
 
 @dataclass(frozen=True)
@@ -184,8 +208,6 @@ def _atomic_copy(source: Path, destination: Path) -> None:
 def _copy_validated(
     meta_path: Path, bin_path: Path, identity: Identity, destination: Path
 ) -> Path | None:
-    if not meta_path.exists():
-        return None
     try:
         if (
             checkpoint_files.safe(meta_path).is_symlink()
@@ -298,31 +320,46 @@ def _prune(root: Path, *, keep: str, max_entries: int = MAX_ENTRIES) -> None:
         pass
 
 
-def get_or_create(temp: Path, produce: Callable[[Path], Path | str]) -> Path | str:
+def get_or_create(
+    temp: Path, produce: Callable[[Path], Path | str], diagnostics: Diagnostics
+) -> Path | str:
     """Returns a private per-attempt baseline snapshot under `temp`, reusing a proven
     clean cached snapshot when inputs match, or running `produce(temp)` on any doubt,
     miss, corruption, or eviction."""
-    identity = clean_identity()
+    with diagnostics.measure("identity"):
+        identity = clean_identity()
     if identity is None:
+        diagnostics.cache = "bypass_inputs"
         return produce(temp)
+    diagnostics.cache = "bypass_storage"
     try:
         root = cache_dir()
         lock_path, meta_path, bin_path = _entry_paths(root, identity.key)
         if lock_path.exists() and (
             not lock_path.is_file() or lock_path.stat().st_nlink != 1
         ):
-            return produce(temp)
+            raise ValueError("unsafe baseline cache lock")
     except (OSError, ValueError):
         return produce(temp)
 
-    with system.file_lock(lock_path):
-        cached = _copy_validated(meta_path, bin_path, identity, temp / "signatures.bin")
-        if cached is not None:
-            _touch(meta_path, bin_path)
-            return cached
+    with ExitStack() as locks:
+        with diagnostics.measure("lock_wait"):
+            locks.enter_context(system.file_lock(lock_path))
+        diagnostics.cache = "miss"
+        if meta_path.exists():
+            with diagnostics.measure("copy"):
+                cached = _copy_validated(
+                    meta_path, bin_path, identity, temp / "signatures.bin"
+                )
+            if cached is not None:
+                diagnostics.cache = "hit"
+                _touch(meta_path, bin_path)
+                return cached
+            diagnostics.cache = "invalid"
         produced = produce(temp)
         if isinstance(produced, str):
             return produced
-        _publish(meta_path, bin_path, identity, produced)
-        _prune(root, keep=identity.key)
+        with diagnostics.measure("publish"):
+            _publish(meta_path, bin_path, identity, produced)
+            _prune(root, keep=identity.key)
         return produced

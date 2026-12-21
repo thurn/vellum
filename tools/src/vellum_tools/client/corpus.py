@@ -16,7 +16,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from contextlib import AbstractContextManager, ExitStack, nullcontext
 from dataclasses import asdict, dataclass
 from itertools import groupby
 from pathlib import Path
@@ -301,36 +302,52 @@ def _persist_snapshot(source: Path, destination: Path) -> None:
         raise
 
 
+Measure = Callable[[str], AbstractContextManager[object, bool | None]]
+
+
 def baseline(
-    inspector: Path, recorder: Path, temp: Path, *, keep_local: bool = False
+    inspector: Path,
+    recorder: Path,
+    temp: Path,
+    *,
+    keep_local: bool = False,
+    measure: Measure = nullcontext,
 ) -> Path:
     """The signatures of the recordings `data/client/corpus.txt` names, recorded once and kept in
     the cache by pack and inspector. With `keep_local`, keep a copy in the caller's scratch
     directory so cache pruning cannot remove it during verification."""
     try:
-        return _baseline(inspector, recorder, temp, keep_local)
+        return _baseline(inspector, recorder, temp, keep_local, measure)
     except FileNotFoundError:
         if not keep_local:
             raise
         # Pruning can evict the shared snapshot before the copy opens it. Record the clean
         # pack again, since the same prune can evict it too.
-        return _baseline(inspector, recorder, temp, keep_local)
+        return _baseline(inspector, recorder, temp, keep_local, measure)
 
 
-def _baseline(inspector: Path, recorder: Path, temp: Path, keep_local: bool) -> Path:
-    corpus_pack = pack.record(recorder)
-    cached = _snapshot_cache_path(corpus_pack, inspector)
+def _baseline(
+    inspector: Path, recorder: Path, temp: Path, keep_local: bool, measure: Measure
+) -> Path:
+    with measure("record"):
+        corpus_pack = pack.record(recorder)
+        cached = _snapshot_cache_path(corpus_pack, inspector)
     local = temp / "signatures.bin"
     # Several gate batches can get the same newly recorded pack at once. Only the first
     # needs to measure it. Check for its result after acquiring the lock.
-    with system.file_lock(cached.with_suffix(".lock")):
+    with ExitStack() as locks:
+        with measure("corpus_lock_wait"):
+            locks.enter_context(system.file_lock(cached.with_suffix(".lock")))
         if cached.is_file():
             if keep_local:
-                shutil.copyfile(cached, local)
+                with measure("corpus_copy"):
+                    shutil.copyfile(cached, local)
             progress.say("baseline snapshot reused")
             return local if keep_local else cached
-        output(inspect(inspector, corpus_pack, "--snapshot", str(local)), (0,))
-        _persist_snapshot(local, cached)
+        with measure("signatures"):
+            output(inspect(inspector, corpus_pack, "--snapshot", str(local)), (0,))
+        with measure("corpus_publish"):
+            _persist_snapshot(local, cached)
         progress.say("baseline snapshot recorded")
     return local if keep_local else cached
 

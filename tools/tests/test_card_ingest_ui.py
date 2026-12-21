@@ -11,14 +11,13 @@ import os
 import shutil
 import subprocess
 import threading
-import time
-from collections.abc import Callable
-from contextlib import ExitStack
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, ExitStack, contextmanager
 from pathlib import Path
 
 import pytest
 
-from vellum_tools import cache_prune, draft, paths
+from vellum_tools import cache_prune, draft, paths, system
 from vellum_tools import card as card_tools
 from vellum_tools.card_ingest import baseline_cache, checkpoint_inputs, driver
 from vellum_tools.card_ingest.report import InfrastructureError, Report
@@ -411,7 +410,7 @@ def test_baseline_builds_clean_client_and_reports_failures(
         ui.client_cli, "scoped_build", lambda name: built.append(name) or 0
     )
     monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
-    monkeypatch.setattr(corpus, "baseline", lambda *_, keep_local: snapshot)
+    monkeypatch.setattr(corpus, "baseline", lambda *_, **kwargs: snapshot)
     with ExitStack() as resources:
         assert ui.baseline(resources) == snapshot
     assert built == ["client"]
@@ -426,7 +425,12 @@ def test_baseline_builds_clean_client_and_reports_failures(
     monkeypatch.setattr(ui.client_cli, "scoped_build", lambda _name: 0)
 
     def broken_baseline(
-        inspector: Path, recorder: Path, temp: Path, *, keep_local: bool
+        inspector: Path,
+        recorder: Path,
+        temp: Path,
+        *,
+        keep_local: bool,
+        **kwargs: object,
     ) -> Path:
         raise ValueError('corpus.txt names 1 unknown recording, first "x/y"')
 
@@ -487,7 +491,7 @@ def test_ui_builds_request_only_inspector_and_recorder_without_tests_or_examples
     )
     monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
     snapshot = tmp_path / "signatures.bin"
-    monkeypatch.setattr(corpus, "baseline", lambda *_, keep_local: snapshot)
+    monkeypatch.setattr(corpus, "baseline", lambda *_, **kwargs: snapshot)
 
     with ExitStack() as resources:
         assert ui.baseline(resources) == snapshot
@@ -638,7 +642,10 @@ def test_ingest_keeps_clean_signatures_through_layout_pruning(
 
     monkeypatch.setattr(ui.pack, "record", record)
     monkeypatch.setattr(corpus, "inspect", inspect)
-    run(args, sources, expected=1 if event == "layout-failure" else 0)
+    report = run(args, sources, expected=1 if event == "layout-failure" else 0)
+    seconds = json.loads(report.read_text())["notes"]["baseline"]["seconds"]
+    assert {"record", "corpus_lock_wait", "corpus_copy"} <= seconds.keys()
+    assert ("signatures" in seconds) == (event == "evicted-during-copy")
 
     (snapshot,) = inspected
     if event == "evicted-during-copy":
@@ -676,23 +683,60 @@ def test_baseline_reuses_clean_snapshot_across_concurrent_attempts(
 ) -> None:
     repo = tmp_path / "repo"
     _init_clean_repo(repo, monkeypatch)
+    other = tmp_path / "second"
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(repo),
+            "worktree",
+            "add",
+            "-q",
+            "--detach",
+            str(other),
+            "HEAD",
+        ],
+        check=True,
+    )
+    base_path = os.environ.get("PATH", "")
+    monkeypatch.setenv("PATH", f"{repo / 'tools'}{os.pathsep}{base_path}")
     clean_bytes: bytes = b"clean-corpus-signatures-v1"
     builds: int = 0
     snapshots: int = 0
     started: threading.Event = threading.Event()
-    release: threading.Event = threading.Event()
+    waiting: threading.Event = threading.Event()
     lock: threading.Lock = threading.Lock()
+    file_lock: Callable[..., AbstractContextManager[None, bool | None]] = (
+        system.file_lock
+    )
+
+    @contextmanager
+    def observe_lock(path: Path) -> Iterator[None]:
+        if started.is_set():
+            # Prove the second checkout found the first worker's busy entry.
+            with pytest.raises(system.LockHeld), file_lock(path, timeout=0):
+                pytest.fail("expected a shared entry lock")
+            waiting.set()
+        with file_lock(path):
+            yield
+
+    monkeypatch.setattr(system, "file_lock", observe_lock)
 
     def fake_build(_name: str) -> int:
         nonlocal builds
         with lock:
             builds += 1
         started.set()
-        assert release.wait(timeout=5.0)
+        assert waiting.wait(timeout=30)
         return 0
 
     def fake_corpus_baseline(
-        _inspector: Path, _recorder: Path, temp: Path, *, keep_local: bool
+        _inspector: Path,
+        _recorder: Path,
+        temp: Path,
+        *,
+        keep_local: bool,
+        **kwargs: object,
     ) -> Path:
         nonlocal snapshots
         assert keep_local is True
@@ -706,13 +750,17 @@ def test_baseline_reuses_clean_snapshot_across_concurrent_attempts(
     monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
     monkeypatch.setattr(corpus, "baseline", fake_corpus_baseline)
 
-    results: list[Path | str] = []
+    results: list[Path | str] = ["", ""]
+    stats: list[baseline_cache.Diagnostics] = [
+        baseline_cache.Diagnostics(),
+        baseline_cache.Diagnostics(),
+    ]
     errors: list[BaseException] = []
     stacks: list[ExitStack[None]] = [ExitStack(), ExitStack()]
 
     def worker(index: int) -> None:
         try:
-            results.append(ui.baseline(stacks[index]))
+            results[index] = ui.baseline(stacks[index], stats[index])
         except BaseException as exc:  # pragma: no cover - surfaced by assertion below
             errors.append(exc)
 
@@ -720,15 +768,16 @@ def test_baseline_reuses_clean_snapshot_across_concurrent_attempts(
         first = threading.Thread(target=worker, args=(0,))
         second = threading.Thread(target=worker, args=(1,))
         first.start()
-        assert started.wait(timeout=5.0)
+        assert started.wait(timeout=30)
+        # The producer has finished reading its inputs and is inside fake_build.
+        monkeypatch.setattr(paths, "REPO", other)
+        monkeypatch.setenv("PATH", f"{other / 'tools'}{os.pathsep}{base_path}")
         second.start()
-        # Give the second worker time to block on the single-writer entry lock.
-        time.sleep(0.05)
-        release.set()
-        first.join(timeout=5.0)
-        second.join(timeout=5.0)
+        first.join(timeout=30)
+        second.join(timeout=30)
         assert not errors
-        assert len(results) == 2
+        assert [d.cache for d in stats] == ["miss", "hit"]
+        assert set(stats[1].seconds) == {"identity", "lock_wait", "copy"}
         first_path, second_path = results
         assert isinstance(first_path, Path) and isinstance(second_path, Path)
         assert builds == 1
@@ -809,7 +858,12 @@ def test_baseline_cache_rejects_failed_producer_changed_inputs_corruption_and_pr
         return 1 if fail_build else 0
 
     def fake_corpus_baseline(
-        _inspector: Path, _recorder: Path, temp: Path, *, keep_local: bool
+        _inspector: Path,
+        _recorder: Path,
+        temp: Path,
+        *,
+        keep_local: bool,
+        **kwargs: object,
     ) -> Path:
         assert keep_local is True
         out = temp / "signatures.bin"
@@ -845,7 +899,10 @@ def test_baseline_cache_rejects_failed_producer_changed_inputs_corruption_and_pr
     dirty.write_text("dirty")
     payload = b"dirty-v1"
     with ExitStack() as resources:
-        got = ui.baseline(resources)
+        stats = baseline_cache.Diagnostics()
+        got = ui.baseline(resources, stats)
+        assert stats.cache == "bypass_inputs"
+        assert set(stats.seconds) == {"identity", "compile"}
         assert isinstance(got, Path) and got.read_bytes() == b"dirty-v1"
     assert builds == 3
     dirty.unlink()
@@ -906,24 +963,32 @@ def test_baseline_cache_rejects_failed_producer_changed_inputs_corruption_and_pr
     bin_path = base_dir / f"entry-{identity.key}.bin"
     meta_path = base_dir / f"entry-{identity.key}.json"
     bin_path.write_bytes(b"corrupted-bytes")
+    fail_build = True
+    with ExitStack() as resources:
+        stats = baseline_cache.Diagnostics()
+        assert isinstance(ui.baseline(resources, stats), str)
+        assert stats.cache == "invalid"
+        assert not bin_path.exists() and not meta_path.exists()
+    assert builds == 9
+    fail_build = False
     payload = b"rebuilt-after-bin-corrupt"
     with ExitStack() as resources:
         got = ui.baseline(resources)
         assert isinstance(got, Path) and got.read_bytes() == payload
-    assert builds == 9
+    assert builds == 10
 
     meta_path.write_text("{not valid json")
     payload = b"rebuilt-after-meta-corrupt"
     with ExitStack() as resources:
         got = ui.baseline(resources)
         assert isinstance(got, Path) and got.read_bytes() == payload
-    assert builds == 10
+    assert builds == 11
 
     # 6. Pruning evicts cached entries while leaving an active private copy intact.
     with ExitStack() as resources:
         private = ui.baseline(resources)
         assert isinstance(private, Path) and private.read_bytes() == payload
-        assert builds == 10
+        assert builds == 11
         cache_prune.prune(own_cache, limit=0)
         assert not bin_path.exists()
         assert not meta_path.exists()
@@ -933,7 +998,7 @@ def test_baseline_cache_rejects_failed_producer_changed_inputs_corruption_and_pr
     with ExitStack() as resources:
         got = ui.baseline(resources)
         assert isinstance(got, Path) and got.read_bytes() == payload
-    assert builds == 11
+    assert builds == 12
 
     # 7. Cache stays bounded to MAX_ENTRIES.
     for i in range(baseline_cache.MAX_ENTRIES + 3):
