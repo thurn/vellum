@@ -593,7 +593,7 @@ screen-amethyst-control-type = Controls & Labels
 screen-amethyst-body-type = Values & Help
 
 # Composed.
-screen-amethyst-controls-summary = Interactive controls and explicit state variants inside the 5∶7 menu card.
+screen-amethyst-controls-summary = Interactive controls and explicit state variants inside the 5:7 menu card.
 
 # Composed.
 screen-amethyst-buttons = Buttons
@@ -700,7 +700,7 @@ screen-amethyst-table-icons = Table Icon Buttons
 screen-amethyst-game-menu = Game Menu & Pills
 
 # Composed.
-screen-amethyst-game-menu-note = The modal 5∶7 game menu dims the table, confirms Concede safely, and prints the short commit at its foot.
+screen-amethyst-game-menu-note = The modal 5:7 game menu dims the table, confirms Concede safely, and prints the short commit at its foot.
 
 # Composed.
 screen-amethyst-stat-plaques = Stat & Badge Indicators
@@ -724,7 +724,7 @@ screen-amethyst-icons-phases = Phases & Step Stops
 screen-amethyst-icons-pad = Controller Buttons
 
 # Composed.
-screen-amethyst-motion-summary = One 5∶7 card at every size, spring-driven elevation, local pointer light, and complete keyboard or controller focus.
+screen-amethyst-motion-summary = One 5:7 card at every size, spring-driven elevation, local pointer light, and complete keyboard or controller focus.
 
 # Composed.
 screen-amethyst-geometry = Card Geometry & Tokens

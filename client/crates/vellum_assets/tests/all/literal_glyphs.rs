@@ -1,4 +1,4 @@
-//! Every character a scene source file draws as a literal has a glyph in a bundled font. A
+//! Scene literals and English messages must use characters the bundled fonts can draw. A
 //! character with none draws nothing: the check mark U+2713 once left checked boxes empty.
 
 use std::fs;
@@ -33,15 +33,26 @@ fn scene_literals_have_a_glyph() {
         vellum_test_files::read_dir(&directory).unwrap();
         sources(&root.join(directory), &mut files);
     }
+    // English is the fallback even when no optional language fonts are installed.
+    for entry in vellum_test_files::read_dir("data/words/en-US").unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "ftl") {
+            files.push(path);
+        }
+    }
     let mut missing = Vec::new();
     for path in files {
+        let fluent = path.extension().is_some_and(|ext| ext == "ftl");
         for (number, line) in fs::read_to_string(&path).unwrap().lines().enumerate() {
-            // Comments may use any character; only code draws.
-            let code = line.trim_start();
-            if code.starts_with("//") {
-                continue;
-            }
-            for character in code.split("//").next().unwrap().chars() {
+            let literal = if fluent {
+                if line.starts_with('#') {
+                    continue;
+                }
+                line
+            } else {
+                line.split("//").next().unwrap()
+            };
+            for character in literal.chars() {
                 if character.is_ascii() || character.is_whitespace() {
                     continue;
                 }

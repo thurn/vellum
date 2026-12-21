@@ -43,7 +43,7 @@ fn geometry_rows(card: Card, input: &Inputs) -> [Element; 8] {
         ),
         spec_row(
             "Aspect ratio",
-            &format!("5∶7 ({:.1})", ratio::AMETHYST_ASPECT),
+            &format!("5:7 ({:.1})", ratio::AMETHYST_ASPECT),
         ),
         spec_row(
             "Desktop height cap",

@@ -2942,6 +2942,11 @@ giant-growth/s-bonus-ends-with-the-turn-0
 gild/exiles-a-creature-and-its-gold-is-sacrificed-for-white-mana
 gild/exiles-a-creature-and-its-gold-is-sacrificed-for-white-mana-0
 gild/makes-no-gold-when-its-only-target-leaves
+gisas-bidding/cast-from-hand-creates-two-zombie-tokens
+gisas-bidding/discarded-is-cast-for-its-madness-cost
+gisas-bidding/discarded-is-cast-for-its-madness-cost-ask-2
+gisas-bidding/discarded-is-cast-for-its-madness-cost-no-2
+gisas-bidding/discarded-with-no-black-mana-goes-to-the-graveyard
 gisela-the-broken-blade/brisela-exiled-by-flickerwisp-returns-as-gisela-and-bruna
 gisela-the-broken-blade/brisela-returned-to-its-owners-hand-is-two-cards
 gisela-the-broken-blade/gisela-and-bruna-meld-into-brisela-at-your-end-step
