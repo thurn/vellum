@@ -51,6 +51,10 @@ unless `--force` is given. Indexing reads text with Apple's Vision framework,
 so it runs only on macOS. On Linux and Windows, `list`, `find`, `film` and
 `card` work on the indexes already in `~/arena`.
 
+When no recording shows what you need, such as a new set or a format nobody
+recorded, add some from YouTube with the
+[arena-recordings](../arena-recordings/SKILL.md) skill.
+
 ## Starting from a card
 
 To study one card, start from its dump, which is every appearance of it in every
@@ -244,8 +248,9 @@ stay outside the tree.
 ## Extending the index
 
 The tool is `tools/src/vellum_tools/video.py` (regions, event rules, commands),
-`video_cards.py` (matching card names across recordings) and `video_measure.py`
-(tracking a moving card), with the recognizer in `video_ocr.swift` and tests on
+`video_cards.py` (matching card names across recordings), `video_measure.py`
+(tracking a moving card), `video_source.py` (YouTube) and `video_fleet.py`
+(copying recordings between machines), with the recognizer in `video_ocr.swift` and tests on
 synthetic screens in `tools/tests/test_video.py`. A new kind of event is a `Box`
 for where its text appears and a function from frames to events: check the
 region against `text.jsonl` first, then run `just video index <id>` to derive

@@ -27,6 +27,7 @@ def test_clock_round_trips() -> None:
     assert video.clock(1472.5) == "24:32.5"
     assert video.clock(3723) == "1:02:03.0"
     assert video.clock(59.96) == "1:00.0"
+    assert video.clock(3723, 0) == "1:02:03"
     assert video.parse_clock("24:32.5") == 1472.5
     assert video.parse_clock("1:02:03") == 3723
     assert video.parse_clock("90") == 90

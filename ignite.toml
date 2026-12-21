@@ -364,6 +364,34 @@ ref = "master"
 limit_minutes = 5
 command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.cli", "vms-stop-idle"]
 
+# Copies the Arena recordings that a machine lacks from the Macs, where they are added
+# (`tools/src/vellum_tools/video_fleet.py` and the `arena-recordings` skill). Each machine pulls
+# for itself, so one that was off when a recording was added catches up, and none has to log in
+# to Cygnus. An interrupted copy goes on where it stopped at the next run.
+[[actions.run]]
+id = "recordings-pull-jarvis"
+label = "Copy Arena recordings (jarvis)"
+machine = "jarvis"
+every_minutes = 30
+limit_minutes = 60
+command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.cli", "video", "pull"]
+
+[[actions.run]]
+id = "recordings-pull-multivac"
+label = "Copy Arena recordings (multivac)"
+machine = "multivac"
+every_minutes = 30
+limit_minutes = 60
+command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.cli", "video", "pull"]
+
+[[actions.run]]
+id = "recordings-pull-cygnus"
+label = "Copy Arena recordings (cygnus)"
+machine = "cygnus"
+every_minutes = 30
+limit_minutes = 60
+command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.cli", "video", "pull"]
+
 # The landing gate (docs/ignite.md, "Where regression checks run"). The threshold is from
 # `ignite gate replay` over the 14 days of history before 2026-11-18: it kept 6066 of the 6383
 # catches in that history. `seconds` is the first budget: seconds of running checks chosen by

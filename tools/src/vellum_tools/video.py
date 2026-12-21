@@ -396,7 +396,7 @@ def clock(seconds: float, places: int = 1) -> str:
     """`24:32.5`, or `1:02:03.0` past the hour."""
     minutes, rest = divmod(round(seconds, places), 60)
     hours, minutes = divmod(int(minutes), 60)
-    tail = f"{rest:0{places + 3}.{places}f}"
+    tail = f"{rest:0{places + 3 if places else 2}.{places}f}"
     return f"{hours}:{minutes:02}:{tail}" if hours else f"{minutes}:{tail}"
 
 
@@ -733,7 +733,8 @@ def fetch(args: argparse.Namespace) -> int:
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    from . import video_cards, video_cloud, video_measure  # They import this module.
+    # They import this module.
+    from . import video_cards, video_cloud, video_fleet, video_measure, video_source
 
     video = sub.add_parser("video", help="index an Arena recording as a UI reference")
     commands = video.add_subparsers(dest="video_command", required=True)
@@ -776,4 +777,6 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p.set_defaults(func=fetch)
 
     video_measure.register(commands)
+    video_source.register(commands)
+    video_fleet.register(commands)
     video_cloud.delegate_all(commands)
