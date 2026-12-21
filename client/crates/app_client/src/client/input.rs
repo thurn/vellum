@@ -280,6 +280,7 @@ impl Client {
             });
         if routed.cancelled {
             self.cancel_interaction();
+            self.bug_cancel_selection(pointer);
         }
         // The enlarged card goes once the finger lifts, or as it starts to drag the card.
         let dragging = routed
@@ -320,8 +321,12 @@ impl Client {
                 self.end_control();
             }
         }
-        if routed.double_tap && !self.bug_open() {
-            self.set_sheet(Some(Sheet::BugReport));
+        if routed.double_tap {
+            if self.bug_open() {
+                self.bug_take_whole_window();
+            } else {
+                self.set_sheet(Some(Sheet::BugReport));
+            }
         }
     }
 

@@ -8,7 +8,7 @@ use app_screens::screens::bug_report::{BugStage, Layout, Message, whole_window};
 use glam::Vec2;
 use kit_frame::frame::Wake;
 use kit_scene::input::KeyResponse;
-use kit_ui::input::{Button, Key, KeyCode, KeyPhase, Modifiers, PointerPhase, Rect};
+use kit_ui::input::{Button, Key, KeyCode, KeyPhase, Modifiers, Pointer, PointerPhase, Rect};
 
 impl Client {
     /// Whether the bug report is open.
@@ -322,14 +322,40 @@ impl Client {
         {
             return false;
         }
+        self.update_region_drag(*pointer)
+    }
+
+    /// Drops the selection started by the first finger when a second finger cancels its press.
+    pub(super) fn bug_cancel_selection(&mut self, pointer: Pointer) {
+        if self.bug_open()
+            && matches!(
+                self.features.bug().stage,
+                BugStage::Select { drag: Some(_) }
+            )
+        {
+            self.update_region_drag(Pointer {
+                phase: PointerPhase::Cancel,
+                ..pointer
+            });
+        }
+    }
+
+    fn update_region_drag(&mut self, pointer: Pointer) -> bool {
         if !self.update_bug(&Message::Drag {
-            pointer: *pointer,
+            pointer,
             window: whole_window(self.window.size),
         }) {
             return false;
         }
         self.show_screen();
         true
+    }
+
+    /// Chooses the whole window, waiting for the frozen picture if capture is still in progress.
+    pub(super) fn bug_take_whole_window(&mut self) {
+        if self.update_bug(&Message::Whole(whole_window(self.window.size))) {
+            self.show_screen();
+        }
     }
 
     /// A key while the report is open. Escape closes it. While the picture is taken or a region
@@ -352,12 +378,8 @@ impl Client {
         match self.features.bug().stage {
             BugStage::Capturing { .. } | BugStage::Select { .. } => {
                 let plain = key.modifiers == Modifiers::default();
-                if first
-                    && plain
-                    && matches!(key.code, KeyCode::Space | KeyCode::Enter)
-                    && self.update_bug(&Message::Whole(whole_window(self.window.size)))
-                {
-                    self.show_screen();
+                if first && plain && matches!(key.code, KeyCode::Space | KeyCode::Enter) {
+                    self.bug_take_whole_window();
                 }
                 true
             }

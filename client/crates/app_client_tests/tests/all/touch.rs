@@ -8,14 +8,18 @@
 
 use app_client::Input;
 use app_client::command::{Request, SessionCommand};
-use app_client::driver::Recording;
+use app_client::driver::{Duration, Moment, Page, Recording};
 use app_client::{Client, Config};
+use game_probe::story::{Body, Story};
 use game_table::table::Place;
 use glam::Vec2;
 use kit_frame::frame::{ElementId, Frame, FrameBuilder, NameRef, Resolved, Role, StateBits};
 use kit_scene::hit::{hit, uncovered};
 use kit_ui::input::Input as DeviceInput;
-use kit_ui::input::{Button, Insets, Modifiers, Pointer, PointerKind, PointerPhase, Tier};
+use kit_ui::input::{
+    Button, Insets, Key, KeyCode, KeyPhase, Modifiers, Pointer, PointerKind, PointerPhase,
+    TextChange, Tier,
+};
 use kit_ui::input::{Rect, Size};
 use vellum_card_records::{TokenMakers, fixture_message};
 use vellum_protocol::GameUpdate;
@@ -650,6 +654,162 @@ fn only_a_two_finger_double_tap_opens_the_bug_report() {
     two_finger_tap(&mut client, at);
     client.frame(432 * MS);
     assert_eq!(reports(&mut client), 0, "slow taps");
+}
+
+/// Two two-finger taps 100 ms apart, with no rendered frame between them.
+fn two_finger_double_tap(client: &mut Client, at: Vec2, now: u64) {
+    client.catch_up(now);
+    two_finger_tap(client, at);
+    client.catch_up(now + 100 * MS);
+    two_finger_tap(client, at);
+}
+
+/// The captured Dandân game on the reporting player's iPad.
+fn ipad_bug_report_game() -> Page {
+    let source = include_str!("../../../game_table/stories/ipad-bug-double-tap.story");
+    let Body::Capture { capture, .. } = Story::parse(source).expect("the story parses").body else {
+        panic!("the story is a capture");
+    };
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(capture.messages).into(),
+        capture.seat,
+        IPAD,
+    )
+    .expect("the capture plays")
+    .with_scale(capture.scale)
+    .with_catch_up(capture.catch_up);
+    page.seek(&Moment::At(Duration(capture.at)))
+        .expect("the reported moment plays");
+    page
+}
+
+const IPAD: Size = Size {
+    width: 1180.0,
+    height: 820.0,
+};
+
+fn bug_save_requests(client: &mut Client) -> Vec<Request> {
+    std::iter::from_fn(|| client.next_request())
+        .filter(|request| matches!(request, Request::SaveBug { .. }))
+        .collect()
+}
+
+#[test]
+fn a_second_two_finger_double_tap_reports_the_whole_window() {
+    for during_capture in [false, true] {
+        let mut page = ipad_bug_report_game();
+        let start = page.now();
+        let client = page.client_mut();
+        let at = Vec2::new(150.0, 150.0);
+        two_finger_double_tap(client, at, start);
+        assert_eq!(reports(client), 1);
+
+        if !during_capture {
+            for _ in 0..3 {
+                client.frame(start + 116 * MS);
+            }
+            find(client.frame(start + 116 * MS), Role::Button, "Whole window");
+        }
+        two_finger_double_tap(client, at, start + 200 * MS);
+        let now = start + 316 * MS;
+        // When the gesture came during capture, the form waits for the host's picture frames.
+        for _ in 0..3 {
+            client.frame(now);
+        }
+        let frame = client.frame(now);
+        let description = frame.resolved[find(frame, Role::Field, "description")].id;
+        assert!(
+            std::iter::from_fn(|| client.next_request()).any(|request| matches!(
+                request,
+                Request::BeginTextEntry { field, .. } if field == description
+            )),
+            "the whole-window gesture focuses the description field"
+        );
+
+        client.handle(Input::Device(DeviceInput::Text(TextChange::Insert(
+            "A report with no cropped area".to_owned(),
+        ))));
+        let submit = {
+            let frame = client.frame(now);
+            centre(frame, find(frame, Role::Button, "Submit"))
+        };
+        two_finger_double_tap(client, submit, now + 16 * MS);
+        assert!(
+            bug_save_requests(client).is_empty(),
+            "a double tap on Submit leaves the description open"
+        );
+        client.handle(Input::Device(DeviceInput::Key(Key {
+            code: KeyCode::Enter,
+            phase: KeyPhase::Down,
+            modifiers: Modifiers::default(),
+        })));
+        assert_eq!(
+            bug_save_requests(client),
+            vec![Request::SaveBug {
+                description: "A report with no cropped area".to_owned(),
+                ai: false,
+                region: Rect {
+                    x: 0.0,
+                    y: 0.0,
+                    width: IPAD.width,
+                    height: IPAD.height,
+                },
+                window: IPAD,
+            }],
+            "the focused field received the text and submitted the whole window"
+        );
+
+        client.handle(Input::BugSaved(Ok(())));
+        let now = now + 132 * MS;
+        client.frame(now);
+        two_finger_double_tap(client, at, now + 16 * MS);
+        find(client.frame(now + 132 * MS), Role::Text, "Saved");
+        assert_eq!(reports(client), 0, "a double tap on Saved does not reopen");
+    }
+}
+
+#[test]
+fn a_two_finger_tap_cancels_selection_but_a_single_finger_drag_crops_the_report() {
+    let mut page = crate::amethyst::home_at(IPAD);
+    let start = page.now();
+    let client = page.client_mut();
+    let from = Vec2::new(150.0, 150.0);
+    two_finger_double_tap(client, from, start);
+    assert_eq!(reports(client), 1, "the gesture opens the report from Home");
+    for _ in 0..3 {
+        client.frame(start + 116 * MS);
+    }
+    two_finger_tap(client, from);
+    let frame = client.frame(start + 132 * MS);
+    find(frame, Role::Button, "Whole window");
+    find(frame, Role::Text, "Drag to select");
+
+    let to = Vec2::new(450.0, 350.0);
+    client.handle(finger(1, PointerPhase::Down, from));
+    client.handle(finger(1, PointerPhase::Move, to));
+    client.handle(finger(1, PointerPhase::Up, to));
+    client.frame(start + 148 * MS);
+    client.handle(Input::Device(DeviceInput::Text(TextChange::Insert(
+        "Crop".to_owned(),
+    ))));
+    let frame = client.frame(start + 164 * MS);
+    let submit = centre(frame, find(frame, Role::Button, "Submit"));
+    tap(client, 1, submit);
+    assert_eq!(
+        bug_save_requests(client),
+        vec![Request::SaveBug {
+            description: "Crop".to_owned(),
+            ai: false,
+            region: Rect {
+                x: 150.0,
+                y: 150.0,
+                width: 300.0,
+                height: 200.0,
+            },
+            window: IPAD,
+        }]
+    );
 }
 
 /// A card element at `x`, 96 by 134 points, at `depth` (nearer is smaller).
