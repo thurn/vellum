@@ -14,6 +14,40 @@ fn thermal(state: Thermal) -> Input {
     Input::Device(DeviceInput::Lifecycle(Lifecycle::Thermal(state)))
 }
 
+#[test]
+fn mobile_tier_events_include_probe_times_and_a_thermal_drop_before_the_first_frame() {
+    use vellum_client::tier::Tiered;
+    use vellum_host::Opened;
+
+    let data = data_dir("device-tier");
+    let mut hooks = Hooks::start(data.0.clone(), Some(&logs_on()), unreachable());
+    let opened = Opened {
+        display_hz: 60.0,
+        adapter: "mobile".to_owned(),
+    };
+    let tier = Tiered {
+        setting: "automatic".to_owned(),
+        median_ms: Some(4.0),
+        slowest_ms: Some(9.0),
+        took_ms: 31.0,
+        probe_frames: Some(5),
+        interval_ms: 1000.0 / 60.0,
+        tier: "enhanced".to_owned(),
+    };
+    hooks.opened(&opened, Some(&tier), None);
+    hooks.input(&thermal(Thermal::Serious));
+    hooks.thermal_drop();
+    let chosen = events_named(&hooks, "tier_chosen");
+    assert_eq!(chosen.len(), 1);
+    assert_eq!(chosen[0]["median_ms"], 4.0);
+    assert_eq!(chosen[0]["slowest_ms"], 9.0);
+    let changes = events_named(&hooks, "tier_changed");
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0]["from"], "enhanced");
+    assert_eq!(changes[0]["to"], "baseline");
+    assert_eq!(changes[0]["reason"], "thermal");
+}
+
 fn game(hooks: &mut Hooks, session: u32, heat: &[Thermal]) {
     hooks.input(&Input::GameStarted {
         session: SessionId(session),

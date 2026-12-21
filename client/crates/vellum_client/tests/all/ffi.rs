@@ -300,6 +300,60 @@ fn key_stamps(path: &std::path::Path) -> Vec<(f64, Option<f64>)> {
         .collect()
 }
 
+/// The offscreen C entry point requests downlevel limits. A windowless Metal layer
+/// exercises the Enhanced device and the same surface call as iOS.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[test]
+#[allow(unsafe_code)]
+fn mobile_automatic_logs_the_metal_probe_and_uses_its_median() {
+    use objc2_quartz_core::CAMetalLayer;
+    use vellum_client::ffi::{VellumInsets, vellum_client_surface};
+
+    let dir = folder("ffi-mobile-tier");
+    fixture::write("verbs-zones", &dir.join("verbs-zones.json")).unwrap();
+    let path = CString::new(dir.to_string_lossy().as_bytes()).unwrap();
+    let config = VellumConfig {
+        display_hz: 60.0,
+        ..replay_config(&path)
+    };
+    let layer = CAMetalLayer::new();
+    let handle = std::ptr::from_ref::<CAMetalLayer>(&layer).cast_mut().cast();
+    // SAFETY: the config and layer outlive the app, used on this thread alone.
+    let handoff = unsafe {
+        let app = vellum_client_new(&raw const config);
+        assert!(!app.is_null());
+        assert_eq!(
+            vellum_client_surface(app, handle, 800, 600, 1.0, VellumInsets::default()),
+            VELLUM_STATUS_OK
+        );
+        let handoff = handoff_of(app);
+        vellum_client_frame(app, 0);
+        vellum_client_close(app);
+        handoff
+    };
+    let path = std::fs::read_dir(dir)
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.path())
+        .find(|path| path.extension().is_some_and(|ext| ext == "jsonl"))
+        .unwrap();
+    let tier = frame_log::read(&path).unwrap().tier.expect("the probe ran");
+    assert_eq!(tier.setting, "automatic");
+    assert_eq!(tier.probe_frames, Some(5));
+    let median = tier
+        .median_ms
+        .expect("measured the mobile Enhanced profile");
+    assert!(tier.slowest_ms.unwrap() >= median);
+    let expected = if median < tier.interval_ms * f64::from(0.3333_f32) {
+        "enhanced"
+    } else {
+        "baseline"
+    };
+    assert_eq!(tier.tier, expected);
+    let read: serde_json::Value = serde_json::from_slice(&handoff).unwrap();
+    assert_eq!(read["tier"], expected);
+}
+
 /// A config replaying the recording `verbs-zones` from `data_dir`.
 fn replay_config(data_dir: &CString) -> VellumConfig {
     VellumConfig {
@@ -546,6 +600,11 @@ fn with_no_recording_the_app_plays_a_live_game_whose_views_wake_the_host() {
         "threads the app started were still running after close: {left:?}"
     );
     let log = log.expect("suspending a live game writes a summary before the app closes");
+    let tier = log
+        .tier
+        .expect("the live mobile feed logs the startup choice");
+    assert_eq!(tier.setting, "automatic");
+    assert_eq!(tier.probe_frames, Some(5));
     assert!(
         log.inputs.contains(&startup_platform()),
         "mobile-mode startup delivered the platform"

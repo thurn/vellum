@@ -151,6 +151,18 @@ impl<T: Ticks> FrameLoop<T> {
         if previous != self.client.tier() {
             self.note_change(self.hz, previous, None);
         }
+        self.apply_thermal_limit();
+    }
+
+    pub(super) fn apply_thermal_limit(&mut self) {
+        if self.client.tier() == Tier::Enhanced
+            && self.rate.as_mut().is_some_and(RateRule::thermal_drop)
+        {
+            self.client
+                .handle(Input::Device(DeviceInput::Tier(Tier::Baseline)));
+            self.note_change(self.hz, Tier::Enhanced, None);
+            self.feed.thermal_drop();
+        }
     }
 
     pub(super) fn note_change(

@@ -18,6 +18,9 @@ pub trait Feed {
     /// Called once, when the host has opened its window or target and before the first frame.
     fn opened(&mut self, _opened: &Opened) {}
 
+    /// Heat forced Automatic graphics from Enhanced to Baseline, possibly before any tick.
+    fn thermal_drop(&mut self) {}
+
     /// Sees every input before the client does.
     fn input(&mut self, _input: &Input) {}
 

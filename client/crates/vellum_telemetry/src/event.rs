@@ -74,7 +74,7 @@ pub enum Event {
         /// A tier (`baseline`, `enhanced`) or a rate (`60hz`).
         from: String,
         to: String,
-        /// `rate_rule`, `setting` or `low_memory`.
+        /// `rate_rule`, `thermal`, `setting` or `low_memory`.
         reason: String,
     },
     /// The AI's calibration finished.

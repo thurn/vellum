@@ -54,6 +54,7 @@
 //! The thresholds are in `data/client/frame-rate.json`.
 
 pub use kit_base::data::playback::FrameRate as Thresholds;
+use kit_ui::input::Thermal;
 
 /// What the rule needs to know of one animating frame, in nanoseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,6 +144,7 @@ pub struct RateRule {
     settling: usize,
     /// Whether the tier may still drop to Baseline: it is Enhanced and chosen automatically.
     tier_can_drop: bool,
+    thermal: Thermal,
     /// Each of the last `window` frames, as a ring: whether it was an explained miss, and
     /// whether that miss waited on the GPU (`Miss`). With how many were each.
     missed: Vec<Miss>,
@@ -174,6 +176,7 @@ impl RateRule {
             least_divisor,
             settling: thresholds.settle_frames,
             tier_can_drop,
+            thermal: Thermal::Nominal,
             missed: vec![Miss::None; thresholds.window.max(1)],
             next: 0,
             missed_count: 0,
@@ -190,6 +193,23 @@ impl RateRule {
     /// chosen.
     pub fn set_tier_can_drop(&mut self, tier_can_drop: bool) {
         self.tier_can_drop = tier_can_drop;
+    }
+
+    /// Remember heat even under an explicit setting. Returning to Automatic while the
+    /// device is still hot must not depend on another notification from the OS.
+    pub(crate) fn set_thermal(&mut self, state: Thermal) {
+        self.thermal = state;
+    }
+
+    /// Drops Automatic Enhanced once, without waiting for late frames or lowering the rate.
+    pub(crate) fn thermal_drop(&mut self) -> bool {
+        if !self.tier_can_drop || self.thermal < Thermal::Serious {
+            return false;
+        }
+        self.tier_can_drop = false;
+        self.decision = None;
+        self.restart();
+        true
     }
 
     /// Changes the player's limit to `max_hz`, and returns the rate to ask for if the chosen

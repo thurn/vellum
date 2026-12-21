@@ -33,7 +33,7 @@ pub(super) struct Start {
     /// `card-store.tsv` is the card store. `None` keeps the embedded card store.
     pub(super) version_dir: Option<PathBuf>,
     /// Whether the host is a desktop's (`VELLUM_MODE_COMPUTER`), which runs the whole desktop
-    /// app: the tier probe, the platform's keys and the desktop's folders. Either kind of host
+    /// app with the platform's keys and the desktop's folders. Either kind of host
     /// has the player's saved settings and audio at their levels in a live game a person plays.
     pub(super) computer: bool,
     pub(super) client_config: Config,
@@ -208,7 +208,7 @@ impl VellumClient {
         let mut surface_host = NativeSurface::new(client, display_hz, wake, |inbox| {
             inbox.send(platform());
             if let Some((name, replay)) = fixture {
-                surface_fixture_feed(&name, replay, data_dir, display_hz, inbox)
+                surface_fixture_feed(&name, replay, data_dir, display_hz, inbox, tier)
             } else {
                 let place = live_place(
                     dirs,
@@ -236,10 +236,7 @@ impl VellumClient {
             match handed_off_tier(&handoff) {
                 // The previous version of the library measured the GPU already.
                 Some(tier) => surface_host.resume_tier(tier),
-                // A desktop measures the GPU before the first frame, as `app::run` does; a phone
-                // starts Automatic in Baseline.
-                None if computer => surface_host = surface_host.with_setup(setup),
-                None => {}
+                None => surface_host = surface_host.with_setup(setup),
             }
         }
         Ok(Self {
@@ -291,6 +288,7 @@ fn live_place(
         })),
         (_, installed) => Place::Mobile {
             data_dir,
+            tier,
             installed: installed.map(Box::new),
             channel,
         },
@@ -588,6 +586,22 @@ pub(super) fn start_client(start: Start) -> *mut VellumClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_handoff_skips_the_tier_probe_only_for_a_known_choice() {
+        use kit_ui::input::Tier;
+        for (name, expected) in [
+            ("enhanced", Some(Tier::Enhanced)),
+            ("baseline", Some(Tier::Baseline)),
+            ("unknown", None),
+        ] {
+            assert_eq!(
+                handed_off_tier(&serde_json::json!({"tier": name})),
+                expected
+            );
+        }
+        assert_eq!(handed_off_tier(&serde_json::Value::Null), None);
+    }
 
     /// A config whose every field is set, as a host of minor 6 sends it.
     fn full(commit: &CString) -> VellumConfig {

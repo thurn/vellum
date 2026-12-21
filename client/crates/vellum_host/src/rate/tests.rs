@@ -58,6 +58,24 @@ fn at_60() -> RateRule {
 }
 
 #[test]
+fn thermal_pressure_drops_only_an_automatic_tier_once_and_keeps_the_rate() {
+    for hot in [Thermal::Serious, Thermal::Critical] {
+        let mut rule = RateRule::new(60.0, f32::INFINITY, true, THRESHOLDS);
+        for state in [Thermal::Nominal, Thermal::Fair] {
+            rule.set_thermal(state);
+            assert!(!rule.thermal_drop());
+        }
+        rule.set_thermal(hot);
+        assert!(rule.thermal_drop());
+        assert!(!rule.thermal_drop());
+        assert!((rule.hz() - 60.0).abs() < f32::EPSILON);
+        let mut fixed = RateRule::new(60.0, f32::INFINITY, false, THRESHOLDS);
+        fixed.set_thermal(hot);
+        assert!(!fixed.thermal_drop());
+    }
+}
+
+#[test]
 fn frames_on_time_keep_the_display_rate() {
     let mut rule = RateRule::new(120.0, f32::INFINITY, false, THRESHOLDS);
     assert_eq!(

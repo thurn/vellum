@@ -392,7 +392,7 @@ impl Client {
             DeviceInput::Lifecycle(Lifecycle::Resumed) => {
                 self.features.background.suspended = false;
             }
-            // Only telemetry reads the thermal state; the screen does not change with heat.
+            // The host handles heat and sends any resulting change as a tier input.
             DeviceInput::FileDropped { .. } | DeviceInput::Lifecycle(Lifecycle::Thermal(_)) => {}
             DeviceInput::ReduceMotion(reduced) => self.system_motion(reduced),
             DeviceInput::Language(tag) => {

@@ -29,6 +29,7 @@ pub(crate) fn surface_fixture_feed(
     log_dir: PathBuf,
     display_hz: f32,
     inbox: Inbox,
+    tier: crate::tier::Pending,
 ) -> Box<dyn Feed> {
     let mut bugs = Bugs::new(vellum_session::bugs::dir());
     bugs.attach(inbox);
@@ -44,7 +45,7 @@ pub(crate) fn surface_fixture_feed(
             telemetry: telemetry::Hooks::off(),
             audio: None,
             saver: None,
-            tier: Rc::default(),
+            tier,
             swap: None,
             quit_marker: None,
             console: None,
@@ -62,6 +63,7 @@ pub(crate) enum Place {
     /// changes nothing the player saved. Its host uploads the bug reports it saves.
     Mobile {
         data_dir: PathBuf,
+        tier: crate::tier::Pending,
         installed: Option<Box<Installed>>,
         channel: Option<String>,
     },
@@ -84,13 +86,14 @@ impl Place {
         match self {
             Place::Mobile {
                 data_dir,
+                tier,
                 installed,
                 channel,
             } => (
                 super::installed::mobile_dirs(&data_dir),
                 data_dir,
                 installed.map(|installed| *installed),
-                Rc::default(),
+                tier,
                 None,
                 channel,
                 0,

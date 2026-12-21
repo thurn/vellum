@@ -314,6 +314,12 @@ impl Renderer {
         Ok((renderer, name))
     }
 
+    /// Whether the device was opened with the mobile Enhanced profile.
+    #[must_use]
+    pub fn mobile_profile(&self) -> bool {
+        self.profile.mobile()
+    }
+
     /// Whether it draws frames in `Tier::Enhanced` in that tier. A renderer that cannot, on a
     /// device made with the floor's limits, draws them in Baseline.
     #[must_use]

@@ -1,9 +1,26 @@
-//! The `frames_summary` event: frame statistics for frames that no `game_finished` covered.
+//! Tier and rate changes and frame statistics for frames that no `game_finished` covered.
 
+use kit_ui::input::Tier;
 use vellum_telemetry::Event;
 
 use super::Hooks;
 use crate::field::Summary;
+
+/// The word the frame log and the events use for `tier`.
+pub(super) fn tier_word(tier: Tier) -> &'static str {
+    match tier {
+        Tier::Baseline => "baseline",
+        Tier::Enhanced => "enhanced",
+    }
+}
+
+pub(super) fn changed(from: &str, to: &str, reason: &str) -> Event {
+    Event::TierChanged {
+        from: from.to_owned(),
+        to: to.to_owned(),
+        reason: reason.to_owned(),
+    }
+}
 
 /// Why a summary was sent.
 #[derive(Clone, Copy)]

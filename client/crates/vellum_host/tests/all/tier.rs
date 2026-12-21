@@ -1,6 +1,6 @@
 //! The tier in the frame loop (docs/vellum-3d.md, "Choosing a tier"): an Enhanced tier chosen
-//! automatically drops to Baseline when frames run late, before the rate steps, and never
-//! otherwise; a change of the setting during play changes the tier or the drop.
+//! automatically drops to Baseline for heat or late GPU frames before the rate steps;
+//! a change of the setting during play changes the tier or the drop.
 
 use app_client::Input;
 use app_client::settings::{Graphics, Setting};
@@ -10,7 +10,9 @@ use glam::Vec2;
 use kit_frame::frame::Frame;
 use kit_ui::element::Action;
 use kit_ui::input::Input as DeviceInput;
-use kit_ui::input::{Button, Modifiers, Pointer, PointerKind, PointerPhase, Tier};
+use kit_ui::input::{
+    Button, Lifecycle, Modifiers, Pointer, PointerKind, PointerPhase, Thermal, Tier,
+};
 use vellum_host::rate::Step;
 use vellum_host::{Chosen, Draw, FrameLoop, Shown, Ticks};
 
@@ -151,6 +153,27 @@ fn set(frames: &mut FrameLoop<AnyTicks>, graphics: Graphics) {
             graphics,
         ))));
     while frames.next_request().is_some() {}
+}
+
+#[test]
+fn thermal_pressure_respects_the_current_setting_and_restores_full_scale() {
+    let mut frames = FrameLoop::new(client(), AnyTicks)
+        .with_mobile_profile(true)
+        .paced(60.0, ENHANCED);
+    let heat = |state| Input::Device(DeviceInput::Lifecycle(Lifecycle::Thermal(state)));
+    frames.handle(heat(Thermal::Fair));
+    assert_eq!(frames.client().tier(), Tier::Enhanced);
+    assert_eq!(frames.render_scale(false), 85);
+    frames.handle(heat(Thermal::Serious));
+    assert_eq!(frames.client().tier(), Tier::Baseline);
+    assert_eq!(frames.render_scale(false), 100);
+    frames.handle(heat(Thermal::Nominal));
+    assert_eq!(frames.client().tier(), Tier::Baseline);
+    set(&mut frames, Graphics::Enhanced);
+    frames.handle(heat(Thermal::Critical));
+    assert_eq!(frames.client().tier(), Tier::Enhanced);
+    set(&mut frames, Graphics::Automatic);
+    assert_eq!(frames.client().tier(), Tier::Baseline);
 }
 
 #[test]

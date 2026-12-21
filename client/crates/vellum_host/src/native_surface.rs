@@ -15,7 +15,7 @@ use app_client::Client;
 use app_client::Input;
 use app_client::command::Request;
 use kit_frame::frame::Wake;
-use kit_ui::input::{Insets, Key, Lifecycle, Pointer, Size, TextChange, Tier};
+use kit_ui::input::{Insets, Key, Lifecycle, Pointer, Size, TextChange, Thermal, Tier};
 use vellum_render::Target;
 use vellum_render::{Native, Renderer};
 
@@ -60,11 +60,12 @@ pub struct NativeSurface {
     /// When the operating system stamped the event behind the next pointer or key input, where
     /// the platform knows (`stamp_next`).
     stamp: Option<Instant>,
-    /// The tier Automatic graphics start in: Baseline, since phones skip the startup probe, or
-    /// the tier the previous version of the library drew in (`resume_tier`).
+    /// iOS reports its initial thermal state before it attaches the first surface.
+    initial_thermal: Option<Thermal>,
+    /// The Automatic tier without a probe, including the previous library's handoff.
     automatic: Tier,
     /// What runs on the renderer before the first frame and chooses the tier, in place of
-    /// `automatic`: the desktop app's startup probe (`with_setup`).
+    /// `automatic`: the app's startup probe (`with_setup`).
     setup: Option<Setup>,
 }
 
@@ -117,6 +118,7 @@ impl NativeSurface {
             shown: 0,
             ticked: None,
             stamp: None,
+            initial_thermal: None,
             automatic: Tier::Baseline,
             setup: None,
         }
@@ -130,8 +132,7 @@ impl NativeSurface {
     }
 
     /// Runs `setup` on the renderer before the first frame, to choose the tier the client starts
-    /// in, as the desktop's winit host does: the desktop app run through the C functions measures
-    /// the GPU at startup (the tier probe), where a phone starts Automatic in Baseline.
+    /// in, as the desktop's winit host does.
     #[must_use]
     pub fn with_setup(
         mut self,
@@ -319,9 +320,7 @@ impl NativeSurface {
         (size, opening): (Input, Opening),
     ) {
         // The setup runs before the feed hears of the opening, as the winit host's does, so
-        // that the feed's frame log can record how the tier was chosen. Without one (a phone),
-        // there is no startup probe, so Automatic starts in Baseline, or in the tier the
-        // previous version of the library drew in.
+        // that the feed's frame log can record how the tier was chosen.
         let chosen = match self.setup.take() {
             Some(setup) => setup(&mut renderer, opening),
             None => Chosen::new(
@@ -346,6 +345,11 @@ impl NativeSurface {
             }))
             .paced(self.display_hz, chosen);
         frames.handle(size);
+        if let Some(state) = self.initial_thermal.take() {
+            frames.handle(Input::Device(DeviceInput::Lifecycle(Lifecycle::Thermal(
+                state,
+            ))));
+        }
         renderer.set_render_scale(frames.render_scale(self.fullscreen));
         self.state = State::Running(Box::new(Running {
             frames,
@@ -395,11 +399,18 @@ impl NativeSurface {
         }
     }
 
-    /// The app was suspended or resumed, or memory is low. On low memory the renderer frees
-    /// its full-size faces at once, beside the client forgetting them at its next input
+    /// Reports suspension, resumption, memory pressure or a change in thermal state.
+    /// On low memory the renderer frees its full-size faces at once and the client
+    /// forgets them at its next input
     /// (docs/vellum-3d.md, "Hosts": "Low memory"). Before the platform has passed a surface
-    /// there is no renderer and nothing to free, so the input is ignored.
+    /// there is no renderer and nothing to free, so low memory is ignored.
     pub fn lifecycle(&mut self, lifecycle: Lifecycle) {
+        if let Lifecycle::Thermal(state) = lifecycle
+            && matches!(self.state, State::Waiting(_))
+        {
+            self.initial_thermal = Some(state);
+            return;
+        }
         if lifecycle == Lifecycle::LowMemory
             && let State::Running(running) = &mut self.state
         {
@@ -567,7 +578,12 @@ impl NativeSurface {
     fn give(&mut self, input: Input) {
         let stamp = self.stamp.take();
         if let State::Running(running) = &mut self.state {
+            let previous = running.frames.client().tier();
             running.frames.handle_stamped(input, stamp);
+            if running.frames.client().tier() != previous {
+                // A thermal notification may arrive while the display link is paused.
+                self.inbox.send(Input::Nudge);
+            }
         }
     }
 

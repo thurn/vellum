@@ -1,10 +1,10 @@
 //! Choosing the tier at startup (docs/vellum-3d.md, "Choosing a tier"). Before the first frame,
 //! with the setting at Automatic, the app draws the `stress-255` board in the Enhanced tier
 //! into an offscreen target of the window's size once unmeasured and then
-//! `frames` from `tier-probe.json` times, waiting for the GPU after each, and chooses Enhanced
+//! for the count in `tier-probe.json`, waiting for the GPU after each. It chooses Enhanced
 //! when the median of them took less than `share` of the display's refresh interval. The
 //! median, not the slowest: each frame is timed on the wall clock, so on a loaded machine one
-//! slow frame in 30 says more about the load than about the GPU. A wrong choice of Enhanced
+//! slow frame says more about the load than about the GPU. A wrong choice of Enhanced
 //! corrects itself, because the rate rule drops the tier when frames stay late. The setting at
 //! Baseline or Enhanced fixes the tier instead, and measures nothing.
 //!
@@ -91,14 +91,26 @@ pub fn probe(
 ) -> Probe {
     let interval = Duration::from_secs_f64(1.0 / f64::from(display_hz.max(1.0)));
     let tuning = data.tier_probe;
+    // A phone waits for fewer GPU round trips at startup. Measure the same scaled scene
+    // and full-resolution flat layer that the host draws during play.
+    let frames = if renderer.mobile_profile() {
+        tuning
+            .mobile_frames
+            .map_or(tuning.frames, std::num::NonZeroUsize::get)
+    } else {
+        tuning.frames
+    };
     if !renderer.enhanced_available() {
         return Probe {
-            frames: tuning.frames,
+            frames,
             slowest: None,
             median: None,
             interval,
             chosen: Tier::Baseline,
         };
+    }
+    if renderer.mobile_profile() {
+        renderer.set_render_scale(data.lighting.effective(true).enhanced.render_scale);
     }
     let mut client = Client::new(data, Config::LARGEST);
     client.handle(Input::Device(DeviceInput::Surface {
@@ -120,7 +132,7 @@ pub fn probe(
     // and depth buffers and first uses each pipeline, which took ten times an ordinary frame.
     renderer.render(frame, &mut target);
     renderer.finish();
-    let times: Vec<Duration> = (0..tuning.frames)
+    let times: Vec<Duration> = (0..frames)
         .map(|_| {
             let started = Instant::now();
             renderer.render(frame, &mut target);
@@ -256,6 +268,19 @@ pub fn graphics(word: &str) -> Option<Graphics> {
 #[cfg(test)]
 mod tests {
     use super::{Duration, Tier, judge};
+
+    #[test]
+    fn the_mobile_probe_uses_the_display_interval_and_tolerates_two_slow_draws() {
+        let tuning = crate::data::embedded().unwrap().tier_probe;
+        assert_eq!(tuning.mobile_frames.unwrap().get(), 5);
+        let times = [4, 8, 4, 10, 4].map(Duration::from_millis);
+        let at = |hz| judge(&times, Duration::from_secs_f64(1.0 / hz), tuning.share);
+        let measurement = at(60.0);
+        assert_eq!(measurement.chosen, Tier::Enhanced);
+        assert_eq!(measurement.median, Some(Duration::from_millis(4)));
+        assert_eq!(measurement.slowest, Some(Duration::from_millis(10)));
+        assert_eq!(at(120.0).chosen, Tier::Baseline);
+    }
 
     /// The bar at 120 Hz with the repository's share: a third of 8.33 ms, about 2.8 ms.
     fn verdict(over: usize) -> Tier {

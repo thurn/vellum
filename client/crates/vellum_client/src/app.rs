@@ -450,6 +450,10 @@ impl Feed for AppFeed {
         *self.log.borrow_mut() = Some(log);
     }
 
+    fn thermal_drop(&mut self) {
+        self.telemetry.thermal_drop();
+    }
+
     fn input(&mut self, input: &Input) {
         self.seen_input(input, None);
     }

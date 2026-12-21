@@ -77,6 +77,7 @@ pub use check::crash_test;
 pub use errors::{ErrorCounts, Kind, write_code, write_failed};
 use errors::{Errors, WRITES, Writes, stall_code};
 pub use frames::Reason;
+use frames::{changed, tier_word};
 use matches::{Heat, PendingMatch, StartedGame, game_finished_event};
 use reports::{build_commit, urls};
 pub use silence::AI_SILENT_AFTER;
@@ -598,6 +599,15 @@ impl Hooks {
         self.update_native();
     }
 
+    /// The host can drop the tier before the first frame. Record it once at the change.
+    pub fn thermal_drop(&mut self) {
+        self.tier = Some(Tier::Baseline);
+        if let Some(telemetry) = &self.telemetry {
+            telemetry.update_facts(|facts| facts.set_tier("baseline"));
+            telemetry.record(&changed("enhanced", "baseline", "thermal"));
+        }
+    }
+
     /// Returns the notice input once when the AI has been silent for [`AI_SILENT_AFTER`].
     pub fn take_ai_silent_hint(&mut self) -> Option<Input> {
         std::mem::take(&mut self.ai_silent_hint).then_some(Input::Failure(Failure::AiSilent))
@@ -767,24 +777,7 @@ impl Hooks {
     }
 }
 
-/// The word the frame log and the events use for `tier`.
-fn tier_word(tier: Tier) -> &'static str {
-    match tier {
-        Tier::Baseline => "baseline",
-        Tier::Enhanced => "enhanced",
-    }
-}
-
-fn changed(from: &str, to: &str, reason: &str) -> Event {
-    Event::TierChanged {
-        from: from.to_owned(),
-        to: to.to_owned(),
-        reason: reason.to_owned(),
-    }
-}
-
-/// The consent `settings` give: whether the Analytics prompt was answered, and the two
-/// switches.
+/// Whether the player answered the Analytics prompt and what they allowed.
 #[must_use]
 pub fn consent(settings: &Settings) -> Consent {
     Consent {

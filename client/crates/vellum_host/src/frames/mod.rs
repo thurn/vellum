@@ -343,6 +343,12 @@ impl<T: Ticks> FrameLoop<T> {
             }
             None => self.feed.input(&input),
         }
+        if let Input::Device(DeviceInput::Lifecycle(Lifecycle::Thermal(state))) = input
+            && let Some(rule) = &mut self.rate
+        {
+            rule.set_thermal(state);
+            self.apply_thermal_limit();
+        }
         if let Input::Reply(
             Reply::Done(Err(error))
             | Reply::Started(Err(error))

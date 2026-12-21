@@ -1,8 +1,8 @@
 //! The phone host's frame rate: which display ticks draw when the rate rule has chosen less
 //! than the display's highest rate, and a loop paced as a phone's steps from 120 Hz to 60 Hz
 //! when frames keep missing 120 Hz, leaving the rate in its `Platform` for the host to apply.
-//! Also the phone host before the platform has passed a surface: it has no renderer yet, so a
-//! lifecycle input is ignored and no frame is drawn.
+//! Also the phone host before the platform has passed a surface: it has no renderer yet, so it
+//! ignores low memory and remembers the latest thermal state.
 
 use app_client::Input;
 use app_client::{Client, Config};
@@ -102,6 +102,44 @@ fn low_memory_before_a_surface_is_ignored() {
     host.lifecycle(Lifecycle::LowMemory);
     host.surface_lost();
     assert_eq!(host.frame(0), Wake::Never);
+}
+
+#[test]
+fn a_hot_launch_drops_automatic_enhanced_before_the_first_frame() {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use app_client::settings::Graphics;
+    use kit_ui::input::{Thermal, Tier};
+    use vellum_host::Feed;
+
+    struct Drops(Rc<Cell<u32>>);
+    impl Feed for Drops {
+        fn thermal_drop(&mut self) {
+            self.0.set(self.0.get() + 1);
+        }
+
+        fn before(&mut self, client: &mut Client, _: u64) {
+            assert_eq!(client.tier(), Tier::Baseline);
+        }
+    }
+
+    let drops = Rc::new(Cell::new(0));
+    let mut host = NativeSurface::new(
+        Client::new(crate::test_data::data(), Config::LARGEST),
+        60.0,
+        None,
+        |_| Box::new(Drops(drops.clone())),
+    )
+    .with_mobile_profile(true)
+    .with_setup(|_, _| Chosen::new(Graphics::Automatic, true, Tier::Enhanced));
+    host.lifecycle(Lifecycle::Thermal(Thermal::Fair));
+    host.lifecycle(Lifecycle::Thermal(Thermal::Critical));
+    host.offscreen(800, 600).unwrap();
+    assert_eq!(drops.get(), 1);
+    host.lifecycle(Lifecycle::Thermal(Thermal::Serious));
+    let _ = host.frame(0);
+    assert_eq!(drops.get(), 1);
 }
 
 /// Using the same `CAMetalLayer` entry point as iOS catches a reduced device request or a host

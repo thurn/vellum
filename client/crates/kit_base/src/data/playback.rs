@@ -77,6 +77,8 @@ impl FrameRate {
 pub struct TierProbe {
     #[serde(deserialize_with = "nonzero_count")]
     pub frames: usize,
+    /// Older tuning files use the same count on every device.
+    pub mobile_frames: Option<std::num::NonZeroUsize>,
     #[serde(deserialize_with = "fraction")]
     pub share: f32,
 }
