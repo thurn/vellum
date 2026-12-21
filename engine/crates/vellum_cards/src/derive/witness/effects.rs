@@ -16,6 +16,9 @@ use crate::derive::recipe::{Opening, players, source_name};
 use crate::{CARDS, names, props};
 
 mod modes;
+mod recipients;
+
+pub(in crate::derive) use recipients::recipient_openings;
 
 /// Gated openings appended after the standard openings so existing scenario numbers stay put.
 pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> {

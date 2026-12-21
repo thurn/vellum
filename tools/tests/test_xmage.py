@@ -2546,3 +2546,44 @@ def test_a_trampler_with_no_power_queues_no_damage_division() -> None:
         )
         is None
     )
+
+
+def test_empty_hidden_pick_after_resolution_declines_if_asked() -> None:
+    card = "Stoneforge Mystic"
+    choose = {"kind": "Choose", "objects": "InZoneOf Hand", "hidden": True}
+    ability = {"index": "Own 1", "kind": "Activated", "instructions": [choose]}
+    entry: card_facts.Json = {
+        "setup": {"turn": 3, "active": 0, "step": "PrecombatMain"},
+        "actions": [{"action": "Resolve"}, {"action": "Assert"}],
+        "cards": {card: {"faces": [{"name": card, "abilities": [ability]}]}},
+    }
+    export = xmage_java.Export(card=card, scenario="no Equipment", method="none")
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    before = xmage.Position.of(
+        {
+            "turn": 3,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "Priority",
+            "purpose": "priority",
+            "stack": [{"name": card, "spell": False, "controller": 0}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    answer: card_facts.Json = {
+        "player": 0,
+        "turn": 3,
+        "step": "PrecombatMain",
+        "kind": "ChooseUpTo",
+        "purpose": "look",
+        "pick": {"pick": "Done"},
+    }
+    after = replace(before, stack=[], forced=[answer])
+    writer.trace = [before, after]
+    writer.index = 1
+    xmage_answer.forced_answers(writer, after)
+    assert export.body == [
+        'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "No");'
+    ]

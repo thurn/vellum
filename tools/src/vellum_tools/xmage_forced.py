@@ -35,6 +35,22 @@ def searching(exporter: Exporter, top: str | None) -> bool:
     return top is not None and exporter.cards.choices_as_targets(top)
 
 
+def empty_hand_pick(exporter: Exporter, answer: Json) -> bool:
+    """An optional pick from hand can finish without a scripted answer. The trace
+    records the forced Done after resolution, when the source has left the stack."""
+    i = exporter.index
+    if (
+        answer["kind"] != "ChooseUpTo"
+        or answer.get("purpose") != "look"
+        or cast(Json, answer["pick"]).get("pick") != "Done"
+        or not i
+        or exporter.actions[i - 1]["action"] != "Resolve"
+    ):
+        return False
+    stack = exporter.trace[i - 1].stack
+    return bool(stack) and exporter.cards.hidden_pick(cast(str, stack[-1]["name"]))
+
+
 def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     """A question with one answer that Vellum answered silently: queued like a scripted
     answer where XMage asks it too, optional where it may not."""
@@ -80,11 +96,12 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         exporter.answer(answer, p)
         return
     pick = cast(Json, answer["pick"])
-    if kind == "CastOffer" and pick.get("pick") == "Pass":
-        # Vellum offers only the casts that are legal and passes for a player with none.
-        # XMage asks whether to cast a card or its copy before it checks, as Arcane
-        # Proxy's "Cast copy of Counterspell without paying its mana cost?" with no spell
-        # to counter, so it may ask a question to answer no.
+    if (kind == "CastOffer" and pick.get("pick") == "Pass") or empty_hand_pick(
+        exporter, answer
+    ):
+        # XMage may ask whether to put a card from hand onto the battlefield or
+        # cast a card or copy before checking whether any card is eligible.
+        # Leave the decline optional so it does not consume a later choice.
         who = exporter.player(answer["player"])
         turn = exporter.turn(cast(int, answer["turn"]))
         step = STEPS[cast(str, answer["step"])]

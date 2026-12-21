@@ -203,7 +203,10 @@ fn stops_of(def: &CardDef, of: impl Fn(&Ability) -> bool) -> Vec<(&'static str, 
 
 /// `openings` with a copy of each that ends at each of [`extra_stops`], unless it already plays
 /// as far.
-pub(super) fn with_extra_stops(def: &CardDef, openings: &mut Vec<(String, Vec<Stimulus>)>) {
+pub(in crate::derive) fn with_extra_stops(
+    def: &CardDef,
+    openings: &mut Vec<(String, Vec<Stimulus>)>,
+) {
     let stops = extra_stops(def);
     for (label, stimuli) in openings.clone() {
         openings.extend(

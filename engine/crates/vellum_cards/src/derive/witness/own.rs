@@ -1,13 +1,15 @@
 //! What makes a card worth playing with a creature of player 0's own: a static ability over
 //! the creatures its controller controls, or a casting option that sacrifices one.
 
+use crate::derive::play::{Stimulus, direct_action};
+use crate::derive::recipe::Opening;
 use crate::{derive::Place, props};
-use vellum_card::Node;
+use vellum_card::{Node, Subject, TriggerEvent};
 use vellum_engine::Zone;
 use vellum_engine::card::{
     Ability, Behavior, CardDef, CostAction, CostPart, Effect, Filter, Objects, Players, Types,
 };
-use vellum_scenario::Scenario;
+use vellum_scenario::{Action, P0, P1, Scenario};
 
 /// Whether a casting option of a face sacrifices a creature, as Vicious Offering's "Kicker—
 /// Sacrifice a creature" and casualty do: a creature of the caster's lets the option be
@@ -81,4 +83,60 @@ pub(in crate::derive) fn with_exiled_choices(
     *source = source.exiled_with(&[props::VANILLA.card, props::GREEN_CREATURE.card]);
     scenario.setup.players[0].permanents = Vec::leak(mine);
     Some(scenario)
+}
+
+/// With a choice from your own hand, choosing your card still works if a mutant
+/// also offers the opponent's cards. Leave only the opponent with eligible cards,
+/// then the extra choice itself changes the script. Also give the controller a green
+/// creature, which neither player normally holds.
+pub(super) fn hand_choices(def: &'static CardDef, out: &mut Vec<Opening>) {
+    for (i, ability) in def.front().abilities.iter().enumerate() {
+        let chooses_from_hand = |e: &Effect| {
+            matches!(
+                e,
+                Effect::Choose {
+                    among: Objects::InZoneOf {
+                        zone: Zone::Hand,
+                        players: Players::You,
+                        ..
+                    },
+                    ..
+                }
+            )
+        };
+        if !matches!(ability.body(), Behavior::Data(effect) if effect.any(&chooses_from_hand)) {
+            continue;
+        }
+        let (place, action) = if ability.trigger().is_some_and(|trigger| {
+            trigger.event == TriggerEvent::Enters && matches!(trigger.subject, Subject::This)
+        }) {
+            (Place::Hand, Action::cast(P0, def.name))
+        } else if let Some(action) = direct_action(def, i) {
+            action
+        } else {
+            continue;
+        };
+        for player in [P0, P1] {
+            let mut opening = Opening::new(
+                def,
+                place,
+                format!("choose from hand with only {player:?} holding permanent cards"),
+            );
+            for setup in &mut opening.start.setup.players {
+                setup.hand = &[];
+            }
+            if place == Place::Hand {
+                opening.hand(P0, def.name);
+            }
+            for card in [
+                props::GREEN_CREATURE.card,
+                props::EQUIPMENT.card,
+                crate::names::FOREST,
+            ] {
+                opening.hand(player, card);
+            }
+            opening.stimuli.push(Stimulus::Try(action));
+            out.push(opening);
+        }
+    }
 }

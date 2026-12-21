@@ -456,7 +456,10 @@ impl Generator<'_> {
             self.play_recipe(&opening);
         }
         self.graveyard_target_positions();
-        for opening in recipe::token_activation_openings(def) {
+        for opening in recipe::token_activation_openings(def)
+            .into_iter()
+            .chain(witness::recipient_openings(def))
+        {
             self.play_recipe(&opening);
         }
     }

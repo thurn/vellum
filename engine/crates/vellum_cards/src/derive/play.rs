@@ -18,8 +18,8 @@ use crate::props;
 mod activations;
 mod openings;
 
-pub(super) use openings::past_triggered_modifications;
-use openings::{battlefield_openings, face_up_openings, with_extra_stops};
+use openings::{battlefield_openings, face_up_openings};
+pub(super) use openings::{past_triggered_modifications, with_extra_stops};
 
 /// The most actions one run takes before it is cut off, a bound no card reaches today.
 const MOST_ACTIONS: usize = 80;
@@ -58,6 +58,21 @@ pub(super) enum Stimulus {
     Quiet,
     /// Keep this run even if the source acted through a rule or replacement.
     Keep,
+}
+
+/// The ordinary action that resolves a front-face spell or activated ability.
+/// A recipe can delay it until combat or change what each player has in hand.
+pub(super) fn direct_action(def: &CardDef, i: usize) -> Option<(Place, Action)> {
+    use vellum_card::AbilityKind;
+    let ability = &def.front().abilities[i];
+    match ability.kind() {
+        AbilityKind::Spell => Some((Place::Hand, Action::cast(P0, def.name))),
+        AbilityKind::Activated if ability.zones().contains(Zone::Battlefield) => Some((
+            Place::Battlefield(FaceIx::FRONT),
+            Action::activate(P0, def.name, u8::try_from(i).ok()?),
+        )),
+        _ => None,
+    }
 }
 
 /// One run of an opening.

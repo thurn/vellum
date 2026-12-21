@@ -439,3 +439,55 @@ fn generated_activations_show_the_cost_and_the_mana_spent() {
         assert_eq!(checked, count, "{card}: {node}");
     }
 }
+
+/// The oracles see only the final position and whether the actions were legal.
+/// Using a granted ability or casting an exiled card exposes who got permission,
+/// even when the permission itself never appears in a snapshot.
+#[test]
+fn generated_effect_recipients_and_sequences() {
+    for (card, kind, node) in [
+        ("Army of Allah", Kind::EffectObjects, "ability 0"),
+        ("Sneak Attack", Kind::EffectObjects, "ability 0, step 0"),
+        (
+            "Splinter Twin",
+            Kind::EffectObjects,
+            "granted ability 0, step 0",
+        ),
+        (
+            "Splinter Twin",
+            Kind::EffectPlayers,
+            "granted ability 0, step 0",
+        ),
+        ("Splinter Twin", Kind::SequenceStep, "granted ability 0"),
+        // The attacker hasn't completed a dungeon in this position.
+        (
+            "Caves of Chaos Adventurer",
+            Kind::EffectObjects,
+            "ability 1, step 1, otherwise",
+        ),
+        (
+            "Caves of Chaos Adventurer",
+            Kind::EffectPlayers,
+            "ability 1, step 1, otherwise",
+        ),
+        ("Caves of Chaos Adventurer", Kind::SequenceStep, "ability 1"),
+    ] {
+        let def = CARDS.get(card).expect("regression card has a definition");
+        let scenarios = generated_for(card).collect::<Vec<_>>();
+        let baseline = expected(scenarios.clone());
+        assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
+        let mut checked = 0;
+        for mutant in mutants(def)
+            .into_iter()
+            .filter(|m| m.kind == kind && m.node == node)
+        {
+            assert!(
+                killed_as(mutant.def, &baseline, Seen::ByOracles),
+                "{card}: {node}: {}",
+                mutant.neighbour
+            );
+            checked += 1;
+        }
+        assert!(checked > 0, "{card}: no {kind:?} mutant at {node}");
+    }
+}
