@@ -1,5 +1,10 @@
 [
   {
+    "label": "Phase measurement reports export canonical card names for landing manifests, avoiding manual conversions and repeated landing attempts.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Phase formats drafts for the checkpoint while the clean client baseline builds or waits for another checkout to finish it.",
     "metric": "bead.agent-minutes",
     "expect": "down"

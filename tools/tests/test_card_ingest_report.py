@@ -144,6 +144,7 @@ def manifest_shard(
     omitted = skipped or {}
     made.selection = {
         "mode": "manifest",
+        "manifest": "shard.json",
         "selected_names": chosen,
         "skipped_names": omitted,
         "requested": len(chosen) + len(omitted),
@@ -206,9 +207,89 @@ def test_ingest_merge_checks_expected_manifest_and_recomputes_figures(
         "oracle:xmage:unsupported": 1,
         "build:x": 0,
     }
+    assert "store_name" not in json.loads(files[0].read_text())["cards"]["Front Face"]
+    cards = json.loads(destination.read_text())["cards"]
+    assert {name: card["store_name"] for name, card in cards.items()} == {
+        "Another Card": "Another Card",
+        "Front Face": "Front Face // Back Face",
+        "Third Card": "Third Card",
+    }
     assert combined.selection["skipped_names"] == {"Written Card": "has a file"}
     assert combined.selection["requested"] == 4
     assert reports.merge([combined], expected_names=names).packet() == combined.packet()
+
+
+@pytest.mark.parametrize(
+    ("requested", "message"),
+    [
+        (["Front Face", "Front Face"], "duplicate engine name"),
+        (["Front Face", "Written Card"], "was skipped: has a file"),
+        (["Front Face", "Missing Card"], "was not judged"),
+        (["Front Face // Back Face"], "was not judged"),
+        (["Front Face", 1], "non-empty strings"),
+        ([], "non-empty JSON array"),
+    ],
+)
+def test_bad_landing_selection_leaves_outputs_untouched(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], requested: object, message: str
+) -> None:
+    shard_path = tmp_path / "shard.json"
+    manifest_shard(
+        {"Front Face": []},
+        selected={"Front Face // Back Face": "Front Face"},
+        skipped={"Written Card": "has a file"},
+    ).write(shard_path)
+    expected = tmp_path / "expected.json"
+    expected.write_text('["Front Face // Back Face", "Written Card"]')
+    selection = tmp_path / "selection.json"
+    selection.write_text(json.dumps(requested))
+    merged = tmp_path / "merged.json"
+    landing = tmp_path / "landing.json"
+    landing.write_text('["Previous Card"]')
+    parser = argparse.ArgumentParser()
+    register(parser.add_subparsers())
+    args = parser.parse_args(
+        [
+            "ingest-merge",
+            "--manifest",
+            str(expected),
+            "--report",
+            str(merged),
+            "--landing-selection",
+            str(selection),
+            "--landing-manifest",
+            str(landing),
+            str(shard_path),
+        ]
+    )
+    assert args.func(args) == 1
+    assert message in capsys.readouterr().out
+    assert not merged.exists()
+    assert not reports.summary_path(merged).exists()
+    assert landing.read_text() == '["Previous Card"]'
+
+
+def test_landing_export_requires_unambiguous_measurement_membership() -> None:
+    names = ["Front Face // One Back", "Front Face // Other Back"]
+    ambiguous = manifest_shard(
+        {"Front Face": []}, selected={name: "Front Face" for name in names}
+    )
+    with pytest.raises(ValueError, match="ambiguous engine names"):
+        reports.merge([ambiguous], expected_names=names)
+    with pytest.raises(
+        ValueError, match="card 'Front Face' is in more than one report"
+    ):
+        reports.merge(
+            [
+                manifest_shard({"Front Face": []}, selected={name: "Front Face"})
+                for name in names
+            ],
+            expected_names=names,
+        )
+    landing = manifest_shard({"Front Face": []}, measure=False)
+    combined = reports.merge([landing], expected_names=["Front Face"])
+    with pytest.raises(ValueError, match="requires manifest measurement reports"):
+        reports.landing_manifest(combined, ["Front Face"])
 
 
 @pytest.mark.parametrize(

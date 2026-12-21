@@ -4,6 +4,8 @@ landing rule passes, with no agent reading them (driver.py)."""
 from __future__ import annotations
 
 import argparse
+import json
+from pathlib import Path
 
 # `driver` is imported when the command runs, so that `client.corpus` can import `marker`
 # without loading the drafter and every step.
@@ -69,6 +71,12 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     m = commands.add_parser(
         "ingest-merge",
         help="combine ingest reports over disjoint crate sets or card manifests",
+        epilog=(
+            "To export a JSON array of selected engine names to a landing manifest, run "
+            "just card ingest-merge --manifest measured.json --report ./merged.json "
+            "--landing-selection selected-engines.json --landing-manifest landing.json "
+            "shard-1.json shard-2.json. Use landing.json with just card ingest --manifest."
+        ),
     )
     m.add_argument(
         "--report",
@@ -79,6 +87,18 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         "--manifest",
         metavar="FILE",
         help="JSON file of all expected card names across manifest shards",
+    )
+    m.add_argument(
+        "--landing-selection",
+        metavar="FILE",
+        type=Path,
+        help="JSON array of exact engine names selected from the measurement",
+    )
+    m.add_argument(
+        "--landing-manifest",
+        metavar="FILE",
+        type=Path,
+        help="write the corresponding sorted JSON array of store names",
     )
     m.add_argument(
         "reports",
@@ -133,9 +153,46 @@ def run(args: argparse.Namespace) -> int:
 
 
 def merge(args: argparse.Namespace) -> int:
-    from . import driver
+    from ..system import write_atomic_text
+    from . import driver, report
 
-    return driver.merge(args)
+    try:
+        selection, output = args.landing_selection, args.landing_manifest
+        if (selection is None) != (output is None):
+            raise ValueError(
+                "--landing-selection and --landing-manifest are required together"
+            )
+        shards = [Path(path) for path in args.reports]
+        manifest = Path(args.manifest) if args.manifest is not None else None
+        expected = driver.load_manifest(manifest) if manifest is not None else None
+        combined = report.merge(
+            [report.load(path) for path in shards], expected_names=expected
+        )
+        destination = driver.destination_of(args.report, combined.crates)
+        if selection is None or output is None:
+            return driver.finish(combined, destination)
+        names = report.landing_manifest(
+            combined, json.loads(selection.read_text(encoding="utf-8"))
+        )
+        inputs = [selection, *shards, *(report.summary_path(path) for path in shards)]
+        if manifest is not None:
+            inputs.append(manifest)
+        for path in (destination, report.summary_path(destination), output):
+            for used in inputs:
+                if path.resolve() == used.resolve() or (
+                    path.exists() and used.exists() and path.samefile(used)
+                ):
+                    raise ValueError(
+                        f"merge output {path} overlaps another path: {used}"
+                    )
+            inputs.append(path)
+        result = driver.finish(combined, destination, allow_fallback=False)
+        write_atomic_text(output, json.dumps(names, indent=1) + "\n")
+        print(f"card ingest-merge: wrote {output} with {len(names)} store names")
+        return result
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        print(f"card ingest-merge: {error}")
+        return 1
 
 
 def manifest(args: argparse.Namespace) -> int:

@@ -241,6 +241,16 @@ class Report:
         self.notes.update(notes)
 
     def packet(self) -> dict[str, object]:
+        store_names: dict[str, str] = {}
+        if (
+            self.measure
+            and self.complete is True
+            and self.selection.get("mode") == "manifest"
+            and "manifest" not in self.selection
+        ):
+            # A merged report accounts for the whole manifest without a shard path.
+            selected, _ = _manifest_members(self)
+            store_names = {engine: store for store, engine in selected.items()}
         packet: dict[str, object] = {
             "crates": self.crates,
             "phase_release": self.phase_release,
@@ -258,6 +268,9 @@ class Report:
                 name: {
                     "outcome": self.outcome(name),
                     "failures": [dict(f) for f in found],
+                    **(
+                        {"store_name": store_names[name]} if name in store_names else {}
+                    ),
                 }
                 for name, found in sorted(self.failures.items())
             },
@@ -400,7 +413,9 @@ def _manifest_members(report: Report) -> tuple[dict[str, str], dict[str, str]]:
         raise ValueError("manifest membership does not match the selection counts")
     # A manifest uses store names, while verification reports use engine names.
     judged = set(selected.values())
-    if len(judged) != len(selected) or judged != report.failures.keys():
+    if len(judged) != len(selected):
+        raise ValueError("ambiguous engine names in manifest selected membership")
+    if judged != report.failures.keys():
         raise ValueError(
             "manifest selected membership does not match the report's cards"
         )
@@ -411,6 +426,30 @@ def _manifest_members(report: Report) -> tuple[dict[str, str], dict[str, str]]:
     ):
         raise ValueError("cannot merge an incomplete manifest run")
     return selected, skipped
+
+
+def landing_manifest(report: Report, requested: object) -> list[str]:
+    """Resolves a coordinator's exact selection of judged engine names to store names."""
+    if not report.measure or report.selection.get("mode") != "manifest":
+        raise ValueError("landing export requires manifest measurement reports")
+    if not isinstance(requested, list) or not requested:
+        raise ValueError(
+            "landing selection must be a non-empty JSON array of engine names"
+        )
+    selected, skipped = _manifest_members(report)
+    store_names = {engine: store for store, engine in selected.items()}
+    seen: set[str] = set()
+    for name in requested:
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("landing selection entries must be non-empty strings")
+        if name in seen:
+            raise ValueError(f"duplicate engine name in landing selection: {name!r}")
+        if name not in store_names:
+            if name in skipped:
+                raise ValueError(f"card {name!r} was skipped: {skipped[name]}")
+            raise ValueError(f"engine name {name!r} was not judged in the measurement")
+        seen.add(name)
+    return sorted(store_names[name] for name in seen)
 
 
 def _merge_membership(

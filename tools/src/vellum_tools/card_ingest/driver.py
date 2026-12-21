@@ -78,7 +78,6 @@ from .. import (
 from . import baseline_cache, checkpoint, marker
 from .checkpoint_files import Files
 from .report import InfrastructureError, Report, load, summary_path
-from .report import merge as merge_reports
 from .steps import agree, build, fuzz, generated, oracles, render, ui, unmutated
 
 Json = card_store.Json
@@ -651,14 +650,20 @@ def run(
         )
 
 
-def finish(report: Report, destination: Path, *, exclusive: bool = False) -> int:
+def finish(
+    report: Report,
+    destination: Path,
+    *,
+    exclusive: bool = False,
+    allow_fallback: bool = True,
+) -> int:
     try:
         if exclusive:
             report.write(destination, exclusive=True)
         else:
             report.write(destination)
     except OSError as error:
-        if exclusive:
+        if exclusive or not allow_fallback:
             raise
         # The figures of a finished run are never lost: they go to the default path.
         fallback = report_path(report.crates)
@@ -677,22 +682,6 @@ def finish(report: Report, destination: Path, *, exclusive: bool = False) -> int
         f"card ingest: wrote {destination} and {summary if exclusive else summary.name}"
     )
     return 0 if report.completed else 1
-
-
-def merge(args: argparse.Namespace) -> int:
-    """`card ingest-merge`: combines shard reports and prints what `ingest` prints."""
-    try:
-        manifest_path = getattr(args, "manifest", None)
-        expected = (
-            load_manifest(Path(manifest_path)) if manifest_path is not None else None
-        )
-        merged = merge_reports(
-            [load(Path(p)) for p in args.reports], expected_names=expected
-        )
-    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
-        print(f"card ingest-merge: {error}")
-        return 1
-    return finish(merged, destination_of(args.report, merged.crates))
 
 
 def generate_manifests(

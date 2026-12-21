@@ -463,7 +463,7 @@ def test_a_run_says_each_step_and_times_it(
     assert set(summary["seconds"]) == set(notes["seconds"])
 
 
-def test_selects_cards_drafted_face_by_face(
+def test_filtered_landing_manifest_round_trips_store_names(
     sources: card.Sources, tmp_path: Path
 ) -> None:
     front = creature("Daybreak Bear", TEXT, layout="transform")
@@ -472,6 +472,8 @@ def test_selects_cards_drafted_face_by_face(
     records = [
         {**front, "name": "Daybreak Bear // Nightfall Bear", "faces": [*faces, back]},
         creature("Flip Bear", TEXT, layout="flip"),
+        creature(KEPT, TEXT),
+        creature("Other Bear", TEXT),
     ]
     store = tmp_path / "faces.tsv"
     card_store.write(
@@ -480,12 +482,76 @@ def test_selects_cards_drafted_face_by_face(
     faced = card.Sources(
         store, sources.vocabulary, sources.cards, escalations=sources.escalations
     )
-    chosen = driver.select(["cards_1993"], faced, draft.Drafter(faced), None)
-    assert [str(record["name"]) for record, _ in chosen.chosen] == [
-        "Daybreak Bear // Nightfall Bear"
+    drafter = draft.Drafter(faced)
+    crate = driver.select(["cards_1993"], faced, drafter)
+    assert [driver.engine_name(record) for record, _ in crate.chosen] == [
+        "Daybreak Bear",
+        KEPT,
+        "Other Bear",
     ]
-    assert chosen.skipped == {"layout flip": 1}
-    assert driver.engine_name(chosen.chosen[0][0]) == "Daybreak Bear"
+    assert crate.skipped == {"layout flip": 1}
+
+    expected = tmp_path / "expected.json"
+    expected.write_text(json.dumps(sorted(str(record["name"]) for record in records)))
+    names = driver.load_manifest(expected)
+    shards = []
+    for number, batch in enumerate([names[:2], names[2:]]):
+        selected = driver.select([], faced, drafter, manifest=batch)
+        mapping = {
+            str(record["name"]): driver.engine_name(record)
+            for record, _ in selected.chosen
+        }
+        report = Report(["cards_1993"], "release", True, "commit", complete=True)
+        for name in mapping.values():
+            report.add(name)
+        report.settle(report.failures, "passed")
+        report.selection = {
+            "mode": "manifest",
+            "manifest": f"measurement-{number}.json",
+            "requested": len(batch),
+            "selected": len(mapping),
+            "skipped": dict(selected.skipped),
+            "selected_names": mapping,
+            "skipped_names": selected.skipped_names,
+        }
+        path = tmp_path / f"shard-{number}.json"
+        report.write(path)
+        shards.append(path)
+
+    selection = tmp_path / "selected-engines.json"
+    selection.write_text(json.dumps([KEPT, "Daybreak Bear"]))
+    frozen = {path: path.read_bytes() for path in [store, expected, selection, *shards]}
+    landing = tmp_path / "landing.json"
+    merged = tmp_path / "merged.json"
+    parser = argparse.ArgumentParser()
+    register(parser.add_subparsers())
+    command = [
+        "ingest-merge",
+        "--manifest",
+        str(expected),
+        "--report",
+        str(merged),
+        "--landing-selection",
+        str(selection),
+        "--landing-manifest",
+        str(selection),
+        *(str(path) for path in shards),
+    ]
+    args = parser.parse_args(command)
+    assert args.func(args) == 1
+    assert not merged.exists()
+    args.landing_manifest = landing
+    assert args.func(args) == 0
+    exported = driver.load_manifest(landing)
+    assert exported == ["Daybreak Bear // Nightfall Bear", KEPT]
+    chosen = driver.select([], faced, drafter, manifest=exported)
+    assert [record["name"] for record, _ in chosen.chosen] == exported
+    assert [driver.engine_name(record) for record, _ in chosen.chosen] == [
+        "Daybreak Bear",
+        KEPT,
+    ]
+    assert not chosen.skipped_names
+    assert {path: path.read_bytes() for path in frozen} == frozen
 
 
 def test_dry_run_writes_no_card_file(
