@@ -147,6 +147,7 @@ def comparable(path: Path) -> dict[str, object]:
     report = packet(path)
     notes = cast(dict[str, object], report["notes"])
     notes.pop("seconds", None)
+    notes.pop("build_attempts", None)
     notes.pop("checkpoint", None)
     cast(dict[str, object], notes["ui"]).pop("cpu_seconds")
     return report
@@ -189,6 +190,8 @@ def test_resume_after_each_saved_stage(
     calls.clear()
     result = run(args, sources)
     assert calls == expected[split:]
+    notes = cast(dict[str, object], packet(result)["notes"])
+    assert ("build_attempts" in notes) == (boundary == "draft")
     assert comparable(result) == control
     assert files(sources) == kept
 

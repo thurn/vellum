@@ -16,7 +16,8 @@ import pytest
 
 from vellum_tools import card, card_check, card_store, draft, paths, progress
 from vellum_tools.card_ingest import driver, marker, register
-from vellum_tools.card_ingest.steps import ui
+from vellum_tools.card_ingest.report import InfrastructureError, Report
+from vellum_tools.card_ingest.steps import build, ui
 from vellum_tools.client import corpus
 
 
@@ -505,7 +506,6 @@ def test_build_blames_every_bad_card_however_many_rounds_it_takes(
 ) -> None:
     """Each fake build names one bad file per crate, so blaming twenty-four cards takes
     twelve rounds, more than the old limit of ten. Only the named cards are rejected."""
-    from vellum_tools.card_ingest.steps import build
 
     def make(crate: str, number: int) -> driver.Card:
         path = tmp_path / crate / "lea" / f"card_{number}.rs"
@@ -532,20 +532,160 @@ def test_build_blames_every_bad_card_however_many_rounds_it_takes(
         return subprocess.CompletedProcess[str](args, 101, "", err)
 
     monkeypatch.setattr(card_check, "command", fake)
-    rejected: list[tuple[str, str]] = []
-
-    class Rejects:
-        def reject(
-            self, card: driver.Card, outcome: str, detail: str, bucket: str
-        ) -> None:
-            rejected.append((card.name, bucket))
-
-    passed = build.Build().run(bad + good, Rejects(), False)  # type: ignore[arg-type]
+    report = Report(["cards_a", "cards_b"])
+    passed = build.Build().run(bad + good, report, False)
     assert passed == good
-    assert sorted(n for n, _ in rejected) == sorted(c.name for c in bad)
-    assert {b for _, b in rejected} == {"build:E0425"}
+    assert report.counts() == {"build": len(bad)}
+    assert report.buckets() == {"build:E0425": {"cards": len(bad), "alone": None}}
     assert len(commands) == 13
     assert all("--keep-going" in c for c in commands)
+
+
+def draft_file(
+    root: Path, crate: str, name: str, file: str, body: str = ""
+) -> driver.Card:
+    path = root / crate / "lea" / file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body)
+    return driver.Card(name, path, crate, None, {})  # type: ignore[arg-type]
+
+
+def script_error(crate: str, detail: str) -> str:
+    return (
+        f"error: failed to run custom build command for `{crate} v0.1.0 (/x)`\n"
+        f"  --- stderr\n  thread 'main' panicked at build.rs:3:5:\n  {detail}\n"
+    )
+
+
+def test_build_rejects_independent_errors_in_one_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rust: driver.Card = draft_file(tmp_path, "cards_a", "Broken Draft", "draft.rs")
+    other = draft_file(tmp_path, "cards_a", "Other Draft", "other.rs")
+    script: driver.Card = draft_file(tmp_path, "cards_b", "Script Draft", "script.rs")
+    twin = draft_file(tmp_path, "cards_b", "Other Crate Draft", "draft.rs")
+    token: driver.Card = draft_file(
+        tmp_path, "cards_c", "Token Draft", "token.rs", "Token::WolfToken"
+    )
+    variant = draft_file(
+        tmp_path, "cards_c", "Variant Draft", "variant.rs", "Token::WolfTokenW"
+    )
+    same_token = draft_file(
+        tmp_path, "cards_d", "Wolf Draft", "wolf.rs", "Token::WolfToken"
+    )
+    cards = [script, twin, token, rust, variant, same_token, other]
+    rust_detail: str = "error[E0425]: cannot find value"
+    script_detail: str = "lea/script.rs: the engine has no word zorp"
+    token_detail: str = (
+        "printed::token::WOLF_TOKEN: the store's printings of Wolf Token differ"
+    )
+    commands: list[list[str]] = []
+
+    def fake(args: list[str]) -> subprocess.CompletedProcess[str]:
+        commands.append(args)
+        errors = ""
+        if rust.path.exists():
+            errors += f"{rust_detail}\n  --> cards/cards_a/lea/draft.rs:1:1\n"
+            errors += script_error(rust.crate, "lea/other.rs: another error in cards_a")
+        if token.path.exists():
+            errors += script_error(token.crate, f"{token_detail}; choose a printing")
+        if script.path.exists():
+            errors += script_error(script.crate, script_detail)
+        return subprocess.CompletedProcess(args, 101 if errors else 0, "", errors)
+
+    monkeypatch.setattr(card_check, "command", fake)
+    report = Report([rust.crate, script.crate, token.crate, same_token.crate])
+    assert build.STEP.run(cards, report, measure=False) == [
+        twin,
+        variant,
+        same_token,
+        other,
+    ]
+    assert commands == [build.COMMAND, build.COMMAND]
+    assert [
+        (name, failures[0]["detail"], failures[0]["bucket"])
+        for name, failures in report.failures.items()
+    ] == [
+        (script.name, f"error: {script_detail}", "build:script"),
+        (token.name, token_detail, "build:token-printings"),
+        (rust.name, rust_detail, "build:E0425"),
+    ]
+    path = tmp_path / "report.json"
+    report.write(path)
+    attempts = json.loads(path.read_text())["notes"]["build_attempts"]
+    assert [
+        (attempt["crate"], attempt["cards"], attempt["returncode"])
+        for attempt in attempts
+    ] == [(None, 7, 101), (None, 4, 0)]
+    assert all(isinstance(attempt["seconds"], float) for attempt in attempts)
+
+
+@pytest.mark.parametrize("shared", [False, True])
+def test_build_retries_before_bisecting_an_unattributed_script_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, shared: bool
+) -> None:
+    rust: driver.Card = draft_file(tmp_path, "cards_a", "Broken Draft", "draft.rs")
+    good = draft_file(tmp_path, "cards_a", "Good Draft", "good.rs")
+    first: driver.Card = draft_file(tmp_path, "cards_b", "First Draft", "first.rs")
+    second: driver.Card = draft_file(tmp_path, "cards_b", "Second Draft", "second.rs")
+    commands: list[tuple[str, list[str]]] = []
+
+    def fake(args: list[str]) -> subprocess.CompletedProcess[str]:
+        target = args[args.index("-p") + 1]
+        commands.append(
+            (target, [c.name for c in [rust, first, second] if c.path.exists()])
+        )
+        errors = ""
+        if target == "vellum_cards" and rust.path.exists():
+            errors += "error[E0425]: cannot find value\n  --> cards/cards_a/lea/draft.rs:1:1\n"
+        if shared or (first.path.exists() and second.path.exists()):
+            errors += script_error(first.crate, "duplicate printed characteristic")
+        return subprocess.CompletedProcess(args, 101 if errors else 0, "", errors)
+
+    monkeypatch.setattr(card_check, "command", fake)
+    report = Report([rust.crate, first.crate])
+    cards = [rust, good, first, second]
+    if shared:
+        with pytest.raises(
+            InfrastructureError, match="build:unattributed.*duplicate printed"
+        ):
+            build.STEP.run(cards, report, measure=False)
+        assert all(c.path.exists() for c in [good, first, second])
+        assert list(report.failures) == [rust.name]
+    else:
+        assert build.STEP.run(cards, report, measure=False) == [good]
+        assert list(report.failures) == [rust.name, first.name, second.name]
+        assert (
+            report.failures[first.name]
+            == report.failures[second.name]
+            == [
+                {
+                    "outcome": "build",
+                    "bucket": "build:script",
+                    "detail": "error: duplicate printed characteristic",
+                }
+            ]
+        )
+
+    assert commands == [
+        ("vellum_cards", [rust.name, first.name, second.name]),
+        ("vellum_cards", [first.name, second.name]),
+        (first.crate, []),
+        *(
+            []
+            if shared
+            else [
+                (first.crate, [first.name]),
+                (first.crate, [second.name]),
+                ("vellum_cards", []),
+            ]
+        ),
+    ]
+    attempts = cast(list[dict[str, object]], report.notes["build_attempts"])
+    assert [a["crate"] for a in attempts] == [
+        None if target == "vellum_cards" else target for target, _ in commands
+    ]
+    assert not list(tmp_path.rglob("*.hidden"))
 
 
 def test_build_blames_the_cards_that_use_a_token_whose_printings_differ(
@@ -553,7 +693,6 @@ def test_build_blames_the_cards_that_use_a_token_whose_printings_differ(
 ) -> None:
     """The build script's panic names a token constant and no file. Only the cards whose file
     uses that constant are rejected, and the others are built."""
-    from vellum_tools.card_ingest.steps import build
 
     def make(number: int, body: str) -> driver.Card:
         path = tmp_path / "cards_a" / "lea" / f"card_{number}.rs"
@@ -581,20 +720,11 @@ def test_build_blames_the_cards_that_use_a_token_whose_printings_differ(
         return subprocess.CompletedProcess[str](args, 101 if err else 0, "", err)
 
     monkeypatch.setattr(card_check, "command", fake)
-    rejected: list[tuple[str, str]] = []
-
-    class Rejects:
-        def reject(
-            self, card: driver.Card, outcome: str, detail: str, bucket: str
-        ) -> None:
-            rejected.append((card.name, bucket))
-
-    passed = build.Build().run([spirit, wolf, plain], Rejects(), False)  # type: ignore[arg-type]
+    report = Report(["cards_a"])
+    passed = build.Build().run([spirit, wolf, plain], report, False)
     assert passed == [plain]
-    assert sorted(rejected) == [
-        ("card 1", "build:token-printings"),
-        ("card 2", "build:token-printings"),
-    ]
+    assert list(report.failures) == [spirit.name, wolf.name]
+    assert report.buckets() == {"build:token-printings": {"cards": 2, "alone": None}}
 
 
 def test_build_script_failure_rejects_only_the_card_that_breaks_it(
@@ -603,7 +733,6 @@ def test_build_script_failure_rejects_only_the_card_that_breaks_it(
     """A crate's build script fails for every card when one file is wrong and its message
     names no file. The step bisects the crate, so only the bad card is rejected, with the
     script's message as the detail, and every file is back where it was."""
-    from vellum_tools.card_ingest.steps import build
 
     def make(number: int) -> driver.Card:
         path = tmp_path / "cards_a" / "lea" / f"card_{number}.rs"
@@ -627,18 +756,17 @@ def test_build_script_failure_rejects_only_the_card_that_breaks_it(
         return subprocess.CompletedProcess[str](args, 0, "", "")
 
     monkeypatch.setattr(card_check, "command", fake)
-    rejected: list[tuple[str, str, str]] = []
-
-    class Rejects:
-        def reject(
-            self, card: driver.Card, outcome: str, detail: str, bucket: str
-        ) -> None:
-            rejected.append((card.name, detail, bucket))
-
-    passed = build.Build().run(cards, Rejects(), False)  # type: ignore[arg-type]
-    assert rejected == [
-        ("Card 5", "error: the engine has no word zorp", "build:script")
-    ]
+    report = Report(["cards_a"])
+    passed = build.Build().run(cards, report, False)
+    assert report.failures == {
+        bad.name: [
+            {
+                "outcome": "build",
+                "bucket": "build:script",
+                "detail": "error: the engine has no word zorp",
+            }
+        ]
+    }
     assert passed == [c for c in cards if c is not bad]
     assert all(c.path.is_file() for c in passed)
     assert not list(tmp_path.rglob("*.hidden"))
@@ -650,7 +778,6 @@ def test_an_oracle_panic_rejects_only_the_cards_whose_own_run_panics(
     """`vl oracle` writes no report when a card panics after the dump, while it plays. The step
     splits the cards until each panicking card runs alone, so the others are judged by the runs
     that finished, in a number of runs logarithmic in the cards."""
-    from vellum_tools.card_ingest.report import Report
     from vellum_tools.card_ingest.steps import oracles
 
     cards = [
@@ -713,7 +840,6 @@ def test_dump_panics_are_isolated_before_one_combined_playback(
     import io
 
     from vellum_tools import oracle_exports, oracles as vl_oracles, xmage_java
-    from vellum_tools.card_ingest.report import Report
     from vellum_tools.card_ingest.steps import oracles
 
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))

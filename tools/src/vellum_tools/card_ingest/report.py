@@ -6,6 +6,11 @@ A card's `outcome` is its first failure, or `kept` for a card whose file stays i
 only failure is in that bucket. It is known only in a `--measure` run, where a card goes on to
 the later steps after a failure: an ordinary run stops a card at its first failure, so the
 report writes `alone` as null.
+
+`notes.build_attempts` lists this run's Cargo calls in order. A null `crate` denotes the
+full build, and a crate name denotes a bisection probe. Each entry gives the number of
+drafts visible to that call, its exit status and its elapsed wall seconds. The list is
+local to one run and is omitted from checkpoints and merged reports.
 """
 
 from __future__ import annotations
@@ -22,6 +27,8 @@ if TYPE_CHECKING:
 
 # How many of the largest buckets the command prints.
 SHOWN = 25
+
+ATTEMPT_NOTES: frozenset[str] = frozenset({"checkpoint", "seconds", "build_attempts"})
 
 # Buckets that a step puts every card past it in when it fails for the whole run (the build
 # or the interface sweep could not start, or the oracle run produced no report). Such a bucket
@@ -124,6 +131,20 @@ class Report:
         """Records a step's own figure, such as how many cards it played."""
         self.notes[key] = value
 
+    def build_attempt(
+        self, crate: str | None, cards: int, returncode: int, seconds: float
+    ) -> None:
+        attempts = self.notes.setdefault("build_attempts", [])
+        assert isinstance(attempts, list)
+        attempts.append(
+            {
+                "crate": crate,
+                "cards": cards,
+                "returncode": returncode,
+                "seconds": round(seconds, 3),
+            }
+        )
+
     def failed(self, card: Card) -> bool:
         return bool(self.failures.get(card.name))
 
@@ -185,7 +206,7 @@ class Report:
             "notes": {
                 key: value
                 for key, value in self.notes.items()
-                if key not in {"checkpoint", "seconds"}
+                if key not in ATTEMPT_NOTES
             },
         }
 
@@ -194,7 +215,7 @@ class Report:
         if not isinstance(saved, dict) or set(saved) != {"failures", "notes"}:
             raise ValueError("invalid stage report")
         failures, notes = saved["failures"], saved["notes"]
-        if not isinstance(notes, dict) or "checkpoint" in notes or "seconds" in notes:
+        if not isinstance(notes, dict) or ATTEMPT_NOTES.intersection(notes):
             raise ValueError("invalid stage notes")
         if not isinstance(failures, dict) or list(failures) != names:
             raise ValueError("stage report membership differs")
@@ -488,5 +509,9 @@ def merge(
                 raise ValueError(f"card {name!r} is in more than one report")
             merged.failures[name] = found
         merged.outcomes.update(one.outcomes)
-    merged.notes = dict(merge_notes([r.notes for r in reports]))  # type: ignore[call-overload]
+    shared_notes = [
+        {key: value for key, value in report.notes.items() if key != "build_attempts"}
+        for report in reports
+    ]
+    merged.notes = dict(merge_notes(shared_notes))  # type: ignore[call-overload]
     return merged

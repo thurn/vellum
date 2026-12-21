@@ -2815,5 +2815,10 @@
     "label": "Pytest shares coverage for client replay batches, frame-limit reports and Phase target counts. The cloud mirror test seeds a full recent-pack index, saving 15 shell invocations when it verifies the index limit.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Phase card ingest removes drafts with independent Rust and build-script diagnostics before one retry, so a fixture with errors in three card crates makes two full Cargo calls.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

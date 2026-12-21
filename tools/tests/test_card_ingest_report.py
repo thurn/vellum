@@ -40,6 +40,7 @@ def shard(
 def test_merge_recomputes_counts_buckets_and_sums_notes() -> None:
     a = shard("cards_a", {"A": ["build:x"], "B": []})
     b = shard("cards_b", {"C": ["build:x", "fuzz:y"], "D": ["fuzz:y"]})
+    a.build_attempt(None, 2, 0, 10.0)
     merged = reports.merge([a, b])
     assert merged.crates == ["cards_a", "cards_b"]
     assert merged.counts() == {"build": 2, "passed": 1, "fuzz": 1}
@@ -48,6 +49,7 @@ def test_merge_recomputes_counts_buckets_and_sums_notes() -> None:
         "fuzz:y": {"cards": 2, "alone": 1},
     }
     assert merged.notes["seconds"] == {"total": 20.0}
+    assert "build_attempts" not in merged.notes
     assert merged.notes["fuzz"] == {"games": 10, "failures": 2}
 
 

@@ -1,11 +1,11 @@
 """Step 1 of the landing rule: the card file compiles.
 
-It builds `vellum_scenario` with the `scenarios` feature once, as the later steps run it. A
+It builds `vellum_scenario` with the `scenarios` feature, as the later steps run it. A
 compile error names its file: the card of that file is rejected, its file deleted and the binary
 built again. The build runs with `--keep-going`, so one round reports the errors of every card
-crate, not just the first crate that fails. The loop has no round limit: each round that blames a
-card deletes its file, so the files run out. A build that fails with an error naming no file of a
-selected card rejects every card left as `build:unattributed`, since no later step can run.
+crate that can build independently. Each retry removes the drafts with attributable errors.
+If no draft explains the failure, the step stops with `build:unattributed` because later steps
+cannot run.
 A build script that panics because the printings of a token differ names the token's constant
 (`printed::token::SPIRIT_TOKEN`) and no file. Those cards whose file uses that constant are
 rejected as `build:token-printings`, so the cards that do not use it are still built.
@@ -20,12 +20,15 @@ itself, as `build:script` with the script's message as its detail.
 from __future__ import annotations
 
 import re
+import time
 from typing import TYPE_CHECKING
 
 from ... import card_check, progress
 from ..report import InfrastructureError
 
 if TYPE_CHECKING:
+    from subprocess import CompletedProcess
+
     from ..driver import Card
     from ..report import Report
 
@@ -46,6 +49,9 @@ COMMAND: list[str] = [
 LOCATION: re.Pattern[str] = re.compile(r"^\s*--> (\S+?\.rs):\d+")
 # rustc's error code: `error[E0425]: cannot find value ...`.
 CODE: re.Pattern[str] = re.compile(r"^error\[(E\d+)\]")
+# Cargo's custom build failure header names the package that ran the script.
+SCRIPT: re.Pattern[str] = re.compile(r"failed to run custom build command for `(\S+) ")
+HIDDEN = ".hidden"
 
 
 def blamed(output: str, cards: list[Card]) -> dict[Card, str]:
@@ -53,24 +59,28 @@ def blamed(output: str, cards: list[Card]) -> dict[Card, str]:
     first line."""
     found: dict[Card, str] = {}
     error: str | None = None
+    by_path = {
+        f"{card.crate}/{card.path.parent.name}/{card.path.name}": card for card in cards
+    }
     for line in output.splitlines():
         if line.startswith("error"):
-            error = line.strip()
+            error = None if SCRIPT.match(line.removeprefix("error: ")) else line.strip()
         elif line.startswith("warning"):
             error = None
         elif error is not None and (where := LOCATION.match(line)) is not None:
-            named = where.group(1).replace("\\", "/")
-            for card in cards:
-                if card not in found and named.endswith(
-                    f"{card.path.parent.name}/{card.path.name}"
-                ):
-                    found[card] = error
+            named = where.group(1).replace("\\", "/").rsplit("/", 3)
+            if (card := by_path.get("/".join(named[-3:]))) is not None:
+                found.setdefault(card, error)
     return found
 
 
 # The build script's panic for a token whose printings differ and that no card chooses.
 TOKEN_PRINTINGS: re.Pattern[str] = re.compile(
     r"(printed::token::([A-Z0-9_]+): the store's printings of .* differ)"
+)
+# This panic names the using file, but other files can supply the conflicting printings.
+TOKEN_CONFLICT: re.Pattern[str] = re.compile(
+    r"printed::token::[A-Z0-9_]+: the printings of .* differ"
 )
 
 
@@ -82,7 +92,10 @@ def uses_token(card: Card, constant: str) -> bool:
         source = card.path.read_text(encoding="utf-8")
     except OSError:
         return False
-    return f"printed::token::{constant}" in source or f"Token::{camel}" in source
+    return (
+        re.search(rf"\b(?:printed::token::{constant}|Token::{camel})\b", source)
+        is not None
+    )
 
 
 def blamed_for_tokens(output: str, cards: list[Card]) -> dict[Card, str]:
@@ -94,11 +107,6 @@ def blamed_for_tokens(output: str, cards: list[Card]) -> dict[Card, str]:
             if card not in found and uses_token(card, constant):
                 found[card] = message
     return found
-
-
-# `error: failed to run custom build command for `cards_2005 v0.1.0 (/path)``.
-SCRIPT: re.Pattern[str] = re.compile(r"failed to run custom build command for `(\S+) ")
-HIDDEN = ".hidden"
 
 
 def script_failures(output: str) -> dict[str, str]:
@@ -144,13 +152,19 @@ def mentioned(message: str, cards: list[Card]) -> list[Card]:
     ]
 
 
-def script_fails(crate: str) -> str | None:
-    """The message of `crate`'s build script with the card files now visible, else `None`."""
-    result = card_check.command(["cargo", "build", "--quiet", "-p", crate])
-    return script_failures(result.stdout + result.stderr).get(crate)
+def compile_cards(
+    report: Report, count: int, crate: str | None = None
+) -> CompletedProcess[str]:
+    command = COMMAND if crate is None else ["cargo", "build", "--quiet", "-p", crate]
+    start = time.monotonic()
+    result = card_check.command(command)
+    report.build_attempt(crate, count, result.returncode, time.monotonic() - start)
+    return result
 
 
-def bisect(crate: str, cards: list[Card], message: str) -> dict[Card, str]:
+def bisect(
+    crate: str, cards: list[Card], message: str, report: Report
+) -> dict[Card, str]:
     """The cards of `cards` that make `crate`'s build script fail, each with its message. Only
     `cards` of the crate are visible while it runs, and every file is back afterwards. A group
     that fails only together, with no half failing, is blamed whole."""
@@ -163,6 +177,11 @@ def bisect(crate: str, cards: list[Card], message: str) -> dict[Card, str]:
             elif card not in shown and card.path.is_file():
                 card.path.rename(hidden)
 
+    def probe(shown: list[Card]) -> str | None:
+        show(shown)
+        result = compile_cards(report, len(shown), crate)
+        return script_failures(result.stdout + result.stderr).get(crate)
+
     def culprits(group: list[Card], message: str) -> dict[Card, str]:
         if len(group) == 1:
             return {group[0]: message}
@@ -170,14 +189,12 @@ def bisect(crate: str, cards: list[Card], message: str) -> dict[Card, str]:
         middle = len(group) // 2
         found: dict[Card, str] = {}
         for half in (group[:middle], group[middle:]):
-            show(half)
-            if (failure := script_fails(crate)) is not None:
+            if (failure := probe(half)) is not None:
                 found.update(culprits(half, failure))
         return found or dict.fromkeys(group, message)
 
     try:
-        show([])
-        if script_fails(crate) is not None:
+        if probe([]) is not None:
             return {}  # The crate fails with none of the cards, so no card is to blame.
         return culprits(cards, message)
     finally:
@@ -191,48 +208,82 @@ def bucket(error: str) -> str:
     return f"build:{code.group(1) if code else 'error'}"
 
 
+def diagnostics(
+    output: str, failures: dict[str, str], cards: list[Card], report: Report
+) -> dict[Card, tuple[str, str]]:
+    """Prefer a rustc file error, then a token error, then a script error within each crate."""
+    direct = blamed(output, cards)
+    named = {card: (error, bucket(error)) for card, error in direct.items()}
+    direct_crates = {card.crate for card in direct}
+    members: dict[str, list[Card]] = {}
+    for card in cards:
+        members.setdefault(card.crate, []).append(card)
+
+    pending: list[tuple[str, str, list[Card], list[Card]]] = []
+    for crate, message in failures.items():
+        group = members.get(crate)
+        if not group or crate in direct_crates:
+            continue
+        tokens = blamed_for_tokens(message, group)
+        if tokens:
+            named.update(
+                {card: (error, bucket(error)) for card, error in tokens.items()}
+            )
+            continue
+        hits = mentioned(message, group)
+        # A token conflict reported at one file can depend on printings from other files.
+        if len(hits) == 1 and not TOKEN_CONFLICT.search(message):
+            named[hits[0]] = (f"error: {cause(message)}", "build:script")
+        else:
+            pending.append((crate, message, group, hits))
+    if named:
+        return named
+
+    # Older token panics may have no Cargo package header. They can only identify a
+    # crate when a single crate is under consideration.
+    if not failures and len(members) == 1:
+        tokens = blamed_for_tokens(output, cards)
+        return {card: (error, bucket(error)) for card, error in tokens.items()}
+
+    # Retry after removing the cards already identified before probing any interactions.
+    for crate, message, group, hits in pending:
+        found = dict.fromkeys(hits, message) or bisect(crate, group, message, report)
+        named.update(
+            {
+                card: (f"error: {cause(detail)}", "build:script")
+                for card, detail in found.items()
+            }
+        )
+    return named
+
+
 class Build:
     name = "build"
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         alive = list(cards)
-        scripts: set[Card] = set()
-        output = ""
-        while True:
-            if not alive:
-                return []
+        while alive:
             progress.say(f"ingest build: compiling {len(alive)} cards")
-            result = card_check.command(COMMAND)
+            result = compile_cards(report, len(alive))
             if result.returncode == 0:
                 return alive
             output = result.stdout + result.stderr
-            named = blamed(output, alive) or blamed_for_tokens(output, alive)
-            # Only a failure no file or token explains is bisected.
-            for crate, message in (() if named else script_failures(output).items()):
-                members = [c for c in alive if c.crate == crate and c not in named]
-                mine = {c: message for c in mentioned(message, members)} or (
-                    bisect(crate, members, message) if members else {}
-                )
-                named.update({c: f"error: {cause(m)}" for c, m in mine.items()})
-                scripts.update(mine)
+            failures = script_failures(output)
+            named = diagnostics(output, failures, alive, report)
             if not named:
-                break
-            for card, error in named.items():
-                report.reject(
-                    card,
-                    "build",
-                    error,
-                    "build:script" if card in scripts else bucket(error),
+                error = (
+                    "error: " + cause(next(iter(failures.values())))
+                    if failures
+                    else card_check.first_error(output)
                 )
-                card.remove()
+                raise InfrastructureError(self.name, "build:unattributed", error)
+            for card in alive:
+                if card in named:
+                    detail, reason = named[card]
+                    report.reject(card, "build", detail, reason)
+                    card.remove()
             alive = [c for c in alive if c not in named]
-        failures = script_failures(output)
-        error = (
-            "error: " + cause(next(iter(failures.values())))
-            if failures
-            else card_check.first_error(output)
-        )
-        raise InfrastructureError(self.name, "build:unattributed", error)
+        return []
 
 
 STEP = Build()
