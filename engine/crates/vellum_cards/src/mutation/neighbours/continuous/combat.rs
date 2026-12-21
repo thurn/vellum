@@ -1,0 +1,354 @@
+//! Neighbours of combat requirements, restrictions and costs to attack.
+
+use vellum_card::{Assigns, BlockedBy, Filter, Governed, ManaCost, Objects};
+
+use super::{
+    Neighbours, affected, assigns, blocked_by_neighbours, costs, here, leak, objects_of, operands,
+    targets,
+};
+
+/// Swaps `Objects::This` and `Objects::AttachedTo` for combat rules that the kernel accepts
+/// only on a creature or on the Aura or Equipment attached to it.
+pub(super) fn self_or_attached(
+    objects: Objects,
+    build: impl Fn(Objects) -> Governed,
+) -> Neighbours<Governed> {
+    let swapped = match objects {
+        Objects::This => vec![("Objects::AttachedTo".to_owned(), Objects::AttachedTo)],
+        Objects::AttachedTo => vec![("Objects::This".to_owned(), Objects::This)],
+        _ => Vec::new(),
+    };
+    here("Objects", &objects, swapped)
+        .into_iter()
+        .map(|(name, objects)| (name, build(objects)))
+        .collect()
+}
+
+/// Neighbours of the `attackers` field on [`Governed::Attack`].
+pub(super) fn attack_objects(
+    attackers: Objects,
+    unless_defender_controls: Option<Filter>,
+    is_static: bool,
+) -> Neighbours<Governed> {
+    if !is_static {
+        let others = match attackers {
+            Objects::Target(spec) => operands::other_targets(Some(spec)),
+            _ => Vec::new(),
+        };
+        if others.is_empty() {
+            operands::fixed_object(attackers);
+            return Vec::new();
+        }
+        return here("Objects", &attackers, others)
+            .into_iter()
+            .map(|(name, attackers)| {
+                (
+                    name,
+                    Governed::Attack {
+                        attackers,
+                        unless_defender_controls,
+                    },
+                )
+            })
+            .collect();
+    }
+    if unless_defender_controls.is_some()
+        || matches!(attackers, Objects::This | Objects::AttachedTo)
+    {
+        return self_or_attached(attackers, |attackers| Governed::Attack {
+            attackers,
+            unless_defender_controls: None,
+        });
+    }
+    objects_of(attackers, |attackers| Governed::Attack {
+        attackers,
+        unless_defender_controls: None,
+    })
+}
+
+/// Neighbours of the `Objects` operand on a combat rule that accepts a static battlefield
+/// filter as well as `This`/`AttachedTo`, or any object set when started by a resolved effect.
+fn affected_combat(
+    objects: Objects,
+    is_static: bool,
+    build: impl Fn(Objects) -> Governed,
+) -> Neighbours<Governed> {
+    if is_static && matches!(objects, Objects::This | Objects::AttachedTo) {
+        return self_or_attached(objects, build);
+    }
+    let candidates = if is_static {
+        affected(objects)
+            .into_iter()
+            .filter(|(_, o)| match *o {
+                Objects::All { filter, .. } => {
+                    !filter.needs_a_resolution() && !filter.reads_source_power()
+                }
+                _ => true,
+            })
+            .collect()
+    } else {
+        operands::objects(objects)
+    };
+    candidates
+        .into_iter()
+        .map(|(name, objects)| (name, build(objects)))
+        .collect()
+}
+
+/// Whether a `BlocksOnly` attacker filter reads the source object's controller or text words,
+/// which the kernel allows only when `blockers == Objects::This` on a static ability.
+fn reads_block_rule_source(filter: Filter) -> bool {
+    match filter {
+        Filter::SubtypeWord(_) | Filter::ColorWords(_) | Filter::Whose(_) | Filter::Owned(_) => {
+            true
+        }
+        Filter::Not(inner) => reads_block_rule_source(*inner),
+        Filter::All(parts) | Filter::AnyOf(parts) => {
+            parts.iter().copied().any(reads_block_rule_source)
+        }
+        _ => false,
+    }
+}
+
+/// The neighbours of a combat requirement, restriction or cost to attack: a requirement of the
+/// other side, the other declarations it restricts, other limits, other costs and other
+/// governed creatures.
+#[expect(clippy::too_many_lines, reason = "one arm per combat rule")]
+pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<Governed> {
+    use Governed as G;
+    match what {
+        G::MustBlock(o) => {
+            let mut out = vec![("must be blocked".to_owned(), G::MustBeBlocked(o))];
+            out.extend(self_or_attached(o, G::MustBlock));
+            out
+        }
+        G::MustBeBlocked(o) => {
+            let mut out = vec![("must block".to_owned(), G::MustBlock(o))];
+            if is_static {
+                out.extend(self_or_attached(o, G::MustBeBlocked));
+            } else {
+                out.extend(
+                    operands::objects(o)
+                        .into_iter()
+                        .map(|(name, o)| (name, G::MustBeBlocked(o))),
+                );
+            }
+            out
+        }
+        // Any creature may obey it, not only the one named.
+        G::BlocksIfAble {
+            blockers,
+            attackers,
+        } => {
+            let mut out = vec![(
+                "must be blocked by any".to_owned(),
+                G::MustBeBlocked(attackers),
+            )];
+            out.extend(
+                operands::objects(blockers)
+                    .into_iter()
+                    .map(|(name, blockers)| {
+                        (
+                            format!("blockers {name}"),
+                            G::BlocksIfAble {
+                                blockers,
+                                attackers,
+                            },
+                        )
+                    }),
+            );
+            out.extend(
+                operands::objects(attackers)
+                    .into_iter()
+                    .map(|(name, attackers)| {
+                        (
+                            format!("attackers {name}"),
+                            G::BlocksIfAble {
+                                blockers,
+                                attackers,
+                            },
+                        )
+                    }),
+            );
+            out
+        }
+        // Unblockable, or only harder to block.
+        G::BeBlocked(o) => {
+            let mut out = vec![(
+                "blocked by at least two".to_owned(),
+                G::BlockedBy {
+                    attackers: o,
+                    by: BlockedBy::AtLeast(2),
+                },
+            )];
+            if is_static {
+                out.extend(self_or_attached(o, G::BeBlocked));
+            } else {
+                out.extend(
+                    operands::objects(o)
+                        .into_iter()
+                        .map(|(name, o)| (name, G::BeBlocked(o))),
+                );
+            }
+            out
+        }
+        G::AttackDespiteDefender(o) => {
+            let mut out = vec![(
+                "blocked by at least two".to_owned(),
+                G::BlockedBy {
+                    attackers: o,
+                    by: BlockedBy::AtLeast(2),
+                },
+            )];
+            out.extend(affected_combat(o, is_static, G::AttackDespiteDefender));
+            out
+        }
+        G::BlockedBy { attackers, by } => {
+            let mut out = blocked_by_neighbours(attackers, by);
+            out.extend(affected_combat(attackers, is_static, |attackers| {
+                G::BlockedBy { attackers, by }
+            }));
+            out
+        }
+        G::AssignsCombatDamage { creatures, by } => {
+            let mut out = assigns::assigns_neighbours(creatures, by);
+            if by == Assigns::AsThoughUnblocked {
+                operands::fixed_object(creatures);
+            } else {
+                out.extend(affected_combat(creatures, is_static, |creatures| {
+                    G::AssignsCombatDamage { creatures, by }
+                }));
+            }
+            out
+        }
+        G::BlocksOnly {
+            blockers,
+            attackers,
+        } => {
+            let mut out: Neighbours<Governed> =
+                targets::filters_matching(*attackers, targets::Scope::Battlefield, &|filter| {
+                    filter != Filter::Types(vellum_card::Types::CREATURE)
+                })
+                .into_iter()
+                .map(|(name, filter)| {
+                    (
+                        name,
+                        G::BlocksOnly {
+                            blockers,
+                            attackers: leak(filter),
+                        },
+                    )
+                })
+                .collect();
+            if is_static {
+                if blockers == Objects::This && reads_block_rule_source(*attackers) {
+                    operands::fixed_object(blockers);
+                } else {
+                    out.extend(self_or_attached(blockers, |blockers| G::BlocksOnly {
+                        blockers,
+                        attackers,
+                    }));
+                }
+            } else {
+                out.extend(
+                    operands::objects(blockers)
+                        .into_iter()
+                        .map(|(name, blockers)| {
+                            (
+                                name,
+                                G::BlocksOnly {
+                                    blockers,
+                                    attackers,
+                                },
+                            )
+                        }),
+                );
+            }
+            out
+        }
+        G::MustAttack(o) => {
+            let mut out = vec![(
+                "can't attack alone".to_owned(),
+                G::Alone {
+                    attack: true,
+                    block: false,
+                    creatures: o,
+                },
+            )];
+            if is_static {
+                operands::fixed_object(o);
+            } else {
+                let candidates: Neighbours<Objects> = operands::other_objects(o)
+                    .into_iter()
+                    .filter(|(_, changed)| {
+                        matches!(changed, Objects::This | Objects::Target(_) | Objects::Those)
+                    })
+                    .collect();
+                if candidates.is_empty() {
+                    operands::fixed_object(o);
+                } else {
+                    out.extend(
+                        here("Objects", &o, candidates)
+                            .into_iter()
+                            .map(|(name, o)| (name, G::MustAttack(o))),
+                    );
+                }
+            }
+            out
+        }
+        G::Alone {
+            attack,
+            block,
+            creatures,
+        } => {
+            operands::fixed_object(creatures);
+            [(true, false), (false, true), (true, true)]
+                .into_iter()
+                .filter(|&flags| flags != (attack, block))
+                .map(|(attack, block)| {
+                    (
+                        format!("alone attack {attack} block {block}"),
+                        G::Alone {
+                            attack,
+                            block,
+                            creatures,
+                        },
+                    )
+                })
+                .collect()
+        }
+        G::CombatLimit {
+            attackers,
+            blockers,
+        } => combat_limit_neighbours(attackers, blockers),
+        G::AttackCost(cost) => costs::unsigned(cost.generic)
+            .map(|generic| {
+                (
+                    format!("attack cost {generic}"),
+                    G::AttackCost(ManaCost { generic, ..cost }),
+                )
+            })
+            .collect(),
+        _ => unreachable!("a combat rule"),
+    }
+}
+
+/// The neighbours of "no more than [attackers] creatures can attack, and [blockers] block, each
+/// combat": the limits swapped, and each limit one more or one fewer.
+fn combat_limit_neighbours(attackers: Option<u8>, blockers: Option<u8>) -> Neighbours<Governed> {
+    let limit = |attackers, blockers| Governed::CombatLimit {
+        attackers,
+        blockers,
+    };
+    let mut out = Vec::new();
+    if attackers != blockers {
+        out.push(("limits swapped".to_owned(), limit(blockers, attackers)));
+    }
+    for n in attackers.into_iter().flat_map(costs::unsigned) {
+        out.push((format!("attackers {n}"), limit(Some(n), blockers)));
+    }
+    for n in blockers.into_iter().flat_map(costs::unsigned) {
+        out.push((format!("blockers {n}"), limit(attackers, Some(n))));
+    }
+    out
+}

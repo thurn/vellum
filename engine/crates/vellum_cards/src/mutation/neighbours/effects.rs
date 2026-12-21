@@ -174,7 +174,7 @@ type Rebuild = Rc<dyn Fn(&'static Effect) -> Effect>;
 
 /// A reveal leaves the top card in place. Redirecting the following move to
 /// the source would reveal the same card forever. Change only the destination
-/// and leave the reference to the revealed cards uncovered.
+/// and record the fixed reference to the revealed cards as covered.
 fn after_reveal(
     action: &'static Effect,
     at: &str,
@@ -197,6 +197,12 @@ fn after_reveal(
         |visit| action.walk(visit),
         || {
             noted("Effect", action, usize::from(changed.is_some()));
+            if matches!(
+                action,
+                Effect::PutIntoGraveyard(Objects::Those) | Effect::Exile(Objects::Those)
+            ) {
+                operands::fixed_object(Objects::Those);
+            }
         },
     );
     if let Some((name, effect)) = changed {

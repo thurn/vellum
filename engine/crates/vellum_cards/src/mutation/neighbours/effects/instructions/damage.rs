@@ -2,8 +2,8 @@
 
 use vellum_card::{Amount, Effect, Filter, Players, PreventSide, Prevention, Recipients};
 
-use super::super::super::operands::{self, recipient_players};
-use super::{Kind, Neighbours, amounts, objects, players};
+use super::super::super::operands::{self, objects_in, recipient_players};
+use super::{Kind, Neighbours, amounts, players};
 
 pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
     if let Amount::Divided { spec, total } = amount {
@@ -24,7 +24,10 @@ pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind,
         }
         return;
     }
-    for (name, to) in recipients(to, operands::recipients) {
+    for (name, to) in recipients(to, operands::recipients, |to| Effect::DealDamage {
+        to,
+        amount,
+    }) {
         add(
             Kind::DamageRecipients,
             name,
@@ -51,7 +54,9 @@ pub(super) fn preventing(
         side,
         combat_only,
     };
-    for (name, to) in recipients(to, shielded) {
+    for (name, to) in recipients(to, shielded, |to| {
+        prevent(to, prevention, from, side, combat_only)
+    }) {
         if side == PreventSide::To || matches!(to, Recipients::Permanents(_)) {
             add(
                 Kind::DamageRecipients,
@@ -126,19 +131,27 @@ fn shielded(who: Players) -> Neighbours<Players> {
 fn recipients(
     to: Recipients,
     alternatives: fn(Players) -> Neighbours<Players>,
+    build: impl Fn(Recipients) -> Effect,
 ) -> Neighbours<Recipients> {
     let mut out = recipient_players(to, alternatives);
     match to {
         Recipients::Players(_) => {}
         Recipients::Permanents(o) => out.extend(
-            objects(o)
+            objects_in(o, &|o| build(Recipients::Permanents(o)))
                 .into_iter()
                 .map(|(n, o)| (n, Recipients::Permanents(o))),
         ),
-        Recipients::Both(p, o) => out.extend([
-            ("only players".to_owned(), Recipients::Players(p)),
-            ("only permanents".to_owned(), Recipients::Permanents(o)),
-        ]),
+        Recipients::Both(p, o) => {
+            out.extend([
+                ("only players".to_owned(), Recipients::Players(p)),
+                ("only permanents".to_owned(), Recipients::Permanents(o)),
+            ]);
+            out.extend(
+                objects_in(o, &|o| build(Recipients::Both(p, o)))
+                    .into_iter()
+                    .map(|(n, o)| (n, Recipients::Both(p, o))),
+            );
+        }
     }
     out
 }

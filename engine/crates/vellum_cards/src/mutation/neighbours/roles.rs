@@ -58,6 +58,8 @@ pub(super) enum Coverage {
     FixedSubject,
     /// A player fixed by a mana ability or instruction with no legal two-player neighbour.
     FixedPlayer,
+    /// An object reference fixed by a rule or repeat-reveal loop with no legal neighbour.
+    FixedObject,
     /// A counter kind fixed by a keyword or rewrite variant that has no `CounterKind` field.
     FixedCounter,
 }
@@ -79,6 +81,7 @@ pub(super) fn count_survivors(sites: &mut [Site], valid: &[Mutant]) {
             | Coverage::UnusedPlayer
             | Coverage::FixedSubject
             | Coverage::FixedPlayer
+            | Coverage::FixedObject
             | Coverage::FixedCounter => continue,
         };
         site.found = Coverage::Count(count);

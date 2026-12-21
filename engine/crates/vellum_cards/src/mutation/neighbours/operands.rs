@@ -1,7 +1,8 @@
 //! Neighbouring values shared by definitions and effects.
 use super::{Kind, Neighbours, here, leak, record, roles, what};
 use vellum_card::{
-    Amount, CounterKind, Effect, Objects, Players, Recipients, Replaced, SpecIx, Zone,
+    Amount, CounterKind, Effect, Filter, Objects, Players, Recipients, Replaced, SpecIx, Types,
+    Zone,
 };
 
 mod amounts;
@@ -320,7 +321,7 @@ fn sets(which: Objects) -> Neighbours<Objects> {
             .into_iter()
             .map(|(name, p)| (name, Objects::DrawnThisTurn(leak(p))))
             .collect(),
-        _ => Vec::new(),
+        _ => references(which),
     }
 }
 
@@ -395,13 +396,21 @@ pub(super) fn valid_objects(
     build: &dyn Fn(Objects) -> Effect,
 ) -> Neighbours<Objects> {
     let mut found = other_objects(which);
-    found.extend(references(which));
     found.retain(|&(_, changed)| super::effects::accepted(build(changed)));
+    if found.is_empty() && matches!(which, Objects::This | Objects::Target(_)) {
+        let fallback = Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Types(Types::CREATURE),
+        };
+        if super::effects::accepted(build(fallback)) {
+            found.push(("all creatures".to_owned(), fallback));
+        }
+    }
     found
 }
 
 /// Each target of the ability whose neighbours are being made but `but`.
-fn other_targets(but: Option<SpecIx>) -> Neighbours<Objects> {
+pub(super) fn other_targets(but: Option<SpecIx>) -> Neighbours<Objects> {
     (0..super::targets::targets().len())
         .filter_map(|i| u8::try_from(i).ok())
         .map(SpecIx::new)
@@ -448,6 +457,17 @@ pub(super) fn fixed_player(player: Players) {
         &node,
         || what("Players", &player),
         roles::Coverage::FixedPlayer,
+    );
+}
+
+/// Records the site of an object reference fixed by a rule or repeat-reveal loop that has no
+/// legal neighbour, accounting for one occurrence without exempting the variant.
+pub(super) fn fixed_object(which: Objects) {
+    let node = super::current_node();
+    record(
+        &node,
+        || what("Objects", &which),
+        roles::Coverage::FixedObject,
     );
 }
 

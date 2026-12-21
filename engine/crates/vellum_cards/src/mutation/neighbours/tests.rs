@@ -18,7 +18,7 @@ fn card(name: &str) -> &'static vellum_card::CardDef {
 fn a_node_with_no_neighbour_is_reported() {
     let found = unmutated(card("Countryside Crusher"));
     assert!(
-        found.contains(&"ability 0, then: Objects::Those".to_owned()),
+        found.contains(&"ability 0: Objects::Those".to_owned()),
         "{found:?}"
     );
 }

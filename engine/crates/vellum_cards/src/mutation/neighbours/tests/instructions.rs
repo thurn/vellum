@@ -177,7 +177,7 @@ fn a_repeated_reveal_still_moves_the_cards_it_revealed() {
     ));
     let missing = unmutated(def);
     assert!(
-        missing.contains(&"ability 0, then: Objects::Those".to_owned()),
+        !missing.contains(&"ability 0, then: Objects::Those".to_owned()),
         "{missing:?}"
     );
     assert!(
@@ -252,5 +252,154 @@ fn flip_coin_and_roll_die_cover_their_player_operand() {
     assert!(
         !found.iter().any(|line| line.ends_with("Players::You")),
         "Arcane Investigator: {found:?}"
+    );
+}
+
+/// Any-target damage (`Recipients::Both`) mutates its `Objects` operand as well as splitting
+/// into players-only and permanents-only.
+#[test]
+fn any_target_damage_mutates_object_recipients() {
+    use vellum_card::Recipients;
+    let bolt = card("Lightning Bolt");
+    let all = mutants(bolt);
+    assert!(all.iter().any(|m| matches!(
+        m.def.front().abilities[0].body(),
+        Behavior::Data(Effect::DealDamage {
+            to: Recipients::Both(Players::Target(_), Objects::This),
+            ..
+        })
+    )));
+    let found = unmutated(bolt);
+    assert!(
+        !found.iter().any(|line| line.ends_with("Objects::Target")),
+        "Lightning Bolt: {found:?}"
+    );
+}
+
+/// Combat `RuleChange` variants mutate their `Objects` operands to valid kernel-accepted
+/// neighbours (or record fixed-object coverage where the kernel accepts only `Objects::This`).
+#[test]
+fn combat_rule_changes_mutate_or_cover_their_objects() {
+    use vellum_card::Governed;
+
+    let pacifism = card("Pacifism");
+    assert!(mutants(pacifism).iter().any(|m| {
+        m.def.front().abilities.iter().any(|a| {
+            matches!(
+                a.rule().map(|r| r.what),
+                Some(Governed::AttackOrBlock(Objects::This))
+            )
+        })
+    }));
+
+    let bloodghast = card("Bloodghast");
+    assert!(mutants(bloodghast).iter().any(|m| {
+        m.def.front().abilities.iter().any(|a| {
+            matches!(
+                a.rule().map(|r| r.what),
+                Some(Governed::Block(Objects::AttachedTo))
+            )
+        })
+    }));
+
+    let juggernaut = card("Juggernaut");
+    assert!(mutants(juggernaut).iter().any(|m| {
+        m.def.front().abilities.iter().any(|a| {
+            matches!(
+                a.rule().map(|r| r.what),
+                Some(Governed::BlockedBy {
+                    attackers: Objects::AttachedTo,
+                    ..
+                })
+            )
+        })
+    }));
+
+    let warboss = card("Legion Warboss");
+    assert!(mutants(warboss).iter().any(|m| {
+        m.def.front().abilities.iter().any(|a| {
+            matches!(
+                a.body(),
+                Behavior::Data(Effect::Sequence([
+                    _,
+                    Effect::Modify {
+                        objects: Objects::This,
+                        ..
+                    },
+                    _,
+                ]))
+            )
+        })
+    }));
+    assert!(mutants(warboss).iter().any(|m| {
+        m.def.front().abilities.iter().any(|a| {
+            matches!(
+                a.body(),
+                Behavior::Data(Effect::Sequence([
+                    _,
+                    _,
+                    Effect::ChangeRule { rule, .. },
+                ])) if matches!(rule.what, Governed::MustAttack(Objects::This))
+            )
+        })
+    }));
+
+    for name in [
+        "Pacifism",
+        "Bloodghast",
+        "Juggernaut",
+        "Mogg Flunkies",
+        "Brazen Borrower",
+        "Legion Warboss",
+    ] {
+        let found = unmutated(card(name));
+        assert!(
+            !found.iter().any(|line| line.contains(": Objects::")),
+            "{name}: {found:?}"
+        );
+    }
+}
+
+/// When `AttachedTo` or `This` fails `CardDef::check` for an instruction's `Objects::This` or
+/// `Objects::Target` operand, `objects_in` falls back to `Objects::All` creatures.
+#[test]
+fn objects_in_falls_back_to_all_creatures_when_primary_candidates_fail_check() {
+    use vellum_card::{Ability, Amount, CardDef, Face, Filter, TargetSpec, Types, Zone};
+
+    static BODY: Effect = Effect::Sequence(&[
+        Effect::Exile(Objects::Target(vellum_card::SpecIx::new(0))),
+        Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Power(Objects::This),
+        },
+    ]);
+    static DEF: CardDef = Face {
+        name: "Synthetic",
+        types: Types::CREATURE,
+        abilities: &[Ability::triggered(&vellum_card::Trigger::ENTERS)
+            .target(&TargetSpec::creature())
+            .effect(&BODY)],
+        ..Face::EMPTY
+    }
+    .card();
+    assert_eq!(DEF.check(), Ok(()));
+    let all = mutants(&DEF);
+    assert!(all.iter().any(|m| {
+        m.node == "ability 0, step 0"
+            && matches!(
+                m.def.front().abilities[0].body(),
+                Behavior::Data(Effect::Sequence([
+                    Effect::Exile(Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Types(Types::CREATURE),
+                    }),
+                    _,
+                ]))
+            )
+    }));
+    let found = unmutated(&DEF);
+    assert!(
+        !found.contains(&"ability 0, step 0: Objects::Target".to_owned()),
+        "{found:?}"
     );
 }

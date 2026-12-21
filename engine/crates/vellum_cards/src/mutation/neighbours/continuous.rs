@@ -1,19 +1,21 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, AbilitySources, BlockedBy, ChosenKind, Condition, CounterKind, Draws, Duration,
-    Filter, Governed, LayerSpec, ManaCost, Modification, Objects, Replaced, Replacement, Rewrite,
-    RuleChange, Types, When, Zone,
+    Ability, AbilitySources, ChosenKind, Condition, CounterKind, Draws, Duration, Filter, Governed,
+    LayerSpec, Modification, Objects, Replaced, Replacement, Rewrite, RuleChange, Types, When,
+    Zone,
 };
 
 use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
 
 mod assigns;
 mod blocked_by;
+mod combat;
 mod modifications;
 mod small;
 mod spells;
 use blocked_by::blocked_by_neighbours;
+use combat::combat_neighbours;
 use modifications::modifications_of;
 use small::{player_rule_neighbours, skipped_steps};
 use spells::{ability_cost_neighbours, spell_cap_neighbours, spell_cost_neighbours};
@@ -33,7 +35,7 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
         }
     }
     if let Some(rule) = ability.rule() {
-        for (kind, name, rule) in rules(rule) {
+        for (kind, name, rule) in rules_in(rule, true) {
             out.push(("rule", kind, name, Ability::rule_change(leak(rule))));
         }
     }
@@ -375,6 +377,10 @@ fn you_control(n: u8, filter: &'static Filter) -> impl Iterator<Item = (String, 
 }
 
 pub(super) fn rules(rule: &RuleChange) -> Vec<(Kind, String, RuleChange)> {
+    rules_in(rule, false)
+}
+
+fn rules_in(rule: &RuleChange, is_static: bool) -> Vec<(Kind, String, RuleChange)> {
     let mut out = Vec::new();
     let alternatives = if rule.players == vellum_card::Players::ThatPlayer {
         operands::alternative(rule.players, vellum_card::Players::You)
@@ -404,7 +410,7 @@ pub(super) fn rules(rule: &RuleChange) -> Vec<(Kind, String, RuleChange)> {
             RuleChange { when, ..*rule },
         ));
     }
-    for (name, what) in governed(rule.what) {
+    for (name, what) in governed(rule.what, is_static) {
         out.push((
             Kind::RuleGoverned,
             format!("rule governed {name}"),
@@ -443,7 +449,7 @@ fn lands_from_the_other_zone(zone: Zone) -> Neighbours<Governed> {
 }
 
 #[expect(clippy::too_many_lines, reason = "one arm per kind of rule change")]
-fn governed(what: Governed) -> Neighbours<Governed> {
+fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
     use Governed as G;
     match what {
         G::TakeStep(step) => skipped_steps(step),
@@ -461,39 +467,72 @@ fn governed(what: Governed) -> Neighbours<Governed> {
             },
         )],
         G::ActivateLoyaltyAbilities(o) => objects_of(o, G::ActivateLoyaltyAbilities),
-        G::Block(o) => vec![(
-            "attack".to_owned(),
-            G::Attack {
-                attackers: o,
-                unless_defender_controls: None,
-            },
-        )],
-        // Only one of the two bans.
-        G::AttackOrBlock(o) => vec![
-            ("only can't block".to_owned(), G::Block(o)),
-            (
-                "only can't attack".to_owned(),
+        G::Block(o) => {
+            let mut out = vec![(
+                "attack".to_owned(),
                 G::Attack {
                     attackers: o,
                     unless_defender_controls: None,
                 },
-            ),
-        ],
+            )];
+            out.extend(combat::self_or_attached(o, G::Block));
+            out
+        }
+        // Only one of the two bans.
+        G::AttackOrBlock(o) => {
+            let mut out = vec![
+                ("only can't block".to_owned(), G::Block(o)),
+                (
+                    "only can't attack".to_owned(),
+                    G::Attack {
+                        attackers: o,
+                        unless_defender_controls: None,
+                    },
+                ),
+            ];
+            out.extend(combat::self_or_attached(o, G::AttackOrBlock));
+            out
+        }
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
         G::UntapInUntapStep(o) => objects_of(o, G::UntapInUntapStep),
-        G::Counter(Objects::All {
-            filter: Filter::Any,
-            ..
-        }) => {
-            vec![("this spell".to_owned(), G::Counter(Objects::This))]
-        }
-        G::Counter(_) => vec![(
-            "any spell".to_owned(),
-            G::Counter(Objects::All {
-                zone: Zone::Stack,
+        G::Counter(
+            o @ Objects::All {
                 filter: Filter::Any,
-            }),
-        )],
+                ..
+            },
+        ) => here(
+            "Objects",
+            &o,
+            vec![("this spell".to_owned(), Objects::This)],
+        )
+        .into_iter()
+        .map(|(name, o)| (name, G::Counter(o)))
+        .collect(),
+        G::Counter(o @ Objects::All { .. }) => {
+            let mut out = objects_of(o, G::Counter);
+            out.push((
+                "any spell".to_owned(),
+                G::Counter(Objects::All {
+                    zone: Zone::Stack,
+                    filter: Filter::Any,
+                }),
+            ));
+            out
+        }
+        G::Counter(o) => here(
+            "Objects",
+            &o,
+            vec![(
+                "any spell".to_owned(),
+                Objects::All {
+                    zone: Zone::Stack,
+                    filter: Filter::Any,
+                },
+            )],
+        )
+        .into_iter()
+        .map(|(name, o)| (name, G::Counter(o)))
+        .collect(),
         G::Attack {
             attackers,
             unless_defender_controls,
@@ -508,6 +547,11 @@ fn governed(what: Governed) -> Neighbours<Governed> {
                     },
                 ));
             }
+            out.extend(combat::attack_objects(
+                attackers,
+                unless_defender_controls,
+                is_static,
+            ));
             out
         }
         G::ActivateAbilities {
@@ -580,137 +624,11 @@ fn governed(what: Governed) -> Neighbours<Governed> {
         | G::MustAttack(_)
         | G::Alone { .. }
         | G::CombatLimit { .. }
-        | G::AttackCost(_)) => combat_neighbours(what),
+        | G::AttackCost(_)) => combat_neighbours(what, is_static),
     }
 }
 
-/// The neighbours of a combat requirement, restriction or cost to attack: a requirement of the
-/// other side, the other declarations it restricts, other limits and other costs.
-fn combat_neighbours(what: Governed) -> Neighbours<Governed> {
-    use Governed as G;
-    match what {
-        G::MustBlock(o) => vec![("must be blocked".to_owned(), G::MustBeBlocked(o))],
-        G::MustBeBlocked(o) => vec![("must block".to_owned(), G::MustBlock(o))],
-        // Any creature may obey it, not only the one named.
-        G::BlocksIfAble { attackers, .. } => vec![(
-            "must be blocked by any".to_owned(),
-            G::MustBeBlocked(attackers),
-        )],
-        // Unblockable, or only harder to block.
-        G::BeBlocked(o) | G::AttackDespiteDefender(o) => vec![(
-            "blocked by at least two".to_owned(),
-            G::BlockedBy {
-                attackers: o,
-                by: BlockedBy::AtLeast(2),
-            },
-        )],
-        G::BlockedBy { attackers, by } => blocked_by_neighbours(attackers, by),
-        G::AssignsCombatDamage { creatures, by } => assigns::assigns_neighbours(creatures, by),
-        G::BlocksOnly {
-            blockers,
-            attackers,
-        } => targets::filters_matching(*attackers, targets::Scope::Battlefield, &|filter| {
-            filter != Filter::Types(Types::CREATURE)
-        })
-        .into_iter()
-        .map(|(name, filter)| {
-            (
-                name,
-                G::BlocksOnly {
-                    blockers,
-                    attackers: leak(filter),
-                },
-            )
-        })
-        .collect(),
-        G::MustAttack(o) => vec![(
-            "can't attack alone".to_owned(),
-            G::Alone {
-                attack: true,
-                block: false,
-                creatures: o,
-            },
-        )],
-        G::Alone {
-            attack,
-            block,
-            creatures,
-        } => [(true, false), (false, true), (true, true)]
-            .into_iter()
-            .filter(|&flags| flags != (attack, block))
-            .map(|(attack, block)| {
-                (
-                    format!("alone attack {attack} block {block}"),
-                    G::Alone {
-                        attack,
-                        block,
-                        creatures,
-                    },
-                )
-            })
-            .collect(),
-        G::CombatLimit {
-            attackers,
-            blockers,
-        } => combat_limit_neighbours(attackers, blockers),
-        G::AttackCost(cost) => costs::unsigned(cost.generic)
-            .map(|generic| {
-                (
-                    format!("attack cost {generic}"),
-                    G::AttackCost(ManaCost { generic, ..cost }),
-                )
-            })
-            .collect(),
-        G::CastSpells(_)
-        | G::CastFromZone { .. }
-        | G::EnterFromZone { .. }
-        | G::SpellCap { .. }
-        | G::CastNamed(_)
-        | G::TakeStep(_)
-        | G::ActivateLoyaltyAbilities(_)
-        | G::Block(_)
-        | G::UntapInUntapStep(_)
-        | G::BlockAnyNumber(_)
-        | G::Attack { .. }
-        | G::AttackOrBlock(_)
-        | G::ActivateAbilities { .. }
-        | G::AlternativeCost { .. }
-        | G::Counter(_)
-        | G::PreventDamage
-        | G::SpellCosts { .. }
-        | G::AbilityCosts(_)
-        | G::Player(_)
-        | G::Goaded
-        | G::AttacksPlayerIfAble(_)
-        | G::MaximumHandSize(_)
-        | G::ExtraLandPlays(_)
-        | G::PlayLandsFrom(_)
-        | G::CastFromLibraryTop(_)
-        | G::SpendAsAnyColor(_) => unreachable!("a combat rule"),
-    }
-}
-
-/// The neighbours of "no more than [attackers] creatures can attack, and [blockers] block, each
-/// combat": the limits swapped, and each limit one more or one fewer.
-fn combat_limit_neighbours(attackers: Option<u8>, blockers: Option<u8>) -> Neighbours<Governed> {
-    let limit = |attackers, blockers| Governed::CombatLimit {
-        attackers,
-        blockers,
-    };
-    let mut out = Vec::new();
-    if attackers != blockers {
-        out.push(("limits swapped".to_owned(), limit(blockers, attackers)));
-    }
-    for n in attackers.into_iter().flat_map(costs::unsigned) {
-        out.push((format!("attackers {n}"), limit(Some(n), blockers)));
-    }
-    for n in blockers.into_iter().flat_map(costs::unsigned) {
-        out.push((format!("blockers {n}"), limit(attackers, Some(n))));
-    }
-    out
-}
-
-fn objects_of(objects: Objects, build: fn(Objects) -> Governed) -> Neighbours<Governed> {
+fn objects_of(objects: Objects, build: impl Fn(Objects) -> Governed) -> Neighbours<Governed> {
     affected(objects)
         .into_iter()
         .map(|(name, objects)| (name, build(objects)))
