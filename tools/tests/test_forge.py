@@ -584,6 +584,33 @@ def test_a_forced_defending_player_is_not_scripted_as_a_declaration() -> None:
     assert all(step.get("kind") != "AttackTarget" for step in steps(scenarios[0]))
 
 
+def test_cleanup_discard_is_exported_as_a_choice_for_the_active_player() -> None:
+    entry = dumped()[0]
+    pick = {"pick": "Card", "card": "Abandon Reason"}
+    entry["actions"] = [
+        {"action": "AdvanceTo", "turn": 1, "step": "End"},
+        {"action": "Answer", "kind": "ChooseObject", "player": 0, "pick": pick},
+    ]
+    entry["trace"] = [
+        {"kind": "Priority", "flips": []},
+        {"kind": "ChooseObject", "purpose": "cleanup", "flips": []},
+    ]
+
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+
+    assert skipped == []
+    assert steps(scenarios[0]) == [
+        {"op": "advance", "turn": 1, "phase": "END_OF_TURN"},
+        {
+            "op": "answer",
+            "kind": "ChooseObject",
+            "player": 0,
+            "purpose": "cleanup",
+            "pick": pick,
+        },
+    ]
+
+
 def test_legend_rule_pick_precedes_the_trigger_target() -> None:
     entry = dumped()[0]
     legend = {

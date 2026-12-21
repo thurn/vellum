@@ -899,6 +899,12 @@ public final class VellumForgeHarness {
                     // here until Forge asks it in the untap step.
                     return null;
                 }
+                if (phases.getPhase() == PhaseType.END_OF_TURN
+                        && isAnswerFor(head, phases.getPlayerTurn(), "cleanup")) {
+                    // Vellum can skip the remaining end step passes. Forge still gives
+                    // priority before it enters cleanup and asks for the CR 514.1 discard.
+                    return null;
+                }
                 if (!UNASKED_PURPOSES.contains(purpose) && (!game.getStack().isEmpty() || phases.inCombat())) {
                     // Vellum gives no priority where neither player could act, so it went on
                     // resolving the stack or through combat to a choice it then answered (a
@@ -3618,6 +3624,38 @@ public final class VellumForgeHarness {
             }
             List<Card> picked = pickMany(List.copyOf(valid), min, max, "sacrifice");
             return picked != null ? new CardCollection(picked) : super.choosePermanentsToSacrifice(sa, min, max, valid, message);
+        }
+
+        @Override
+        public CardCollectionView chooseCardsToDiscardToMaximumHandSize(int count) {
+            // CR 514.1: the active player discards down to their maximum hand size.
+            // Forge asks for the batch, while Vellum records one answer per card.
+            Set<String> kinds = Set.of("ChooseObject");
+            JsonObject head = run.peekPastAsserts();
+            if (!run.isAnswerFor(head, player, "cleanup") || !run.isAnswer(head, player, kinds)) {
+                return super.chooseCardsToDiscardToMaximumHandSize(count);
+            }
+            List<Card> remaining = new ArrayList<>(player.getCardsIn(ZoneType.Hand));
+            CardCollection picked = new CardCollection();
+            JsonObject pick = run.take(player, kinds, "cleanup discard");
+            if (pick == null) {
+                return super.chooseCardsToDiscardToMaximumHandSize(count);
+            }
+            while (pick != null) {
+                Card card = (Card) run.resolvePick(pick, remaining);
+                remaining.remove(card);
+                picked.add(card);
+                if (picked.size() == count) {
+                    return picked;
+                }
+                pick = run.takeFollowingFor(player, kinds, "cleanup");
+            }
+            int missing = count - picked.size();
+            if (remaining.size() != missing && !alike(remaining)) {
+                throw new StepFailed("missing " + missing + " cleanup discard picks among " + remaining);
+            }
+            picked.addAll(remaining.subList(0, missing));
+            return picked;
         }
 
         @Override

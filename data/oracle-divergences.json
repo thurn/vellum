@@ -796,12 +796,5 @@
     "scenario": "generated 14: attack on the battlefield with a graveyard target",
     "cr": "CR 702.46a (https://yawgatog.com/resources/magic-rules/#R70246a): \"Soulshift is a triggered ability. 'Soulshift N' means 'When this permanent is put into a graveyard from the battlefield, you may return target Spirit card with mana value N or less from your graveyard to your hand.'\"",
     "reason": "XMage returns the targeted Spirit without asking whether to return it, leaving the scripted affirmative answer unused."
-  },
-  {
-    "oracle": "forge",
-    "card": "Abandon Reason",
-    "scenario": "Discarding Abandon Reason to hand size permits casting it in cleanup",
-    "cr": "CR 514.1 (https://yawgatog.com/resources/magic-rules/#R5141): \"First, if the active player's hand contains more cards than their maximum hand size (normally seven), they discard enough cards to reduce their hand size to that number. This turn-based action doesn't use the stack.\"",
-    "reason": "The Forge replay never asks which card to discard in cleanup. With eight cards in hand the active player must discard one, and choosing Abandon Reason lets them cast it for madness."
   }
 ]
