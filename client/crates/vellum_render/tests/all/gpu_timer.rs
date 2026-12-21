@@ -47,13 +47,20 @@ fn metal_samples_only_the_passes_drawn_in_this_frame() {
 
     let [effects, menu, plain] = enhanced_frames();
     let mut tick = 0;
-    for (frame, passes) in [
-        (&effects, &[Shadow, Main, Bloom, PanelBlur, FlatLayer][..]),
-        (&menu, &[Shadow, Main, FlatLayer, Menu][..]),
-        // The plain scene holds still between the menu sample and its own.
-        // Its first draw fills the shadow map and the sampled draw reuses it.
-        (&plain, &[Main][..]),
+    for (frame, warm, passes) in [
+        (
+            &effects,
+            false,
+            &[Shadow, Main, Bloom, PanelBlur, FlatLayer][..],
+        ),
+        (&menu, false, &[Shadow, Main, FlatLayer, Menu][..]),
+        // Warm once so the static shadow map is cached regardless of the query stride; the
+        // sampled frame then skips the shadow pass and must not report a stale Shadow time.
+        (&plain, true, &[Main][..]),
     ] {
+        if warm {
+            let _ = renderer.present(frame, &mut surface, || {});
+        }
         loop {
             tick += 1;
             let shown = renderer.present_timed(frame, &mut surface, || {}, Some((&timer, tick)));
