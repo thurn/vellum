@@ -35,8 +35,8 @@ draws the same frames, and an animation-only frame allocates nothing.
 ## Building and testing
 
 The engine and client share the root Cargo workspace and build directory. Run
-Cargo for the client from `client/`. Use `just client cargo check -p <crate>`
-to type-check and `just client cargo-test -p <crate>` to run tests. The tests,
+Cargo for the client from `client/`. Use `just client cargo check -p <crate>` to
+type-check and `just client cargo-test -p <crate>` to run tests. The tests,
 recorder and gate share Cargo's test profile. `just client cargo build` and
 `cargo run` compile a separate profile.
 
@@ -92,8 +92,8 @@ seeded game against the AI with `--game legacy-jeskai-control` or
 `--game forgetful-fish`. Android smoke has no Scryfall scans and fails if the
 replay ends with missing glyphs. Install with `just ios-device --user-asked`
 only when the user asks. Use `--iphone` or `--ipad` to select a paired device.
-`just mobile-bugs` pulls smoke reports into the desktop bugs folder.
-Pass `--device` to also pull reports from a paired iPhone.
+`just mobile-bugs` pulls smoke reports into the desktop bugs folder. Pass
+`--device` to also pull reports from a paired iPhone.
 
 ## More than two players
 
@@ -134,14 +134,14 @@ that marks a land shows a button opening the row's viewer, where it is pressed
 ## Graphics and frame budgets
 
 [`lighting.json`](../data/client/lighting.json)'s `enhanced.mobile` profile uses
-2× MSAA, 1024-pixel shadow maps, quarter-resolution bloom with five taps and
-85% 3D scale. Flat UI renders at native resolution. Mobile `Automatic` probes
-this profile at startup and drops to `Baseline` on serious or critical heat.
+2× MSAA, 1024-pixel shadow maps, quarter-resolution bloom with five taps and 85%
+3D scale. Flat UI renders at native resolution. Mobile `Automatic` probes this
+profile at startup and drops to `Baseline` on serious or critical heat.
 
 The `frames.jsonl` summary and PostHog's `frames_summary` and `game_finished`
 events report p50, p95 and p99 for `client_ms` (client CPU work), `waited_ms`
-(drawable wait), `encoded_ms` (encoding, submission and presentation on the
-CPU) and `gpu_ms` (the sum of measured GPU pass durations). With GPU timestamp
+(drawable wait), `encoded_ms` (encoding, submission and presentation on the CPU)
+and `gpu_ms` (the sum of measured GPU pass durations). With GPU timestamp
 samples, `gpu_passes_ms` maps each sampled pass to its p50 and p95.
 
 `just client gate` checks native work against per-board budgets. `--counts`
