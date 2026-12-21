@@ -5805,6 +5805,7 @@ sphinx-of-false-conclusions/sphinx-dies-as-a-card-then-as-a-token
 spider-man-web-slinger/a-tapped-token-returned-for-web-slinging-ceases-to-exist
 spider-man-web-slinger/cast-for-w-returning-a-tapped-creature-to-hand
 spider-man-web-slinger/cast-for-w-returning-a-tapped-creature-to-hand-ways-0
+spider-man-web-slinger/untapping-the-only-tapped-creature-for-w-cannot-pay-web-slinging
 spider-man-web-slinger/with-no-tapped-creature-web-slinging-is-not-offered
 splinter-twin/s-token-has-haste-and-is-exiled-at-end-of-turn
 splinter-twin/s-token-has-haste-and-is-exiled-at-end-of-turn-0
